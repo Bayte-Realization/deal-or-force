@@ -34,6 +34,14 @@ beyond a published build.
 - **Release gate:** `Tools/build.ps1` → `Tools/verify-build.ps1`, which runs the in-game
   `ExportVerification` probe inside the exported executable (game code, compiled into the
   assembly on purpose; see `DealOrForce.csproj`).
+- **Keep command output short** (agents' tool output was 60% shell text on 28 Nov 2026, and 43%
+  of that came from commands printing over 8,000 characters): cap any command at 200 lines or
+  8,000 characters, send long output to a log under `tmp_logs/` and read the part you need (exit
+  code first, then `grep` the failures, then the surrounding lines). Never hide a failing exit
+  code behind a pipe (`set -o pipefail` or `${PIPESTATUS[0]}`).
+- **Find code with the language server before reading whole files:** the `LSP` tool where you
+  have one (csharp-ls here, 11-23 s for its first load) answers "where is this used" and "where is it defined"; read only the
+  lines it points at. Text search stays right for strings, data and other languages.
 - **Secrets:** the OpenRouter key comes from `OPENROUTER_API_KEY` (set by the owner with
   `setx`); never write it anywhere.
 
