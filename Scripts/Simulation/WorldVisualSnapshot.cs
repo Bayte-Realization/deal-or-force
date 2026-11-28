@@ -135,6 +135,18 @@ public struct VisualBattleItem
     public bool VisibleToPlayer;
     public string AttackerColorHex;
     public string DefenderColorHex;
+
+    /// <summary>This battle's slice of <see cref="WorldVisualState.BattleAttackers"/>.</summary>
+    public int AttackerStart;
+    public int AttackerCount;
+}
+
+/// <summary>One attacking army and the neighbouring province it attacks from: the tail of a battle arrow.</summary>
+public struct VisualBattleAttacker
+{
+    public int ArmyId;
+    public int NationId;
+    public int ProvinceId;
 }
 
 /// <summary>
@@ -154,7 +166,7 @@ public sealed class WorldVisualState
     private const byte StanceAlly = 2;
     private const byte StanceEnemy = 3;
 
-    private readonly Dictionary<int, int> _armyProvinceById = new(256);
+    private readonly Dictionary<int, (int ProvinceId, int NationId)> _armyPlaceById = new(256);
     private readonly HashSet<int> _seenNationIds = new();
     private readonly Dictionary<(int NationId, int LocationId, int FallbackLat, int FallbackLon), int> _stackIndexByBucket = new(512);
     private readonly Dictionary<string, int> _templateVotes = new(16, StringComparer.Ordinal);
@@ -200,6 +212,8 @@ public sealed class WorldVisualState
 
     public VisualBattleItem[] Battles = Array.Empty<VisualBattleItem>();
     public int BattleCount;
+    public VisualBattleAttacker[] BattleAttackers = Array.Empty<VisualBattleAttacker>();
+    public int BattleAttackerCount;
 
     public VisualArmyStack[] ArmyStacks = Array.Empty<VisualArmyStack>();
     public int ArmyStackCount;
@@ -440,6 +454,7 @@ public sealed class WorldVisualState
 
     private void CaptureBattles(Campaign campaign)
     {
+        BattleAttackerCount = 0;
         var battles = campaign.Battles;
         if (battles.Count == 0)
         {
@@ -456,13 +471,13 @@ public sealed class WorldVisualState
             return;
         }
 
-        var armyProvince = _armyProvinceById;
-        armyProvince.Clear();
+        var armyPlace = _armyPlaceById;
+        armyPlace.Clear();
         var armies = campaign.Armies;
         for (var i = 0; i < armies.Count; i++)
         {
             var a = armies[i];
-            armyProvince[a.Id] = a.ProvinceId;
+            armyPlace[a.Id] = (a.ProvinceId, a.NationId);
         }
 
         var map = campaign.ProvinceMap;
@@ -478,6 +493,7 @@ public sealed class WorldVisualState
 
             var bestArmyId = int.MaxValue;
             var bestOrigin = 0;
+            var attackerStart = BattleAttackerCount;
             int[] provNeighbors = neighbors is not null &&
                                   battle.ProvinceId > 0 && battle.ProvinceId < neighbors.Length
                 ? neighbors[battle.ProvinceId]
@@ -485,13 +501,19 @@ public sealed class WorldVisualState
             for (var a = 0; a < battle.Attackers.Count; a++)
             {
                 var armyId = battle.Attackers[a];
+                if (!armyPlace.TryGetValue(armyId, out var place) || place.ProvinceId <= 0 ||
+                    place.ProvinceId == battle.ProvinceId)
+                    continue;
+                if (provNeighbors is not null && Array.IndexOf(provNeighbors, place.ProvinceId) < 0)
+                    continue;
+                EnsureCapacity(ref BattleAttackers, BattleAttackerCount + 1);
+                BattleAttackers[BattleAttackerCount++] = new VisualBattleAttacker
+                {
+                    ArmyId = armyId, NationId = place.NationId, ProvinceId = place.ProvinceId
+                };
                 if (armyId >= bestArmyId) continue;
-                if (!armyProvince.TryGetValue(armyId, out var provId) || provId <= 0 || provId == battle.ProvinceId)
-                    continue;
-                if (provNeighbors is not null && Array.IndexOf(provNeighbors, provId) < 0)
-                    continue;
                 bestArmyId = armyId;
-                bestOrigin = provId;
+                bestOrigin = place.ProvinceId;
             }
 
             var assessment = BattleReadout.Assess(battle, breakOrg);
@@ -516,7 +538,9 @@ public sealed class WorldVisualState
                 HasEncircledDefenders = telemetry.HasEncircledDefenders,
                 VisibleToPlayer = CampaignIntel.PlayerCanSeeBattle(campaign, battle),
                 AttackerColorHex = attNation?.Color ?? "",
-                DefenderColorHex = defNation?.Color ?? ""
+                DefenderColorHex = defNation?.Color ?? "",
+                AttackerStart = attackerStart,
+                AttackerCount = BattleAttackerCount - attackerStart
             };
         }
         BattleCount = write;

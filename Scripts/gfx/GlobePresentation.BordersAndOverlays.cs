@@ -628,6 +628,8 @@ public sealed partial class GlobePresentation
 
         var fingerprint = HashCode.Combine(_selectedArmyIds.Count, _campaign.Player?.Id ?? -1,
             _flatMap, _flatMap ? Mathf.FloorToInt(_flatX * 0.5f) : 0);
+        // Arrows keep their size on the screen, so a change of zoom is a change of mesh.
+        if (_selectedArmyIds.Count > 0) fingerprint = HashCode.Combine(fingerprint, CurrentBattleArrowZoomBucket());
         if (_selectedArmyIds.Count > 0)
             foreach (var candidate in _campaign.Armies)
             {

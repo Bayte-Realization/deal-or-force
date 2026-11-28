@@ -79,17 +79,47 @@ public sealed partial class GlobePresentation
         _battleArrowSpecs.Clear();
     }
 
-    private void RecordBattleAssaultArrow(
+    /// <summary>
+    /// One arrow per attacking province, every one of them to the same place: the centre of the
+    /// contested province, where the defending division stands. Provinces whose attackers the
+    /// player has selected are left to their order arrows.
+    /// </summary>
+    private void RecordBattleArrows(ProvinceTopology map, int battleProvinceId,
+        ReadOnlySpan<VisualBattleAttacker> attackers, int playerId, float attackerProgress)
+    {
+        var centre = map.CenterOf(battleProvinceId);
+        if (!GlobeLineSanity.IsValidGeo(centre.Latitude, centre.Longitude)) return;
+        // Twentieths: an arrow that fills by a hair does not need a new mesh every hour.
+        var progress = MathF.Round(GlobeLineSanity.SafeClamp(attackerProgress, 0.42f, 0.98f, 0.5f) * 20f) / 20f;
+
+        _selectedBattleOriginScratch.Clear();
+        _battleOriginScratch.Clear();
+        foreach (var attacker in attackers)
+            if (attacker.NationId == playerId && _selectedArmyIds.Contains(attacker.ArmyId))
+                _selectedBattleOriginScratch.Add(attacker.ProvinceId);
+        foreach (var attacker in attackers)
+        {
+            if (!_battleOriginScratch.Add(attacker.ProvinceId) ||
+                _selectedBattleOriginScratch.Contains(attacker.ProvinceId)) continue;
+            // The border point only stands in where the whole arrow would be refused as too long.
+            if (!RecordBattleAssaultArrow(map, centre, attacker.ProvinceId, progress) &&
+                _battleAnchors.TryFind(battleProvinceId, attacker.ProvinceId, out var border))
+                RecordBattleAssaultArrow(map, border, attacker.ProvinceId, progress);
+        }
+    }
+
+    /// <summary>One assault arrow from the attacking province's centre. False when it cannot be drawn.</summary>
+    private bool RecordBattleAssaultArrow(
+        ProvinceTopology map,
         (float Latitude, float Longitude) battleLocation,
         int attackingProvinceId,
         float intensity)
     {
-        if (_campaign?.ProvinceMap is not { } map) return;
-        if (!GlobeLineSanity.TryValidateProvinceId(attackingProvinceId, map.ProvinceCount, map.ProvinceCenterCell)) return;
+        if (!GlobeLineSanity.TryValidateProvinceId(attackingProvinceId, map.ProvinceCount, map.ProvinceCenterCell)) return false;
         if (!GlobeLineSanity.IsValidGeo(battleLocation.Latitude, battleLocation.Longitude) ||
-            (battleLocation.Latitude == 0f && battleLocation.Longitude == 0f)) return;
+            (battleLocation.Latitude == 0f && battleLocation.Longitude == 0f)) return false;
         var originGeo = map.CenterOf(attackingProvinceId);
-        if (!GlobeLineSanity.IsValidGeo(originGeo.Latitude, originGeo.Longitude)) return;
+        if (!GlobeLineSanity.IsValidGeo(originGeo.Latitude, originGeo.Longitude)) return false;
 
         var battlePoint = _flatMap
             ? LocalFlatPoint(battleLocation.Latitude, battleLocation.Longitude, FlatLineZ + 0.002f)
@@ -101,16 +131,47 @@ public sealed partial class GlobePresentation
             originPoint = originPoint with { X = DateLineSeam.NearestCopy(originPoint.X, battlePoint.X, FlatMapWidth) };
         if (!GlobeLineSanity.IsValidEmittedVertex(ToNum(originPoint), _flatMap, _flatX) ||
             !GlobeLineSanity.IsValidEmittedVertex(ToNum(battlePoint), _flatMap, _flatX))
-            return;
+            return false;
 
         // Skip degenerate, invalid cross-globe, or date-line wrapping arrows.
         var dist = originPoint.DistanceTo(battlePoint);
         var maxChord = _flatMap ? GlobeLineSanity.MaxBattleArrowChordFlat : GlobeLineSanity.MaxBattleArrowChordGlobe;
-        if (float.IsFinite(dist) && dist >= 0.006f && dist <= maxChord)
-        {
-            _battleArrowSpecs.Add((originPoint, battlePoint,
-                GlobeLineSanity.SafeClamp(intensity, 0.38f, 0.98f, 0.5f), _flatMap));
-        }
+        if (!float.IsFinite(dist) || dist < 0.006f || dist > maxChord) return false;
+        _battleArrowSpecs.Add((originPoint, battlePoint,
+            GlobeLineSanity.SafeClamp(intensity, 0.38f, 0.98f, 0.5f), _flatMap));
+        return true;
+    }
+
+    /// <summary>How far from its centre a counter's edge lies along an arrow, in pixels, with a small gap.</summary>
+    private float CounterEdgePixels(Vector3 origin, Vector3 target)
+    {
+        const float halfWidth = 28f, halfHeight = 17f, gap = 4f;
+        if (!_flatMap) return 24f + gap;
+        var across = MathF.Abs(target.X - origin.X);
+        var along = MathF.Abs(target.Y - origin.Y);
+        var length = MathF.Sqrt(across * across + along * along);
+        if (length < 1e-6f) return halfHeight + gap;
+        return MathF.Min(halfWidth * length / MathF.Max(across, 1e-6f), halfHeight * length / MathF.Max(along, 1e-6f)) + gap;
+    }
+
+    /// <summary>
+    /// Where a battle's badge stands: on its first arrow, level with the border it crosses. The
+    /// border point alone sat beside the arrow whenever the shared border was off the straight line.
+    /// </summary>
+    private static (float Latitude, float Longitude) BadgeOnArrow((float Latitude, float Longitude) centre,
+        (float Latitude, float Longitude) origin, (float Latitude, float Longitude) border)
+    {
+        if (!GlobeLineSanity.IsValidGeo(origin.Latitude, origin.Longitude)) return border;
+        var squeeze = MathF.Max(0.05f, MathF.Cos(Mathf.DegToRad(centre.Latitude)));
+        static float Wrap(float degrees) => degrees > 180f ? degrees - 360f : degrees < -180f ? degrees + 360f : degrees;
+        var arrowX = Wrap(origin.Longitude - centre.Longitude) * squeeze;
+        var arrowY = origin.Latitude - centre.Latitude;
+        var borderX = Wrap(border.Longitude - centre.Longitude) * squeeze;
+        var borderY = border.Latitude - centre.Latitude;
+        var lengthSquared = arrowX * arrowX + arrowY * arrowY;
+        if (lengthSquared < 1e-8f) return border;
+        var t = Math.Clamp((borderX * arrowX + borderY * arrowY) / lengthSquared, 0.35f, 0.65f);
+        return (centre.Latitude + arrowY * t, Wrap(centre.Longitude + arrowX * t / squeeze));
     }
 
     private void RefreshBattleVfxZoomIfNeeded()
@@ -152,8 +213,7 @@ public sealed partial class GlobePresentation
                 _battleArrowFingerprint = arrowHash;
                 _battleRibbonBatch.Clear();
                 var rawUnitsPerPixel = BattleArrowUnitsPerPixel();
-                var worldPx = GlobeLineSanity.SafeClamp(rawUnitsPerPixel, 0.00018f, 0.0016f, 0.0008f);
-                var zoomScale = GlobeLineSanity.SafeClamp(rawUnitsPerPixel / 0.00058f, 0.48f, 1.0f, 0.8f);
+                var (widthScale, headLength) = RibbonPixelSize(rawUnitsPerPixel);
                 var maxChord = _flatMap ? GlobeLineSanity.MaxBattleArrowChordFlat : GlobeLineSanity.MaxBattleArrowChordGlobe;
                 for (var i = 0; i < _battleArrowSpecs.Count; i++)
                 {
@@ -163,11 +223,13 @@ public sealed partial class GlobePresentation
                         continue;
                     var len = spec.Origin.DistanceTo(spec.Target);
                     if (!float.IsFinite(len) || len < 0.004f) continue;
-                    var trimStart = MathF.Min(len * 0.16f, Math.Clamp(worldPx * 9f, 0.004f, 0.015f));
-                    var trimEnd = MathF.Min(len * 0.18f, Math.Clamp(worldPx * 14f, 0.006f, 0.022f));
+                    // Both ends stop at the edge of the counter that stands there, so the tip is seen.
+                    var counterEdge = rawUnitsPerPixel * CounterEdgePixels(spec.Origin, spec.Target);
+                    var trimStart = MathF.Min(len * 0.20f, counterEdge);
+                    var trimEnd = MathF.Min(len * 0.22f, counterEdge);
                     var start = spec.Origin;
                     var end = spec.Target;
-                    if (len > trimStart + trimEnd + 0.005f)
+                    if (len > trimStart + trimEnd + 0.002f)
                     {
                         var startRaw = ToGd(GlobeLineSanity.InterpolateSurfacePoint(
                             ToNum(spec.Origin), ToNum(spec.Target), trimStart / len, _flatMap));
@@ -177,7 +239,7 @@ public sealed partial class GlobePresentation
                             !TryOnOrderSurface(endRaw, SurfaceLineRadius, FlatLineZ, out end))
                             continue;
                     }
-                    DrawStraightRibbon(_battleRibbonBatch, 1, start, end, spec.Progress, zoomScale);
+                    DrawStraightRibbon(_battleRibbonBatch, 1, start, end, spec.Progress, widthScale, headLength);
                 }
                 _battleArrowHasSurface = _battleRibbonBatch.Commit(
                     _battleArrowMesh, _routeMaterials[0], _routeMaterials[1], _routeMaterials[2]);

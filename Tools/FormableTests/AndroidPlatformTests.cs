@@ -1664,13 +1664,24 @@ static class AndroidPlatformTests
               vfxSource.Contains("CurrentBattleArrowZoomBucket()", StringComparison.Ordinal),
             "GlobeBattleVfx uses _battleRibbonBatch and _routeMaterials with no BattleAssaultArrowShader or _battleClash");
 
+        Check(vfxSource.Contains("_battleOriginScratch", StringComparison.Ordinal) &&
+              vfxSource.Contains("_selectedBattleOriginScratch", StringComparison.Ordinal) &&
+              vfxSource.Contains("_selectedArmyIds", StringComparison.Ordinal),
+            "GlobeBattleVfx skips selected player attacker provinces when feeding battle arrows");
+        Check(vfxSource.Contains("var centre = map.CenterOf(battleProvinceId);", StringComparison.Ordinal) &&
+              vfxSource.Contains("RecordBattleAssaultArrow(map, centre, attacker.ProvinceId, progress)", StringComparison.Ordinal),
+            "every battle arrow points at the centre of the contested province");
+
         var militarySource = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "MilitaryPresentation.cs"));
-        Check(militarySource.Contains("_battleOriginScratch", StringComparison.Ordinal) &&
-              militarySource.Contains("_selectedBattleOriginScratch", StringComparison.Ordinal) &&
-              militarySource.Contains("_selectedArmyIds", StringComparison.Ordinal) &&
-              militarySource.Contains("_lastBattleSelectedHash", StringComparison.Ordinal) &&
-              militarySource.Contains("RecordBattleAssaultArrow(", StringComparison.Ordinal),
-            "MilitaryPresentation skips selected player attacker provinces when feeding battle arrows");
+        Check(militarySource.Contains("_lastBattleSelectedHash", StringComparison.Ordinal) &&
+              militarySource.Contains("RecordBattleArrows(", StringComparison.Ordinal),
+            "MilitaryPresentation feeds battle arrows on a full rebuild");
+        var lockFreeSource = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeLockFreeSync.cs"));
+        var lockFreeSync = lockFreeSource[lockFreeSource.IndexOf("private void SyncBattleMarkersLockFree", StringComparison.Ordinal)..];
+        Check(lockFreeSync.Contains("BeginBattleVfxFrame();", StringComparison.Ordinal) &&
+              lockFreeSync.Contains("RecordBattleArrows(", StringComparison.Ordinal) &&
+              lockFreeSync.Contains("CommitBattleVfxMeshes();", StringComparison.Ordinal),
+            "the lock-free battle sync redraws the arrows as well as the badges, so no stale arrow stays on the map");
 
         RunCampaignIntelConcurrencyTests();
         RunMobileAdaptiveStepHoursAndMidnightAlignmentTests();

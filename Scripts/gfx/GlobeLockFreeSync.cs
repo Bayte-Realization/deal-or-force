@@ -19,6 +19,8 @@ public sealed partial class GlobePresentation
     private long _lastLockFreeBattleHours = -1;
     private int _lastLockFreeBattleCount = -1;
     private bool _lastLockFreeBattleFog;
+    private int _lastLockFreeBattleSelection;
+    private int _lastLockFreeArrowView = int.MinValue;
     private int _lastLockFreeNationPaletteHash;
     private long _lastLockFreeArmyVersion = -1;
     private long _lastLockFreeArmyHours = -1;
@@ -109,19 +111,24 @@ public sealed partial class GlobePresentation
             PaintLiveWarFrontsLockFree(topology, visual);
         }
 
-        // 6. Update GPU-instanced battle badges lock-free (honoring Fog of War via VisualBattleItem.VisibleToPlayer).
+        // 6. Update GPU-instanced battle badges and the assault arrows lock-free (honoring Fog of War via
+        // VisualBattleItem.VisibleToPlayer). Selection and the flat sheet only matter to the arrows.
+        var selHash = CurrentSelectedArmyHash();
+        var arrowView = _flatMap ? Mathf.FloorToInt(_flatX * 0.25f) : int.MinValue;
         if (MilitaryMarkersEnabled &&
             (_lastLockFreeBattleHours != visual.ElapsedHours ||
              _lastLockFreeBattleCount != visual.BattleCount ||
              _lastLockFreeBattleFog != FogOfWarActive || _lastLockFreeBattleViewer != visual.PlayerId ||
+             _lastLockFreeBattleSelection != selHash || _lastLockFreeArrowView != arrowView ||
              mapChanged || frontChanged))
         {
             SyncBattleMarkersLockFree(topology, visual);
+            _lastLockFreeBattleSelection = selHash;
+            _lastLockFreeArrowView = arrowView;
         }
 
         // 7. Reconcile, interpolate, and style army stacks 100% lock-free on Frame 0.
         var fogNow = FogOfWarActive;
-        var selHash = CurrentSelectedArmyHash();
         if (MilitaryMarkersEnabled &&
             (_lastLockFreeArmyVersion != visual.Version ||
              _lastLockFreeArmyHours != visual.ElapsedHours ||
@@ -898,6 +905,7 @@ public sealed partial class GlobePresentation
 
         _battleBadgeMaterial?.SetShaderParameter("quality_tier", CurrentShaderQualityTier());
 
+        BeginBattleVfxFrame();
         var playerId = !visual.ObserverMode ? visual.PlayerId : -1;
         for (var i = 0; i < visual.BattleCount; i++)
         {
@@ -911,7 +919,10 @@ public sealed partial class GlobePresentation
                 _battleMarkers[item.BattleId] = marker;
             }
             UpdateLockFreeBattleMarker(marker, in item, topology, playerId, fogActive);
+            RecordBattleArrows(topology, item.ProvinceId,
+                visual.BattleAttackers.AsSpan(item.AttackerStart, item.AttackerCount), playerId, item.AttackerProgress);
         }
+        CommitBattleVfxMeshes();
 
         _lastLockFreeBattleHours = visual.ElapsedHours;
         _lastLockFreeBattleCount = visual.BattleCount;
@@ -935,7 +946,7 @@ public sealed partial class GlobePresentation
             _battleAnchors.TryFind(item.ProvinceId, item.BestOriginProvinceId, out var border) &&
             GlobeLineSanity.IsValidGeo(border.Latitude, border.Longitude))
         {
-            location = border;
+            location = BadgeOnArrow(location, topology.CenterOf(item.BestOriginProvinceId), border);
             origin = item.BestOriginProvinceId;
         }
 

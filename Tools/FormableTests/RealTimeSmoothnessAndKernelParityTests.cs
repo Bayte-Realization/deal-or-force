@@ -332,6 +332,27 @@ public static class RealTimeSmoothnessAndKernelParityTests
 
         Check(delta == 0,
             $"steady-state WorldVisualState.CaptureFrom incurs zero allocations across 32 captures (delta={delta}, FlagCatalog.VisualStateHash={flagAllocDelta}, sink={flagSink})");
+
+        // Battle arrows: each battle owns the slice of its attackers, so every arrow has a live tail.
+        var attackFrom = campaign.ProvinceMap.Neighbors[betaBorder]
+            .First(nb => campaign.ProvinceController[nb] == alpha.MapIndex);
+        a1.ProvinceId = a2.ProvinceId = attackFrom;
+        campaign.Battles.Add(new LandBattle
+        {
+            Id = 1, ProvinceId = betaBorder, AttackerId = alpha.Id, DefenderId = beta.Id,
+            Attackers = { a1.Id, a2.Id }, Defenders = { b1.Id }
+        });
+        visual.CaptureFrom(campaign, renderSnap);
+        Check(visual.BattleCount == 1 && visual.Battles[0].AttackerCount == 2 && visual.BattleAttackerCount == 2,
+            "a battle carries every attacking army for its arrows");
+        var tails = visual.BattleAttackers.AsSpan(visual.Battles[0].AttackerStart, visual.Battles[0].AttackerCount);
+        Check(tails[0].ProvinceId == attackFrom && tails[1].ProvinceId == attackFrom &&
+              tails[0].NationId == alpha.Id && tails[0].ArmyId == a1.Id,
+            "a battle arrow starts from the province its army attacks from");
+        campaign.Battles[0].Ended = true;
+        visual.CaptureFrom(campaign, renderSnap);
+        Check(visual.BattleCount == 0 && visual.BattleAttackerCount == 0,
+            "an ended battle leaves no attackers behind, so no stale arrow");
     }
 
     private static void BackgroundSimRunnerNonBlockingClockControl()

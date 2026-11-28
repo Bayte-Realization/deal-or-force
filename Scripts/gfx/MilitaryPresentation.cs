@@ -963,6 +963,7 @@ public sealed partial class GlobePresentation
     private readonly List<int> _finishedBattleIds = new();
     private readonly HashSet<int> _battleOriginScratch = new();
     private readonly HashSet<int> _selectedBattleOriginScratch = new();
+    private readonly List<VisualBattleAttacker> _battleAttackerScratch = new();
     private readonly Dictionary<int, Simulation.Army> _armyById = new();
     private long _lastBattleRebuildStamp;
 
@@ -1092,7 +1093,7 @@ public sealed partial class GlobePresentation
             }
             if (foundBorder)
             {
-                location = bestBorder;
+                location = BadgeOnArrow(location, map.CenterOf(bestOrigin), bestBorder);
                 origin = bestOrigin;
             }
             marker.ProvinceId = battle.ProvinceId;
@@ -1134,38 +1135,23 @@ public sealed partial class GlobePresentation
                 battle.ProvinceId > 0 && battle.ProvinceId < map.Neighbors.Length
                 ? map.Neighbors[battle.ProvinceId]
                 : Array.Empty<int>();
-            _selectedBattleOriginScratch.Clear();
+            _battleAttackerScratch.Clear();
             foreach (var armyId in battle.Attackers)
             {
                 if (_armyById.TryGetValue(armyId, out var attArmy) &&
-                    attArmy.NationId == playerId &&
-                    _selectedArmyIds.Contains(armyId) &&
                     GlobeLineSanity.TryValidateProvinceId(attArmy.ProvinceId, map.ProvinceCount, map.ProvinceCenterCell) &&
                     attArmy.ProvinceId != battle.ProvinceId &&
                     Array.IndexOf(battleNeighbors, attArmy.ProvinceId) >= 0)
                 {
-                    _selectedBattleOriginScratch.Add(attArmy.ProvinceId);
+                    _battleAttackerScratch.Add(new VisualBattleAttacker
+                    {
+                        ArmyId = armyId, NationId = attArmy.NationId, ProvinceId = attArmy.ProvinceId
+                    });
                 }
             }
-            var battleProgress = GlobeLineSanity.SafeClamp(telemetry.AttackerProgress, 0.42f, 0.98f, 0.5f);
-            _battleOriginScratch.Clear();
-            foreach (var armyId in battle.Attackers)
-            {
-                if (_armyById.TryGetValue(armyId, out var attArmy) &&
-                    GlobeLineSanity.TryValidateProvinceId(attArmy.ProvinceId, map.ProvinceCount, map.ProvinceCenterCell) &&
-                    attArmy.ProvinceId != battle.ProvinceId &&
-                    Array.IndexOf(battleNeighbors, attArmy.ProvinceId) >= 0 &&
-                    _battleOriginScratch.Add(attArmy.ProvinceId) &&
-                    !_selectedBattleOriginScratch.Contains(attArmy.ProvinceId))
-                {
-                    var targetAnchor = attArmy.ProvinceId != origin &&
-                        _battleAnchors.TryFind(battle.ProvinceId, attArmy.ProvinceId, out var flankBorder) &&
-                        GlobeLineSanity.IsValidGeo(flankBorder.Latitude, flankBorder.Longitude)
-                        ? flankBorder
-                        : location;
-                    RecordBattleAssaultArrow(targetAnchor, attArmy.ProvinceId, battleProgress);
-                }
-            }
+            RecordBattleArrows(map, battle.ProvinceId,
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_battleAttackerScratch),
+                playerId, telemetry.AttackerProgress);
         }
         CommitBattleVfxMeshes();
     }

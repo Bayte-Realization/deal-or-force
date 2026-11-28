@@ -80,27 +80,33 @@ uniform sampler2D ink : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform vec4 order_color : source_color = vec4(1.0, 0.76, 0.18, 1.0);
 uniform bool support_order = false;
 void fragment() {
-    float edge_distance = min(UV.y, 1.0 - UV.y);
-    float aa = max(fwidth(UV.y), 0.012);
-    float coverage = smoothstep(0.0, aa, edge_distance);
-    float inner = smoothstep(0.09, 0.09 + aa, edge_distance);
-    float center_spine = 1.0 - smoothstep(0.0, 0.24, abs(UV.y - 0.5));
-    float filled = 1.0 - smoothstep(COLOR.a - 0.006, COLOR.a + 0.006, UV2.x);
-    float grain = mix(0.72, 1.10, texture(ink, UV).r);
-    // Flowing tactical chevrons along the shaft + crisp highlight on the arrowhead (UV2.y > 0.5).
+    // Shaft: UV.y runs 0..1 across it. Head: UV.y narrows with the head itself and UV2.y is 1 + the
+    // way to the tip, so both stay straight inside the triangle and the outline keeps its width.
     float is_head = step(0.5, UV2.y);
-    float chevron_coord = fract(UV.x * 1.40 - abs(UV.y - 0.5) * 0.90 - TIME * 1.25);
+    float head_t = clamp(UV2.y - 1.0, 0.0, 1.0);
+    float across = abs(UV.y - 0.5);
+    float shoulder = head_t * 2.2 + step(across * 2.4, 0.46);
+    float edge_distance = mix(0.5 - across, min((0.5 * (1.0 - head_t) - across) * 2.4, shoulder), is_head);
+    float aa = max(fwidth(edge_distance), 0.012);
+    float coverage = smoothstep(0.0, aa, edge_distance);
+    float inner = smoothstep(0.13, 0.13 + aa, edge_distance);
+    float filled = 1.0 - smoothstep(COLOR.a - 0.006, COLOR.a + 0.006, UV2.x);
+    float grain = mix(0.80, 1.06, texture(ink, UV).r);
+    // Slow chevrons along the shaft: direction, not decoration.
+    float chevron_coord = fract(UV.x * 1.40 - across * 0.90 - TIME * 0.55);
     float chevron = smoothstep(0.18, 0.34, chevron_coord) * (1.0 - smoothstep(0.55, 0.72, chevron_coord)) * (1.0 - is_head);
-    vec3 base_paint = order_color.rgb * grain * mix(0.72, 1.08, filled);
-    base_paint = mix(base_paint, clamp(order_color.rgb * 1.32 + vec3(0.14, 0.11, 0.06), vec3(0.0), vec3(1.0)), chevron * 0.46 + center_spine * 0.20 + is_head * 0.22);
-    ALBEDO = mix(vec3(0.03, 0.04, 0.055), base_paint, inner);
+    vec3 base_paint = order_color.rgb * grain * mix(0.82, 1.0, filled);
+    base_paint = mix(base_paint, min(order_color.rgb * 1.22 + vec3(0.05), vec3(1.0)), chevron * 0.30);
+    ALBEDO = mix(order_color.rgb * 0.16, base_paint, inner);
     float hatch = support_order && UV2.y < 0.5 ? mix(0.55, 1.0, step(0.28, fract(UV.x * 2.0))) : 1.0;
-    ALPHA = coverage * mix(0.72, 0.98, max(filled, is_head * 0.85)) * hatch;
+    float tail = smoothstep(0.0, 0.10, UV2.x);
+    ALPHA = coverage * mix(0.60, 0.95, max(filled, is_head * 0.9)) * hatch * tail;
 }
 """ };
         var kinds = new[] { "move", "attack", "support" };
-        // Distinct HOI4-grade directional inks: emerald-brass march vs vivid crimson assault vs amber support.
-        var colors = new[] { new Color(0.32f, 0.84f, 0.54f), new Color(0.96f, 0.20f, 0.14f), new Color(1.0f, 0.58f, 0.18f) };
+        // Inks rather than lamps: march green, assault crimson, support amber, all dark enough to
+        // read as drawn on the map instead of floating over it.
+        var colors = new[] { new Color(0.30f, 0.72f, 0.46f), new Color(0.84f, 0.17f, 0.12f), new Color(0.92f, 0.54f, 0.18f) };
         for (var i = 0; i < kinds.Length; i++)
         {
             // The source PNG if it is on disk, the imported copy if it is not.
@@ -255,11 +261,35 @@ void fragment() {
         }
     }
 
-    private bool DrawOrderRibbon(Simulation.Army army, bool attack) =>
-        DrawRibbon(_routeBatch, army.SupportOnly ? 2 : attack ? 1 : 0, OrderProgress(army));
+    private bool DrawOrderRibbon(Simulation.Army army, bool attack)
+    {
+        var unitsPerPixel = BattleArrowUnitsPerPixel();
+        var (widthScale, headLength) = RibbonPixelSize(unitsPerPixel);
+        // The last step stops at the edge of the counter standing there, so the tip is not under it.
+        if (_routePoints.Count >= 2)
+        {
+            var last = _routePoints[^1];
+            var before = _routePoints[^2];
+            var step = last.DistanceTo(before);
+            var trim = MathF.Min(step * 0.22f, unitsPerPixel * CounterEdgePixels(before, last));
+            if (float.IsFinite(step) && step > 0.004f &&
+                TryOnOrderSurface(ToGd(GlobeLineSanity.InterpolateSurfacePoint(ToNum(last), ToNum(before), trim / step, _flatMap)),
+                    SurfaceLineRadius, FlatLineZ, out var tip))
+                _routePoints[^1] = tip;
+        }
+        return DrawRibbon(_routeBatch, army.SupportOnly ? 2 : attack ? 1 : 0, OrderProgress(army), widthScale, headLength);
+    }
+
+    /// <summary>
+    /// An arrow keeps one size on the screen - about a thirteen-pixel shaft and a thirty-pixel head -
+    /// until the camera is so far out that the arrow would be wider than the province it crosses.
+    /// </summary>
+    private static (float WidthScale, float HeadLength) RibbonPixelSize(float unitsPerPixel) =>
+        (GlobeLineSanity.SafeClamp(unitsPerPixel * 6.5f / 0.0058f, 0.06f, 1f, 0.8f),
+         GlobeLineSanity.SafeClamp(unitsPerPixel * 30f, 0.0016f, 0.032f, 0.032f));
 
     private bool DrawStraightRibbon(RibbonBatch batch, int slot, Vector3 start, Vector3 end,
-        float progress, float widthScale = 1f)
+        float progress, float widthScale = 1f, float maxHeadLength = 0.032f)
     {
         if (batch is null) return false;
         if (!GlobeLineSanity.IsValidEmittedVertex(ToNum(start), _flatMap, _flatX) ||
@@ -268,11 +298,12 @@ void fragment() {
         _routePoints.Clear();
         _routePoints.Add(start);
         _routePoints.Add(end);
-        return DrawRibbon(batch, slot, progress, widthScale);
+        return DrawRibbon(batch, slot, progress, widthScale, maxHeadLength);
     }
 
     /// <summary>One ribbon along _routePoints into a preallocated batch slot, filled to a progress.</summary>
-    private bool DrawRibbon(RibbonBatch batch, int slot, float progress, float widthScale = 1f)
+    private bool DrawRibbon(RibbonBatch batch, int slot, float progress, float widthScale = 1f,
+        float maxHeadLength = 0.032f)
     {
         if (batch is null || _routePoints.Count < 2) return false;
         progress = GlobeLineSanity.SafeClamp(progress, 0f, 1f, 0f);
@@ -318,7 +349,7 @@ void fragment() {
             var length = _ribbonDistances[^1];
             if (!float.IsFinite(length) || length < 0.0001f) continue;
 
-            var headLength = MathF.Min(0.032f, length * 0.28f);
+            var headLength = MathF.Min(maxHeadLength, length * 0.28f);
             var headStart = length - headLength;
             var halfWidth = MathF.Min((_flatMap ? 0.0060f : 0.0054f) * widthScale, headLength * 0.26f);
             if (!float.IsFinite(halfWidth) || halfWidth <= 1e-6f) continue;
@@ -342,15 +373,16 @@ void fragment() {
                         headStarted = true;
                     }
                 }
-                var width = headStarted ? halfWidth * 2.4f * MathF.Max(0f, (length - _ribbonDistances[i]) / headLength) : halfWidth;
-                drewAny |= EmitRibbonPair(point, before, after, width, _ribbonDistances[i], length, progress, headStarted);
+                var taper = headStarted ? Math.Clamp((length - _ribbonDistances[i]) / headLength, 0f, 1f) : 1f;
+                var width = headStarted ? halfWidth * 2.4f * taper : halfWidth;
+                drewAny |= EmitRibbonPair(point, before, after, width, _ribbonDistances[i], length, progress, headStarted, 1f - taper);
             }
         }
         return drewAny;
     }
 
     private bool EmitRibbonPair(Vector3 point, Vector3 before, Vector3 after, float halfWidth, float distance,
-        float length, float progress, bool head)
+        float length, float progress, bool head, float headT = 0f)
     {
         if (!float.IsFinite(halfWidth) || halfWidth < 0f || !float.IsFinite(distance) || !float.IsFinite(length) || length <= 0f)
             return false;
@@ -386,13 +418,13 @@ void fragment() {
         var pairBase = verts.Count;
         var color = RibbonWhite with { A = progress };
         var uvX = distance / 0.07f;
-        var uv2 = new Vector2(Math.Clamp(distance / length, 0f, 1f), head ? 1f : 0f);
+        var uv2 = new Vector2(Math.Clamp(distance / length, 0f, 1f), head ? 1f + headT : 0f);
         verts.Add(left);
-        uvs.Add(new Vector2(uvX, 0f));
+        uvs.Add(new Vector2(uvX, 0.5f * headT));
         uv2s.Add(uv2);
         colors.Add(color);
         verts.Add(right);
-        uvs.Add(new Vector2(uvX, 1f));
+        uvs.Add(new Vector2(uvX, 1f - 0.5f * headT));
         uv2s.Add(uv2);
         colors.Add(color);
         if (_activeRibbonPrevPair >= 0)
