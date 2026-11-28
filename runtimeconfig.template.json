@@ -2,6 +2,7 @@
   "configProperties": {
     "System.GC.HeapHardLimit": "0x100000000",
     "System.GC.Server": true,
-    "System.GC.Concurrent": true
+    "System.GC.Concurrent": true,
+    "System.Runtime.TieredCompilation.CallCountingDelayMs": 0
   }
 }
