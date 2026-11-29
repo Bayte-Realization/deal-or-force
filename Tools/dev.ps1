@@ -56,7 +56,7 @@ function Find-Godot {
             if ($path -and (Test-Path -LiteralPath $path)) { return $path }
         } catch { }
     }
-    return 'C:\GodotEngineNet 4.8-Beta5\Godot_v4.8-beta5_mono_win64_console.exe'
+    return 'C:\GodotEngineNet 4.8-RC1\Godot_v4.8-rc1_mono_win64_console.exe'
 }
 
 function Invoke-Build {
