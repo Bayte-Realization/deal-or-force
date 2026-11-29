@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <TieredPGO>true</TieredPGO>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultItems>true</EnableDefaultItems>
+    <Nullable>disable</Nullable>
+    <RootNamespace>LanguageBench</RootNamespace>
+  </PropertyGroup>
+</Project>
