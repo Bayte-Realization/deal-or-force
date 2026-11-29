@@ -68,7 +68,8 @@ public static class MobileFirstBootDefaults
                     : saves.FirstOrDefault(s => string.Equals(s.Slot, loadSlot, StringComparison.OrdinalIgnoreCase));
                 if (target is not null)
                 {
-                    var saveMapId = MapCatalog.ResolveSaveMapId(target.MapId, target.ProvinceCount);
+                    var saveMapId = MapCatalog.MapIdForProvinceCount(
+                        MapCatalog.ResolveSaveMapId(target.MapId, target.ProvinceCount), target.ProvinceCount);
                     if (!string.IsNullOrWhiteSpace(saveMapId) && MapCatalog.IsAvailable(saveMapId))
                         return saveMapId;
                 }

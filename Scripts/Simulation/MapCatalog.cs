@@ -152,6 +152,26 @@ public static class MapCatalog
         return string.IsNullOrWhiteSpace(fallbackMapId) ? "" : fallbackMapId.Trim();
     }
 
+    /// <summary>
+    /// The pack a world of this many provinces belongs to: the one it names if the count agrees or is not
+    /// known, otherwise the pack whose count it is. A campaign made outside CreateBootstrap kept the default
+    /// name, so a compact world was saved as the standard one and then refused as made on another map.
+    /// </summary>
+    public static string MapIdForProvinceCount(string? namedMapId, int provinceCount)
+    {
+        var named = string.IsNullOrWhiteSpace(namedMapId) ? "" : namedMapId.Trim();
+        if (provinceCount <= 0) return named;
+        lock (Sync)
+        {
+            if (Maps.Count == 0) RefreshCatalogLocked();
+            if (named.Length > 0 && ById.TryGetValue(NormalizeId(named), out var entry) &&
+                (entry.CompiledProvinceCount <= 0 || entry.CompiledProvinceCount == provinceCount))
+                return named;
+            var match = Maps.FirstOrDefault(m => m.IsPlayable && m.CompiledProvinceCount == provinceCount);
+            return match is null ? named : match.Id;
+        }
+    }
+
     /// <summary>Switch the active world map pack and invalidate cached raster/ownership/terrain catalogs.</summary>
     public static bool SetActiveMap(string? mapId)
     {

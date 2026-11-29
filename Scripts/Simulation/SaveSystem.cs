@@ -328,7 +328,8 @@ public static partial class SaveSystem
         Seed = campaign.Seed,
         SavedUtc = DateTime.UtcNow,
         MapDataVersion = MapDataVersion,
-        MapId = string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId,
+        MapId = MapCatalog.MapIdForProvinceCount(
+                string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId, campaign.ProvinceMap?.ProvinceCount ?? 0),
         ProvinceCount = provinceCount,
         ModFingerprint = modFingerprint ?? "",
         IsAutosave = autosave
@@ -608,7 +609,8 @@ public static partial class SaveSystem
                 payload.ProvinceCount <= 0 || payload.ProvinceController.Length != payload.ProvinceCount + 1 ||
                 payload.ProvinceOccupation.Length != payload.ProvinceCount + 1)
                 return new SaveLoadResult(null, null, "Host campaign uses incompatible save or map data.");
-            var requestedMapId = MapCatalog.ResolveSaveMapId(payload.MapId, payload.ProvinceCount, MapCatalog.ActiveMapId);
+            var requestedMapId = MapCatalog.MapIdForProvinceCount(
+                MapCatalog.ResolveSaveMapId(payload.MapId, payload.ProvinceCount, MapCatalog.ActiveMapId), payload.ProvinceCount);
             if (!string.IsNullOrWhiteSpace(requestedMapId))
             {
                 if (!MapCatalog.IsAvailable(requestedMapId))
@@ -722,7 +724,8 @@ public static partial class SaveSystem
         }
         var rawMapId = !string.IsNullOrWhiteSpace(payload.MapId) ? payload.MapId : (payload.EmbeddedMetadata?.MapId ?? metadata?.MapId);
         var countHint = payload.ProvinceCount > 0 ? payload.ProvinceCount : (metadata?.ProvinceCount ?? 0);
-        var requestedMapId = MapCatalog.ResolveSaveMapId(rawMapId, countHint, MapCatalog.ActiveMapId);
+        var requestedMapId = MapCatalog.MapIdForProvinceCount(
+            MapCatalog.ResolveSaveMapId(rawMapId, countHint, MapCatalog.ActiveMapId), countHint);
         var mapSwitched = false;
         if (!string.IsNullOrWhiteSpace(requestedMapId))
         {
@@ -1358,7 +1361,8 @@ public static partial class SaveSystem
             ProductionUnitsSaved = true,
             PrestigeSaved = true,
             ScenarioId = campaign.ScenarioId,
-            MapId = string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId,
+            MapId = MapCatalog.MapIdForProvinceCount(
+                string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId, campaign.ProvinceMap?.ProvinceCount ?? 0),
             SkinOverlay = campaign.SkinOverlay ?? "",
             Calendar = campaign.Calendar is not null && !campaign.Calendar.IsDefault ? campaign.Calendar.Clone() : null,
             ScenarioMeta = campaign.ScenarioMeta is not null && !campaign.ScenarioMeta.IsEmpty ? campaign.ScenarioMeta.Clone() : null,

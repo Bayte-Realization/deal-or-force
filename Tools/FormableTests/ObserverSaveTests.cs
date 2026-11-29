@@ -23,6 +23,7 @@ public static class ObserverSaveTests
             AnOrdinaryCampaign(folder);
             ASeatedPlayerLookingElsewhere(folder);
             AGuestOfASharedGame(folder);
+            ASaveNamedForAnotherMap();
         }
         finally
         {
@@ -121,6 +122,16 @@ public static class ObserverSaveTests
         var back = Through(folder, "elsewhere", c, out _);
         Check(back.Player?.Id == other, "a player who was looking at another country still is");
         Check(Chairs(back) == $"{seat}/{seat}/{seat}", $"and the chair is his own, not the one he looked at ({Chairs(back)})");
+    }
+
+    private static void ASaveNamedForAnotherMap()
+    {
+        Check(MapCatalog.MapIdForProvinceCount(MapCatalog.StandardId, 10370) == MapCatalog.CompactId,
+            "a save that names the standard map and holds the compact one's provinces is read as compact");
+        Check(MapCatalog.MapIdForProvinceCount(MapCatalog.CompactId, 10370) == MapCatalog.CompactId &&
+              MapCatalog.MapIdForProvinceCount(MapCatalog.StandardId, 0) == MapCatalog.StandardId &&
+              MapCatalog.MapIdForProvinceCount(MapCatalog.StandardId, 7) == MapCatalog.StandardId,
+            "a save that names its own map, holds no count, or a count no map has, keeps the name");
     }
 
     private static void AGuestOfASharedGame(string folder)
