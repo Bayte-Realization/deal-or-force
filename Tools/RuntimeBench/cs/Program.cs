@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace LanguageBench;
+namespace RuntimeBench;
 
 /// <summary>The same kernels in C#, four ways: as the game has it today, flat and safe, flat and unsafe, vectors.</summary>
 public static unsafe class Program

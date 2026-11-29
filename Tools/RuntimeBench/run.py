@@ -29,7 +29,7 @@ def jobs():
         for name in ("c_gcc", "c_clang", "rust", "nim", "nim_clang", "zig", "odin"):
             yield name, lambda n=name: subprocess.run([f"{folder}/pc/driver.exe", f"{folder}/pc/{n}.dll", f"{folder}/graph.bin", "4"],
                                                       capture_output=True, text=True, timeout=300).stdout
-        yield "cs", lambda: subprocess.run(["dotnet", f"{folder}/cs/bin/LanguageBench/release/LanguageBench.dll", f"{folder}/graph.bin"],
+        yield "cs", lambda: subprocess.run(["dotnet", f"{folder}/cs/bin/RuntimeBench/release/RuntimeBench.dll", f"{folder}/graph.bin"],
                                            capture_output=True, text=True, timeout=300).stdout
     else:
         for name in ("c_clang", "rust", "nim", "zig", "odin"):
@@ -37,7 +37,7 @@ def jobs():
         for key, lib, label in (("mono.android", "libmonosgen-2.0.so", "cs-mono"), ("android", "libcoreclr.so", "cs-coreclr")):
             yield label, lambda k=key, l=lib, b=label: shell(
                 f"cd {R} && export LD_LIBRARY_PATH={R}/rt_{k} && taskset {mask} ./host {R}/rt_{k} {R}/rt_{k}/{l} "
-                f"{R}/rt_{k}/LanguageBench.dll {R}/graph.bin {R}/{b}.txt >/dev/null; cat {b}.txt")
+                f"{R}/rt_{k}/RuntimeBench.dll {R}/graph.bin {R}/{b}.txt >/dev/null; cat {b}.txt")
 
 
 seen = defaultdict(list)

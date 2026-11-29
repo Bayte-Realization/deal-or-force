@@ -8,6 +8,6 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <EnableDefaultItems>true</EnableDefaultItems>
     <Nullable>disable</Nullable>
-    <RootNamespace>LanguageBench</RootNamespace>
+    <RootNamespace>RuntimeBench</RootNamespace>
   </PropertyGroup>
 </Project>
