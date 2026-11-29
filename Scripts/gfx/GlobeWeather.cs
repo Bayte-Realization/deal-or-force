@@ -319,7 +319,7 @@ public sealed partial class GlobePresentation
 
             if (cloudsVisible)
                 ApplyCloudUniforms(clouds, clock, realisticCumulus,
-                    readability.CloudOpacity * _cloudOpacityScale * 0.38f,
+                    readability.CloudOpacity * _cloudOpacityScale * 0.09f,
                     readability.EdgeSoftness, readability.DetailStrength);
 
             if (mistVisible)
@@ -575,11 +575,12 @@ void fragment() {
     float subtropic = exp(-pow((alat - 25.0) / 10.0, 2.0));
     float storms = exp(-pow((alat - 56.0) / 13.0, 2.0));
     float cover = clamp(0.40 + 0.30 * itcz - 0.26 * subtropic + 0.28 * storms, 0.08, 0.90);
-    float threshold = mix(0.68, 0.47, cover);
+    // Fewer and whiter: a thin cover everywhere read as grey stains over sea and land.
+    float threshold = mix(0.71, 0.52, cover);
     // Soft edges, and never sharper than a pixel: far away a cloud's edge is a blur.
     float aa = fwidth(d) * 1.5;
     // The define is the edge's whole width; half of it either side of the threshold.
-    float soft = edge_softness * 0.65 + aa;
+    float soft = edge_softness * 0.40 + aa;
     float body = smoothstep(threshold - soft, threshold + soft * 1.2, d);
     float core = smoothstep(threshold, threshold + soft * 2.0, d);
     float limb = flat_map > 0.5 ? 1.0 : smoothstep(0.0, 0.25, dot(NORMAL, VIEW));
@@ -596,7 +597,7 @@ void fragment() {
         vec3 cloud_col = mix(thin, thick, core) * light;
         cloud_col = mix(cloud_col, cloud_col * vec3(1.06, 0.92, 0.80), dusk * 0.42);
         ALBEDO = cloud_col;
-        ALPHA = body * mix(0.30, 1.0, core) * opacity * presence * limb;
+        ALPHA = body * mix(0.10, 1.0, core) * opacity * presence * limb;
     }
 }";
 

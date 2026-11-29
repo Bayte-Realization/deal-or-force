@@ -90,7 +90,7 @@ public static class MapBootCache
 
     public const string HydrologyFileName = "hydrology_v2.bin";
     public const uint HydrologyMagic = 0x43484D44u; // "DMHC"
-    public const int HydrologyFormatVersion = 2;
+    public const int HydrologyFormatVersion = 4;
     private const int HydrologyHeaderSizeBytes = 36;
 
     public const string PoliticalRasterFileName = "political_rasters_v1.bin";

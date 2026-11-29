@@ -34,6 +34,8 @@ public sealed partial class GlobePresentation
     private CityCatalog.MapAnchor[] _cityAnchors = Array.Empty<CityCatalog.MapAnchor>();
     private ProvinceTopology _cityAnchorMap;
     private readonly List<Rect2> _cityTaken = new();
+    /// <summary>Letters of the country names on the screen: a city's name goes round them when it can.</summary>
+    private readonly List<Rect2> _countryLetterBoxes = new();
     private double _cityClock;
     private Transform3D _citySeenCamera;
     private float _citySeenSize = -1f;
@@ -845,6 +847,9 @@ public sealed partial class GlobePresentation
         // room first, then place capitals before lesser cities without a cyclic dependency
         // between last frame's city rectangles and this frame's headquarters visibility.
         _movementLayer?.AddNames(_cityTaken);
+        _countryLetterBoxes.Clear();
+        if (CurrentShaderQualityTier() < 1.5f && IsInstanceValid(_camera))
+            ReserveCountryNames(new Rect2(Vector2.Zero, new Vector2(pass.Viewport.X, pass.Viewport.Y)), _countryLetterBoxes);
         _capitalNameBoxes.Clear();
         _cityDone.Clear();
 
@@ -1355,6 +1360,7 @@ public sealed partial class GlobePresentation
         var top = screen.Y - textHeight * 0.62f;
         var right = new Rect2(screen.X - mark * 0.5f - 2f, top, width, textHeight * 1.24f);
         var left = new Rect2(screen.X + mark * 0.5f + 2f - width, top, width, textHeight * 1.24f);
+        var clearOfLetters = _countryLetterBoxes.Count > 0;
         if (Free(right)) { _cityTaken.Add(room = right); return 1; }
         if (Free(left)) { _cityTaken.Add(room = left); return -1; }
         // Above and below: the name centred over the mark, the box reaching down (or up) to
@@ -1365,10 +1371,21 @@ public sealed partial class GlobePresentation
         if (Free(above)) { _cityTaken.Add(room = above); return 2; }
         var below = new Rect2(screen.X - half, screen.Y - mark * 0.5f - 2f, half * 2f, tall + textHeight * 0.1f);
         if (Free(below)) { _cityTaken.Add(room = below); return -2; }
+        // Every side lies on a country's name. A capital still has to be read; a town can wait for a
+        // closer look.
+        if (!clearOfLetters || !(city == -1 || city >= 0 && IsCapitalNow(city))) return 0;
+        clearOfLetters = false;
+        if (Free(right)) { _cityTaken.Add(room = right); return 1; }
+        if (Free(left)) { _cityTaken.Add(room = left); return -1; }
+        if (Free(above)) { _cityTaken.Add(room = above); return 2; }
+        if (Free(below)) { _cityTaken.Add(room = below); return -2; }
         return 0;
 
         bool Free(Rect2 box)
         {
+            if (clearOfLetters)
+                foreach (var letter in _countryLetterBoxes)
+                    if (letter.Intersects(box)) return false;
             foreach (var taken in _cityTaken)
                 if (taken.Intersects(box)) return false;
             // A star is a mark as well; its own name, or its city's, may of course stand by it.

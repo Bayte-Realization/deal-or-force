@@ -24,6 +24,9 @@ source notes under [art_sources](art_sources/).
 | --- | --- |
 | `game/map_data/terrain.png`, `terrain_provinces.csv` | ESA GlobCover 2009, [PANGAEA dataset](https://doi.org/10.1594/PANGAEA.787668). © ESA 2010 and UCLouvain; retain credit. Classified by `Tools/TerrainCompiler`. |
 | `heightmap.png`, `bathymetry.png`, `relief_color.png` | NASA Earth Observatory [Blue Marble topography and bathymetry](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/topography-bathymetry-maps/). Imagery by Jesse Allen using GEBCO data produced by the British Oceanographic Data Centre. Retain these source notices. |
+| `map_data/ground/ground_color.jpg` | NASA Earth Observatory Blue Marble: Next Generation, July 2004, graded. Free to re-use with credit. |
+| `map_data/ground/ground_light.jpg` | NOAA NCEI ETOPO 2022 (public domain), lit offline; fine contrast from Blue Marble. |
+| `gfx/water/river_courses.bin.gz`, `gfx/water/lake_shores.png` | Natural Earth 1:10m rivers and lakes, public domain. |
 | Rivers, lakes, hydrography, city catalogue and associated names | [Natural Earth](https://www.naturalearthdata.com/), public domain. |
 | `game/history/states/2024/20_population.json` | Derived from Natural Earth's populated places by `Tools/RegionPopulation`. Public domain; figures are a game model, not census records. |
 

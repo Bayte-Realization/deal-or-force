@@ -548,6 +548,8 @@ public sealed partial class GlobePresentation
     {
         foreach (var taken in _cityTaken)
             if (taken.Intersects(box)) return true;
+        foreach (var letter in _countryLetterBoxes)
+            if (letter.Intersects(box)) return true;
         foreach (var (star, _) in _starMarks)
             if (box.Intersects(new Rect2(star.X - 8f, star.Y - 8f, 16f, 16f))) return true;
         foreach (var taken in _regionTaken)

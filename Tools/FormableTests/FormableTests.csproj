@@ -15,6 +15,7 @@
   <ItemGroup><Compile Include="../../Scripts/Presentation/ApplicationExitState.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/CompatibilityMapShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/PackedMapShader.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/BlockCompression.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapColorSpaceShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapShaderSource.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapLabelPriority.cs" /><Compile Include="../../Scripts/Presentation/RiverLabelLayout.cs" /><Compile Include="../../Scripts/Presentation/CityMiniatureLayout.cs" /></ItemGroup>

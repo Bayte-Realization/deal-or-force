@@ -1469,8 +1469,8 @@ public sealed partial class GlobePresentation : SubViewportContainer
                 if (!reducedMap)
                 {
                     centreWork = Task.Run(() => HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight,
-                        hydrology.AuthoredRivers ? RasterRiverCourses.Extract(hydrology) : Simulation.HydrologyCatalog.RiverFeatures));
-                    surfaceWork = Task.Run(() => HydrologySurfaceData.BuildLakeSdf(hydrology));
+                        PictureWaters.Rivers(hydrology), lowMemoryMobile ? 6 : 9));
+                    surfaceWork = Task.Run(() => PictureWaters.LakeSdf(hydrology));
                 }
 
                 var anchorWatch = System.Diagnostics.Stopwatch.StartNew();
@@ -1823,14 +1823,13 @@ public sealed partial class GlobePresentation : SubViewportContainer
     {
         if (lowMemoryMobile)
         {
-            hydrologyPixels = HydrologySurfaceData.BuildLakeSdf(hydrology);
-            riverCentrePixels = HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight,
-                hydrology.AuthoredRivers ? RasterRiverCourses.Extract(hydrology) : Simulation.HydrologyCatalog.RiverFeatures);
+            hydrologyPixels = PictureWaters.LakeSdf(hydrology);
+            riverCentrePixels = HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight, PictureWaters.Rivers(hydrology));
             return;
         }
         var centreTask = Task.Run(() => HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight,
-            hydrology.AuthoredRivers ? RasterRiverCourses.Extract(hydrology) : Simulation.HydrologyCatalog.RiverFeatures));
-        hydrologyPixels = HydrologySurfaceData.BuildLakeSdf(hydrology);
+            PictureWaters.Rivers(hydrology), 9));
+        hydrologyPixels = PictureWaters.LakeSdf(hydrology);
         riverCentrePixels = centreTask.GetAwaiter().GetResult();
     }
 

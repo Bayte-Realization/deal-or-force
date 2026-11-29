@@ -345,7 +345,7 @@ public sealed partial class GlobePresentation
         foreach (var parts in _fleetNodes.Values) ReserveIconRoom(parts.Plate);
         if (CityLabelsEnabled) _regionIconTaken.AddRange(_cityTaken);
         _regionIconTaken.AddRange(_capitalNameBoxes);
-        ReserveCountryNames(screenRect);
+        ReserveCountryNames(screenRect, _regionIconTaken);
         // Room around each badge: a little close in, more from far out, where a crowd of icons
         // is all a player would see.
         var spacing = ViewDistance > 5f ? 12f : 4f;
@@ -420,7 +420,7 @@ public sealed partial class GlobePresentation
     /// The letters of the country names, as boxes on the screen a badge must not cover. Each letter
     /// is a node of its own; its size is read off the distance to the next letter of the same name.
     /// </summary>
-    private void ReserveCountryNames(Rect2 screenRect)
+    private void ReserveCountryNames(Rect2 screenRect, List<Rect2> into)
     {
         Vector2? previous = null;
         for (var index = 0; index < _countryGlyphs.Count; index++)
@@ -437,7 +437,7 @@ public sealed partial class GlobePresentation
                 if (next > 0f && (step <= 0f || next < step)) step = next;
             }
             var size = step is > 4f and < 160f ? step : 24f;
-            _regionIconTaken.Add(new Rect2(point.X - size * 0.55f, point.Y - size * 0.75f, size * 1.1f, size * 1.5f));
+            into.Add(new Rect2(point.X - size * 0.55f, point.Y - size * 0.75f, size * 1.1f, size * 1.5f));
             previous = point;
         }
     }

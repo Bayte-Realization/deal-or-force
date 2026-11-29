@@ -317,10 +317,10 @@ void fragment() {
         PlanTradeLanes();
         if (!_campaign.IsPaused) _tradeClock += delta;
 
-        // Zoom-tiered LOD: at orbital distance (>15.5) or on MobileLow (quality_tier >= 2), hide the
+        // Zoom-tiered LOD: from the regional view out (>6.5), where a ship is only a pale scratch, or on MobileLow (quality_tier >= 2), hide the
         // tiny 3D mover meshes.
         var zoom = _flatMap ? Mathf.Clamp(_flatZoom / 1.6f, 0.45f, 2f) : Mathf.Clamp(_distance / 9f, 0.45f, 2f);
-        var moverCapPerRoute = _tradeQualityTier > 1.5f || ViewDistance > 15.5f
+        var moverCapPerRoute = _tradeQualityTier > 1.5f || ViewDistance > 6.5f
             ? 0
             : _tradeQualityTier > 0.5f ? 10 : TradeMoversPerRoute;
 

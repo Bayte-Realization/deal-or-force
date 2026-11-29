@@ -393,6 +393,9 @@ The rasters in `game/map_data/` are built from open data, and the builders are i
 |---|---|---|
 | `terrain.png`, `terrain_provinces.csv` | land cover from ESA GlobCover 2009 ([doi:10.1594/PANGAEA.787668](https://doi.org/10.1594/PANGAEA.787668)), relief from the row below, classified by `Tools/TerrainCompiler` | © ESA 2010 and UCLouvain; credit required |
 | `heightmap.png`, `bathymetry.png`, `relief_color.png` | NASA Earth Observatory, [Blue Marble topography and bathymetry](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/topography-bathymetry-maps/): imagery by Jesse Allen, NASA Earth Observatory, using data from the General Bathymetric Chart of the Oceans (GEBCO) produced by the British Oceanographic Data Centre | NASA imagery may be reused, commercially included, with credit |
+| `ground/ground_color.jpg` | NASA Earth Observatory, [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), July 2004 (Reto Stockli), graded by `Tools/TerrainCompiler/bake_ground.py` | free to re-use with credit |
+| `ground/ground_light.jpg` | NOAA National Centers for Environmental Information, [ETOPO 2022 15 Arc-Second Global Relief Model](https://doi.org/10.25921/fd45-gt74), 60 arc-second surface; fine contrast from Blue Marble; lit by `Tools/TerrainCompiler/bake_ground.py` | public domain |
+| `gfx/water/river_courses.bin.gz`, `gfx/water/lake_shores.png` | [Natural Earth](https://www.naturalearthdata.com/) 1:10m rivers and lakes with the European supplement, baked by `Tools/TerrainCompiler/bake_waters.py` | public domain |
 | `rivers.png`, `lakes.png`, `hydrography/` | [Natural Earth](https://www.naturalearthdata.com/) rivers and lakes | public domain |
 | `cities/00_cities.json` and the `city.*` names in `localization/*/24_cities.json` | [Natural Earth](https://www.naturalearthdata.com/) populated places, read by `Tools/CityCompiler` | public domain |
 

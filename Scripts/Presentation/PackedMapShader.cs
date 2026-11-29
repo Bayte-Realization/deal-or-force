@@ -44,6 +44,13 @@ public static class PackedMapShader
         // taken.
         source = RemoveUniform(source, "frontier_field")
             .Replace("texture(frontier_field, UV)", "vec4(1.0)", StringComparison.Ordinal);
+        // The baked light is a desktop picture, and a thirteenth unit here as well.
+        source = RemoveUniform(source, "relief_light");
+        const string lightSignature = "vec2 relief_light_at(vec2 uv, vec2 footprint) {";
+        var lightAt = source.IndexOf(lightSignature, StringComparison.Ordinal);
+        var lightEnd = lightAt < 0 ? -1 : source.IndexOf("\n}", lightAt, StringComparison.Ordinal);
+        if (lightEnd < 0) throw new InvalidOperationException("Missing baked light function in the map shader.");
+        source = source[..lightAt] + lightSignature + " return vec2(0.625, 1.0); }" + source[(lightEnd + 2)..];
 
         source = source.Replace("sampler2D map_texture", "float map_texture", StringComparison.Ordinal)
             .Replace("sampler2D ids", "float ids", StringComparison.Ordinal)

@@ -99,6 +99,13 @@ uniform float relief_shading = 0.9;
 uniform float relief_displacement = 0.0;
 uniform float relief_ocean_depth = 0.0;
 uniform float relief_height_ready = 1.0;
+// The ground as it looks from above and the light that falls on its relief, both baked offline from
+// real data (Tools/TerrainCompiler/bake_ground.py). relief_color carries the colour; this carries the
+// light, flat ground at 1 (stored over 1.6). One sample stands in for the four to eight height reads.
+uniform sampler2D relief_light : filter_linear_mipmap, repeat_enable;
+uniform float ground_ready = 0.0;
+// The map is drawn in finished colours; this takes back the light the scene adds on flat ground.
+uniform float ground_exposure = 0.76;
 uniform float compat_renderer = 0.0;
 uniform float terrain_ready = 0.0;
 uniform float terrain_mode = 0.0;
@@ -855,6 +862,47 @@ float sample_relief_grad(vec2 uv, vec2 grad_x, vec2 grad_y, float at_seam) {
     if (at_seam <= 0.0) return mipped;
     return mix(mipped, seam_lod0_relief_height(wrapped).r, at_seam);
 }
+// The baked light, read through a B-spline close in: at the closest zoom one of its texels is nine
+// pixels wide, and a bilinear read of it shows the grid.
+// Returns the light and how many of its texels a pixel spans. Keep the signature spelt exactly as it
+// is: the packed Compatibility build swaps the whole function for a constant (PackedMapShader).
+vec2 relief_light_at(vec2 uv, vec2 footprint) {
+    vec2 size = vec2(textureSize(relief_light, 0));
+    float span = length(footprint * size);
+    float plain = texture(relief_light, uv).r;
+    if (span > 0.45 || quality_tier > 0.5) return vec2(plain, span);
+    vec2 p = uv * size - 0.5;
+    vec2 f = fract(p);
+    p -= f;
+    vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+    vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f * f - 3.0 * f * f * f) / 6.0;
+    vec2 w3 = f * f * f / 6.0;
+    vec2 g0 = w0 + w1;
+    vec2 g1 = w2 + w3;
+    vec2 h0 = (p - 0.5 + w1 / g0) / size;
+    vec2 h1 = (p + 1.5 + w3 / g1) / size;
+
+    float s00 = textureLod(relief_light, vec2(h0.x, h0.y), 0.0).r;
+    float s10 = textureLod(relief_light, vec2(h1.x, h0.y), 0.0).r;
+    float s01 = textureLod(relief_light, vec2(h0.x, h1.y), 0.0).r;
+    float s11 = textureLod(relief_light, vec2(h1.x, h1.y), 0.0).r;
+    float spline = (s00 * g0.x + s10 * g1.x) * g0.y + (s01 * g0.x + s11 * g1.x) * g1.y;
+    // A B-spline blurs; taking part of the difference back keeps the ridges crisp.
+    return vec2(spline + (plain - spline) * 0.35, span);
+}
+// Spurs and gullies finer than the data: ridged noise, lit from the north-west like everything else.
+float spur_height(vec2 p) {
+    float sum = 0.0;
+    float amp = 0.5;
+    for (int k = 0; k < 3; k++) {
+        float n = 1.0 - abs(value_noise(p) * 2.0 - 1.0);
+        sum += n * n * amp;
+        p = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80)) * p * 2.13 + vec2(17.3, 9.1);
+        amp *= 0.5;
+    }
+    return sum;
+}
 void vertex() {
     float paper_fade = smoothstep(0.92, 0.25, paper_mix);
     float disp_scale = relief_displacement * paper_fade;
@@ -881,7 +929,8 @@ void vertex() {
         VERTEX += up_dir * offset;
 
         // Analytical vertex normal perturbation for unmistakable grazing 3D mountain light.
-        if (quality_tier < 1.5 && pole_fade > 0.01) {
+        // With the light baked the mesh keeps its own normal: two lights on one slope burn it.
+        if (quality_tier < 1.5 && pole_fade > 0.01 && !(ground_ready > 0.5 && realistic_look > 0.5)) {
             vec2 step_uv = quality_tier < 0.5 ? vec2(1.0 / 1536.0, 1.0 / 768.0) : vec2(1.0 / 1024.0, 1.0 / 512.0);
             float norm_lod = quality_tier < 0.5 ? 1.0 : 1.5;
             float h_e = textureLod(relief_height, vec2(fract(uv.x + step_uv.x), uv.y), norm_lod).r;
@@ -1220,6 +1269,33 @@ void fragment() {
     political.rgb = mix(political.rgb, resource.rgb, resource_mode * resource.a);
     vec3 base = mix(water, political.rgb, political.a);
     float snow_surface_mask = 0.0;
+    bool ground_look = ground_ready > 0.5 && realistic_look > 0.5 && terrain_mode < 0.5;
+    float ground_lit = 1.0;
+    if (ground_look) {
+        vec2 light_here = relief_light_at(UV, uv_fwidth);
+        float light_span = light_here.y;
+        ground_lit = light_here.x * 1.6;
+        if (quality_tier < 0.5 && light_span < 0.6 && political.a > 0.001) {
+            // Only where the land is rough already, and only as fine as the camera can see.
+            float rough = smoothstep(0.05, 0.30, abs(ground_lit - 1.0));
+            if (rough > 0.001) {
+                vec2 spur_at = UV * vec2(2.0, 1.0) * 5400.0;
+                vec2 lean_by = vec2(-0.22, -0.22);
+                float spur = spur_height(spur_at + lean_by) - spur_height(spur_at - lean_by);
+                ground_lit += spur * rough * 0.55 * (1.0 - smoothstep(0.18, 0.6, light_span)) * ground_lit;
+            }
+        }
+        // The sea in its own deep palette: pale shelf, quick fall to a dark quiet blue.
+        if (political.a < 0.999) {
+            float sea_at = ocean_depth_ready > 0.5 ? seam_sample_ocean_depth(UV, uv_dx, uv_dy).r : 0.5;
+            vec3 ground_sea = mix(vec3(0.0085, 0.030, 0.052), vec3(0.018, 0.062, 0.090), smoothstep(0.30, 0.80, sea_at));
+            ground_sea = mix(ground_sea, vec3(0.028, 0.092, 0.118), smoothstep(0.78, 0.975, sea_at));
+            ground_sea = mix(ground_sea, vec3(0.052, 0.138, 0.152), smoothstep(0.965, 0.999, sea_at) * 0.75);
+            water = mix(water, ground_sea, 0.82 * (1.0 - paper_mix));
+        }
+        water *= mix(1.0, ground_lit, 1.0 - paper_mix * 0.4);
+        base = mix(water, political.rgb, political.a);
+    }
     if (terrain_ready > 0.5) {
         vec2 terrain_size = vec2(textureSize(terrain_surface, 0));
         vec2 terrain_lookup = UV + map_drift * terrain_warp_texels / terrain_size;
@@ -1247,7 +1323,20 @@ void fragment() {
                 pdy = dFdy(terrain_polar_uv);
             }
         }
-        if (!paper_only && political.a > 0.001) {
+        if (ground_look && political.a > 0.001) {
+            ground = seam_sample_relief_color(UV, uv_dx, uv_dy).rgb;
+            // Close in the painted tiles give their grain and nothing else: how far the tile is from
+            // its own average. Their colour stays out, so a slot border is not a seam any more.
+            if (province_detail > 0.001 && quality_tier < 1.5) {
+                float grain_slot = slot_at(terrain_surface, floor(vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0)) * terrain_size), terrain_size);
+                vec3 tile = compat_renderer < 0.5
+                    ? textureGrad(terrain_tiles, vec3(terrain_uv * 2.3, grain_slot), tdx * 2.3, tdy * 2.3).rgb
+                    : texture(terrain_tiles, vec3(terrain_uv * 2.3, grain_slot)).rgb;
+                vec3 tile_mean = textureLod(terrain_tiles, vec3(terrain_uv, grain_slot), 7.0).rgb;
+                float grain_ratio = dot(tile, vec3(0.2126, 0.7152, 0.0722)) / max(dot(tile_mean, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+                ground *= mix(1.0, clamp(grain_ratio, 0.6, 1.5), min(terrain_detail * 1.35, 0.6) * province_detail * (1.0 - terrain_polar));
+            }
+        } else if (!paper_only && political.a > 0.001) {
             float near_slot;
             float other_slot;
             float slot_cover = terrain_coverage(terrain_surface, terrain_lookup, smooth_edges && quality_tier < 0.5, near_slot, other_slot);
@@ -1310,11 +1399,40 @@ void fragment() {
                 ground *= mix(vec3(1.0), vec3(0.95, 1.01, 1.04), (1.0 - paper_mix) * 0.48);
             }
         }
-        if (atlas_look > 0.5) {
+        if (atlas_look > 0.5 && !ground_look) {
             ground = mix(ground, look_paper, paper_mix * (1.0 - step(0.5, terrain_mode)));
         }
         vec3 land_normal_map = vec3(0.5, 0.5, 1.0);
-        if (political.a > 0.001) {
+        if (ground_look && political.a > 0.001) {
+            float ground_lum = dot(ground, vec3(0.2126, 0.7152, 0.0722));
+            // A country is a tint over its ground, deeper towards its frontier, so relief and politics
+            // are read together. The player's fill setting thickens it; a map mode's colour is data
+            // and covers nearly all of it.
+            float ground_span = min(frontier_cap * 0.90, frontier_offset + max(look_far_band_pixels * 2.3 * id_aa, mix(6.2, 1.8, province_detail)));
+            // Along a coast the sea already says where the country ends, so the band stays thin there.
+            float ground_coast = 1.0 - smoothstep(0.45, 0.96, textureLod(political_map, UV, 2.0).a);
+            float ground_band = pow(max(1.0 - smoothstep(frontier_offset * 0.45, ground_span, frontier_cells_all), 0.0), 1.22)
+                * frontier_ready * (1.0 - 0.8 * ground_coast);
+            float open_cover = mix(mix(0.50, 0.28, province_detail), 0.66, paper_mix);
+            float ground_cover = mix(open_cover, mix(mix(0.74, 0.58, province_detail), 0.86, paper_mix), ground_band);
+            ground_cover = mix(0.90, ground_cover, political_fill_translucency);
+            float ground_snow = smoothstep(0.40, 0.60, ground_lum);
+            ground_cover *= 1.0 - mix(0.5, 0.75, province_detail) * ground_snow;
+            ground_cover = mix(ground_cover, 0.94, max(map_mode * strategic.a, resource_mode * resource.a));
+            float ground_rel = clamp(ground_lum / 0.150, 0.45, 1.75);
+            // The country's hue at the ground's own value, so a pale state does not glow nor a dark one sink.
+            float state_lum = max(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.004);
+            vec3 state_hue = mix(vec3(state_lum), political.rgb, 0.90) * mix(1.0, 0.150 / state_lum, 0.45);
+            vec3 ground_tint = min(state_hue, vec3(0.46)) * (0.30 + 0.70 * ground_rel) * 0.92;
+            vec3 ground_land = mix(ground, ground_tint, ground_cover);
+            // Warm where the sun lands, cool in the valleys; never black, never burnt.
+            float lit = 1.0 + (ground_lit - 1.0) * mix(mix(1.10, 1.45, province_detail), 0.80, paper_mix) * clamp(relief_shading / 0.55, 0.0, 1.6);
+            lit = max(lit, 0.30);
+            float lean = clamp((lit - 1.0) * 2.5, -1.0, 1.0);
+            ground_land *= lit * mix(vec3(1.0), lean > 0.0 ? vec3(1.06, 1.0, 0.90) : vec3(0.84, 0.95, 1.16), abs(lean));
+            snow_surface_mask = ground_snow * 0.5;
+            base = mix(water, ground_land, political.a);
+        } else if (political.a > 0.001) {
             float ground_lum = dot(ground, vec3(0.2126, 0.7152, 0.0722));
             float ground_light = clamp(ground_lum * 1.18 + 0.60, 0.84, 1.06);
             ground_light = mix(ground_light, clamp(ground_light, 0.93, 1.02), flat_projection);
@@ -1462,11 +1580,15 @@ void fragment() {
         vec2 river_uv_pos = vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0)) * vec2(river_map_size);
         vec2 river_point = river_uv_pos - 0.5;
         ivec2 river_cell = ivec2(floor(river_point));
-        vec2 river_course_sum = vec2(0.0);
+        // Through each of the four nearest course points runs the river, at the heading stored with
+        // it: the distance to that line, signed and averaged, is the distance to the river. Averaging
+        // the points instead pulled the line off course and broke it at every bend.
+        float river_across_sum = 0.0;
         float river_weight = 0.0;
         float river_importance_sum = 0.0;
         vec2 river_fraction = fract(river_point);
         vec2 river_first_course = vec2(0.0);
+        vec2 river_first_dir = vec2(1.0, 0.0);
         bool river_has_course = false;
         bool river_coherent = true;
         bool same_tile = false;
@@ -1490,20 +1612,27 @@ void fragment() {
                     vec4 entry = texelFetch(river_centre_map, fetch, 0);
                     if (entry.b <= 0.0) continue;
                     vec2 course = vec2(at) + (entry.rg * 255.0 - 128.0) / 16.0;
-                    if (!river_has_course) { river_first_course = course; river_has_course = true; }
-                    else if (length(course - river_first_course) > 1.6) river_coherent = false;
+                    float river_heading = entry.a * PI;
+                    vec2 river_dir = vec2(cos(river_heading), sin(river_heading));
+                    if (!river_has_course) { river_first_course = course; river_first_dir = river_dir; river_has_course = true; }
+                    else {
+                        float river_turn = dot(river_dir, river_first_dir);
+                        if (length(course - river_first_course) > 2.4 || abs(river_turn) < 0.45) river_coherent = false;
+                        if (river_turn < 0.0) river_dir = -river_dir;
+                    }
+                    vec2 river_away = river_point - course;
                     float weight = (rx == 0 ? 1.0 - river_fraction.x : river_fraction.x) *
                         (ry == 0 ? 1.0 - river_fraction.y : river_fraction.y);
-                    river_course_sum += course * weight;
+                    river_across_sum += (river_dir.x * river_away.y - river_dir.y * river_away.x) * weight;
                     river_importance_sum += entry.b * weight;
                     river_weight += weight;
-                    float reach = length(river_point - course);
+                    float reach = length(river_away - river_dir * clamp(dot(river_away, river_dir), -0.7, 0.7));
                     if (reach < river_centre) { river_centre = reach; river_importance = entry.b; }
                 }
             }
         }
         if (river_coherent && river_weight > 0.0001) {
-            river_centre = length(river_point - river_course_sum / river_weight);
+            river_centre = abs(river_across_sum / river_weight);
             river_importance = river_importance_sum / river_weight;
         }
         vec2 river_line = vec2(river_centre, river_importance);
@@ -1511,9 +1640,12 @@ void fragment() {
         float river_half = max(mix(0.25, 1.0, river_size) * river_real_half,
             mix(river_thread_px, river_great_px, river_size) * river_texel_px);
         float river_distance = river_line.g > 0.0 ? river_centre - river_half : 1.0e4;
+        // Small rivers belong to the close view: from far away a thousand threads are only a mesh.
+        float river_need = mix(0.04, 0.50, smoothstep(0.10, 0.95, river_texel_px));
+        float river_shown = smoothstep(river_need - 0.07, river_need + 0.05, river_importance);
         float river_edge = max(river_texel_px * 0.75, 0.005);
         lake_water = 1.0 - smoothstep(-lake_edge, lake_edge, lake_distance);
-        river_water = 1.0 - smoothstep(-river_edge, river_edge, river_distance);
+        river_water = (1.0 - smoothstep(-river_edge, river_edge, river_distance)) * river_shown;
         float prominent_river = smoothstep(0.78, 0.88, river_line.g);
         inland_coverage = max(lake_water, river_water);
         float lake_depth = smoothstep(0.0, water_depth_reach, -lake_distance);
@@ -1524,6 +1656,7 @@ void fragment() {
         vec3 river_color = mix(vec3(0.045, 0.190, 0.330), vec3(0.065, 0.260, 0.430), prominent_river);
         float river_current = (1.0 - smoothstep(0.0, river_half * 0.45 + river_edge, river_centre)) * prominent_river;
         river_color = mix(river_color, vec3(0.200, 0.470, 0.620), river_current * 0.55);
+        if (ground_look) river_color = mix(vec3(0.040, 0.125, 0.165), vec3(0.030, 0.105, 0.150), prominent_river);
         float river_bank = (1.0 - smoothstep(0.0, river_edge * 2.5, abs(river_distance))) * (1.0 - river_water);
         if (inland_coverage > 0.001 && water_detail > 0.001) {
             if (lake_water > 0.001) {
@@ -1548,7 +1681,7 @@ void fragment() {
         base = mix(base, river_color, river_water * river_opacity * (1.0 - lake_water));
         if (realistic_look > 0.5 && PROJECTION_MATRIX[3][3] < 0.5 && paper_mix < 0.999 && inland_coverage > 0.001) {
             float river_glint = pow(max(dot(reflect(-normalize(VIEW), normalize(NORMAL)), normalize(vec3(-0.42, 0.56, 0.71))), 0.0), 16.0);
-            base += vec3(0.96, 0.98, 1.00) * river_glint * 0.24 * inland_coverage * (1.0 - paper_mix);
+            base += vec3(0.96, 0.98, 1.00) * river_glint * (ground_look ? 0.0 : 0.24) * inland_coverage * (1.0 - paper_mix);
         }
         base = mix(base, base * vec3(0.78, 0.86, 0.74), river_bank * river_opacity * 0.50 * (1.0 - lake_water));
         NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), inland_coverage);
@@ -1738,10 +1871,11 @@ void fragment() {
     vec3 saturated_nation = clamp(mix(vec3(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722))), political.rgb, 1.38) * 0.88, vec3(0.06), vec3(0.96));
     vec3 cushioned = mix(base * 0.84, base * 0.34 + saturated_nation * 0.56, 0.62);
     base = mix(base, cushioned, country_cushion * max(detail_mix, 0.48) * political.a * 0.58);
-    base = mix(base, mix(base, saturated_nation, 0.42), country_wide_glow * max(detail_mix, 0.38) * political.a * 0.36);
+    float frontier_quiet = ground_look ? 0.25 : 1.0;
+    base = mix(base, mix(base, saturated_nation, 0.42), country_wide_glow * max(detail_mix, 0.38) * political.a * 0.36 * frontier_quiet);
     base = mix(base, region_border_color, region_cushion * detail_mix * political.a * region_border_opacity);
     base = mix(base, clamp(base * 1.18 + vec3(0.048, 0.048, 0.046), vec3(0.0), vec3(1.0)),
-        country_inner_rim * detail_mix * political.a * 0.34);
+        country_inner_rim * detail_mix * political.a * 0.34 * frontier_quiet);
     if (atlas_look > 0.5) {
         // The far band (Imperator): from the middle zoom out, where the cushion above has gone
         // because it is measured in pixels, the colour deepens towards every frontier and coast
@@ -1758,7 +1892,7 @@ void fragment() {
             * zoom_band_gate * political.a * (1.0 - step(0.5, terrain_mode))
             * (1.0 - 0.5 * coast_far);
         float far_band = pow(max(raw_far_band, 0.0), 1.45);
-        base = mix(base, saturated_nation * 0.86, far_band * look_far_band);
+        base = mix(base, saturated_nation * 0.86, far_band * look_far_band * mix(1.0, 0.35, float(ground_look)));
     }
 
     // Zoom-gated, screen-space strokes: readable through relief at tactical distance,
@@ -1853,6 +1987,11 @@ void fragment() {
     base = mix(base, mix(vec3(dot(base, vec3(0.2126, 0.7152, 0.0722))), base, fog_saturation) * fog_darkness, fog);
     // The picked region's edge is the same solid ink; neither it, the picked country's edge nor
     // a front line emits light or pulses any more (the front keeps its red stroke in ALBEDO).
+    if (ground_look) {
+        // A soft shoulder instead of a clip: snow and pale deserts keep their shape.
+        base = min(base, vec3(0.62)) + 0.38 * (1.0 - exp(-max(base - 0.62, vec3(0.0)) / 0.38));
+        base *= ground_exposure;
+    }
     ALBEDO = mix(base, selection_ink, selection_edge);
     EMISSION = water * 0.025 * (1.0 - political.a) * (1.0 - selection_edge) +
         plan_color * plan_on * 0.16 +
@@ -1868,9 +2007,9 @@ void fragment() {
     ROUGHNESS = mix(sea_rough, mix(land_rough, river_rough, inland_coverage), political.a);
     ROUGHNESS = mix(ROUGHNESS, 0.94, paper_mix * step(0.5, atlas_look));
     METALLIC = 0.0;
-    float sea_spec = mix(0.07, mix(0.07, 0.02, paper_mix), realistic_look);
-    float river_spec = mix(0.40, mix(0.32, 0.02, paper_mix), realistic_look);
-    float land_spec = mix(0.12, 0.34, snow_surface_mask);
+    float sea_spec = ground_look ? 0.025 : mix(0.07, mix(0.07, 0.02, paper_mix), realistic_look);
+    float river_spec = ground_look ? 0.05 : mix(0.40, mix(0.32, 0.02, paper_mix), realistic_look);
+    float land_spec = ground_look ? 0.05 : mix(0.12, 0.34, snow_surface_mask);
     SPECULAR = mix(sea_spec, mix(land_spec, river_spec, inland_coverage), political.a);
     SPECULAR *= 1.0 - paper_mix * step(0.5, atlas_look);
     // A flat map is a map: under the orthographic camera the sun's glint on the water landed as

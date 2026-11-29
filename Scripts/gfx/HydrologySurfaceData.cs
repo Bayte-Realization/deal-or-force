@@ -346,7 +346,8 @@ public static class HydrologySurfaceData
         foreach (var river in rivers)
         {
             if (river.Rank > maxRank) continue;
-            var importance = (byte)Math.Clamp(225 - river.Rank * 22, 72, 225);
+            // Ranks past six are the small rivers of the fine data: the shader fades them in close up.
+            var importance = (byte)Math.Clamp(225 - river.Rank * 22, river.Rank > 6 ? 24 : 72, 225);
             foreach (var part in river.Parts)
                 for (var index = 1; index < part.Length; index++)
                     Segment(part[index - 1], part[index], importance);

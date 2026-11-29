@@ -47,12 +47,6 @@ void fragment() {
 	float twilight = smoothstep(-0.18, 0.04, lit) * (1.0 - smoothstep(0.04, 0.34, lit));
 	vec3 colour = surface * (0.034 + 0.96 * day);
 	colour += surface * vec3(0.98, 0.56, 0.28) * twilight * 0.12;
-	// Soft sunlit ocean/orbital specular hint for planetary depth (unshaded, mobile-safe).
-	vec3 half_sum = view_dir + sun_dir;
-	vec3 half_vec = half_sum / max(length(half_sum), 0.0001);
-	float ocean_hint = clamp(1.0 - dot(surface, vec3(0.55, 0.40, 0.15)) * 2.2, 0.0, 1.0);
-	float sun_glint = pow(clamp(dot(facing_normal, half_vec), 0.0, 1.0), 18.0) * ocean_hint * day;
-	colour += vec3(0.76, 0.86, 0.98) * sun_glint * 0.14;
 	// The cities come on as the ground goes dark, with a warm golden core glow.
 	float dark = clamp(-lit * 3.0 + 0.24, 0.0, 1.0);
 	colour += (lamps * 0.54 + lamps * lamps * 0.36) * dark * lamp_colour;

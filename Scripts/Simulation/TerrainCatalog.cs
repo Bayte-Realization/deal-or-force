@@ -22,6 +22,10 @@ public static partial class TerrainCatalog
     public static string ReliefColorPath { get; private set; } = "";
     /// <summary>The depth of the sea: white along the coast and on the shelves, dark over the abyss.</summary>
     public static string BathymetryPath { get; private set; } = "";
+    /// <summary>What the ground looks like from above, and the light on its relief. Pictures only; the
+    /// simulation reads terrain.png. Empty where a map brings its own land without them.</summary>
+    public static string GroundColorPath { get; private set; } = "";
+    public static string GroundLightPath { get; private set; } = "";
     /// <summary>The side of a terrain tile on the GPU. Close in a tile is magnified many times, so
     /// it is kept sharper than the 256 it used to be squeezed to; a slow machine can ask for less.</summary>
     public static int TileResolution { get; private set; } = 512;
@@ -48,7 +52,7 @@ public static partial class TerrainCatalog
         Definitions.Clear();
         Overrides.Clear();
         Definitions["plains"] = new("plains", "Plains", 0x8DAB68, "");
-        TerrainPath = HeightPath = ReliefColorPath = BathymetryPath = "";
+        TerrainPath = HeightPath = ReliefColorPath = BathymetryPath = GroundColorPath = GroundLightPath = "";
         TileResolution = 512;
         DetailStrength = .35f;
         ReliefShading = .9f;
@@ -73,9 +77,28 @@ public static partial class TerrainCatalog
             if (!string.IsNullOrEmpty(packRelief)) ReliefColorPath = packRelief;
             var packBathymetry = MapCatalog.ResolveMapFile("bathymetry.png");
             if (!string.IsNullOrEmpty(packBathymetry)) BathymetryPath = packBathymetry;
+            // A pack with land of its own must not be lit by this Earth's mountains.
+            var packGround = GroundFile(name => MapCatalog.ResolveMapFile("ground", name), "ground_color");
+            var packLight = GroundFile(name => MapCatalog.ResolveMapFile("ground", name), "ground_light");
+            var ownLand = !SameFolder(packHeight, packGround) || !SameFolder(packTerrain, packGround);
+            GroundColorPath = ownLand ? "" : packGround;
+            GroundLightPath = ownLand ? "" : packLight;
         }
         LoadError = string.Join("\n", errors);
     }
+
+    private static string GroundFile(Func<string, string> resolve, string name)
+    {
+        foreach (var extension in new[] { ".png", ".webp", ".jpg" })
+            if (resolve(name + extension) is { Length: > 0 } found && File.Exists(found)) return found;
+        return "";
+    }
+
+    /// <summary>Whether a land raster and a baked ground come from one map: the ground lies in its ground folder.</summary>
+    private static bool SameFolder(string land, string ground) =>
+        string.IsNullOrEmpty(land) || string.IsNullOrEmpty(ground) ||
+        string.Equals(Path.GetDirectoryName(land), Path.GetDirectoryName(Path.GetDirectoryName(ground)),
+            StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Ordered per-field overlays. Paths belong to the package that declares them.</summary>
     public static void ApplyDirectory(string root, List<string> errors)
@@ -126,6 +149,14 @@ public static partial class TerrainCatalog
         if (File.Exists(LocalPath(root, "map_data/heightmap.png"))) HeightPath = LocalPath(root, "map_data/heightmap.png");
         if (File.Exists(LocalPath(root, "map_data/relief_color.png"))) ReliefColorPath = LocalPath(root, "map_data/relief_color.png");
         if (File.Exists(LocalPath(root, "map_data/bathymetry.png"))) BathymetryPath = LocalPath(root, "map_data/bathymetry.png");
+        // A package that changes the land's shape or cover and brings no baked ground gets the ground
+        // drawn from its own tiles and heights, not from this Earth's photographs.
+        var ownGround = GroundFile(name => LocalPath(root, "map_data/ground/" + name), "ground_color");
+        var ownLight = GroundFile(name => LocalPath(root, "map_data/ground/" + name), "ground_light");
+        if (File.Exists(LocalPath(root, "map_data/heightmap.png")) || File.Exists(LocalPath(root, "map_data/terrain.png")))
+            GroundColorPath = GroundLightPath = "";
+        if (ownGround.Length > 0) GroundColorPath = ownGround;
+        if (ownLight.Length > 0) GroundLightPath = ownLight;
         foreach (var settingsPath in Files(root, "map_data").Where(path =>
                      Path.GetFileNameWithoutExtension(path).Equals("terrain_settings", StringComparison.OrdinalIgnoreCase)))
         try

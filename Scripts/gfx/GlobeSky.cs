@@ -110,10 +110,25 @@ void fragment() {
         _interiorLayer = interior;
     }
 
+    private static readonly Vector3 MapLamp = new(Mathf.DegToRad(-32f), Mathf.DegToRad(-38f), 0f);
+    private Basis _mapLampBasis = Basis.Identity;
+
     private void UpdateSky(double delta)
     {
         UpdateAtmosphereRim();
         UpdateUrbanGlowClusters();
+        // Without day and night the sun is a map's lamp: it stands over the reader's left shoulder
+        // wherever on the globe they look. Fixed in space, it burned Japan and left the Alps in shade.
+        if (IsInstanceValid(_daySun) && IsInstanceValid(_orbit) && !DayNightEnabled)
+        {
+            var lamp = _flatMap ? Basis.FromEuler(MapLamp) : _orbit.GlobalBasis * Basis.FromEuler(MapLamp);
+            if (!lamp.IsEqualApprox(_mapLampBasis))
+            {
+                _mapLampBasis = lamp;
+                _daySun.GlobalBasis = lamp;
+                _cachedDaySunRotation = new Vector3(float.NaN, float.NaN, float.NaN);
+            }
+        }
         if (!IsInstanceValid(_daySun) || (!DayNightEnabled && _cloudLayer is null))
         {
             SyncAtlasSun();
@@ -132,8 +147,8 @@ void fragment() {
         var dayNightActive = DayNightEnabled && !_flatMap;
         var desiredRot = dayNightActive
             ? new Vector3(-.41f, _skyAngle, 0)
-            : new Vector3(Mathf.DegToRad(-32f), Mathf.DegToRad(-38f), 0);
-        if (!desiredRot.IsEqualApprox(_cachedDaySunRotation))
+            : MapLamp;
+        if (DayNightEnabled && !desiredRot.IsEqualApprox(_cachedDaySunRotation))
         {
             _cachedDaySunRotation = desiredRot;
             _daySun.Rotation = desiredRot;

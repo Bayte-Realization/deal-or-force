@@ -1255,11 +1255,29 @@ table counts every city standing in a province as one. A mod's own `map_data/tow
 are laid over the base game's province by province, so a total conversion with its own
 `provinces.png` ships its own table or none.
 
+### What the ground looks like
+
+`map_data/ground/` holds two pictures of the whole world, any size, `.png`, `.webp` or `.jpg`:
+
+| File | What it is |
+|---|---|
+| `ground_color` | the ground from above, in the colours it is drawn with; the sea part is never seen |
+| `ground_light` | grey: how much light a place gets. Flat ground is 160 of 255 (1.0, stored over 1.6) |
+
+They are pictures only: terrain, movement and combat read `terrain.png`. Put your own pair in your
+mod's `map_data/ground/` and it replaces the base pair; the game packs it for the video card itself.
+A mod that brings its own `heightmap.png` or `terrain.png` and no pair is drawn the older way, from
+those heights and the tiles in `gfx/terrain`, so a fantasy world is never lit by the Alps. The base
+pair is made by `Tools/TerrainCompiler/bake_ground.py`.
+
 ### Hydrography
 
 During play, `rivers.png` and `lakes.png` are authoritative. `rivers.png` has four permitted
 colours: black, a minor river, an ordinary river and a major one; `lakes.png` uses black and
-`#3366FF`. Those very pixels are both drawn and turned into game properties of the graph.
+`#3366FF`. A mod's own files are both drawn and turned into game properties of the graph. The base
+game's own rivers and lakes are drawn from finer courses (`gfx/water/river_courses.bin.gz`,
+`gfx/water/lake_shores.png`) that follow the same waters; the rules still read the two PNGs, and the
+moment a mod or a map pack brings its own `rivers.png` or `lakes.png`, that file is what is drawn.
 
 `map_data/hydrography/*.json` are kept as editable GeoJSON sources for the compiler: rivers
 accept `LineString`/`MultiLineString`, lakes `Polygon`/`MultiPolygon`, with coordinates in

@@ -120,7 +120,8 @@ public sealed partial class GlobePresentation
     {
         public string Key = "";
         public Image[] Tiles = Array.Empty<Image>();
-        public Image Height, Colour, Floor, Lake, River;
+        public Image Height, Colour, Floor, Lake, River, Light;
+        public bool Ground;
     }
 
     private Task<TerrainImages> _terrainImages;
@@ -154,7 +155,7 @@ public sealed partial class GlobePresentation
         var water = TerrainCatalog.Water;
         return string.Join("|", definitions.Select(d => d.Id + "=" + d.Texture + "#" + d.Color)) +
                $"|{TerrainCatalog.TileResolution}|{TerrainCatalog.SeamlessTiles}|{isTouchPrimary}|{TerrainCatalog.HeightPath}|{TerrainCatalog.ReliefColorPath}|{TerrainCatalog.ReliefColorOpacity > 0f}|" +
-               $"{TerrainCatalog.BathymetryPath}|{water.LakeTexture}|{water.RiverTexture}|{water.TileResolution}";
+               $"{TerrainCatalog.BathymetryPath}|{TerrainCatalog.GroundColorPath}|{TerrainCatalog.GroundLightPath}|{water.LakeTexture}|{water.RiverTexture}|{water.TileResolution}";
     }
 
     private static TerrainImages PrepareTerrainImages(
@@ -202,7 +203,21 @@ public sealed partial class GlobePresentation
         // them at nought: the 5760-wide picture was decoded, given mipmaps and uploaded - 63 MB of
         // video memory and a second of loading - to be multiplied by zero. A map that shows them
         // (a mod raising the opacity) loads them; one that does not gets a texel of the fallback.
-        prepared.Colour = !isTouchPrimary && TerrainCatalog.ReliefColorOpacity > 0f
+        // The baked ground takes the same slot: it is the relief's colour, only true to the place.
+        var wantGround = !isTouchPrimary && !UsePackedMapShader && TerrainCatalog.ReliefColorOpacity <= 0f &&
+            File.Exists(TerrainCatalog.GroundColorPath) && File.Exists(TerrainCatalog.GroundLightPath);
+        if (wantGround)
+        {
+            // Decoding is the long part, and a picture's decode is one thread's work: do the two side by side.
+            Parallel.Invoke(
+                () => prepared.Light = GroundImage(TerrainCatalog.GroundLightPath, colour: false),
+                () => prepared.Colour = GroundImage(TerrainCatalog.GroundColorPath, colour: true));
+            prepared.Ground = prepared.Colour is not null && prepared.Light is not null;
+            if (!prepared.Ground) { prepared.Light?.Dispose(); prepared.Light = null; prepared.Colour?.Dispose(); }
+        }
+        prepared.Colour = prepared.Ground
+            ? prepared.Colour
+            : !isTouchPrimary && TerrainCatalog.ReliefColorOpacity > 0f
             ? ReliefImage(TerrainCatalog.ReliefColorPath, new Color(.57f, .58f, .47f))
             : ReliefImage("", new Color(.57f, .58f, .47f));
         prepared.Floor = isTouchPrimary
@@ -470,6 +485,7 @@ public sealed partial class GlobePresentation
 
     private ImageTexture _terrainSurfaceTexture;
     private ImageTexture _reliefColorTexture;
+    private ImageTexture _groundLightTexture;
     private ImageTexture _oceanDepthTexture;
 
     private void UpdateTerrainTexture(ref ImageTexture texture, string uniform, Image image)
@@ -574,8 +590,13 @@ public sealed partial class GlobePresentation
         UpdateTerrainTexture(ref _reliefHeightTexture, "relief_height", prepared.Height);
         _globeMaterial.SetShaderParameter("relief_height_ready", hasReliefHeight ? 1f : 0f);
         prepared.Height = null;
+        var hasGround = prepared.Ground && _packedLookups is null && prepared.Colour is not null && prepared.Colour.GetWidth() > 8;
         UpdateTerrainTexture(ref _reliefColorTexture, "relief_color", prepared.Colour);
         prepared.Colour = null;
+        if (hasGround) UpdateTerrainTexture(ref _groundLightTexture, "relief_light", prepared.Light);
+        else prepared.Light?.Dispose();
+        prepared.Light = null;
+        _globeMaterial.SetShaderParameter("ground_ready", hasGround ? 1f : 0f);
         // The sea floor: a map without it is a flat navy sheet, one without shelves or coasts.
         var hasFloor = !isTouchPrimary && File.Exists(TerrainCatalog.BathymetryPath);
         UpdateTerrainTexture(ref _oceanDepthTexture, "ocean_depth", prepared.Floor);
@@ -598,6 +619,26 @@ public sealed partial class GlobePresentation
     {
         using var img = ReliefImage(path, fallback);
         return ImageTexture.CreateFromImage(img);
+    }
+
+    /// <summary>A world-sized ground picture, packed for the card as it loads. Null when it cannot be read.</summary>
+    private static Image GroundImage(string path, bool colour)
+    {
+        using var image = Image.LoadFromFile(path);
+        if (image is null || image.IsEmpty() || image.GetWidth() < 64 || image.GetHeight() < 32)
+        {
+            GD.PushWarning($"[dof] ground picture could not be read: {path}");
+            return null;
+        }
+        int width = image.GetWidth() & ~3, height = image.GetHeight() & ~3;
+        if (width != image.GetWidth() || height != image.GetHeight())
+            image.Resize(width, height, Image.Interpolation.Bilinear);
+        var wanted = colour ? Image.Format.Rgb8 : Image.Format.L8;
+        if (image.GetFormat() != wanted) image.Convert(wanted);
+        var plain = image.GetData();
+        return colour
+            ? Image.CreateFromData(width, height, true, Image.Format.BptcRgba, BlockCompression.Bc7Chain(plain, width, height))
+            : Image.CreateFromData(width, height, true, Image.Format.RgtcR, BlockCompression.Bc4Chain(plain, width, height));
     }
 
     private static Image ReliefImage(string path, Color fallback)

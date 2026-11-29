@@ -430,8 +430,8 @@ static class MapBootCacheTests
 
         var globeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.cs"));
         Check(globeSrc.Contains("Image.Format.R8, result.HydrologyPixels", StringComparison.Ordinal) &&
-              globeSrc.Contains("BuildLakeSdf", StringComparison.Ordinal),
-            "GlobePresentation uploads R8 hydrology_map via BuildLakeSdf");
+              globeSrc.Contains("PictureWaters.LakeSdf", StringComparison.Ordinal),
+            "GlobePresentation uploads R8 hydrology_map via PictureWaters, which falls back to BuildLakeSdf");
         Check(!globeSrc.Contains("GCLatencyMode.SustainedLowLatency", StringComparison.Ordinal),
             "GlobePresentation does not pin GCLatencyMode.SustainedLowLatency permanently");
 
