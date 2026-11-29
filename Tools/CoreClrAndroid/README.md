@@ -1,0 +1,27 @@
+# CoreCLR inside the Android build
+
+Godot 4.8 starts .NET on Android through `libmonosgen-2.0.so` (Mono). This folder puts CoreCLR there instead, without
+rebuilding the engine or the game: it takes a finished APK and swaps the runtime.
+
+| File | What it does |
+|---|---|
+| `shim.c` | Becomes `libmonosgen-2.0.so`. Unpacks the assemblies once from `assets/coreclr.pack`, reads the settings, starts `libcoreclr.so`. The five `mono_*` functions Godot also asks for are stubs it never reaches. |
+| `build.py` | Source APK in, test APK out. Own package name and label, so it installs beside the game and never sees its saves. `--runtime mono` only renames, for an honest pair. |
+| `days.py`, `frames.py` | Read-only measurements of a running test app: date strips, CPU time per thread, memory, frame times. |
+| `host.c` | Calls the shim the way Godot does, from `adb shell`, so it can be checked without installing anything. |
+
+```powershell
+python Tools/CoreClrAndroid/build.py ..\deal-or-force-android\build\android\DealOrForce-release.apk tmp_logs\clr\dof-coreclr.apk
+```
+
+`--r2r <crossgen2.exe>` compiles the game's own assemblies ahead of time. crossgen2 must be of the runtime's version
+(10.0.x, NuGet package `microsoft.netcore.app.crossgen2.win-x64`, 12 MB); it takes about 15 seconds.
+
+Needs: the NDK and build tools of the Android SDK, and the NuGet package `microsoft.netcore.app.runtime.android-arm64`
+(`dotnet publish -r android-arm64 -p:UseMonoRuntime=false` brings it).
+
+Settings are `KEY=VALUE` lines in the pack (`SETTINGS` in `build.py`). A file
+`/sdcard/Android/data/<package>/files/coreclr.env` overrides them, so a setting can be tried without another install.
+`adb logcat -s dofclr` shows what the shim did and how long it took.
+
+Results: `docs/CORECLR_ANDROID_2026_11_29_RU.md`.
