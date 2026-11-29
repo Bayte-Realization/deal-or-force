@@ -73,7 +73,7 @@ public sealed partial class GlobePresentation
 
         // 1. Poll GPU Compute binding / finished CPU incremental plate repaints lock-free on frame 0.
         if (PollPlateRepaint(ownersForPlate, fastSim))
-            WakeGlobeRendering();
+            RequestMapRedraw();
 
         // 2. Poll or schedule country label placement lock-free from snapshot owners + nation names.
         if (snap is { Version: > 0 })
@@ -176,7 +176,7 @@ public sealed partial class GlobePresentation
     private void RefreshProvinceControllersLockFree(
         ProvinceTopology topology, WorldVisualState visual, bool fastSim)
     {
-        WakeGlobeRendering();
+        RequestMapRedraw();
         var pixels = _controlPixels ??= new byte[256 * 256 * 4];
         var ownerPixels = _ownerPixels ??= new byte[256 * 256 * 4];
         var ownerIds = _ownerIdPixels ??= new byte[256 * 256 * 4];
@@ -296,7 +296,7 @@ public sealed partial class GlobePresentation
         _frontRevision = visual.MapRevision;
         _frontWarRevision = visual.WarRevision;
         _frontPreviewDeferred = false;
-        WakeGlobeRendering();
+        RequestMapRedraw();
     }
 
     private void SyncArmyMarkersLockFree(
@@ -644,7 +644,7 @@ public sealed partial class GlobePresentation
         _lastLockFreeArmyShownNation = ShownCountryId;
         _lastLockFreeArmyFlat = _flatMap;
         _lastLockFreeArmySelectionHash = selectionHash;
-        WakeGlobeRendering();
+        RequestMapRedraw();
     }
 
     internal void HydrateLockFreeMarkerStacks(Simulation.Campaign campaign)
@@ -928,7 +928,7 @@ public sealed partial class GlobePresentation
         _lastLockFreeBattleCount = visual.BattleCount;
         _lastLockFreeBattleFog = fogActive; _lastLockFreeBattleViewer = visual.PlayerId;
         FinishBattleMarkers();
-        WakeGlobeRendering();
+        RequestMapRedraw();
     }
 
     private void UpdateLockFreeBattleMarker(

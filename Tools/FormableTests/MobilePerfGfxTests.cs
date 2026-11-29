@@ -216,9 +216,9 @@ public static class MobilePerfGfxTests
         Check(interval <= 1.0 / 30.0 + 1e-6 && interval >= 1.0 / 60.5,
             $"Turbo Sim redraw interval ({1.0 / interval:0.0} Hz) meets >=30 Hz smoothness floor");
 
-        object MakeInput(bool extPaused = false, bool eligible = true, bool mapApplied = true, bool fastSim = true,
+        object MakeInput(bool extPaused = false, bool eligible = true, bool mapApplied = true,
             bool touch = false, bool camMotion = false, bool camDirty = false, bool box = false) =>
-            ctor.Invoke(new object[] { extPaused, eligible, mapApplied, fastSim, touch, camMotion, camDirty, box });
+            ctor.Invoke(new object[] { extPaused, eligible, mapApplied, touch, camMotion, camDirty, box });
 
         string Step(ref double accum, ref bool wake, double dt, object input)
         {
@@ -236,18 +236,23 @@ public static class MobilePerfGfxTests
         Check(Step(ref accum, ref wake, 0.016, MakeInput(eligible: false)) == "Always",
             "Desktop non-opt-in stays Always (60 Hz unaffected)");
 
-        // Mobile Speed 1-6 (fastSim = false) -> Always
-        Check(Step(ref accum, ref wake, 0.016, MakeInput(fastSim: false)) == "Always",
-            "Mobile Speed 1-6 / Paused stays Always");
-
-        // Mobile Speed 7-8 idle -> throttles to >=30 Hz floor (Disabled between ticks, Once when interval reached)
+        // A map nobody touches is drawn on the cadence at every speed, paused included: redrawing it
+        // every frame is what held an S22 at 100 % GPU and 12-18 FPS on the pause screen. Disabled
+        // between ticks, Once when the interval is reached.
         var idle = MakeInput();
         var renders = 0;
         for (var frame = 0; frame < 60; frame++)
         {
             if (Step(ref accum, ref wake, 1.0 / 60.0, idle) == "Once") renders++;
         }
-        Check(renders is >= 28 and <= 31, $"60 idle fast-sim frames render {renders} times (~30 Hz smoothness floor)");
+        Check(renders is >= 28 and <= 31, $"60 idle frames render {renders} times (~30 Hz smoothness floor)");
+
+        // A frame as long as the interval draws every time: nothing may depend on a Disabled frame
+        // coming between two redraws, because under a 30 FPS limit none ever does.
+        accum = 0; wake = false; renders = 0;
+        for (var frame = 0; frame < 30; frame++)
+            if (Step(ref accum, ref wake, 1.0 / 29.0, idle) == "Once") renders++;
+        Check(renders == 30, $"30 idle frames of 34 ms ask for a redraw every time ({renders})");
 
         // Frame-0 immediate wake while throttled
         accum = 0.0;
@@ -260,6 +265,69 @@ public static class MobilePerfGfxTests
         Check(Step(ref accum, ref wake, 0.016, MakeInput(camMotion: true)) == "Always", "Camera motion immediately resumes Always");
         Check(Step(ref accum, ref wake, 0.016, MakeInput(camDirty: true)) == "Always", "Camera focus/transform dirty immediately resumes Always");
         Check(Step(ref accum, ref wake, 0.016, MakeInput(box: true)) == "Always", "Box select immediately resumes Always");
+
+        // The engine turns the canvas off by itself after one Once frame, and the node's property goes
+        // on saying Once: a second Once in a row has to be written again or the map stands still.
+        var mustWrite = globeType.GetMethod("MustWriteViewportMode", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        Check(mustWrite is not null, "GlobePresentation decides in one place whether the canvas mode is written again");
+        var modeType = mustWrite!.GetParameters()[0].ParameterType;
+        bool Write(string now, string want) =>
+            (bool)mustWrite.Invoke(null, new[] { Enum.Parse(modeType, now), Enum.Parse(modeType, want) })!;
+        Check(Write("Once", "Once"), "a redraw wanted in two frames running is armed in both");
+        Check(Write("Disabled", "Once") && Write("Always", "Disabled") && Write("Once", "Always") && Write("Once", "Disabled"),
+            "a changed canvas mode is written");
+        Check(!Write("Disabled", "Disabled") && !Write("Always", "Always"), "a steady canvas mode is not written every frame");
+
+        // How often an untouched map is redrawn is what the machine can carry: one that holds its
+        // frames draws at the floor, one that drops them backs off to the ceiling and no further.
+        var bounds = globeType.GetMethod("IdleRedrawBounds", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        var next = globeType.GetMethod("NextIdleRedrawInterval", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        Check(bounds is not null && next is not null, "GlobePresentation adapts the idle redraw interval to the frame time");
+        (double Min, double Max) Bounds(bool paused, bool fast)
+        {
+            var box = new object[] { paused, fast, 0.0, 0.0 };
+            bounds!.Invoke(null, box);
+            return ((double)box[2], (double)box[3]);
+        }
+        double Settle(double start, double frameSeconds, (double Min, double Max) b, int frames)
+        {
+            var value = start;
+            for (var i = 0; i < frames; i++)
+                value = (double)next!.Invoke(null, new object[] { value, frameSeconds, b.Min, b.Max })!;
+            return value;
+        }
+        var running = Bounds(false, false);
+        var fast = Bounds(false, true);
+        var paused = Bounds(true, false);
+        Check(running.Min <= 1.0 / 30.0 + 1e-9 && fast.Min <= 1.0 / 30.0 + 1e-9 &&
+              running.Max <= 0.125 + 1e-9 && fast.Max <= 0.2 + 1e-9 && paused.Max <= 0.25 + 1e-9,
+            "the running map may reach 30 Hz and never waits longer than 125 ms (200 ms at speed 7-8, 250 ms on pause)");
+        Check(paused.Min > running.Min && paused.Max >= fast.Max && fast.Max >= running.Max,
+            "a paused world is redrawn no more often than a running one");
+        foreach (var b in new[] { running, fast, paused })
+        {
+            Check(Math.Abs(Settle(b.Min, 0.080, b, 400) - b.Max) < 1e-6, "sustained 80 ms frames back off to the ceiling");
+            Check(Math.Abs(Settle(b.Max, 0.016, b, 2000) - b.Min) < 1e-6, "steady 16 ms frames come back to the floor");
+            Check(Math.Abs(Settle(b.Max, 0.0345, b, 2000) - b.Min) < 1e-6, "a 30 FPS limit is not mistaken for a slow machine");
+        }
+        Check(Settle(running.Min, 5.0, running, 1) <= running.Max, "one enormous hitch cannot push the interval past its ceiling");
+        Check((double)next!.Invoke(null, new object[] { double.NaN, 0.016, running.Min, running.Max })! >= running.Min,
+            "a broken interval recovers");
+
+        // Edge smoothing on a phone: left on Automatic it is off where multisampling stalls the tile
+        // memory, and a player who asked for it by name still gets it.
+        var mobileMsaa = globeType.GetMethod("ResolveMobileMsaa", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        Check(mobileMsaa is not null, "GlobePresentation resolves a phone's edge smoothing in one pure place");
+        string Msaa(string chosen, string method, string adapter, float tier, float scale) =>
+            mobileMsaa!.Invoke(null, new object[] { chosen, method, adapter, tier, scale })!.ToString()!;
+        Check(Msaa("auto", "gl_compatibility", "ANGLE (Samsung Xclipse 920) on Vulkan 1.3.279", 1f, 1f) == "Disabled",
+            "Automatic is off on GLES through ANGLE");
+        Check(Msaa("auto", "gl_compatibility", "Mali-G78", 0f, 1f) == "Disabled", "Automatic is off on native GLES");
+        Check(Msaa("", "gl_compatibility", "Adreno (TM) 740", 0f, 1f) == "Disabled", "and an unset choice is Automatic");
+        Check(Msaa("auto", "mobile", "Adreno (TM) 740", 0f, 1f) == "Msaa2X" && Msaa("auto", "mobile", "Adreno (TM) 740", 1f, 1f) == "Disabled",
+            "Automatic keeps two samples on a strong Vulkan phone only");
+        Check(Msaa("4x", "gl_compatibility", "Mali-G78", 1f, 1f) == "Msaa2X" && Msaa("2x", "gl_compatibility", "Mali-G78", 1f, 1f) == "Msaa2X" &&
+              Msaa("off", "mobile", "Adreno (TM) 740", 0f, 1f) == "Disabled", "a choice made by name is kept");
 
         // Full-cover modal external pause overrides to Disabled
         Check(Step(ref accum, ref wake, 0.016, MakeInput(extPaused: true, touch: true)) == "Disabled",

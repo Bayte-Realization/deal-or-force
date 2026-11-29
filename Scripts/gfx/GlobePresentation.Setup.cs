@@ -560,7 +560,9 @@ public sealed partial class GlobePresentation
                 _measuringGpu = true;
                 return -1;
             }
-            return RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid);
+            // GLES on Android has no GPU timer and answers nought, which is "unknown", not "idle".
+            var measured = RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid);
+            return measured > 0.0 ? measured : -1;
         }
     }
 
@@ -584,25 +586,10 @@ public sealed partial class GlobePresentation
             _viewport.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled;
     }
 
-    private Viewport.Msaa MobileAntialiasing()
-    {
-        var chosen = (Simulation.SettingsCatalog.Chosen("map_antialiasing") ?? "").Trim().ToLowerInvariant();
-        if (chosen is "off" or "0" or "none")
-            return Viewport.Msaa.Disabled;
-        if (chosen is "2x" or "4x" or "8x")
-            return Viewport.Msaa.Msaa2X;
-        if (RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility")
-            return Viewport.Msaa.Disabled;
-        var adapter = (RenderingServer.GetVideoAdapterName() ?? "").ToLowerInvariant();
-        if (adapter.Contains("angle", StringComparison.Ordinal) ||
-            adapter.Contains("swiftshader", StringComparison.Ordinal) ||
-            adapter.Contains("llvmpipe", StringComparison.Ordinal) ||
-            adapter.Contains("bluestacks", StringComparison.Ordinal))
-            return Viewport.Msaa.Disabled;
-        return CurrentShaderQualityTier() >= 0.5f || _quality.RenderScale < 0.99f
-            ? Viewport.Msaa.Disabled
-            : Viewport.Msaa.Msaa2X;
-    }
+    private Viewport.Msaa MobileAntialiasing() => ResolveMobileMsaa(
+        Simulation.SettingsCatalog.Chosen("map_antialiasing"),
+        RenderingServer.GetCurrentRenderingMethod(), RenderingServer.GetVideoAdapterName(),
+        CurrentShaderQualityTier(), _quality.RenderScale);
 
     internal const float MobileRenderScaleFloor = 0.50f;
     internal const float MobileMediumRenderScaleCeiling = 1.0f;
@@ -622,7 +609,6 @@ public sealed partial class GlobePresentation
         bool ExternallyPaused,
         bool PlatformEligible,
         bool MapApplied,
-        bool FastSimActive,
         bool TouchActive,
         bool CameraInMotion,
         bool CameraTransformDirty,
@@ -682,7 +668,6 @@ public sealed partial class GlobePresentation
         !input.ExternallyPaused &&
         input.PlatformEligible &&
         input.MapApplied &&
-        input.FastSimActive &&
         !input.TouchActive &&
         !input.CameraInMotion &&
         !input.CameraTransformDirty &&
@@ -761,7 +746,8 @@ public sealed partial class GlobePresentation
         _turboLastWakeProcessFrame = frame;
         if (_turboLastCadenceProcessFrame != frame)
             _turboWakePending = true;
-        if (_viewport.RenderTargetUpdateMode == SubViewport.UpdateMode.Disabled)
+        // Once as well as Disabled: the property of a canvas that has drawn its Once frame still says so.
+        if (_viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Always)
             _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
 
@@ -820,13 +806,13 @@ public sealed partial class GlobePresentation
             ExternallyPaused: _externalViewportPaused,
             PlatformEligible: IsTurboSimEligiblePlatform(),
             MapApplied: _mapApplied,
-            FastSimActive: fastSimActive,
             TouchActive: _touchAdapter?.IsTouchActive == true || _gesture.IsPressed,
-            CameraInMotion: GlobeViewInMotion || FlatViewInMotion || _isActivelyPanning,
+            CameraInMotion: GlobeViewInMotion || FlatViewInMotion || _isActivelyPanning || _freeCamera,
             CameraTransformDirty: _cameraTransformDirty,
             BoxSelecting: _boxSelecting);
 
-        var directive = StepTurboSimCadence(ref _turboRedrawAccumSeconds, ref _turboWakePending, delta, in inputs);
+        var directive = StepTurboSimCadence(ref _turboRedrawAccumSeconds, ref _turboWakePending, delta, in inputs,
+            StepIdleRedrawInterval(delta, fastSimActive));
         _turboThrottlingActive = ShouldThrottleTurboSim(in inputs);
         if (_turboThrottlingActive && _turboLastWakeProcessFrame == frame && directive == TurboViewportDirective.Disabled)
             directive = TurboViewportDirective.Once;
@@ -838,7 +824,7 @@ public sealed partial class GlobePresentation
             _ => SubViewport.UpdateMode.Disabled
         };
 
-        if (_viewport.RenderTargetUpdateMode != targetMode)
+        if (MustWriteViewportMode(_viewport.RenderTargetUpdateMode, targetMode))
             _viewport.RenderTargetUpdateMode = targetMode;
 
         return directive != TurboViewportDirective.Disabled;

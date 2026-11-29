@@ -580,7 +580,7 @@ public sealed partial class GlobePresentation
         {
             _deferredLabelAnchors = anchors;
             _deferredLabelNations = nations;
-            WakeGlobeRendering();
+            RequestMapRedraw();
         }
         else
         {

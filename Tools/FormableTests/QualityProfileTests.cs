@@ -72,6 +72,19 @@ static class QualityProfileTests
               slow.Profile.TradeTraffic && slow.Profile.CityLabels,
             "an automatic step down keeps every layer of the map (now " + slow.Profile.Id + ")");
 
+        // A driver with no GPU timer answers nought. Read as "the card is idle", that moved a phone at
+        // seventeen frames a second UP a tier and left it unable to ever come down.
+        var middle = ladder[1];
+        var untimed = new FrameRateGovernor(middle, automatic: true, windowFrames: 12);
+        QualityProfile raised = null;
+        for (var frame = 0; frame < 12 * 200 && raised is null; frame++) raised = untimed.Sample(60.0, 0.0);
+        Check(raised is not null && raised.Order > middle.Order,
+            "sixty-millisecond frames with no GPU timer buy a cheaper tier, not a dearer one (now " + untimed.Profile.Id + ")");
+        var untimedFast = new FrameRateGovernor(middle, automatic: true, windowFrames: 12);
+        QualityProfile better = null;
+        for (var frame = 0; frame < 12 * 4000 && better is null; frame++) better = untimedFast.Sample(8.0, 0.0);
+        Check(better is not null && better.Order < middle.Order, "and fast frames with no GPU timer still earn a better one");
+
         var fast = new FrameRateGovernor(ladder[0], automatic: true, windowFrames: 12);
         QualityProfile blurred = null;
         for (var frame = 0; frame < 12 * 400 && blurred is null; frame++) blurred = fast.Sample(6.9, 5.5);

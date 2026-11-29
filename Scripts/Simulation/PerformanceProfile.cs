@@ -284,7 +284,7 @@ public sealed class FrameRateGovernor
     /// processor.
     /// </summary>
     /// <param name="gpuMilliseconds">
-    /// What the graphics card spent drawing the map this frame, or below zero when unknown. A
+    /// What the graphics card spent drawing the map this frame, or nought or less when unknown. A
     /// slow frame with an idle card is a busy processor - the simulation, a save, another program
     /// - and fewer pixels would not make it a millisecond faster; it only blurred the map.
     /// </param>
@@ -314,7 +314,7 @@ public sealed class FrameRateGovernor
         _window.Enqueue(sampleMs);
         _windowSum += sampleMs;
         while (_window.Count > _windowFrames) _windowSum -= _window.Dequeue();
-        if (gpuMilliseconds >= 0 && !double.IsNaN(gpuMilliseconds))
+        if (gpuMilliseconds > 0 && !double.IsNaN(gpuMilliseconds)) // nought: no GPU timer (GLES), not an idle card
         {
             _gpuWindow.Enqueue(Math.Min(gpuMilliseconds, extremeCap));
             while (_gpuWindow.Count > _windowFrames) _gpuWindow.Dequeue();

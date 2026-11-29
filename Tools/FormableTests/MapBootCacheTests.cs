@@ -578,7 +578,8 @@ static class MapBootCacheTests
               hooksSrc.Contains("_touchAdapter.BoxSelectCompleted", StringComparison.Ordinal),
             "GlobePlatformHooks exposes TouchAdapter and wires touch BoxSelect marquee + DispatchBoxUnitSelection");
 
-        var setupSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePresentation.Setup.cs"));
+        var setupSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePresentation.Setup.cs")) +
+            File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobeIdleRedraw.cs"));
         Check(setupSrc.Contains("longEdge > 1600", StringComparison.Ordinal) &&
               setupSrc.Contains("longEdge > 2400", StringComparison.Ordinal) &&
               !setupSrc.Contains("longEdge > 1280 || shortEdge > 720", StringComparison.Ordinal) &&

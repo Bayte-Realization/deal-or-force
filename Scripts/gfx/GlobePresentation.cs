@@ -684,7 +684,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         _pendingWorldDelta = 0.0;
         _labelRefreshTimer += syncDelta;
         if (heavyGpuUploadedThisFrame)
-            WakeGlobeRendering();
+            RequestMapRedraw();
         // A frozen world's ships stand where the ice caught them, and its news does not pulse.
         var worldDelta = Simulation.WorldCurses.Frozen(fencedCampaign) ? 0.0 : syncDelta;
         _turboThrottledWeatherDelta += syncDelta;
@@ -813,7 +813,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
                 }
                 UpdateBattleMarkers(forceNow: false);
             }
-            WakeGlobeRendering();
+            RequestMapRedraw();
         }
         if (IsInstanceValid(_battleRoot) && _battleRoot.Visible != MilitaryMarkersEnabled)
             _battleRoot.Visible = MilitaryMarkersEnabled;
@@ -825,7 +825,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
             using (Simulation.SimProfiler.Measure("f:sealift")) UpdateSeaLiftPreview();
             using (Simulation.SimProfiler.Measure("f:supply lines")) UpdateSupplyLines();
             using (Simulation.SimProfiler.Measure("f:strait crossings")) UpdateStraitCrossings();
-            WakeGlobeRendering();
+            RequestMapRedraw();
         }
         var labelInterval = isMobileOrTouch ? 0.45 : 0.25;
         var gpuGateOk = !isMobileOrTouch || !heavyGpuUploadedThisFrame;
@@ -1202,7 +1202,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private void RefreshProvinceControllersCore()
     {
         if (_campaign?.ProvinceMap is null || _campaign.ProvinceController is null || _globeMaterial is null) return;
-        WakeGlobeRendering();
+        RequestMapRedraw();
         EnsureNationIndex();
         var topology = _campaign.ProvinceMap;
         var pixels = _controlPixels ??= new byte[256 * 256 * 4];

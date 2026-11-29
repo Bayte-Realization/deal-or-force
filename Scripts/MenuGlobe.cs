@@ -96,7 +96,7 @@ public partial class MenuGlobe : Control
                 menuMsaa = Viewport.Msaa.Disabled;
             else if (aaChoice is "off" or "0" or "none")
                 menuMsaa = Viewport.Msaa.Disabled;
-            else if (aaChoice is "4x" or "4")
+            else if (aaChoice is "4x" or "4" or "auto" or "")
                 menuMsaa = Viewport.Msaa.Msaa4X;
             else if (aaChoice is "2x" or "2")
                 menuMsaa = Viewport.Msaa.Msaa2X;

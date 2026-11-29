@@ -57,7 +57,7 @@ public sealed partial class GlobePresentation
         if (chosen is "off" or "0" or "none") return Viewport.Msaa.Disabled;
         if (chosen is "2x" or "2")
             return profile is { EffectiveMsaaSamples: <= 0 } ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
-        if (chosen is "4x" or "4")
+        if (chosen is "4x" or "4" or "auto" or "") // Automatic is the tier's own count, as four samples always were
         {
             if (profile is { EffectiveMsaaSamples: <= 0 }) return Viewport.Msaa.Disabled;
             if (profile is { EffectiveMsaaSamples: <= 2 }) return Viewport.Msaa.Msaa2X;

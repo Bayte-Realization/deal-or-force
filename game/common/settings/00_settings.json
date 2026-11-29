@@ -330,9 +330,9 @@
     "category": "video", "order": 316, "kind": "choice",
     "name": "Map edge smoothing",
     "description": "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.",
-    "values": ["4x", "2x", "off"],
-    "labels": ["4 samples", "2 samples", "Off"],
-    "default": "4x"
+    "values": ["auto", "4x", "2x", "off"],
+    "labels": ["Automatic", "4 samples", "2 samples", "Off"],
+    "default": "auto"
   },
   "smooth_ticks": {
     "category": "video", "order": 305, "kind": "toggle",
