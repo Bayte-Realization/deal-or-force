@@ -37,7 +37,9 @@ function Find-Godot {
 
 function Count-Files([string]$path) {
     if (-not (Test-Path -LiteralPath $path)) { return 0 }
-    $out = cmd /c ("dir /s /b `"{0}`" 2>nul | find /c /v `"`"" -f $path)
+    # Windows' own find.exe by full path: started from a Git Bash environment, a bare `find`
+    # is GNU find, which takes `/c` for the C: drive and walks all of it.
+    $out = cmd /c ("dir /s /b `"{0}`" 2>nul | `"%SystemRoot%\System32\find.exe`" /c /v `"`"" -f $path)
     $n = 0
     [int]::TryParse(($out -join '').Trim(), [ref]$n) | Out-Null
     return $n
