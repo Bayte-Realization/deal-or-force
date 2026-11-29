@@ -177,6 +177,11 @@ public sealed class ModLoader
                 (string.IsNullOrWhiteSpace(userMods) || userMods.StartsWith("user://", StringComparison.OrdinalIgnoreCase) ||
                  !string.Equals(Path.GetFullPath(folderMods), Path.GetFullPath(userMods), StringComparison.OrdinalIgnoreCase)))
                 DiscoverRoot(folderMods, "user://mods", candidates);
+            // On a phone the folders above are sealed inside the app. This one is not, and a mod there
+            // is read from the disk by its own path, as any installed mod is.
+            var reachable = ModPlatform.ReachableModsDirectory();
+            if (!string.IsNullOrWhiteSpace(reachable))
+                DiscoverRoot(reachable, reachable.Replace('\\', '/').TrimEnd('/'), candidates);
         }
 
         selection ??= ModPlatform.ReadSelection();

@@ -46,6 +46,10 @@ uniform sampler2D nation_palette : source_color, filter_nearest, repeat_disable;
 // screen pixels. border_pixels is the country line's width and the unit its cushion and the
 // selection outlines are measured in.
 uniform float border_pixels = 1.35;
+// Below 1 while a moving map is drawn with fewer pixels than it rests with (MotionRenderScale). Every
+// derivative of the map coordinate is multiplied by it, so a line keeps its width on the glass and the map
+// keeps the detail it chose: without this a frontier doubled in width the moment the camera moved.
+uniform float pixel_share = 1.0;
 uniform vec3 country_border_color = vec3(0.035, 0.05, 0.075);
 uniform float country_border_opacity = 0.86;
 // The least of its weight a country line keeps as the camera pulls back to the world view.
@@ -604,7 +608,7 @@ float occupation_mask(vec4 control) {
 }
 vec3 occupation_ribbons(vec3 owner, vec3 controller, vec2 at, float detail, float active) {
     float axis = at.x * 2.0 + at.y;
-    float deriv = max(fwidth(axis), 0.000001);
+    float deriv = max(fwidth(axis) * pixel_share, 0.000001);
     float freq_lo = mix(72.0, 360.0, detail);
     float fp_lo = deriv * freq_lo;
     float d_lo = abs(fract(axis * freq_lo) - 0.5);
@@ -630,7 +634,7 @@ float lease_mask(vec4 control) {
 vec3 lease_weave(vec3 owner, vec3 tenant, vec2 at, float detail, float active) {
     // A fine grid of dots in the tenant's colour over the owner's: a base on somebody's land.
     vec2 cell = at * vec2(2.0, 1.0) * mix(70.0, 420.0, detail);
-    float footprint = max(fwidth(cell.x), 0.0001);
+    float footprint = max(fwidth(cell.x) * pixel_share, 0.0001);
     float visible = 1.0 - smoothstep(0.20, 0.45, footprint);
     vec2 inner = fract(cell) - 0.5;
     float radius = length(inner);
@@ -996,8 +1000,8 @@ void fragment() {
     // one form the packed Compatibility build knows how to cut (PackedMapShader).
     float frontier_cells_all = frontier_cap;
     if (frontier_ready > 0.5) frontier_cells_all = texture(frontier_field, UV).r * frontier_cap;
-    vec2 uv_dx = dFdx(UV);
-    vec2 uv_dy = dFdy(UV);
+    vec2 uv_dx = dFdx(UV) * pixel_share;
+    vec2 uv_dy = dFdy(UV) * pixel_share;
     vec2 uv_fwidth = abs(uv_dx) + abs(uv_dy);
     // One wander, and every boundary on the map reads through it.
     //

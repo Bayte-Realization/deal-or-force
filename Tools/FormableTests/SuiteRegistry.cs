@@ -87,11 +87,30 @@ internal static class SuiteRegistry
         return true;
     }
 
-    public static void RunDefault()
+    /// <summary>
+    /// Every default suite in order. Stops at the first that throws, unless asked to keep going: then each
+    /// failure is printed as it happens and counted at the end, and the number of them is returned.
+    /// </summary>
+    public static int RunDefault(bool keepGoing = false)
     {
         EnsureInitialized();
+        var failures = new List<string>();
         foreach (var step in DefaultSteps.OrderBy(s => s.Order).ThenBy(s => s.Sequence))
-            step.Run();
+        {
+            if (!keepGoing) { step.Run(); continue; }
+            try { step.Run(); }
+            catch (Exception failure)
+            {
+                failures.Add(failure.Message);
+                Console.WriteLine("FAIL " + failure.Message);
+            }
+        }
+        if (keepGoing)
+        {
+            Console.WriteLine($"KEEP_GOING suites_failed={failures.Count}");
+            foreach (var failure in failures) Console.WriteLine("  " + failure);
+        }
+        return failures.Count;
     }
 
     public static IReadOnlyList<string> AllFlags()

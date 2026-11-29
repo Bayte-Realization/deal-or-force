@@ -11,6 +11,7 @@ internal static class ModGodotPlatform
     {
         ModPlatform.GlobalizePath = ProjectSettings.GlobalizePath;
         ModPlatform.UserModsDirectory = () => GamePaths.Mods;
+        ModPlatform.ReachableModsDirectory = () => GamePaths.ReachableMods;
         ModPlatform.ReadSelection = LauncherSelection.Read;
         ModPlatform.Print = message => GD.Print(message);
         ModPlatform.PushWarning = message => GD.PushWarning(message);

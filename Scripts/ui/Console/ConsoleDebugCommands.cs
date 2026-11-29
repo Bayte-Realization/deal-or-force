@@ -699,9 +699,9 @@ internal static class ConsoleDebugCommands
     private static string Save(ConsoleContext ctx, string argument)
     {
         var campaign = ctx.Campaign;
-        if (campaign?.Player is null) return "No campaign.";
+        if (campaign is null) return "No campaign.";
         var slot = argument.Trim();
-        if (slot.Length == 0) slot = $"console_{campaign.Player.Tag}_{campaign.ElapsedDays}";
+        if (slot.Length == 0) slot = $"console_{campaign.Player?.Tag ?? "world"}_{campaign.ElapsedDays}";
         var metadata = SaveSystem.Save(ctx.GetSaveRoot(), slot, campaign, ctx.GetModFingerprint(), slot);
         return $"Saved to '{metadata.Slot}' at {metadata.GameDate}.";
     }

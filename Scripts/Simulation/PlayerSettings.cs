@@ -72,6 +72,9 @@ public static class PlayerSettings
             // game they cannot start.
             DiagnosticLogs.Write("errors", $"SETTINGS_UNREADABLE file={path} error={exception.Message}");
             Values.Clear();
+            // Kept aside rather than written over by the next change: somebody may want to read what it held.
+            try { File.Move(path, path + ".bad", overwrite: true); }
+            catch (Exception) { }
         }
     }
 
@@ -159,15 +162,25 @@ public static class PlayerSettings
         try
         {
             Directory.CreateDirectory(_directory);
-            using var stream = File.Create(path);
-            using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
-            writer.WriteStartObject();
-            foreach (var entry in Values)
+            // Written beside the file and moved over it. Written in place, a game killed in the middle (a
+            // phone does that to a game in the background) or a full disk left an empty file, and every
+            // setting the player had made was gone at the next start.
+            var draft = path + ".tmp";
+            using (var stream = File.Create(draft))
             {
-                writer.WritePropertyName(entry.Key);
-                entry.Value.WriteTo(writer);
+                using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+                {
+                    writer.WriteStartObject();
+                    foreach (var entry in Values)
+                    {
+                        writer.WritePropertyName(entry.Key);
+                        entry.Value.WriteTo(writer);
+                    }
+                    writer.WriteEndObject();
+                }
+                stream.Flush(true);
             }
-            writer.WriteEndObject();
+            File.Move(draft, path, overwrite: true);
         }
         catch (Exception exception)
         {

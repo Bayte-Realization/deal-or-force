@@ -139,14 +139,18 @@ public sealed partial class Campaign
         if (noHumanAuthority) HumanSeats.Clear();
         else if (HumanSeats.Count == 0 && Nations.Count > 0) HumanSeats.Add(Math.Clamp(playerId, 0, Nations.Count - 1));
         ActiveSeat = Math.Clamp(activeSeat, 0, Math.Max(0, HumanSeats.Count - 1));
+        // IsPlayer marks a chair, Player is where the interface looks. They part in two cases: an observer
+        // looking at a country (no chair at all), and a seated player watching another through F7. Marking
+        // the country that is merely looked at switched part of its government off after a load. A guest in
+        // a shared game is in a chair of his own, which need not be the active one.
+        var seat = HumanSeats.Contains(playerId) ? playerId : HumanSeats.Count > 0 ? HumanSeats[ActiveSeat] : -1;
         foreach (var nation in Nations)
         {
             nation.IsHuman = HumanSeats.Contains(nation.Id);
-            nation.IsPlayer = nation.Id == playerId;
+            nation.IsPlayer = nation.Id == seat;
         }
-        Player = NationById(playerId) ??
-            (HumanSeats.Count > 0 ? NationById(HumanSeats[ActiveSeat]) : null) ?? Nations.FirstOrDefault();
-        if (Player is not null) Player.IsPlayer = true;
+        Player = NationById(playerId) ?? (seat >= 0 ? NationById(seat) : null) ??
+            (noHumanAuthority ? null : Nations.FirstOrDefault());
         _pendingProvinceController = controllers;
         _pendingProvinceOccupation = occupation;
         _pendingProvinceOwner = owners;

@@ -247,7 +247,7 @@ public partial class DealOrForceGame
     {
         var accent = save.Slot switch
         {
-            SaveSystem.AutoSlot => MenuChromeTheme.PaperFaint,
+            SaveSystem.AutoSlot or SaveSystem.ObserverAutoSlot or SaveSystem.SuspendSlot => MenuChromeTheme.PaperFaint,
             SaveSystem.QuickSlot => MenuChromeTheme.PauseAmber,
             _ => MenuChromeTheme.BrassHi
         };
@@ -288,6 +288,8 @@ public partial class DealOrForceGame
         var title = save.Slot switch
         {
             SaveSystem.AutoSlot => Tr("AUTOSAVE"),
+            SaveSystem.ObserverAutoSlot => Tr("AUTOSAVE") + " · " + Tr("obs.ui.save.world_name"),
+            SaveSystem.SuspendSlot => Tr("LAST SESSION"),
             SaveSystem.QuickSlot => Tr("QUICKSAVE"),
             _ => string.IsNullOrWhiteSpace(save.DisplayName) ? save.Slot : save.DisplayName
         };
@@ -592,6 +594,9 @@ public partial class DealOrForceGame
         _selectedArmies.Clear();
         _selectedProvinceId = 0;
         _openScreen = "";
+        // Who an observer was watching, and whom to come back to, were countries of the world just left.
+        _observerWatched = null;
+        _observerReturnNationId = -1;
         _globe.SelectArmy(-1);
         // Formation ids are handed out in order from the seed, so a selection carried into
         // another save of the same scenario names real formations there - the same nation's,
@@ -600,6 +605,7 @@ public partial class DealOrForceGame
         ClearDetail();
         ResetTrends();
         _lastAutosaveDay = -1;
+        _leftAtHours = -1;
         // This is somebody's campaign now, so a new game started later has to build a new
         // world rather than carry this one into it.
         _campaignInProgress = true;
@@ -682,6 +688,29 @@ public partial class DealOrForceGame
         if (_lastAutosaveMsec > 0 && now - _lastAutosaveMsec < gap) return;
         _lastAutosaveDay = _campaign.ElapsedDays;
         _lastAutosaveMsec = now;
-        SaveToSlot(SaveSystem.AutoSlot, true);
+        // Nobody in any chair: a watched world. A seated player who only looks around through F7 keeps his slot.
+        var watched = _campaign.HumanSeats.Count == 0 && !_campaign.Nations.Any(nation => nation.IsHuman);
+        SaveToSlot(watched ? SaveSystem.ObserverAutoSlot : SaveSystem.AutoSlot, true);
+    }
+
+    private long _leftAtHours = -1;
+
+    /// <summary>
+    /// A phone hid the game: the home button, a call, another app. Time stops, so the world does not run on
+    /// with nobody watching, and the world is written to a slot of its own. A phone short of memory ends a
+    /// hidden game without asking (seen on the S22, with either runtime), and what the player came back to
+    /// was his last monthly autosave, or nothing if he keeps those off.
+    /// A shared game is left alone: its clock is the host's, and every guest's with it.
+    /// </summary>
+    private void LeaveForBackground()
+    {
+        if (!OS.HasFeature("mobile") && Platform.PlatformProfile.Current?.IsMobile != true) return;
+        if (_campaign is null || !_campaignInProgress || _networkConnected) return;
+        var runnerHolds = _simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, _campaign);
+        if (!(runnerHolds ? _simRunner.DesiredPaused : _campaign.IsPaused)) TogglePause();
+        if (_campaign.ElapsedDays <= 0 || _campaign.SimulationFault.Length > 0) return;
+        if (_waitingForSave || !_pendingSave.IsCompleted || _campaign.ElapsedHours == _leftAtHours) return;
+        _leftAtHours = _campaign.ElapsedHours;
+        SaveToSlot(SaveSystem.SuspendSlot, autosave: true);
     }
 }

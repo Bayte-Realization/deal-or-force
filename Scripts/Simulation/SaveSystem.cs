@@ -66,6 +66,13 @@ public static partial class SaveSystem
     public const string MapDataVersion = "2024.11.09-a";
     public const string QuickSlot = "quicksave";
     public const string AutoSlot = "autosave";
+    /// <summary>
+    /// The autosave of a world nobody plays. Its own slot, or an evening of watching would write over the
+    /// autosave of the country somebody does play.
+    /// </summary>
+    public const string ObserverAutoSlot = "autosave_observer";
+    /// <summary>Written when a phone hides the game, so a game the system then ends is not a month lost.</summary>
+    public const string SuspendSlot = "autosave_suspend";
     public const string Extension = ".dofsave";
     public const string PreviousExtension = ".dfsave";
     public const string LegacyExtension = ".bdfsave";
@@ -157,6 +164,8 @@ public static partial class SaveSystem
         var payload = CampaignSave.Capture(campaign, "");
         SaveStringTable.Use(payload.StringTable);
         payload.ScenarioId = scenarioId;
+        // A scenario names the country it opens on; one exported from a world nobody is looking at opens on the first.
+        if (payload.PlayerId < 0) payload.PlayerId = 0;
         payload.ScenarioRules = campaign.Defines;
         payload.IsPaused = true;
         payload.History.Clear();
@@ -259,7 +268,9 @@ public static partial class SaveSystem
         campaign?.FinishStep();
         using var timing = SimProfiler.Measure("save.prepare");
         DiagnosticLogs.Write("system", $"SAVE_BEGIN slot={SafeSlot(slot)} autosave={autosave} day={campaign?.ElapsedDays}");
-        if (campaign?.Player is null) throw new InvalidOperationException("No active campaign to save.");
+        // A world with nobody in a chair is a campaign too: Player is the country being looked at, and an
+        // observer may be looking at none. Requiring one made every autosave of such a world fail.
+        if (campaign is null) throw new InvalidOperationException("No active campaign to save.");
         if (campaign.ProvinceMap is null || campaign.ProvinceController is null || campaign.ProvinceOccupation is null)
             throw new InvalidOperationException("The tactical map is still being prepared; try saving again in a moment.");
         slot = SafeSlot(slot);
@@ -310,8 +321,8 @@ public static partial class SaveSystem
     {
         Slot = slot,
         DisplayName = string.IsNullOrWhiteSpace(displayName) ? SlotTitle(slot) : displayName.Trim(),
-        NationTag = campaign.Player.Tag,
-        NationName = campaign.Player.Name,
+        NationTag = campaign.Player?.Tag ?? "",
+        NationName = campaign.Player?.Name ?? Loc.Get("obs.ui.save.world_name"),
         GameDate = campaign.Date.ToString(),
         ElapsedDays = campaign.ElapsedDays,
         Seed = campaign.Seed,
@@ -1378,7 +1389,8 @@ public static partial class SaveSystem
             FeatureOverrides = new Dictionary<string, bool>(campaign.FeatureOverrides),
             IsPaused = campaign.IsPaused,
             RandomState = campaign.Random.State,
-            PlayerId = campaign.Player?.Id ?? 0,
+            // -1: nobody is being looked at. 0 is a country, and the load would seat it.
+            PlayerId = campaign.Player?.Id ?? -1,
             ActiveSeat = campaign.ActiveSeat,
             NextBattleId = campaign.NextBattleId,
             MapRevision = campaign.MapRevision,

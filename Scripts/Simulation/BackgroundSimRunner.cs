@@ -1712,9 +1712,9 @@ public sealed class BackgroundSimRunner : IDisposable
                 finishingStep = false;
             }
 
-            var displayName = string.IsNullOrWhiteSpace(request.DisplayName) && campaign.Player is { } player
-                ? $"{player.DisplayName} · {campaign.Date.Display()}"
-                : request.DisplayName;
+            var displayName = !string.IsNullOrWhiteSpace(request.DisplayName)
+                ? request.DisplayName
+                : $"{campaign.Player?.DisplayName ?? Loc.Get("obs.ui.save.world_name")} · {campaign.Date.Display()}";
             prepared = SaveSystem.Prepare(request.Root, request.Slot, campaign, request.ModFingerprint, displayName, request.Autosave);
         }
         catch (Exception ex)

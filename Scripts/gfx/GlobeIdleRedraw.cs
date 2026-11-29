@@ -94,6 +94,9 @@ public sealed partial class GlobePresentation
         var scale = MathF.Min(_restRenderScale, _motionScale.Cap);
         if (MathF.Abs(_viewport.Scaling3DScale - scale) <= 0.0005f) return;
         _viewport.Scaling3DScale = scale;
+        // The shader measures its lines in pixels of the picture it draws. Tell it how many of the resting
+        // ones each stands for, or every frontier grows thicker the moment the camera moves.
+        _globeMaterial?.SetShaderParameter("pixel_share", Math.Clamp(scale / MathF.Max(_restRenderScale, 0.05f), 0.25f, 1f));
         WakeGlobeRendering();
     }
 

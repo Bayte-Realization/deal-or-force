@@ -489,6 +489,8 @@ public partial class MainMenuScene : Control
             var titleText = save.Slot switch
             {
                 SaveSystem.AutoSlot => Loc.Get("AUTOSAVE"),
+                SaveSystem.ObserverAutoSlot => Loc.Get("AUTOSAVE") + " · " + Loc.Get("obs.ui.save.world_name"),
+                SaveSystem.SuspendSlot => Loc.Get("LAST SESSION"),
                 SaveSystem.QuickSlot => Loc.Get("QUICKSAVE"),
                 _ => string.IsNullOrWhiteSpace(save.DisplayName) ? save.Slot : save.DisplayName
             };

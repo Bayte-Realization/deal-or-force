@@ -18,6 +18,8 @@ public static class MotionRenderScaleTests
         NativeAtRest();
         OneHitchIsNotSlowness();
         ComesBackWhenItMay();
+        KeptOnlyIfItHelps();
+        LinesKeepTheirWidth();
         WiredIntoTheMap();
     }
 
@@ -30,6 +32,17 @@ public static class MotionRenderScaleTests
     private static void Move(MotionRenderScale scale, double seconds, double frame)
     {
         for (var t = 0.0; t < seconds; t += frame) scale.Frame(true, frame);
+    }
+
+    /// <summary>A card whose frame is so many seconds with every pixel, and fewer with fewer.</summary>
+    private static void Draw(MotionRenderScale scale, double seconds, double native)
+    {
+        for (var t = 0.0; t < seconds;)
+        {
+            var frame = Math.Max(1.0 / 60.0, native * scale.Cap * scale.Cap);
+            scale.Frame(true, frame);
+            t += frame;
+        }
     }
 
     private static void Rest(MotionRenderScale scale, double seconds, double frame = 1.0 / 30.0)
@@ -54,9 +67,9 @@ public static class MotionRenderScaleTests
         Check(scale.Cap == 1f, "two slow frames decide nothing");
         Move(scale, 1.2, 0.070);
         Check(scale.Cap < 1f, "a second of 70 ms frames costs pixels");
-        Move(scale, 20.0, 0.070);
-        Check(Math.Abs(scale.Cap - MotionRenderScale.Floor) < 1e-6f && MotionRenderScale.Floor >= 0.5f,
-            "and never fewer than half of them each way");
+        Draw(scale, 20.0, 0.120);
+        Check(Math.Abs(scale.Cap - MotionRenderScale.Floor) < 1e-6f && MotionRenderScale.Floor >= 0.65f,
+            "and never fewer than two thirds of them each way: below that the map smears under the finger");
     }
 
     private static void ARestingMapBelowNative()
@@ -69,8 +82,9 @@ public static class MotionRenderScaleTests
     private static void NativeAtRest()
     {
         var scale = new MotionRenderScale();
-        Move(scale, 5.0, 0.070);
+        Draw(scale, 2.0, 0.090);
         var moving = scale.Cap;
+        Check(moving < 1f, "a card that needs 90 ms for every pixel is spared some");
         Rest(scale, MotionRenderScale.HoldSeconds * 0.5);
         Check(scale.Cap == moving, "a finger that pauses for a moment does not flash the resolution");
         Rest(scale, 0.5);
@@ -95,7 +109,7 @@ public static class MotionRenderScaleTests
     private static void ComesBackWhenItMay()
     {
         var scale = new MotionRenderScale();
-        Move(scale, 5.0, 0.070);
+        Draw(scale, 5.0, 0.090);
         Rest(scale, 1.0);
         var low = MotionRenderScale.Floor;
         for (var gesture = 0; gesture < 60; gesture++) { Move(scale, 4.0, 1.0 / 30.0); Rest(scale, 1.0); }
@@ -104,7 +118,7 @@ public static class MotionRenderScaleTests
 
         // A machine on the edge: every step up is slow again. It must not try in every gesture.
         var edge = new MotionRenderScale();
-        Move(edge, 5.0, 0.070);
+        Draw(edge, 5.0, 0.090);
         var changes = 0;
         var last = edge.Cap;
         for (var gesture = 0; gesture < 100; gesture++)
@@ -117,6 +131,34 @@ public static class MotionRenderScaleTests
             }
         }
         Check(changes <= 24, $"a machine on the edge settles ({changes} changes in a hundred gestures)");
+    }
+
+    private static void KeptOnlyIfItHelps()
+    {
+        // The world thinks for 70 ms whatever the map costs: a blurred map would buy nothing.
+        var scale = new MotionRenderScale();
+        var fewer = 0.0;
+        for (var t = 0.0; t < 60.0; t += 0.070)
+        {
+            scale.Frame(true, 0.070);
+            if (scale.Cap < 1f) fewer += 0.070;
+        }
+        Check(fewer < 8.0, $"a slow world does not blur the map ({fewer:0.0} s of a minute below every pixel)");
+        // The same machine, later limited by its card: the pixels may go then.
+        Draw(scale, 200.0, 0.100);
+        Check(scale.Cap < 1f, "and a slow card is spared pixels again, later");
+    }
+
+    private static void LinesKeepTheirWidth()
+    {
+        var shader = File.ReadAllText(Path.Combine(FindRepoRoot(), "game", "shaders", "globe_map.gdshader"));
+        Check(shader.Contains("uniform float pixel_share = 1.0;", StringComparison.Ordinal) &&
+              shader.Contains("vec2 uv_dx = dFdx(UV) * pixel_share;", StringComparison.Ordinal) &&
+              shader.Contains("vec2 uv_dy = dFdy(UV) * pixel_share;", StringComparison.Ordinal),
+            "the map measures a line in the pixels it rests with, however many it moves with");
+        var idle = File.ReadAllText(Path.Combine(FindRepoRoot(), "Scripts", "gfx", "GlobeIdleRedraw.cs"));
+        Check(idle.Contains("SetShaderParameter(\"pixel_share\"", StringComparison.Ordinal),
+            "and is told how many that is whenever it changes");
     }
 
     private static void WiredIntoTheMap()

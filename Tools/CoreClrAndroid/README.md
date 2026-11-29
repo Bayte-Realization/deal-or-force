@@ -8,6 +8,7 @@ rebuilding the engine or the game: it takes a finished APK and swaps the runtime
 | `shim.c` | Becomes `libmonosgen-2.0.so`. Unpacks the assemblies once from `assets/coreclr.pack`, reads the settings, starts `libcoreclr.so`. The five `mono_*` functions Godot also asks for are stubs it never reaches. |
 | `build.py` | Source APK in, test APK out. Own package name and label, so it installs beside the game and never sees its saves. `--runtime mono` only renames, for an honest pair. |
 | `days.py`, `frames.py` | Read-only measurements of a running test app: date strips, CPU time per thread, memory, frame times. |
+| `probe/` | The game's simulation, save and mod code as a plain program (`env`, `mod <dll>`, `create`, `load`), published for `android-arm64` with either runtime and run from `adb shell` by `Tools/RuntimeBench/host.c`. It answers "does this work on Mono, on CoreCLR, on both" in a minute. No Java there, so nothing that needs Android's crypto (a save's checksum) runs in it. |
 | `host.c` | Calls the shim the way Godot does, from `adb shell`, so it can be checked without installing anything. |
 
 ```powershell

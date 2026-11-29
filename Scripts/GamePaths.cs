@@ -91,6 +91,29 @@ public static class GamePaths
     public static string Screenshots => Folders?.Screenshots ?? Path.Combine(FallbackRoot, "screenshots");
     public static string Mods => Folders?.Mods ?? Path.Combine(FallbackRoot, "mods");
     public static string Dlc => Folders?.Dlc ?? Path.Combine(FallbackRoot, "dlc");
+
+    /// <summary>
+    /// A second mods folder, on a phone only: the one a person can reach. The game's own folder is
+    /// sealed there, and a mod nobody can put in place is not a mod. This one is the app's folder on
+    /// shared storage (Android/data/&lt;package&gt;/files/mods), open to a cable and to adb without root.
+    /// Empty where the system gives the game no such place, and on a desktop.
+    /// </summary>
+    public static string ReachableMods
+    {
+        get
+        {
+            if (!IsMobilePlatform) return "";
+            try
+            {
+                var open = BootCrashDiagnostics.AccessibleLogDirectory;
+                var sealedLogs = BootCrashDiagnostics.InternalLogDirectory;
+                if (string.IsNullOrWhiteSpace(open) || string.Equals(open, sealedLogs, StringComparison.OrdinalIgnoreCase)) return "";
+                var files = Path.GetDirectoryName(open.TrimEnd('/', '\\'));
+                return string.IsNullOrWhiteSpace(files) ? "" : Path.Combine(files, "mods");
+            }
+            catch { return ""; }
+        }
+    }
     public static string Reports => Folders?.Reports ?? Path.Combine(FallbackRoot, "reports");
 
     /// <summary>
@@ -114,7 +137,13 @@ public static class GamePaths
                     try { Directory.CreateDirectory(dir); }
                     catch (Exception ex) { GD.PushWarning($"[folders] mkdir failed '{dir}': {ex.Message}"); }
                 }
-                GD.Print($"[folders] root={root} mobile_sandbox=true logs={Logs}");
+                var reachable = ReachableMods;
+                if (reachable.Length > 0)
+                {
+                    try { Directory.CreateDirectory(reachable); }
+                    catch (Exception ex) { GD.PushWarning($"[folders] mkdir failed '{reachable}': {ex.Message}"); }
+                }
+                GD.Print($"[folders] root={root} mobile_sandbox=true logs={Logs} mods_from_outside={reachable}");
                 return;
             }
             GD.PushWarning("No documents folder; the game will keep its files in " + EngineRoot);

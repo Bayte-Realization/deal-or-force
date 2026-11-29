@@ -369,6 +369,10 @@ public partial class DealOrForceGame
         {
             RestoreForegroundFrameRate();
         }
+        else if (what == NotificationApplicationPaused)
+        {
+            LeaveForBackground();
+        }
     }
 
     private void SyncSmoothTimeSetting(string id)
