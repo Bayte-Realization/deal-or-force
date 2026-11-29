@@ -89,6 +89,8 @@ uniform sampler2D relief_color : source_color, filter_linear_mipmap, repeat_enab
 // The depth of the sea (map_data/bathymetry.png): 1 at the coast and on the shelves, 0 over the abyss.
 uniform sampler2D ocean_depth : filter_linear_mipmap, repeat_enable;
 uniform float ocean_depth_ready = 0.0;
+// How many cells of the authored world one cell of the id rasters stands for: 2 on a phone.
+uniform float id_coarse = 1.0;
 uniform vec3 ocean_shelf_color = vec3(0.050, 0.185, 0.225);
 uniform float terrain_detail = 0.35;
 // The atlas hillshade: slopes lit from the north-west, as a printed relief map lights them. It is
@@ -526,6 +528,19 @@ vec4 nation_row_cached(vec2 cell, vec2 size, inout float cp, inout float cmf, in
                 nation_at_cached(cell, size, cp, cmf, cmo),
                 nation_at_cached(cell + vec2(1.0, 0.0), size, cp, cmf, cmo),
                 nation_at_cached(cell + vec2(2.0, 0.0), size, cp, cmf, cmo));
+}
+
+/// What is known beforehand about the four by four cells a boundary is rebuilt from: the country they
+/// all belong to (x), and whether they share only that (y = 1) or province and region as well (2).
+/// Nothing is known (0) except in the packed Compatibility build, whose country raster carries the
+/// marks (MapIdBlocks): it swaps this body for the read, so keep the line spelt exactly as it is.
+vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }
+
+/// The country a cell belongs to now, from the two ids the rasters were drawn with (see nation_at).
+float nation_now(float nation, float province) {
+    if (owners_moved < 0.5 || nation < 0.5 || province < 0.5) return nation;
+    vec4 moved = texture(province_owner_ids, (vec2(mod(province, 256.0), floor(province / 256.0)) + vec2(0.5)) / 256.0);
+    return moved.b > 0.5 ? floor(moved.r * 255.0 + 0.5) + floor(moved.g * 255.0 + 0.5) * 256.0 : nation;
 }
 
 /// The same for countries - and, the sea being a country id like any other here, for every
@@ -1024,16 +1039,17 @@ void fragment() {
     // its own texels and they all end up wandering the same way. Computed three times it
     // cost forty hashes a pixel; computed once it costs sixteen.
     vec2 map_drift = vec2(0.0);
+    bool need_ground_drift = false;
     vec2 map_uv = UV;
     if (map_smoothing > 0.5) {
-        bool need_map_wander = id_span < 8.0;
+        // At 2.6 cells to a pixel the wander below has faded to nothing.
+        bool need_map_wander = id_span < 2.6;
         bool need_terrain_drift = terrain_ready > 0.5 && !(atlas_look > 0.5 && paper_mix > 0.999 && terrain_mode < 0.5);
-        if (need_map_wander || need_terrain_drift) {
+        if (need_map_wander) {
             map_drift = vec2(grain(UV * id_size * 0.9), grain(UV * id_size * 0.9 + 71.3));
-            if (need_map_wander) {
-                map_uv = UV + map_drift * id_wander_texels * (1.0 - smoothstep(0.8, 2.6, id_span)) / id_size;
-            }
+            map_uv = UV + map_drift * id_wander_texels * (1.0 - smoothstep(0.8, 2.6, id_span)) / id_size;
         }
+        need_ground_drift = need_terrain_drift && !need_map_wander;
     }
 
     // Far away the authored raster is right: a screen pixel covers many map texels and what
@@ -1065,7 +1081,18 @@ void fragment() {
     float nation_reach = 1.5;
     float nation_cover = 1.0;
     bool deep_ocean_fast = frontier_ready > 0.5 && frontier_cells_all > 3.5 && political_smooth.a < 0.001 && province < 0.5;
-    if (!deep_ocean_fast) {
+    vec2 id_here = id_block(floor(map_uv * id_size - vec2(0.5)), id_size);
+    bool one_province = id_here.y > 1.5;
+    // One country as drawn is one country still where none of its land has changed hands: the table
+    // of moved provinces says so in its spare byte, at the country's own number (MapIdBlocks.MarkMoved).
+    bool one_nation = id_here.y > 0.5 && (owners_moved < 0.5 || texture(province_owner_ids,
+        (vec2(mod(id_here.x, 256.0), floor(id_here.x / 256.0)) + vec2(0.5)) / 256.0).a < 0.5);
+    if (one_province || one_nation) {
+        // What the rebuild would have answered, without its sixteen reads.
+        near_nation = one_nation ? id_here.x : nation_now(id_here.x, province);
+        other_nation = near_nation;
+        nation_reach = smooth_edges ? 1.5 : 0.5;
+    } else if (!deep_ocean_fast) {
         nation_cover = nation_coverage(map_uv, smooth_edges, near_nation, other_nation, nation_reach);
     }
     float nation_aa = id_aa;
@@ -1114,13 +1141,17 @@ void fragment() {
     float sea_polar = 0.0;
     vec2 sea_polar_at = vec2(0.0);
     float wave_fade = political.a < 0.999 ? clamp(1.0 - id_span, 0.0, 1.0) : 0.0;
+    // The swell fades with the authored world's cells, whatever raster this machine carries.
+    float swell_fade = political.a < 0.999 ? clamp(1.0 - id_span * id_coarse, 0.0, 1.0) : 0.0;
     vec2 wave_at = vec2(0.0);
     vec3 wave_fx = vec3(0.0);
     vec2 warp = vec2(0.0);
     if (political.a < 0.999) {
         float rim = pow(1.0 - max(dot(normalize(NORMAL), normalize(VIEW)), 0.0), 2.0);
         float sea_floor = 0.0;
-        vec2 sea_size = vec2(textureSize(ocean_depth, 0));
+        // The waves are written in texels of the sea floor. A phone loads none, and its stand-in is four
+        // texels wide: the pattern became one wave the size of the planet, and the whole sea flashed.
+        vec2 sea_size = ocean_depth_ready > 0.5 ? vec2(textureSize(ocean_depth, 0)) : id_size * id_coarse;
         sea_polar = polar_blend(UV);
         if (sea_polar > 0.001) {
             sea_polar_at = polar_plane(UV, sea_size.x / 6.2831853);
@@ -1164,7 +1195,7 @@ void fragment() {
                             seam_frequency(0.0072, sea_size.x));
         float waves = 0.0;
         float crest = 0.0;
-        if (quality_tier < 1.5 && wave_fade > 0.001) {
+        if (quality_tier < 1.5 && swell_fade > 0.001) {
             float warp_x = seam_frequency(0.002, sea_size.x);
             warp = vec2(sin(TIME * 0.05 + sea_texels.y * 0.002), cos(TIME * 0.04 + sea_texels.x * warp_x));
             wave_at = sea_texels + warp * 26.0;
@@ -1178,14 +1209,14 @@ void fragment() {
                 vec2 wave_polar_at = sea_polar_at + warp * 26.0;
                 crest = mix(crest, sea_crest_field(wave_polar_at), sea_polar);
             }
-        } else if (wave_fade > 0.001) {
+        } else if (swell_fade > 0.001) {
             waves = 0.5 * sin(dot(sea_texels, vec2(wave_fx.x, 0.0062)) + TIME * 0.55);
         }
         water = sea * (0.74 + rim * 0.26);
         float ocean_motion_gate = 1.0 - paper_mix * step(0.5, atlas_look);
-        water *= 1.0 + waves * 0.085 * wave_fade * ocean_motion_gate;
+        water *= 1.0 + waves * 0.085 * swell_fade * ocean_motion_gate;
         float glint = quality_tier < 1.5 ? pow(clamp(crest * 0.5 + 0.5, 0.0, 1.0), 6.0) * ocean_motion_gate : 0.0;
-        water += mix(vec3(0.58, 0.75, 0.84), look_foam, step(0.5, atlas_look)) * glint * mix(0.18, 0.065, realistic_look) * wave_fade;
+        water += mix(vec3(0.58, 0.75, 0.84), look_foam, step(0.5, atlas_look)) * glint * mix(0.18, 0.065, realistic_look) * swell_fade;
         if (realistic_look > 0.5 && PROJECTION_MATRIX[3][3] < 0.5 && paper_mix < 0.999) {
             vec3 n_view = normalize(NORMAL);
             vec3 v_dir = normalize(VIEW);
@@ -1298,6 +1329,10 @@ void fragment() {
     }
     if (terrain_ready > 0.5) {
         vec2 terrain_size = vec2(textureSize(terrain_surface, 0));
+        // Too far out for the boundaries to wander: then only the ground does, and the sea has none.
+        if (need_ground_drift && political.a > 0.001) {
+            map_drift = vec2(grain(UV * id_size * 0.9), grain(UV * id_size * 0.9 + 71.3));
+        }
         vec2 terrain_lookup = UV + map_drift * terrain_warp_texels / terrain_size;
         vec2 rdx = uv_dx;
         vec2 rdy = uv_dy;
@@ -1538,7 +1573,7 @@ void fragment() {
                     political.a * relief_shading * (terrain_mode > 1.5 ? 1.0 : 0.88));
             }
         }
-        if (realistic_look > 0.5 && quality_tier < 1.5 && paper_mix < 0.999 && political.a < 0.999 && wave_fade > 0.001) {
+        if (realistic_look > 0.5 && quality_tier < 1.5 && paper_mix < 0.999 && political.a < 0.999 && swell_fade > 0.001) {
             vec2 wave_p = mix(wave_at, sea_polar_at + warp * 26.0, sea_polar);
             vec2 w_grad1 = vec2(cos(wave_p.x * wave_fx.x + wave_p.y * 0.0145 + TIME * 0.22) * wave_fx.x,
                                 cos(wave_p.x * wave_fx.x + wave_p.y * 0.0145 + TIME * 0.22) * 0.0145);
@@ -1548,7 +1583,7 @@ void fragment() {
                                     cos(wave_p.x * wave_fx.y + wave_p.y * 0.0210 - TIME * 0.17) * 0.0210);
                 sea_slope += w_grad2 * 2.4;
             }
-            sea_slope *= wave_fade * (1.0 - paper_mix);
+            sea_slope *= swell_fade * (1.0 - paper_mix);
             vec3 sea_normal_map = normalize(vec3(sea_slope, 1.0)) * 0.5 + 0.5;
             land_normal_map = mix(sea_normal_map, land_normal_map, political.a);
         }
@@ -1698,7 +1733,14 @@ void fragment() {
     bool need_region_bounds = political.a > 0.001 &&
         ((id_span < 1.65 && region_line_weight > 0.004) || (selection_active > 0.5 && selected_region_live < 0.5));
     if (need_region_bounds) {
-        region_cover = boundary_coverage(region_ids, map_uv, smooth_edges && quality_tier < 0.5, near_region, other_region_id, region_reach);
+        if (one_province) {
+            near_region = map_id(region_ids, map_uv);
+            other_region_id = near_region;
+            region_cover = 1.0;
+            region_reach = smooth_edges && quality_tier < 0.5 ? 1.5 : 0.5;
+        } else {
+            region_cover = boundary_coverage(region_ids, map_uv, smooth_edges && quality_tier < 0.5, near_region, other_region_id, region_reach);
+        }
         // The picked region's edge (23 November 2026, round 2): about two pixels of solid ink on
         // the region's own side of the boundary, clearly heavier than a country border. The
         // earlier ramp over one border width read as a hairline beside the country edge.
@@ -1722,7 +1764,11 @@ void fragment() {
         occupation_mask(live_control) > 0.5 ||
         lease_mask(live_control) > 0.5);
     if (need_province_bounds) {
-        province_cover = boundary_coverage(province_ids, map_uv, smooth_edges && (quality_tier < 0.5 || id_span < 1.15), near_province, other_province_id, province_reach);
+        if (one_province) {
+            province_reach = smooth_edges && (quality_tier < 0.5 || id_span < 1.15) ? 1.5 : 0.5;
+        } else {
+            province_cover = boundary_coverage(province_ids, map_uv, smooth_edges && (quality_tier < 0.5 || id_span < 1.15), near_province, other_province_id, province_reach);
+        }
         province_distance = province_reach / province_aa;
         float province_width = mix(border_pixels, province_border_pixels, province_detail);
         province_edge = 1.0 - smoothstep(province_width * 0.3, province_width, province_distance);

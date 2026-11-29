@@ -220,9 +220,7 @@ public sealed partial class GlobePresentation
 
         UploadPlateCatchUp(visual.ProvinceOwner);
 
-        if (_ownerIdImage is null) _ownerIdImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, ownerIds);
-        else _ownerIdImage.SetData(256, 256, false, Image.Format.Rgba8, ownerIds);
-        UpdateMapImage("province_owner_ids", _ownerIdImage, ref _ownerIdTexture);
+        UploadMovedOwners(ownerIds);
 
         var movedVal = ownersMoved ? 1.0f : 0.0f;
         if (!ReferenceEquals(_cachedOwnersMovedMaterial, _globeMaterial) || _cachedOwnersMoved != ownersMoved)
@@ -278,7 +276,7 @@ public sealed partial class GlobePresentation
         for (var i = 0; i < visual.DestroyedProvinceCount; i++)
         {
             var p = visual.DestroyedProvinces[i];
-            if (p > 0 && p < 256 * 256) pixels[p * 4 + 3] = 255;
+            if (p > 0 && p < 256 * 256) { pixels[p * 4 + 3] = 255; OpenGroundHoles(); }
         }
 
         if (_frontGeometryRevision != visual.PlayerFrontGeometryHash)

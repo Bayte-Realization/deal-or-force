@@ -32,9 +32,9 @@ public static class PackedMapShader
 
     // These transformations operate only on our owned shader, once at construction.
     // Refuse an unexpected contract instead of silently shipping a half-packed map.
-    public static string Build(string full)
+    public static string Build(string full, bool holes = true, bool phone = false)
     {
-        var source = full;
+        var source = PhoneMapShader.Prepare(full, holes, phone);
         foreach (var name in Lookups) source = RemoveUniform(source, name);
         foreach (var name in Ids) source = RemoveUniform(source, name);
         source = RemoveUniform(RemoveUniform(source, "lake_surface"), "river_surface");
@@ -77,7 +77,7 @@ vec3 packed_decode_srgb(vec3 value) {
     return mix(value / 12.92, pow((max(value, vec3(0.0)) + 0.055) / 1.055, vec3(2.4)),
         step(vec3(0.04045), value));
 }
-vec4 packed_id(float layer, vec2 uv) { return texture(packed_ids, vec3(uv, layer)); }
+" + PhoneMapShader.PackedId + @"
 vec4 packed_lookup(float layer, vec2 uv) {
     vec4 value = texture(packed_lookups, vec3(uv, layer));
     if (!OUTPUT_IS_SRGB && (layer < 1.5 || abs(layer - 3.0) < 0.5 || abs(layer - 5.0) < 0.5 || abs(layer - 6.0) < 0.5))

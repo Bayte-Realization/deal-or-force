@@ -21,18 +21,14 @@ namespace DealOrForce
 /// </summary>
 public sealed partial class GlobePresentation
 {
-    private MeshInstance3D _cloudDeck;
-    private MeshInstance3D _cloudShade;
-    private MeshInstance3D _mistShell;
-    private MeshInstance3D _airGlow;
+    private MeshInstance3D _cloudDeck, _cloudShade, _mistShell, _airGlow;
     private const float AirReach = 1.045f;
     private ShaderMaterial _cloudMaterial;
     private ShaderMaterial _cloudShadeMaterial;
     private ShaderMaterial _mistMaterial;
     private DirectionalLight3D _weatherSun;
     private Node3D _weatherWorld;
-    private double _weatherClock;
-    private double _weatherMobileAccum;
+    private double _weatherClock, _weatherMobileAccum;
     private float _weatherQualityTier;
     private bool _weatherEnabled = true;
     private bool _cloudsShown = !(Platform.PlatformProfile.Current?.IsTouchPrimary == true);
@@ -95,7 +91,7 @@ public sealed partial class GlobePresentation
         foreach (var child in world.GetChildren())
             if (child is DirectionalLight3D light) { _weatherSun = light; break; }
 
-        var cloud = new Shader { Code = CloudShader };
+        var cloud = new Shader { Code = SkyShaderCode() };
         _cloudMaterial = new ShaderMaterial { Shader = cloud, RenderPriority = -20 };
         _cloudShadeMaterial = new ShaderMaterial { Shader = cloud, RenderPriority = -22 };
         _cloudShadeMaterial.SetShaderParameter("shade_pass", 1f);
@@ -127,6 +123,7 @@ public sealed partial class GlobePresentation
         world.AddChild(_cloudShade);
         world.AddChild(_mistShell);
         world.AddChild(_cloudDeck);
+        CreateCloudBake(world);
 
         // And the air itself: a thin blue haze round the planet's edge, brightest where the
         // line of sight grazes the ground and gone a few hundred kilometres out, which is the
@@ -368,6 +365,7 @@ public sealed partial class GlobePresentation
         SyncCloudFloat("edge_softness", edgeSoftness, ref _wCloudEdgeSoftness);
         SyncCloudFloat("detail_strength", detailStrength, ref _wCloudDetailStrength);
         SyncCloudFloat("wind", clock, ref _wCloudWind);
+        BakeClouds(clock);
         SyncCloudFloat("flat_map", _flatMap ? 1f : 0f, ref _wCloudFlatMap);
         var sun = IsInstanceValid(_weatherSun) ? _weatherSun.GlobalBasis.Z.Normalized() : new Vector3(0.4f, 0.5f, 0.75f);
         if (!sun.IsEqualApprox(_wCloudSunDir))
@@ -447,6 +445,7 @@ public sealed partial class GlobePresentation
         _weatherQualityTier = tier;
         _cloudMaterial?.SetShaderParameter("quality_tier", tier);
         _cloudShadeMaterial?.SetShaderParameter("quality_tier", tier);
+        _cloudBakeMaterial?.SetShaderParameter("quality_tier", tier);
         _mistMaterial?.SetShaderParameter("quality_tier", tier);
         UpdateWeather(0);
     }

@@ -69,6 +69,34 @@ public sealed partial class GlobePresentation
         if (!_turboThrottlingActive) WakeGlobeRendering();
     }
 
+    private readonly MotionRenderScale _motionScale = new();
+    private float _restRenderScale = 1f;
+
+    /// <summary>
+    /// Fewer pixels while the camera moves, on a machine that drops its frames with all of them
+    /// (<see cref="MotionRenderScale"/>). Called before the cadence remembers where the camera stands.
+    /// </summary>
+    private void UpdateMotionScale(double delta)
+    {
+        var moved = _mapApplied && !_externalViewportPaused && IsTurboSimEligiblePlatform() &&
+            (_cameraTransformDirty || _flatMap != _turboObsFlatMap ||
+             MathF.Abs(_yaw - _turboObsYaw) > 1e-5f || MathF.Abs(_pitch - _turboObsPitch) > 1e-5f ||
+             MathF.Abs(_distance - _turboObsDistance) > 1e-4f ||
+             MathF.Abs(_flatX - _turboObsFlatX) > 1e-5f || MathF.Abs(_flatY - _turboObsFlatY) > 1e-5f ||
+             MathF.Abs(_flatZoom - _turboObsFlatZoom) > 1e-4f);
+        _motionScale.Rest = _restRenderScale;
+        _motionScale.Frame(moved, delta);
+        ApplyRenderScale();
+    }
+
+    private void ApplyRenderScale()
+    {
+        var scale = MathF.Min(_restRenderScale, _motionScale.Cap);
+        if (MathF.Abs(_viewport.Scaling3DScale - scale) <= 0.0005f) return;
+        _viewport.Scaling3DScale = scale;
+        WakeGlobeRendering();
+    }
+
     /// <summary>
     /// What a phone's map is multisampled with. A choice made by name is kept; Automatic (what a new
     /// phone has) is off on GLES, where resolving it stalls the tile memory, and on weak tiers.

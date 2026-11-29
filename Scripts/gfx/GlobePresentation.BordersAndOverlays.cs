@@ -367,7 +367,7 @@ public sealed partial class GlobePresentation
         }
 
         foreach (var province in _campaign.DestroyedProvinces)
-            if (province > 0 && province < 256 * 256) pixels[province * 4 + 3] = 255;
+            if (province > 0 && province < 256 * 256) { pixels[province * 4 + 3] = 255; OpenGroundHoles(); }
         UpdateBorderTexture(ref _borderPlanTexture, ref _borderPlanImage, borderTargets, Image.Format.Rgba8, "border_plan_targets");
         CommitFrontMesh();
         _frontPreview.Visible = _frontMesh.GetSurfaceCount() > 0;

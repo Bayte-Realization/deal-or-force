@@ -960,6 +960,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
                     using var provinceImg = Image.CreateFromData(result.GpuMapWidth, result.GpuMapHeight, false, Image.Format.Rg8, result.ProvinceIds);
                     using var nationImg = Image.CreateFromData(result.GpuMapWidth, result.GpuMapHeight, false, Image.Format.Rg8, result.NationIds);
                     UploadPackedIds(regionImg, provinceImg, nationImg);
+                    _globeMaterial.SetShaderParameter("id_blocks", result.IdBlocks ? 1f : 0f); _globeMaterial.SetShaderParameter("id_coarse", (float)MapWidth / result.GpuMapWidth);
                     result.RegionIds = null;
                     result.ProvinceIds = null;
                     result.NationIds = null;
@@ -1133,7 +1134,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         {
             shader.Code = MapColorSpaceShader.Build(shader.Code);
             if (UsePackedMapShader)
-                shader.Code = PackedMapShader.Build(shader.Code);
+                shader.Code = PackedMapShader.Build(shader.Code, holes: false, PhoneMap);
         }
         _globeMaterial = new ShaderMaterial { Shader = shader };
         _cachedOwnersMovedMaterial = null;
@@ -1262,9 +1263,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         else _controlImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
         UpdateMapImage("province_control_colors", _controlImage, ref _controllerTexture);
         UploadPlateCatchUp();
-        if (_ownerIdImage is null) _ownerIdImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, ownerIds);
-        else _ownerIdImage.SetData(256, 256, false, Image.Format.Rgba8, ownerIds);
-        UpdateMapImage("province_owner_ids", _ownerIdImage, ref _ownerIdTexture);
+        UploadMovedOwners(ownerIds);
         var movedVal = ownersMoved ? 1.0f : 0.0f;
         if (!ReferenceEquals(_cachedOwnersMovedMaterial, _globeMaterial) || _cachedOwnersMoved != ownersMoved)
         {
@@ -1780,7 +1779,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
             RegionIds = regionIds,
             ProvinceIds = provinceIds,
             NationIds = nationIds,
-            GpuMapWidth = gpuMapWidth,
+            IdBlocks = halfResGpuMaps && !reducedMap && MapIdBlocks.Mark(regionIds, provinceIds, nationIds, gpuMapWidth, gpuMapHeight), GpuMapWidth = gpuMapWidth,
             GpuMapHeight = gpuMapHeight,
             HydrologyPixels = hydrologyPixels,
             GpuHydrologyWidth = gpuHydrologyWidth,
@@ -1922,7 +1921,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         public Dictionary<int, TerritoryLabelAnchor> LabelAnchors;
         public Dictionary<int, TerritoryLabelAnchor> RegionAnchors;
         public IReadOnlyList<RiverLabelAnchor> RiverAnchors;
-        public bool ProvinceRasterLoaded;
+        public bool ProvinceRasterLoaded, IdBlocks;
         public string ProvinceSource = "";
         public string HydrologySource = "";
     }

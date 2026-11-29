@@ -780,6 +780,7 @@ public sealed partial class GlobePresentation
 
     internal bool UpdateViewportRenderCadence(double delta, bool fastSimActive)
     {
+        if (IsInstanceValid(_viewport)) UpdateMotionScale(delta);
         _turboObsFlatMap = _flatMap;
         _turboObsYaw = _yaw;
         _turboObsPitch = _pitch;
@@ -869,8 +870,8 @@ public sealed partial class GlobePresentation
             var scale = isTouchPrimary
                 ? MobileEffectiveRenderScale(value)
                 : Mathf.Clamp(value, 0.25f, 2f);
-            if (MathF.Abs(_viewport.Scaling3DScale - scale) > 0.0005f)
-                _viewport.Scaling3DScale = scale;
+            _restRenderScale = scale;
+            ApplyRenderScale();
             // Mobile Vulkan uses Bilinear filtering only (FSR1/FSR2 are Forward+ desktop); desktop Vulkan allows FSR1/FSR2.
             var isCompat = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
             var mode = (Simulation.SettingsCatalog.Chosen("map_upscaling_mode") ?? "auto").ToLowerInvariant();
