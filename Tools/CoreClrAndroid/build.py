@@ -25,9 +25,15 @@ OLD_LABEL = "Deal or Force"
 PUBLISH = "assets/.godot/mono/publish/arm64/"
 LIB = "lib/arm64-v8a/"
 
+# The young generation: CoreCLR sizes it from the L3 cache, which Android does not report, so it
+# starts at a few megabytes. On the S22 that was 5.8 collections a second with the game paused
+# and 2.8 a second at speed 8, each one stopping every managed thread (performance.log of
+# 30 Nov 2026). 32 MB is what the values are: the runtime reads these numbers as hexadecimal.
 SETTINGS = """DOTNET_EnableWriteXorExecute=0
 DOTNET_TieredPGO=0
 DOTNET_TC_CallCountingDelayMs=0
+DOTNET_GCgen0size=2000000
+DOTNET_GCgen0MaxBudget=2000000
 """
 
 
