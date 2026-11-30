@@ -93,6 +93,31 @@ public sealed partial class GlobePresentation
         WakeGlobeRendering();
     }
 
+    /// <summary>A choice for this session only, over the setting and never saved: the console's, and the verification probe's. Null gives the setting back.</summary>
+    public void ShowNightLightsThisSession(string choice)
+    {
+        _nightChoiceForced = choice;
+        ApplyNightLightsSetting();
+    }
+
+    /// <summary>The seasons for this session only: shown or not, and the month looked at, on the fifteenth. Nulls give the setting and the calendar back.</summary>
+    public void ShowSeasonThisSession(bool? shown, int? month)
+    {
+        if (shown is not null || month is null) _seasonsForced = shown;
+        _seasonDateForced = month is { } m && _campaign is not null ? new GameDate(_campaign.Date.Year, Math.Clamp(m, 1, 12), 15) : null;
+        ApplySeasonsSetting();
+    }
+
+    /// <summary>What the console says of the seasons.</summary>
+    public string SeasonReport()
+    {
+        if (_campaign is null) return "No campaign.";
+        var date = _seasonDateForced ?? _campaign.Date;
+        var now = WorldGround.SeasonOf(date);
+        return FormattableString.Invariant(
+            $"seasons: {(_seasonsShown == true ? "drawn" : "not drawn")}{(_campaign.FeatureEnabled("seasons") ? "" : " (this campaign has none)")}; month {date.Month}{(_seasonDateForced is null ? "" : " (looked at, not the calendar's)")}; north: winter {now.WinterNorth:0.00}, thaw {now.ThawNorth:0.00}, high water {now.FloodNorth:0.00}; south: winter {now.WinterSouth:0.00}, thaw {now.ThawSouth:0.00}, high water {now.FloodSouth:0.00}");
+    }
+
     /// <summary>The console's own hand on the sun: the night goes on round the world from there.</summary>
     public void StandNightSunOver(float longitude)
     {

@@ -59,6 +59,15 @@ public partial class ExportVerification
         }
         Check(game.VerificationWorldLamps > 2000, $"the simulation's wealth lights the provinces ({game.VerificationWorldLamps:N0} of them)");
 
+        // The sky over it: the clouds and the mist as a player has them, at dusk.
+        game.VerificationRenderWeather = true;
+        game.VerificationAtlasView(false, 30f, 20f, 15f, StrategicMapMode.Political);
+        game.VerificationNightSun = -75f;
+        game.VerificationNightLights = "night";
+        await Wait(1.5);
+        await Capture($"world-ground-{renderer}-planet-4-night-weather");
+        game.VerificationRenderWeather = false;
+
         // A war over the Rhine: the same view, the region wrecked.
         game.VerificationAtlasView(false, 50.6f, 7.2f, 6.4f, StrategicMapMode.Political);
         game.VerificationNightLights = "always";
@@ -190,7 +199,7 @@ public partial class ExportVerification
 
 public sealed partial class DealOrForceGame
 {
-    internal string VerificationNightLights { set => _globe.VerificationNightLights(value); }
+    internal string VerificationNightLights { set => _globe.ShowNightLightsThisSession(value); }
     internal float VerificationNightSun { set => _globe.StandNightSunOver(value); }
     internal void VerificationSeason(bool? shown, GameDate? date) => _globe.VerificationSeason(shown, date);
     internal int VerificationWorldLamps => _globe.VerificationWorldLamps();
@@ -203,13 +212,6 @@ public sealed partial class DealOrForceGame
 
 public sealed partial class GlobePresentation
 {
-    /// <summary>The probe's choice, over the player's and never written to their settings; null gives it back.</summary>
-    internal void VerificationNightLights(string choice)
-    {
-        _nightChoiceForced = choice;
-        ApplyNightLightsSetting();
-    }
-
     /// <summary>The probe's own calendar and switch for the seasons; nulls give both back.</summary>
     internal void VerificationSeason(bool? shown, GameDate? date)
     {

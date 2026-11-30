@@ -11,9 +11,10 @@ namespace DealOrForce;
 ///
 /// Red is the night: how bright the province's lamps burn. It is the wealth the simulation already
 /// keeps - a region's share of its country's GDP, by what the region last made - laid over the
-/// region's provinces: the townspeople's part on the provinces its cities stand in, the rest
-/// evenly, and all of it dimmed by what a war has wrecked (<see cref="ScenarioState.WarDamage"/>).
-/// Nothing here is saved and nothing here changes the world.
+/// region's provinces: the townspeople's part on the provinces its cities stand in, most of it on
+/// the first of them, the countryside's part evenly and dimmer, and all of it put out by what a
+/// war has wrecked (<see cref="ScenarioState.WarDamage"/>). Nothing here is saved and nothing here
+/// changes the world.
 /// </summary>
 public static class WorldGround
 {
@@ -25,6 +26,12 @@ public static class WorldGround
 
     /// <summary>What a province beside a city keeps of the city's own light: its suburbs.</summary>
     public const float Suburbs = 0.16f;
+
+    /// <summary>What a unit of the countryside's wealth burns against a unit of a town's: fields are dark.</summary>
+    public const float CountrysideKeeps = 0.3f;
+
+    /// <summary>In a region with no city on the map, one province in this many is taken for a town nobody named.</summary>
+    public const int UnnamedTownEvery = 6;
 
     /// <summary>Days after a battle in which a region keeps its lamps low, whatever is left standing.</summary>
     public const int BlackoutDays = 14;
@@ -98,7 +105,9 @@ public static class WorldGround
     /// The red byte of every province's row in <paramref name="table"/> (256 by 256 rows of four
     /// bytes, the row a province's number): 0 dark, 255 as bright as a lamp gets.
     /// <paramref name="provinceToState"/> is the map's own, entry 0 unused and 0 for water;
-    /// <paramref name="cityProvinces"/> the province each city stands in, 0 for none.
+    /// <paramref name="cityProvinces"/> the province each city stands in, 0 for none, in the
+    /// catalogue's order - which is the cities' own order of precedence, so a region's first city
+    /// has the largest share of its townspeople's light, the second half as much, the third a third.
     /// </summary>
     public static void Lights(ushort[] provinceToState, int[][] neighbours, ReadOnlySpan<int> cityProvinces,
         Region[] regions, byte[] table)
@@ -106,17 +115,27 @@ public static class WorldGround
         if (table is null || table.Length < Side * Side * 4) throw new ArgumentException("The world table is 256 by 256 rows of four bytes.", nameof(table));
         var provinces = Math.Min(provinceToState.Length, Side * Side);
         var land = new int[regions.Length];
-        var towns = new int[regions.Length];
-        var town = new bool[provinces];
+        var named = new int[regions.Length];
+        var towns = new float[regions.Length];
+        var town = new float[provinces];
         for (var p = 1; p < provinces; p++)
             if (provinceToState[p] > 0 && provinceToState[p] < regions.Length) land[provinceToState[p]]++;
         foreach (var p in cityProvinces)
         {
-            if (p <= 0 || p >= provinces || town[p]) continue;
+            if (p <= 0 || p >= provinces) continue;
             var region = provinceToState[p];
             if (region == 0 || region >= regions.Length) continue;
-            town[p] = true;
-            towns[region]++;
+            var share = 1f / ++named[region];
+            town[p] += share;
+            towns[region] += share;
+        }
+        for (var p = 1; p < provinces; p++)
+        {
+            // A region with no city on the map still has towns: here and there, always the same ones.
+            var region = provinceToState[p];
+            if (region == 0 || region >= regions.Length || named[region] > 0 || ((uint)p * 2654435761u >> 16) % UnnamedTownEvery != 0) continue;
+            town[p] = 1f;
+            towns[region] += 1f;
         }
 
         double wealth = 0, counted = 0;
@@ -132,9 +151,9 @@ public static class WorldGround
                 var r = provinceToState[p];
                 if (r == 0 || r >= regions.Length || land[r] == 0) continue;
                 var region = regions[r];
-                // A region with no city on the map keeps its townspeople everywhere in it.
-                var share = towns[r] == 0 ? 1.0 / land[r]
-                    : (1.0 - region.Urban) / land[r] + (town[p] ? region.Urban / towns[r] : 0.0);
+                // A region too small to have had a town picked for it keeps its townspeople everywhere in it.
+                var share = towns[r] <= 0f ? (1.0 - region.Urban) * CountrysideKeeps / land[r] + region.Urban / land[r]
+                    : (1.0 - region.Urban) * CountrysideKeeps / land[r] + region.Urban * town[p] / towns[r];
                 rich[p] = (float)(region.Wealth * share / average);
             }
 
@@ -142,11 +161,11 @@ public static class WorldGround
         for (var p = 0; p < provinces; p++)
         {
             var value = rich[p];
-            if (p > 0 && !town[p] && neighbours is not null && p < neighbours.Length && neighbours[p] is { } around && provinceToState[p] > 0)
+            if (p > 0 && town[p] <= 0f && neighbours is not null && p < neighbours.Length && neighbours[p] is { } around && provinceToState[p] > 0)
             {
                 var beside = 0f;
                 foreach (var other in around)
-                    if (other > 0 && other < provinces && town[other]) beside = Math.Max(beside, rich[other]);
+                    if (other > 0 && other < provinces && town[other] > 0f) beside = Math.Max(beside, rich[other]);
                 value += beside * Suburbs;
             }
             var r = p > 0 && provinceToState[p] < regions.Length ? provinceToState[p] : 0;

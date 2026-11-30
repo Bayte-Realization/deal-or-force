@@ -726,8 +726,8 @@ float lamp_field(vec2 uv, float across, float lit) {
     vec2 at = uv * vec2(across, across * 0.5);
     vec2 cell = floor(at);
     if (hash21(cell) > lit) return 0.0;
-    vec2 lamp = vec2(0.30) + 0.40 * vec2(hash21(cell + 17.3), hash21(cell + 41.7));
-    return 1.0 - smoothstep(0.0, mix(0.12, 0.30, hash21(cell + 91.1)), length(at - cell - lamp));
+    vec2 lamp = vec2(0.38) + 0.24 * vec2(hash21(cell + 17.3), hash21(cell + 41.7));
+    return 1.0 - smoothstep(0.0, mix(0.16, 0.38, hash21(cell + 91.1)), length(at - cell - lamp));
 }
 // Positive cubic B-spline weights round raster bends without the overshoot of a
 // sharpening cubic. Four hardware-linear fetches reproduce a 4x4 footprint.
@@ -2115,16 +2115,19 @@ void fragment() {
             base *= mix(vec3(1.0), night_tint, night);
             float lit = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv).r : 0.0;
             if (lit > 0.004) {
-                // Far out a province is a point and glows as one. Closer, once a town's cell is a few
-                // pixels wide, the glow breaks up into towns, and closer still into their streets.
+                // Far out a province is a point and glows as one. Once a city's cell is a few pixels
+                // wide the glow gathers into cities, closer into their towns, closest into streets,
+                // where the cities' own glow has faded out and is no longer worked out.
                 float span = max(uv_fwidth.x, uv_fwidth.y * 0.5);
+                float cities = 1.0 - smoothstep(0.22, 0.55, span * 512.0);
                 float towns = 1.0 - smoothstep(0.22, 0.55, span * 2048.0);
                 float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.22, 0.55, span * 8192.0) : 0.0;
                 float glow = lit * lit;
                 float lamps = 0.0;
-                if (towns > 0.001) lamps = lamp_field(UV, 2048.0, lit) * 1.6;
+                if (cities > 0.001 && streets < 0.999) lamps = lamp_field(UV, 512.0, lit) * 1.5 * (1.0 - streets);
+                if (towns > 0.001) lamps = mix(lamps, lamps * 0.45 + lamp_field(UV, 2048.0, lit) * 1.5, towns);
                 if (streets > 0.001) lamps = mix(lamps, lamps * 0.5 + lamp_field(UV, 8192.0, glow) * 1.4, streets);
-                float burn = mix(glow, glow * 0.22 + lamps * (0.35 + 0.65 * lit), towns);
+                float burn = mix(glow * 0.6, glow * 0.25 + lamps * (0.15 + 0.85 * lit), cities);
                 // Sodium yellow in a poor town, whiter where there is money for it.
                 world_glow = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.90, 0.70), lit) * burn * night * political.a * 1.2;
             }
