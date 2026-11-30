@@ -1,0 +1,15 @@
+; Minimal engine-only case for the OBS game-capture exit crash. No game code, no C#.
+; The window is small, takes no focus and sits outside every monitor, but it is a visible
+; window, which is what OBS looks for.
+config_version=5
+
+[application]
+config/name="Deal or Force"
+run/main_scene="res://main.tscn"
+
+[display]
+window/size/viewport_width=320
+window/size/viewport_height=180
+window/size/no_focus=true
+window/size/initial_position_type=0
+window/size/initial_position=Vector2i(20000, 20000)

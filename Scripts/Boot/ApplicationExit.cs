@@ -95,6 +95,9 @@ public partial class ApplicationExit : Node
 
     public override void _ExitTree()
     {
+        // This node lives under the root, so it leaves the tree only when the tree itself
+        // is finalized: after the last presented frame, with the renderer still alive.
+        CaptureHookShutdown.ReleaseAfterLastFrame();
         if (IsInstanceValid(_window)) _window.CloseRequested -= WindowCloseRequested;
         if (IsInstanceValid(_tree)) _tree.AutoAcceptQuit = _previousAutoAccept;
         if (ReferenceEquals(_instance, this)) _instance = null;
