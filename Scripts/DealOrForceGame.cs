@@ -1409,7 +1409,9 @@ public partial class DealOrForceGame : Control
         UpdateNetworkHud();
         if (_campaign.IsHotseat && !_networkConnected) ShowSeatHandover();
         _lastFastHudRefreshMsec = 0;
-        PrepareCampaignEntryVisuals(focusPlayerCapital: !_observerMode && _globe.TargetViewDistance > 10.0f);
+        // Only a camera still at a distance is moved: the country picker has already framed
+        // whatever it was showing, and a session that begins from it keeps that view.
+        PrepareCampaignEntryVisuals(frameOpeningView: _globe.TargetViewDistance > 10.0f);
         Refresh();
     }
 
@@ -2007,7 +2009,7 @@ public partial class DealOrForceGame : Control
 
     private void Refresh()
     {
-        if (_campaign?.Player is null) return;
+        if (_campaign is null) return;
         _bgHudRefreshDue = false;
         if (_simRunner.Campaign is not null && !ReferenceEquals(_simRunner.Campaign, _campaign))
             _simRunner.Stop();
@@ -2033,6 +2035,15 @@ public partial class DealOrForceGame : Control
         SyncObserverCommandGate();
 
         var player = _campaign.Player;
+        if (player is null)
+        {
+            // A world nobody looks into: started with "Observe", or an observer's save opened
+            // again. Everything below draws a country; the shell draws the world. Leaving
+            // before it (this method used to, on its first line) kept the corner on the values
+            // its labels are built with after a load, and on the first day's figures otherwise.
+            if (IsNewShellActive) RefreshNewShell();
+            return;
+        }
         if (_eventLayer is not null || _campaign.PendingEvents.Count > 0)
         {
             EnsureScreen("events", BuildEventInterface);

@@ -537,6 +537,22 @@ public static class ObserverModeUiTests
             "DiplomacyScreenUI renders world country dossiers read-only when Player is null");
         Check(Source("Scripts/ui/NavigatorUI.cs").Contains("ToggleMovementPanel"),
             "NavigatorUI includes direct Landless movements shortcut");
+        // Every view above was taught to draw a world without Player, and the one method that
+        // calls them all still left on its first line when Player was null: an observer's save
+        // opened through "Continue" kept the corner on the values its labels are built with.
+        var gameSource = Source("Scripts/DealOrForceGame.cs");
+        var refreshAt = gameSource.IndexOf("private void Refresh()", StringComparison.Ordinal);
+        var refreshEnd = refreshAt < 0 ? -1 : gameSource.IndexOf("var fastForward", refreshAt, StringComparison.Ordinal);
+        var refreshHead = refreshEnd > refreshAt ? gameSource[refreshAt..refreshEnd] : "";
+        var noPlayerAt = refreshHead.IndexOf("if (player is null)", StringComparison.Ordinal);
+        Check(noPlayerAt > 0 && !refreshHead.Contains("if (_campaign?.Player is null) return;") &&
+              refreshHead.IndexOf("RefreshNewShell();", noPlayerAt, StringComparison.Ordinal) > noPlayerAt,
+            "DealOrForceGame.Refresh redraws the new shell for a world with no viewed country");
+        var entrySource = Source("Scripts/DealOrForceGame.CampaignEntry.cs");
+        Check(entrySource.Contains("else if (WatchingWorld)") &&
+              entrySource.Contains("_globe.FocusOn(WorldOverviewLatitude, WorldOverviewLongitude, WorldOverviewDistance);") &&
+              Source("Scripts/ui/SaveLoadUI.cs").Contains("PrepareCampaignEntryVisuals(frameOpeningView: true);"),
+            "a campaign entered with nobody playing and nobody watched opens on the land overview");
 
         // 5. #939 & #942 regression guards (bilateral reset, Staff/Build lock, Speed 4-5 lock/hotkey, null-safe inbox/battle/social)
         var workPanel = Source("Scripts/ui/Shell/ShellWorkPanelView.cs");

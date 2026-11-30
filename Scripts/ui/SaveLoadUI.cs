@@ -641,7 +641,7 @@ public partial class DealOrForceGame
         StyleButton(_pause, _campaign.IsPaused);
         if (IsInstanceValid(_saveStatus))
             _saveStatus.Text = string.IsNullOrWhiteSpace(result.Warning) ? Tr("Campaign restored.") : result.Warning;
-        PrepareCampaignEntryVisuals(focusPlayerCapital: true);
+        PrepareCampaignEntryVisuals(frameOpeningView: true);
         Refresh();
     }
 
