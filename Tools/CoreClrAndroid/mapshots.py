@@ -7,6 +7,7 @@ same places. Steps, in the order given:
   shots            fly to each point of POINTS with the console (`camera LAT LON DISTANCE`), save a PNG
   console:<text>   type a console command and save a picture of its answer, e.g. "console:memory 30"
   frames:<label>   frames.py for 40 s at rest and 40 s swiping, at the speed already set
+  swipe:<label>,<seconds>   frames.py while swiping only, for as long as asked
   speed:<n>        press the digit: the speed changes, a paused clock stays paused
   pause            press space: pause or let time run
   mem              dumpsys meminfo: total PSS and its graphics part
@@ -97,6 +98,10 @@ def main():
             for mode in ("rest", "swipe"):
                 cmd = [sys.executable, os.path.join(HERE, "frames.py"), pkg, "40"] + (["swipe"] if mode == "swipe" else [])
                 print(f"{arg} {mode}: " + subprocess.run(cmd, capture_output=True, text=True).stdout.strip(), flush=True)
+        elif name == "swipe":
+            label, _, seconds = arg.partition(",")
+            cmd = [sys.executable, os.path.join(HERE, "frames.py"), pkg, seconds or "60", "swipe"]
+            print(f"{label} swipe: " + subprocess.run(cmd, capture_output=True, text=True).stdout.strip(), flush=True)
         elif name == "mem":
             for line in sh(f"dumpsys meminfo {pkg}").splitlines():
                 if any(k in line for k in ("TOTAL PSS", "Native Heap:", "Graphics:", "GL mtrack", "EGL mtrack", "Java Heap:", "Private Other:")):

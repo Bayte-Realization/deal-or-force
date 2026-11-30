@@ -541,10 +541,15 @@ public sealed partial class GlobePresentation
         for (var index = 0; index < definitions.Count; index++) slots[definitions[index].Id] = (byte)index;
         if (oldGroundWaits)
         {
-            foreach (var tile in prepared.Tiles) tile?.Dispose();
+            // One tile stays, alone in the array: close in the baked ground wears its grain.
+            var grainIndex = GrainTile(definitions);
+            using var grain = definitions.Count > 0 && prepared.Tiles[grainIndex] is { } kept && !kept.IsEmpty()
+                ? kept : Image.CreateEmpty(4, 4, false, Image.Format.Rgba8);
+            for (var index = 0; index < prepared.Tiles.Length; index++)
+                if (!ReferenceEquals(prepared.Tiles[index], grain)) prepared.Tiles[index]?.Dispose();
             Array.Clear(prepared.Tiles);
-            using var blankTile = Image.CreateEmpty(4, 4, false, Image.Format.Rgba8);
-            _globeMaterial.SetShaderParameter("terrain_tiles", CreateArray(blankTile, 1));
+            SetPhoneGrain(grain, 0);
+            _globeMaterial.SetShaderParameter("terrain_tiles", CreateArray(grain, 1));
         }
         else UploadTerrainTiles(definitions, prepared);
         if (topology.TerrainSurfaceSlots is null || topology.TerrainSurfaceSlots.Length != topology.Width * topology.Height)

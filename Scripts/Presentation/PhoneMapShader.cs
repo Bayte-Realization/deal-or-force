@@ -21,8 +21,9 @@ public static class PhoneMapShader
     /// program rather than skipped by it: a long program costs the phone's card whether or not it runs.
     ///
     /// <paramref name="ground"/>: that phone holds the baked ground (<see cref="PhoneGroundFile"/>). The
-    /// light is read plainly, once, and what the ground then no longer asks for goes: the tiles' grain
-    /// and the coast under a frontier band a phone never draws.
+    /// light is read plainly, once. Close in the ground wears the grain of one tile, read once and
+    /// measured against a mean the game hands over, so neither the slot raster nor the other tiles are
+    /// asked for; the coast under a frontier band a phone never draws goes too.
     /// </summary>
     public static string Prepare(string full, bool holes, bool phone, bool ground = false)
     {
@@ -34,6 +35,7 @@ public static class PhoneMapShader
             source = source.Replace("quality_tier < 0.5", "false", StringComparison.Ordinal);
             if (ground)
             {
+                source = Swap(source, LightSignature, GrainUniforms + LightSignature);
                 source = Function(source, LightSignature, " return vec2(texture(relief_light, uv).r, 1.0); }");
                 foreach (var (pattern, to) in GroundCuts)
                 {
@@ -59,9 +61,17 @@ public static class PhoneMapShader
     /// shader, before or after its colour reads are wrapped (<see cref="MapColorSpaceShader"/>).
     /// </summary>
     public static IReadOnlyList<(string Pattern, string To)> GroundCuts { get; } = Array.AsReadOnly(new[] {
-        (@"if \(province_detail > 0\.001 && quality_tier < 1\.5\) \{", "if (false) {"),
-        (@"float ground_coast = [^;]+;", "float ground_coast = 0.0;")
+        (@"float grain_slot = slot_at\([^;]+;", "float grain_slot = phone_grain_layer;"),
+        (@"vec3 tile_mean = (?:atlas_color_sample\()?textureLod\(terrain_tiles, vec3\(terrain_uv, grain_slot\), 7\.0\)\)?\.rgb;",
+            "vec3 tile_mean = vec3(phone_grain_mean);"),
+        // Half as fine as the desktop's, as the phone's pictures are: at 2.3 a grain texel is one
+        // screen point at distance 5.6 and the grain shows only from the closest zoom of all.
+        (@"texture\(terrain_tiles, vec3\(terrain_uv \* 2\.3, grain_slot\)\)", "texture(terrain_tiles, vec3(terrain_uv * 1.15, grain_slot))"),
+        (@"float ground_coast = 1\.0 - [^;]+;", "float ground_coast = 0.0;")
     });
+
+    /// <summary>The layer of the tile array whose grain the baked ground wears, and that tile's mean brightness.</summary>
+    public const string GrainUniforms = "uniform float phone_grain_layer = 0.0;\nuniform float phone_grain_mean = 0.2;\n";
 
     public const string LightSignature = "vec2 relief_light_at(vec2 uv, vec2 footprint) {";
 

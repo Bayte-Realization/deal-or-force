@@ -213,10 +213,15 @@ public static class PhoneMapShaderTests
               bakedWrapped.Contains("atlas_color_sample(texture(relief_color, wrapped))", StringComparison.Ordinal),
             "the map as the game builds it, colours decoded, takes the baked ground too");
         foreach (var (pattern, to) in PhoneMapShader.GroundCuts)
-            Check(Regex.Matches(full, pattern).Count == 1 && Regex.Matches(old, pattern).Count == 1 &&
+            Check(Regex.Matches(full, pattern).Count == 1 && Regex.Matches(old, pattern).Count == 1 && Regex.Matches(wrapped, pattern).Count == 1 &&
                   baked.Contains(to, StringComparison.Ordinal) && bakedWrapped.Contains(to, StringComparison.Ordinal) &&
-                  (to.Contains("ground_coast", StringComparison.Ordinal) ? !baked.Contains("float ground_coast = 1.0", StringComparison.Ordinal) : !Regex.IsMatch(baked, pattern)),
-                $"the baked ground on a phone does not ask for: {to}");
+                  !Regex.IsMatch(baked, pattern) && !Regex.IsMatch(bakedWrapped, pattern),
+                $"the baked ground on a phone reads less: {to}");
+        Check(baked.Contains(PhoneMapShader.GrainUniforms, StringComparison.Ordinal) && !old.Contains("phone_grain_layer", StringComparison.Ordinal) &&
+              !full.Contains("phone_grain_layer", StringComparison.Ordinal) &&
+              baked.Contains("if (province_detail > 0.001 && quality_tier < 1.5) {\n                float grain_slot = phone_grain_layer;", StringComparison.Ordinal) &&
+              bakedWrapped.Contains("atlas_color_sample(texture(terrain_tiles, vec3(terrain_uv * 1.15, grain_slot)))", StringComparison.Ordinal),
+            "close in it wears the grain of one tile: one read, no slot raster, the mean handed over");
         Check(PackedMapShader.Build(full, phoneGround: true) == PackedMapShader.Build(full) &&
               PackedMapShader.Build(full, holes: false, phone: false, phoneGround: true) == PackedMapShader.Build(full, holes: false),
             "a packed map that is not a phone's is built as it was");

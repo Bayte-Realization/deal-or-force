@@ -106,7 +106,7 @@ public sealed partial class GlobePresentation
         GD.Print("[dof] map program rebuilt for " + (ground ? "the baked ground" : "the old ground"));
     }
 
-    /// <summary>Whether the tiles and the slot raster may stay off the card: nothing drawn now reads them.</summary>
+    /// <summary>Whether the slot raster and all tiles but the grain's may stay off the card: nothing drawn now reads them.</summary>
     private bool OldGroundNotOnScreen(bool bakedGround) =>
         bakedGround && PhoneMap && _mapLookRealistic && _mapMode is not (StrategicMapMode.Terrain or StrategicMapMode.Relief);
 
@@ -151,13 +151,13 @@ public sealed partial class GlobePresentation
     public string PhoneGroundReport()
     {
         if (!PhoneMap) return "Not a phone's map: the ground is the desktop's.";
-        static string Shape(ImageTexture texture) => texture is null ? "none"
-            : $"{texture.GetWidth()}x{texture.GetHeight()} {texture.GetFormat()} {MemoryReport.Size(texture.GetWidth(), texture.GetHeight(), 1, texture.GetFormat(), texture.GetWidth() > 8) / 1048576.0:0.0} MB";
+        static string Shape(ImageTexture texture, bool mipmaps = true) => texture is null ? "none"
+            : FormattableString.Invariant($"{texture.GetWidth()}x{texture.GetHeight()} {texture.GetFormat()} {MemoryReport.Size(texture.GetWidth(), texture.GetHeight(), 1, texture.GetFormat(), mipmaps && texture.GetWidth() > 8) / 1048576.0:0.0} MB");
         return $"setting {SettingsCatalog.Chosen(PhoneGroundSetting)} -> {PhoneGroundChoice()}; " +
                (_phoneGroundShown.Wanted ? $"baked ground from level {_phoneGroundShown.SkipLevels}" : "old ground") +
                $"; program for {(_phoneGroundShader ? "baked" : "old")} ground\n" +
                $"colour {Shape(_reliefColorTexture)}; light {Shape(_groundLightTexture)}; " +
-               $"slots {Shape(_terrainSurfaceTexture)}; tiles and slots {(_oldGroundWaiting is null ? "on the card" : "not on the card")}";
+               $"slots {Shape(_terrainSurfaceTexture, mipmaps: false)}; tiles and slots {(_oldGroundWaiting is null ? "on the card" : "not on the card, but the one grain tile")}";
     }
 
     /// <summary>The colour and the light the map reads, and the switch and program that go with them. Takes the images.</summary>
@@ -180,8 +180,38 @@ public sealed partial class GlobePresentation
         SetPhoneGroundShader(hasGround);
     }
 
+    /// <summary>Which tile lends the baked ground its grain close in: the plains, the commonest ground there is.</summary>
+    private static int GrainTile(IReadOnlyList<TerrainDefinition> definitions)
+    {
+        for (var index = 0; index < definitions.Count; index++)
+            if (string.Equals(definitions[index].Id, "plains", StringComparison.OrdinalIgnoreCase)) return index;
+        return 0;
+    }
+
+    /// <summary>
+    /// Tells the phone's program where the grain tile lies in the array on the card and how bright it
+    /// is on average, so the program reads the tile once and never its smallest level. The mean is
+    /// taken the way the program would have read it: bytes averaged, then decoded from sRGB.
+    /// </summary>
+    private void SetPhoneGrain(Image tile, int layer)
+    {
+        var mean = 0.2f;
+        if (tile is not null && !tile.IsEmpty() && tile.GetFormat() == Image.Format.Rgba8)
+        {
+            var count = tile.GetWidth() * tile.GetHeight();
+            var data = tile.GetData();
+            long red = 0, green = 0, blue = 0;
+            for (var i = 0; i < count; i++) { red += data[i * 4]; green += data[i * 4 + 1]; blue += data[i * 4 + 2]; }
+            static float Linear(double value) => (float)(value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4));
+            mean = 0.2126f * Linear(red / 255.0 / count) + 0.7152f * Linear(green / 255.0 / count) + 0.0722f * Linear(blue / 255.0 / count);
+        }
+        _globeMaterial.SetShaderParameter("phone_grain_layer", (float)layer);
+        _globeMaterial.SetShaderParameter("phone_grain_mean", Math.Max(mean, 0.02f));
+    }
+
     private void UploadTerrainTiles(IReadOnlyList<TerrainDefinition> definitions, TerrainImages prepared)
     {
+        if (PhoneMap && definitions.Count > 0) SetPhoneGrain(prepared.Tiles[GrainTile(definitions)], GrainTile(definitions));
         var images = new Godot.Collections.Array<Image>();
         for (var index = 0; index < definitions.Count; index++) images.Add(prepared.Tiles[index]);
         var tiles = new Texture2DArray();
