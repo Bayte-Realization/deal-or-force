@@ -5,9 +5,9 @@
 **Глобальная стратегия про весь мир — с утра 1 января 2024 года.**
 Играть можно за любую страну на карте. Остальными управляет компьютер, и в большинстве действий
 он отдаёт те же команды, что и игрок; [оставшиеся различия](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
-убираются по одному, и первыми — те, что касаются мира. Версия **PortAlpha 0.8.8.6**.
+убираются по одному, и первыми — те, что касаются мира. Версия **PortAlpha 0.9.3.3**.
 
-[![PortAlpha 0.8.8.6](https://img.shields.io/badge/PortAlpha-0.8.8.6-2f6fb3)](docs/CHANGELOG_0.8.8.6_RU.md)
+[![PortAlpha 0.9.3.3](https://img.shields.io/badge/PortAlpha-0.9.3.3-2f6fb3)](docs/CHANGELOG_0.9.3.3_RU.md)
 [![Движок](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -30,6 +30,7 @@
   [itch.io](https://bayte-realization.itch.io/deal-or-force).
   Распакуйте архив целиком и запустите `Deal or Force Launcher.exe`.
 - **Из исходников** — см. [Сборка и запуск](#сборка-и-запуск) ниже.
+- [Список изменений PortAlpha 0.9.3.3](docs/CHANGELOG_0.9.3.3_RU.md) переводит игру на Godot 4.8 RC 1, завершает гражданские войны, выигранные при полном счёте, добавляет главы хроники и настоящую землю на телефоне.
 - [Список изменений PortAlpha 0.8.8.6](docs/CHANGELOG_0.8.8.6_RU.md) добавляет lock-free
   тройную буферизацию `WorldVisualSnapshot` с Frame-0 синхронизацией карты и часов, GPU-шейдеры
   GLSL 450 (`1+JFA`) + инкрементальные dirty-rect мипмапы `PoliticalPlate`/`FrontierField`,

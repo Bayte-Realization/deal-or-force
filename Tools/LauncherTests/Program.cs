@@ -182,17 +182,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.8.8.6", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.8.8.6", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("27 ноября 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("27 November 2026", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("WorldVisualSnapshot", StringComparison.Ordinal) &&
-          enMarkdown.Contains("WorldVisualSnapshot", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("dof_kernels", StringComparison.Ordinal) &&
-          enMarkdown.Contains("dof_kernels", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("GLES3", StringComparison.Ordinal) &&
-          enMarkdown.Contains("GLES3", StringComparison.Ordinal),
-        "Both PortAlpha 0.8.8.6 changelogs carry the 27 November 2026 date and technical sections");
+    Check(ruMarkdown.Contains("PortAlpha 0.9.3.3", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.9.3.3", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("30 ноября 2026", StringComparison.Ordinal) &&
+          enMarkdown.Contains("30 November 2026", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
+          enMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("CoreCLR", StringComparison.Ordinal) &&
+          enMarkdown.Contains("CoreCLR", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("FRAME_STALL", StringComparison.Ordinal) &&
+          enMarkdown.Contains("FRAME_STALL", StringComparison.Ordinal),
+        "Both PortAlpha 0.9.3.3 changelogs carry the 30 November 2026 date and technical sections");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
