@@ -1,0 +1,1891 @@
+DOF_MEM|begin|watch9|2026-11-30T02:09:37Z|scene=Main|os=Android|renderer=gl_compatibility|adapter=ANGLE (Samsung Xclipse 920) on Vulkan 1.3.279|runtime=Mono 10.0.15|uptime_s=282
+DOF_MEM|gc|heap=283742208|committed=261130840|fragmented=22611368|total_memory=267951336|allocated_total=1392779640|memory_load=0|available=36233216|high_load_threshold=32609894|collections=197/21/21|index=0|generation=0|compacted=False|concurrent=False
+DOF_MEM|gcgen|0|size_after=0|fragmentation_after=0
+DOF_MEM|gcgen|1|size_after=0|fragmentation_after=0
+DOF_MEM|gcgen|2|size_after=0|fragmentation_after=0
+DOF_MEM|gcgen|3|size_after=0|fragmentation_after=0
+DOF_MEM|gcgen|4|size_after=0|fragmentation_after=0
+DOF_MEM|monitor|video_bytes|292670765
+DOF_MEM|monitor|texture_bytes|272410645
+DOF_MEM|monitor|buffer_bytes|20260120
+DOF_MEM|monitor|objects|13355
+DOF_MEM|monitor|nodes|7990
+DOF_MEM|monitor|resources|531
+DOF_MEM|monitor|orphan_nodes|0
+DOF_MEM|monitor|static_bytes|0
+DOF_MEM|monitor|static_max_bytes|0
+DOF_MEM|monitor|message_buffer_max_bytes|110592
+DOF_MEM|monitor|draw_calls|250
+DOF_MEM|monitor|objects_in_frame|607
+DOF_MEM|monitor|primitives_in_frame|4422
+DOF_MEM|screen|window=2340x1080|root=2340x1080|scaling_3d=1|msaa_3d=Disabled|msaa_2d=Disabled|hdr_2d=False
+DOF_MEM|proc|private_bytes=4474667008|working_set_bytes=911867904
+DOF_MEM|status_kb|VmSize=19915888|VmHWM=904936|VmRSS=890496|RssAnon=817020|RssFile=72488|RssShmem=988|VmData=4361616|VmLib=255192|VmPTE=4456|VmSwap=183996|Threads=53
+DOF_MEM|smapstotal_kb|pss=834520|swap_pss=151555|rss=893180|swap=184336|size=19915788|mappings=4499
+DOF_MEM|smaps_kb|native:scudo:primary|pss=428541|swap_pss=55115|rss=429372|swap=56436|size=10223616|mappings=118
+DOF_MEM|smaps_kb|anon:unnamed|pss=307424|swap_pss=46064|rss=307424|swap=46064|size=2420768|mappings=1812
+DOF_MEM|smaps_kb|native:scudo:secondary|pss=58252|swap_pss=42997|rss=58252|swap=43356|size=209032|mappings=210
+DOF_MEM|smaps_kb|code:so|pss=25994|swap_pss=1582|rss=45808|swap=8928|size=248924|mappings=1373
+DOF_MEM|smaps_kb|dalvik|pss=9474|swap_pss=2982|rss=18128|swap=24684|size=3217800|mappings=71
+DOF_MEM|smaps_kb|anon:.bss|pss=1076|swap_pss=1323|rss=1152|swap=2364|size=6600|mappings=163
+DOF_MEM|smaps_kb|stacks|pss=860|swap_pss=1376|rss=868|swap=1376|size=103420|mappings=138
+DOF_MEM|smaps_kb|code:dalvik|pss=1859|swap_pss=0|rss=27508|swap=0|size=107696|mappings=73
+DOF_MEM|smaps_kb|file:apk|pss=452|swap_pss=0|rss=1948|swap=0|size=27628|mappings=34
+DOF_MEM|smaps_kb|file:other|pss=323|swap_pss=0|rss=2088|swap=828|size=91404|mappings=257
+DOF_MEM|smaps_kb|anon:linker_alloc|pss=157|swap_pss=20|rss=440|swap=44|size=1920|mappings=4
+DOF_MEM|smaps_kb|anon:bionic_alloc_small_objects|pss=76|swap_pss=4|rss=148|swap=60|size=208|mappings=32
+DOF_MEM|smaps_kb|anon:atexit handlers|pss=4|swap_pss=56|rss=4|swap=104|size=132|mappings=2
+DOF_MEM|smaps_kb|anon:cfi shadow|pss=0|swap_pss=24|rss=8|swap=32|size=2097152|mappings=17
+DOF_MEM|smaps_kb|anon:System property context nodes|pss=12|swap_pss=12|rss=12|swap=28|size=40|mappings=2
+DOF_MEM|smaps_kb|anon:bionic_alloc_lob|pss=8|swap_pss=0|rss=8|swap=4|size=16|mappings=3
+DOF_MEM|smaps_kb|anon:arc4random data|pss=8|swap_pss=0|rss=8|swap=0|size=8|mappings=2
+DOF_MEM|smaps_kb|other:[vdso]|pss=0|swap_pss=0|rss=4|swap=0|size=4|mappings=1
+DOF_MEM|file_kb|pss=12616|swap_pss=824|rss=12616|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libgodot_android.so
+DOF_MEM|file_kb|pss=7589|swap_pss=40|rss=9340|/vendor/lib64/hw/vulkan.samsung.so
+DOF_MEM|file_kb|pss=2208|swap_pss=0|rss=2208|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libmonosgen-2.0.so
+DOF_MEM|file_kb|pss=968|swap_pss=548|rss=2308|/vendor/lib64/egl/libGLESv2_samsung.so
+DOF_MEM|file_kb|pss=449|swap_pss=4|rss=792|/apex/com.android.i18n/lib64/libicui18n.so
+DOF_MEM|file_kb|pss=276|swap_pss=4|rss=276|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libdof_kernels.so
+DOF_MEM|file_kb|pss=277|swap_pss=0|rss=1144|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/base.apk
+DOF_MEM|file_kb|pss=268|swap_pss=9|rss=2476|/system/lib64/libhwui.so
+DOF_MEM|file_kb|pss=221|swap_pss=0|rss=472|/apex/com.android.i18n/etc/icu/icudt75l.dat
+DOF_MEM|file_kb|pss=204|swap_pss=4|rss=204|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libSystem.IO.Compression.Native.so
+DOF_MEM|file_kb|pss=174|swap_pss=0|rss=792|/system/framework/framework-res.apk
+DOF_MEM|file_kb|pss=152|swap_pss=0|rss=5728|/apex/com.android.art/lib64/libart.so
+DOF_MEM|file_kb|pss=120|swap_pss=0|rss=120|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libSystem.Security.Cryptography.Native.Android.so
+DOF_MEM|file_kb|pss=96|swap_pss=0|rss=96|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libSystem.Native.so
+DOF_MEM|file_kb|pss=60|swap_pss=36|rss=60|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libc++_shared.so
+DOF_MEM|file_kb|pss=88|swap_pss=0|rss=88|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libmono-component-diagnostics_tracing.so
+DOF_MEM|file_kb|pss=79|swap_pss=0|rss=200|/system/lib64/libaudioclient.so
+DOF_MEM|file_kb|pss=72|swap_pss=0|rss=692|/system/lib64/libgui.so
+DOF_MEM|file_kb|pss=64|swap_pss=0|rss=64|/system/lib64/libwilhelm.so
+DOF_MEM|file_kb|pss=40|swap_pss=4|rss=40|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libSystem.Globalization.Native.so
+DOF_MEM|file_kb|pss=42|swap_pss=0|rss=804|/apex/com.android.i18n/lib64/libicuuc.so
+DOF_MEM|file_kb|pss=40|swap_pss=0|rss=40|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libmono-component-marshal-ilgen.so
+DOF_MEM|file_kb|pss=36|swap_pss=4|rss=36|/data/app/~~1uiYc6sy5yD1g5aF8JqwBA==/com.bayterealization.dealmonotst-0G9Zeo1lN5XBQylf6BetkQ==/lib/arm64/libmono-component-hot_reload.so
+DOF_MEM|file_kb|pss=38|swap_pss=0|rss=64|/system/lib64/android.hardware.graphics.mapper@4.0.so
+DOF_MEM|file_kb|pss=33|swap_pss=4|rss=832|/system/lib64/libandroid_runtime.so
+DOF_MEM|mapsize_kb|anon:unnamed|size=512|count=308|rss=157404|swap=4
+DOF_MEM|mapsize_kb|native:scudo:primary|size=112896|count=1|rss=67100|swap=6976
+DOF_MEM|mapsize_kb|anon:unnamed|size=1024|count=60|rss=53964|swap=6784
+DOF_MEM|mapsize_kb|native:scudo:primary|size=36352|count=1|rss=35396|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=35584|count=1|rss=34148|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=32420|count=1|rss=28060|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=25088|count=1|rss=23404|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=22784|count=1|rss=22636|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=22528|count=1|rss=22404|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=30976|count=1|rss=13220|swap=8980
+DOF_MEM|mapsize_kb|native:scudo:primary|size=21504|count=1|rss=21292|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=20736|count=1|rss=20244|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=20224|count=1|rss=19980|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=26880|count=1|rss=6772|swap=9416
+DOF_MEM|mapsize_kb|native:scudo:primary|size=19456|count=1|rss=11132|swap=4072
+DOF_MEM|mapsize_kb|anon:unnamed|size=16204|count=1|rss=184|swap=14712
+DOF_MEM|mapsize_kb|native:scudo:primary|size=14592|count=1|rss=14464|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=12752|count=1|rss=8632|swap=4120
+DOF_MEM|mapsize_kb|native:scudo:primary|size=34816|count=1|rss=5304|swap=7296
+DOF_MEM|mapsize_kb|native:scudo:primary|size=10496|count=2|rss=9920|swap=2656
+DOF_MEM|mapsize_kb|native:scudo:primary|size=13312|count=1|rss=11832|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=10624|count=1|rss=10448|swap=176
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=1028|count=10|rss=6196|swap=4084
+DOF_MEM|mapsize_kb|native:scudo:primary|size=10240|count=1|rss=9988|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=128|count=97|rss=6104|swap=3480
+DOF_MEM|mapsize_kb|native:scudo:primary|size=9472|count=1|rss=9364|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=4352|count=2|rss=6692|swap=1632
+DOF_MEM|mapsize_kb|anon:unnamed|size=8104|count=1|rss=8104|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=8704|count=1|rss=4088|swap=3584
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=344|count=32|rss=5640|swap=1896
+DOF_MEM|mapsize_kb|native:scudo:primary|size=256|count=29|rss=5508|swap=1536
+DOF_MEM|mapsize_kb|anon:unnamed|size=64|count=145|rss=4388|swap=2648
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=2320|count=3|rss=252|swap=6708
+DOF_MEM|mapsize_kb|native:scudo:primary|size=7168|count=1|rss=6932|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=83712|count=1|rss=3824|swap=2848
+DOF_MEM|mapsize_kb|native:scudo:primary|size=6400|count=1|rss=6332|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=3328|count=2|rss=5368|swap=928
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=6016|count=1|rss=1664|swap=4352
+DOF_MEM|mapsize_kb|anon:unnamed|size=20480|count=1|rss=5800|swap=96
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=2052|count=5|rss=1732|swap=4040
+DOF_MEM|mapsize_kb|native:scudo:primary|size=5888|count=1|rss=5660|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=5408|count=1|rss=5124|swap=284
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=4884|count=1|rss=2860|swap=2024
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=516|count=9|rss=2936|swap=1708
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=260|count=20|rss=3416|swap=860
+DOF_MEM|mapsize_kb|native:scudo:primary|size=4096|count=1|rss=4096|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=512|count=8|rss=3096|swap=808
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=636|count=6|rss=3708|swap=108
+DOF_MEM|mapsize_kb|anon:unnamed|size=3840|count=1|rss=3804|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=3840|count=1|rss=3796|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=256|count=20|rss=3344|swap=336
+DOF_MEM|mapsize_kb|anon:unnamed|size=3604|count=1|rss=3604|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=19200|count=1|rss=2232|swap=1328
+DOF_MEM|mapsize_kb|anon:unnamed|size=4412|count=1|rss=60|swap=3472
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=2148|count=2|rss=3396|swap=8
+DOF_MEM|mapsize_kb|anon:unnamed|size=3128|count=1|rss=3128|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=1792|count=2|rss=2688|swap=400
+DOF_MEM|mapsize_kb|native:scudo:primary|size=3072|count=1|rss=1532|swap=1096
+DOF_MEM|mapsize_kb|native:scudo:primary|size=2816|count=1|rss=1388|swap=1164
+DOF_MEM|mapsize_kb|anon:unnamed|size=192|count=16|rss=1504|swap=924
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=2352|count=1|rss=288|swap=2064
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=2324|count=1|rss=140|swap=2184
+DOF_MEM|mapsize_kb|native:scudo:primary|size=2560|count=1|rss=2300|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=1040|count=2|rss=1488|swap=592
+DOF_MEM|mapsize_kb|native:scudo:primary|size=2304|count=1|rss=1268|swap=808
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=772|count=4|rss=668|swap=1396
+DOF_MEM|mapsize_kb|anon:.bss|size=2128|count=1|rss=720|swap=1200
+DOF_MEM|mapsize_kb|native:scudo:primary|size=2048|count=1|rss=1656|swap=152
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=1736|count=1|rss=96|swap=1640
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=556|count=3|rss=1668|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=1992|count=1|rss=196|swap=1388
+DOF_MEM|mapsize_kb|anon:unnamed|size=1536|count=1|rss=1524|swap=12
+DOF_MEM|mapsize_kb|anon:unnamed|size=2048|count=1|rss=84|swap=1452
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=1520|count=1|rss=1520|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=1452|count=1|rss=316|swap=1136
+DOF_MEM|mapsize_kb|anon:unnamed|size=1672|count=1|rss=4|swap=1336
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=1336|count=1|rss=240|swap=1096
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=1332|count=1|rss=1332|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=1280|count=1|rss=1280|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=328|count=5|rss=1252|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=388|count=3|rss=1116|swap=48
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=288|count=4|rss=604|swap=548
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=564|count=2|rss=564|swap=556
+DOF_MEM|mapsize_kb|anon:unnamed|size=1280|count=1|rss=580|swap=508
+DOF_MEM|mapsize_kb|anon:unnamed|size=1336|count=1|rss=4|swap=1068
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=528|count=2|rss=996|swap=48
+DOF_MEM|mapsize_kb|anon:unnamed|size=320|count=4|rss=720|swap=304
+DOF_MEM|mapsize_kb|native:scudo:primary|size=1024|count=1|rss=1024|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=16|count=60|rss=960|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=324|count=5|rss=820|swap=56
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=452|count=2|rss=876|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=576|count=2|rss=584|swap=280
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=836|count=1|rss=344|swap=492
+DOF_MEM|mapsize_kb|anon:unnamed|size=1020|count=1|rss=4|swap=812
+DOF_MEM|mapsize_kb|anon:unnamed|size=1088|count=1|rss=48|swap=768
+DOF_MEM|mapsize_kb|anon:unnamed|size=324|count=3|rss=64|swap=712
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=776|count=1|rss=776|swap=0
+DOF_MEM|mapsize_kb|native:scudo:primary|size=768|count=1|rss=12|swap=756
+DOF_MEM|mapsize_kb|anon:unnamed|size=896|count=1|rss=220|swap=532
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=732|count=1|rss=732|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=696|count=1|rss=32|swap=664
+DOF_MEM|mapsize_kb|anon:unnamed|size=720|count=1|rss=628|swap=56
+DOF_MEM|mapsize_kb|anon:unnamed|size=448|count=2|rss=552|swap=120
+DOF_MEM|mapsize_kb|anon:unnamed|size=828|count=1|rss=4|swap=660
+DOF_MEM|mapsize_kb|anon:unnamed|size=4|count=162|rss=628|swap=20
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=272|count=3|rss=588|swap=56
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=640|count=1|rss=640|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=304|count=2|rss=24|swap=584
+DOF_MEM|mapsize_kb|anon:unnamed|size=640|count=1|rss=420|swap=140
+DOF_MEM|mapsize_kb|anon:unnamed|size=692|count=1|rss=48|swap=504
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=548|count=1|rss=548|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=704|count=1|rss=420|swap=108
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=384|count=2|rss=204|swap=316
+DOF_MEM|mapsize_kb|anon:.bss|size=676|count=1|rss=56|swap=452
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=296|count=2|rss=212|swap=284
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=492|count=1|rss=8|swap=484
+DOF_MEM|mapsize_kb|anon:linker_alloc|size=384|count=3|rss=404|swap=36
+DOF_MEM|mapsize_kb|anon:.bss|size=4|count=108|rss=56|swap=376
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=376|count=1|rss=144|swap=232
+DOF_MEM|mapsize_kb|anon:unnamed|size=12|count=31|rss=368|swap=4
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=368|count=1|rss=4|swap=364
+DOF_MEM|mapsize_kb|anon:unnamed|size=8|count=45|rss=348|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=340|count=1|rss=4|swap=336
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=332|count=1|rss=324|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=20|count=16|rss=304|swap=4
+DOF_MEM|mapsize_kb|anon:unnamed|size=24|count=13|rss=292|swap=4
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=440|count=1|rss=296|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=384|count=1|rss=112|swap=176
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=424|count=1|rss=284|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=264|count=1|rss=260|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=248|count=1|rss=248|swap=0
+DOF_MEM|mapsize_kb|native:scudo:secondary|size=308|count=1|rss=208|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=28|count=7|rss=196|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=116|count=2|rss=0|swap=192
+DOF_MEM|mapsize_kb|anon:unnamed|size=32|count=6|rss=192|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=196|count=1|rss=104|swap=44
+DOF_MEM|mapsize_kb|anon:.bss|size=32|count=8|rss=52|swap=68
+DOF_MEM|mapsize_kb|anon:unnamed|size=40|count=3|rss=120|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=140|count=1|rss=108|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=52|count=2|rss=104|swap=0
+DOF_MEM|mapsize_kb|anon:atexit handlers|size=128|count=1|rss=4|swap=100
+DOF_MEM|mapsize_kb|anon:unnamed|size=44|count=3|rss=100|swap=0
+DOF_MEM|mapsize_kb|anon:.bss|size=116|count=1|rss=36|swap=64
+DOF_MEM|mapsize_kb|anon:.bss|size=104|count=1|rss=0|swap=100
+DOF_MEM|mapsize_kb|anon:unnamed|size=132|count=1|rss=16|swap=84
+DOF_MEM|mapsize_kb|anon:unnamed|size=48|count=2|rss=84|swap=8
+DOF_MEM|mapsize_kb|anon:bionic_alloc_small_objects|size=4|count=23|rss=72|swap=20
+DOF_MEM|mapsize_kb|anon:unnamed|size=100|count=1|rss=4|swap=76
+DOF_MEM|mapsize_kb|anon:.bss|size=88|count=1|rss=76|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=88|count=1|rss=72|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=36|count=2|rss=72|swap=0
+DOF_MEM|mapsize_kb|anon:.bss|size=72|count=1|rss=68|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=56|count=1|rss=56|swap=0
+DOF_MEM|mapsize_kb|anon:unnamed|size=68|count=1|rss=4|swap=48
+DOF_MEM|mapsize_kb|anon:.bss|size=8|count=7|rss=24|swap=24
+DOF_MEM|mapsize_kb|anon:linker_alloc|size=768|count=1|rss=36|swap=8
+DOF_MEM|mapsize_kb|anon:cfi shadow|size=4|count=10|rss=8|swap=32
+DOF_MEM|mapsize_kb|anon:bionic_alloc_small_objects|size=8|count=5|rss=32|swap=8
+DOF_MEM|mapsize_kb|anon:System property context nodes|size=20|count=2|rss=12|swap=28
+DOF_MEM|mapsize_kb|anon:bionic_alloc_small_objects|size=16|count=2|rss=20|swap=12
+DOF_MEM|mapbucket_kb|anon:.bss|upto=64|count=133|rss=196|swap=524|size=1028
+DOF_MEM|mapbucket_kb|anon:.bss|upto=256|count=4|rss=180|swap=164|size=380
+DOF_MEM|mapbucket_kb|anon:.bss|upto=1024|count=1|rss=56|swap=452|size=676
+DOF_MEM|mapbucket_kb|anon:.bss|upto=4096|count=2|rss=720|swap=1224|size=4312
+DOF_MEM|mapbucket_kb|anon:Allocate|upto=256|count=1|rss=0|swap=12|size=128
+DOF_MEM|mapbucket_kb|anon:ReadFileToBuffer|upto=64|count=1|rss=0|swap=8|size=8
+DOF_MEM|mapbucket_kb|anon:System property context nodes|upto=64|count=2|rss=12|swap=28|size=40
+DOF_MEM|mapbucket_kb|anon:arc4random data|upto=64|count=2|rss=8|swap=0|size=8
+DOF_MEM|mapbucket_kb|anon:atexit handlers|upto=64|count=1|rss=0|swap=4|size=4
+DOF_MEM|mapbucket_kb|anon:atexit handlers|upto=256|count=1|rss=4|swap=100|size=128
+DOF_MEM|mapbucket_kb|anon:bionic_alloc_lob|upto=64|count=3|rss=8|swap=4|size=16
+DOF_MEM|mapbucket_kb|anon:bionic_alloc_small_objects|upto=64|count=32|rss=148|swap=60|size=208
+DOF_MEM|mapbucket_kb|anon:cfi shadow|upto=64|count=10|rss=8|swap=32|size=40
+DOF_MEM|mapbucket_kb|anon:linker_alloc|upto=1024|count=4|rss=440|swap=44|size=1920
+DOF_MEM|mapbucket_kb|anon:unnamed|upto=64|count=498|rss=8212|swap=2688|size=13220
+DOF_MEM|mapbucket_kb|anon:unnamed|upto=256|count=142|rss=11508|swap=5184|size=21812
+DOF_MEM|mapbucket_kb|anon:unnamed|upto=1024|count=387|rss=215144|swap=11192|size=229320
+DOF_MEM|mapbucket_kb|anon:unnamed|upto=4096|count=13|rss=14780|swap=8260|size=25056
+DOF_MEM|mapbucket_kb|anon:unnamed|upto=16384|count=5|rss=23920|swap=18644|size=44752
+DOF_MEM|mapbucket_kb|anon:unnamed|upto=65536|count=2|rss=33860|swap=96|size=52900
+DOF_MEM|mapbucket_kb|native:scudo:primary|upto=256|count=29|rss=5508|swap=1536|size=7424
+DOF_MEM|mapbucket_kb|native:scudo:primary|upto=1024|count=10|rss=4132|swap=1564|size=5888
+DOF_MEM|mapbucket_kb|native:scudo:primary|upto=4096|count=12|rss=25372|swap=4548|size=32256
+DOF_MEM|mapbucket_kb|native:scudo:primary|upto=16384|count=12|rss=85272|swap=7872|size=105472
+DOF_MEM|mapbucket_kb|native:scudo:primary|upto=65536|count=13|rss=238164|swap=31092|size=336128
+DOF_MEM|mapbucket_kb|native:scudo:primary|upto=262144|count=2|rss=70924|swap=9824|size=196608
+DOF_MEM|mapbucket_kb|native:scudo:secondary|upto=1024|count=123|rss=29904|swap=11036|size=49116
+DOF_MEM|mapbucket_kb|native:scudo:secondary|upto=4096|count=26|rss=15192|swap=21824|size=42396
+DOF_MEM|mapbucket_kb|native:scudo:secondary|upto=16384|count=3|rss=13156|swap=10496|size=23652
+DOF_MEM|malloctotal|result=0|sizes=1857|blocks=2080782|bytes=409835988
+DOF_MEM|mallocbucket|upto=16|blocks=306959|bytes=4072556
+DOF_MEM|mallocbucket|upto=32|blocks=486770|bytes=13294341
+DOF_MEM|mallocbucket|upto=64|blocks=491301|bytes=24568804
+DOF_MEM|mallocbucket|upto=128|blocks=396717|bytes=38022040
+DOF_MEM|mallocbucket|upto=256|blocks=207120|bytes=40913778
+DOF_MEM|mallocbucket|upto=512|blocks=113604|bytes=46171030
+DOF_MEM|mallocbucket|upto=1024|blocks=50327|bytes=35134282
+DOF_MEM|mallocbucket|upto=2048|blocks=10580|bytes=16516102
+DOF_MEM|mallocbucket|upto=4096|blocks=4243|bytes=11942262
+DOF_MEM|mallocbucket|upto=8192|blocks=10581|bytes=81532120
+DOF_MEM|mallocbucket|upto=16384|blocks=1209|bytes=13274281
+DOF_MEM|mallocbucket|upto=32768|blocks=436|bytes=9831577
+DOF_MEM|mallocbucket|upto=65536|blocks=414|bytes=16778999
+DOF_MEM|mallocbucket|upto=131072|blocks=350|bytes=27430832
+DOF_MEM|mallocbucket|upto=262144|blocks=171|bytes=30352984
+DOF_MEM|malloc|size=8192|count=8506|bytes=69681152
+DOF_MEM|malloc|size=712|count=30597|bytes=21785064
+DOF_MEM|malloc|size=472|count=31181|bytes=14717432
+DOF_MEM|malloc|size=240|count=57408|bytes=13777920
+DOF_MEM|malloc|size=184|count=69679|bytes=12820936
+DOF_MEM|malloc|size=48|count=258630|bytes=12414240
+DOF_MEM|malloc|size=104|count=115194|bytes=11980176
+DOF_MEM|malloc|size=131104|count=78|bytes=10226112
+DOF_MEM|malloc|size=92|count=95484|bytes=8784528
+DOF_MEM|malloc|size=36864|count=203|bytes=7483392
+DOF_MEM|malloc|size=262144|count=28|bytes=7340032
+DOF_MEM|malloc|size=32|count=202876|bytes=6492032
+DOF_MEM|malloc|size=24|count=257411|bytes=6177864
+DOF_MEM|malloc|size=64|count=94854|bytes=6070656
+DOF_MEM|malloc|size=88|count=62525|bytes=5502200
+DOF_MEM|malloc|size=73728|count=74|bytes=5455872
+DOF_MEM|malloc|size=640|count=7332|bytes=4692480
+DOF_MEM|malloc|size=9216|count=495|bytes=4561920
+DOF_MEM|malloc|size=65856|count=67|bytes=4412352
+DOF_MEM|malloc|size=464|count=8966|bytes=4160224
+DOF_MEM|malloc|size=1584|count=2577|bytes=4081968
+DOF_MEM|malloc|size=480|count=8384|bytes=4024320
+DOF_MEM|malloc|size=1624|count=2348|bytes=3813152
+DOF_MEM|malloc|size=96|count=38881|bytes=3732576
+DOF_MEM|malloc|size=16|count=208754|bytes=3340064
+DOF_MEM|malloc|size=40|count=81985|bytes=3279400
+DOF_MEM|malloc|size=160|count=18137|bytes=2901920
+DOF_MEM|malloc|size=5088|count=566|bytes=2879808
+DOF_MEM|malloc|size=4096|count=694|bytes=2842624
+DOF_MEM|malloc|size=352|count=7979|bytes=2808608
+DOF_MEM|malloc|size=192|count=13389|bytes=2570688
+DOF_MEM|malloc|size=280|count=8652|bytes=2422560
+DOF_MEM|malloc|size=6880|count=320|bytes=2201600
+DOF_MEM|malloc|size=16384|count=133|bytes=2179072
+DOF_MEM|malloc|size=1896|count=1118|bytes=2119728
+DOF_MEM|malloc|size=56|count=29257|bytes=1638392
+DOF_MEM|malloc|size=68640|count=23|bytes=1578720
+DOF_MEM|malloc|size=768|count=1949|bytes=1496832
+DOF_MEM|malloc|size=163840|count=9|bytes=1474560
+DOF_MEM|malloc|size=2216|count=653|bytes=1447048
+DOF_MEM|malloc|size=131072|count=11|bytes=1441792
+DOF_MEM|malloc|size=4608|count=309|bytes=1423872
+DOF_MEM|malloc|size=32768|count=43|bytes=1409024
+DOF_MEM|malloc|size=128|count=10887|bytes=1393536
+DOF_MEM|malloc|size=80|count=16938|bytes=1355040
+DOF_MEM|malloc|size=320|count=4215|bytes=1348800
+DOF_MEM|malloc|size=68016|count=19|bytes=1292304
+DOF_MEM|malloc|size=232|count=5505|bytes=1277160
+DOF_MEM|malloc|size=6656|count=185|bytes=1231360
+DOF_MEM|malloc|size=2048|count=584|bytes=1196032
+DOF_MEM|malloc|size=66096|count=18|bytes=1189728
+DOF_MEM|malloc|size=72|count=16051|bytes=1155672
+DOF_MEM|malloc|size=1024|count=1128|bytes=1155072
+DOF_MEM|malloc|size=18432|count=62|bytes=1142784
+DOF_MEM|malloc|size=144|count=7898|bytes=1137312
+DOF_MEM|malloc|size=176|count=6287|bytes=1106512
+DOF_MEM|malloc|size=2800|count=388|bytes=1086400
+DOF_MEM|malloc|size=1056|count=1011|bytes=1067616
+DOF_MEM|malloc|size=70200|count=15|bytes=1053000
+DOF_MEM|malloc|size=65536|count=16|bytes=1048576
+DOF_MEM|malloc|size=536|count=1869|bytes=1001784
+DOF_MEM|malloc|size=872|count=1007|bytes=878104
+DOF_MEM|malloc|size=8768|count=100|bytes=876800
+DOF_MEM|malloc|size=208|count=4075|bytes=847600
+DOF_MEM|malloc|size=2504|count=336|bytes=841344
+DOF_MEM|malloc|size=680|count=1223|bytes=831640
+DOF_MEM|malloc|size=2240|count=369|bytes=826560
+DOF_MEM|malloc|size=160984|count=5|bytes=804920
+DOF_MEM|malloc|size=255588|count=3|bytes=766764
+DOF_MEM|malloc|size=253016|count=3|bytes=759048
+DOF_MEM|malloc|size=43824|count=17|bytes=745008
+DOF_MEM|malloc|size=246772|count=3|bytes=740316
+DOF_MEM|malloc|size=237768|count=3|bytes=713304
+DOF_MEM|malloc|size=237672|count=3|bytes=713016
+DOF_MEM|malloc|size=120|count=5549|bytes=665880
+DOF_MEM|malloc|size=130832|count=5|bytes=654160
+DOF_MEM|malloc|size=112|count=5762|bytes=645344
+DOF_MEM|malloc|size=544|count=1143|bytes=621792
+DOF_MEM|malloc|size=151400|count=4|bytes=605600
+DOF_MEM|malloc|size=1568|count=383|bytes=600544
+DOF_MEM|malloc|size=196608|count=3|bytes=589824
+DOF_MEM|malloc|size=1520|count=367|bytes=557840
+DOF_MEM|malloc|size=384|count=1442|bytes=553728
+DOF_MEM|malloc|size=41484|count=13|bytes=539292
+DOF_MEM|malloc|size=248|count=2139|bytes=530472
+DOF_MEM|malloc|size=88380|count=6|bytes=530280
+DOF_MEM|malloc|size=512|count=1016|bytes=520192
+DOF_MEM|malloc|size=41504|count=12|bytes=498048
+DOF_MEM|malloc|size=29232|count=17|bytes=496944
+DOF_MEM|malloc|size=576|count=823|bytes=474048
+DOF_MEM|malloc|size=8736|count=54|bytes=471744
+DOF_MEM|malloc|size=152|count=2975|bytes=452200
+DOF_MEM|malloc|size=1392|count=315|bytes=438480
+DOF_MEM|malloc|size=35352|count=12|bytes=424224
+DOF_MEM|malloc|size=696|count=604|bytes=420384
+DOF_MEM|malloc|size=200|count=2069|bytes=413800
+DOF_MEM|malloc|size=19488|count=21|bytes=409248
+DOF_MEM|malloc|size=80896|count=5|bytes=404480
+DOF_MEM|malloc|size=2232|count=177|bytes=395064
+DOF_MEM|malloc|size=196744|count=2|bytes=393488
+DOF_MEM|malloc|size=98304|count=4|bytes=393216
+DOF_MEM|malloc|size=19640|count=19|bytes=373160
+DOF_MEM|malloc|size=356|count=1027|bytes=365612
+DOF_MEM|malloc|size=177272|count=2|bytes=354544
+DOF_MEM|malloc|size=88500|count=4|bytes=354000
+DOF_MEM|malloc|size=87660|count=4|bytes=350640
+DOF_MEM|malloc|size=1536|count=226|bytes=347136
+DOF_MEM|malloc|size=2304|count=149|bytes=343296
+DOF_MEM|malloc|size=1152|count=289|bytes=332928
+DOF_MEM|malloc|size=164720|count=2|bytes=329440
+DOF_MEM|malloc|size=392|count=835|bytes=327320
+DOF_MEM|malloc|size=24604|count=13|bytes=319852
+DOF_MEM|malloc|size=101584|count=3|bytes=304752
+DOF_MEM|malloc|size=2224|count=137|bytes=304688
+DOF_MEM|malloc|size=3008|count=101|bytes=303808
+DOF_MEM|malloc|size=98312|count=3|bytes=294936
+DOF_MEM|malloc|size=108|count=2701|bytes=291708
+DOF_MEM|malloc|size=35400|count=8|bytes=283200
+DOF_MEM|malloc|size=35064|count=8|bytes=280512
+DOF_MEM|malloc|size=140|count=1990|bytes=278600
+DOF_MEM|malloc|size=136|count=2035|bytes=276760
+DOF_MEM|malloc|size=67680|count=4|bytes=270720
+DOF_MEM|malloc|size=100|count=2647|bytes=264700
+DOF_MEM|malloc|size=24016|count=11|bytes=264176
+DOF_MEM|malloc|size=13008|count=20|bytes=260160
+DOF_MEM|malloc|size=255548|count=1|bytes=255548
+DOF_MEM|malloc|size=255492|count=1|bytes=255492
+DOF_MEM|malloc|size=2200|count=115|bytes=253000
+DOF_MEM|malloc|size=116|count=2171|bytes=251836
+DOF_MEM|malloc|size=251176|count=1|bytes=251176
+DOF_MEM|malloc|size=249780|count=1|bytes=249780
+DOF_MEM|malloc|size=247924|count=1|bytes=247924
+DOF_MEM|malloc|size=49208|count=5|bytes=246040
+DOF_MEM|malloc|size=49156|count=5|bytes=245780
+DOF_MEM|malloc|size=122880|count=2|bytes=245760
+DOF_MEM|malloc|size=237728|count=1|bytes=237728
+DOF_MEM|malloc|size=8|count=29338|bytes=234704
+DOF_MEM|malloc|size=36|count=6495|bytes=233820
+DOF_MEM|malloc|size=231916|count=1|bytes=231916
+DOF_MEM|malloc|size=3784|count=61|bytes=230824
+DOF_MEM|malloc|size=1296|count=177|bytes=229392
+DOF_MEM|malloc|size=229376|count=1|bytes=229376
+DOF_MEM|malloc|size=276|count=830|bytes=229080
+DOF_MEM|malloc|size=332|count=682|bytes=226424
+DOF_MEM|malloc|size=74968|count=3|bytes=224904
+DOF_MEM|malloc|size=76|count=2925|bytes=222300
+DOF_MEM|malloc|size=168|count=1319|bytes=221592
+DOF_MEM|malloc|size=6848|count=32|bytes=219136
+DOF_MEM|malloc|size=124|count=1749|bytes=216876
+DOF_MEM|malloc|size=215760|count=1|bytes=215760
+DOF_MEM|malloc|size=256|count=841|bytes=215296
+DOF_MEM|malloc|size=209088|count=1|bytes=209088
+DOF_MEM|malloc|size=102768|count=2|bytes=205536
+DOF_MEM|malloc|size=84|count=2424|bytes=203616
+DOF_MEM|malloc|size=201000|count=1|bytes=201000
+DOF_MEM|malloc|size=376|count=524|bytes=197024
+DOF_MEM|malloc|size=360|count=547|bytes=196920
+DOF_MEM|malloc|size=98372|count=2|bytes=196744
+DOF_MEM|malloc|size=196628|count=1|bytes=196628
+DOF_MEM|malloc|size=195584|count=1|bytes=195584
+DOF_MEM|malloc|size=6096|count=32|bytes=195072
+DOF_MEM|malloc|size=48472|count=4|bytes=193888
+DOF_MEM|malloc|size=408|count=473|bytes=192984
+DOF_MEM|malloc|size=96256|count=2|bytes=192512
+DOF_MEM|malloc|size=520|count=369|bytes=191880
+DOF_MEM|malloc|size=324|count=592|bytes=191808
+DOF_MEM|malloc|size=3888|count=49|bytes=190512
+DOF_MEM|malloc|size=94800|count=2|bytes=189600
+DOF_MEM|malloc|size=132|count=1380|bytes=182160
+DOF_MEM|malloc|size=90192|count=2|bytes=180384
+DOF_MEM|malloc|size=90112|count=2|bytes=180224
+DOF_MEM|malloc|size=177016|count=1|bytes=177016
+DOF_MEM|malloc|size=88440|count=2|bytes=176880
+DOF_MEM|malloc|size=88200|count=2|bytes=176400
+DOF_MEM|malloc|size=88140|count=2|bytes=176280
+DOF_MEM|malloc|size=288|count=612|bytes=176256
+DOF_MEM|malloc|size=88080|count=2|bytes=176160
+DOF_MEM|malloc|size=87840|count=2|bytes=175680
+DOF_MEM|malloc|size=87720|count=2|bytes=175440
+DOF_MEM|malloc|size=87540|count=2|bytes=175080
+DOF_MEM|malloc|size=87360|count=2|bytes=174720
+DOF_MEM|malloc|size=2640|count=66|bytes=174240
+DOF_MEM|malloc|size=8688|count=20|bytes=173760
+DOF_MEM|malloc|size=172960|count=1|bytes=172960
+DOF_MEM|malloc|size=12344|count=14|bytes=172816
+DOF_MEM|malloc|size=336|count=511|bytes=171696
+DOF_MEM|malloc|size=28396|count=6|bytes=170376
+DOF_MEM|malloc|size=1792|count=95|bytes=170240
+DOF_MEM|malloc|size=168712|count=1|bytes=168712
+DOF_MEM|malloc|size=167760|count=1|bytes=167760
+DOF_MEM|malloc|size=456|count=367|bytes=167352
+DOF_MEM|malloc|size=224|count=747|bytes=167328
+DOF_MEM|malloc|size=83652|count=2|bytes=167304
+DOF_MEM|malloc|size=41728|count=4|bytes=166912
+DOF_MEM|malloc|size=3624|count=46|bytes=166704
+DOF_MEM|malloc|size=8656|count=19|bytes=164464
+DOF_MEM|malloc|size=161792|count=1|bytes=161792
+DOF_MEM|malloc|size=432|count=374|bytes=161568
+DOF_MEM|malloc|size=424|count=373|bytes=158152
+DOF_MEM|malloc|size=2264|count=69|bytes=156216
+DOF_MEM|malloc|size=30848|count=5|bytes=154240
+DOF_MEM|malloc|size=153928|count=1|bytes=153928
+DOF_MEM|malloc|size=76728|count=2|bytes=153456
+DOF_MEM|malloc|size=153312|count=1|bytes=153312
+DOF_MEM|malloc|size=400|count=380|bytes=152000
+DOF_MEM|malloc|size=37920|count=4|bytes=151680
+DOF_MEM|malloc|size=5832|count=26|bytes=151632
+DOF_MEM|malloc|size=164|count=922|bytes=151208
+DOF_MEM|malloc|size=2592|count=58|bytes=150336
+DOF_MEM|malloc|size=52|count=2858|bytes=148616
+DOF_MEM|malloc|size=48128|count=3|bytes=144384
+DOF_MEM|malloc|size=6008|count=24|bytes=144192
+DOF_MEM|malloc|size=71768|count=2|bytes=143536
+DOF_MEM|malloc|size=368|count=386|bytes=142048
+DOF_MEM|malloc|size=35376|count=4|bytes=141504
+DOF_MEM|malloc|size=35280|count=4|bytes=141120
+DOF_MEM|malloc|size=35256|count=4|bytes=141024
+DOF_MEM|malloc|size=35232|count=4|bytes=140928
+DOF_MEM|malloc|size=140700|count=1|bytes=140700
+DOF_MEM|malloc|size=35136|count=4|bytes=140544
+DOF_MEM|font|data_bytes=-1|sizes=8|atlases=8|SystemFont|SystemFont:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=7|atlases=7|SystemFont|SystemFont:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Source Serif 4 SemiBold
+DOF_MEM|font|data_bytes=330232|sizes=13|atlases=12|FontFile|res://game/fonts/SourceSerif4-SemiBold.ttf
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Source Serif 4
+DOF_MEM|font|data_bytes=329948|sizes=4|atlases=4|FontFile|res://game/fonts/SourceSerif4-Regular.ttf
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Source Serif 4 SemiBold
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Source Serif 4
+DOF_MEM|font|data_bytes=330208|sizes=4|atlases=2|FontFile|res://game/fonts/SourceSerif4-Bold.ttf
+DOF_MEM|font|data_bytes=64100|sizes=13|atlases=13|FontFile|FontFile:Open Sans SemiBold
+DOF_MEM|font|data_bytes=-1|sizes=1|atlases=3|SystemFont|SystemFont:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=3|atlases=3|SystemFont|SystemFont:Noto Serif
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Roboto
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Noto Serif
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Open Sans SemiBold
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Open Sans SemiBold
+DOF_MEM|font|data_bytes=-1|sizes=0|atlases=0|FontVariation|FontVariation:Open Sans SemiBold
+DOF_MEM|font|data_bytes=-1|sizes=1|atlases=3|SystemFont|SystemFont:Noto Serif
+DOF_MEM|textotal|source=gl|count=1109|bytes=248473599|named=1048|named_bytes=181296811|monitor_texture_bytes=272366955|reached_objects=1002|fields_read=1010
+DOF_MEM|texfmt|RGBA8|count=987|bytes=130250224
+DOF_MEM|texfmt|DEPTH24_STENCIL8|count=4|bytes=30850688
+DOF_MEM|texfmt|RGB10_A2|count=3|bytes=30326400
+DOF_MEM|texfmt|RG8|count=1|bytes=24883200
+DOF_MEM|texfmt|LUMINANCE_ALPHA|count=74|bytes=11665408
+DOF_MEM|texfmt|RGB8|count=29|bytes=9331206
+DOF_MEM|texfmt|R8|count=3|bytes=8312832
+DOF_MEM|texfmt|ETC2_RGB8|count=1|bytes=1051305
+DOF_MEM|texfmt|RGBA32F|count=1|bytes=1048576
+DOF_MEM|texfmt|ETC2_RGBA8|count=1|bytes=688128
+DOF_MEM|texfmt|RGBA16F|count=2|bytes=65536
+DOF_MEM|texfmt|RGBA8UI|count=1|bytes=64
+DOF_MEM|texfmt|DEPTH16|count=1|bytes=32
+DOF_MEM|texfmt|unreadable|count=1|bytes=0
+DOF_MEM|texplace|@GlobePresentation|count=421|bytes=82310368
+DOF_MEM|texplace|?|count=61|bytes=67176788
+DOF_MEM|texplace|res://game/gfx/flags|count=314|bytes=66195382
+DOF_MEM|texplace|@font|count=55|bytes=13893632
+DOF_MEM|texplace|res://game/gfx/interface/icons|count=87|bytes=7315344
+DOF_MEM|texplace|res://game/gfx/globe|count=3|bytes=5311145
+DOF_MEM|texplace|res://game/gfx/interface/shell|count=14|bytes=2638848
+DOF_MEM|texplace|res://game/gfx/interface/panels|count=8|bytes=1769472
+DOF_MEM|texplace|res://game/gfx/interface|count=1|bytes=688128
+DOF_MEM|texplace|@DealOrForceGame|count=1|bytes=524284
+DOF_MEM|texplace|@OrganisationEquipmentBars|count=10|bytes=327680
+DOF_MEM|texplace|@theme|count=121|bytes=236448
+DOF_MEM|texplace|@HudCountryRank|count=4|bytes=32768
+DOF_MEM|texplace|@@Button@213|count=4|bytes=32768
+DOF_MEM|texplace|@InstrumentMaterials|count=1|bytes=8192
+DOF_MEM|texplace|@MenuChromeTheme|count=2|bytes=6144
+DOF_MEM|texplace|@MapVisualToggle_map_clouds|count=1|bytes=3136
+DOF_MEM|texplace|@@PanelContainer@108|count=1|bytes=3072
+DOF_MEM|texunknown|2340x1080x1|DEPTH24_STENCIL8|levels=1|2d|count=3|bytes=30326400
+DOF_MEM|texunknown|2340x1080x1|RGB10_A2|levels=1|2d|count=3|bytes=30326400
+DOF_MEM|texunknown|256x256x1|LUMINANCE_ALPHA|levels=1|2d|count=23|bytes=3014656
+DOF_MEM|texunknown|1024x64x1|RGBA32F|levels=1|2d|count=1|bytes=1048576
+DOF_MEM|texunknown|512x512x1|LUMINANCE_ALPHA|levels=1|2d|count=2|bytes=1048576
+DOF_MEM|texunknown|512x256x1|RGBA8|levels=1|2d|count=1|bytes=524288
+DOF_MEM|texunknown|512x256x1|DEPTH24_STENCIL8|levels=1|2d|count=1|bytes=524288
+DOF_MEM|texunknown|128x64x1|RGBA8|levels=1|2d|count=5|bytes=163840
+DOF_MEM|texunknown|256x128x1|RGBA8|levels=1|2d|count=1|bytes=131072
+DOF_MEM|texunknown|64x64x1|RGBA16F|levels=1|2d|count=2|bytes=65536
+DOF_MEM|texunknown|4x4x6|RGBA8|levels=3|cube|count=3|bytes=1512
+DOF_MEM|texunknown|4x4x4|RGBA8|levels=1|3d|count=3|bytes=768
+DOF_MEM|texunknown|4x4x1|RGBA8|levels=3|2d|count=4|bytes=336
+DOF_MEM|texunknown|4x4x1|RGBA8|levels=3|array|count=3|bytes=252
+DOF_MEM|texunknown|4x4x1|RGBA8|levels=1|2d|count=3|bytes=192
+DOF_MEM|texunknown|4x4x1|RGBA8UI|levels=1|2d|count=1|bytes=64
+DOF_MEM|texunknown|4x4x1|DEPTH16|levels=1|2d|count=1|bytes=32
+DOF_MEM|texunknown|0x0x0|unreadable|levels=0|?|count=1|bytes=0
+DOF_MEM|tex|1|24883200|2880x1440x3|RG8|levels=1|array|@GlobePresentation._packedIds
+DOF_MEM|tex|2|10108800|2340x1080x1|DEPTH24_STENCIL8|levels=1|2d|?
+DOF_MEM|tex|3|10108800|2340x1080x1|DEPTH24_STENCIL8|levels=1|2d|?
+DOF_MEM|tex|4|10108800|2340x1080x1|DEPTH24_STENCIL8|levels=1|2d|?
+DOF_MEM|tex|5|10108800|2340x1080x1|RGB10_A2|levels=1|2d|?
+DOF_MEM|tex|6|10108800|2340x1080x1|RGB10_A2|levels=1|2d|?
+DOF_MEM|tex|7|10108800|2340x1080x1|RGB10_A2|levels=1|2d|?
+DOF_MEM|tex|8|9830320|1920x960x1|RGBA8|levels=11|2d|@GlobePresentation._plateTexture
+DOF_MEM|tex|9|8716288|2048x1064x1|RGBA8|levels=1|2d|@GlobePresentation._cachedFogTintMaterial:river_centre_map
+DOF_MEM|tex|10|4194304|1024x1024x1|RGBA8|levels=1|2d|res://game/gfx/globe/globe_division_marker.png
+DOF_MEM|tex|11|4147200|2880x1440x1|R8|levels=1|2d|@GlobePresentation._cachedFogTintMaterial:hydrology_map
+DOF_MEM|tex|12|4147200|2880x1440x1|R8|levels=1|2d|@GlobePresentation._cachedFogTintMaterial:terrain_surface
+DOF_MEM|tex|13|3145728|256x256x12|RGBA8|levels=1|array|@GlobePresentation._packedLookups
+DOF_MEM|tex|14|2359296|1024x768x1|RGB8|levels=1|2d|res://game/gfx/interface/shell/paper.jpg
+DOF_MEM|tex|15|1051305|1776x888x1|ETC2_RGB8|levels=11|2d|res://game/gfx/globe/globe_space_background.png
+DOF_MEM|tex|16|1048576|512x512x1|RGBA8|levels=1|2d|@font:SystemFont:Noto Serif:64
+DOF_MEM|tex|17|1048576|512x512x1|RGBA8|levels=1|2d|@font:SystemFont:Roboto:48
+DOF_MEM|tex|18|1048576|512x512x1|RGBA8|levels=1|2d|@font:SystemFont:Noto Serif:64
+DOF_MEM|tex|19|1048576|512x512x1|RGBA8|levels=1|2d|@font:SystemFont:Roboto:48
+DOF_MEM|tex|20|1048576|1024x64x1|RGBA32F|levels=1|2d|?
+DOF_MEM|tex|21|1048576|512x512x1|RGBA8|levels=1|2d|@font:SystemFont:Roboto:48
+DOF_MEM|tex|22|1048576|512x512x1|RGBA8|levels=1|2d|@font:SystemFont:Noto Serif:64
+DOF_MEM|tex|23|1048575|512x512x1|RGB8|levels=10|2d|@GlobePresentation._routeMaterials[0]:ink
+DOF_MEM|tex|24|1048575|512x512x1|RGB8|levels=10|2d|@GlobePresentation._routeMaterials[1]:ink
+DOF_MEM|tex|25|1048575|512x512x1|RGB8|levels=10|2d|@GlobePresentation._routeMaterials[2]:ink
+DOF_MEM|tex|26|1048560|128x128x12|RGBA8|levels=8|array|@GlobePresentation._cachedFogTintMaterial:terrain_tiles
+DOF_MEM|tex|27|688128|1024x672x1|ETC2_RGBA8|levels=1|2d|res://game/gfx/interface/brand_logo_banner.png
+DOF_MEM|tex|28|524288|512x512x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:35
+DOF_MEM|tex|29|524288|512x512x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|30|524288|512x512x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:44
+DOF_MEM|tex|31|524288|512x512x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|32|524288|512x256x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|33|524288|512x256x1|DEPTH24_STENCIL8|levels=1|2d|?
+DOF_MEM|tex|34|524288|512x512x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:44
+DOF_MEM|tex|35|524284|384x256x1|RGBA8|levels=9|2d|@DealOrForceGame.FlagCache[flag_cdc]
+DOF_MEM|tex|36|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_che.png
+DOF_MEM|tex|37|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/interface/icons/icon_select_all.png
+DOF_MEM|tex|38|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/interface/icons/icon_hq_detach.png
+DOF_MEM|tex|39|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/interface/icons/icon_hq_next.png
+DOF_MEM|tex|40|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_vat.png
+DOF_MEM|tex|41|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/interface/icons/icon_hq_whole.png
+DOF_MEM|tex|42|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/interface/icons/icon_drop_lead.png
+DOF_MEM|tex|43|349524|256x256x1|RGBA8|levels=9|2d|res://game/gfx/interface/icons/icon_hq_new.png
+DOF_MEM|tex|44|301244|256x221x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bel.png
+DOF_MEM|tex|45|298428|256x219x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ner.png
+DOF_MEM|tex|46|286524|210x256x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_npl.png
+DOF_MEM|tex|47|278396|256x204x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mco.png
+DOF_MEM|tex|48|263164|256x193x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_dnk.png
+DOF_MEM|tex|49|262144|256x256x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/surface_command_leather.png
+DOF_MEM|tex|50|262144|256x256x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/dossier_body_grain.png
+DOF_MEM|tex|51|262144|256x256x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/surface_slate_twill.png
+DOF_MEM|tex|52|262144|256x256x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/card_wrapper_9s.png
+DOF_MEM|tex|53|262144|256x256x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/surface_laid_paper.png
+DOF_MEM|tex|54|262144|256x256x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/surface_blueprint_grid.png
+DOF_MEM|tex|55|260108|256x191x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_smr.png
+DOF_MEM|tex|56|260108|256x191x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cod.png
+DOF_MEM|tex|57|260108|256x191x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gab.png
+DOF_MEM|tex|58|260108|256x191x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_png.png
+DOF_MEM|tex|59|253708|256x186x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_isr.png
+DOF_MEM|tex|60|253708|256x186x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nor.png
+DOF_MEM|tex|61|253708|256x186x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_fro.png
+DOF_MEM|tex|62|251148|256x184x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_isl.png
+DOF_MEM|tex|63|248204|256x182x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_alb.png
+DOF_MEM|tex|64|248204|256x182x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kos.png
+DOF_MEM|tex|65|243852|256x179x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bra.png
+DOF_MEM|tex|66|243852|256x179x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_and.png
+DOF_MEM|tex|67|237260|256x174x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bol.png
+DOF_MEM|tex|68|232908|256x171x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hms_insignia.png
+DOF_MEM|tex|69|232908|256x171x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ccr.png
+DOF_MEM|tex|70|232908|256x171x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_smo.png
+DOF_MEM|tex|71|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_syr.png
+DOF_MEM|tex|72|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_eln.png
+DOF_MEM|tex|73|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mar.png
+DOF_MEM|tex|74|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ind.png
+DOF_MEM|tex|75|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kor.png
+DOF_MEM|tex|76|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lbn.png
+DOF_MEM|tex|77|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sur.png
+DOF_MEM|tex|78|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_qcv.png
+DOF_MEM|tex|79|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kau.png
+DOF_MEM|tex|80|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ola.png
+DOF_MEM|tex|81|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hzb.png
+DOF_MEM|tex|82|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ipb.png
+DOF_MEM|tex|83|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_som.png
+DOF_MEM|tex|84|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ven.png
+DOF_MEM|tex|85|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pkk.png
+DOF_MEM|tex|86|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jkl.png
+DOF_MEM|tex|87|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jdl_insignia.png
+DOF_MEM|tex|88|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jsm.png
+DOF_MEM|tex|89|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_onf.png
+DOF_MEM|tex|90|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_fra.png
+DOF_MEM|tex|91|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ken.png
+DOF_MEM|tex|92|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mwi.png
+DOF_MEM|tex|93|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tza.png
+DOF_MEM|tex|94|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_col.png
+DOF_MEM|tex|95|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ccc.png
+DOF_MEM|tex|96|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_chn.png
+DOF_MEM|tex|97|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_prt.png
+DOF_MEM|tex|98|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sig.png
+DOF_MEM|tex|99|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_rsf.png
+DOF_MEM|tex|100|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tkm.png
+DOF_MEM|tex|101|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hts.png
+DOF_MEM|tex|102|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lso.png
+DOF_MEM|tex|103|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sdf.png
+DOF_MEM|tex|104|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ecu.png
+DOF_MEM|tex|105|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ras.png
+DOF_MEM|tex|106|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_uga.png
+DOF_MEM|tex|107|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cmr.png
+DOF_MEM|tex|108|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nug.png
+DOF_MEM|tex|109|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cma.png
+DOF_MEM|tex|110|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_aip.png
+DOF_MEM|tex|111|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ara.png
+DOF_MEM|tex|112|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kio.png
+DOF_MEM|tex|113|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gha.png
+DOF_MEM|tex|114|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_shb.png
+DOF_MEM|tex|115|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pan.png
+DOF_MEM|tex|116|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mmr.png
+DOF_MEM|tex|117|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_idn.png
+DOF_MEM|tex|118|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ars.png
+DOF_MEM|tex|119|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_chl.png
+DOF_MEM|tex|120|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_per.png
+DOF_MEM|tex|121|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hth.png
+DOF_MEM|tex|122|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cyp.png
+DOF_MEM|tex|123|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bfa.png
+DOF_MEM|tex|124|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tnm.png
+DOF_MEM|tex|125|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_yca.png
+DOF_MEM|tex|126|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_rwa.png
+DOF_MEM|tex|127|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_caf.png
+DOF_MEM|tex|128|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sle.png
+DOF_MEM|tex|129|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mus.png
+DOF_MEM|tex|130|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_zmb.png
+DOF_MEM|tex|131|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_grc.png
+DOF_MEM|tex|132|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_svk.png
+DOF_MEM|tex|133|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_rou.png
+DOF_MEM|tex|134|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tun.png
+DOF_MEM|tex|135|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pri.png
+DOF_MEM|tex|136|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tcd.png
+DOF_MEM|tex|137|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_blm.png
+DOF_MEM|tex|138|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_vir.png
+DOF_MEM|tex|139|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_atg.png
+DOF_MEM|tex|140|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kna.png
+DOF_MEM|tex|141|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_esp.png
+DOF_MEM|tex|142|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_brb.png
+DOF_MEM|tex|143|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tur.png
+DOF_MEM|tex|144|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mlt.png
+DOF_MEM|tex|145|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_dji.png
+DOF_MEM|tex|146|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gin.png
+DOF_MEM|tex|147|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ggy.png
+DOF_MEM|tex|148|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tha.png
+DOF_MEM|tex|149|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bwa.png
+DOF_MEM|tex|150|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pak.png
+DOF_MEM|tex|151|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sau.png
+DOF_MEM|tex|152|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ago.png
+DOF_MEM|tex|153|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ben.png
+DOF_MEM|tex|154|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_srb.png
+DOF_MEM|tex|155|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sen.png
+DOF_MEM|tex|156|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_vct.png
+DOF_MEM|tex|157|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mli.png
+DOF_MEM|tex|158|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_civ.png
+DOF_MEM|tex|159|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mac.png
+DOF_MEM|tex|160|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nld.png
+DOF_MEM|tex|161|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_wlf.png
+DOF_MEM|tex|162|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_aut.png
+DOF_MEM|tex|163|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ita.png
+DOF_MEM|tex|164|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sgp.png
+DOF_MEM|tex|165|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_irq.png
+DOF_MEM|tex|166|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mdv.png
+DOF_MEM|tex|167|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_geo.png
+DOF_MEM|tex|168|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lao.png
+DOF_MEM|tex|169|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_maf.png
+DOF_MEM|tex|170|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_zaf.png
+DOF_MEM|tex|171|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_grl.png
+DOF_MEM|tex|172|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nam.png
+DOF_MEM|tex|173|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cyn.png
+DOF_MEM|tex|174|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hkg.png
+DOF_MEM|tex|175|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gnq.png
+DOF_MEM|tex|176|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gmb.png
+DOF_MEM|tex|177|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mrt.png
+DOF_MEM|tex|178|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_yem.png
+DOF_MEM|tex|179|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_egy.png
+DOF_MEM|tex|180|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_culture_burmese.png
+DOF_MEM|tex|181|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ukr.png
+DOF_MEM|tex|182|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_culture_shan.png
+DOF_MEM|tex|183|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_culture_druze_people.png
+DOF_MEM|tex|184|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_wuc.png
+DOF_MEM|tex|185|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_moz.png
+DOF_MEM|tex|186|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_btn.png
+DOF_MEM|tex|187|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_van.png
+DOF_MEM|tex|188|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ulm.png
+DOF_MEM|tex|189|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cog.png
+DOF_MEM|tex|190|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tpn.png
+DOF_MEM|tex|191|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sxm.png
+DOF_MEM|tex|192|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mdg.png
+DOF_MEM|tex|193|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_dom.png
+DOF_MEM|tex|194|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_twn.png
+DOF_MEM|tex|195|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ury.png
+DOF_MEM|tex|196|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cuw.png
+DOF_MEM|tex|197|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_vnm.png
+DOF_MEM|tex|198|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_swz.png
+DOF_MEM|tex|199|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_abw.png
+DOF_MEM|tex|200|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pyf.png
+DOF_MEM|tex|201|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_dza.png
+DOF_MEM|tex|202|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jpn.png
+DOF_MEM|tex|203|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_spm.png
+DOF_MEM|tex|204|231884|256x170x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cze.png
+DOF_MEM|tex|205|227404|256x167x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ala.png
+DOF_MEM|tex|206|223620|244x172x1|RGBA8|levels=8|2d|@GlobePresentation._selectionGlows[(176, 104, 0)]
+DOF_MEM|tex|207|222028|256x163x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_khm.png
+DOF_MEM|tex|208|221004|256x162x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_est.png
+DOF_MEM|tex|209|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_plw.png
+DOF_MEM|tex|210|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_swe.png
+DOF_MEM|tex|211|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tnl.png
+DOF_MEM|tex|212|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gtm.png
+DOF_MEM|tex|213|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_spn.png
+DOF_MEM|tex|214|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_krg.png
+DOF_MEM|tex|215|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_arg.png
+DOF_MEM|tex|216|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cta.png
+DOF_MEM|tex|217|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pol.png
+DOF_MEM|tex|218|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pnt.png
+DOF_MEM|tex|219|218444|256x160x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_uws.png
+DOF_MEM|tex|220|215404|256x158x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tgo.png
+DOF_MEM|tex|221|212844|256x156x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_fin.png
+DOF_MEM|tex|222|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_blz.png
+DOF_MEM|tex|223|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bgd.png
+DOF_MEM|tex|224|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bgr.png
+DOF_MEM|tex|225|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lie.png
+DOF_MEM|tex|226|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kgz.png
+DOF_MEM|tex|227|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nic.png
+DOF_MEM|tex|228|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lux.png
+DOF_MEM|tex|229|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_deu.png
+DOF_MEM|tex|230|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ltu.png
+DOF_MEM|tex|231|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_guy.png
+DOF_MEM|tex|232|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hti.png
+DOF_MEM|tex|233|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cri.png
+DOF_MEM|tex|234|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bdi.png
+DOF_MEM|tex|235|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_vut.png
+DOF_MEM|tex|236|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bvc.png
+DOF_MEM|tex|237|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jey.png
+DOF_MEM|tex|238|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_com.png
+DOF_MEM|tex|239|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bhr.png
+DOF_MEM|tex|240|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_grd.png
+DOF_MEM|tex|241|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_scv.png
+DOF_MEM|tex|242|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_wcv.png
+DOF_MEM|tex|243|208492|256x153x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tto.png
+DOF_MEM|tex|244|204524|256x150x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cpv.png
+DOF_MEM|tex|245|199276|228x164x1|RGBA8|levels=8|2d|@GlobePresentation._selectionGlows[(160, 96, 3)]
+DOF_MEM|tex|246|199148|256x146x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tpl.png
+DOF_MEM|tex|247|199148|256x146x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_irn.png
+DOF_MEM|tex|248|199148|256x146x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_omn.png
+DOF_MEM|tex|249|199148|256x146x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mex.png
+DOF_MEM|tex|250|196588|256x144x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_slv.png
+DOF_MEM|tex|251|193580|256x142x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mjl.png
+DOF_MEM|tex|252|193580|256x142x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_knu.png
+DOF_MEM|tex|253|191020|256x140x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pry.png
+DOF_MEM|tex|254|186668|256x137x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gum.png
+DOF_MEM|tex|255|182700|256x134x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mhl.png
+DOF_MEM|tex|256|182700|256x134x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_usa.png
+DOF_MEM|tex|257|182700|256x134x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_fsm.png
+DOF_MEM|tex|258|182700|256x134x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lbr.png
+DOF_MEM|tex|259|175788|256x129x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ich.png
+DOF_MEM|tex|260|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tjk.png
+DOF_MEM|tex|261|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_aia.png
+DOF_MEM|tex|262|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tca.png
+DOF_MEM|tex|263|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_msr.png
+DOF_MEM|tex|264|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mng.png
+DOF_MEM|tex|265|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_arm.png
+DOF_MEM|tex|266|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lby.png
+DOF_MEM|tex|267|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_are.png
+DOF_MEM|tex|268|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lka.png
+DOF_MEM|tex|269|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_dma.png
+DOF_MEM|tex|270|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bhs.png
+DOF_MEM|tex|271|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jam.png
+DOF_MEM|tex|272|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_phl.png
+DOF_MEM|tex|273|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_uzb.png
+DOF_MEM|tex|274|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_aze.png
+DOF_MEM|tex|275|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_prk.png
+DOF_MEM|tex|276|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_culture_tajik.png
+DOF_MEM|tex|277|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sol.png
+DOF_MEM|tex|278|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ksf.png
+DOF_MEM|tex|279|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_eth.png
+DOF_MEM|tex|280|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mkd.png
+DOF_MEM|tex|281|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_blr.png
+DOF_MEM|tex|282|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ssd.png
+DOF_MEM|tex|283|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_aus.png
+DOF_MEM|tex|284|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_fji.png
+DOF_MEM|tex|285|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pse.png
+DOF_MEM|tex|286|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nzl.png
+DOF_MEM|tex|287|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ncl.png
+DOF_MEM|tex|288|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mne.png
+DOF_MEM|tex|289|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kaz.png
+DOF_MEM|tex|290|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_blr_nationalism.png
+DOF_MEM|tex|291|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mys.png
+DOF_MEM|tex|292|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lca.png
+DOF_MEM|tex|293|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_afg_theocratic_rule.png
+DOF_MEM|tex|294|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gbr.png
+DOF_MEM|tex|295|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bih.png
+DOF_MEM|tex|296|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nga.png
+DOF_MEM|tex|297|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pcn.png
+DOF_MEM|tex|298|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_syc.png
+DOF_MEM|tex|299|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_svn.png
+DOF_MEM|tex|300|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gnb.png
+DOF_MEM|tex|301|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hrv.png
+DOF_MEM|tex|302|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_gib.png
+DOF_MEM|tex|303|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_can.png
+DOF_MEM|tex|304|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_zwe.png
+DOF_MEM|tex|305|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_flk.png
+DOF_MEM|tex|306|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_niu.png
+DOF_MEM|tex|307|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_asm.png
+DOF_MEM|tex|308|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mnp.png
+DOF_MEM|tex|309|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_abk.png
+DOF_MEM|tex|310|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ost.png
+DOF_MEM|tex|311|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kwt.png
+DOF_MEM|tex|312|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_pmr.png
+DOF_MEM|tex|313|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tls.png
+DOF_MEM|tex|314|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_lva.png
+DOF_MEM|tex|315|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_brn.png
+DOF_MEM|tex|316|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_kir.png
+DOF_MEM|tex|317|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hun.png
+DOF_MEM|tex|318|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nru.png
+DOF_MEM|tex|319|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_slb.png
+DOF_MEM|tex|320|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_vgb.png
+DOF_MEM|tex|321|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cub.png
+DOF_MEM|tex|322|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_hnd.png
+DOF_MEM|tex|323|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_bmu.png
+DOF_MEM|tex|324|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_esh.png
+DOF_MEM|tex|325|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_irl.png
+DOF_MEM|tex|326|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cym.png
+DOF_MEM|tex|327|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_shn.png
+DOF_MEM|tex|328|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_tuv.png
+DOF_MEM|tex|329|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_mda.png
+DOF_MEM|tex|330|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_jor.png
+DOF_MEM|tex|331|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_sdn.png
+DOF_MEM|tex|332|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_eri.png
+DOF_MEM|tex|333|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_imn.png
+DOF_MEM|tex|334|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_nfk.png
+DOF_MEM|tex|335|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_ton.png
+DOF_MEM|tex|336|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_cok.png
+DOF_MEM|tex|337|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_wsm.png
+DOF_MEM|tex|338|174764|256x128x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_stp.png
+DOF_MEM|tex|339|174760|128x128x2|RGBA8|levels=8|array|@GlobePresentation._packedWater
+DOF_MEM|tex|340|174080|256x170x1|RGBA8|levels=1|2d|res://game/gfx/flags/flag_rus.png
+DOF_MEM|tex|341|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_vnt.png
+DOF_MEM|tex|342|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_pfs.png
+DOF_MEM|tex|343|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_ach.png
+DOF_MEM|tex|344|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_srd.png
+DOF_MEM|tex|345|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_stc.png
+DOF_MEM|tex|346|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_abt.png
+DOF_MEM|tex|347|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_abz.png
+DOF_MEM|tex|348|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_bla.png
+DOF_MEM|tex|349|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_bsm.png
+DOF_MEM|tex|350|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_ttp.png
+DOF_MEM|tex|351|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_brz.png
+DOF_MEM|tex|352|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_wcp.png
+DOF_MEM|tex|353|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_eus.png
+DOF_MEM|tex|354|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_cnf.png
+DOF_MEM|tex|355|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_fla.png
+DOF_MEM|tex|356|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_fan.png
+DOF_MEM|tex|357|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_glc.png
+DOF_MEM|tex|358|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_isw.png
+DOF_MEM|tex|359|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_jnm.png
+DOF_MEM|tex|360|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_nrf.png
+DOF_MEM|tex|361|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_scz.png
+DOF_MEM|tex|362|173913|256x170x1|RGB8|levels=9|2d|res://game/gfx/flags/flag_srw.png
+DOF_MEM|tex|363|136444|256x100x1|RGBA8|levels=9|2d|res://game/gfx/flags/flag_qat.png
+DOF_MEM|tex|364|131072|512x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/header_emblem_filigree.png
+DOF_MEM|tex|365|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|366|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|367|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|368|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|369|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:14
+DOF_MEM|tex|370|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|371|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:14
+DOF_MEM|tex|372|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:11
+DOF_MEM|tex|373|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:12
+DOF_MEM|tex|374|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:13
+DOF_MEM|tex|375|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-Regular.ttf:11
+DOF_MEM|tex|376|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|377|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:11
+DOF_MEM|tex|378|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:24
+DOF_MEM|tex|379|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|380|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:22
+DOF_MEM|tex|381|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:12
+DOF_MEM|tex|382|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|383|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|384|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|385|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|386|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:20
+DOF_MEM|tex|387|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:10
+DOF_MEM|tex|388|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:16
+DOF_MEM|tex|389|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:26
+DOF_MEM|tex|390|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:10
+DOF_MEM|tex|391|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:11
+DOF_MEM|tex|392|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:14
+DOF_MEM|tex|393|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:16
+DOF_MEM|tex|394|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:18
+DOF_MEM|tex|395|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:16
+DOF_MEM|tex|396|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:10
+DOF_MEM|tex|397|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:11
+DOF_MEM|tex|398|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:12
+DOF_MEM|tex|399|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:13
+DOF_MEM|tex|400|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|401|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Noto Serif:16
+DOF_MEM|tex|402|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:10
+DOF_MEM|tex|403|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Noto Serif:24
+DOF_MEM|tex|404|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|405|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|406|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|407|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:15
+DOF_MEM|tex|408|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|409|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:18
+DOF_MEM|tex|410|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|411|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|412|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|413|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|414|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-Bold.ttf:14
+DOF_MEM|tex|415|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-Regular.ttf:12
+DOF_MEM|tex|416|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Noto Serif:20
+DOF_MEM|tex|417|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:16
+DOF_MEM|tex|418|131072|256x128x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|419|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:15
+DOF_MEM|tex|420|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|421|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|422|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-Regular.ttf:14
+DOF_MEM|tex|423|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-Regular.ttf:16
+DOF_MEM|tex|424|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:FontFile:Open Sans SemiBold:20
+DOF_MEM|tex|425|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-Bold.ttf:26
+DOF_MEM|tex|426|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:26
+DOF_MEM|tex|427|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:12
+DOF_MEM|tex|428|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:24
+DOF_MEM|tex|429|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:18
+DOF_MEM|tex|430|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:14
+DOF_MEM|tex|431|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:13
+DOF_MEM|tex|432|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:res://game/fonts/SourceSerif4-SemiBold.ttf:15
+DOF_MEM|tex|433|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|@font:SystemFont:Roboto:13
+DOF_MEM|tex|434|131072|256x256x1|LUMINANCE_ALPHA|levels=1|2d|?
+DOF_MEM|tex|435|122824|192x120x1|RGBA8|levels=8|2d|res://game/gfx/flags/flag_culture_tibetan_communism.png
+DOF_MEM|tex|436|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[110].FullPlateTexture
+DOF_MEM|tex|437|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[48].FullPlateTexture
+DOF_MEM|tex|438|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[5].FullPlateTexture
+DOF_MEM|tex|439|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1002, militia#flag_sig#9223372367919587408)]
+DOF_MEM|tex|440|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[64].FullPlateTexture
+DOF_MEM|tex|441|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[153].FullPlateTexture
+DOF_MEM|tex|442|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[152].FullPlateTexture
+DOF_MEM|tex|443|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[151].FullPlateTexture
+DOF_MEM|tex|444|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[150].FullPlateTexture
+DOF_MEM|tex|445|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(150, line_infantry#flag_bfa#9223372288882117572)]
+DOF_MEM|tex|446|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[148].FullPlateTexture
+DOF_MEM|tex|447|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[22].FullPlateTexture
+DOF_MEM|tex|448|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[21].FullPlateTexture
+DOF_MEM|tex|449|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(142, line_infantry#flag_mda#9223372285593783520)]
+DOF_MEM|tex|450|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[140].FullPlateTexture
+DOF_MEM|tex|451|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[138].FullPlateTexture
+DOF_MEM|tex|452|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[16].FullPlateTexture
+DOF_MEM|tex|453|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[154].FullPlateTexture
+DOF_MEM|tex|454|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[133].FullPlateTexture
+DOF_MEM|tex|455|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[31].FullPlateTexture
+DOF_MEM|tex|456|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[0].FullPlateTexture
+DOF_MEM|tex|457|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[14].FullPlateTexture
+DOF_MEM|tex|458|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[15].FullPlateTexture
+DOF_MEM|tex|459|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[129].FullPlateTexture
+DOF_MEM|tex|460|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[103].FullPlateTexture
+DOF_MEM|tex|461|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[290].FullPlateTexture
+DOF_MEM|tex|462|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[52].FullPlateTexture
+DOF_MEM|tex|463|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[98].FullPlateTexture
+DOF_MEM|tex|464|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[81].FullPlateTexture
+DOF_MEM|tex|465|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[80].FullPlateTexture
+DOF_MEM|tex|466|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[79].FullPlateTexture
+DOF_MEM|tex|467|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(107, 6956, 0, 0)].FullPlateTexture
+DOF_MEM|tex|468|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[232].FullPlateTexture
+DOF_MEM|tex|469|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[235].FullPlateTexture
+DOF_MEM|tex|470|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[237].FullPlateTexture
+DOF_MEM|tex|471|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[381].FullPlateTexture
+DOF_MEM|tex|472|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[379].FullPlateTexture
+DOF_MEM|tex|473|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[35].FullPlateTexture
+DOF_MEM|tex|474|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[369].FullPlateTexture
+DOF_MEM|tex|475|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[145].FullPlateTexture
+DOF_MEM|tex|476|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[363].FullPlateTexture
+DOF_MEM|tex|477|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[362].FullPlateTexture
+DOF_MEM|tex|478|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[356].FullPlateTexture
+DOF_MEM|tex|479|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[351].FullPlateTexture
+DOF_MEM|tex|480|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[330].FullPlateTexture
+DOF_MEM|tex|481|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[328].FullPlateTexture
+DOF_MEM|tex|482|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[310].FullPlateTexture
+DOF_MEM|tex|483|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[305].FullPlateTexture
+DOF_MEM|tex|484|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[30].FullPlateTexture
+DOF_MEM|tex|485|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[301].FullPlateTexture
+DOF_MEM|tex|486|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[361].FullPlateTexture
+DOF_MEM|tex|487|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[294].FullPlateTexture
+DOF_MEM|tex|488|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[382].FullPlateTexture
+DOF_MEM|tex|489|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[280].FullPlateTexture
+DOF_MEM|tex|490|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[278].FullPlateTexture
+DOF_MEM|tex|491|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1005, line_infantry#flag_lby#9223372251351489199)]
+DOF_MEM|tex|492|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[264].FullPlateTexture
+DOF_MEM|tex|493|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[263].FullPlateTexture
+DOF_MEM|tex|494|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[261].FullPlateTexture
+DOF_MEM|tex|495|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[260].FullPlateTexture
+DOF_MEM|tex|496|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[259].FullPlateTexture
+DOF_MEM|tex|497|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(163, 6784, 0, 0)].FullPlateTexture
+DOF_MEM|tex|498|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[78].FullPlateTexture
+DOF_MEM|tex|499|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[72].FullPlateTexture
+DOF_MEM|tex|500|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[11].FullPlateTexture
+DOF_MEM|tex|501|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(10, armored_corps#flag_chn#9223372220850507076)]
+DOF_MEM|tex|502|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1013, militia#flag_twr#9223372374026494160)]
+DOF_MEM|tex|503|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1012, militia#flag_cdc#9223372373825167560)]
+DOF_MEM|tex|504|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1011, militia#flag_adf#9223372373623840960)]
+DOF_MEM|tex|505|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1010, militia#flag_afc#9223372232762329839)]
+DOF_MEM|tex|506|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[127].FullPlateTexture
+DOF_MEM|tex|507|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[276].FullPlateTexture
+DOF_MEM|tex|508|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[126].FullPlateTexture
+DOF_MEM|tex|509|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1007, line_infantry#flag_ara#9223372371325362326)]
+DOF_MEM|tex|510|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[124].FullPlateTexture
+DOF_MEM|tex|511|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1006, line_infantry#flag_nug#9223372370520055944)]
+DOF_MEM|tex|512|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[122].FullPlateTexture
+DOF_MEM|tex|513|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[275].FullPlateTexture
+DOF_MEM|tex|514|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[121].FullPlateTexture
+DOF_MEM|tex|515|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1002, line_infantry#flag_sig#9223372367919587408)]
+DOF_MEM|tex|516|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[35].FullPlateTexture
+DOF_MEM|tex|517|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[26].FullPlateTexture
+DOF_MEM|tex|518|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[118].FullPlateTexture
+DOF_MEM|tex|519|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[11].FullPlateTexture
+DOF_MEM|tex|520|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[14].FullPlateTexture
+DOF_MEM|tex|521|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[25].FullPlateTexture
+DOF_MEM|tex|522|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[21].FullPlateTexture
+DOF_MEM|tex|523|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[13].FullPlateTexture
+DOF_MEM|tex|524|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[23].FullPlateTexture
+DOF_MEM|tex|525|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[53].FullPlateTexture
+DOF_MEM|tex|526|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[60].FullPlateTexture
+DOF_MEM|tex|527|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(20, artillery_corps#flag_syr#9223372226269547605)]
+DOF_MEM|tex|528|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[63].FullPlateTexture
+DOF_MEM|tex|529|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[279].FullPlateTexture
+DOF_MEM|tex|530|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[142].FullPlateTexture
+DOF_MEM|tex|531|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(1016, line_infantry#flag_stc#9223372374882132193)]
+DOF_MEM|tex|532|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[4].FullPlateTexture
+DOF_MEM|tex|533|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(10, mechanized_corps#flag_chn#9223372220850507076)]
+DOF_MEM|tex|534|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[8].FullPlateTexture
+DOF_MEM|tex|535|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(10, motorized_corps#flag_chn#9223372220850507076)]
+DOF_MEM|tex|536|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(139, 5378, 0, 0)].FullPlateTexture
+DOF_MEM|tex|537|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[65].FullPlateTexture
+DOF_MEM|tex|538|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[62].FullPlateTexture
+DOF_MEM|tex|539|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(24, 6509, 0, 0)].FullPlateTexture
+DOF_MEM|tex|540|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(35, line_infantry#flag_blr#9223372234523938337)]
+DOF_MEM|tex|541|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[4].FullPlateTexture
+DOF_MEM|tex|542|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[2].FullPlateTexture
+DOF_MEM|tex|543|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[41].FullPlateTexture
+DOF_MEM|tex|544|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[35].FullPlateTexture
+DOF_MEM|tex|545|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[34].FullPlateTexture
+DOF_MEM|tex|546|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[29].FullPlateTexture
+DOF_MEM|tex|547|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[274].FullPlateTexture
+DOF_MEM|tex|548|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(241, 6267, 0, 0)].FullPlateTexture
+DOF_MEM|tex|549|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[25].FullPlateTexture
+DOF_MEM|tex|550|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[22].FullPlateTexture
+DOF_MEM|tex|551|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[20].FullPlateTexture
+DOF_MEM|tex|552|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[19].FullPlateTexture
+DOF_MEM|tex|553|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[0].FullPlateTexture
+DOF_MEM|tex|554|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._motionActiveStacks[2].FullPlateTexture
+DOF_MEM|tex|555|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(98, line_infantry#flag_mli#9223372264689375494)]
+DOF_MEM|tex|556|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[4].FullPlateTexture
+DOF_MEM|tex|557|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[3].FullPlateTexture
+DOF_MEM|tex|558|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[1].FullPlateTexture
+DOF_MEM|tex|559|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(106, armored_corps#flag_sau#9223372269068228880)]
+DOF_MEM|tex|560|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[130].FullPlateTexture
+DOF_MEM|tex|561|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(48, armored_corps#flag_rus#9223372070191105561)]
+DOF_MEM|tex|562|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[59].FullPlateTexture
+DOF_MEM|tex|563|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[53].FullPlateTexture
+DOF_MEM|tex|564|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(109, motorized_corps#flag_pak#9223372270175521980)]
+DOF_MEM|tex|565|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(24, 6926, 0, 0)].FullPlateTexture
+DOF_MEM|tex|566|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(8, 6910, 0, 0)].FullPlateTexture
+DOF_MEM|tex|567|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(255, 8977, 0, 0)].FullPlateTexture
+DOF_MEM|tex|568|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(10, marine_brigade#flag_chn#9223372220850507076)]
+DOF_MEM|tex|569|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(109, 8187, 0, 0)].FullPlateTexture
+DOF_MEM|tex|570|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(93, motorized_corps#flag_irn#9223372262474782979)]
+DOF_MEM|tex|571|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(143, motorized_corps#flag_tkm#9223372286264871290)]
+DOF_MEM|tex|572|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(34, motorized_corps#flag_ukr#9223372233852850017)]
+DOF_MEM|tex|573|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(111, motorized_corps#flag_tha#9223372271601588490)]
+DOF_MEM|tex|574|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyStacks[(241, 6477, 0, 0)].FullPlateTexture
+DOF_MEM|tex|575|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[60].FullPlateTexture
+DOF_MEM|tex|576|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[66].FullPlateTexture
+DOF_MEM|tex|577|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyCounterTextures[(25, armored_corps#flag_kor#9223372229104897116)]
+DOF_MEM|tex|578|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[65].FullPlateTexture
+DOF_MEM|tex|579|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._armyMarkerPool[61].FullPlateTexture
+DOF_MEM|tex|580|97576|176x104x1|RGBA8|levels=8|2d|@GlobePresentation._globeMergeMarkers[49].FullPlateTexture
+DOF_MEM|tex|581|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_movement_support.png
+DOF_MEM|tex|582|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_relief.png
+DOF_MEM|tex|583|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_state_affairs.png
+DOF_MEM|tex|584|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_nation.png
+DOF_MEM|tex|585|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_war.png
+DOF_MEM|tex|586|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_region.png
+DOF_MEM|tex|587|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_unrest.png
+DOF_MEM|tex|588|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_faith.png
+DOF_MEM|tex|589|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_balance.png
+DOF_MEM|tex|590|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_treaty.png
+DOF_MEM|tex|591|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_government.png
+DOF_MEM|tex|592|87380|128x128x1|RGBA8|levels=8|2d|res://game/gfx/interface/icons/icon_subject.png
+DOF_MEM|tex|593|81912|160x96x1|RGBA8|levels=8|2d|@GlobePresentation._fleetTexture
+DOF_MEM|tex|594|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_language.png
+DOF_MEM|tex|595|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_settings.png
+DOF_MEM|tex|596|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_wars.png
+DOF_MEM|tex|597|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_credits.png
+DOF_MEM|tex|598|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_quit.png
+DOF_MEM|tex|599|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_warning.png
+DOF_MEM|tex|600|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_artillery.png
+DOF_MEM|tex|601|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/globe/globe_capital_star.png
+DOF_MEM|tex|602|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_research.png
+DOF_MEM|tex|603|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_pause.png
+DOF_MEM|tex|604|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_industry.png
+DOF_MEM|tex|605|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_economy.png
+DOF_MEM|tex|606|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_diplomacy.png
+DOF_MEM|tex|607|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_continue.png
+DOF_MEM|tex|608|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_new.png
+DOF_MEM|tex|609|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_alert_event.png
+DOF_MEM|tex|610|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_settings.png
+DOF_MEM|tex|611|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_treasury.png
+DOF_MEM|tex|612|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_coins.png
+DOF_MEM|tex|613|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_gdp.png
+DOF_MEM|tex|614|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_inflation.png
+DOF_MEM|tex|615|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_population.png
+DOF_MEM|tex|616|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_trade.png
+DOF_MEM|tex|617|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_load.png
+DOF_MEM|tex|618|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_military.png
+DOF_MEM|tex|619|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_air.png
+DOF_MEM|tex|620|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_navy.png
+DOF_MEM|tex|621|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_scenarios.png
+DOF_MEM|tex|622|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_search.png
+DOF_MEM|tex|623|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_ledger.png
+DOF_MEM|tex|624|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_menu_multiplayer.png
+DOF_MEM|tex|625|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_laws.png
+DOF_MEM|tex|626|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_decisions.png
+DOF_MEM|tex|627|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_manpower.png
+DOF_MEM|tex|628|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_stability.png
+DOF_MEM|tex|629|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_crane.png
+DOF_MEM|tex|630|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_eye.png
+DOF_MEM|tex|631|65536|256x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/panels/button_bevel_uniform_9s.png
+DOF_MEM|tex|632|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_alert_battle.png
+DOF_MEM|tex|633|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_play.png
+DOF_MEM|tex|634|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_tension.png
+DOF_MEM|tex|635|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_menu.png
+DOF_MEM|tex|636|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_treaty.png
+DOF_MEM|tex|637|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_battle.png
+DOF_MEM|tex|638|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_capital.png
+DOF_MEM|tex|639|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_pin.png
+DOF_MEM|tex|640|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_political.png
+DOF_MEM|tex|641|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_alliance.png
+DOF_MEM|tex|642|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_warmode.png
+DOF_MEM|tex|643|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_world.png
+DOF_MEM|tex|644|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_more.png
+DOF_MEM|tex|645|65536|256x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/dossier_paper_header.png
+DOF_MEM|tex|646|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_back.png
+DOF_MEM|tex|647|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_shell_close.png
+DOF_MEM|tex|648|65536|128x128x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_terrain.png
+DOF_MEM|tex|649|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_army_halt.png
+DOF_MEM|tex|650|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_army_defend.png
+DOF_MEM|tex|651|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_army_advance.png
+DOF_MEM|tex|652|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_army_spearhead.png
+DOF_MEM|tex|653|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_plan_erase.png
+DOF_MEM|tex|654|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_plan_fallback.png
+DOF_MEM|tex|655|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_plan_attack.png
+DOF_MEM|tex|656|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_plan_front.png
+DOF_MEM|tex|657|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_plan_execute.png
+DOF_MEM|tex|658|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_army_reserve.png
+DOF_MEM|tex|659|49144|96x96x1|RGBA8|levels=7|2d|res://game/gfx/interface/icons/icon_auto_deploy.png
+DOF_MEM|tex|660|36864|96x96x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_army_withdraw.png
+DOF_MEM|tex|661|36864|96x96x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_agenda.png
+DOF_MEM|tex|662|36864|96x96x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_plan_clear.png
+DOF_MEM|tex|663|36864|96x96x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_debt_default.png
+DOF_MEM|tex|664|36864|96x96x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_stance_aggressive.png
+DOF_MEM|tex|665|36864|96x96x1|RGBA8|levels=1|2d|res://game/gfx/interface/icons/icon_stance_cautious.png
+DOF_MEM|tex|666|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 10, 25, 0)]
+DOF_MEM|tex|667|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 7, 16, 0)]
+DOF_MEM|tex|668|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 28, 0)]
+DOF_MEM|tex|669|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 8, 28, 0)]
+DOF_MEM|tex|670|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 13, 0)]
+DOF_MEM|tex|671|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 9, 0)]
+DOF_MEM|tex|672|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 7, 10, 0)]
+DOF_MEM|tex|673|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 6, 16, 0)]
+DOF_MEM|tex|674|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 28, 0)]
+DOF_MEM|tex|675|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 9, 3, 0)]
+DOF_MEM|tex|676|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 9, 11, 0)]
+DOF_MEM|tex|677|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 11, 0)]
+DOF_MEM|tex|678|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 9, 25, 0)]
+DOF_MEM|tex|679|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 5, 12, 0)]
+DOF_MEM|tex|680|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 21, 0)]
+DOF_MEM|tex|681|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 21, 0)]
+DOF_MEM|tex|682|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 6, 9, 0)]
+DOF_MEM|tex|683|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 9, 16, 0)]
+DOF_MEM|tex|684|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 4, 8, 0)]
+DOF_MEM|tex|685|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 0, 0)]
+DOF_MEM|tex|686|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 4, 8, 0)]
+DOF_MEM|tex|687|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 5, 16, 0)]
+DOF_MEM|tex|688|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 9, 8, 0)]
+DOF_MEM|tex|689|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 4, 0)]
+DOF_MEM|tex|690|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 9, 0, 0)]
+DOF_MEM|tex|691|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 7, 8, 0)]
+DOF_MEM|tex|692|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 6, 9, 0)]
+DOF_MEM|tex|693|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 6, 16, 0)]
+DOF_MEM|tex|694|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 1, 0)]
+DOF_MEM|tex|695|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 10, 0, 0)]
+DOF_MEM|tex|696|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 25, 0)]
+DOF_MEM|tex|697|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 4, 0)]
+DOF_MEM|tex|698|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 9, 25, 0)]
+DOF_MEM|tex|699|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 9, 16, 0)]
+DOF_MEM|tex|700|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 4, 9, 0)]
+DOF_MEM|tex|701|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 1, 0)]
+DOF_MEM|tex|702|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 5, 12, 0)]
+DOF_MEM|tex|703|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 5, 29, 0)]
+DOF_MEM|tex|704|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 8, 9, 0)]
+DOF_MEM|tex|705|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 5, 24, 0)]
+DOF_MEM|tex|706|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 6, 10, 0)]
+DOF_MEM|tex|707|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 4, 24, 0)]
+DOF_MEM|tex|708|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 29, 0)]
+DOF_MEM|tex|709|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 9, 9, 0)]
+DOF_MEM|tex|710|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 9, 9, 0)]
+DOF_MEM|tex|711|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 9, 9, 0)]
+DOF_MEM|tex|712|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 24, 0)]
+DOF_MEM|tex|713|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 24, 0)]
+DOF_MEM|tex|714|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 1, 0)]
+DOF_MEM|tex|715|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 29, 0)]
+DOF_MEM|tex|716|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|717|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 13, 0)]
+DOF_MEM|tex|718|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|719|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 29, 0)]
+DOF_MEM|tex|720|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 9, 0)]
+DOF_MEM|tex|721|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 13, 0)]
+DOF_MEM|tex|722|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 29, 0)]
+DOF_MEM|tex|723|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 28, 0)]
+DOF_MEM|tex|724|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 25, 0)]
+DOF_MEM|tex|725|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 16, 0)]
+DOF_MEM|tex|726|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 9, 11, 0)]
+DOF_MEM|tex|727|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 4, 0, 0)]
+DOF_MEM|tex|728|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 25, 0)]
+DOF_MEM|tex|729|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 24, 0)]
+DOF_MEM|tex|730|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 24, 0)]
+DOF_MEM|tex|731|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 20, 0)]
+DOF_MEM|tex|732|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 10, 20, 0)]
+DOF_MEM|tex|733|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 7, 8, 0)]
+DOF_MEM|tex|734|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 5, 24, 0)]
+DOF_MEM|tex|735|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 9, 11, 0)]
+DOF_MEM|tex|736|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 9, 11, 0)]
+DOF_MEM|tex|737|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 20, 0)]
+DOF_MEM|tex|738|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 7, 16, 0)]
+DOF_MEM|tex|739|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 9, 8, 0)]
+DOF_MEM|tex|740|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 10, 29, 0)]
+DOF_MEM|tex|741|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 6, 11, 0)]
+DOF_MEM|tex|742|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 9, 9, 0)]
+DOF_MEM|tex|743|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 8, 29, 0)]
+DOF_MEM|tex|744|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 6, 9, 0)]
+DOF_MEM|tex|745|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 9, 25, 0)]
+DOF_MEM|tex|746|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 4, 9, 0)]
+DOF_MEM|tex|747|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 6, 12, 0)]
+DOF_MEM|tex|748|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 5, 0)]
+DOF_MEM|tex|749|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 9, 0, 0)]
+DOF_MEM|tex|750|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 8, 13, 0)]
+DOF_MEM|tex|751|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 4, 24, 0)]
+DOF_MEM|tex|752|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 9, 10, 0)]
+DOF_MEM|tex|753|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 6, 9, 0)]
+DOF_MEM|tex|754|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 4, 8, 0)]
+DOF_MEM|tex|755|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 5, 24, 0)]
+DOF_MEM|tex|756|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 8, 13, 0)]
+DOF_MEM|tex|757|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 9, 25, 0)]
+DOF_MEM|tex|758|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 8, 28, 0)]
+DOF_MEM|tex|759|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 4, 24, 0)]
+DOF_MEM|tex|760|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 4, 9, 0)]
+DOF_MEM|tex|761|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 9, 8, 0)]
+DOF_MEM|tex|762|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 7, 8, 0)]
+DOF_MEM|tex|763|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 29, 0)]
+DOF_MEM|tex|764|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 13, 0)]
+DOF_MEM|tex|765|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 8, 8, 0)]
+DOF_MEM|tex|766|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 5, 10, 0)]
+DOF_MEM|tex|767|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 16, 0)]
+DOF_MEM|tex|768|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 7, 8, 0)]
+DOF_MEM|tex|769|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 12, 0)]
+DOF_MEM|tex|770|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 8, 13, 0)]
+DOF_MEM|tex|771|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 9, 0, 0)]
+DOF_MEM|tex|772|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 8, 11, 0)]
+DOF_MEM|tex|773|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 7, 9, 0)]
+DOF_MEM|tex|774|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 9, 0, 0)]
+DOF_MEM|tex|775|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 8, 0)]
+DOF_MEM|tex|776|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 10, 29, 0)]
+DOF_MEM|tex|777|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 9, 16, 0)]
+DOF_MEM|tex|778|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 25, 0)]
+DOF_MEM|tex|779|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 9, 28, 0)]
+DOF_MEM|tex|780|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 6, 24, 0)]
+DOF_MEM|tex|781|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 5, 29, 0)]
+DOF_MEM|tex|782|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 24, 0)]
+DOF_MEM|tex|783|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 16, 0)]
+DOF_MEM|tex|784|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 10, 9, 0)]
+DOF_MEM|tex|785|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 4, 0)]
+DOF_MEM|tex|786|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 9, 0, 0)]
+DOF_MEM|tex|787|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 4, 8, 0)]
+DOF_MEM|tex|788|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 9, 0)]
+DOF_MEM|tex|789|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 7, 24, 0)]
+DOF_MEM|tex|790|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 9, 0)]
+DOF_MEM|tex|791|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 8, 0)]
+DOF_MEM|tex|792|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 7, 16, 0)]
+DOF_MEM|tex|793|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 25, 0)]
+DOF_MEM|tex|794|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 8, 16, 0)]
+DOF_MEM|tex|795|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 13, 0)]
+DOF_MEM|tex|796|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 12, 0)]
+DOF_MEM|tex|797|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 12, 0)]
+DOF_MEM|tex|798|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 9, 11, 0)]
+DOF_MEM|tex|799|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 7, 9, 0)]
+DOF_MEM|tex|800|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 8, 0)]
+DOF_MEM|tex|801|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 12, 0)]
+DOF_MEM|tex|802|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 12, 0)]
+DOF_MEM|tex|803|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 9, 9, 0)]
+DOF_MEM|tex|804|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 0, 0)]
+DOF_MEM|tex|805|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 0, 0)]
+DOF_MEM|tex|806|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 7, 16, 0)]
+DOF_MEM|tex|807|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 8, 0)]
+DOF_MEM|tex|808|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 24, 0)]
+DOF_MEM|tex|809|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 16, 0)]
+DOF_MEM|tex|810|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 8, 11, 0)]
+DOF_MEM|tex|811|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 28, 0)]
+DOF_MEM|tex|812|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 24, 0)]
+DOF_MEM|tex|813|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 0, 0)]
+DOF_MEM|tex|814|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 7, 9, 0)]
+DOF_MEM|tex|815|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 10, 9, 0)]
+DOF_MEM|tex|816|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 16, 0)]
+DOF_MEM|tex|817|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 9, 16, 0)]
+DOF_MEM|tex|818|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 4, 0)]
+DOF_MEM|tex|819|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 17, 0)]
+DOF_MEM|tex|820|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 0, 0)]
+DOF_MEM|tex|821|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 4, 0)]
+DOF_MEM|tex|822|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 6, 9, 0)]
+DOF_MEM|tex|823|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 8, 12, 0)]
+DOF_MEM|tex|824|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 8, 24, 0)]
+DOF_MEM|tex|825|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 25, 0)]
+DOF_MEM|tex|826|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 28, 0)]
+DOF_MEM|tex|827|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 8, 25, 0)]
+DOF_MEM|tex|828|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 28, 0)]
+DOF_MEM|tex|829|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 9, 9, 0)]
+DOF_MEM|tex|830|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 9, 25, 0)]
+DOF_MEM|tex|831|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 12, 0)]
+DOF_MEM|tex|832|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 5, 13, 0)]
+DOF_MEM|tex|833|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 9, 25, 0)]
+DOF_MEM|tex|834|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 9, 8, 0)]
+DOF_MEM|tex|835|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 6, 9, 0)]
+DOF_MEM|tex|836|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 7, 11, 0)]
+DOF_MEM|tex|837|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 10, 20, 0)]
+DOF_MEM|tex|838|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 20, 0)]
+DOF_MEM|tex|839|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 1, 0)]
+DOF_MEM|tex|840|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 9, 16, 0)]
+DOF_MEM|tex|841|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 7, 25, 0)]
+DOF_MEM|tex|842|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 5, 0)]
+DOF_MEM|tex|843|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 17, 0)]
+DOF_MEM|tex|844|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 4, 8, 0)]
+DOF_MEM|tex|845|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 6, 9, 0)]
+DOF_MEM|tex|846|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 16, 0)]
+DOF_MEM|tex|847|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 0, 0)]
+DOF_MEM|tex|848|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 10, 4, 0)]
+DOF_MEM|tex|849|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 8, 16, 0)]
+DOF_MEM|tex|850|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 16, 0)]
+DOF_MEM|tex|851|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 5, 9, 0)]
+DOF_MEM|tex|852|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 24, 0)]
+DOF_MEM|tex|853|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 9, 16, 0)]
+DOF_MEM|tex|854|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 5, 13, 0)]
+DOF_MEM|tex|855|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 8, 9, 0)]
+DOF_MEM|tex|856|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 7, 24, 0)]
+DOF_MEM|tex|857|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 4, 8, 0)]
+DOF_MEM|tex|858|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 8, 16, 0)]
+DOF_MEM|tex|859|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 8, 10, 0)]
+DOF_MEM|tex|860|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 12, 0)]
+DOF_MEM|tex|861|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 16, 0)]
+DOF_MEM|tex|862|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 0, 0)]
+DOF_MEM|tex|863|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 8, 8, 0)]
+DOF_MEM|tex|864|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 28, 0)]
+DOF_MEM|tex|865|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 8, 11, 0)]
+DOF_MEM|tex|866|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 9, 8, 0)]
+DOF_MEM|tex|867|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 8, 0)]
+DOF_MEM|tex|868|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 7, 12, 0)]
+DOF_MEM|tex|869|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 7, 24, 0)]
+DOF_MEM|tex|870|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 9, 13, 0)]
+DOF_MEM|tex|871|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 9, 9, 0)]
+DOF_MEM|tex|872|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 0, 0)]
+DOF_MEM|tex|873|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 8, 0)]
+DOF_MEM|tex|874|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 24, 0)]
+DOF_MEM|tex|875|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 1, 0)]
+DOF_MEM|tex|876|32768|128x64x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|877|32768|128x64x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|878|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 4, 8, 0)]
+DOF_MEM|tex|879|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|880|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|881|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 20, 0)]
+DOF_MEM|tex|882|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 8, 8, 0)]
+DOF_MEM|tex|883|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 8, 0)]
+DOF_MEM|tex|884|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|885|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|886|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 9, 8, 0)]
+DOF_MEM|tex|887|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|888|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|889|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 24, 0)]
+DOF_MEM|tex|890|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 6, 12, 0)]
+DOF_MEM|tex|891|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 0, 0)]
+DOF_MEM|tex|892|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 9, 24, 0)]
+DOF_MEM|tex|893|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 8, 9, 0)]
+DOF_MEM|tex|894|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 4, 9, 0)]
+DOF_MEM|tex|895|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 1, 0)]
+DOF_MEM|tex|896|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 9, 8, 0)]
+DOF_MEM|tex|897|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 8, 24, 0)]
+DOF_MEM|tex|898|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 9, 25, 0)]
+DOF_MEM|tex|899|32768|64x64x1|RGBA16F|levels=1|2d|?
+DOF_MEM|tex|900|32768|64x64x1|RGBA16F|levels=1|2d|?
+DOF_MEM|tex|901|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 10, 25, 0)]
+DOF_MEM|tex|902|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 16, 0)]
+DOF_MEM|tex|903|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 9, 24, 0)]
+DOF_MEM|tex|904|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|905|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(0, 9, 25, 0)]
+DOF_MEM|tex|906|32768|128x64x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|907|32768|128x64x1|RGBA8|levels=1|2d|@OrganisationEquipmentBars
+DOF_MEM|tex|908|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 28, 0)]
+DOF_MEM|tex|909|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(8, 10, 25, 0)]
+DOF_MEM|tex|910|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 9, 0)]
+DOF_MEM|tex|911|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 8, 0)]
+DOF_MEM|tex|912|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 9, 0)]
+DOF_MEM|tex|913|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 16, 0)]
+DOF_MEM|tex|914|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(4, 10, 16, 0)]
+DOF_MEM|tex|915|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 9, 0)]
+DOF_MEM|tex|916|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(5, 10, 9, 0)]
+DOF_MEM|tex|917|32768|128x64x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|918|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 25, 0)]
+DOF_MEM|tex|919|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(6, 10, 9, 0)]
+DOF_MEM|tex|920|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 9, 0)]
+DOF_MEM|tex|921|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 25, 0)]
+DOF_MEM|tex|922|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 10, 25, 0)]
+DOF_MEM|tex|923|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 4, 9, 0)]
+DOF_MEM|tex|924|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 13, 0)]
+DOF_MEM|tex|925|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 28, 0)]
+DOF_MEM|tex|926|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 12, 0)]
+DOF_MEM|tex|927|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 8, 0)]
+DOF_MEM|tex|928|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(1, 10, 0, 0)]
+DOF_MEM|tex|929|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 25, 0)]
+DOF_MEM|tex|930|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 8, 0)]
+DOF_MEM|tex|931|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 13, 0)]
+DOF_MEM|tex|932|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(3, 10, 0, 0)]
+DOF_MEM|tex|933|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(2, 10, 29, 0)]
+DOF_MEM|tex|934|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 10, 9, 0)]
+DOF_MEM|tex|935|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(9, 7, 12, 0)]
+DOF_MEM|tex|936|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(7, 9, 24, 0)]
+DOF_MEM|tex|937|32768|128x64x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|938|32768|128x64x1|RGBA8|levels=1|2d|@GlobePresentation._conditionTextures[(10, 10, 29, 0)]
+DOF_MEM|tex|939|25600|80x80x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/newspaper_card_9s.png
+DOF_MEM|tex|940|24576|256x24x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/divider_engraved_medallion.png
+DOF_MEM|tex|941|19200|800x6x1|RGBA8|levels=1|2d|@theme:ColorPicker/color_hue
+DOF_MEM|tex|942|18432|384x48x1|R8|levels=1|2d|@GlobePresentation._battleBadgeMaterial:glyph_atlas
+DOF_MEM|tex|943|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/flag_pocket_9s.png
+DOF_MEM|tex|944|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/button_umber_9s.png
+DOF_MEM|tex|945|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/plate_umber_9s.png
+DOF_MEM|tex|946|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/round_bezel.png
+DOF_MEM|tex|947|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/round_bezel_active.png
+DOF_MEM|tex|948|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/plate_brass_9s.png
+DOF_MEM|tex|949|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/tab_folder_9s.png
+DOF_MEM|tex|950|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/button_brass_cta_9s.png
+DOF_MEM|tex|951|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/corner_ornament_brass.png
+DOF_MEM|tex|952|16384|64x64x1|RGBA8|levels=1|2d|@theme:FileDialog/folder_thumbnail
+DOF_MEM|tex|953|16384|64x64x1|RGBA8|levels=1|2d|res://game/gfx/interface/shell/well_recessed_9s.png
+DOF_MEM|tex|954|16384|64x64x1|RGBA8|levels=1|2d|@theme:FileDialog/file_thumbnail
+DOF_MEM|tex|955|8192|64x32x1|RGBA8|levels=1|2d|@theme:HSlider/grabber_area_highlight
+DOF_MEM|tex|956|8192|64x32x1|RGBA8|levels=1|2d|@theme:HSlider/grabber_area
+DOF_MEM|tex|957|8192|64x32x1|RGBA8|levels=1|2d|@theme:HSlider/slider
+DOF_MEM|tex|958|8192|64x32x1|RGBA8|levels=1|2d|@theme:ProgressBar/fill
+DOF_MEM|tex|959|8192|64x32x1|RGBA8|levels=1|2d|@theme:ProgressBar/background
+DOF_MEM|tex|960|8192|64x32x1|RGBA8|levels=1|2d|@HudCountryRank:disabled
+DOF_MEM|tex|961|8192|64x32x1|RGBA8|levels=1|2d|@InstrumentMaterials.Faces[FaceKey { Fill = (0.14117648, 0.13725491, 0.12941177, 1), Edge = (0.60784316, 0.58431375, 0.54901963, 1), Inset = False, Radius = 3, Disabled = True }]
+DOF_MEM|tex|962|8192|64x32x1|RGBA8|levels=1|2d|@HudCountryRank:pressed
+DOF_MEM|tex|963|8192|64x32x1|RGBA8|levels=1|2d|@@Button@213:normal
+DOF_MEM|tex|964|8192|64x32x1|RGBA8|levels=1|2d|@HudCountryRank:hover
+DOF_MEM|tex|965|8192|64x32x1|RGBA8|levels=1|2d|@HudCountryRank:normal
+DOF_MEM|tex|966|8192|64x32x1|RGBA8|levels=1|2d|@@Button@213:disabled
+DOF_MEM|tex|967|8192|64x32x1|RGBA8|levels=1|2d|@@Button@213:pressed
+DOF_MEM|tex|968|8192|64x32x1|RGBA8|levels=1|2d|@@Button@213:hover
+DOF_MEM|tex|969|7200|60x30x1|RGBA8|levels=1|2d|@theme:SplitContainer/v_touch_dragger
+DOF_MEM|tex|970|7200|30x60x1|RGBA8|levels=1|2d|@theme:SplitContainer/h_touch_dragger
+DOF_MEM|tex|971|5460|32x32x1|RGBA8|levels=6|2d|@GlobePresentation._cityPins[33].CachedDotTexture
+DOF_MEM|tex|972|5460|32x32x1|RGBA8|levels=6|2d|@GlobePresentation._cityPins[0].CachedDotTexture
+DOF_MEM|tex|973|3136|28x28x1|RGBA8|levels=1|2d|@MapVisualToggle_map_clouds:icon
+DOF_MEM|tex|974|3072|24x32x1|RGBA8|levels=1|2d|@theme:ScrollContainer/scroll_hint_horizontal
+DOF_MEM|tex|975|3072|32x24x1|RGBA8|levels=1|2d|@theme:ScrollContainer/scroll_hint_vertical
+DOF_MEM|tex|976|3072|24x32x1|RGBA8|levels=1|2d|@MenuChromeTheme.BoxCache[gp/0c0c0bff/131211ff/3d3b38ff/0000008c/f2f0ec0f/302e2cff/1/14,12,14,12]
+DOF_MEM|tex|977|3072|24x32x1|RGBA8|levels=1|2d|@@PanelContainer@108:panel
+DOF_MEM|tex|978|3072|24x32x1|RGBA8|levels=1|2d|@MenuChromeTheme.BoxCache[gp/222120eb/171615f2/3d3b38ff/faf9f60f/090908ff/302e2cff/1/14,8,14,8]
+DOF_MEM|tex|979|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/checked_disabled
+DOF_MEM|tex|980|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/checked
+DOF_MEM|tex|981|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/unchecked
+DOF_MEM|tex|982|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/unchecked_disabled
+DOF_MEM|tex|983|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/unchecked_disabled_mirrored
+DOF_MEM|tex|984|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/unchecked_mirrored
+DOF_MEM|tex|985|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/checked_disabled_mirrored
+DOF_MEM|tex|986|2048|32x16x1|RGBA8|levels=1|2d|@theme:CheckButton/checked_mirrored
+DOF_MEM|tex|987|2048|16x32x1|RGBA8|levels=1|2d|@theme:TabContainer/drop_mark
+DOF_MEM|tex|988|1920|20x24x1|RGBA8|levels=1|2d|@theme:HSlider/grabber_highlight
+DOF_MEM|tex|989|1920|20x24x1|RGBA8|levels=1|2d|@theme:HSlider/grabber
+DOF_MEM|tex|990|1920|20x24x1|RGBA8|levels=1|2d|@theme:HSlider/grabber_disabled
+DOF_MEM|tex|991|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/checked_hover
+DOF_MEM|tex|992|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/checked
+DOF_MEM|tex|993|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/unchecked
+DOF_MEM|tex|994|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_unchecked_hover_pressed
+DOF_MEM|tex|995|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/unchecked_hover
+DOF_MEM|tex|996|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/unchecked_hover_pressed
+DOF_MEM|tex|997|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_checked_hover_pressed
+DOF_MEM|tex|998|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_checked_hover
+DOF_MEM|tex|999|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/unchecked_disabled
+DOF_MEM|tex|1000|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/checked_disabled
+DOF_MEM|tex|1001|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_unchecked
+DOF_MEM|tex|1002|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_checked
+DOF_MEM|tex|1003|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_unchecked_hover
+DOF_MEM|tex|1004|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/checked_hover_pressed
+DOF_MEM|tex|1005|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_unchecked_disabled
+DOF_MEM|tex|1006|1600|20x20x1|RGBA8|levels=1|2d|@theme:CheckBox/radio_checked_disabled
+DOF_MEM|tex|1007|1536|48x8x1|RGBA8|levels=1|2d|@theme:SplitContainer/v_grabber
+DOF_MEM|tex|1008|1536|8x48x1|RGBA8|levels=1|2d|@theme:SplitContainer/h_grabber
+DOF_MEM|tex|1009|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/clear
+DOF_MEM|tex|1010|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/save
+DOF_MEM|tex|1011|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/load
+DOF_MEM|tex|1012|1024|16x16x1|RGBA8|levels=1|2d|@theme:Window/close_pressed
+DOF_MEM|tex|1013|1024|16x16x1|RGBA8|levels=1|2d|@theme:Window/close
+DOF_MEM|tex|1014|1024|16x16x1|RGBA8|levels=1|2d|@theme:LineEdit/clear
+DOF_MEM|tex|1015|1024|16x16x1|RGBA8|levels=1|2d|@theme:CodeEdit/can_fold
+DOF_MEM|tex|1016|1024|16x16x1|RGBA8|levels=1|2d|@theme:CodeEdit/executing_line
+DOF_MEM|tex|1017|1024|16x16x1|RGBA8|levels=1|2d|@theme:CodeEdit/bookmark
+DOF_MEM|tex|1018|1024|16x16x1|RGBA8|levels=1|2d|@theme:CodeEdit/breakpoint
+DOF_MEM|tex|1019|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/parent_folder
+DOF_MEM|tex|1020|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/search
+DOF_MEM|tex|1021|1024|16x16x1|RGBA8|levels=1|2d|@theme:CodeEdit/completion_color_bg
+DOF_MEM|tex|1022|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/back_folder
+DOF_MEM|tex|1023|1024|16x16x1|RGBA8|levels=1|2d|@theme:TabContainer/increment_highlight
+DOF_MEM|tex|1024|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/favorite
+DOF_MEM|tex|1025|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphNode/resizer
+DOF_MEM|tex|1026|1024|16x16x1|RGBA8|levels=1|2d|@theme:Tree/updown
+DOF_MEM|tex|1027|1024|16x16x1|RGBA8|levels=1|2d|@theme:TabContainer/increment
+DOF_MEM|tex|1028|1024|16x16x1|RGBA8|levels=1|2d|@theme:TabContainer/decrement
+DOF_MEM|tex|1029|1024|16x16x1|RGBA8|levels=1|2d|@theme:TabContainer/decrement_highlight
+DOF_MEM|tex|1030|1024|16x16x1|RGBA8|levels=1|2d|@theme:TabContainer/menu
+DOF_MEM|tex|1031|1024|16x16x1|RGBA8|levels=1|2d|@theme:TabContainer/menu_highlight
+DOF_MEM|tex|1032|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/reload
+DOF_MEM|tex|1033|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/shape_circle
+DOF_MEM|tex|1034|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/shape_rect
+DOF_MEM|tex|1035|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/shape_rect_wheel
+DOF_MEM|tex|1036|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/add_preset
+DOF_MEM|tex|1037|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/overbright_indicator
+DOF_MEM|tex|1038|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/bar_arrow
+DOF_MEM|tex|1039|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/color_script
+DOF_MEM|tex|1040|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/color_copy
+DOF_MEM|tex|1041|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/zoom_out
+DOF_MEM|tex|1042|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/zoom_in
+DOF_MEM|tex|1043|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/zoom_reset
+DOF_MEM|tex|1044|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/grid_toggle
+DOF_MEM|tex|1045|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/minimap_toggle
+DOF_MEM|tex|1046|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/snapping_toggle
+DOF_MEM|tex|1047|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEdit/layout
+DOF_MEM|tex|1048|1024|16x16x1|RGBA8|levels=1|2d|@theme:FoldableContainer/expanded_arrow_mirrored
+DOF_MEM|tex|1049|1024|16x16x1|RGBA8|levels=1|2d|@theme:GraphEditMinimap/resizer
+DOF_MEM|tex|1050|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/radio_unchecked_disabled
+DOF_MEM|tex|1051|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/radio_unchecked
+DOF_MEM|tex|1052|1024|16x16x1|RGBA8|levels=1|2d|@theme:ColorPicker/screen_picker
+DOF_MEM|tex|1053|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/radio_checked
+DOF_MEM|tex|1054|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/toggle_hidden
+DOF_MEM|tex|1055|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/toggle_filename_filter
+DOF_MEM|tex|1056|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/folder
+DOF_MEM|tex|1057|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/file
+DOF_MEM|tex|1058|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/radio_checked_disabled
+DOF_MEM|tex|1059|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/list_mode
+DOF_MEM|tex|1060|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/create_folder
+DOF_MEM|tex|1061|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/sort
+DOF_MEM|tex|1062|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/favorite_up
+DOF_MEM|tex|1063|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/favorite_down
+DOF_MEM|tex|1064|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/checked
+DOF_MEM|tex|1065|1024|16x16x1|RGBA8|levels=1|2d|@theme:FileDialog/thumbnail_mode
+DOF_MEM|tex|1066|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/checked_disabled
+DOF_MEM|tex|1067|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/unchecked
+DOF_MEM|tex|1068|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/indeterminate_disabled
+DOF_MEM|tex|1069|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/unchecked_disabled
+DOF_MEM|tex|1070|1024|16x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/indeterminate
+DOF_MEM|tex|1071|576|12x12x1|RGBA8|levels=1|2d|@theme:OptionButton/arrow
+DOF_MEM|tex|1072|576|12x12x1|RGBA8|levels=1|2d|@theme:CodeEdit/can_fold_code_region
+DOF_MEM|tex|1073|576|12x12x1|RGBA8|levels=1|2d|@theme:CodeEdit/folded_code_region
+DOF_MEM|tex|1074|576|12x12x1|RGBA8|levels=1|2d|@theme:ColorPicker/picker_cursor
+DOF_MEM|tex|1075|576|12x12x1|RGBA8|levels=1|2d|@theme:ColorPicker/picker_cursor_bg
+DOF_MEM|tex|1076|512|8x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/submenu
+DOF_MEM|tex|1077|512|16x8x1|RGBA8|levels=1|2d|@theme:SpinBox/up
+DOF_MEM|tex|1078|512|16x8x1|RGBA8|levels=1|2d|@theme:SpinBox/down
+DOF_MEM|tex|1079|512|8x16x1|RGBA8|levels=1|2d|@theme:PopupMenu/submenu_mirrored
+DOF_MEM|tex|1080|504|4x4x6|RGBA8|levels=3|cube|?
+DOF_MEM|tex|1081|504|4x4x6|RGBA8|levels=3|cube|?
+DOF_MEM|tex|1082|504|4x4x6|RGBA8|levels=3|cube|?
+DOF_MEM|tex|1083|448|14x8x1|RGBA8|levels=1|2d|@theme:CodeEdit/folded_eol_icon
+DOF_MEM|tex|1084|400|10x10x1|RGBA8|levels=1|2d|@theme:GraphNode/port
+DOF_MEM|tex|1085|256|4x4x4|RGBA8|levels=1|3d|?
+DOF_MEM|tex|1086|256|8x8x1|RGBA8|levels=1|2d|@theme:TextEdit/tab
+DOF_MEM|tex|1087|256|4x4x4|RGBA8|levels=1|3d|?
+DOF_MEM|tex|1088|256|4x4x4|RGBA8|levels=1|3d|?
+DOF_MEM|tex|1089|256|8x8x1|RGBA8|levels=1|2d|@theme:TextEdit/space
+DOF_MEM|tex|1090|128|8x4x1|RGBA8|levels=1|2d|@theme:VSlider/tick
+DOF_MEM|tex|1091|128|4x8x1|RGBA8|levels=1|2d|@theme:HSlider/tick
+DOF_MEM|tex|1092|84|4x4x1|RGBA8|levels=3|array|?
+DOF_MEM|tex|1093|84|4x4x1|RGBA8|levels=3|2d|?
+DOF_MEM|tex|1094|84|4x4x1|RGBA8|levels=3|array|?
+DOF_MEM|tex|1095|84|4x4x1|RGBA8|levels=3|2d|?
+DOF_MEM|tex|1096|84|4x4x1|RGBA8|levels=3|array|?
+DOF_MEM|tex|1097|84|4x4x1|RGBA8|levels=3|2d|?
+DOF_MEM|tex|1098|84|4x4x1|RGBA8|levels=3|2d|?
+DOF_MEM|tex|1099|64|4x4x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|1100|64|4x4x1|RGBA8UI|levels=1|2d|?
+DOF_MEM|tex|1101|64|4x4x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|1102|64|4x4x1|RGBA8|levels=1|2d|?
+DOF_MEM|tex|1103|64|4x4x1|RGBA8|levels=1|2d|@theme:HScrollBar/increment
+DOF_MEM|tex|1104|33|4x2x1|RGB8|levels=3|2d|@GlobePresentation._cachedFogTintMaterial:ocean_depth
+DOF_MEM|tex|1105|33|4x2x1|RGB8|levels=3|2d|@GlobePresentation._cachedFogTintMaterial:relief_height
+DOF_MEM|tex|1106|33|4x2x1|RGB8|levels=3|2d|@GlobePresentation._cachedFogTintMaterial:relief_color
+DOF_MEM|tex|1107|32|4x4x1|DEPTH16|levels=1|2d|?
+DOF_MEM|tex|1108|16|2x2x1|RGBA8|levels=1|2d|@theme:RichTextLabel/horizontal_rule
+DOF_MEM|tex|1109|0|0x0x0|unreadable|levels=0|?|?
+DOF_MEM|glbuffertotal|count=30494|bytes=21304990|monitor_buffer_bytes=20260120
+DOF_MEM|glbuffer|bytes_each=2097152|count=6|bytes=12582912
+DOF_MEM|glbuffer|bytes_each=668200|count=2|bytes=1336400
+DOF_MEM|glbuffer|bytes_each=396288|count=2|bytes=792576
+DOF_MEM|glbuffer|bytes_each=378280|count=2|bytes=756560
+DOF_MEM|glbuffer|bytes_each=144|count=4849|bytes=698256
+DOF_MEM|glbuffer|bytes_each=267280|count=2|bytes=534560
+DOF_MEM|glbuffer|bytes_each=170280|count=3|bytes=510840
+DOF_MEM|glbuffer|bytes_each=80|count=6137|bytes=490960
+DOF_MEM|glbuffer|bytes_each=223488|count=2|bytes=446976
+DOF_MEM|glbuffer|bytes_each=128|count=2820|bytes=360960
+DOF_MEM|glbuffer|bytes_each=48|count=6893|bytes=330864
+DOF_MEM|glbuffer|bytes_each=151312|count=2|bytes=302624
+DOF_MEM|glbuffer|bytes_each=99840|count=3|bytes=299520
+DOF_MEM|glbuffer|bytes_each=320|count=754|bytes=241280
+DOF_MEM|glbuffer|bytes_each=68112|count=3|bytes=204336
+DOF_MEM|glbuffer|bytes_each=32768|count=6|bytes=196608
+DOF_MEM|glbuffer|bytes_each=41472|count=4|bytes=165888
+DOF_MEM|glbuffer|bytes_each=192|count=755|bytes=144960
+DOF_MEM|glbuffer|bytes_each=480|count=269|bytes=129120
+DOF_MEM|glbuffer|bytes_each=288|count=267|bytes=76896
+DOF_MEM|glbuffer|bytes_each=12|count=6135|bytes=73620
+DOF_MEM|glbuffer|bytes_each=10368|count=7|bytes=72576
+DOF_MEM|glbuffer|bytes_each=56200|count=1|bytes=56200
+DOF_MEM|glbuffer|bytes_each=240|count=183|bytes=43920
+DOF_MEM|glbuffer|bytes_each=16320|count=2|bytes=32640
+DOF_MEM|glbuffer|bytes_each=640|count=43|bytes=27520
+DOF_MEM|glbuffer|bytes_each=3864|count=7|bytes=27048
+DOF_MEM|glbuffer|bytes_each=26400|count=1|bytes=26400
+DOF_MEM|glbuffer|bytes_each=400|count=63|bytes=25200
+DOF_MEM|glbuffer|bytes_each=560|count=45|bytes=25200
+DOF_MEM|glbuffer|bytes_each=336|count=69|bytes=23184
+DOF_MEM|glbuffer|bytes_each=160|count=133|bytes=21280
+DOF_MEM|glbuffer|bytes_each=432|count=45|bytes=19440
+DOF_MEM|glbuffer|bytes_each=72|count=267|bytes=19224
+DOF_MEM|glbuffer|bytes_each=17200|count=1|bytes=17200
+DOF_MEM|glbuffer|bytes_each=96|count=177|bytes=16992
+DOF_MEM|glbuffer|bytes_each=384|count=44|bytes=16896
+DOF_MEM|glbuffer|bytes_each=15840|count=1|bytes=15840
+DOF_MEM|glbuffer|bytes_each=15360|count=1|bytes=15360
+DOF_MEM|glbuffer|bytes_each=11240|count=1|bytes=11240
+DOF_MEM|imagetotal|count=67|bytes=16166980
+DOF_MEM|image|524284|384x256|Rgba8|mips=1|GlobePresentation.FlagChipImages[ADF#9223372373623840960]
+DOF_MEM|image|524284|384x256|Rgba8|mips=1|GlobePresentation.FlagChipImages[CDC#9223372373825167560]
+DOF_MEM|image|524284|384x256|Rgba8|mips=1|GlobePresentation.FlagChipImages[TWR#9223372374026494160]
+DOF_MEM|image|524284|384x256|Rgba8|mips=1|GlobePresentation.FlagChipImages[CDC#9223372520105716209]
+DOF_MEM|image|298428|256x219|Rgba8|mips=1|GlobePresentation.FlagChipImages[NER#9223372288898894789]
+DOF_MEM|image|286524|210x256|Rgba8|mips=1|GlobePresentation.FlagChipImages[NPL#9223372287204399546]
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._packedLookupRgbaScratch
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._ownerImage
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._ownerIdImage
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._controlImage
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._frontImage
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._borderPlanImage
+DOF_MEM|image|262144|256x256|Rgba8|mips=0|GlobePresentation._nationPaletteImage
+DOF_MEM|image|260108|256x191|Rgba8|mips=1|GlobePresentation.FlagChipImages[COD#9223372232762329839]
+DOF_MEM|image|260108|256x191|Rgba8|mips=1|GlobePresentation.FlagChipImages[AFC#9223372232762329839]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[KOR#9223372229104897116]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[UKR#9223372233852850017]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[RUS#9223372070191105561]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[SOM#9223372224038177869]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[SYR#9223372226269547605]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[MMR#9223372279637871564]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[YEM#9223372295207128702]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[RSF#9223372365553999879]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[HTH#9223372366946508856]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[SIG#9223372367919587408]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[HTS#9223372368892665960]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[SDF#9223372369630863468]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[NUG#9223372370520055944]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[ARA#9223372371325362326]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[KIO#9223372372130668708]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[SHB#9223372372784980141]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[STC#9223372374882132193]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[SAU#9223372269068228880]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[MLI#9223372264689375494]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[TUR#9223372248717462928]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[VNM#9223372244573493470]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[ZAF#9223372235111143634]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[TKM#9223372286264871290]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[CHN#9223372220850507076]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[IDN#9223372216337434306]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[PAK#9223372270175521980]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[THA#9223372271601588490]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[DOM#9223372272809545326]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[BFA#9223372288882117572]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[EGY#9223372294452153983]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[HKG#9223372296985513433]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[JPN#9223372303897726225]
+DOF_MEM|image|231884|256x170|Rgba8|mips=1|GlobePresentation.FlagChipImages[MOZ#9223372277591051213]
+DOF_MEM|image|222028|256x163|Rgba8|mips=1|GlobePresentation.FlagChipImages[KHM#9223372244841926339]
+DOF_MEM|image|218444|256x160|Rgba8|mips=1|GlobePresentation.FlagChipImages[TNL#9223372374311706840]
+DOF_MEM|image|218444|256x160|Rgba8|mips=1|GlobePresentation.FlagChipImages[SPN#9223372480192719354]
+DOF_MEM|image|208492|256x153|Rgba8|mips=1|GlobePresentation.FlagChipImages[HTI#9223372272155233492]
+DOF_MEM|image|199148|256x146|Rgba8|mips=1|GlobePresentation.FlagChipImages[IRN#9223372262474782979]
+DOF_MEM|image|182700|256x134|Rgba8|mips=1|GlobePresentation.FlagChipImages[USA#9223372291147040685]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[SDN#9223372258196589719]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[NGA#9223372266048329997]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[PMR#9223372330070186149]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[KAZ#9223372238231705817]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[BLR#9223372234523938337]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[PRK#9223372229339778900]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[MYS#9223372216471652033]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[ZWE#9223372269655428264]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[MDA#9223372285593783520]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[LNA#9223372251351489199]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[AFG#9223372281282039415]
+DOF_MEM|image|174764|256x128|Rgba8|mips=1|GlobePresentation.FlagChipImages[A01#9223372505324989046]
+DOF_MEM|image|131072|256x256|Rg8|mips=0|GlobePresentation._borderControllerImage
+DOF_MEM|audio|2491086|seconds=151.0|AudioStreamOggVorbis|attached| @MusicDeck0
+DOF_MEM|audio|1920144|seconds=117.2|AudioStreamOggVorbis|playing| @MusicDeck1
+DOF_MEM|audio|43345|seconds=3.0|AudioStreamOggVorbis|attached|res://game/sound/audio/news/news_default.ogg @Audio_strategic
+DOF_MEM|audio|71768|seconds=1.9|AudioStreamWAV|attached|res://game/sound/audio/battle_lost.wav @Audio_battle
+DOF_MEM|audio|6080|seconds=0.3|AudioStreamWAV|attached|res://game/sound/audio/interface/construction_queued.wav @Audio_interface
+DOF_MEM|audio|48472|seconds=1.4|AudioStreamWAV|attached|res://game/sound/audio/interface/shell_dispatch_seal.wav @Audio_notification
+DOF_MEM|audio|293890|seconds=30.0|AudioStreamOggVorbis|playing| @Ambience_wind_high
+DOF_MEM|audio|418832|seconds=30.0|AudioStreamOggVorbis|attached| @Ambience_land_calm
+DOF_MEM|audio|354008|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_sea_coast
+DOF_MEM|audio|392979|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_forest
+DOF_MEM|audio|385853|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_jungle
+DOF_MEM|audio|379352|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_desert_wind
+DOF_MEM|audio|292618|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_mountain_snow
+DOF_MEM|audio|348192|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_city_far
+DOF_MEM|audio|390762|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_rain
+DOF_MEM|audio|453793|seconds=27.0|AudioStreamOggVorbis|attached| @Ambience_frozen_wind
+DOF_MEM|audio|235670|seconds=24.0|AudioStreamOggVorbis|attached| @Ambience_front_far
+DOF_MEM|audio|102768|seconds=2.7|AudioStreamWAV|held|res://game/sound/audio/war_declared.wav @DealOrForceGame._strategicCues[war_declared]
+DOF_MEM|audio|102768|seconds=2.7|AudioStreamWAV|held|res://game/sound/audio/peace_signed.wav @DealOrForceGame._strategicCues[peace_signed]
+DOF_MEM|audio|31440|seconds=1.8|AudioStreamWAV|held|res://game/sound/audio/atlas/atlas_warning.wav @DealOrForceGame._strategicCues[event_alert]
+DOF_MEM|audio|71768|seconds=1.9|AudioStreamWAV|held|res://game/sound/audio/battle_won.wav @DealOrForceGame._strategicCues[battle_won]
+DOF_MEM|audio|15716|seconds=0.6|AudioStreamMP3|held|res://game/sound/audio/comfort/felt_map_select.mp3 @DealOrForceGame._strategicCues[ui_select]
+DOF_MEM|audio|7072|seconds=0.4|AudioStreamWAV|held|res://game/sound/audio/interface/country_selected.wav @DealOrForceGame._strategicCues[country_selected]
+DOF_MEM|audio|15024|seconds=0.8|AudioStreamWAV|held|res://game/sound/audio/interface/network_connected.wav @DealOrForceGame._strategicCues[network_connected]
+DOF_MEM|audio|11624|seconds=0.7|AudioStreamWAV|held|res://game/sound/audio/interface/network_disconnected.wav @DealOrForceGame._strategicCues[network_disconnected]
+DOF_MEM|audio|9304|seconds=0.5|AudioStreamWAV|held|res://game/sound/audio/interface/player_ready.wav @DealOrForceGame._strategicCues[player_ready]
+DOF_MEM|audio|7696|seconds=0.4|AudioStreamWAV|held|res://game/sound/audio/interface/player_not_ready.wav @DealOrForceGame._strategicCues[player_not_ready]
+DOF_MEM|audio|15728|seconds=0.9|AudioStreamWAV|held|res://game/sound/audio/atlas/atlas_decline.wav @DealOrForceGame._strategicCues[action_denied]
+DOF_MEM|audio|25016|seconds=1.4|AudioStreamWAV|held|res://game/sound/audio/interface/campaign_start.wav @DealOrForceGame._strategicCues[campaign_start]
+DOF_MEM|audio|6544|seconds=0.4|AudioStreamWAV|held|res://game/sound/audio/interface/game_pause.wav @DealOrForceGame._strategicCues[game_pause]
+DOF_MEM|audio|6896|seconds=0.4|AudioStreamWAV|held|res://game/sound/audio/interface/game_resume.wav @DealOrForceGame._strategicCues[game_resume]
+DOF_MEM|audio|16632|seconds=0.9|AudioStreamWAV|held|res://game/sound/audio/interface/construction_complete.wav @DealOrForceGame._strategicCues[construction_complete]
+DOF_MEM|audio|14848|seconds=0.8|AudioStreamWAV|held|res://game/sound/audio/interface/policy_changed.wav @DealOrForceGame._strategicCues[policy_changed]
+DOF_MEM|audio|33936|seconds=1.9|AudioStreamWAV|held|res://game/sound/audio/interface/nation_formed.wav @DealOrForceGame._strategicCues[nation_formed]
+DOF_MEM|audio|21440|seconds=1.2|AudioStreamWAV|held|res://game/sound/audio/atlas/atlas_confirm.wav @DealOrForceGame._strategicCues[save_complete]
+DOF_MEM|audio|45656|seconds=1.3|AudioStreamWAV|held|res://game/sound/audio/interface/support_order.wav @DealOrForceGame._strategicCues[support_order]
+DOF_MEM|audio|48472|seconds=1.4|AudioStreamWAV|held|res://game/sound/audio/interface/support_mission.wav @DealOrForceGame._strategicCues[support_mission]
+DOF_MEM|audio|48472|seconds=1.4|AudioStreamWAV|held|res://game/sound/audio/interface/support_ready.wav @DealOrForceGame._strategicCues[support_ready]
+DOF_MEM|audio|42848|seconds=2.4|AudioStreamWAV|held|res://game/sound/audio/atlas/atlas_crisis.wav @DealOrForceGame._strategicCues[situation_alert]
+DOF_MEM|audio|26432|seconds=1.5|AudioStreamWAV|held|res://game/sound/audio/atlas/atlas_document.wav @DealOrForceGame._strategicCues[deal_received]
+DOF_MEM|audio|48472|seconds=1.4|AudioStreamWAV|held|res://game/sound/audio/world_event.wav @DealOrForceGame._strategicCues[world_event]
+DOF_MEM|audio|53552|seconds=3.0|AudioStreamWAV|held|res://game/sound/audio/atlas/promise_seal.wav @DealOrForceGame._strategicCues[promise_seal]
+DOF_MEM|audio|53552|seconds=3.0|AudioStreamWAV|held|res://game/sound/audio/atlas/goal_pinned.wav @DealOrForceGame._strategicCues[goal_pinned]
+DOF_MEM|audio|71408|seconds=4.0|AudioStreamWAV|held|res://game/sound/audio/atlas/goal_complete.wav @DealOrForceGame._strategicCues[goal_complete]
+DOF_MEM|audio|42637|seconds=3.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_coup.ogg @DealOrForceGame._strategicCues[news_coup]
+DOF_MEM|audio|104724|seconds=9.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_nuclear_detonation.ogg @DealOrForceGame._strategicCues[news_nuclear_detonation]
+DOF_MEM|audio|36482|seconds=2.5|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_regime_change.ogg @DealOrForceGame._strategicCues[news_regime_change]
+DOF_MEM|audio|47783|seconds=3.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_election.ogg @DealOrForceGame._strategicCues[news_election]
+DOF_MEM|audio|47723|seconds=3.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_strike.ogg @DealOrForceGame._strategicCues[news_strike]
+DOF_MEM|audio|39425|seconds=2.5|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_scandal.ogg @DealOrForceGame._strategicCues[news_scandal]
+DOF_MEM|audio|51620|seconds=3.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_treaty.ogg @DealOrForceGame._strategicCues[news_treaty]
+DOF_MEM|audio|53461|seconds=3.5|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_new_nation.ogg @DealOrForceGame._strategicCues[news_new_nation]
+DOF_MEM|audio|37377|seconds=3.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_clashes.ogg @DealOrForceGame._strategicCues[news_clashes]
+DOF_MEM|audio|56881|seconds=4.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_world_war.ogg @DealOrForceGame._strategicCues[news_world_war]
+DOF_MEM|audio|42059|seconds=2.0|AudioStreamOggVorbis|held|res://game/sound/audio/news/news_alliance_broken.ogg @DealOrForceGame._strategicCues[news_alliance_broken]
+DOF_MEM|audio|18015|seconds=1.0|AudioStreamOggVorbis|held|res://game/sound/audio/interface/ui_page_turn.ogg @DealOrForceGame._strategicCues[diplomacy_page]
+DOF_MEM|audio|29516|seconds=1.5|AudioStreamOggVorbis|held|res://game/sound/audio/interface/ui_telegraph.ogg @DealOrForceGame._strategicCues[deal_sent]
+DOF_MEM|audio|25035|seconds=1.2|AudioStreamOggVorbis|held|res://game/sound/audio/interface/ui_coins.ogg @DealOrForceGame._strategicCues[deal_concluded]
+DOF_MEM|audio|29311|seconds=1.5|AudioStreamOggVorbis|held|res://game/sound/audio/interface/ui_covert_open.ogg @DealOrForceGame._strategicCues[covert_launched]
+DOF_MEM|audio|15119|seconds=0.6|AudioStreamOggVorbis|held|res://game/sound/audio/interface/ui_map_pin.ogg @DealOrForceGame._strategicCues[map_focus]
+DOF_MEM|audio|163733|seconds=8.0|AudioStreamOggVorbis|held|res://game/sound/audio/curses/curse_snowgrave.ogg @DealOrForceGame._strategicCues[curse_snowgrave]
+DOF_MEM|audio|105574|seconds=7.0|AudioStreamOggVorbis|held|res://game/sound/audio/curses/curse_weirdroute.ogg @DealOrForceGame._strategicCues[curse_weirdroute]
+DOF_MEM|audio|39967|seconds=2.0|AudioStreamOggVorbis|held|res://game/sound/audio/curses/curse_drowned.ogg @DealOrForceGame._strategicCues[curse_drowned]
+DOF_MEM|audio|17152|seconds=0.5|AudioStreamWAV|held|res://game/sound/audio/interface/shell_plate_tap.wav @DealOrForceGame._strategicCues[shell_plate_tap]
+DOF_MEM|audio|24248|seconds=0.7|AudioStreamWAV|held|res://game/sound/audio/interface/shell_drawer_slide.wav @DealOrForceGame._strategicCues[shell_drawer_slide]
+DOF_MEM|audio|21416|seconds=0.6|AudioStreamWAV|held|res://game/sound/audio/interface/shell_map_lens.wav @DealOrForceGame._strategicCues[shell_map_lens]
+DOF_MEM|audiototal|count=66|bytes=10531186|loaded_since_start=68
+DOF_MEM|nodetotal|in_tree=7990|controls=1692|classes=39
+DOF_MEM|nodeclass|Label3D|2576
+DOF_MEM|nodeclass|Sprite3D|2348
+DOF_MEM|nodeclass|Node3D|978
+DOF_MEM|nodeclass|Button|372
+DOF_MEM|nodeclass|Label|336
+DOF_MEM|nodeclass|MeshInstance3D|300
+DOF_MEM|nodeclass|PanelContainer|176
+DOF_MEM|nodeclass|HBoxContainer|173
+DOF_MEM|nodeclass|VBoxContainer|151
+DOF_MEM|nodeclass|TextureRect|136
+DOF_MEM|nodeclass|Control|112
+DOF_MEM|nodeclass|ColorRect|59
+DOF_MEM|nodeclass|Node2D|37
+DOF_MEM|nodeclass|MarginContainer|31
+DOF_MEM|nodeclass|ScrollContainer|27
+DOF_MEM|nodeclass|HScrollBar|27
+DOF_MEM|nodeclass|VScrollBar|27
+DOF_MEM|nodeclass|AudioStreamPlayer|17
+DOF_MEM|nodeclass|HSlider|16
+DOF_MEM|nodeclass|Timer|13
+DOF_MEM|nodeclass|LineEdit|12
+DOF_MEM|nodeclass|Node|11
+DOF_MEM|nodeclass|HFlowContainer|10
+DOF_MEM|nodeclass|GridContainer|9
+DOF_MEM|nodeclass|PopupMenu|6
+DOF_MEM|nodeclass|PopupMenuItems|6
+DOF_MEM|nodeclass|MultiMeshInstance3D|5
+DOF_MEM|nodeclass|OptionButton|5
+DOF_MEM|nodeclass|SubViewport|2
+DOF_MEM|nodeclass|DirectionalLight3D|2
+DOF_MEM|nodeclass|CheckButton|2
+DOF_MEM|nodeclass|Window|1
+DOF_MEM|nodeclass|SubViewportContainer|1
+DOF_MEM|nodeclass|WorldEnvironment|1
+DOF_MEM|nodeclass|Camera3D|1
+DOF_MEM|nodeclass|MenuButton|1
+DOF_MEM|nodeclass|TabContainer|1
+DOF_MEM|nodeclass|TabBar|1
+DOF_MEM|nodeclass|VSeparator|1
+DOF_MEM|end|watch9|lines=1891

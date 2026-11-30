@@ -122,6 +122,7 @@ public partial class MainMenuScene : Control
         WrapGuard.Install(GetTree());
         ButtonMotion.Install(GetTree());
         TooltipKeeper.Install(GetTree());
+        MemoryCensus.InstallWatch(GetTree());
         ControlSkin.Apply();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         // No campaign here: a campaign option set from this screen is where new ones start.

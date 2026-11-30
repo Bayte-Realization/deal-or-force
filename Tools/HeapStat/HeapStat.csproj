@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads a .nettrace with the trace library that ships inside the dotnet-trace global tool: nothing else to install. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TraceTools>$(USERPROFILE)\.dotnet\tools\.store\dotnet-trace</TraceTools>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(TraceTools)\**\Microsoft.Diagnostics.Tracing.TraceEvent.dll" />
+    <Reference Include="$(TraceTools)\**\Microsoft.Diagnostics.FastSerialization.dll" />
+  </ItemGroup>
+  <Target Name="NeedsDotnetTrace" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(TraceTools)')" Text="HeapStat reads traces with the library inside the dotnet-trace global tool; it is not installed ($(TraceTools))." />
+  </Target>
+</Project>

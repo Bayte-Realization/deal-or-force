@@ -33,13 +33,43 @@ internal static class AudioAssets
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
         var loose = Loose(path);
-        if (File.Exists(loose)) return Path.GetExtension(loose).ToLowerInvariant() switch
+        if (File.Exists(loose)) return Remember(Path.GetExtension(loose).ToLowerInvariant() switch
         {
             ".mp3" => AudioStreamMP3.LoadFromFile(loose),
             ".ogg" => AudioStreamOggVorbis.LoadFromFile(loose),
             ".wav" => AudioStreamWav.LoadFromFile(loose),
             _ => ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null
-        };
-        return ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
+        }, path, new FileInfo(loose).Length);
+        return Remember(ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null, path, -1);
+    }
+
+    // Bookkeeping for the memory census (MemoryCensus): which recordings were loaded and how
+    // large their files were. Ids, not references, so that nothing here keeps a stream alive.
+    private static readonly System.Collections.Generic.List<(ulong Id, string Path, long Bytes)> Loaded = new();
+    internal static int LoadedSinceStart { get; private set; }
+
+    private static AudioStream Remember(AudioStream stream, string path, long bytes)
+    {
+        if (stream is null) return null;
+        lock (Loaded)
+        {
+            LoadedSinceStart++;
+            if (Loaded.Count >= 256) Loaded.RemoveAll(entry => !GodotObject.IsInstanceIdValid(entry.Id));
+            Loaded.Add((stream.GetInstanceId(), path, bytes));
+        }
+        return stream;
+    }
+
+    /// <summary>The recordings loaded through here that are still in memory. Bytes is the file's size, -1 for an imported one.</summary>
+    internal static System.Collections.Generic.List<(AudioStream Stream, string Path, long Bytes)> Alive()
+    {
+        var alive = new System.Collections.Generic.List<(AudioStream, string, long)>();
+        lock (Loaded)
+        {
+            Loaded.RemoveAll(entry => !GodotObject.IsInstanceIdValid(entry.Id));
+            foreach (var entry in Loaded)
+                if (GodotObject.InstanceFromId(entry.Id) is AudioStream stream) alive.Add((stream, entry.Path, entry.Bytes));
+        }
+        return alive;
     }
 }

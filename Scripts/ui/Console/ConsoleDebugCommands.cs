@@ -133,9 +133,18 @@ internal static class ConsoleDebugCommands
         add("report", "DEBUG", "report",
             "Write a bug report: build, machine, logs, settings and the newest save in one zip " +
             "under reports/. The button in Settings does the same thing.", _ => Report(ctx));
-        add("memory", "DIAGNOSTICS", "memory [count]",
-            "Where the game's memory is: the process, the managed heap, the renderer and the largest textures.",
-            args => MemoryReport.Build(int.TryParse((args ?? "").Trim(), out var count) ? Math.Clamp(count, 1, 200) : 25));
+        add("memory", "DIAGNOSTICS", "memory [count] · memory log [label]",
+            "Where the game's memory is: the process, the managed heap, the renderer and the largest textures. " +
+            "'memory log' writes the whole census to the log, every line behind " + MemoryCensus.Prefix +
+            " - every texture the renderer holds, totals by format, audio streams, nodes by class, " +
+            "the collector's heap and, on a phone, the native heap mapping by mapping.",
+            args =>
+            {
+                var words = ConsoleContext.Words(args ?? "");
+                if (words.Length > 0 && words[0].Equals("log", StringComparison.OrdinalIgnoreCase))
+                    return ConsoleContext.EscapeBb(MemoryCensus.Log(words.Length > 1 ? words[1] : "console"));
+                return MemoryReport.Build(int.TryParse((args ?? "").Trim(), out var count) ? Math.Clamp(count, 1, 200) : 25);
+            });
 
         // FUN
         add("touchgrass", "FUN", "touchgrass",

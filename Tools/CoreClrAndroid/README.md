@@ -15,6 +15,15 @@ rebuilding the engine or the game: it takes a finished APK and swaps the runtime
 python Tools/CoreClrAndroid/build.py ..\deal-or-force-android\build\android\DealOrForce-release.apk tmp_logs\clr\dof-coreclr.apk
 ```
 
+`--arg=<argument>` (repeatable) starts the test app with a command-line argument, written into `assets/_cl_`: a release
+build ignores arguments sent with the launch intent. `--arg=++ --arg=--memory-watch=30` makes the game write a memory
+census every 30 seconds (`DOF_MEM|` lines in logcat; `docs/PHONE_MEMORY_2026_12_RU.md`).
+
+`--assembly <DealOrForceAndroid.dll>` puts a game assembly built apart in place of the one in the APK, so a C#-only
+change needs no export: `dotnet build DealOrForceAndroid.csproj -c ExportRelease -r android-arm64
+-p:GodotTargetPlatform=android`, then this, about two minutes in all. It also corrects the file's size and MD5 in
+`assets/assets.sparsepck`, by which the engine reads every packed file.
+
 `--r2r <crossgen2.exe>` compiles the game's own assemblies ahead of time. crossgen2 must be of the runtime's version
 (10.0.x, NuGet package `microsoft.netcore.app.crossgen2.win-x64`, 12 MB); it takes about 15 seconds.
 
