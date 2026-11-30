@@ -349,7 +349,7 @@ public static class LongRangeStrikes
             }
             var spent = MathF.Min(have, need);
             supplied = need <= 0f ? 1f : spent / need;
-            nation.Stockpiles[type.Munition] = MathF.Round(have - spent, 3);
+            nation.Stockpiles[type.Munition] = StableMath.Round(have - spent, 3);
             report.MunitionsSpent = spent;
         }
         var launched = type.Strike * weight * supplied;
@@ -363,7 +363,7 @@ public static class LongRangeStrikes
         if (intercepted > 0f && target is not null && d.StrategicStockpilesEnabled)
         {
             var interceptors = StrategicStockpiles.Get(c, target, "Missiles");
-            target.Stockpiles["Missiles"] = MathF.Round(MathF.Max(0f, interceptors - intercepted * d.StrikeInterceptorCost), 3);
+            target.Stockpiles["Missiles"] = StableMath.Round(MathF.Max(0f, interceptors - intercepted * d.StrikeInterceptorCost), 3);
         }
         var landed = (launched - intercepted) * plan.Precision;
         report.Launched = launched;
@@ -428,7 +428,7 @@ public static class LongRangeStrikes
                     {
                         var good = DepotDrainGoods[gi];
                         var have = StrategicStockpiles.Get(c, target, good);
-                        target.Stockpiles[good] = MathF.Round(MathF.Max(0f, have - d.StrikeDepotDrain * landed), 3);
+                        target.Stockpiles[good] = StableMath.Round(MathF.Max(0f, have - d.StrikeDepotDrain * landed), 3);
                     }
                 Ruin(state, d.StrikeLogisticsDamage * landed, d.StrikeDamageCeiling);
                 return;

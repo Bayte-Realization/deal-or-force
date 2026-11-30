@@ -62,7 +62,21 @@ public sealed class ProductionAllocation
 public static class ProductionProgramme
 {
     public static int UnitsPerFactory { get; private set; } = 10;
-    public static float ConversionEfficiency { get; private set; } = .35f;
+    public static float ConversionEfficiency
+    {
+        get => _conversionEfficiency;
+        private set { _conversionEfficiency = value; _conversionEfficiencyDecimal = SevenDigits(value); }
+    }
+    private static float _conversionEfficiency = .35f;
+    private static decimal _conversionEfficiencyDecimal = .35m;
+    /// <summary>
+    /// The float as the decimal its seven significant digits spell, on every runtime. A cast did
+    /// this up to .NET 10; from .NET 11 `(decimal)0.35f` is the exact binary value
+    /// 0.3499999940395355..., which floors 1000 units to 349 and changes the world.
+    /// </summary>
+    private static decimal SevenDigits(float value) => decimal.Parse(
+        value.ToString("G7", System.Globalization.CultureInfo.InvariantCulture),
+        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
     private static readonly Dictionary<Commodity, ProductionPool> Pools = new();
     private static readonly List<Commodity> Order = new();
     public static IReadOnlyList<Commodity> Lineable => Order;
@@ -154,8 +168,9 @@ public static class ProductionProgramme
         };
         result.Converted = nation.ConvertedCivilianUnits < 0 ? FromShare(nation.ArmsFocus, result.RawCivilian)
             : Math.Clamp(nation.ConvertedCivilianUnits, 0, result.RawCivilian);
-        // Decimal avoids 1000 * 0.35f becoming 349.999994 and losing a whole unit.
-        result.ConvertedMilitary = (int)decimal.Floor(result.Converted * (decimal)ConversionEfficiency);
+        // Decimal avoids 1000 * 0.35f becoming 349.999994 and losing a whole unit; the decimal is
+        // made from the float's seven digits, not by a cast (see SevenDigits).
+        result.ConvertedMilitary = (int)decimal.Floor(result.Converted * _conversionEfficiencyDecimal);
         result.Military = Capacity(military) + result.ConvertedMilitary;
         var seen = new HashSet<Commodity>();
         foreach (var line in nation.ProductionLines)

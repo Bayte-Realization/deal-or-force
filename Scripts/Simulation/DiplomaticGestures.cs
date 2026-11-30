@@ -237,7 +237,7 @@ public static class DiplomaticGestures
     public static float ApologyCost(Campaign c, Nation issuer)
     {
         var amount = MathF.Max(c.Defines.ApologyMinimumCash, MathF.Max(0f, issuer.Gdp) * MathF.Max(0f, c.Defines.ApologyShareOfGdp));
-        return float.IsFinite(amount) ? MathF.Round(amount, 3) : c.Defines.ApologyMinimumCash;
+        return float.IsFinite(amount) ? StableMath.Round(amount, 3) : c.Defines.ApologyMinimumCash;
     }
 
     /// <summary>What humanitarian aid from this donor to this recipient would be, in billions.</summary>
@@ -247,7 +247,7 @@ public static class DiplomaticGestures
         var amount = MathF.Max(0f, donor.Gdp) * MathF.Max(0f, d.HumanitarianAidShareOfGdp);
         amount = MathF.Min(amount, MathF.Max(0f, recipient.Gdp) * MathF.Max(0f, d.HumanitarianAidRecipientShare));
         amount = MathF.Max(amount, d.HumanitarianAidMinimumCash);
-        return float.IsFinite(amount) && amount > 0f ? MathF.Round(amount, 3) : 0f;
+        return float.IsFinite(amount) && amount > 0f ? StableMath.Round(amount, 3) : 0f;
     }
 
     /// <summary>
@@ -295,7 +295,7 @@ public static class DiplomaticGestures
     {
         var amount = MathF.Max(0f, lender.Gdp) * MathF.Max(0f, c.Defines.LoanShareOfGdp);
         amount = MathF.Min(amount, MathF.Max(0f, borrower.Gdp) * 0.05f);
-        return float.IsFinite(amount) && amount >= 0.01f ? MathF.Round(amount, 3) : 0f;
+        return float.IsFinite(amount) && amount >= 0.01f ? StableMath.Round(amount, 3) : 0f;
     }
 
     /// <summary>Make the gesture. True when it was made; a refused mediation still costs the effort and is not made.</summary>
@@ -352,7 +352,7 @@ public static class DiplomaticGestures
                 { var ledgerBefore = issuer.Treasury; issuer.Treasury -= amount; MoneyLedger.Book(issuer, MoneyFlow.ForeignAid, issuer.Treasury - ledgerBefore); }
                 { var ledgerBefore = target.Treasury; target.Treasury += amount; MoneyLedger.Book(target, MoneyFlow.ForeignAid, target.Treasury - ledgerBefore); }
                 relation.LoanLender = issuerId;
-                relation.LoanOutstanding = MathF.Round(amount * (1f + MathF.Max(0f, d.LoanInterest)), 4);
+                relation.LoanOutstanding = StableMath.Round(amount * (1f + MathF.Max(0f, d.LoanInterest)), 4);
                 relation.LoanWeekly = relation.LoanOutstanding / Math.Max(1, d.LoanWeeks);
                 relation.LoanMissedWeeks = 0;
                 OpinionSystem.Remember(c, relation, "development_loan");

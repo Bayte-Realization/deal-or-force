@@ -190,7 +190,7 @@ public static class MoneyLedgerView
                         Loc.Format("Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.",
                             campaign.Defines.ConstructionSitesBase,
                             campaign.Defines.ConstructionSitesPerCivilianIndustry > 0f
-                                ? MathF.Round(1f / campaign.Defines.ConstructionSitesPerCivilianIndustry, 1) : 0f,
+                                ? StableMath.Round(1f / campaign.Defines.ConstructionSitesPerCivilianIndustry, 1) : 0f,
                             ConstructionCost.CivilianIndustry(campaign, nation), campaign.Defines.ConstructionSitesMax)
                 });
         }

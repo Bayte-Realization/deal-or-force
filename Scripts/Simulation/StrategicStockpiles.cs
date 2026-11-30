@@ -199,7 +199,7 @@ public static class StrategicStockpiles
         if (nation is null || string.IsNullOrEmpty(goodId)) return 0f;
         if (nation.Stockpiles.TryGetValue(goodId, out var stored)) return MathF.Max(0, stored);
         if (nation.StockpilesSeeded || campaign is null || !OpeningFactors.TryGetValue(goodId, out var factor)) return 0f;
-        return MathF.Max(0, MathF.Round(SeedScale(campaign, nation) * factor, 2));
+        return MathF.Max(0, StableMath.Round(SeedScale(campaign, nation) * factor, 2));
     }
 
     private static float SeedScale(Campaign campaign, Nation nation)
@@ -216,7 +216,7 @@ public static class StrategicStockpiles
     private static void SetIfMissing(Nation nation, string key, float amount)
     {
         if (!nation.Stockpiles.ContainsKey(key))
-            nation.Stockpiles[key] = MathF.Round(amount, 2);
+            nation.Stockpiles[key] = StableMath.Round(amount, 2);
     }
 
     public static float Get(Campaign campaign, Nation nation, string goodId)
@@ -304,7 +304,7 @@ public static class StrategicStockpiles
 
         void Add(string key, float perDiv)
         {
-            var total = MathF.Round(perDiv * count * mult, 2);
+            var total = StableMath.Round(perDiv * count * mult, 2);
             if (total > 0f) bill[key] = total;
         }
         Add("Arms", arms);
@@ -327,11 +327,11 @@ public static class StrategicStockpiles
             MobilisationMode.TotalMobilisation => 1.50f,
             _ => 1f
         };
-        bill["Steel"] = MathF.Round(2.2f * hulls * mult, 2);
-        bill["Arms"] = MathF.Round(1.1f * hulls * mult, 2);
-        bill["Electronics"] = MathF.Round(0.95f * hulls * mult, 2);
-        bill["Oil"] = MathF.Round(0.85f * hulls * mult, 2);
-        bill["Ammunition"] = MathF.Round(0.75f * hulls * mult, 2);
+        bill["Steel"] = StableMath.Round(2.2f * hulls * mult, 2);
+        bill["Arms"] = StableMath.Round(1.1f * hulls * mult, 2);
+        bill["Electronics"] = StableMath.Round(0.95f * hulls * mult, 2);
+        bill["Oil"] = StableMath.Round(0.85f * hulls * mult, 2);
+        bill["Ammunition"] = StableMath.Round(0.75f * hulls * mult, 2);
         return bill;
     }
 
@@ -357,7 +357,7 @@ public static class StrategicStockpiles
             surcharge += missing * price * 2.2f;
             shortages.Add($"{Loc.Get(goodId)}: {have:0.#}/{needed:0.#}");
         }
-        return MathF.Round(surcharge, 3);
+        return StableMath.Round(surcharge, 3);
     }
 
     public static void ConsumeBill(Campaign campaign, Nation nation, Dictionary<string, float> bill)
@@ -367,7 +367,7 @@ public static class StrategicStockpiles
         foreach (var (goodId, needed) in bill)
         {
             var have = Get(campaign, nation, goodId);
-            nation.Stockpiles[goodId] = MathF.Max(0f, MathF.Round(have - needed, 3));
+            nation.Stockpiles[goodId] = MathF.Max(0f, StableMath.Round(have - needed, 3));
         }
     }
 
@@ -597,11 +597,11 @@ public static class StrategicStockpiles
                 // An empty depot is a ration, not a silence: the guns fire what arrived that
                 // morning, and only the part of the need nothing arrived for goes unmet.
                 var available = current + gain;
-                if (burn > 0f && available < burn) nation.StockpileCoverage[goodId] = MathF.Round(available / burn, 3);
+                if (burn > 0f && available < burn) nation.StockpileCoverage[goodId] = StableMath.Round(available / burn, 3);
                 else nation.StockpileCoverage.Remove(goodId);
 
                 var next = Math.Clamp(current + gain - burn, 0f, cap);
-                nation.Stockpiles[goodId] = MathF.Round(next, 3);
+                nation.Stockpiles[goodId] = StableMath.Round(next, 3);
             }
 
             // 2. The field pays for the part of the need that went unmet, in proportion to it.
@@ -736,8 +736,8 @@ public static class StrategicStockpiles
             var room = Capacity(campaign, to, goodId) - Get(campaign, to, goodId);
             var amount = MathF.Min(MathF.Min(have, room), Intake(campaign, from, goodId, plants) * M.Clamp01(share) * days);
             if (amount <= 0f) continue;
-            from.Stockpiles[goodId] = MathF.Round(have - amount, 3);
-            to.Stockpiles[goodId] = MathF.Round(Get(campaign, to, goodId) + amount, 3);
+            from.Stockpiles[goodId] = StableMath.Round(have - amount, 3);
+            to.Stockpiles[goodId] = StableMath.Round(Get(campaign, to, goodId) + amount, 3);
             shipped += amount;
         }
         return shipped;

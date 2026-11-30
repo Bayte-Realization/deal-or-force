@@ -744,7 +744,7 @@ public static partial class Ultimatum
     {
         var note = shortfall > 0f
             ? Loc.Format("They refused: the table fell short by about {0} for them. Sweeten it and ask again.",
-                Loc.Format("{0} diplomatic points", MathF.Round(shortfall, 1)))
+                Loc.Format("{0} diplomatic points", StableMath.Round(shortfall, 1)))
             : Loc.Get("They refused, though the table already favours them. Only time mends a grudge.");
         if (grudged) note += "\n" + Loc.Get("Old grievances weigh on this table.");
         return note;
