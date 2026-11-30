@@ -19,6 +19,15 @@ public partial class DealOrForceGame
     private bool _lastCampaignEntryObserver;
     private bool _lastCampaignEntryWatchingWorld;
 
+    /// <summary>
+    /// Where a world nobody looks into opens: the Old World seen whole from the camera's own
+    /// starting height - the Sahara in the middle, Europe above it, Africa below, Arabia and
+    /// India to the right. The camera is created over 17 S 160 E, which is open Pacific.
+    /// </summary>
+    internal const float WorldOverviewLatitude = 25f;
+    internal const float WorldOverviewLongitude = 20f;
+    internal const float WorldOverviewDistance = 12.5f;
+
     private bool IsCampaignViewportActive() =>
         _campaign is not null &&
         _menuLayer is { Visible: false } &&
@@ -47,10 +56,15 @@ public partial class DealOrForceGame
                          _lastCampaignEntryObserver != _observerMode ||
                          _lastCampaignEntryWatchingWorld != WatchingWorld;
         if (needsFlush)
-            PrepareCampaignEntryVisuals(focusPlayerCapital: false, snapCamera: false);
+            PrepareCampaignEntryVisuals(frameOpeningView: false, snapCamera: false);
     }
 
-    private void PrepareCampaignEntryVisuals(bool focusPlayerCapital = false, bool snapCamera = true)
+    /// <param name="frameOpeningView">
+    /// The campaign is being entered, so the camera goes where it opens: a player's capital, or
+    /// the land overview when nobody plays and no country is watched. False for a change inside
+    /// a campaign already on screen (a seat handed over, a country watched), which keeps the view.
+    /// </param>
+    private void PrepareCampaignEntryVisuals(bool frameOpeningView = false, bool snapCamera = true)
     {
         if (_campaign is null) return;
         _lastFastHudRefreshMsec = 0;
@@ -76,8 +90,13 @@ public partial class DealOrForceGame
         _globe.MilitaryMarkersEnabled = inCampaign;
         _globe.RegionIconsSuppressed = _pickerLayer is { Visible: true } || IsNewShellSuppressingRegionIcons();
 
-        if (focusPlayerCapital && !_observerMode && _campaign.Player is { } player)
-            FocusNationCapital(player);
+        if (frameOpeningView)
+        {
+            if (!_observerMode && _campaign.Player is { } player)
+                FocusNationCapital(player);
+            else if (WatchingWorld)
+                _globe.FocusOn(WorldOverviewLatitude, WorldOverviewLongitude, WorldOverviewDistance);
+        }
 
         if (_globe.IsMapPresentationReady)
             _globe.FlushCampaignEntryVisuals(_simRunner, snapCamera: snapCamera);

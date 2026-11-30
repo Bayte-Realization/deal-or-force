@@ -131,6 +131,8 @@ public partial class ExportVerification : Node
                     throw new InvalidOperationException("Recruitment, alliance and placement resource verification require an isolated documents profile.");
                 SettingsCatalog.Store("fresh_world_each_game", false);
             }
+            if (args.Contains("--verify-observer-saved-world-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
             if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
             Check(tree.ChangeSceneToFile("res://Scenes/Main.tscn") == Error.Ok, "campaign scene opens from the pack");
             // How long the world may take to appear before the gate calls it a hang.
@@ -171,6 +173,13 @@ public partial class ExportVerification : Node
                     Check(game.FindChild("NetworkMultiplayer", true, false) is Control { Visible: true },
                         "real cold main-menu multiplayer intent reaches the lobby without a picker null reference");
                 using var _uiShellScope = EnterClassicUiShellAndBeginSession(game);
+                if (args.Contains("--verify-observer-saved-world-only"))
+                {
+                    await VerifyObserverSavedWorld(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
                 if (args.Contains("--verify-map-selection-contention-only"))
                 {
                     await VerifyMapSelectionContention(game);
@@ -694,6 +703,8 @@ public partial class ExportVerification : Node
                 Check(Loc.Get("chronicle.denunciation") != "chronicle.denunciation", "chronicle caption has a translation");
                 await Capture("map");
                 await VerifyLedgerAndNewShell(game);
+                // Last: it replaces the campaign with a save of its own.
+                await VerifyObserverSavedWorld(game);
             }
         }
         catch (Exception error)

@@ -893,7 +893,7 @@ public static class VisualSyncAndKernelTests
         var lfIdx = gameSrc.IndexOf("_globe?.SyncLockFreeWorldVisuals(_simRunner)", StringComparison.Ordinal);
         Check(visIdx > 0 && lfIdx > visIdx &&
               gameSrc.Contains("PrepareCampaignEntryVisuals(", StringComparison.Ordinal) &&
-              saveSrc.Contains("PrepareCampaignEntryVisuals(focusPlayerCapital: true);", StringComparison.Ordinal),
+              saveSrc.Contains("PrepareCampaignEntryVisuals(frameOpeningView: true);", StringComparison.Ordinal),
             "DealOrForceGame syncs visibility flags BEFORE Frame-0 SyncLockFreeWorldVisuals and flushes on BeginSession & RestoreCampaignFromSlot");
 
         Check(entrySrc.Contains("_simRunner.RefreshSnapshotNow();", StringComparison.Ordinal) &&

@@ -298,6 +298,7 @@ internal sealed class ShellCornerView
 
         var fig = new Label
         {
+            Name = "ShellStatFigure",
             Text = "0",
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Off,
@@ -327,6 +328,7 @@ internal sealed class ShellCornerView
 
         var cap = new Label
         {
+            Name = "ShellStatCaption",
             Text = Loc.Get(capKey),
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Off,
@@ -428,8 +430,11 @@ internal sealed class ShellCornerView
             c.BotLine.Position = new Vector2(ix, cy);
             c.BotLine.Size = new Vector2(MathF.Max(16f, cellW - ix - (narrow ? 3f : 5f)), compact ? 15f : 16f);
             c.BotLine.AddThemeConstantOverride("separation", narrow ? 2 : 4);
+            // The caption's words are not laid out here. This used to write the country caption
+            // back on every layout, from before the corner could show the world: over a world
+            // view it put "Treasury" above the number of countries, and the readout cache then
+            // saw nothing to redraw. RefreshResources and RefreshWorldResources own the words.
             c.Caption.AddThemeFontSizeOverride("font_size", tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
-            c.Caption.Text = Loc.Get(c.Caption.GetMeta("shell_cap_key").AsString());
             c.Delta.AddThemeFontSizeOverride("font_size", tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
 
             var isLast = (!atWar && c.Id == "Capital") || (atWar && c.Id == "War");
@@ -536,6 +541,10 @@ internal sealed class ShellCornerView
         foreach (var kv in _cells)
         {
             if (kv.Key == "War") continue;
+            // The cell no longer shows what its country signature describes: without this a
+            // country watched next, whose figure hashes the same as the last country's, kept
+            // the world's number under its own caption (the movement count as "Debt").
+            kv.Value.HasDataSig = false;
             var spec = ShellCornerTelemetry.ResolveWorldCell(kv.Key, summary, openScreen);
             if (kv.Value.Caption is { } capLbl) { var ct = Loc.Get(spec.CapKey); if (capLbl.Text != ct) capLbl.Text = ct; }
             UpdateCell(kv.Key, spec.Fig, spec.Unit, spec.ColorTok, "", "shell.state.info", spec.Tip, spec.Active);
