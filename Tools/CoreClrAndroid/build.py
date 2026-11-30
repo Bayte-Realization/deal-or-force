@@ -8,6 +8,7 @@ becomes shim.c, libcoreclr.so and libclrjit.so come from the .NET runtime pack, 
 assets/coreclr.pack. `--runtime mono` only renames the package, which gives an honest pair to compare with.
 """
 import argparse
+import hashlib
 import os
 import struct
 import subprocess
@@ -52,6 +53,42 @@ def same_length(data, old, new):
     return data.replace(old.encode(), new.encode()).replace(old.encode("utf-16-le"), new.encode("utf-16-le"))
 
 
+def with_arguments(data, extra):
+    """assets/_cl_ is the command line Godot starts with: a count, then strings, each behind its length.
+    A release build ignores arguments sent with the launch intent, so this file is the only way to pass one."""
+    count = struct.unpack_from("<I", data, 0)[0] if len(data) >= 4 else 0
+    out = bytearray(struct.pack("<I", count + len(extra))) + data[4:]
+    for argument in extra:
+        raw = argument.encode()
+        out += struct.pack("<I", len(raw)) + raw
+    return bytes(out)
+
+
+def swap_assembly(source, path):
+    """A C#-only change needs no export: build the game assembly and put it in place of the one in the APK.
+    The engine reads every packed file by the size written in assets/assets.sparsepck (path, offset, size, MD5),
+    so the size and the sum there are corrected too; with the old size it reads a cut file and the runtime refuses it."""
+    name = PUBLISH + os.path.basename(path)
+    data = open(path, "rb").read()
+    old = source.getinfo(name).file_size
+    out = {name: data}
+    index_name = "assets/assets.sparsepck"
+    if index_name in source.namelist():
+        index = bytearray(source.read(index_name))
+        at = index.find(name[len("assets/"):].encode())
+        if at < 0:
+            sys.exit(f"{index_name} does not list {name}")
+        # An entry: the path's padded length, the path, the offset (8 bytes), the size (8), the MD5 (16), flags (4).
+        fields = at + struct.unpack_from("<I", index, at - 4)[0]
+        if struct.unpack_from("<Q", index, fields + 8)[0] != old:
+            sys.exit(f"{index_name}: the entry of {name} does not hold its size {old} where expected")
+        struct.pack_into("<Q", index, fields + 8, len(data))
+        index[fields + 16:fields + 32] = hashlib.md5(data).digest()
+        out[index_name] = bytes(index)
+    print(f"{os.path.basename(path)}: {old} -> {len(data)} bytes")
+    return out
+
+
 def build_shim(work):
     clang = os.path.join(newest(os.path.join(SDK, "ndk")), "toolchains", "llvm", "prebuilt", "windows-x86_64", "bin", "clang.exe")
     out = os.path.join(work, "libmonosgen-2.0.so")
@@ -84,6 +121,11 @@ def main():
     p.add_argument("--label", default="DoF CoreCLR  ")
     p.add_argument("--r2r", metavar="crossgen2.exe", help="compile the game's assemblies ahead of time with this crossgen2 10.0.x")
     p.add_argument("--work", default=os.path.join(HERE, "..", "..", "tmp_logs", "clr"))
+    p.add_argument("--arg", action="append", default=[], metavar="ARGUMENT",
+                   help="start the game with this argument, e.g. --arg=++ --arg=--memory-watch=30 (repeat for more)")
+    p.add_argument("--assembly", metavar="DealOrForceAndroid.dll",
+                   help="put this game assembly in place of the one in the APK (built with -c ExportRelease -r android-arm64 "
+                        "-p:GodotTargetPlatform=android from the same sources layout)")
     a = p.parse_args()
     os.makedirs(a.work, exist_ok=True)
     source = zipfile.ZipFile(a.source)
@@ -93,16 +135,20 @@ def main():
     native = os.path.join(pack, "runtimes", "android-arm64", "native")
     managed = os.path.join(pack, "runtimes", "android-arm64", "lib", "net10.0")
     files = {}
+    swapped = swap_assembly(source, a.assembly) if a.assembly else {}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as out:
         for info in source.infolist():
             name = info.filename
             if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
                 continue
-            data = source.read(name)
+            data = swapped.pop(name, None) or source.read(name)
             if name == "AndroidManifest.xml":
                 data = same_length(data, OLD_PACKAGE, a.package)
             elif name == "resources.arsc":
                 data = same_length(data, OLD_LABEL, a.label)
+            elif name == "assets/_cl_" and a.arg:
+                data = with_arguments(data, a.arg)
+                a.arg = []
             elif a.runtime == "coreclr":
                 if name.startswith(LIB + "libmono"):
                     continue
@@ -115,6 +161,8 @@ def main():
             entry = zipfile.ZipInfo(name, date_time=info.date_time)
             entry.compress_type = info.compress_type
             out.writestr(entry, data)
+        if a.arg:  # the export wrote no command line of its own
+            out.writestr(zipfile.ZipInfo("assets/_cl_"), with_arguments(b"", a.arg), zipfile.ZIP_STORED)
         if a.runtime == "coreclr":
             replaced = 0
             for short in list(files):

@@ -100,6 +100,7 @@ public partial class DealOrForceGame : Control
         InterfaceInteractionGuard.Install(GetTree());
         ButtonMotion.Install(GetTree());
         TooltipKeeper.Install(GetTree());
+        MemoryCensus.InstallWatch(GetTree());
         if (DealOrForce.Platform.PlatformProfile.Current?.IsMobile == true ||
             RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility")
         {
