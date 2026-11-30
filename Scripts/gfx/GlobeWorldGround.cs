@@ -20,6 +20,7 @@ public sealed partial class GlobePresentation
     private readonly byte[] _worldTable = new byte[WorldGround.Side * WorldGround.Side * 4];
     private readonly byte[] _worldUploaded = new byte[WorldGround.Side * WorldGround.Side * 4];
     private int[] _worldCityProvinces = Array.Empty<int>();
+    private float[] _worldCityLatitudes = Array.Empty<float>(), _worldCityLongitudes = Array.Empty<float>();
     private WorldGround.Region[] _worldRegions;
     private Image _worldImage;
     private ImageTexture _worldTexture;
@@ -29,6 +30,7 @@ public sealed partial class GlobePresentation
     private int _worldWeek = int.MinValue;
     private int _worldRevision = int.MinValue;
     private int _worldCityCount = -1;
+    private ProvinceTopology _worldCityMap;
     private string _nightChoice;
     // The verification probe's own choice (Tools/ExportVerification): never the player's, never saved.
     private static string _nightChoiceForced;
@@ -132,8 +134,8 @@ public sealed partial class GlobePresentation
         int lit = 0, brightest = 0;
         for (var p = 0; p < WorldGround.Side * WorldGround.Side; p++)
         {
-            if (_worldUploaded[p * 4] > 0) lit++;
-            brightest = Math.Max(brightest, _worldUploaded[p * 4]);
+            if (_worldUploaded[p * 4] > 0 || _worldUploaded[p * 4 + 3] > 0) lit++;
+            brightest = Math.Max(brightest, Math.Max(_worldUploaded[p * 4], _worldUploaded[p * 4 + 3]));
         }
         return FormattableString.Invariant(
             $"night lights: {NightLightsChoice()}; sun over longitude {_nightSunLongitude:0.0}; {lit:N0} provinces lit, brightest {brightest}/255; table {(_worldSent ? "on the card (0.25 MiB)" : "not sent")}");
@@ -216,24 +218,39 @@ public sealed partial class GlobePresentation
 
     private void RefreshWorldTable()
     {
-        var map = _campaign.ProvinceMap;
-        if (map is null) return;
+        if (_campaign.ProvinceMap is null) return;
         var week = _campaign.ElapsedDays / 7;
+        // Until the cities have been stood on this map's provinces every one of them stands in
+        // province nought, and a table made then lights towns nobody named instead of Brussels.
+        EnsureCityAnchorsForMap();
         var cities = Math.Min(_cities.Count, _cityAnchors.Length);
         if (_worldSent && ReferenceEquals(_worldCampaign, _campaign) && week == _worldWeek &&
-            _campaign.MapRevision == _worldRevision && cities == _worldCityCount)
+            _campaign.MapRevision == _worldRevision && cities == _worldCityCount && ReferenceEquals(_worldCityMap, _cityAnchorMap))
             return;
+        // The provinces the cities were stood on, which are the ones the map draws.
+        var map = _cityAnchorMap ?? _campaign.ProvinceMap;
         using var timer = SimProfiler.Measure("f:world ground");
         _worldCampaign = _campaign;
         _worldWeek = week;
         _worldRevision = _campaign.MapRevision;
         _worldCityCount = cities;
+        _worldCityMap = _cityAnchorMap;
         EnsureStateIndex();
-        if (_worldCityProvinces.Length != cities) _worldCityProvinces = new int[cities];
-        for (var i = 0; i < cities; i++) _worldCityProvinces[i] = _cityAnchors[i].ProvinceId;
+        if (_worldCityProvinces.Length != cities)
+        {
+            _worldCityProvinces = new int[cities];
+            _worldCityLatitudes = new float[cities];
+            _worldCityLongitudes = new float[cities];
+        }
+        for (var i = 0; i < cities; i++)
+        {
+            _worldCityProvinces[i] = _cityAnchors[i].ProvinceId;
+            _worldCityLatitudes[i] = _cityAnchors[i].Latitude;
+            _worldCityLongitudes[i] = _cityAnchors[i].Longitude;
+        }
         _worldRegions = WorldGround.Regions(_stateByMapIndex.Values, _campaign.Nations, _campaign.ElapsedDays, _worldRegions);
-        WorldGround.Lights(map.ProvinceToState, map.Neighbors, _worldCityProvinces, _worldRegions, _worldTable);
-        for (var p = 0; p < WorldGround.Side * WorldGround.Side; p++) _worldTable[p * 4 + 3] = 255;
+        WorldGround.Lights(map.ProvinceToState, map.Neighbors, _worldCityProvinces, _worldCityLatitudes, _worldCityLongitudes,
+            province => { var centre = map.CenterOf(province); return (centre.Latitude, centre.Longitude); }, _worldRegions, _worldTable);
         if (_worldSent && _worldTable.AsSpan().SequenceEqual(_worldUploaded)) return;
         Buffer.BlockCopy(_worldTable, 0, _worldUploaded, 0, _worldTable.Length);
         if (_worldImage is null) _worldImage = Image.CreateFromData(WorldGround.Side, WorldGround.Side, false, Image.Format.Rgba8, _worldTable);

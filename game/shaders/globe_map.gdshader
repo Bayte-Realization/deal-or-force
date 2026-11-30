@@ -697,9 +697,10 @@ uniform sampler2D fog_visibility : filter_nearest, repeat_disable;
 uniform float fog_tint = 1.0;
 uniform float fog_darkness = 0.74;
 uniform float fog_saturation = 0.65;
-// The world's state on its own ground, by province (WorldGround): red is how bright its lamps
-// burn at night - the region's wealth, shared between its towns and its countryside, less what
-// a war has wrecked. Green and blue are kept for the season.
+// The world's state on its own ground, by province (WorldGround): the night. Red is how bright
+// its fields burn and alpha how bright the city that lights it - the region's wealth, shared
+// between its towns and its countryside, less what a war has wrecked. Green and blue are where
+// that city stands inside a tile of the world, 128 tiles round it and 64 from pole to pole.
 uniform sampler2D province_world : filter_nearest, repeat_disable;
 // How much of the night is drawn: nought is a map without one (the player's setting).
 uniform float world_lights = 0.0;
@@ -719,15 +720,32 @@ uniform vec4 world_season = vec4(0.0);
 // x and y: how far into its thaw each half of the world is, the weeks of mud. z and w: how hard
 // its lakes are frozen.
 uniform vec4 world_frost = vec4(0.0);
-/// One lamp to a cell of a grid `across` cells round the world, off the cell's centre so the grid
-/// does not show, burning when the province is bright enough for it. A lamp never leaves its
-/// cell, so one cell is all a pixel has to ask about.
-float lamp_field(vec2 uv, float across, float lit) {
-    vec2 at = uv * vec2(across, across * 0.5);
+/// One lamp to a cell of a grid `across` cells round the world, anywhere in the middle half of its
+/// cell, burning in `share` of the cells. The grid is laid at an angle (`lean`, its cosine and
+/// sine), so no row of lamps runs along a parallel and no two grids line up. A lamp is a round
+/// point `pixels` across on the screen whatever the latitude, the projection and the zoom, and
+/// never wider than a quarter of its cell: it cannot leave the cell, so one cell is all a pixel
+/// has to ask about. `uv_dx` and `uv_dy` are what one screen pixel is in UV.
+float lamp_field(vec2 uv, vec2 uv_dx, vec2 uv_dy, float across, vec2 lean, float share, float pixels) {
+    vec2 scale = vec2(across, across * 0.5);
+    mat2 turn = mat2(vec2(lean.x, lean.y), vec2(-lean.y, lean.x));
+    vec2 at = turn * (uv * scale);
     vec2 cell = floor(at);
-    if (hash21(cell) > lit) return 0.0;
-    vec2 lamp = vec2(0.38) + 0.24 * vec2(hash21(cell + 17.3), hash21(cell + 41.7));
-    return 1.0 - smoothstep(0.0, mix(0.16, 0.38, hash21(cell + 91.1)), length(at - cell - lamp));
+    // An integer hash: a sine or a fract of a product repeats every few cells of a grid.
+    uint h = uint(int(cell.x)) * 1597334677u ^ uint(int(cell.y)) * 3812015801u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    h = h ^ (h >> 13u);
+    if (float(h & 1023u) >= share * 1024.0) return 0.0;
+    vec2 away = at - cell - (vec2(0.25) + 0.5 * vec2(float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 1023.0);
+    // The same step in screen pixels: the grid's two screen derivatives, inverted.
+    vec2 across_x = turn * (uv_dx * scale);
+    vec2 across_y = turn * (uv_dy * scale);
+    float det = across_x.x * across_y.y - across_x.y * across_y.x;
+    if (abs(det) < 1.0e-12) return 0.0;
+    float away_pixels = length(vec2(away.x * across_y.y - away.y * across_y.x, across_x.x * away.y - across_x.y * away.x) / det);
+    float cell_pixels = 1.0 / max(max(length(across_x), length(across_y)), 1.0e-6);
+    float reach = min(pixels * (0.6 + 0.4 * float(h >> 30u) / 3.0), 0.25 * cell_pixels);
+    return 1.0 - smoothstep(reach * 0.35, reach, away_pixels);
 }
 // Positive cubic B-spline weights round raster bends without the overshoot of a
 // sharpening cubic. Four hardware-linear fetches reproduce a 4x4 footprint.
@@ -1642,8 +1660,8 @@ void fragment() {
             float ragged = quality_tier < 1.5 ? (atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16 : 0.0;
             snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
             // Still the country's own ground under it, and still lit by its relief.
-            vec3 snow_tone = mix(vec3(0.86, 0.89, 0.94), political.rgb, 0.16) * clamp(ground_lit, 0.72, 1.18);
-            base = mix(base, snow_tone, snow_lying * 0.78);
+            vec3 snow_tone = mix(vec3(0.80, 0.83, 0.88), political.rgb, 0.30) * clamp(ground_lit, 0.72, 1.18);
+            base = mix(base, snow_tone, snow_lying * 0.62);
             snow_surface_mask = max(snow_surface_mask, snow_lying * 0.5);
         }
         base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
@@ -2109,25 +2127,39 @@ void fragment() {
     if (night_drawn > 0.001) {
         float sun_lon = (UV.x - 0.5) * 6.2831853;
         float sun_lat = (0.5 - UV.y) * 3.1415927;
-        float sun_up = dot(vec3(cos(sun_lat) * cos(sun_lon), sin(sun_lat), cos(sun_lat) * sin(sun_lon)), night_sun);
+        float sun_cos = cos(sun_lat);
+        float sun_up = dot(vec3(sun_cos * cos(sun_lon), sin(sun_lat), sun_cos * sin(sun_lon)), night_sun);
         float night = max(night_all, 1.0 - smoothstep(-0.16, 0.10, sun_up)) * night_drawn;
         if (night > 0.001) {
             base *= mix(vec3(1.0), night_tint, night);
-            float lit = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv).r : 0.0;
-            if (lit > 0.004) {
-                // Far out a province is a point and glows as one. Once a city's cell is a few pixels
-                // wide the glow gathers into cities, closer into their towns, closest into streets,
-                // where the cities' own glow has faded out and is no longer worked out.
+            vec4 world = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv) : vec4(0.0);
+            if (world.r + world.a > 0.004) {
                 float span = max(uv_fwidth.x, uv_fwidth.y * 0.5);
-                float cities = 1.0 - smoothstep(0.22, 0.55, span * 512.0);
-                float towns = 1.0 - smoothstep(0.22, 0.55, span * 2048.0);
-                float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.22, 0.55, span * 8192.0) : 0.0;
-                float glow = lit * lit;
+                // The city this province is lit by, its own or the one beside it, and how far this
+                // point is from it: the lamps gather round the city, not round the province's outline.
+                float city = 0.0;
+                float city_seen = 0.0;
+                if (world.a > 0.004) {
+                    vec2 to_city = fract(UV * vec2(128.0, 64.0) - (world.gb * 0.99609375 + 0.001953125) + 0.5) - 0.5;
+                    float km = length(to_city * vec2(sun_cos, 1.0)) * 312.7;
+                    // How far a city's own streets reach, and its suburbs two and a half times as far.
+                    float town_km = 3.0 + 9.0 * world.a;
+                    city = world.a * exp(-km * km / (town_km * town_km * 6.0));
+                    // From far away a city is a point of light a pixel or two across, standing where
+                    // the city stands, and a small town is the dimmer for being drawn that wide.
+                    float seen_km = max(town_km, span * 40030.0 * 1.3);
+                    city_seen = world.a * exp(-km * km / (seen_km * seen_km)) * mix(1.0, town_km / seen_km, 0.6);
+                }
+                float lit = max(world.r, city);
+                // Closer, once a town's cell is six to ten pixels wide, lamps come out in the city's
+                // glow and across the fields, and closest the streets between them. Points of
+                // light, never a wash over a province, which would draw the province.
+                float towns = 1.0 - smoothstep(0.10, 0.167, span * 2048.0);
+                float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.10, 0.167, span * 8192.0) : 0.0;
                 float lamps = 0.0;
-                if (cities > 0.001 && streets < 0.999) lamps = lamp_field(UV, 512.0, lit) * 1.5 * (1.0 - streets);
-                if (towns > 0.001) lamps = mix(lamps, lamps * 0.45 + lamp_field(UV, 2048.0, lit) * 1.5, towns);
-                if (streets > 0.001) lamps = mix(lamps, lamps * 0.5 + lamp_field(UV, 8192.0, glow) * 1.4, streets);
-                float burn = mix(glow * 0.6, glow * 0.25 + lamps * (0.15 + 0.85 * lit), cities);
+                if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0, vec2(0.921, 0.391), lit * lit, 2.0);
+                if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0, vec2(0.602, 0.799), lit * lit, 1.5);
+                float burn = world.r * world.r * 0.25 * (1.0 - towns) + city_seen * mix(1.0, 0.20, towns) + lamps * (0.35 + 0.65 * lit);
                 // Sodium yellow in a poor town, whiter where there is money for it.
                 world_glow = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.90, 0.70), lit) * burn * night * political.a * 1.2;
             }

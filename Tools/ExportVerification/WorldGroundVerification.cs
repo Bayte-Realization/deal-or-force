@@ -48,16 +48,20 @@ public partial class ExportVerification
             await Wait(0.6);
             var night = await MapPicture();
             await Capture($"world-ground-{renderer}-{view.Name}-3-always");
-            var (dayLight, dayLamps) = Read(before);
-            var (nightLight, nightLamps) = Read(night);
+            var (dayLight, _) = Read(before);
+            var (nightLight, _) = Read(night);
+            var nightLamps = Lamps(before, night);
             GD.Print(FormattableString.Invariant(
-                $"WORLD_GROUND_VIEW renderer={renderer} view={view.Name} light_off={dayLight:F3} light_night={nightLight:F3} lamps_off={dayLamps} lamps_night={nightLamps}"));
+                $"WORLD_GROUND_VIEW renderer={renderer} view={view.Name} light_off={dayLight:F3} light_night={nightLight:F3} lamps_night={nightLamps}"));
             Check(nightLight < dayLight * 0.80f, $"the night is darker than the day ({view.Name})");
-            Check(nightLamps > dayLamps + 20, $"and its lamps burn ({view.Name}: {nightLamps} lit points against {dayLamps})");
+            Check(nightLamps > 40, $"and its lamps burn ({view.Name}: {nightLamps} points brighter than they were by day)");
             before.Dispose();
             night.Dispose();
         }
         Check(game.VerificationWorldLamps > 2000, $"the simulation's wealth lights the provinces ({game.VerificationWorldLamps:N0} of them)");
+        var (placed, askedOf) = game.VerificationCitiesPlaced;
+        GD.Print($"WORLD_GROUND_CITIES placed={placed} of={askedOf}");
+        Check(askedOf > 300 && placed > askedOf * 0.9, $"the cities' lights stand where the cities do ({placed:N0} of the first {askedOf:N0})");
 
         // The sky over it: the clouds and the mist as a player has them, at dusk.
         game.VerificationRenderWeather = true;
@@ -171,6 +175,19 @@ public partial class ExportVerification
         return ((float)(light / Math.Max(1, samples)), lamps);
     }
 
+    /// <summary>Points of the middle of the screen that the night made warmer and brighter than the day had them.</summary>
+    private static int Lamps(Image day, Image night)
+    {
+        var lamps = 0;
+        for (var y = (int)(day.GetHeight() * .22); y < day.GetHeight() * .78; y += 2)
+        for (var x = (int)(day.GetWidth() * .30); x < day.GetWidth() * .70; x += 2)
+        {
+            Color was = day.GetPixel(x, y), now = night.GetPixel(x, y);
+            if (now.R > was.R + 0.12f && now.R > now.B + 0.08f) lamps++;
+        }
+        return lamps;
+    }
+
     private async Task<(List<double> Gpu, List<double> Cpu)> MapFrameCost(DealOrForceGame game, int frames)
     {
         var viewport = game.VerificationMapViewport;
@@ -203,6 +220,7 @@ public sealed partial class DealOrForceGame
     internal float VerificationNightSun { set => _globe.StandNightSunOver(value); }
     internal void VerificationSeason(bool? shown, GameDate? date) => _globe.VerificationSeason(shown, date);
     internal int VerificationWorldLamps => _globe.VerificationWorldLamps();
+    internal (int Placed, int Of) VerificationCitiesPlaced => _globe.VerificationCitiesPlaced();
     internal int VerificationRegionLight(int stateMapIndex) => _globe.VerificationRegionLight(stateMapIndex);
     internal void VerificationWorldStale() => _globe.VerificationWorldStale();
     internal Rid VerificationMapViewport => _globe.VerificationMapViewport;
@@ -223,8 +241,30 @@ public sealed partial class GlobePresentation
     internal int VerificationWorldLamps()
     {
         var lit = 0;
-        for (var p = 0; p < WorldGround.Side * WorldGround.Side; p++) if (_worldUploaded[p * 4] > 0) lit++;
+        for (var p = 0; p < WorldGround.Side * WorldGround.Side; p++) if (_worldUploaded[p * 4] > 0 || _worldUploaded[p * 4 + 3] > 0) lit++;
         return lit;
+    }
+
+    /// <summary>
+    /// Of the catalogue's leading cities that are the first in their province: how many the card's
+    /// table places within two kilometres of where the city stands. A table made before the cities
+    /// were stood on the map places none of them.
+    /// </summary>
+    internal (int Placed, int Of) VerificationCitiesPlaced()
+    {
+        var seen = new HashSet<int>();
+        int placed = 0, of = 0;
+        for (var i = 0; i < Math.Min(_cityAnchors.Length, 600); i++)
+        {
+            var anchor = _cityAnchors[i];
+            if (anchor.ProvinceId <= 0 || !seen.Add(anchor.ProvinceId)) continue;
+            var row = anchor.ProvinceId * 4;
+            if (_worldUploaded[row + 3] == 0 && _worldUploaded[row] == 0) continue;
+            of++;
+            if (_worldUploaded[row + 3] > 0 &&
+                WorldGround.KilometresTo(anchor.Latitude, anchor.Longitude, _worldUploaded[row + 1], _worldUploaded[row + 2]) < 2f) placed++;
+        }
+        return (placed, of);
     }
 
     /// <summary>The brightest province of a region, as the card has it.</summary>
@@ -234,7 +274,7 @@ public sealed partial class GlobePresentation
         if (map is null) return 0;
         var brightest = 0;
         for (var p = 1; p < map.ProvinceToState.Length && p < WorldGround.Side * WorldGround.Side; p++)
-            if (map.ProvinceToState[p] == stateMapIndex) brightest = Math.Max(brightest, _worldUploaded[p * 4]);
+            if (map.ProvinceToState[p] == stateMapIndex) brightest = Math.Max(brightest, Math.Max(_worldUploaded[p * 4], _worldUploaded[p * 4 + 3]));
         return brightest;
     }
 
