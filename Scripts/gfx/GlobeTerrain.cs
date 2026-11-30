@@ -156,7 +156,7 @@ public sealed partial class GlobePresentation
         var water = TerrainCatalog.Water;
         return string.Join("|", definitions.Select(d => d.Id + "=" + d.Texture + "#" + d.Color)) +
                $"|{TerrainCatalog.TileResolution}|{TerrainCatalog.SeamlessTiles}|{isTouchPrimary}|{TerrainCatalog.HeightPath}|{TerrainCatalog.ReliefColorPath}|{TerrainCatalog.ReliefColorOpacity > 0f}|" +
-               $"{TerrainCatalog.BathymetryPath}|{TerrainCatalog.GroundColorPath}|{TerrainCatalog.GroundLightPath}|{water.LakeTexture}|{water.RiverTexture}|{water.TileResolution}";
+               $"{TerrainCatalog.BathymetryPath}|{TerrainCatalog.GroundColorPath}|{TerrainCatalog.GroundLightPath}|{TerrainCatalog.GroundLightFarPath}|{water.LakeTexture}|{water.RiverTexture}|{water.TileResolution}";
     }
 
     private static TerrainImages PrepareTerrainImages(
@@ -654,7 +654,20 @@ public sealed partial class GlobePresentation
         var plain = image.GetData();
         return colour
             ? Image.CreateFromData(width, height, true, Image.Format.BptcRgba, BlockCompression.Bc7Chain(plain, width, height))
-            : Image.CreateFromData(width, height, true, Image.Format.RgtcR, BlockCompression.Bc4Chain(plain, width, height));
+            : Image.CreateFromData(width, height, true, Image.Format.RgtcR, BlockCompression.Bc4Chain(plain, width, height, FarLightLevels(width, height)));
+    }
+
+    /// <summary>The light's smaller levels lit at their own scale, or null where the ground brings none.</summary>
+    private static byte[][] FarLightLevels(int lightWidth, int lightHeight)
+    {
+        var path = TerrainCatalog.GroundLightFarPath;
+        if (string.IsNullOrEmpty(path)) return null;
+        using var sheet = Image.LoadFromFile(path);
+        if (sheet is null || sheet.IsEmpty()) return null;
+        if (sheet.GetFormat() != Image.Format.L8) sheet.Convert(Image.Format.L8);
+        var levels = GroundLightLevels.Cut(sheet.GetData(), sheet.GetWidth(), sheet.GetHeight(), lightWidth, lightHeight);
+        if (levels is null) GD.PushWarning($"[dof] far light left out, it was made for a light of another size: {path}");
+        return levels;
     }
 
     private static Image ReliefImage(string path, Color fallback)

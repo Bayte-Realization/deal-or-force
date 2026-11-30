@@ -20,6 +20,7 @@
   <ItemGroup><Compile Include="../../Scripts/Presentation/PhoneGroundFile.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/BakedCloudShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/BlockCompression.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/GroundLightLevels.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapColorSpaceShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapShaderSource.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapLabelPriority.cs" /><Compile Include="../../Scripts/Presentation/RiverLabelLayout.cs" /><Compile Include="../../Scripts/Presentation/CityMiniatureLayout.cs" /></ItemGroup>

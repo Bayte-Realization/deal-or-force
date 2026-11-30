@@ -4,6 +4,7 @@ The file is 21600x10800 float32 in 256x256 deflate tiles with the floating-point
 numpy is needed. `window` reads a longitude/latitude box; when the whole file is not on disk yet it
 takes the tiles it needs over HTTP ranges and keeps them in cache/etopo2022/tiles.
 """
+import os
 import struct
 import subprocess
 import zlib
@@ -11,7 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent / "cache" / "etopo2022"
+# DOF_TERRAIN_CACHE points a checkout without the ignored cache/ folder at another checkout's.
+HERE = Path(os.environ.get("DOF_TERRAIN_CACHE") or Path(__file__).resolve().parent / "cache") / "etopo2022"
 FULL = HERE / "ETOPO_2022_v1_60s_N90W180_surface.tif"
 URL = ("https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/"
        "60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif")

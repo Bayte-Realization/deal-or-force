@@ -75,6 +75,9 @@ public static class PhoneMapShader
 
     public const string LightSignature = "vec2 relief_light_at(vec2 uv, vec2 footprint) {";
 
+    /// <summary>The relief's broad forms, read from a smaller level of the light (GroundLightLevels).</summary>
+    public const string BodySignature = "float relief_body_at(vec2 uv, vec2 footprint) {";
+
     /// <summary>A whole function of the map shader, given another body.</summary>
     internal static string Function(string source, string signature, string body)
     {

@@ -3,6 +3,7 @@
   ground_color.jpg   what the ground looks like from above, already graded for the map: NASA Blue
                      Marble Next Generation, July 2004, with the sea and lakes filled from the land
                      around them so no dark rim bleeds into a coast
+  ground_light_far.jpg   the light's smaller levels, each lit at its own scale (bake_far below)
   ground_light.jpg   how much light a point of the relief gets (flat ground = 1, stored / 1.6): a key
                      light from the north-west, two fills, sky, valley occlusion and a soft cast
                      shadow, over three sizes of landform; the sea bed is lit the same way, faintly
@@ -70,16 +71,21 @@ def shift(a, dy, dx):
     return top * (1 - fy) + low * fy
 
 
-def light_of(e, lat_rows):
-    """Baked light for one band of elevation, 1 on flat ground."""
+def light_of(e, lat_rows, cell=METRES, lift=1.0):
+    """Baked light for one band of elevation, 1 on flat ground.
+
+    `cell` is the side of a texel in metres and `lift` how many times taller the land is drawn: the
+    fine light is baked at one arc-minute with no lift, a level of the far light (bake_far) at its
+    own, coarser cell with the lift that keeps its mountains as plain as the fine light's."""
     cosl = np.maximum(np.cos(np.radians(lat_rows)), 0.16)
-    dy, dx = METRES, (METRES * cosl)[:, None].astype(np.float32)
+    dy, dx = cell, (cell * cosl)[:, None].astype(np.float32)
     mid = float(cosl.mean())
     land = np.maximum(e, 0)
     flat = np.sin(np.radians(42))
     out = np.zeros_like(land)
     for s, z, w in ((0.0, 2.0, 0.40), (1.2, 2.6, 0.30), (4.0, 3.6, 0.30)):
         base = blur(land, s / mid, s) if s else land
+        z *= lift
         key = lambert(base, 315, 42, dx, dy, z) / flat
         fill = (lambert(base, 270, 42, dx, dy, z) + lambert(base, 0, 42, dx, dy, z)) / (2 * flat)
         sky = lambert(base, 315, 78, dx, dy, z) / np.sin(np.radians(78))
@@ -89,8 +95,8 @@ def light_of(e, lat_rows):
         occ += w * np.tanh((land - blur(land, s / mid, s)) / (90 + 26 * s))
     shade = np.zeros_like(land)
     for k in range(1, 18):
-        rise = (shift(land, -k * 0.7071, -k * 0.7071 / mid) - land) * 2.4 - k * METRES * np.tan(np.radians(30))
-        shade = np.maximum(shade, np.clip(rise / (METRES * 1.2), 0, 1) * (1 - k / 22))
+        rise = (shift(land, -k * 0.7071, -k * 0.7071 / mid) - land) * 2.4 * lift - k * cell * np.tan(np.radians(30))
+        shade = np.maximum(shade, np.clip(rise / (cell * 1.2), 0, 1) * (1 - k / 22))
     shade = blur(shade, 0.8 / mid, 0.8)
     light = np.clip(0.10 + 0.90 * out, 0, 1.5) * (1 - 0.26 * shade) * (1 + 0.16 * occ)
     # Low country gets more of its own relief and the highest less, as a cartographer would draw it.
@@ -149,6 +155,122 @@ def save_light(out, size, quality):
     image.save(ROOT / "game/map_data/ground/ground_light.jpg", quality=quality, optimize=True)
 
 
+# The far light: the fine light's smaller levels, each lit afresh.
+#
+# A card draws a picture from far away out of its mipmaps, each the average of the one above. An
+# average of a hillshade is grey: the lit and the shaded side of a ridge a few texels wide cancel,
+# and from the height a country is looked at from the Alps were a pale smudge and the Caucasus a
+# line (docs/RELIEF_VISIBLE_2026_11_30_RU.md). So every level is baked as a relief map of its own
+# scale would be drawn: the land averaged to that level's texel first and then lit, with the lift a
+# cartographer gives small scales. The game puts these in place of the averages (GroundLightLevels).
+FAR_TARGET = 0.150   # the spread of light over the four ranges below, at every level
+FAR_BOXES = ((44.5, 48, 6, 15), (27, 31, 80, 90), (41, 44, 40, 48), (-20, -14, -72, -66))
+FAR_NAME = "ground_light_far.jpg"
+FAR_BAND = 512
+
+
+def far_layout(width, height):
+    """Where each level lies in the one picture they are kept in: [(x, y, w, h)], level 1 first.
+
+    Level 1 on the left, the rest in a column beside it, every origin on a multiple of eight with a
+    gutter of eight, so no JPEG block holds two levels. GroundLightLevels.Layout is the same sum."""
+    def up(v):
+        return (v + 7) // 8 * 8
+    boxes, level = [], 1
+    w, h = max(1, width >> 1), max(1, height >> 1)
+    boxes.append((0, 0, w, h))
+    x, y = up(w) + 8, 0
+    while w > 1 or h > 1:
+        w, h = max(1, w >> 1), max(1, h >> 1)
+        boxes.append((x, y, w, h))
+        y += up(h) + 8
+    return boxes, (x + up(boxes[1][2]) if len(boxes) > 1 else up(boxes[0][2]), max(up(boxes[0][3]), y))
+
+
+def far_spread(light, lat_rows, lon0, per_degree):
+    out = []
+    for lat0, lat1, lo0, lo1 in FAR_BOXES:
+        rows = (lat_rows >= lat0) & (lat_rows <= lat1)
+        x0, x1 = int((lo0 - lon0) * per_degree), int((lo1 - lon0) * per_degree)
+        box = light[rows][:, x0:x1]
+        if box.size >= 16:
+            out.append(float(box.std()))
+    return float(np.mean(out)) if out else 0.0
+
+
+def far_level(land_sea, w, h, lift=None):
+    """One level lit at its own scale. Without a lift, the one that reaches FAR_TARGET is found."""
+    wrap = min(w, 96)  # the widest blur below reaches about seventy cells
+    e = np.concatenate([land_sea[:, -wrap:], land_sea, land_sea[:, :wrap]], axis=1) if w > 1 else land_sea
+    lat = 90 - (np.arange(h) + 0.5) * 180 / h
+    cell = METRES * W / w
+
+    def lit(by):
+        # Bands of latitude with a margin, as the fine light is baked: a whole large level at once
+        # is more arrays of its size than a busy machine has memory for.
+        out = np.empty((h, w), np.float32)
+        for top in range(0, h, FAR_BAND):
+            y0, y1 = max(0, top - PAD), min(h, top + FAR_BAND + PAD)
+            v = light_of(e[y0:y1], lat[y0:y1], cell, by)
+            rows = min(FAR_BAND, h - top)
+            out[top:top + rows] = v[top - y0:top - y0 + rows, wrap:-wrap] if w > 1 else v[top - y0:top - y0 + rows]
+        return out
+
+    if lift is None:
+        lift, low, high = (W / w) ** 0.8, 1.0, 64.0
+        for _ in range(7):
+            spread = far_spread(lit(lift), lat, -180, w / 360)
+            if spread <= 0 or abs(spread - FAR_TARGET) < 0.004:
+                break
+            if spread < FAR_TARGET:
+                low = lift
+            else:
+                high = lift
+            lift = float(np.sqrt(low * high))
+    return lit(lift), lift
+
+
+def bake_far(size, quality):
+    width, height = size
+    boxes, sheet_size = far_layout(width, height)
+    # The land at level 1, averaged from the full surface ten latitude bands at a time.
+    w1, h1 = boxes[0][2], boxes[0][3]
+    bands = 10
+    if H % bands or h1 % bands:
+        raise SystemExit("the far light wants a height that divides into ten bands")
+    land = np.zeros((h1, w1), np.float32)
+    for band in range(bands):
+        y0, y1 = band * H // bands, (band + 1) * H // bands
+        e, _, _ = etopo.window(-180, 180, 90 - y1 / 60, 90 - y0 / 60)
+        land[band * h1 // bands:(band + 1) * h1 // bands] = np.asarray(
+            Image.fromarray(e, "F").resize((w1, h1 // bands), Image.BOX))
+        print("far land", band, flush=True)
+    sheet = np.full((sheet_size[1], sheet_size[0]), round(255 / LIGHT_RANGE), np.uint8)
+    # Small levels first: they are quick, and their lifts say what the two large ones need.
+    lands = [land]
+    for x, y, w, h in boxes[1:]:
+        lands.append(np.asarray(Image.fromarray(lands[-1], "F").resize((w, h), Image.BOX)))
+    found = {}
+    for index in range(len(boxes) - 1, -1, -1):
+        x, y, w, h = boxes[index]
+        if h < 8:
+            light, lift = np.ones((h, w), np.float32), 0.0
+        elif index < 2 and len(found) >= 2:
+            # Lift grows as a power of the cell: carry the slope of the two levels below up.
+            a, b = found[index + 1], found[index + 2]
+            light, lift = far_level(lands[index], w, h, lift=a * a / b if b > 0 else a)
+        else:
+            light, lift = far_level(lands[index], w, h)
+        found[index] = lift
+        rng = np.random.default_rng(index)
+        v = np.clip(light / LIGHT_RANGE * 255 + rng.random(light.shape, dtype=np.float32), 0, 255).astype(np.uint8)
+        gy, gx = min(8, sheet.shape[0] - y - h), min(8, sheet.shape[1] - x - w)
+        sheet[y:y + h + gy, x:x + w + gx] = np.pad(v, ((0, gy), (0, gx)), "edge")
+        lat = 90 - (np.arange(h) + 0.5) * 180 / h
+        print("far level %d %dx%d lift %.2f spread %.3f" % (index + 1, w, h, lift, far_spread(light, lat, -180, w / 360)), flush=True)
+    Image.fromarray(sheet, "L").save(ROOT / "game/map_data/ground" / FAR_NAME, quality=quality, optimize=True)
+
+
 def to_linear(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
 
@@ -204,16 +326,18 @@ def bake_colour(size, quality):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["light", "colour"])
+    parser.add_argument("--only", choices=["light", "colour", "far"])
     parser.add_argument("--light-size", default="16200x8100")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--colour-size", default="8192x4096")
     args = parser.parse_args()
-    if args.only != "colour":
+    if args.only in (None, "light"):
         bake_light(tuple(map(int, args.light_size.split("x"))), 90, args.workers)
-    if args.only != "light":
+    if args.only in (None, "light", "far"):
+        bake_far(tuple(map(int, args.light_size.split("x"))), 90)
+    if args.only in (None, "colour"):
         bake_colour(tuple(map(int, args.colour_size.split("x"))), 90)
-    for name in ("ground_light.jpg", "ground_color.jpg"):
+    for name in ("ground_light.jpg", FAR_NAME, "ground_color.jpg"):
         path = ROOT / "game/map_data/ground" / name
         if path.exists():
             print(name, path.stat().st_size // 1024, "KB")

@@ -55,6 +55,9 @@ internal static class ConsoleDebugCommands
         add("ground", "MAP", "ground [auto|plain|sharp|old]",
             "A phone's ground: what it is drawn from now, or switch it (the setting 'Ground on a phone').",
             a => Ground(ctx, a));
+        add("relief", "MAP", "relief [0..200]",
+            "How strongly the map's relief is lit, in percent of the designed look (the setting 'Relief strength').",
+            a => Relief(ctx, a));
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));
@@ -220,6 +223,18 @@ internal static class ConsoleDebugCommands
             ctx.Globe?.ApplyPhoneGroundSetting();
         }
         return ConsoleContext.EscapeBb(ctx.Globe?.PhoneGroundReport() ?? "No map.");
+    }
+
+    private static string Relief(ConsoleContext ctx, string argument)
+    {
+        if (SettingsCatalog.Of(GlobePresentation.ReliefStrengthSetting) is null) return "This content pack has no relief strength setting.";
+        if (argument.Trim().Length > 0)
+        {
+            if (!ConsoleContext.TryFloat(argument.Trim(), out var percent) || percent is < 0f or > 200f) return "Usage: relief [0..200]";
+            SettingsCatalog.Store(GlobePresentation.ReliefStrengthSetting, percent / 100f);
+            ctx.Globe?.ApplyMapVisualStyle();
+        }
+        return $"Relief strength: {GlobePresentation.ReliefStrength() * 100f:0}%.";
     }
 
     private static string Goto(ConsoleContext ctx, string argument)

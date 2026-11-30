@@ -23,7 +23,12 @@ public sealed partial class GlobePresentation
             _ => (.86f, 1f)
         };
         _globeMaterial?.SetShaderParameter("political_saturation", saturation);
-        _globeMaterial?.SetShaderParameter("relief_shading", Math.Clamp(TerrainCatalog.ReliefShading * relief, 0f, 1.35f));
+        // The player's own strength scales the slope light of every look; the broad forms the baked
+        // ground adds (relief_body_at in the map shader) are scaled by relief_shading there.
+        var strength = ReliefStrength();
+        _globeMaterial?.SetShaderParameter("relief_shading", Math.Clamp(TerrainCatalog.ReliefShading * relief * strength, 0f, 1.35f));
+        // With no relief asked for, the second read of the light is not made at all.
+        _globeMaterial?.SetShaderParameter("relief_body", strength > 0f ? ReliefBody : 0f);
         // Missing in an older content pack means the original sky, not a zero fallback.
         // Only decorative clouds change; the intelligence mask remains untouched.
         _cloudOpacityScale = SettingsCatalog.Of("map_cloud_opacity") is null ? 1f
@@ -36,6 +41,15 @@ public sealed partial class GlobePresentation
         ApplyShaderQualityTier();
         ApplyTerrainRelief3D();
     }
+
+    public const string ReliefStrengthSetting = "map_relief_strength";
+
+    /// <summary>How much of the relief's broad forms lies over the fine light at 100%.</summary>
+    internal const float ReliefBody = 2.2f;
+
+    /// <summary>The player's relief strength, 0 to 2; 1 where an older content pack has no such setting.</summary>
+    internal static float ReliefStrength() => SettingsCatalog.Of(ReliefStrengthSetting) is null ? 1f
+        : Math.Clamp(SettingsCatalog.Number(ReliefStrengthSetting), 0f, 2f);
 
     private void ApplyTerrainRelief3D()
     {
