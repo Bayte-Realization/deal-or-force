@@ -55,6 +55,9 @@ internal static class ConsoleDebugCommands
         add("ground", "MAP", "ground [auto|plain|sharp|old]",
             "A phone's ground: what it is drawn from now, or switch it (the setting 'Ground on a phone').",
             a => Ground(ctx, a));
+        add("night", "MAP", "night [night|always|off|LONGITUDE]",
+            "The lamps on the night side: what is drawn now, switch it (the setting 'Night lights'), or stand the sun over a longitude.",
+            a => Night(ctx, a));
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));
@@ -220,6 +223,21 @@ internal static class ConsoleDebugCommands
             ctx.Globe?.ApplyPhoneGroundSetting();
         }
         return ConsoleContext.EscapeBb(ctx.Globe?.PhoneGroundReport() ?? "No map.");
+    }
+
+    private static string Night(ConsoleContext ctx, string argument)
+    {
+        var value = argument.Trim().ToLowerInvariant();
+        if (float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var longitude))
+            ctx.Globe?.StandNightSunOver(longitude);
+        else if (value.Length > 0)
+        {
+            if (SettingsCatalog.Of(GlobePresentation.NightLightsSetting) is not { } setting || !setting.Values.Contains(value))
+                return "Usage: night night|always|off, or a longitude for the sun";
+            SettingsCatalog.Store(GlobePresentation.NightLightsSetting, value);
+            ctx.Globe?.ApplyNightLightsSetting();
+        }
+        return ConsoleContext.EscapeBb(ctx.Globe?.NightLightsReport() ?? "No map.");
     }
 
     private static string Goto(ConsoleContext ctx, string argument)

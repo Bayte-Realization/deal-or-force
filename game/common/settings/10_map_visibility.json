@@ -10,5 +10,19 @@
     "name": "Fog-of-war mist",
     "description": "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.",
     "default": true
+  },
+  "map_night_lights": {
+    "category": "interface", "order": 249, "kind": "choice",
+    "name": "Night lights",
+    "description": "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.",
+    "values": ["night", "always", "off"],
+    "labels": ["map.night_lights.night", "map.night_lights.always", "map.night_lights.off"],
+    "default": "night"
+  },
+  "map_seasons": {
+    "category": "interface", "order": 250, "kind": "toggle",
+    "name": "Seasons on the ground",
+    "description": "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.",
+    "default": true
   }
 }

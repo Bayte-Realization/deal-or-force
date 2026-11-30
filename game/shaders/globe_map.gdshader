@@ -697,6 +697,38 @@ uniform sampler2D fog_visibility : filter_nearest, repeat_disable;
 uniform float fog_tint = 1.0;
 uniform float fog_darkness = 0.74;
 uniform float fog_saturation = 0.65;
+// The world's state on its own ground, by province (WorldGround): red is how bright its lamps
+// burn at night - the region's wealth, shared between its towns and its countryside, less what
+// a war has wrecked. Green and blue are kept for the season.
+uniform sampler2D province_world : filter_nearest, repeat_disable;
+// How much of the night is drawn: nought is a map without one (the player's setting).
+uniform float world_lights = 0.0;
+// Towards the sun in the map's own frame: x to longitude 0 on the equator, y to the north pole,
+// z to 90 degrees east. The same on the globe and on the flat map.
+uniform vec3 night_sun = vec3(1.0, 0.0, 0.0);
+// One when the whole map is drawn at night, wherever the sun stands.
+uniform float night_all = 0.0;
+// What the night side keeps of its daylight colour. White where the scene's own sun already
+// darkens it (a mod with a day and a night of its own).
+uniform vec3 night_tint = vec3(0.34, 0.40, 0.56);
+// The season, as the simulation's roads and rivers have it (WaterConditions, WorldGround.SeasonOf),
+// north and south: x and y how deep the winter is on the roads, z and w how far the rivers stand
+// above their banks. All nought is a map without seasons (the player's setting, a campaign
+// without them).
+uniform vec4 world_season = vec4(0.0);
+// x and y: how far into its thaw each half of the world is, the weeks of mud. z and w: how hard
+// its lakes are frozen.
+uniform vec4 world_frost = vec4(0.0);
+/// One lamp to a cell of a grid `across` cells round the world, off the cell's centre so the grid
+/// does not show, burning when the province is bright enough for it. A lamp never leaves its
+/// cell, so one cell is all a pixel has to ask about.
+float lamp_field(vec2 uv, float across, float lit) {
+    vec2 at = uv * vec2(across, across * 0.5);
+    vec2 cell = floor(at);
+    if (hash21(cell) > lit) return 0.0;
+    vec2 lamp = vec2(0.30) + 0.40 * vec2(hash21(cell + 17.3), hash21(cell + 41.7));
+    return 1.0 - smoothstep(0.0, mix(0.12, 0.30, hash21(cell + 91.1)), length(at - cell - lamp));
+}
 // Positive cubic B-spline weights round raster bends without the overshoot of a
 // sharpening cubic. Four hardware-linear fetches reproduce a 4x4 footprint.
 // Called only near a river: most globe fragments retain the single-fetch path.
@@ -1594,6 +1626,28 @@ void fragment() {
         NORMAL_MAP = land_normal_map;
         NORMAL_MAP_DEPTH = 1.0;
     }
+    // The season on the ground, by the calendar and the latitude alone, as the simulation works
+    // it out: snow where winter takes the roads, mud while it thaws, and below, the rivers out of
+    // their banks and the lakes under ice. A paper map and a map mode's colours have no weather.
+    float season_latitude = abs(0.5 - UV.y) * 180.0;
+    float season_drawn = (1.0 - paper_mix) * (1.0 - max(map_mode, resource_mode));
+    vec4 season_here = (UV.y < 0.5 ? vec4(world_season.xz, world_frost.xz) : vec4(world_season.yw, world_frost.yw)) * season_drawn;
+    float flood_here = season_here.y * clamp((season_latitude - 15.0) / 35.0, 0.0, 1.0);
+    float ice_here = season_here.w * clamp((season_latitude - 35.0) / 25.0, 0.0, 1.0);
+    if (political.a > 0.001 && season_here.x + season_here.z > 0.001) {
+        float season_roads = clamp((season_latitude - 23.0) / 42.0, 0.0, 1.0);
+        float snow_depth = season_here.x * season_roads;
+        float snow_lying = 0.0;
+        if (snow_depth > 0.2) {
+            float ragged = quality_tier < 1.5 ? (atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16 : 0.0;
+            snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
+            // Still the country's own ground under it, and still lit by its relief.
+            vec3 snow_tone = mix(vec3(0.86, 0.89, 0.94), political.rgb, 0.16) * clamp(ground_lit, 0.72, 1.18);
+            base = mix(base, snow_tone, snow_lying * 0.78);
+            snow_surface_mask = max(snow_surface_mask, snow_lying * 0.5);
+        }
+        base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
+    }
     // Distance fields describe the drawn shore, never the simulation's river strength.
     // hydrology_map is compact R8: pure ocean pixels (~70% of globe) skip hydrology_map & river_centre_map fetches.
     vec2 hydro_size = vec2(textureSize(hydrology_map, 0));
@@ -1677,7 +1731,7 @@ void fragment() {
         vec2 river_line = vec2(river_centre, river_importance);
         float river_size = smoothstep(0.55, 0.98, river_importance);
         float river_half = max(mix(0.25, 1.0, river_size) * river_real_half,
-            mix(river_thread_px, river_great_px, river_size) * river_texel_px);
+            mix(river_thread_px, river_great_px, river_size) * river_texel_px) * (1.0 + 0.7 * flood_here);
         float river_distance = river_line.g > 0.0 ? river_centre - river_half : 1.0e4;
         // Small rivers belong to the close view: from far away a thousand threads are only a mesh.
         float river_need = mix(0.04, 0.50, smoothstep(0.10, 0.95, river_texel_px));
@@ -1696,6 +1750,12 @@ void fragment() {
         float river_current = (1.0 - smoothstep(0.0, river_half * 0.45 + river_edge, river_centre)) * prominent_river;
         river_color = mix(river_color, vec3(0.200, 0.470, 0.620), river_current * 0.55);
         if (ground_look) river_color = mix(vec3(0.040, 0.125, 0.165), vec3(0.030, 0.105, 0.150), prominent_river);
+        inland_water = mix(inland_water, vec3(0.62, 0.70, 0.76), ice_here * 0.75);
+        river_color = mix(river_color, vec3(0.58, 0.66, 0.72), ice_here * 0.60);
+        // The meadows beside a river in flood: water as far again on each bank, thinning out.
+        float river_spill = river_line.g > 0.0 ? flood_here * river_shown * (1.0 - river_water) * (1.0 - lake_water) *
+            (1.0 - smoothstep(river_half, river_half * 3.0 + river_edge * 2.0, river_centre)) : 0.0;
+        base = mix(base, river_color, river_spill * 0.42);
         float river_bank = (1.0 - smoothstep(0.0, river_edge * 2.5, abs(river_distance))) * (1.0 - river_water);
         if (inland_coverage > 0.001 && water_detail > 0.001) {
             if (lake_water > 0.001) {
@@ -2042,10 +2102,38 @@ void fragment() {
         base = min(base, vec3(0.62)) + 0.38 * (1.0 - exp(-max(base - 0.62, vec3(0.0)) / 0.38));
         base *= ground_exposure;
     }
+    // Night, and the lamps under it. A map mode's colours are data and a paper map has no night,
+    // so neither is darkened; the lines the player reads (selection, plans) are drawn after it.
+    vec3 world_glow = vec3(0.0);
+    float night_drawn = world_lights * (1.0 - paper_mix) * (1.0 - max(map_mode, resource_mode));
+    if (night_drawn > 0.001) {
+        float sun_lon = (UV.x - 0.5) * 6.2831853;
+        float sun_lat = (0.5 - UV.y) * 3.1415927;
+        float sun_up = dot(vec3(cos(sun_lat) * cos(sun_lon), sin(sun_lat), cos(sun_lat) * sin(sun_lon)), night_sun);
+        float night = max(night_all, 1.0 - smoothstep(-0.16, 0.10, sun_up)) * night_drawn;
+        if (night > 0.001) {
+            base *= mix(vec3(1.0), night_tint, night);
+            float lit = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv).r : 0.0;
+            if (lit > 0.004) {
+                // Far out a province is a point and glows as one. Closer, once a town's cell is a few
+                // pixels wide, the glow breaks up into towns, and closer still into their streets.
+                float span = max(uv_fwidth.x, uv_fwidth.y * 0.5);
+                float towns = 1.0 - smoothstep(0.22, 0.55, span * 2048.0);
+                float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.22, 0.55, span * 8192.0) : 0.0;
+                float glow = lit * lit;
+                float lamps = 0.0;
+                if (towns > 0.001) lamps = lamp_field(UV, 2048.0, lit) * 1.6;
+                if (streets > 0.001) lamps = mix(lamps, lamps * 0.5 + lamp_field(UV, 8192.0, glow) * 1.4, streets);
+                float burn = mix(glow, glow * 0.22 + lamps * (0.35 + 0.65 * lit), towns);
+                // Sodium yellow in a poor town, whiter where there is money for it.
+                world_glow = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.90, 0.70), lit) * burn * night * political.a * 1.2;
+            }
+        }
+    }
     ALBEDO = mix(base, selection_ink, selection_edge);
     EMISSION = water * 0.025 * (1.0 - political.a) * (1.0 - selection_edge) +
         plan_color * plan_on * 0.16 +
-        inland_water * (lake_water * 0.035 + river_water * 0.025);
+        inland_water * (lake_water * 0.035 + river_water * 0.025) + world_glow * (1.0 - selection_edge);
     // The sea is a map colour, not a mirror. At the physical F0 (SPECULAR 0.25, roughness 0.32)
     // the sun's highlight sat on the sea beside the player's country as a soft white blob - east
     // of Korea at the campaign's opening camera (23 November 2026). Now a quarter of that, on a

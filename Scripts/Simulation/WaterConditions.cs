@@ -35,7 +35,8 @@ public static class WaterConditions
     private static bool SeasonOn(Campaign campaign, string part) =>
         campaign.FeatureEnabled("seasons") && campaign.FeatureEnabled(part);
 
-    private static float MonthPhase(GameDate date, float peak) =>
+    /// <summary>How far the year is from the month a thing peaks in, as an angle: nought at the peak.</summary>
+    internal static float MonthPhase(GameDate date, float peak) =>
         (date.Month + (date.Day - 1) / 31f - peak) * MathF.PI / 6f;
 
     /// <summary>

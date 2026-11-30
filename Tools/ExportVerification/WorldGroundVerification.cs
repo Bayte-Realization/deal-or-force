@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using DealOrForce.Simulation;
+using Godot;
+
+namespace DealOrForce;
+
+public partial class ExportVerification
+{
+    /// <summary>
+    /// The night and its lamps, on a real card: that the map with the layer off is the map as it was,
+    /// that the night is darker and lit, that a region a war has wrecked goes dark - and what a frame
+    /// of the map costs with the layer off and on (<c>--verify-world-ground-only</c>).
+    /// </summary>
+    private async Task VerifyWorldGround(DealOrForceGame game)
+    {
+        Check(DisplayServer.GetName() != "headless", "the night is verified on a real GPU viewport");
+        var world = game.VerificationWorld;
+        var wasPaused = world.IsPaused;
+        world.IsPaused = true;
+        var weather = game.VerificationRenderWeather;
+        game.VerificationRenderWeather = false;
+        var renderer = RenderingServer.GetCurrentRenderingMethod();
+
+        // Europe at dusk, far and near; the whole planet; the flat map; and the war's own ground.
+        game.VerificationSeason(false, null);
+        var views = new (string Name, bool Flat, float Latitude, float Longitude, float Distance, float Sun)[]
+        {
+            ("planet", false, 30f, 20f, 15f, -75f),
+            ("europe", false, 49f, 12f, 8.2f, -60f),
+            ("rhine", false, 50.6f, 7.2f, 5.6f, -110f),
+            ("world-flat", true, 30f, 20f, 15f, -75f)
+        };
+        foreach (var view in views)
+        {
+            game.VerificationAtlasView(view.Flat, view.Latitude, view.Longitude, view.Distance, StrategicMapMode.Political);
+            game.VerificationNightLights = "off";
+            await Wait(1.2);
+            var before = await MapPicture();
+            await Capture($"world-ground-{renderer}-{view.Name}-1-off");
+            game.VerificationNightSun = view.Sun;
+            game.VerificationNightLights = "night";
+            await Wait(0.6);
+            await Capture($"world-ground-{renderer}-{view.Name}-2-night");
+            game.VerificationNightLights = "always";
+            await Wait(0.6);
+            var night = await MapPicture();
+            await Capture($"world-ground-{renderer}-{view.Name}-3-always");
+            var (dayLight, dayLamps) = Read(before);
+            var (nightLight, nightLamps) = Read(night);
+            GD.Print(FormattableString.Invariant(
+                $"WORLD_GROUND_VIEW renderer={renderer} view={view.Name} light_off={dayLight:F3} light_night={nightLight:F3} lamps_off={dayLamps} lamps_night={nightLamps}"));
+            Check(nightLight < dayLight * 0.80f, $"the night is darker than the day ({view.Name})");
+            Check(nightLamps > dayLamps + 20, $"and its lamps burn ({view.Name}: {nightLamps} lit points against {dayLamps})");
+            before.Dispose();
+            night.Dispose();
+        }
+        Check(game.VerificationWorldLamps > 2000, $"the simulation's wealth lights the provinces ({game.VerificationWorldLamps:N0} of them)");
+
+        // A war over the Rhine: the same view, the region wrecked.
+        game.VerificationAtlasView(false, 50.6f, 7.2f, 6.4f, StrategicMapMode.Political);
+        game.VerificationNightLights = "always";
+        await Wait(1.0);
+        var germany = world.NationByTag("DEU") ?? world.Player;
+        var ruined = world.States.Where(state => state.NationMapIndex == germany.MapIndex).OrderByDescending(state => state.Population).Take(3).ToArray();
+        var lit = ruined.Select(state => game.VerificationRegionLight(state.MapIndex)).ToArray();
+        await Capture($"world-ground-{renderer}-war-1-peace");
+        var damage = ruined.Select(state => state.WarDamage).ToArray();
+        foreach (var state in ruined) state.WarDamage = 0.8f;
+        game.VerificationWorldStale();
+        await Wait(0.8);
+        await Capture($"world-ground-{renderer}-war-2-wrecked");
+        var dark = ruined.Select(state => game.VerificationRegionLight(state.MapIndex)).ToArray();
+        GD.Print($"WORLD_GROUND_WAR regions={string.Join(",", ruined.Select(state => state.Id))} lit={string.Join(",", lit)} wrecked={string.Join(",", dark)}");
+        Check(lit.All(value => value > 0) && dark.Zip(lit).All(pair => pair.First * 10 <= pair.Second),
+            "a region four fifths wrecked keeps a twenty-fifth of its light");
+        for (var i = 0; i < ruined.Length; i++) ruined[i].WarDamage = damage[i];
+        game.VerificationWorldStale();
+
+        // The seasons, by day: the same ground in four months, and with the switch off.
+        game.VerificationNightLights = "off";
+        var seasonViews = new (string Name, bool Flat, float Latitude, float Longitude, float Distance)[]
+        {
+            ("planet", false, 48f, 40f, 15f), ("europe", false, 52f, 22f, 8.2f), ("dnieper", false, 50.2f, 30.6f, 5.5f), ("world-flat", true, 30f, 20f, 15f)
+        };
+        foreach (var view in seasonViews)
+        {
+            game.VerificationAtlasView(view.Flat, view.Latitude, view.Longitude, view.Distance, StrategicMapMode.Political);
+            game.VerificationSeason(false, new GameDate(2025, 1, 15));
+            await Wait(1.2);
+            var plain = await MapPicture();
+            await Capture($"world-ground-{renderer}-season-{view.Name}-0-off");
+            foreach (var (month, name) in new[] { (1, "1-january"), (4, "2-april"), (7, "3-july"), (10, "4-october") })
+            {
+                game.VerificationSeason(true, new GameDate(2025, month, 15));
+                await Wait(0.5);
+                if (month == 1)
+                {
+                    var winter = await MapPicture();
+                    var (plainLight, _) = Read(plain);
+                    var (winterLight, _) = Read(winter);
+                    GD.Print(FormattableString.Invariant($"WORLD_GROUND_SEASON renderer={renderer} view={view.Name} light_off={plainLight:F3} light_january={winterLight:F3}"));
+                    if (!view.Flat) Check(winterLight > plainLight * 1.05f, $"January lies white on the north ({view.Name})");
+                    winter.Dispose();
+                }
+                await Capture($"world-ground-{renderer}-season-{view.Name}-{name}");
+            }
+            plain.Dispose();
+        }
+        game.VerificationSeason(null, null);
+
+        // What it costs. Three views, in turns so that a card warming up is on both sides of each
+        // comparison: nothing drawn; all of the map at night (the most the lamps ever draw); and
+        // deep winter with the rivers in flood, by day.
+        foreach (var view in views.Take(3))
+        {
+            game.VerificationAtlasView(view.Flat, view.Latitude, view.Longitude, view.Distance, StrategicMapMode.Political);
+            await Wait(1.0);
+            var kinds = new[] { "off", "night", "season" };
+            var cost = kinds.ToDictionary(kind => kind, _ => new List<double>());
+            var cpu = kinds.ToDictionary(kind => kind, _ => new List<double>());
+            for (var round = 0; round < 6; round++)
+                foreach (var kind in round % 2 == 0 ? kinds : kinds.Reverse())
+                {
+                    game.VerificationNightLights = kind == "night" ? "always" : "off";
+                    game.VerificationSeason(kind == "season", new GameDate(2025, 3, 1));
+                    var (gpu, main) = await MapFrameCost(game, 90);
+                    cost[kind].AddRange(gpu);
+                    cpu[kind].AddRange(main);
+                }
+            GD.Print(FormattableString.Invariant(
+                $"WORLD_GROUND_FRAME renderer={renderer} view={view.Name} size={game.VerificationMapSize} gpu_ms_off={Median(cost["off"]):F3} gpu_ms_night={Median(cost["night"]):F3} gpu_ms_season={Median(cost["season"]):F3} gpu_p95_off={Percentile(cost["off"], 0.95):F3} gpu_p95_night={Percentile(cost["night"], 0.95):F3} gpu_p95_season={Percentile(cost["season"], 0.95):F3} cpu_ms_off={Median(cpu["off"]):F3} cpu_ms_night={Median(cpu["night"]):F3} cpu_ms_season={Median(cpu["season"]):F3} frames={cost["off"].Count}"));
+        }
+
+        game.VerificationSeason(null, null);
+        game.VerificationNightLights = null;
+        game.VerificationRenderWeather = weather;
+        world.IsPaused = wasPaused;
+    }
+
+    private async Task<Image> MapPicture()
+    {
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        return GetTree().Root.GetTexture().GetImage();
+    }
+
+    /// <summary>The middle of the screen: how light it is, and how many of its points are a warm lamp.</summary>
+    private static (float Light, int Lamps) Read(Image frame)
+    {
+        double light = 0;
+        int samples = 0, lamps = 0;
+        for (var y = (int)(frame.GetHeight() * .22); y < frame.GetHeight() * .78; y += 3)
+        for (var x = (int)(frame.GetWidth() * .30); x < frame.GetWidth() * .70; x += 3)
+        {
+            var p = frame.GetPixel(x, y);
+            light += 0.2126 * p.R + 0.7152 * p.G + 0.0722 * p.B;
+            samples++;
+            if (p.R > 0.62f && p.R > p.B + 0.14f && p.G > p.B + 0.04f) lamps++;
+        }
+        return ((float)(light / Math.Max(1, samples)), lamps);
+    }
+
+    private async Task<(List<double> Gpu, List<double> Cpu)> MapFrameCost(DealOrForceGame game, int frames)
+    {
+        var viewport = game.VerificationMapViewport;
+        RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
+        List<double> gpu = new(frames), cpu = new(frames);
+        for (var i = 0; i < frames + 12; i++)
+        {
+            game.VerificationWakeMap();
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            if (i < 12) continue;
+            gpu.Add(RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport));
+            cpu.Add(RenderingServer.ViewportGetMeasuredRenderTimeCpu(viewport));
+        }
+        return (gpu, cpu);
+    }
+
+    private static double Median(List<double> values) => Percentile(values, 0.5);
+
+    private static double Percentile(List<double> values, double share)
+    {
+        if (values.Count == 0) return 0;
+        var sorted = values.OrderBy(value => value).ToArray();
+        return sorted[Math.Clamp((int)Math.Round((sorted.Length - 1) * share), 0, sorted.Length - 1)];
+    }
+}
+
+public sealed partial class DealOrForceGame
+{
+    internal string VerificationNightLights { set => _globe.VerificationNightLights(value); }
+    internal float VerificationNightSun { set => _globe.StandNightSunOver(value); }
+    internal void VerificationSeason(bool? shown, GameDate? date) => _globe.VerificationSeason(shown, date);
+    internal int VerificationWorldLamps => _globe.VerificationWorldLamps();
+    internal int VerificationRegionLight(int stateMapIndex) => _globe.VerificationRegionLight(stateMapIndex);
+    internal void VerificationWorldStale() => _globe.VerificationWorldStale();
+    internal Rid VerificationMapViewport => _globe.VerificationMapViewport;
+    internal string VerificationMapSize => _globe.VerificationMapSize;
+    internal void VerificationWakeMap() => _globe.WakeGlobeRendering();
+}
+
+public sealed partial class GlobePresentation
+{
+    /// <summary>The probe's choice, over the player's and never written to their settings; null gives it back.</summary>
+    internal void VerificationNightLights(string choice)
+    {
+        _nightChoiceForced = choice;
+        ApplyNightLightsSetting();
+    }
+
+    /// <summary>The probe's own calendar and switch for the seasons; nulls give both back.</summary>
+    internal void VerificationSeason(bool? shown, GameDate? date)
+    {
+        _seasonsForced = shown;
+        _seasonDateForced = date;
+        ApplySeasonsSetting();
+    }
+
+    internal int VerificationWorldLamps()
+    {
+        var lit = 0;
+        for (var p = 0; p < WorldGround.Side * WorldGround.Side; p++) if (_worldUploaded[p * 4] > 0) lit++;
+        return lit;
+    }
+
+    /// <summary>The brightest province of a region, as the card has it.</summary>
+    internal int VerificationRegionLight(int stateMapIndex)
+    {
+        var map = _campaign?.ProvinceMap;
+        if (map is null) return 0;
+        var brightest = 0;
+        for (var p = 1; p < map.ProvinceToState.Length && p < WorldGround.Side * WorldGround.Side; p++)
+            if (map.ProvinceToState[p] == stateMapIndex) brightest = Math.Max(brightest, _worldUploaded[p * 4]);
+        return brightest;
+    }
+
+    internal void VerificationWorldStale()
+    {
+        _worldWeek = int.MinValue;
+        WakeGlobeRendering();
+    }
+
+    internal Rid VerificationMapViewport => _viewport.GetViewportRid();
+    internal string VerificationMapSize => $"{_viewport.Size.X}x{_viewport.Size.Y}@{_viewport.Scaling3DScale:0.00}";
+}

@@ -208,6 +208,13 @@ public partial class ExportVerification : Node
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;
                 }
+                if (args.Contains("--verify-world-ground-only"))
+                {
+                    await VerifyWorldGround(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
                 if (args.Contains("--verify-army-horizon-only"))
                 {
                     await VerifyArmyCounterHorizon(game);

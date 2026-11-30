@@ -1,0 +1,9 @@
+{
+  "Night lights": "Ночные огни",
+  "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.": "Богатство мира и его войны видны ночью на самой земле: провинция светится тем ярче, чем богаче её регион, города ярче всего, а там, где хозяйство разрушила война, свет гаснет. «Ночная сторона»: ночь медленно обходит мир, пока идёт игра. «Вся карта»: ночь везде. «Выключено»: карта без ночи. На бумажных обликах и в цветных режимах карты ночи нет. Меняется сразу и не влияет на игру.",
+  "map.night_lights.night": "Ночная сторона",
+  "map.night_lights.always": "Вся карта",
+  "map.night_lights.off": "Выключено",
+  "Seasons on the ground": "Сезоны на земле",
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "Зима, распутица и весенние разливы нарисованы на земле там, где они есть в симуляции: снег, где зима отнимает дороги, грязь в оттепель, реки вышли из берегов, озёра подо льдом. Всё идёт по календарю и широте, как дороги и переправы. «Выключено»: земля одинакова весь год. На бумажных обликах и в цветных режимах карты сезонов нет. Меняется сразу и не влияет на игру."
+}
