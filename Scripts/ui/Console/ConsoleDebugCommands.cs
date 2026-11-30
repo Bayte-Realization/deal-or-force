@@ -48,7 +48,7 @@ internal static class ConsoleDebugCommands
         // MAP
         add("mapmode", "MAP", "mapmode pol|dip|war|pop|gdp", "What the globe is coloured by.",
             a => MapMode(ctx, a), "mm");
-        add("camera", "MAP", "camera 55.7 37.6", "Point the camera at a latitude and longitude.",
+        add("camera", "MAP", "camera 55.7 37.6 [7]", "Point the camera at a latitude and longitude, from a distance if one is given.",
             a => Focus(ctx, a), "focus");
         add("goto", "MAP", "goto bavaria", "Fly to a country or a region by name, and select it.",
             a => Goto(ctx, a), "fly");
@@ -188,9 +188,12 @@ internal static class ConsoleDebugCommands
     private static string Focus(ConsoleContext ctx, string value)
     {
         var values = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (values.Length != 2 || !ConsoleContext.TryFloat(values[0], out var latitude) || !ConsoleContext.TryFloat(values[1], out var longitude))
-            return "Usage: focus LATITUDE LONGITUDE";
-        ctx.Globe?.FocusOn(Math.Clamp(latitude, -89f, 89f), longitude, 7f);
+        // The distance is for pictures taken twice from one place: before a change to the map and after it.
+        var distance = 7f;
+        if (values.Length is < 2 or > 3 || !ConsoleContext.TryFloat(values[0], out var latitude) || !ConsoleContext.TryFloat(values[1], out var longitude) ||
+            (values.Length == 3 && !ConsoleContext.TryFloat(values[2], out distance)))
+            return "Usage: focus LATITUDE LONGITUDE [DISTANCE]";
+        ctx.Globe?.FocusOn(Math.Clamp(latitude, -89f, 89f), longitude, distance);
         return $"Camera focused on {latitude:0.00}, {longitude:0.00}.";
     }
 
