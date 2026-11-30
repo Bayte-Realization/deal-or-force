@@ -32,9 +32,10 @@ public static class PackedMapShader
 
     // These transformations operate only on our owned shader, once at construction.
     // Refuse an unexpected contract instead of silently shipping a half-packed map.
-    public static string Build(string full, bool holes = true, bool phone = false)
+    public static string Build(string full, bool holes = true, bool phone = false, bool phoneGround = false)
     {
-        var source = PhoneMapShader.Prepare(full, holes, phone);
+        phoneGround &= phone;
+        var source = PhoneMapShader.Prepare(full, holes, phone, phoneGround);
         foreach (var name in Lookups) source = RemoveUniform(source, name);
         foreach (var name in Ids) source = RemoveUniform(source, name);
         source = RemoveUniform(RemoveUniform(source, "lake_surface"), "river_surface");
@@ -44,13 +45,20 @@ public static class PackedMapShader
         // taken.
         source = RemoveUniform(source, "frontier_field")
             .Replace("texture(frontier_field, UV)", "vec4(1.0)", StringComparison.Ordinal);
-        // The baked light is a desktop picture, and a thirteenth unit here as well.
-        source = RemoveUniform(source, "relief_light");
-        const string lightSignature = "vec2 relief_light_at(vec2 uv, vec2 footprint) {";
-        var lightAt = source.IndexOf(lightSignature, StringComparison.Ordinal);
-        var lightEnd = lightAt < 0 ? -1 : source.IndexOf("\n}", lightAt, StringComparison.Ordinal);
-        if (lightEnd < 0) throw new InvalidOperationException("Missing baked light function in the map shader.");
-        source = source[..lightAt] + lightSignature + " return vec2(0.625, 1.0); }" + source[(lightEnd + 2)..];
+        if (phoneGround)
+        {
+            // A phone with the baked ground keeps the light's unit and gives up the heights', which it
+            // never loads: whatever still names them (all of it behind relief_height_ready, settled at
+            // nought) reads the sea floor's placeholder instead. Twelve stay twelve.
+            source = RemoveUniform(source, "relief_height");
+            source = Regex.Replace(source, @"(?<!\w)relief_height(?!\w)", "ocean_depth");
+        }
+        else
+        {
+            // The baked light is a desktop picture, and a thirteenth unit here as well.
+            source = RemoveUniform(source, "relief_light");
+            source = PhoneMapShader.Function(source, PhoneMapShader.LightSignature, " return vec2(0.625, 1.0); }");
+        }
 
         source = source.Replace("sampler2D map_texture", "float map_texture", StringComparison.Ordinal)
             .Replace("sampler2D ids", "float ids", StringComparison.Ordinal)

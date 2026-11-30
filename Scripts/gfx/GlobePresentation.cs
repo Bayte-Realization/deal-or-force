@@ -1134,9 +1134,22 @@ public sealed partial class GlobePresentation : SubViewportContainer
         {
             shader.Code = MapColorSpaceShader.Build(shader.Code);
             if (UsePackedMapShader)
-                shader.Code = PackedMapShader.Build(shader.Code, holes: false, PhoneMap);
+            {
+                // Built for the ground this phone is about to load, so the map compiles once.
+                _phoneGroundShader = PhoneMap && PhoneGroundRequest().Wanted;
+                shader.Code = PackedMapShader.Build(shader.Code, holes: false, PhoneMap, _phoneGroundShader);
+            }
         }
         _globeMaterial = new ShaderMaterial { Shader = shader };
+        _groundLightTexture = null;
+        _terrainPresented = false;
+        if (_phoneGroundShader)
+        {
+            // Until the pictures arrive the sea is lit as flat ground is: 160 of 255.
+            using var flatLight = Image.CreateEmpty(2, 2, false, Image.Format.L8);
+            flatLight.Fill(new Color(160f / 255f, 160f / 255f, 160f / 255f));
+            _globeMaterial.SetShaderParameter("relief_light", ImageTexture.CreateFromImage(flatLight));
+        }
         _cachedOwnersMovedMaterial = null;
         _cachedOwnersMoved = null;
         InitializePackedTextures();

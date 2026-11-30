@@ -277,6 +277,9 @@ public partial class DealOrForceGame
                 Simulation.PlayerSettings.Set(Simulation.MapLook.PoliticalFillCustomKey, true);
                 _globe?.ApplyMapVisualStyle();
                 break;
+            case GlobePresentation.PhoneGroundSetting:
+                _globe?.ApplyPhoneGroundSetting();
+                break;
             case "map_visual_style":
             case "map_cloud_opacity":
             case "map_consistent_lighting":

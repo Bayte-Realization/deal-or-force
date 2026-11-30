@@ -31,6 +31,7 @@ public static class MemoryReport
             Image.Format.Rgbf => 96,
             Image.Format.Rgbaf => 128,
             Image.Format.Dxt1 or Image.Format.RgtcR or Image.Format.Etc or Image.Format.Etc2R11 or Image.Format.Etc2Rgb8 => 4,
+            Image.Format.Astc8X8 or Image.Format.Astc8X8Hdr => 2,
             _ => 8 // the block-compressed rest: DXT3/5, BPTC, RGTC RG, ASTC 4x4
         };
         var bytes = (long)Math.Max(1, width) * Math.Max(1, height) * Math.Max(1, layers) * bits / 8;

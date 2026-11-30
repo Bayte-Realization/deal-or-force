@@ -22,6 +22,10 @@ public sealed partial class GlobePresentation
     {
         if (_packedLookups is null || ReferenceEquals(_groundWithHoles, _globeMaterial)) return;
         _groundWithHoles = _globeMaterial;
-        _globeMaterial.Shader.Code = PackedMapShader.Build(MapColorSpaceShader.Build(LoadGlobeShaderSource()), holes: true, PhoneMap);
+        _globeMaterial.Shader.Code = PackedMapCode();
     }
+
+    /// <summary>The packed map's program as this map needs it now: with gaps or without, for the baked ground or not.</summary>
+    private string PackedMapCode() => PackedMapShader.Build(MapColorSpaceShader.Build(LoadGlobeShaderSource()),
+        holes: ReferenceEquals(_groundWithHoles, _globeMaterial), PhoneMap, _phoneGroundShader);
 }

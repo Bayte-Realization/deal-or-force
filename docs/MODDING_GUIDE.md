@@ -1270,6 +1270,13 @@ A mod that brings its own `heightmap.png` or `terrain.png` and no pair is drawn 
 those heights and the tiles in `gfx/terrain`, so a fantasy world is never lit by the Alps. The base
 pair is made by `Tools/TerrainCompiler/bake_ground.py`.
 
+A phone cannot decode pictures of that size, so it reads a third file from the same folder,
+`ground_phone.bin`: the pair made smaller and packed for a phone's card. A mod with its own pair makes
+its own with `python Tools/TerrainCompiler/bake_ground_phone.py --godot <editor> --ground <mod>/map_data/ground`.
+Without that file the mod's ground is drawn on a computer, and a phone draws the older tiles. The
+file remembers the sizes of the pair it was made from and is ignored beside another pair, so bake it
+again whenever a picture changes.
+
 ### Hydrography
 
 During play, `rivers.png` and `lakes.png` are authoritative. `rivers.png` has four permitted

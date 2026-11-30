@@ -60,6 +60,7 @@ public static class GodotPlatformBridge
 
         var profile = PlatformProfile.Evaluate(snapshot);
         PlatformProfile.SetCurrent(profile);
+        DealOrForce.Simulation.SettingsCatalog.TouchDevice = profile.IsTouchPrimary;
         DealOrForce.Simulation.Loc.TextAdapter = profile.IsTouchPrimary
             ? static (key, text) => MobileTextAdapter.Adapt(
                 text,

@@ -48,10 +48,13 @@ internal static class ConsoleDebugCommands
         // MAP
         add("mapmode", "MAP", "mapmode pol|dip|war|pop|gdp", "What the globe is coloured by.",
             a => MapMode(ctx, a), "mm");
-        add("camera", "MAP", "camera 55.7 37.6", "Point the camera at a latitude and longitude.",
+        add("camera", "MAP", "camera 55.7 37.6 [7]", "Point the camera at a latitude and longitude, from a distance if one is given.",
             a => Focus(ctx, a), "focus");
         add("goto", "MAP", "goto bavaria", "Fly to a country or a region by name, and select it.",
             a => Goto(ctx, a), "fly");
+        add("ground", "MAP", "ground [auto|plain|sharp|old]",
+            "A phone's ground: what it is drawn from now, or switch it (the setting 'Ground on a phone').",
+            a => Ground(ctx, a));
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));
@@ -197,10 +200,26 @@ internal static class ConsoleDebugCommands
     private static string Focus(ConsoleContext ctx, string value)
     {
         var values = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (values.Length != 2 || !ConsoleContext.TryFloat(values[0], out var latitude) || !ConsoleContext.TryFloat(values[1], out var longitude))
-            return "Usage: focus LATITUDE LONGITUDE";
-        ctx.Globe?.FocusOn(Math.Clamp(latitude, -89f, 89f), longitude, 7f);
+        // The distance is for pictures taken twice from one place: before a change to the map and after it.
+        var distance = 7f;
+        if (values.Length is < 2 or > 3 || !ConsoleContext.TryFloat(values[0], out var latitude) || !ConsoleContext.TryFloat(values[1], out var longitude) ||
+            (values.Length == 3 && !ConsoleContext.TryFloat(values[2], out distance)))
+            return "Usage: focus LATITUDE LONGITUDE [DISTANCE]";
+        ctx.Globe?.FocusOn(Math.Clamp(latitude, -89f, 89f), longitude, distance);
         return $"Camera focused on {latitude:0.00}, {longitude:0.00}.";
+    }
+
+    private static string Ground(ConsoleContext ctx, string argument)
+    {
+        var value = argument.Trim().ToLowerInvariant();
+        if (value.Length > 0)
+        {
+            if (SettingsCatalog.Of(GlobePresentation.PhoneGroundSetting) is not { } setting || !setting.Values.Contains(value))
+                return "Usage: ground auto|plain|sharp|old";
+            SettingsCatalog.Store(GlobePresentation.PhoneGroundSetting, value);
+            ctx.Globe?.ApplyPhoneGroundSetting();
+        }
+        return ConsoleContext.EscapeBb(ctx.Globe?.PhoneGroundReport() ?? "No map.");
     }
 
     private static string Goto(ConsoleContext ctx, string argument)

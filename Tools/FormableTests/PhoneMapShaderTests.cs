@@ -22,6 +22,9 @@ public static class PhoneMapShaderTests
         TheShaderReadsTheMarks();
         HolesOnlyWhenAsked();
         OnlyWhatAPhoneNeverHasIsCut();
+        TheBakedGroundKeepsTwelveUnits();
+        ThePhoneGroundFileReadsBack();
+        ThePhoneGroundGoesWithItsPair();
         OneSkyTwoShaders();
     }
 
@@ -177,13 +180,171 @@ public static class PhoneMapShaderTests
             phoneMap = Source("Scripts", "gfx", "GlobePhoneMap.cs");
         Check(terrain.Contains("var hasReliefHeight = !isTouchPrimary &&", StringComparison.Ordinal) &&
               terrain.Contains("var hasFloor = !isTouchPrimary &&", StringComparison.Ordinal) &&
-              terrain.Contains("var hasGround = prepared.Ground && _packedLookups is null &&", StringComparison.Ordinal) &&
+              terrain.Contains("var hasGround = prepared.Ground && (_packedLookups is null || PhoneMap) &&", StringComparison.Ordinal) &&
               style.Contains("var baseDisplacement = isTouchPrimary ? 0f", StringComparison.Ordinal) &&
               style.Contains("var oceanDepth = enabled && !isTouchPrimary ?", StringComparison.Ordinal) &&
               phoneMap.Contains("GraphicsQualityTier: not Platform.PlatformGraphicsTier.DesktopHigh", StringComparison.Ordinal),
             "and the game still tells a phone nothing else");
         Check(full.Contains("ocean_depth_ready > 0.5 ? vec2(textureSize(ocean_depth, 0)) : id_size * id_coarse", StringComparison.Ordinal),
             "a sea without a floor has waves, not one wave");
+    }
+
+    private static void TheBakedGroundKeepsTwelveUnits()
+    {
+        var full = Source("game", "shaders", "globe_map.gdshader");
+        string old = PackedMapShader.Build(full, holes: false, phone: true),
+            baked = PackedMapShader.Build(full, holes: false, phone: true, phoneGround: true);
+        Check(Regex.Matches(baked, @"uniform\s+sampler\w+\s+").Count == PackedMapShader.TextureUnits && Balanced(baked),
+            "a phone with the baked ground still binds twelve textures");
+        Check(Regex.IsMatch(baked, @"uniform\s+sampler2D\s+relief_light\b") && !Regex.IsMatch(baked, @"(?<!\w)relief_height(?!\w)") &&
+              Regex.IsMatch(baked, @"uniform\s+sampler2D\s+ocean_depth\b") && !Regex.IsMatch(old, @"uniform\s+sampler2D\s+relief_light\b"),
+            "the light takes the unit of the heights a phone never loads");
+        Check(baked.Contains("const float ground_ready = 1.0;", StringComparison.Ordinal) &&
+              old.Contains("const float ground_ready = 0.0;", StringComparison.Ordinal) &&
+              baked.Contains("const float relief_height_ready = 0.0;", StringComparison.Ordinal),
+            "and the map is built knowing which ground it has");
+        Check(baked.Contains(PhoneMapShader.LightSignature + " return vec2(texture(relief_light, uv).r, 1.0); }", StringComparison.Ordinal) &&
+              !baked.Contains("s00 * g0.x", StringComparison.Ordinal),
+            "the light is read once, plainly");
+        // The game wraps the colour reads first (MapColorSpaceShader), and the cuts must find their lines after that too.
+        var wrapped = MapColorSpaceShader.Build(full);
+        var bakedWrapped = PackedMapShader.Build(wrapped, holes: true, phone: true, phoneGround: true);
+        Check(Regex.Matches(bakedWrapped, @"uniform\s+sampler\w+\s+").Count == PackedMapShader.TextureUnits && Balanced(bakedWrapped) &&
+              bakedWrapped.Contains("atlas_color_sample(texture(relief_color, wrapped))", StringComparison.Ordinal),
+            "the map as the game builds it, colours decoded, takes the baked ground too");
+        foreach (var (pattern, to) in PhoneMapShader.GroundCuts)
+            Check(Regex.Matches(full, pattern).Count == 1 && Regex.Matches(old, pattern).Count == 1 && Regex.Matches(wrapped, pattern).Count == 1 &&
+                  baked.Contains(to, StringComparison.Ordinal) && bakedWrapped.Contains(to, StringComparison.Ordinal) &&
+                  !Regex.IsMatch(baked, pattern) && !Regex.IsMatch(bakedWrapped, pattern),
+                $"the baked ground on a phone reads less: {to}");
+        Check(baked.Contains(PhoneMapShader.GrainUniforms, StringComparison.Ordinal) && !old.Contains("phone_grain_layer", StringComparison.Ordinal) &&
+              !full.Contains("phone_grain_layer", StringComparison.Ordinal) &&
+              baked.Contains("if (province_detail > 0.001 && quality_tier < 1.5) {\n                float grain_slot = phone_grain_layer;", StringComparison.Ordinal) &&
+              bakedWrapped.Contains("atlas_color_sample(texture(terrain_tiles, vec3(terrain_uv * 1.15, grain_slot)))", StringComparison.Ordinal),
+            "close in it wears the grain of one tile: one read, no slot raster, the mean handed over");
+        Check(PackedMapShader.Build(full, phoneGround: true) == PackedMapShader.Build(full) &&
+              PackedMapShader.Build(full, holes: false, phone: false, phoneGround: true) == PackedMapShader.Build(full, holes: false),
+            "a packed map that is not a phone's is built as it was");
+        string terrain = Source("Scripts", "gfx", "GlobeTerrain.cs"), ground = Source("Scripts", "gfx", "GlobePhoneGround.cs"),
+            look = Source("Scripts", "gfx", "GlobeMapLook.cs"), modes = Source("Scripts", "gfx", "GlobeProjectionAndModes.cs");
+        Check(terrain.Contains("var wantGround = !isTouchPrimary && !UsePackedMapShader &&", StringComparison.Ordinal) &&
+              terrain.Contains("else TakePhoneGround(prepared, phoneGround);", StringComparison.Ordinal),
+            "the desktop still decodes its own pair and a phone only reads the copy made for it");
+        Check(ground.Contains("bakedGround && PhoneMap && _mapLookRealistic && _mapMode is not (StrategicMapMode.Terrain or StrategicMapMode.Relief)", StringComparison.Ordinal) &&
+              look.Contains("if (!_mapLookRealistic) EnsureOldGround();", StringComparison.Ordinal) &&
+              modes.Contains("if (mode is StrategicMapMode.Terrain or StrategicMapMode.Relief) EnsureOldGround();", StringComparison.Ordinal),
+            "the tiles stay off a phone's card only while nothing on screen reads them");
+    }
+
+    private static void ThePhoneGroundFileReadsBack()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "dof-phone-ground-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var path = Path.Combine(folder, "ground_phone.bin");
+            byte[] Levels(int seed, params int[] sizes) => sizes.SelectMany((size, level) => Enumerable.Repeat((byte)(seed + level), size)).ToArray();
+            void Write(uint magic, long colourBytes, long lightBytes, int cut = 0)
+            {
+                using var stream = new MemoryStream();
+                using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+                {
+                    writer.Write(magic); writer.Write(PhoneGroundFile.Version); writer.Write(colourBytes); writer.Write(lightBytes); writer.Write(2);
+                    foreach (var (kind, code, width, height, sizes, seed) in new[] {
+                                 (0, 1, 32, 16, new[] { 256, 64, 16, 8 }, 10), (1, 3, 64, 32, new[] { 512, 128, 32, 16 }, 40) })
+                    {
+                        writer.Write(kind); writer.Write(code); writer.Write(width); writer.Write(height); writer.Write(sizes.Length);
+                        foreach (var size in sizes) writer.Write(size);
+                        writer.Write(sizes.Sum());
+                        writer.Write(Levels(seed, sizes));
+                    }
+                }
+                var bytes = stream.ToArray();
+                File.WriteAllBytes(path, bytes[..(bytes.Length - cut)]);
+            }
+
+            Write(PhoneGroundFile.Magic, 1000, 2000);
+            Check(PhoneGroundFile.TryRead(path, 1000, 2000, 0, out var colour, out var light, out _) &&
+                  colour is { Packing: PhoneGroundFile.Packing.Etc2Rgb8, Width: 32, Height: 16, LevelCount: 4 } && colour.Levels.Length == 344 &&
+                  light is { Packing: PhoneGroundFile.Packing.Astc8x8, Width: 64, Height: 32, LevelCount: 4 } && light.Levels.Length == 688 &&
+                  light.Levels[0] == 40 && light.Levels[^1] == 43,
+                "a phone's ground reads back whole: both pictures, their packing and every level");
+            Check(PhoneGroundFile.TryRead(path, 0, 0, 1, out colour, out light, out _) &&
+                  colour is { Width: 16, Height: 8, LevelCount: 3 } && colour.Levels.Length == 88 && colour.Levels[0] == 11 &&
+                  light is { Width: 32, Height: 16, LevelCount: 3 } && light.Levels.Length == 176 && light.Levels[0] == 41,
+                "from the second level it is a quarter, and its own first level leads");
+            Check(PhoneGroundFile.TryRead(path, 0, 0, 9, out colour, out light, out _) &&
+                  colour is { Width: 4, Height: 4, LevelCount: 1 } && light is { Width: 8, Height: 8, LevelCount: 1 } && light.Levels.Length == 16,
+                "a device that asks to skip more than there is gets the smallest level, never less than a block");
+            Check(!PhoneGroundFile.TryRead(path, 1001, 2000, 0, out colour, out light, out var why) && colour is null && light is null && why.Contains("another pair", StringComparison.Ordinal) &&
+                  !PhoneGroundFile.TryRead(path, 1000, 1999, 0, out _, out _, out _),
+                "a copy made from another pair of pictures is refused");
+            Write(PhoneGroundFile.Magic, 1000, 2000, cut: 20);
+            Check(!PhoneGroundFile.TryRead(path, 1000, 2000, 0, out colour, out light, out _) && colour is null && light is null, "a file cut short is refused whole");
+            Write(0x12345678, 1000, 2000);
+            Check(!PhoneGroundFile.TryRead(path, 1000, 2000, 0, out _, out _, out _) &&
+                  !PhoneGroundFile.TryRead(Path.Combine(folder, "missing.bin"), 0, 0, 0, out _, out _, out _),
+                "so is a file of another kind, and one that is not there");
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+
+        // The copy the game ships must be the one made from the pair the game ships.
+        var shipped = Path.Combine(FindRepoRoot(), "game", "map_data", "ground");
+        var file = Path.Combine(shipped, DealOrForce.Simulation.TerrainCatalog.GroundPhoneFile);
+        if (!File.Exists(file)) { Console.WriteLine("SKIP phone map shader: no ground_phone.bin in this checkout"); return; }
+        long Bytes(string name) => new FileInfo(Path.Combine(shipped, name)).Length;
+        Check(PhoneGroundFile.TryRead(file, Bytes("ground_color.jpg"), Bytes("ground_light.jpg"), 0, out var shippedColour, out var shippedLight, out var shippedWhy) &&
+              shippedColour.Packing == PhoneGroundFile.Packing.Etc2Rgb8 && shippedLight.Packing == PhoneGroundFile.Packing.Astc8x8 &&
+              shippedLight.Width == shippedLight.Height * 2 && shippedColour.Width == shippedColour.Height * 2 && shippedLight.LevelCount > 8,
+            "the shipped ground_phone.bin is made from the shipped pair" + (shippedWhy.Length > 0 ? ": " + shippedWhy : ""));
+        Check(PhoneGroundFile.TryRead(file, 0, 0, 1, out var plainColour, out var plainLight, out _) &&
+              plainLight.Levels.Length + plainColour.Levels.Length <= 5 * 1024 * 1024 &&
+              shippedLight.Levels.Length + shippedColour.Levels.Length <= 17 * 1024 * 1024,
+            FormattableString.Invariant($"plain holds {(plainLight.Levels.Length + plainColour.Levels.Length) / 1048576.0:0.0} MiB on the card, sharp {(shippedLight.Levels.Length + shippedColour.Levels.Length) / 1048576.0:0.0} MiB"));
+    }
+
+    private static void ThePhoneGroundGoesWithItsPair()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "dof-phone-ground-pair-" + Guid.NewGuid().ToString("N"));
+        string Package(string name, params string[] files)
+        {
+            var root = Path.Combine(folder, name);
+            foreach (var file in files)
+            {
+                var path = Path.Combine(root, file.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
+            }
+            Directory.CreateDirectory(root);
+            return root;
+        }
+        try
+        {
+            const string colour = "map_data/ground/ground_color.jpg", light = "map_data/ground/ground_light.jpg",
+                phone = "map_data/ground/" + DealOrForce.Simulation.TerrainCatalog.GroundPhoneFile;
+            string game = Package("game", colour, light, phone), ownPair = Package("own_pair", colour, light),
+                ownLand = Package("own_land", "map_data/heightmap.png"), phoneOnly = Package("phone_only", phone);
+            var errors = new System.Collections.Generic.List<string>();
+            static bool In(string path, string root) => path.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+            DealOrForce.Simulation.TerrainCatalog.ApplyDirectory(game, errors);
+            Check(In(DealOrForce.Simulation.TerrainCatalog.GroundPhonePath, game) && In(DealOrForce.Simulation.TerrainCatalog.GroundColorPath, game),
+                "the game's ground has a copy for a phone beside its pair");
+            DealOrForce.Simulation.TerrainCatalog.ApplyDirectory(ownPair, errors);
+            Check(DealOrForce.Simulation.TerrainCatalog.GroundPhonePath.Length == 0 && In(DealOrForce.Simulation.TerrainCatalog.GroundColorPath, ownPair),
+                "a mod with its own pair and no copy leaves a phone on the old ground, and the desktop on the mod's pair");
+            DealOrForce.Simulation.TerrainCatalog.ApplyDirectory(game, errors);
+            DealOrForce.Simulation.TerrainCatalog.ApplyDirectory(ownLand, errors);
+            Check(DealOrForce.Simulation.TerrainCatalog.GroundPhonePath.Length == 0 && DealOrForce.Simulation.TerrainCatalog.GroundColorPath.Length == 0,
+                "a mod with land of its own and no ground is drawn the old way everywhere");
+            DealOrForce.Simulation.TerrainCatalog.ApplyDirectory(phoneOnly, errors);
+            Check(In(DealOrForce.Simulation.TerrainCatalog.GroundPhonePath, phoneOnly) && DealOrForce.Simulation.TerrainCatalog.GroundColorPath.Length == 0,
+                "a build that carries only the phone's copy still finds it");
+        }
+        finally
+        {
+            DealOrForce.Simulation.TerrainCatalog.ResetCatalog();
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static void OneSkyTwoShaders()
