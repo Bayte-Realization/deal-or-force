@@ -698,10 +698,14 @@ uniform float fog_tint = 1.0;
 uniform float fog_darkness = 0.74;
 uniform float fog_saturation = 0.65;
 // The world's state on its own ground, by province (WorldGround): the night. Red is how bright
-// its fields burn and alpha how bright the city that lights it - the region's wealth, shared
-// between its towns and its countryside, less what a war has wrecked. Green and blue are where
-// that city stands inside a tile of the world, 128 tiles round it and 64 from pole to pole.
+// a province's fields burn; alpha how bright the first of the cities that light it, and green
+// and blue where that city stands inside a tile of the world, 128 tiles round it and 64 from
+// pole to pole. The three tables after it name up to three more cities, nearest light first:
+// red and green the place, blue the brightness. A city may stand in the province or near it.
 uniform sampler2D province_world : filter_nearest, repeat_disable;
+uniform sampler2D province_city2 : filter_nearest, repeat_disable;
+uniform sampler2D province_city3 : filter_nearest, repeat_disable;
+uniform sampler2D province_city4 : filter_nearest, repeat_disable;
 // How much of the night is drawn: nought is a map without one (the player's setting).
 uniform float world_lights = 0.0;
 // Towards the sun in the map's own frame: x to longitude 0 on the equator, y to the north pole,
@@ -720,6 +724,23 @@ uniform vec4 world_season = vec4(0.0);
 // x and y: how far into its thaw each half of the world is, the weeks of mud. z and w: how hard
 // its lakes are frozen.
 uniform vec4 world_frost = vec4(0.0);
+/// One city's light at a point: x its glow, y how thick its lamps stand there. The glow is a core
+/// as wide as the city's own streets and a fainter halo over its suburbs, both wider for a
+/// brighter city and neither ever narrower than a pixel allows, so that from far away a city is a
+/// soft point and not a hard one. It is reckoned from where the city stands (`place`, inside its
+/// tile) and not from the province the pixel is in: it crosses a province's edge without a seam.
+vec2 city_light(vec2 place, float bright, vec2 uv, float lat_cos, float pixel_km) {
+    vec2 to_city = fract(uv * vec2(128.0, 64.0) - (place * 0.99609375 + 0.001953125) + 0.5) - 0.5;
+    float km = length(to_city * vec2(lat_cos, 1.0)) * 312.7;
+    float square = km * km;
+    float core_km = 2.0 + 5.0 * bright;
+    float halo_km = 7.0 + 26.0 * bright;
+    float core_seen = max(core_km, pixel_km * 1.1);
+    float halo_seen = max(halo_km, pixel_km * 2.4);
+    float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +
+        0.32 * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));
+    return vec2(glow, bright * exp(-square / (halo_km * halo_km)));
+}
 /// One lamp to a cell of a grid `across` cells round the world, anywhere in the middle half of its
 /// cell, burning in `share` of the cells. The grid is laid at an angle (`lean`, its cosine and
 /// sine), so no row of lamps runs along a parallel and no two grids line up. A lamp is a round
@@ -2130,47 +2151,53 @@ void fragment() {
         float sun_cos = cos(sun_lat);
         float sun_up = dot(vec3(sun_cos * cos(sun_lon), sin(sun_lat), sun_cos * sin(sun_lon)), night_sun);
         float night = max(night_all, 1.0 - smoothstep(-0.16, 0.10, sun_up)) * night_drawn;
+        // The lamps come on a little after the ground has begun to darken, and as gently.
+        float lamps_on = max(night_all, 1.0 - smoothstep(-0.13, 0.03, sun_up)) * night_drawn;
         if (night > 0.001) {
             base *= mix(vec3(1.0), night_tint, night);
             vec4 world = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv) : vec4(0.0);
-            if (world.r + world.a > 0.004) {
+            if (lamps_on > 0.001 && world.r + world.a > 0.004) {
                 float span = max(uv_fwidth.x, uv_fwidth.y * 0.5);
-                // The city this province is lit by, its own or the one beside it, and how far this
-                // point is from it: the lamps gather round the city, not round the province's outline.
-                float city = 0.0;
-                float city_seen = 0.0;
+                float pixel_km = span * 40030.0;
+                // The cities that light this province, its own and those near it, brightest here
+                // first: the rows end at the first with no light. Their glows add up, so the cities
+                // of an agglomeration run together.
+                vec2 cities = vec2(0.0);
                 if (world.a > 0.004) {
-                    vec2 to_city = fract(UV * vec2(128.0, 64.0) - (world.gb * 0.99609375 + 0.001953125) + 0.5) - 0.5;
-                    float km = length(to_city * vec2(sun_cos, 1.0)) * 312.7;
-                    // How far a city's own streets reach, and its suburbs two and a half times as far.
-                    float town_km = 3.0 + 9.0 * world.a;
-                    city = world.a * exp(-km * km / (town_km * town_km * 6.0));
-                    // From far away a city is one point of light where the city stands, a pixel or two
-                    // across and never more: a glow any wider ends at the province's edge and shows
-                    // it. A small town is the dimmer for being drawn as wide as that.
-                    float pixel_km = span * 40030.0;
-                    float seen_km = clamp(town_km, pixel_km * 1.3, pixel_km * 2.2);
-                    city_seen = world.a * exp(-km * km / (seen_km * seen_km)) * mix(1.0, min(town_km / seen_km, 1.0), 0.6);
+                    cities = city_light(world.gb, world.a, UV, sun_cos, pixel_km);
+                    vec4 second = texture(province_city2, resource_uv);
+                    if (second.b > 0.004) {
+                        cities += city_light(second.rg, second.b, UV, sun_cos, pixel_km);
+                        vec4 third = texture(province_city3, resource_uv);
+                        if (third.b > 0.004) {
+                            cities += city_light(third.rg, third.b, UV, sun_cos, pixel_km);
+                            vec4 fourth = texture(province_city4, resource_uv);
+                            if (fourth.b > 0.004) cities += city_light(fourth.rg, fourth.b, UV, sun_cos, pixel_km);
+                        }
+                    }
                 }
+                // Many together approach full brightness and never pass it.
+                float glow = 1.0 - exp(-cities.x);
+                float city = min(cities.y, 1.0);
                 float lit = max(world.r, city);
-                // Closer, once a town's cell is six to ten pixels wide, lamps come out in the city's
-                // glow and across the fields, and closest the streets between them. Points of
-                // light, never a wash over a province, which would draw the province.
+                // Closer, once a town's cell is six to ten pixels wide, single lamps come out in
+                // the glow and across the fields, and closest the streets between them.
                 float towns = 1.0 - smoothstep(0.10, 0.167, span * 2048.0);
                 float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.10, 0.167, span * 8192.0) : 0.0;
                 float lamps = 0.0;
-                // How many of the cells burn: few in the fields, every one in the middle of a city.
-                float share = max(world.r * world.r * 0.6, city);
+                // How many of the cells burn: few in the fields, most in the middle of a city.
+                float share = max(world.r * world.r * 0.6, city * 0.8);
                 // A lamp in a city is a little wider.
                 float wide = 1.0 + 0.4 * city;
                 if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0, vec2(0.921, 0.391), share, 2.0 * wide);
                 if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0, vec2(0.602, 0.799), share, 1.5 * wide);
-                // Close in a city has no glow of any width: a glow ends at the province's edge and
-                // shows it, and lamps do not show where they stop.
-                float burn = (world.r * world.r * 0.25 + city_seen) * (1.0 - towns) + lamps * (0.25 + 0.55 * lit);
-                // Sodium yellow in a poor town, whiter where there is money for it. Kept low: the
-                // lamps are there to be noticed on the map, not to be read before it.
-                world_glow = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.90, 0.70), lit) * burn * night * political.a * 0.8;
+                // The fields' own wash is for far away only, where a province is a point: closer
+                // it would draw the province. The cities' glow has no such edge and stays.
+                float burn = world.r * world.r * 0.25 * (1.0 - towns) + glow + lamps * (0.25 + 0.55 * lit) * (1.0 - 0.6 * glow);
+                // Sodium orange in the halo, pale gold in the middle. Kept low: the lamps are there
+                // to be noticed on the map, not to be read before it.
+                world_glow = mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), smoothstep(0.08, 0.70, max(glow, lit * 0.5))) *
+                    burn * lamps_on * political.a * 0.7;
             }
         }
     }

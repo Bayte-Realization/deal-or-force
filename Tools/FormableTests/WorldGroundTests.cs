@@ -52,95 +52,151 @@ public static class WorldGroundTests
         int[] cities = anchors.Select(anchor => anchor.ProvinceId).ToArray();
         float[] latitudes = anchors.Select(anchor => anchor.Latitude).ToArray(), longitudes = anchors.Select(anchor => anchor.Longitude).ToArray();
         var regions = WorldGround.Regions(campaign.States, campaign.Nations, campaign.ElapsedDays);
-        var table = new byte[WorldGround.Side * WorldGround.Side * 4];
+        var tables = Tables();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        WorldGround.Lights(map.ProvinceToState, map.Neighbors, cities, latitudes, longitudes,
-            province => { var centre = map.CenterOf(province); return (centre.Latitude, centre.Longitude); }, regions, table);
+        var reach = WorldGround.Reach.Of(map.CellToProvince, map.Width, map.Height, map.ProvinceToState.Length, cities, latitudes, longitudes,
+            province => { var centre = map.CenterOf(province); return (centre.Latitude, centre.Longitude); });
+        var planned = clock.Elapsed.TotalMilliseconds;
+        clock.Restart();
+        var leftOut = WorldGround.Lights(reach, map.ProvinceToState, regions, tables);
         var took = clock.Elapsed.TotalMilliseconds;
 
-        int Row(float latitude, float longitude)
+        int Province(float latitude, float longitude)
         {
             var x = Math.Clamp((int)((longitude + 180f) / 360f * map.Width), 0, map.Width - 1);
             var y = Math.Clamp((int)((90f - latitude) / 180f * map.Height), 0, map.Height - 1);
-            return map.CellToProvince[y * map.Width + x] * 4;
+            return map.CellToProvince[y * map.Width + x];
         }
-        int Fields(float latitude, float longitude) => table[Row(latitude, longitude)];
-        // The city's light at the point itself: the row's city, as far away as the row says it stands.
-        int City(float latitude, float longitude)
+        int Fields(float latitude, float longitude) => tables[0][Province(latitude, longitude) * 4];
+        // The cities' glow at a point, as the shader adds it up when a pixel is so many kilometres wide.
+        (float Glow, float Lamps) Glow(int province, float latitude, float longitude, float pixelKilometres)
         {
-            var row = Row(latitude, longitude);
-            if (table[row + 3] == 0) return 0;
-            double km = WorldGround.KilometresTo(latitude, longitude, table[row + 1], table[row + 2]), reach = 3.0 + 9.0 * table[row + 3] / 255.0;
-            return (int)Math.Round(table[row + 3] * Math.Exp(-km * km / (reach * reach * 6.0)));
+            float glow = 0f, lamps = 0f;
+            foreach (var (x, y, bright) in Named(tables, province))
+            {
+                var (g, l) = WorldGround.CityLight(WorldGround.KilometresTo(latitude, longitude, x, y), bright / 255f, pixelKilometres);
+                glow += g;
+                lamps += l;
+            }
+            return (WorldGround.Together(glow), MathF.Min(lamps, 1f));
         }
-        int[] histogram = new int[6], cityHistogram = new int[6];
+        int City(float latitude, float longitude) => (int)Math.Round(255f * Glow(Province(latitude, longitude), latitude, longitude, 0.5f).Glow);
+        var histogram = new int[6];
+        var named = new int[WorldGround.Cities + 1];
         int land = 0, lit = 0;
         for (var p = 1; p <= map.ProvinceCount; p++)
         {
             if (map.ProvinceToState[p] == 0) continue;
             land++;
-            if (table[p * 4] > 0 || table[p * 4 + 3] > 0) lit++;
-            histogram[table[p * 4] == 0 ? 0 : 1 + Math.Min(4, table[p * 4] / 52)]++;
-            cityHistogram[table[p * 4 + 3] == 0 ? 0 : 1 + Math.Min(4, table[p * 4 + 3] / 52)]++;
+            var count = Named(tables, p).Count;
+            named[count]++;
+            if (tables[0][p * 4] > 0 || count > 0) lit++;
+            histogram[tables[0][p * 4] == 0 ? 0 : 1 + Math.Min(4, tables[0][p * 4] / 52)]++;
         }
         Console.WriteLine(FormattableString.Invariant(
-            $"WORLD_GROUND_TABLE provinces={land} lit={lit} cities={cities.Count(p => p > 0)} fields={string.Join("/", histogram)} city={string.Join("/", cityHistogram)} build_ms={took:0.00}"));
+            $"WORLD_GROUND_TABLE provinces={land} lit={lit} cities={cities.Count(p => p > 0)} fields={string.Join("/", histogram)} cities_named={string.Join("/", named)} reach_ms={planned:0.0} lights={reach.Count} left_out={leftOut} build_ms={took:0.00}"));
         foreach (var (name, latitude, longitude) in new[]
                  {
                      ("Paris", 48.86f, 2.35f), ("Champagne", 48.9f, 4.6f), ("Moscow", 55.75f, 37.62f), ("Tver countryside", 57.4f, 34.2f), ("Tokyo", 35.68f, 139.76f),
-                     ("New York", 40.71f, -74.0f), ("Lagos", 6.52f, 3.38f), ("Delhi", 28.61f, 77.21f), ("Bihar", 25.6f, 85.9f), ("Sahara", 23.5f, 12.0f),
+                     ("New York", 40.71f, -74.0f), ("Dusseldorf", 51.22f, 6.78f), ("Delhi", 28.61f, 77.21f), ("Bihar", 25.6f, 85.9f), ("Sahara", 23.5f, 12.0f),
                      ("Siberia", 64f, 105f), ("Amazon", -4.5f, -64f), ("Outback", -25f, 130f), ("Donetsk", 48.0f, 37.8f), ("Kyiv", 50.45f, 30.52f)
                  })
-            Console.WriteLine($"WORLD_GROUND_PLACE {name}: city {City(latitude, longitude)}, fields {Fields(latitude, longitude)}");
-        // Asked for by name (DOF_WORLD_GROUND_CITIES, comma separated): where a city stands and what its province's row says.
-        foreach (var wanted in (Environment.GetEnvironmentVariable("DOF_WORLD_GROUND_CITIES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            for (var i = 0; i < CityCatalog.All.Count; i++)
-            {
-                if (!CityCatalog.All[i].Name.Equals(wanted, StringComparison.OrdinalIgnoreCase)) continue;
-                var row = cities[i] * 4;
-                var firstHere = Array.IndexOf(cities, cities[i]);
-                Console.WriteLine(FormattableString.Invariant(
-                    $"WORLD_GROUND_CITY {wanted} #{i} at {latitudes[i]:0.00},{longitudes[i]:0.00} (file {CityCatalog.All[i].Latitude:0.00},{CityCatalog.All[i].Longitude:0.00}) province {cities[i]} region {map.ProvinceToState[cities[i]]}; row fields {table[row]} city {table[row + 3]}, placed {WorldGround.KilometresTo(latitudes[i], longitudes[i], table[row + 1], table[row + 2]):0.0} km away; the province's first city is {CityCatalog.All[firstHere].Name}; cities in it {cities.Count(c => c == cities[i])}"));
-            }
-        Check(City(48.86f, 2.35f) > 150 && City(35.68f, 139.76f) > 150 && City(40.71f, -74.0f) > 150, "Paris, Tokyo and New York are among the brightest places on Earth");
+            Console.WriteLine($"WORLD_GROUND_PLACE {name}: glow {City(latitude, longitude)}, fields {Fields(latitude, longitude)}, cities named {Named(tables, Province(latitude, longitude)).Count}");
+        Check(City(48.86f, 2.35f) > 130 && City(35.68f, 139.76f) > 130 && City(40.71f, -74.0f) > 130, "Paris, Tokyo and New York are among the brightest places on Earth");
         Check(Fields(23.5f, 12.0f) < 12 && Fields(64f, 105f) < 20 && Fields(-25f, 130f) < 20 && City(23.5f, 12.0f) < 12, "the Sahara, Siberia and the Australian desert are all but dark");
         Check(City(48.86f, 2.35f) > Fields(48.9f, 4.6f) * 2 && City(55.75f, 37.62f) > Fields(57.4f, 34.2f) * 2 && Fields(48.86f, 2.35f) < 90,
             "a capital outshines the countryside, its own fields too");
+        Check(City(51.22f, 6.78f) > 100, $"a city that is not the first of its province glows where it stands all the same (Dusseldorf, beside Cologne: {City(51.22f, 6.78f)})");
         Check(lit > land / 2, $"more than half of the world's provinces have a light of some kind ({lit:N0} of {land:N0})");
-        Check(took < 50, $"the whole world's table takes {took:0.0} ms to work out");
+        Check(took < 40 && planned < 2000, $"which lights reach which province takes {planned:0} ms, once for a map; the whole world's tables then take {took:0.0} ms a time");
+
+        // The seam a table by province could leave: across every border between two provinces, the
+        // cities' glow a few kilometres either side of it must be all but the same.
+        double worstStep = 0;
+        (int Here, int There, float Latitude, float Longitude) worst = default;
+        int borders = 0, steps = 0;
+        var random = new Random(7);
+        for (var tries = 0; tries < 400_000 && borders < 20_000; tries++)
+        {
+            int x = random.Next(map.Width - 1), y = random.Next(map.Height / 6, map.Height * 5 / 6);
+            int here = map.CellToProvince[y * map.Width + x], there = map.CellToProvince[y * map.Width + x + 1];
+            if (here == there || here == 0 || there == 0 || map.ProvinceToState[here] == 0 || map.ProvinceToState[there] == 0) continue;
+            borders++;
+            float latitude = 90f - (y + 0.5f) * 180f / map.Height, longitude = -180f + (x + 1f) * 360f / map.Width;
+            var step = Math.Abs(Glow(here, latitude, longitude, 0.5f).Glow - Glow(there, latitude, longitude, 0.5f).Glow);
+            if (step > worstStep) worst = (here, there, latitude, longitude);
+            worstStep = Math.Max(worstStep, step);
+            if (step > 0.03) steps++;
+        }
+        // The worst of them, spelt out: which cities each side names and how far off they stand.
+        foreach (var side in new[] { worst.Here, worst.There })
+            Console.WriteLine(FormattableString.Invariant($"WORLD_GROUND_SEAM province {side} (region {map.ProvinceToState[side]}) at {worst.Latitude:0.00},{worst.Longitude:0.00} glow {Glow(side, worst.Latitude, worst.Longitude, 0.5f).Glow:0.000}: ") +
+                string.Join("; ", Named(tables, side).Select(city => FormattableString.Invariant($"{city.Bright} at {WorldGround.KilometresTo(worst.Latitude, worst.Longitude, city.X, city.Y):0} km [{city.X},{city.Y}]"))));
+        Console.WriteLine(FormattableString.Invariant($"WORLD_GROUND_SEAMS borders={borders} over_3_percent={steps} worst={worstStep:0.000}"));
+        Check(borders > 5_000 && steps <= borders / 200 && worstStep < 0.12,
+            $"a city's glow crosses a province's edge without a seam: of {borders:N0} borders tried {steps} step by more than 3% of full brightness, the worst by {worstStep:P1}");
 
         var path = Environment.GetEnvironmentVariable("DOF_WORLD_GROUND_PICTURE");
-        if (string.IsNullOrEmpty(path)) { Console.WriteLine("SKIP world ground: no DOF_WORLD_GROUND_PICTURE, no picture written"); return; }
-        // The far view's own arithmetic at seven kilometres to a pixel: the fields' glow and every
-        // city a point where it stands, in the lamps' colours, over a night ground.
-        int width = map.Width, height = map.Height;
-        var pixels = new byte[width * height * 3];
+        var lights = Environment.GetEnvironmentVariable("DOF_WORLD_GROUND_LIGHTS");
+        if (string.IsNullOrEmpty(path) && string.IsNullOrEmpty(lights)) { Console.WriteLine("SKIP world ground: no DOF_WORLD_GROUND_PICTURE or DOF_WORLD_GROUND_LIGHTS, no picture written"); return; }
+        // The far view's own arithmetic, a pixel to a cell of the picture: the fields' wash and the
+        // cities' glow. The coloured picture is to look at; the grey one is the menu globe's lights
+        // (MenuGlobe.ShippedLights), which the menu's shader colours as the map's does.
+        int width = string.IsNullOrEmpty(path) ? 2048 : map.Width, height = width / 2;
+        float pixel = 360f / width * 111.19f;
+        var grey = new byte[width * height];
+        var pixels = string.IsNullOrEmpty(path) ? null : new byte[width * height * 3];
         for (var y = 0; y < height; y++)
         {
             var latitude = 90f - (y + 0.5f) * 180f / height;
             for (var x = 0; x < width; x++)
             {
-                var cell = y * width + x;
-                var province = map.CellToProvince[cell];
+                var longitude = -180f + (x + 0.5f) * 360f / width;
+                var province = Province(latitude, longitude);
                 var isLand = province > 0 && map.ProvinceToState[province] > 0;
-                float fields = table[province * 4] / 255f, city = table[province * 4 + 3] / 255f, seen = 0f;
-                if (city > 0f)
-                {
-                    double km = WorldGround.KilometresTo(latitude, -180f + (x + 0.5f) * 360f / width, table[province * 4 + 1], table[province * 4 + 2]);
-                    double reach = 3.0 + 9.0 * city, wide = Math.Max(reach, 7.0 * 1.3);
-                    seen = (float)(city * Math.Exp(-km * km / (wide * wide)) * (0.4 + 0.6 * reach / wide));
-                }
-                float lamp = MathF.Max(fields, seen), glow = (fields * fields * 0.25f + seen) * 1.2f;
-                float r = (isLand ? 0.020f : 0.004f) + glow, g = (isLand ? 0.024f : 0.010f) + glow * (0.66f + 0.24f * lamp), b = (isLand ? 0.034f : 0.022f) + glow * (0.30f + 0.40f * lamp);
+                var fields = tables[0][province * 4] / 255f;
+                var (seen, lamps) = isLand ? Glow(province, latitude, longitude, pixel) : (0f, 0f);
+                var burn = MathF.Min(1f, fields * fields * 0.25f + seen);
+                grey[y * width + x] = (byte)Math.Round(255.0 * burn);
+                if (pixels is null) continue;
+                // The shader's colours: sodium orange in the halo, pale gold in the middle, at 0.7.
+                var warm = Math.Clamp((MathF.Max(seen, MathF.Max(fields, lamps) * 0.5f) - 0.08f) / 0.62f, 0f, 1f);
+                warm = warm * warm * (3f - 2f * warm);
+                float glow = burn * 0.7f;
+                float r = (isLand ? 0.020f : 0.004f) + glow, g = (isLand ? 0.024f : 0.010f) + glow * (0.58f + 0.28f * warm), b = (isLand ? 0.034f : 0.022f) + glow * (0.24f + 0.38f * warm);
                 static byte Encode(float linear) => (byte)Math.Round(255.0 * Math.Pow(Math.Clamp(linear, 0f, 1f), 1 / 2.2));
+                var cell = y * width + x;
                 pixels[cell * 3] = Encode(r); pixels[cell * 3 + 1] = Encode(g); pixels[cell * 3 + 2] = Encode(b);
             }
         }
-        WritePng(path, width, height, pixels);
-        Console.WriteLine($"PASS world ground: the night is written to {path} ({width} by {height})");
+        if (pixels is not null)
+        {
+            WritePng(path, width, height, pixels);
+            Console.WriteLine($"PASS world ground: the night is written to {path} ({width} by {height})");
+        }
+        if (!string.IsNullOrEmpty(lights))
+        {
+            // The menu's picture is 2048 across whatever the coloured one was.
+            if (width != 2048)
+            {
+                var small = new byte[2048 * 1024];
+                int step = width / 2048;
+                for (var y = 0; y < 1024; y++)
+                    for (var x = 0; x < 2048; x++)
+                    {
+                        var sum = 0;
+                        for (var dy = 0; dy < step; dy++)
+                            for (var dx = 0; dx < step; dx++) sum += grey[Math.Min(height - 1, y * height / 1024 + dy) * width + Math.Min(width - 1, x * width / 2048 + dx)];
+                        small[y * 2048 + x] = (byte)(sum / (step * step));
+                    }
+                grey = small;
+            }
+            WritePng(lights, 2048, 1024, grey, grey: true);
+            Console.WriteLine($"PASS world ground: the menu globe's lights are written to {lights} (2048 by 1024, grey)");
+        }
     }
 
-    private static void WritePng(string path, int width, int height, byte[] rgb)
+    private static void WritePng(string path, int width, int height, byte[] rgb, bool grey = false)
     {
         static uint Crc(ReadOnlySpan<byte> bytes, uint crc = 0xFFFFFFFF)
         {
@@ -167,12 +223,12 @@ public static class WorldGroundTests
             for (var y = 0; y < height; y++)
             {
                 zlib.WriteByte(0);
-                zlib.Write(rgb, y * width * 3, width * 3);
+                zlib.Write(rgb, y * width * (grey ? 1 : 3), width * (grey ? 1 : 3));
             }
         var header = new byte[13];
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(header, (uint)width);
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(4), (uint)height);
-        header[8] = 8; header[9] = 2;
+        header[8] = 8; header[9] = (byte)(grey ? 0 : 2);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         using var file = File.Create(path);
         file.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
@@ -190,22 +246,62 @@ public static class WorldGroundTests
     private static string Source(params string[] path) =>
         File.ReadAllText(Path.Combine(new[] { FindRepoRoot() }.Concat(path).ToArray())).Replace("\r\n", "\n");
 
+    private static byte[][] Tables(byte fill = 0)
+    {
+        var tables = new byte[WorldGround.Cities][];
+        for (var k = 0; k < tables.Length; k++)
+        {
+            tables[k] = new byte[WorldGround.Side * WorldGround.Side * 4];
+            if (fill != 0) Array.Fill(tables[k], fill);
+        }
+        return tables;
+    }
+
+    /// <summary>The cities a province's rows name, in their order: where each stands and how bright it is.</summary>
+    private static List<(byte X, byte Y, byte Bright)> Named(byte[][] tables, int province)
+    {
+        var named = new List<(byte, byte, byte)>();
+        if (tables[0][province * 4 + 3] == 0) return named;
+        named.Add((tables[0][province * 4 + 1], tables[0][province * 4 + 2], tables[0][province * 4 + 3]));
+        for (var k = 1; k < WorldGround.Cities && tables[k][province * 4 + 2] > 0; k++)
+            named.Add((tables[k][province * 4], tables[k][province * 4 + 1], tables[k][province * 4 + 2]));
+        return named;
+    }
+
+    /// <summary>How bright the rows of a province say the city at a place is, or 0 if they do not name it.</summary>
+    private static int Bright(byte[][] tables, int province, float latitude, float longitude)
+    {
+        var place = WorldGround.Place(latitude, longitude);
+        foreach (var (x, y, bright) in Named(tables, province)) if ((x, y) == place) return bright;
+        return 0;
+    }
+
+    // The made-up world's raster: a quarter of a degree to a cell, a province to a cell, in one row.
+    private const int RasterWidth = 1440, RasterHeight = 720, RasterRow = 320;
+    private const float Row = 9.875f, Apart = 0.25f;
+
+    /// <summary>How far east of their province's middle the cities of the made-up agglomeration stand, in the catalogue's order: one more than a province's rows can name.</summary>
+    private static readonly float[] Agglomeration = Enumerable.Range(0, WorldGround.Cities + 1).Select(i => (i + 1) / 2 * 0.012f * (i % 2 == 1 ? 1 : -1)).ToArray();
+
+    /// <summary>The middle of a province of the made-up world: a row along a parallel, a quarter of a degree apart (27 km).</summary>
+    private static (float Latitude, float Longitude) Centre(int province) => (Row, province * Apart + Apart / 2);
+
+    private static ushort[] Raster(int provinces)
+    {
+        var cells = new ushort[RasterWidth * RasterHeight];
+        for (var p = 1; p <= provinces; p++) cells[RasterRow * RasterWidth + RasterWidth / 2 + p] = (ushort)p;
+        return cells;
+    }
+
     /// <summary>
-    /// Sixty provinces in a row along the tenth parallel, a degree each, six regions of ten: 1 rich
-    /// with a city, 2 rich without one, 3 poor with a city, 4 as 1 was but fought over, 5 empty
-    /// desert, 6 as 1. Province 0 and 61 are sea.
+    /// Sixty provinces in a row, six regions of ten: 1 rich with a city (and a lesser one beside
+    /// it), 2 rich with none on the map, 3 poor with a city, 4 as 1 but fought over, 5 empty desert,
+    /// 6 rich with an agglomeration in one province. Province 0 and 61 are sea.
     /// </summary>
-    private static (ushort[] ToState, int[][] Around, int[] Cities, float[] Latitudes, float[] Longitudes, WorldGround.Region[] Regions) World(float damage = 0.5f, float scale = 1f)
+    private static (ushort[] ToState, int[] Cities, float[] Latitudes, float[] Longitudes, WorldGround.Region[] Regions) World(float damage = 0.5f, float scale = 1f)
     {
         var toState = new ushort[62];
-        var around = new int[62][];
-        for (var p = 1; p <= 60; p++)
-        {
-            toState[p] = (ushort)((p - 1) / 10 + 1);
-            around[p] = new[] { p - 1, p + 1 };
-        }
-        around[0] = Array.Empty<int>();
-        around[61] = new[] { 60 };
+        for (var p = 1; p <= 60; p++) toState[p] = (ushort)((p - 1) / 10 + 1);
         var regions = new WorldGround.Region[7];
         regions[1] = new WorldGround.Region { Wealth = 900f * scale, Urban = 0.8f, Lit = 1f };
         regions[2] = new WorldGround.Region { Wealth = 900f * scale, Urban = 0.8f, Lit = 1f };
@@ -213,93 +309,114 @@ public static class WorldGroundTests
         regions[4] = new WorldGround.Region { Wealth = 900f * scale, Urban = 0.8f, Lit = (1f - damage) * (1f - damage) };
         regions[5] = new WorldGround.Region { Wealth = 0f, Urban = 0.02f, Lit = 1f };
         regions[6] = new WorldGround.Region { Wealth = 900f * scale, Urban = 0.8f, Lit = 1f };
-        // Cities in provinces 5, 25, 35 and 55, a quarter of a degree into each, and a second, lesser
-        // one in province 5; a city off the map and one in the sea are nobody's.
-        var cities = new[] { 5, 25, 35, 55, 0, 61, 5 };
-        return (toState, around, cities, cities.Select(_ => 10f).ToArray(), new[] { 5.25f, 25.25f, 35.25f, 55.25f, 0f, 61f, 5.75f }, regions);
+        // In the catalogue's order. Province 53 is an agglomeration, a kilometre or two apart; a city
+        // off the map and one in the sea are nobody's; the last is the lesser city of province 5.
+        var cities = new[] { 5, 25, 35 }.Concat(Agglomeration.Select(_ => 53)).Concat(new[] { 0, 61, 5 }).ToArray();
+        var longitudes = cities.Select(p => Centre(p).Longitude).ToArray();
+        for (var i = 0; i < Agglomeration.Length; i++) longitudes[3 + i] += Agglomeration[i];
+        longitudes[^1] += 0.05f;
+        return (toState, cities, cities.Select(_ => Row).ToArray(), longitudes, regions);
     }
 
-    private static (float Latitude, float Longitude) Centre(int province) => (10f, province + 0.5f);
-
-    private static byte[] Lit(float damage = 0.5f, float scale = 1f, bool centres = true)
+    private static byte[][] Lit(float damage = 0.5f, float scale = 1f, bool centres = true)
     {
-        var (toState, around, cities, latitudes, longitudes, regions) = World(damage, scale);
-        var table = new byte[WorldGround.Side * WorldGround.Side * 4];
-        for (var i = 0; i < table.Length; i++) table[i] = 77;
-        WorldGround.Lights(toState, around, cities, latitudes, longitudes, centres ? Centre : null, regions, table);
-        return table;
+        var (toState, cities, latitudes, longitudes, regions) = World(damage, scale);
+        var tables = Tables(fill: 77);
+        var reach = WorldGround.Reach.Of(Raster(60), RasterWidth, RasterHeight, toState.Length, cities, latitudes, longitudes, centres ? Centre : null);
+        WorldGround.Lights(reach, toState, regions, tables);
+        return tables;
     }
+
+    private static int OwnCity(byte[][] tables, int province) => Bright(tables, province, Row, Centre(province).Longitude);
 
     private static void TheLampsSayWhatTheWorldIs()
     {
-        var table = Lit();
-        int Fields(int province) => table[province * 4];
-        int City(int province) => table[province * 4 + 3];
-        (byte, byte) Place(int province) => (table[province * 4 + 1], table[province * 4 + 2]);
-        Check(City(5) > Fields(5) * 2 && Fields(5) > 0 && Enumerable.Range(1, 10).All(p => Fields(p) == Fields(5)),
-            $"a region's city burns brighter than its fields, which are lit alike in every province ({City(5)} against {Fields(5)})");
-        Check(Place(5) == WorldGround.Place(10f, 5.25f) && Place(5) != WorldGround.Place(10f, 5.75f), "a province is placed by the first of its cities");
-        Check(City(4) == City(5) && City(6) == City(5) && Place(4) == Place(5) && Place(6) == Place(5) && City(3) == 0 && City(7) == 0,
-            "the provinces beside a city are lit by that city, standing where it stands, and no province further off is");
+        var tables = Lit();
+        int Fields(int province) => tables[0][province * 4];
+        Check(OwnCity(tables, 5) > Fields(5) * 2 && Fields(5) > 0 && Enumerable.Range(1, 10).All(p => Fields(p) == Fields(5)),
+            $"a region's city burns brighter than its fields, which are lit alike in every province ({OwnCity(tables, 5)} against {Fields(5)})");
+        var five = Named(tables, 5);
+        Check(five.Count == 2 && (five[0].X, five[0].Y) == WorldGround.Place(Row, Centre(5).Longitude) && (five[1].X, five[1].Y) == WorldGround.Place(Row, Centre(5).Longitude + 0.05f) &&
+              five[0].Bright > five[1].Bright && five[1].Bright > 0,
+            $"a province names every city that stands in it, the brighter first ({five[0].Bright} and {five[1].Bright})");
+        Check(new[] { 3, 4, 6, 7 }.All(p => Bright(tables, p, Row, Centre(5).Longitude) == OwnCity(tables, 5)) &&
+              new[] { 2, 8 }.All(p => Named(tables, p).Count == 0),
+            "the provinces round a city name it too, as bright and in the same place, so its glow does not stop at its province's edge; three provinces off nobody does");
         // The second region has no city on the map: its townspeople's light goes to the towns nobody named.
         static bool Unnamed(int p) => ((uint)p * 2654435761u >> 16) % WorldGround.UnnamedTownEvery == 0;
         var unnamed = Enumerable.Range(11, 10).Where(Unnamed).ToArray();
-        var fields = Enumerable.Range(11, 10).Where(p => !Unnamed(p) && !Unnamed(p - 1) && !Unnamed(p + 1)).ToArray();
-        Check(unnamed.Length > 0 && fields.Length > 0 && unnamed.All(p => City(p) > Fields(p) * 2 && City(p) <= City(5) && Place(p) == WorldGround.Place(10f, p + 0.5f)) &&
-              fields.All(p => City(p) == 0 && Fields(p) == Fields(1)),
-            $"a region with no city on the map has towns nobody named, always the same ones, at the middle of their provinces ({unnamed.Length} of ten, {City(unnamed[0])})");
+        Check(unnamed.SequenceEqual(new[] { 18 }) && OwnCity(tables, 18) > Fields(18) * 2 &&
+              Bright(tables, 17, Row, Centre(18).Longitude) == OwnCity(tables, 18) &&
+              Enumerable.Range(11, 5).All(p => Named(tables, p).Count == 0 && Fields(p) == Fields(1)),
+            $"a region with no city on the map has towns nobody named, always the same ones, at the middle of their provinces ({OwnCity(tables, 18)})");
         Check(Enumerable.Range(1, 60_000).Count(Unnamed) is > 9_000 and < 11_000, "about one province in six of such a region is a town");
         var plain = Lit(centres: false);
-        Check(Enumerable.Range(11, 10).All(p => plain[p * 4 + 3] == 0 && plain[p * 4] > Fields(1)) && plain[5 * 4 + 3] == City(5),
-            "where nobody can say where a province's middle is no town is made up, and the region's townspeople are lit with its fields");
-        Check(City(25) < City(5) && City(25) > 0 && Fields(21) < Fields(1) && Fields(21) > 0, $"a poor region is dimmer in town and out of it ({City(25)} and {Fields(21)})");
-        Check(Enumerable.Range(41, 10).All(p => Fields(p) == 0 && City(p) == 0), "a region that makes nothing is dark");
-        Check(new[] { 0, 61, 62, 40_000 }.All(p => table.AsSpan(p * 4, 4).SequenceEqual(new byte[4])), "the sea and the rows no province has are dark, all four bytes");
-        Check(City(5) <= 255 && City(55) == City(5) && Fields(55) == Fields(5), $"two regions alike are lit alike ({City(5)})");
+        Check(Enumerable.Range(11, 10).All(p => Named(plain, p).Count == 0 && plain[0][p * 4] > Fields(1)) && OwnCity(plain, 5) == OwnCity(tables, 5) &&
+              Bright(plain, 4, Row, Centre(5).Longitude) == OwnCity(tables, 5),
+            "where nobody can say where a province's middle is no town is made up, and the region's townspeople are lit with its fields; the cities shine as they did");
+        Check(OwnCity(tables, 25) < OwnCity(tables, 5) && OwnCity(tables, 25) > 0 && Fields(21) < Fields(1) && Fields(21) > 0,
+            $"a poor region is dimmer in town and out of it ({OwnCity(tables, 25)} and {Fields(21)})");
+        Check(Enumerable.Range(41, 10).All(p => Fields(p) == 0 && Named(tables, p).Count == 0), "a region that makes nothing is dark");
+        Check(tables.All(table => new[] { 0, 61, 62, 40_000 }.All(p => table.AsSpan(p * 4, 4).SequenceEqual(new byte[4]))), "the sea and the rows no province has are dark in every table");
+        // An agglomeration, one city more than the rows can name: the townspeople's light is shared
+        // by their order, and the rows name the ones that light the province most.
+        var shares = Agglomeration.Select(east => Bright(tables, 53, Row, Centre(53).Longitude + east)).ToArray();
+        Check(shares.Take(WorldGround.Cities).Zip(shares.Skip(1)).Take(WorldGround.Cities - 1).All(pair => pair.First > pair.Second) && shares[^2] > 0 && shares[^1] == 0,
+            $"a region's first city has the largest share of its light, the next half as much, the third a third ({string.Join(", ", shares)}); the rows name {WorldGround.Cities} cities and leave the faintest out");
+        var middle = Named(tables, 53);
+        Check(middle.Count == WorldGround.Cities && middle.Select(city => (city.X, city.Y)).Distinct().Count() == WorldGround.Cities &&
+              (middle[0].X, middle[0].Y) == WorldGround.Place(Row, Centre(53).Longitude) && middle.Zip(middle.Skip(1)).All(pair => pair.First.Bright >= pair.Second.Bright) &&
+              Named(tables, 52).Count == WorldGround.Cities && Named(tables, 54).Count == WorldGround.Cities && Bright(tables, 52, Row, Centre(53).Longitude) == shares[0],
+            "an agglomeration's cities are named together, by the province they stand in and by its neighbours, so their glows run into one");
         var richer = Lit(scale: 1000f);
-        Check(richer.SequenceEqual(table), "a world a thousand times richer in its own money looks the same: brightness is against the world's average province");
-        // One region, six provinces, three cities in the catalogue's order: the first has the most.
-        var order = new byte[WorldGround.Side * WorldGround.Side * 4];
-        var one = new[] { default, new WorldGround.Region { Wealth = 600f, Urban = 0.5f, Lit = 1f } };
-        WorldGround.Lights(new ushort[] { 0, 1, 1, 1, 1, 1, 1 }, null, new[] { 2, 6, 4 }, new float[3], new float[3], null, one, order);
-        Check(order[2 * 4 + 3] > order[6 * 4 + 3] && order[6 * 4 + 3] > order[4 * 4 + 3] && order[4 * 4 + 3] > order[1 * 4] && order[1 * 4 + 3] == 0 &&
-              order[1 * 4] == order[2 * 4] && order[1 * 4] > 0,
-            $"a region's first city has the largest share of its light, the next half as much, the third a third ({order[2 * 4 + 3]}, {order[6 * 4 + 3]}, {order[4 * 4 + 3]}; fields {order[1 * 4]})");
+        Check(richer.Zip(tables).All(pair => pair.First.SequenceEqual(pair.Second)), "a world a thousand times richer in its own money looks the same: brightness is against the world's average province");
         Check(WorldGround.CountrysideKeeps is > 0f and < 1f, "and a field burns less than a street does");
-        bool refused = false, unplaced = false;
-        try { var (s, n, c, a, o, r) = World(); WorldGround.Lights(s, n, c, a, o, Centre, r, new byte[100]); } catch (ArgumentException) { refused = true; }
-        try { var (s, n, c, a, o, r) = World(); WorldGround.Lights(s, n, c, a[..3], o, Centre, r, new byte[WorldGround.Side * WorldGround.Side * 4]); } catch (ArgumentException) { unplaced = true; }
-        Check(refused && unplaced, "a table of another size is refused, and so are cities without a place");
+        bool refused = false, unplaced = false, fewer = false, unmapped = false;
+        var (toState, cities, latitudes, longitudes, regions) = World();
+        var reach = WorldGround.Reach.Of(Raster(60), RasterWidth, RasterHeight, toState.Length, cities, latitudes, longitudes, Centre);
+        try { WorldGround.Lights(reach, toState, regions, Enumerable.Range(0, WorldGround.Cities).Select(_ => new byte[100]).ToArray()); } catch (ArgumentException) { refused = true; }
+        try { WorldGround.Lights(reach, toState, regions, Tables()[..^1]); } catch (ArgumentException) { fewer = true; }
+        try { WorldGround.Reach.Of(Raster(60), RasterWidth, RasterHeight, toState.Length, cities, latitudes[..3], longitudes, Centre); } catch (ArgumentException) { unplaced = true; }
+        try { WorldGround.Reach.Of(new ushort[100], RasterWidth, RasterHeight, toState.Length, cities, latitudes, longitudes, Centre); } catch (ArgumentException) { unmapped = true; }
+        Check(refused && fewer && unplaced && unmapped, "tables of another size or number are refused, and so are cities without a place and a raster that is not the map's");
+        Check(reach.Count > cities.Count(p => p is > 0 and <= 60) && reach.Unnamed.Take(reach.Count).Count(town => town) == Enumerable.Range(1, 61).Count(Unnamed) &&
+              reach.Provinces == toState.Length,
+            "what reaches what is kept for the map: every city on it, and every province that would be a town nobody named");
     }
 
     private static void WarPutsThemOut()
     {
-        byte[] whole = Lit(damage: 0f), half = Lit(damage: 0.5f), gone = Lit(damage: 1f);
-        Check(whole[35 * 4 + 3] == whole[5 * 4 + 3] && whole[31 * 4] == whole[1 * 4], "an untouched region is lit as its twin is");
-        Check(half[35 * 4 + 3] > 0 && Math.Abs(half[35 * 4 + 3] - whole[35 * 4 + 3] * 0.25) <= 1.0 && Math.Abs(half[31 * 4] - whole[31 * 4] * 0.25) <= 1.0 &&
-              half[34 * 4 + 3] == half[35 * 4 + 3],
-            $"a region half wrecked keeps a quarter of its light, city, suburbs and fields ({whole[35 * 4 + 3]} -> {half[35 * 4 + 3]})");
-        Check(Enumerable.Range(31, 10).All(p => gone[p * 4] == 0 && gone[p * 4 + 3] == 0), "a region wholly wrecked is dark");
-        Check(half[5 * 4 + 3] == whole[5 * 4 + 3] && half[25 * 4 + 3] == whole[25 * 4 + 3] && half[1 * 4] == whole[1 * 4], "and its neighbours burn on");
-        // A city on a border: its light crosses it, as far as the darker side lets it.
-        byte[] Border(float cityLit, float besideLit)
+        byte[][] whole = Lit(damage: 0f), half = Lit(damage: 0.5f), gone = Lit(damage: 1f);
+        Check(OwnCity(whole, 35) > OwnCity(whole, 5), "an untouched region's one city is brighter than its twin's first of two: it has all its townspeople's light");
+        Check(whole[0][31 * 4] == whole[0][1 * 4], "and its fields are lit as its twin's are");
+        Check(OwnCity(half, 35) > 0 && Math.Abs(OwnCity(half, 35) - OwnCity(whole, 35) * 0.25) <= 1.0 && Math.Abs(half[0][31 * 4] - whole[0][31 * 4] * 0.25) <= 1.0 &&
+              Bright(half, 34, Row, Centre(35).Longitude) == OwnCity(half, 35),
+            $"a region half wrecked keeps a quarter of its light, city and fields, wherever the city is named ({OwnCity(whole, 35)} -> {OwnCity(half, 35)})");
+        Check(Enumerable.Range(31, 10).All(p => gone[0][p * 4] == 0) && Enumerable.Range(33, 5).All(p => Bright(gone, p, Row, Centre(35).Longitude) == 0),
+            "a region wholly wrecked is dark, and its city lights nobody");
+        Check(OwnCity(half, 5) == OwnCity(whole, 5) && OwnCity(half, 25) == OwnCity(whole, 25) && half[0][1 * 4] == whole[0][1 * 4], "and its neighbours burn on");
+        // A city beside a border: its light crosses it at its own brightness; the land it falls on keeps its own fields.
+        byte[][] Border(float cityLit, float besideLit)
         {
-            var table = new byte[WorldGround.Side * WorldGround.Side * 4];
-            WorldGround.Lights(new ushort[] { 0, 1, 2 }, new[] { Array.Empty<int>(), new[] { 2 }, new[] { 1 } }, new[] { 1 }, new[] { 10f }, new[] { 1.2f }, Centre,
-                new[] { default, new WorldGround.Region { Wealth = 500f, Urban = 0.9f, Lit = cityLit }, new WorldGround.Region { Wealth = 5f, Urban = 0.9f, Lit = besideLit } }, table);
-            return table;
+            var tables = Tables();
+            var toState = new ushort[] { 0, 1, 2 };
+            var reach = WorldGround.Reach.Of(Raster(2), RasterWidth, RasterHeight, toState.Length, new[] { 1 }, new[] { Row }, new[] { Centre(1).Longitude }, Centre);
+            WorldGround.Lights(reach, toState,
+                new[] { default, new WorldGround.Region { Wealth = 500f, Urban = 0.9f, Lit = cityLit }, new WorldGround.Region { Wealth = 500f, Urban = 0.1f, Lit = besideLit } }, tables);
+            return tables;
         }
-        byte[] peace = Border(1f, 1f), besideWrecked = Border(1f, 0.25f), cityWrecked = Border(0f, 1f);
-        Check(peace[2 * 4 + 3] == peace[1 * 4 + 3] && peace[1 * 4 + 3] > 60 && Math.Abs(besideWrecked[2 * 4 + 3] - peace[1 * 4 + 3] * 0.25) <= 1.0 &&
-              besideWrecked[1 * 4 + 3] == peace[1 * 4 + 3] && cityWrecked[2 * 4 + 3] == 0 && cityWrecked[1 * 4 + 3] == 0,
-            "a city lights the province across the border as far as the darker of the two regions allows, and a dark city lights nobody");
+        byte[][] peace = Border(1f, 1f), besideWrecked = Border(1f, 0.25f), cityWrecked = Border(0f, 1f);
+        Check(OwnCity(peace, 1) > 60 && Bright(peace, 2, Row, Centre(1).Longitude) == OwnCity(peace, 1) &&
+              Bright(besideWrecked, 2, Row, Centre(1).Longitude) == OwnCity(peace, 1) && Math.Abs(besideWrecked[0][2 * 4] - peace[0][2 * 4] * 0.25) <= 1.0 &&
+              Named(cityWrecked, 1).Count == 0 && Bright(cityWrecked, 2, Row, Centre(1).Longitude) == 0 && cityWrecked[0][2 * 4] == peace[0][2 * 4],
+            "a living city shines over a wrecked neighbour's border while that neighbour's own fields go dark; a wrecked city lights nobody, and its neighbour's fields burn on");
     }
 
     private static void ACityStandsWhereTheTableSaysItDoes()
     {
         var full = Source("game", "shaders", "globe_map.gdshader");
-        Check(full.Contains("vec2 to_city = fract(UV * vec2(128.0, 64.0) - (world.gb * 0.99609375 + 0.001953125) + 0.5) - 0.5;", StringComparison.Ordinal) &&
-              full.Contains("float km = length(to_city * vec2(sun_cos, 1.0)) * 312.7;", StringComparison.Ordinal) &&
+        Check(full.Contains("vec2 to_city = fract(uv * vec2(128.0, 64.0) - (place * 0.99609375 + 0.001953125) + 0.5) - 0.5;", StringComparison.Ordinal) &&
+              full.Contains("float km = length(to_city * vec2(lat_cos, 1.0)) * 312.7;", StringComparison.Ordinal) &&
               WorldGround.PlaceTiles == 128 && WorldGround.TileKilometres == 312.7f && 255.0 / 256.0 == 0.99609375 && 0.5 / 256.0 == 0.001953125,
             "the shader reads a city's place as WorldGround writes it: 128 tiles round the world, the middle of a byte");
         Check(Math.Abs(360.0 / WorldGround.PlaceTiles * 111.19 - WorldGround.TileKilometres) < 0.1, "and a tile is as many kilometres as the shader takes it for");
@@ -316,12 +433,31 @@ public static class WorldGroundTests
             }
         Check(worstHome < 1.3 && worstEast < 1.8 && worstNorth < 1.8,
             $"a city is found where it stands to a kilometre or so, at any latitude, at a tile's edge and across the date line (off by {worstHome:0.0}, {worstEast:0.0} and {worstNorth:0.0} km)");
-        Check(full.Contains("float town_km = 3.0 + 9.0 * world.a;", StringComparison.Ordinal) &&
-              full.Contains("city = world.a * exp(-km * km / (town_km * town_km * 6.0));", StringComparison.Ordinal) &&
-              full.Contains("float seen_km = clamp(town_km, pixel_km * 1.3, pixel_km * 2.2);", StringComparison.Ordinal) &&
-              full.Contains("float pixel_km = span * 40030.0;", StringComparison.Ordinal),
-            "a city's streets reach three to twelve kilometres, its suburbs two and a half times that, and from far away it is a point between one and two pixels across, never a glow wide enough to be cut by its province's edge");
-        Check((3.0 + 9.0) * Math.Sqrt(6.0) * 2.5 < WorldGround.TileKilometres / 2, "which is well inside half a tile, so no city is ever seen twice");
+        Check(Math.Abs(WorldGround.Kilometres(50f, 10f, 50f, 11f) - 111.19 * Math.Cos(50 * Math.PI / 180)) < 0.1 && Math.Abs(WorldGround.Kilometres(0f, 179.9f, 0f, -179.9f) - 22.24) < 0.1,
+            "and the table reckons distances as the shader does: flat, the parallel shortened, the date line no further than any other");
+
+        // The glow itself: the shader's lines, and the same arithmetic here.
+        Check(full.Contains("float core_km = 2.0 + 5.0 * bright;", StringComparison.Ordinal) && full.Contains("float halo_km = 7.0 + 26.0 * bright;", StringComparison.Ordinal) &&
+              WorldGround.CoreKilometres(0f) == 2f && WorldGround.CoreKilometres(1f) == 7f && WorldGround.HaloKilometres(0f) == 7f && WorldGround.HaloKilometres(1f) == 33f,
+            "a city's core is two to seven kilometres wide and its halo seven to thirty-three, by its brightness: a great city is a wider light, not only a brighter one");
+        Check(full.Contains("float core_seen = max(core_km, pixel_km * 1.1);", StringComparison.Ordinal) && full.Contains("float halo_seen = max(halo_km, pixel_km * 2.4);", StringComparison.Ordinal) &&
+              full.Contains("float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +\n        0.32 * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));", StringComparison.Ordinal) &&
+              full.Contains("return vec2(glow, bright * exp(-square / (halo_km * halo_km)));", StringComparison.Ordinal),
+            "the shader's glow is the one WorldGround.CityLight works out");
+        float atHome = WorldGround.CityLight(0f, 1f, 0.5f).Glow, small = WorldGround.CityLight(0f, 0.2f, 0.5f).Glow;
+        Check(Math.Abs(atHome - 1.22f) < 1e-4f && Math.Abs(small - 0.2f * 1.22f) < 1e-4f, "at its middle a city glows by its brightness");
+        Check(WorldGround.CityLight(20f, 1f, 0.5f).Glow > WorldGround.CityLight(20f, 0.2f, 0.5f).Glow * 20f && WorldGround.CityLight(20f, 0.2f, 0.5f).Glow > 0f,
+            "twenty kilometres out a great city still glows and a small town all but does not: the spot's size goes by the city");
+        var falling = Enumerable.Range(0, 60).Select(km => WorldGround.CityLight(km, 0.7f, 0.5f).Glow).ToArray();
+        Check(falling.Zip(falling.Skip(1)).All(pair => pair.First > pair.Second) && falling[^1] < 0.01f && falling[10] / falling[9] > 0.8f,
+            "the glow falls away smoothly from the middle, with no edge to it, and is gone before sixty kilometres");
+        var (fromAfar, _) = WorldGround.CityLight(0f, 0.2f, 12f);
+        Check(fromAfar < small * 0.5f && fromAfar > 0.02f && WorldGround.CityLight(12f, 0.2f, 12f).Glow > fromAfar * 0.3f,
+            "from far away a small town is a faint soft spot a pixel or two wide, not a bright dot the size of a great city's");
+        Check(Math.Abs(WorldGround.Together(0.05f) - 0.05f) < 0.002f && WorldGround.Together(1.22f) < 0.71f && WorldGround.Together(3f) > WorldGround.Together(1.22f) && WorldGround.Together(30f) <= 1f &&
+              full.Contains("float glow = 1.0 - exp(-cities.x);", StringComparison.Ordinal),
+            "the glows of an agglomeration add up into one brighter light, and never past full brightness");
+        Check(WorldGround.HaloKilometres(1f) * 2.5 < WorldGround.TileKilometres / 2, "a halo ends well inside half a tile, so no city is ever seen twice");
     }
 
     private static void RegionsAreSharedAsTheRegionCardSharesThem()
@@ -404,7 +540,7 @@ public static class WorldGroundTests
               Regex.Matches(full, @"lamp_field\(UV").Count == 2,
             "the table is read once, and neither it nor a lamp is worked out unless the night is drawn: not on paper, not under a map mode's colours");
         var block = full[gate..albedo];
-        Check(block.Contains("if (night > 0.001) {", StringComparison.Ordinal) && block.Contains("if (world.r + world.a > 0.004) {", StringComparison.Ordinal) &&
+        Check(block.Contains("if (night > 0.001) {", StringComparison.Ordinal) && block.Contains("if (lamps_on > 0.001 && world.r + world.a > 0.004) {", StringComparison.Ordinal) &&
               block.IndexOf("if (night > 0.001) {", StringComparison.Ordinal) < block.IndexOf("texture(province_world,", StringComparison.Ordinal) &&
               block.Contains("political.a > 0.001 && province > 0.5", StringComparison.Ordinal),
             "the day side pays for four sines and no more; the sea and dark provinces for no lamp");
@@ -421,11 +557,21 @@ public static class WorldGroundTests
         Check(block.Contains("if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0,", StringComparison.Ordinal) &&
               block.Contains("if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0,", StringComparison.Ordinal),
             "towns and streets each wait until their cell is wide enough to hold a lamp");
-        Check(block.Contains("float burn = (world.r * world.r * 0.25 + city_seen) * (1.0 - towns) + lamps * (0.25 + 0.55 * lit);", StringComparison.Ordinal) &&
-              block.Contains("float share = max(world.r * world.r * 0.6, city);", StringComparison.Ordinal) && !full.Contains("city_core", StringComparison.Ordinal),
-            "once the lamps show there is no wash over a province and no glow round a city: either ends at the province's edge and draws it. The city is its lamps, every cell of its middle lit");
-        var brightest = Regex.Match(block, @"\* burn \* night \* political\.a \* ([\d.]+);");
-        Check(brightest.Success && double.Parse(brightest.Groups[1].Value, CultureInfo.InvariantCulture) * (0.25 + 0.55) <= 0.8 &&
+        Check(block.Contains("float burn = world.r * world.r * 0.25 * (1.0 - towns) + glow + lamps * (0.25 + 0.55 * lit) * (1.0 - 0.6 * glow);", StringComparison.Ordinal) &&
+              block.Contains("float share = max(world.r * world.r * 0.6, city * 0.8);", StringComparison.Ordinal) && !full.Contains("city_core", StringComparison.Ordinal),
+            "the fields' own wash is for far away only, where a province is a point: closer it would draw the province. The cities' glow has no such edge and stays at every zoom");
+        int two = block.IndexOf("texture(province_city2, resource_uv)", StringComparison.Ordinal), three = block.IndexOf("texture(province_city3, resource_uv)", StringComparison.Ordinal),
+            four = block.IndexOf("texture(province_city4, resource_uv)", StringComparison.Ordinal);
+        int one = block.IndexOf("if (world.a > 0.004) {", StringComparison.Ordinal), afterTwo = block.IndexOf("if (second.b > 0.004) {", StringComparison.Ordinal),
+            afterThree = block.IndexOf("if (third.b > 0.004) {", StringComparison.Ordinal);
+        Check(one > 0 && two > one && afterTwo > two && three > afterTwo && afterThree > three && four > afterThree &&
+              Regex.Matches(block, @"city_light\(").Count == WorldGround.Cities,
+            "a province's rows are read only as far as they name a city: fields alone cost one read, a lone town two");
+        Check(block.Contains("float lamps_on = max(night_all, 1.0 - smoothstep(-0.13, 0.03, sun_up)) * night_drawn;", StringComparison.Ordinal) &&
+              block.Contains("burn * lamps_on * political.a * 0.7;", StringComparison.Ordinal),
+            "the lamps come on through the dusk, a little after the ground has begun to darken, and nowhere at a step");
+        var brightest = Regex.Match(block, @"burn \* lamps_on \* political\.a \* ([\d.]+);");
+        Check(brightest.Success && double.Parse(brightest.Groups[1].Value, CultureInfo.InvariantCulture) <= 0.8 &&
               full.Contains("uniform vec3 night_tint = vec3(0.46, 0.52, 0.66);", StringComparison.Ordinal) &&
               Source("Scripts", "gfx", "GlobeWorldGround.cs").Contains("new Vector3(0.46f, 0.52f, 0.66f)", StringComparison.Ordinal),
             "the lamps stay under the map's own colours and the night keeps half of the day's: the layer is there to be noticed, not to be read first");
@@ -441,8 +587,9 @@ public static class WorldGroundTests
     {
         var full = Source("game", "shaders", "globe_map.gdshader");
         var layer = PackedMapShader.Layer(PackedMapShader.Lookups, WorldGround.Uniform);
-        Check(layer == PackedMapShader.Lookups.Count - 1 && layer == 12 && PackedMapShader.Layer(PackedMapShader.Lookups, "fog_visibility") == 11,
-            "the world's table is the thirteenth layer of the lookups, after every layer that was there");
+        Check(layer == PackedMapShader.Lookups.Count - WorldGround.Cities && layer == 12 && PackedMapShader.Layer(PackedMapShader.Lookups, "fog_visibility") == 11 &&
+              WorldGround.Uniforms.Select((uniform, k) => PackedMapShader.Layer(PackedMapShader.Lookups, uniform) == 12 + k).All(ok => ok) && WorldGround.Uniforms[0] == WorldGround.Uniform,
+            "the world's tables are the last four layers of the lookups, after every layer that was there");
         var wrapped = MapColorSpaceShader.Build(full);
         foreach (var (name, code) in new[]
                  {
@@ -454,16 +601,18 @@ public static class WorldGroundTests
             Check(Regex.Matches(code, @"uniform\s+sampler\w+\s+").Count == PackedMapShader.TextureUnits && Balanced(code) &&
                   !Regex.IsMatch(code, @"sampler2D\s+province_world") && !Regex.IsMatch(code, @"texture\(\s*province_world") &&
                   code.Contains("? packed_lookup(12.0, resource_uv) : vec4(0.0);", StringComparison.Ordinal) &&
+                  code.Contains("packed_lookup(13.0, resource_uv)", StringComparison.Ordinal) && code.Contains("packed_lookup(14.0, resource_uv)", StringComparison.Ordinal) &&
+                  code.Contains("packed_lookup(15.0, resource_uv)", StringComparison.Ordinal) && !Regex.IsMatch(code, @"sampler2D\s+province_city\d") &&
                   code.Contains("uniform float world_lights = 0.0;", StringComparison.Ordinal),
                 $"{name} reads the night from the lookups it already binds: twelve units stay twelve");
         var packed = PackedMapShader.Build(full);
         Check(packed.Contains("if (!OUTPUT_IS_SRGB && (layer < 1.5 || abs(layer - 3.0) < 0.5 || abs(layer - 5.0) < 0.5 || abs(layer - 6.0) < 0.5))", StringComparison.Ordinal),
-            "and layer twelve is not among the colours the packed map decodes");
+            "and layers twelve to fifteen are not among the colours the packed map decodes");
         var textures = Source("Scripts", "gfx", "GlobePackedTextures.cs");
         Check(textures.Contains("_packedLookups = CreateArray(lookup, PackedMapShader.Lookups.Count);", StringComparison.Ordinal) &&
               Source("Scripts", "MainMenuScene.cs").Contains("BuildDummyTextureArray(rgbaImg, PackedMapShader.Lookups.Count)", StringComparison.Ordinal),
             "the game and the menu make the array as deep as the list is long");
-        Check(WorldGround.Side * WorldGround.Side * 4 == 262_144, "a quarter of a mebibyte on the card, and nothing else");
+        Check(WorldGround.Side * WorldGround.Side * 4 * WorldGround.Cities == 1_048_576, "a mebibyte on the card, and nothing else");
     }
 
     private static void ALampStaysInItsCell()
@@ -537,7 +686,7 @@ public static class WorldGroundTests
               game.Contains("&& ReferenceEquals(_worldCityMap, _cityAnchorMap))", StringComparison.Ordinal) &&
               game.Contains("var map = _cityAnchorMap ?? _campaign.ProvinceMap;", StringComparison.Ordinal),
             "the cities are stood on the map's provinces before the table is made, and it is made again if they are stood anew");
-        Check(game.Contains("week == _worldWeek &&", StringComparison.Ordinal) && game.Contains("_worldTable.AsSpan().SequenceEqual(_worldUploaded)", StringComparison.Ordinal),
+        Check(game.Contains("week == _worldWeek &&", StringComparison.Ordinal) && game.Contains("_worldTables[k].AsSpan().SequenceEqual(_worldUploadedTables[k])", StringComparison.Ordinal),
             "the table is worked out once a week of the world or when a border moves, and sent only when a byte differs");
     }
 

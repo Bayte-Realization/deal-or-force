@@ -5,23 +5,41 @@ using DealOrForce.Simulation;
 namespace DealOrForce;
 
 /// <summary>
-/// The world's state, written on its ground: one row of four bytes to a province, read by the map
-/// shader through <see cref="Uniform"/> (a layer of the packed lookups on a phone, so no texture
-/// unit is spent on it).
+/// The world's state, written on its ground: a few rows of four bytes to a province, read by the map
+/// shader through <see cref="Uniforms"/> (layers of the packed lookups on a phone, so no texture
+/// unit is spent on them).
 ///
-/// It is the night. Red is how bright the province's fields burn; alpha how bright the city that
-/// lights it does - its own first city, or the brightest one in a province beside it - and green
-/// and blue where that city stands (<see cref="Place"/>), so the lamps gather round the cities
-/// the map names and not round a province's outline. All of it is the wealth the simulation
-/// already keeps - a region's share of its country's GDP, by what the region last made - laid
-/// over the region's provinces: the townspeople's part on its cities, most on the first of them,
-/// the countryside's part evenly and dimmer, and all of it put out by what a war has wrecked
+/// It is the night. A province's rows say how bright its fields burn and which cities light it -
+/// its own and those near enough in the provinces round it, up to <see cref="Cities"/> of them:
+/// where each stands (<see cref="Place"/>) and how bright it is. A city's glow is worked out from
+/// its place, not from the province a pixel happens to be in, so it crosses a province's edge
+/// without a seam, and the glows of an agglomeration add up. All of it is the wealth the simulation
+/// already keeps - a region's share of its country's GDP, by what the region last made - laid over
+/// the region: the townspeople's part on its cities, most on the first of them, the countryside's
+/// part evenly and dimmer, and all of it put out by what a war has wrecked
 /// (<see cref="ScenarioState.WarDamage"/>). Nothing here is saved and nothing here changes the world.
 /// </summary>
 public static class WorldGround
 {
     public const string Uniform = "province_world";
     public const int Side = 256;
+
+    /// <summary>How many cities a province's rows can name: the ones that light it most.</summary>
+    public const int Cities = 4;
+
+    /// <summary>
+    /// The tables, one a row: the first holds the fields and the first city (red the fields, green
+    /// and blue the city's place, alpha its brightness), each of the others one more city (red and
+    /// green its place, blue its brightness). A province's cities stand in the order of their light
+    /// on it, so the first row with no brightness ends the list.
+    /// </summary>
+    public static IReadOnlyList<string> Uniforms { get; } = Array.AsReadOnly(new[] { Uniform, "province_city2", "province_city3", "province_city4", "province_city5", "province_city6" }[..Cities]);
+
+    /// <summary>How far a city's own streets glow, in kilometres, for a brightness of nought to one: the shader's core.</summary>
+    public static float CoreKilometres(float brightness) => 2f + 5f * brightness;
+
+    /// <summary>How far its halo reaches: its suburbs and the towns round it. The shader's own figure.</summary>
+    public static float HaloKilometres(float brightness) => 7f + 26f * brightness;
 
     /// <summary>A province this many times as rich as the world's average one burns at full brightness.</summary>
     public const float FullAt = 64f;
@@ -129,63 +147,180 @@ public static class WorldGround
         return (float)(Math.Sqrt(east * east + south * south) * TileKilometres);
     }
 
-    /// <summary>
-    /// Every province's row in <paramref name="table"/> (256 by 256 rows of four bytes, the row a
-    /// province's number): fields, the city's place twice, the city. 0 is dark, 255 as bright as a
-    /// lamp gets. <paramref name="provinceToState"/> is the map's own, entry 0 unused and 0 for
-    /// water. The cities come in the catalogue's order, which is their own order of precedence: a
-    /// region's first city has the largest share of its townspeople's light, the second half as
-    /// much, the third a third, and the first city in a province is the one the province is placed
-    /// by. <paramref name="centreOf"/> places the towns nobody named; without it there are none.
-    /// </summary>
-    public static void Lights(ushort[] provinceToState, int[][] neighbours, ReadOnlySpan<int> cityProvinces,
-        ReadOnlySpan<float> cityLatitudes, ReadOnlySpan<float> cityLongitudes, Func<int, (float Latitude, float Longitude)> centreOf,
-        Region[] regions, byte[] table)
+    /// <summary>Kilometres between two points near each other, as the shader reckons them: flat, the parallel shortened by the latitude.</summary>
+    public static float Kilometres(float latitude, float longitude, float otherLatitude, float otherLongitude)
     {
-        if (table is null || table.Length < Side * Side * 4) throw new ArgumentException("The world table is 256 by 256 rows of four bytes.", nameof(table));
-        if (cityLatitudes.Length < cityProvinces.Length || cityLongitudes.Length < cityProvinces.Length)
-            throw new ArgumentException("Every city has a latitude and a longitude.", nameof(cityLatitudes));
-        var provinces = Math.Min(provinceToState.Length, Side * Side);
+        double east = otherLongitude - longitude;
+        if (east > 180.0) east -= 360.0;
+        if (east < -180.0) east += 360.0;
+        east *= Math.Cos((latitude + otherLatitude) * 0.5 * Math.PI / 180.0);
+        double north = otherLatitude - latitude;
+        return (float)(Math.Sqrt(east * east + north * north) * 111.19);
+    }
+
+    /// <summary>How far from a city its light is still worth a row: past this a full city's halo is under a 255th.</summary>
+    public const float ReachKilometres = 70f;
+
+    /// <summary>
+    /// Which lights reach which province, and from how far: the map's own geometry, worked out once
+    /// for a map and its cities and kept while neither changes. A light is a city of the catalogue,
+    /// or the middle of a province that would be a town nobody named (one province in
+    /// <see cref="UnnamedTownEvery"/>, whether it is one decided later, by its region). The distance
+    /// is from the light to the nearest cell of the province in the map's own raster, so a city by
+    /// a border reaches across it exactly as far as its halo does, whatever the province's shape.
+    /// </summary>
+    public sealed class Reach
+    {
+        /// <summary>The province each light stands in, where it stands, and whether it is a town nobody named. Cities first, in the catalogue's order.</summary>
+        public int[] Province = Array.Empty<int>();
+        public float[] Latitude = Array.Empty<float>(), Longitude = Array.Empty<float>();
+        public bool[] Unnamed = Array.Empty<bool>();
+        public int Count;
+
+        /// <summary>For a light, entries <c>Start[light]</c> to <c>Start[light + 1]</c>: a province its light reaches and the kilometres to it.</summary>
+        internal int[] Start = new int[1], Reached = Array.Empty<int>();
+        internal float[] Kilometres = Array.Empty<float>();
+
+        public int Provinces { get; private set; }
+
+        /// <summary>
+        /// <paramref name="cellToProvince"/> is the map's raster, <paramref name="width"/> by
+        /// <paramref name="height"/> cells over the whole world, 0 where no province is.
+        /// <paramref name="centreOf"/> places the towns nobody named; without it there are none.
+        /// </summary>
+        public static Reach Of(ushort[] cellToProvince, int width, int height, int provinceCount, ReadOnlySpan<int> cityProvinces,
+            ReadOnlySpan<float> cityLatitudes, ReadOnlySpan<float> cityLongitudes, Func<int, (float Latitude, float Longitude)> centreOf)
+        {
+            if (cellToProvince is null || width <= 0 || height <= 0 || cellToProvince.Length < width * height)
+                throw new ArgumentException("The map's raster is width by height cells.", nameof(cellToProvince));
+            if (cityLatitudes.Length < cityProvinces.Length || cityLongitudes.Length < cityProvinces.Length)
+                throw new ArgumentException("Every city has a latitude and a longitude.", nameof(cityLatitudes));
+            var provinces = Math.Min(provinceCount, Side * Side);
+            var reach = new Reach();
+            var room = cityProvinces.Length + (centreOf is null ? 0 : provinces / UnnamedTownEvery + 8);
+            reach.Province = new int[room];
+            reach.Latitude = new float[room];
+            reach.Longitude = new float[room];
+            reach.Unnamed = new bool[room];
+            for (var city = 0; city < cityProvinces.Length; city++)
+            {
+                var p = cityProvinces[city];
+                if (p <= 0 || p >= provinces) continue;
+                (reach.Province[reach.Count], reach.Latitude[reach.Count], reach.Longitude[reach.Count]) = (p, cityLatitudes[city], cityLongitudes[city]);
+                reach.Count++;
+            }
+            for (var p = 1; p < provinces && centreOf is not null && reach.Count < room; p++)
+            {
+                if (((uint)p * 2654435761u >> 16) % UnnamedTownEvery != 0) continue;
+                var (latitude, longitude) = centreOf(p);
+                (reach.Province[reach.Count], reach.Latitude[reach.Count], reach.Longitude[reach.Count], reach.Unnamed[reach.Count]) = (p, latitude, longitude, true);
+                reach.Count++;
+            }
+
+            // Round every light, the cells within its reach: the nearest cell of each province found there.
+            double cellDegrees = 360.0 / width, cellKilometres = cellDegrees * 111.19;
+            var rows = (int)Math.Ceiling(ReachKilometres / (180.0 / height * 111.19)) + 1;
+            var found = new List<(int Province, float Kilometres)>(reach.Count * 12);
+            reach.Start = new int[reach.Count + 1];
+            reach.Provinces = provinces;
+            var seen = new int[64];
+            var nearest = new float[64];
+            for (var light = 0; light < reach.Count; light++)
+            {
+                float latitude = reach.Latitude[light], longitude = reach.Longitude[light];
+                int cy = (int)((90.0 - latitude) / 180.0 * height), cx = (int)Math.Floor((longitude + 180.0) / 360.0 * width);
+                var columns = (int)Math.Min(width / 2 - 1, Math.Ceiling(ReachKilometres / (cellKilometres * Math.Max(0.05, Math.Cos(latitude * Math.PI / 180.0)))) + 1);
+                var count = 0;
+                for (var y = Math.Max(0, cy - rows); y <= Math.Min(height - 1, cy + rows); y++)
+                {
+                    var cellLatitude = (float)(90.0 - (y + 0.5) * 180.0 / height);
+                    for (var dx = -columns; dx <= columns; dx++)
+                    {
+                        var x = ((cx + dx) % width + width) % width;
+                        var p = cellToProvince[y * width + x];
+                        if (p == 0 || p >= provinces) continue;
+                        // To the cell's nearest point, near enough: its middle, less half a cell.
+                        var away = Math.Max(0f, WorldGround.Kilometres(latitude, longitude, cellLatitude, (float)(-180.0 + (x + 0.5) * cellDegrees)) - (float)(cellKilometres * 0.5));
+                        if (away > ReachKilometres) continue;
+                        var slot = Array.IndexOf(seen, p, 0, count);
+                        if (slot < 0)
+                        {
+                            if (count == seen.Length) { Array.Resize(ref seen, count * 2); Array.Resize(ref nearest, count * 2); }
+                            slot = count++;
+                            seen[slot] = p;
+                            nearest[slot] = away;
+                        }
+                        else if (away < nearest[slot]) nearest[slot] = away;
+                    }
+                }
+                // Its own province is at its feet even where the raster's cells are too coarse to say so.
+                var own = Array.IndexOf(seen, reach.Province[light], 0, count);
+                if (own >= 0) nearest[own] = 0f;
+                else found.Add((reach.Province[light], 0f));
+                for (var i = 0; i < count; i++) found.Add((seen[i], nearest[i]));
+                reach.Start[light + 1] = found.Count;
+            }
+
+            reach.Reached = new int[found.Count];
+            reach.Kilometres = new float[found.Count];
+            for (var i = 0; i < found.Count; i++) (reach.Reached[i], reach.Kilometres[i]) = found[i];
+            return reach;
+        }
+    }
+
+    /// <summary>
+    /// Every province's rows in <paramref name="tables"/> (<see cref="Cities"/> tables of 256 by 256
+    /// rows of four bytes, the row a province's number; see <see cref="Uniforms"/>). 0 is dark, 255
+    /// as bright as a lamp gets. <paramref name="provinceToState"/> is the map's own, entry 0 unused
+    /// and 0 for water. A region's cities share its townspeople's light in the catalogue's order,
+    /// which is their own order of precedence: the first has the largest share, the second half as
+    /// much, the third a third. A region with no city on the map has the towns nobody named.
+    ///
+    /// Then the lights are given their rows, the brightest first. A light is named by every province
+    /// its glow reaches or by none: named on one side of a border and not on the other, its glow
+    /// would stop at the border and draw it. Where a province's rows are full the light is left
+    /// out everywhere - one more town inside the glow of <see cref="Cities"/> brighter ones.
+    /// Returns how many lights were left out so.
+    /// </summary>
+    public static int Lights(Reach reach, ushort[] provinceToState, Region[] regions, byte[][] tables)
+    {
+        if (tables is null || tables.Length != Cities) throw new ArgumentException("The world's tables are as many as the cities a province names.", nameof(tables));
+        foreach (var table in tables)
+            if (table is null || table.Length < Side * Side * 4) throw new ArgumentException("A world table is 256 by 256 rows of four bytes.", nameof(tables));
+        foreach (var table in tables) Array.Clear(table, 0, Side * Side * 4);
+        var provinces = Math.Min(Math.Min(provinceToState.Length, Side * Side), reach.Provinces);
         var land = new int[regions.Length];
         var named = new int[regions.Length];
         var towns = new float[regions.Length];
-        var town = new float[provinces];
-        var first = new int[provinces];
-        Array.Fill(first, -1);
         for (var p = 1; p < provinces; p++)
             if (provinceToState[p] > 0 && provinceToState[p] < regions.Length) land[provinceToState[p]]++;
-        for (var city = 0; city < cityProvinces.Length; city++)
-        {
-            var p = cityProvinces[city];
-            if (p <= 0 || p >= provinces) continue;
-            var region = provinceToState[p];
-            if (region == 0 || region >= regions.Length) continue;
-            var share = 1f / ++named[region];
-            town[p] += share;
-            towns[region] += share;
-            if (first[p] < 0) first[p] = city;
-        }
-        for (var p = 1; p < provinces && centreOf is not null; p++)
-        {
-            // A region with no city on the map still has towns: here and there, always the same ones.
-            var region = provinceToState[p];
-            if (region == 0 || region >= regions.Length || named[region] > 0 || ((uint)p * 2654435761u >> 16) % UnnamedTownEvery != 0) continue;
-            town[p] = 1f;
-            towns[region] += 1f;
-        }
+
+        // Each light's share of its region's townspeople: a city's by its place in the catalogue, a
+        // town nobody named a whole share, and only where the region has no city on the map.
+        var share = new float[reach.Count];
+        for (var pass = 0; pass < 2; pass++)
+            for (var light = 0; light < reach.Count; light++)
+            {
+                if (reach.Unnamed[light] != (pass == 1) || reach.Province[light] >= provinces) continue;
+                var region = provinceToState[reach.Province[light]];
+                if (region == 0 || region >= regions.Length) continue;
+                if (pass == 0) share[light] = 1f / ++named[region];
+                else if (named[region] == 0) share[light] = 1f;
+                towns[region] += share[light];
+            }
 
         double wealth = 0, counted = 0;
         for (var r = 1; r < regions.Length; r++)
             if (land[r] > 0) { wealth += regions[r].Wealth; counted += land[r]; }
         var average = counted > 0 ? wealth / counted : 0;
+        if (average <= 0) return 0;
 
-        // How rich each province's fields and its city are against the average province, before the
-        // war, and squeezed for the eye: a city sixty times the average is as bright as a lamp gets.
+        // How rich each province's fields and each light are against the average province, squeezed
+        // for the eye - a city sixty times the average is as bright as a lamp gets - and put out by
+        // the war in its own region.
         var scale = 1.0 / Math.Log(1.0 + 4.0 * FullAt);
         double Seen(double rich) => rich <= 0 ? 0 : Math.Min(1.0, Math.Log(1.0 + 4.0 * rich) * scale);
-        var cityGlow = new float[provinces];
-        Array.Clear(table, 0, Side * Side * 4);
-        if (average <= 0) return;
+        var first = tables[0];
         for (var p = 1; p < provinces; p++)
         {
             var r = provinceToState[p];
@@ -194,30 +329,68 @@ public static class WorldGround
             var fields = region.Wealth * (1.0 - region.Urban) * CountrysideKeeps / land[r] / average;
             // A region too small to have had a town picked for it keeps its townspeople everywhere in it.
             if (towns[r] <= 0f) fields += region.Wealth * region.Urban / land[r] / average;
-            table[p * 4] = (byte)Math.Round(Seen(fields) * region.Lit * 255.0);
-            if (town[p] <= 0f) continue;
-            cityGlow[p] = (float)Seen(region.Wealth * region.Urban * town[p] / towns[r] / average);
-            var (x, y) = first[p] >= 0 ? Place(cityLatitudes[first[p]], cityLongitudes[first[p]]) : Place(centreOf(p).Latitude, centreOf(p).Longitude);
-            table[p * 4 + 1] = x;
-            table[p * 4 + 2] = y;
-            table[p * 4 + 3] = (byte)Math.Round(cityGlow[p] * region.Lit * 255.0);
+            first[p * 4] = (byte)Math.Round(Seen(fields) * region.Lit * 255.0);
         }
-        // Its suburbs: a province with no city of its own is lit by the brightest one beside it, as far
-        // as that city's light reaches, and no brighter than the darker of the two regions allows.
-        if (neighbours is null) return;
-        for (var p = 1; p < provinces && p < neighbours.Length; p++)
+        var bright = new float[reach.Count];
+        for (var light = 0; light < reach.Count; light++)
         {
-            var r = provinceToState[p];
-            if (cityGlow[p] > 0f || r == 0 || r >= regions.Length || neighbours[p] is not { } around) continue;
-            var beside = 0;
-            foreach (var other in around)
-                if (other > 0 && other < provinces && cityGlow[other] > (beside > 0 ? cityGlow[beside] : 0f)) beside = other;
-            if (beside == 0) continue;
-            table[p * 4 + 1] = table[beside * 4 + 1];
-            table[p * 4 + 2] = table[beside * 4 + 2];
-            table[p * 4 + 3] = (byte)Math.Round(cityGlow[beside] * Math.Min(regions[r].Lit, regions[provinceToState[beside]].Lit) * 255.0);
+            if (share[light] <= 0f) continue;
+            var r = provinceToState[reach.Province[light]];
+            bright[light] = (float)(Seen(regions[r].Wealth * regions[r].Urban * share[light] / towns[r] / average) * regions[r].Lit);
         }
+
+        // The brightest first: each takes a row in every province its glow reaches, or in none.
+        var order = new int[reach.Count];
+        var lit = 0;
+        for (var light = 0; light < reach.Count; light++) if (bright[light] >= 0.5f / 255f) order[lit++] = light;
+        Array.Sort(order, 0, lit, Comparer<int>.Create((a, b) => bright[b] != bright[a] ? bright[b].CompareTo(bright[a]) : a.CompareTo(b)));
+        var rows = new byte[provinces];
+        var leftOut = 0;
+        for (var i = 0; i < lit; i++)
+        {
+            var light = order[i];
+            var glow = (byte)Math.Round(bright[light] * 255.0);
+            if (glow == 0) break;
+            var room = true;
+            for (var entry = reach.Start[light]; entry < reach.Start[light + 1] && room; entry++)
+            {
+                var p = reach.Reached[entry];
+                if (p >= provinces || provinceToState[p] == 0 || provinceToState[p] >= regions.Length) continue;
+                room = rows[p] < Cities || CityLight(reach.Kilometres[entry], bright[light], 0.5f).Glow < 1f / 255f;
+            }
+            if (!room) { leftOut++; continue; }
+            var (x, y) = Place(reach.Latitude[light], reach.Longitude[light]);
+            for (var entry = reach.Start[light]; entry < reach.Start[light + 1]; entry++)
+            {
+                var p = reach.Reached[entry];
+                if (p >= provinces || provinceToState[p] == 0 || provinceToState[p] >= regions.Length) continue;
+                if (CityLight(reach.Kilometres[entry], bright[light], 0.5f).Glow < 1f / 255f) continue;
+                var row = tables[rows[p]];
+                if (rows[p]++ == 0) (row[p * 4 + 1], row[p * 4 + 2], row[p * 4 + 3]) = (x, y, glow);
+                else (row[p * 4], row[p * 4 + 1], row[p * 4 + 2], row[p * 4 + 3]) = (x, y, glow, 255);
+            }
+        }
+        return leftOut;
     }
+
+    /// <summary>
+    /// A city's light at a point <paramref name="kilometres"/> from it, as the map shader draws it
+    /// when a pixel is <paramref name="pixelKilometres"/> wide: a core as wide as its streets and a
+    /// halo over its suburbs, neither ever narrower than the pixel allows, and <c>Lamps</c>, how
+    /// thick its lamps stand there. Kept beside the shader so a test can hold the two together.
+    /// </summary>
+    public static (float Glow, float Lamps) CityLight(float kilometres, float brightness, float pixelKilometres)
+    {
+        float core = CoreKilometres(brightness), halo = HaloKilometres(brightness);
+        float coreSeen = MathF.Max(core, pixelKilometres * 1.1f), haloSeen = MathF.Max(halo, pixelKilometres * 2.4f);
+        var square = kilometres * kilometres;
+        var glow = brightness * (0.9f * MathF.Exp(-square / (coreSeen * coreSeen)) * (core / coreSeen) +
+                                 0.32f * MathF.Exp(-square / (haloSeen * haloSeen)) * (halo / haloSeen));
+        return (glow, brightness * MathF.Exp(-square / (halo * halo)));
+    }
+
+    /// <summary>How the lights of several cities add up: each alone is itself, many together approach one and never pass it.</summary>
+    public static float Together(float sum) => 1f - MathF.Exp(-sum);
 
     /// <summary>
     /// The season as the map draws it, each number nought to one, north and south of the equator.

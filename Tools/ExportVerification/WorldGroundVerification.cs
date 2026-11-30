@@ -264,8 +264,13 @@ public sealed partial class GlobePresentation
             var row = anchor.ProvinceId * 4;
             if (_worldUploaded[row + 3] == 0 && _worldUploaded[row] == 0) continue;
             of++;
-            if (_worldUploaded[row + 3] > 0 &&
-                WorldGround.KilometresTo(anchor.Latitude, anchor.Longitude, _worldUploaded[row + 1], _worldUploaded[row + 2]) < 2f) placed++;
+            // In any of the province's rows: a brighter city next door may come before its own.
+            var found = _worldUploaded[row + 3] > 0 &&
+                WorldGround.KilometresTo(anchor.Latitude, anchor.Longitude, _worldUploaded[row + 1], _worldUploaded[row + 2]) < 2f;
+            for (var k = 1; k < WorldGround.Cities && !found; k++)
+                found = _worldUploadedTables[k][row + 2] > 0 &&
+                    WorldGround.KilometresTo(anchor.Latitude, anchor.Longitude, _worldUploadedTables[k][row], _worldUploadedTables[k][row + 1]) < 2f;
+            if (found) placed++;
         }
         return (placed, of);
     }
@@ -292,15 +297,18 @@ public sealed partial class GlobePresentation
         return name + ": no such city";
     }
 
-    /// <summary>The brightest province of a region, as the card has it.</summary>
+    /// <summary>
+    /// A region's own light as the card has it: its fields, over all its provinces. Its provinces'
+    /// city rows do not say: a city across the border lights them too.
+    /// </summary>
     internal int VerificationRegionLight(int stateMapIndex)
     {
         var map = _campaign?.ProvinceMap;
         if (map is null) return 0;
-        var brightest = 0;
+        var fields = 0;
         for (var p = 1; p < map.ProvinceToState.Length && p < WorldGround.Side * WorldGround.Side; p++)
-            if (map.ProvinceToState[p] == stateMapIndex) brightest = Math.Max(brightest, Math.Max(_worldUploaded[p * 4], _worldUploaded[p * 4 + 3]));
-        return brightest;
+            if (map.ProvinceToState[p] == stateMapIndex) fields += _worldUploaded[p * 4];
+        return fields;
     }
 
     internal void VerificationWorldStale()
