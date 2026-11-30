@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 const root=path.resolve(import.meta.dirname,'../..');
-const kit=path.resolve(process.argv[2]||'D:/Godot Projects/Bayte Realization Brand Kit/2026-10-27');
+const kit=path.resolve(process.argv[2]||'D:/Godot Projects/Bayte Realization Brand Kit/2026-11-30');
 let passed=0,failed=0;
 function check(ok,name){console.log(`${ok?'PASS':'FAIL'} branding: ${name}`);if(ok)passed++;else failed++;}
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');

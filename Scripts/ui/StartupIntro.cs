@@ -51,8 +51,11 @@ public partial class StartupIntro : CanvasLayer
 
     private TextureRect Picture(string name, Texture2D texture)
     {
+        // The logos are about 2,000 px tall and shown at three quarters of the screen height:
+        // on a 1080p screen that is a 2.5-fold reduction, which shimmers without mipmaps.
         var picture = new TextureRect { Name = name, Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore };
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps };
         _cover.AddChild(picture); return picture;
     }
 

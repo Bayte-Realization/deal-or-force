@@ -255,6 +255,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Fonts
 
+### Roboto Bold (studio wordmark only)
+Not bundled as a font file. The words "Bayte" and "Realization" in the studio mark
+(`game/gfx/interface/branding/studio_logo_*.png` and the brand kit) are set in Roboto Bold and
+shipped as pictures and outlined paths; see `Tools/Branding/README.md`.
+- **Author**: Christian Robertson / Google
+- **Copyright**: `Font data copyright Google 2011`
+- **Licence**: Apache License, Version 2.0 (`http://www.apache.org/licenses/LICENSE-2.0`)
+
 ### Source Serif 4 (Regular, SemiBold, Bold)
 Bundled unmodified in `game/fonts/` (`game/fonts/NOTICE.txt`).
 - **Author**: Frank Grießhammer / Adobe Systems Incorporated
