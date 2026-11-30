@@ -11,8 +11,9 @@ namespace DealOrForce.Tools;
 /// <summary>
 /// The chronicle's chapters and the map timeline over a long run: each chapter as a reader meets
 /// it, and what the timeline weighs - in memory, in a save as written, and in a save compressed -
-/// every time a chapter closes and at the end. Measurement, not a check: it fails only on a
-/// simulation fault.
+/// every time a chapter closes and at the end. Then the world is saved to disk and loaded, and
+/// both must come back as written. It fails on that, and on a simulation fault; the rest is
+/// measurement.
 /// </summary>
 internal static class ChapterReport
 {
@@ -67,7 +68,7 @@ internal static class ChapterReport
                 Console.WriteLine();
             }
             Weigh(campaign, $"after {years} year(s)");
-            return 0;
+            return Saved(campaign);
         }
         finally { Loc.Language = language; }
     }
@@ -85,6 +86,54 @@ internal static class ChapterReport
         var book = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(campaign.Chronicle.ExportChapters(), Fields));
         Console.WriteLine($"CHAPTER BOOK {when}: closed {campaign.Chronicle.Chapters.Count}, in the save about {book.Length:N0} B as written, " +
                           $"{Packed(book, brotli: true):N0} B brotli");
+    }
+
+    /// <summary>
+    /// The world saved to disk the way the game saves it and loaded again: the chapters and the
+    /// timeline must come back as they were written. Then the loaded world is saved again without
+    /// the timeline, and again without the chapters, and the differences between the files are
+    /// what each costs in a real save.
+    /// </summary>
+    private static int Saved(Campaign campaign)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "dof-chapters-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            SaveSystem.Save(folder, "with", campaign, "bench");
+            var with = Size(folder);
+            var back = SaveSystem.Load(folder, "with", "bench");
+            if (back.Campaign is null) { Console.WriteLine("CHAPTERS SAVE FAIL: reload failed: " + back.Warning); return 1; }
+            var book = JsonSerializer.Serialize(campaign.Chronicle.ExportChapters(), Fields) ==
+                       JsonSerializer.Serialize(back.Campaign.Chronicle.ExportChapters(), Fields);
+            var map = (campaign.MapTimeline.Export() ?? Array.Empty<byte>()).AsSpan()
+                .SequenceEqual(back.Campaign.MapTimeline.Export() ?? Array.Empty<byte>());
+            back.Campaign.AttachProvinceTopology(campaign.ProvinceMap.CloneForOverrides());
+            back.Campaign.MapTimeline.Restore(null);
+            var noMap = Path.Combine(folder, "plain");
+            Directory.CreateDirectory(noMap);
+            SaveSystem.Save(noMap, "without", back.Campaign, "bench");
+            var withoutMap = Size(noMap);
+            back.Campaign.Chronicle.RestoreChapters(null);
+            Directory.Delete(noMap, true);
+            Directory.CreateDirectory(noMap);
+            SaveSystem.Save(noMap, "without", back.Campaign, "bench");
+            var without = Size(noMap);
+            Console.WriteLine($"CHAPTERS SAVE: file {with:N0} B; without the timeline {withoutMap:N0} B (the timeline costs {with - withoutMap:N0} B); " +
+                              $"without the chapters as well {without:N0} B (the chapters cost {withoutMap - without:N0} B)");
+            // Whether the world itself survives a save is the default bench's question (a snapshot
+            // carries the whole world); neither the chapters nor the timeline is in the fingerprint.
+            Console.WriteLine($"CHAPTERS SAVE: chapters {(book ? "SAME" : "DIFFERENT")}, timeline {(map ? "SAME" : "DIFFERENT")} after a load");
+            return book && map ? 0 : 1;
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    private static long Size(string folder)
+    {
+        long bytes = 0;
+        foreach (var file in Directory.GetFiles(folder, "*", SearchOption.TopDirectoryOnly)) bytes += new FileInfo(file).Length;
+        return bytes;
     }
 
     private static long Packed(byte[] data, bool brotli)
