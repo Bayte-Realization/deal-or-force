@@ -355,7 +355,7 @@ public static class NuclearPosture
     /// <summary>Player-visible country targets follow the same non-civil wars as automatic
     /// targeting. Choosing a country never creates a war or bypasses readiness and cooldown.</summary>
     public static IReadOnlyList<Nation> Targets(Campaign c, Nation n) => c is null || n is null ? Array.Empty<Nation>() :
-        Warfare.OpenWars(c).Where(w => !w.Ended && !w.CivilConflict && w.Involves(n.Id)).SelectMany(w => w.EnemiesOf(n.Id)).Distinct()
+        Warfare.OpenWars(c).Where(w => !w.Ended && !w.WithoutNuclearUse && w.Involves(n.Id)).SelectMany(w => w.EnemiesOf(n.Id)).Distinct()
             .Select(c.NationById).Where(t => t is { Population: > 0 }).OrderBy(t => t.Id).ToArray();
 
     public static string Refusal(Campaign c, Nation n, string action, Nation target = null)
@@ -597,7 +597,7 @@ public static class NuclearPosture
         for (var wi = 0; wi < openWars.Count; wi++)
         {
             var war = openWars[wi];
-            if (war.Ended || war.CivilConflict) continue;
+            if (war.Ended || war.WithoutNuclearUse) continue;
             if (candidateHolderIds.Contains(war.AttackerId)) AddWarEnemies(c, war, war.AttackerId, pending, allEnemies, info);
             if (candidateHolderIds.Contains(war.DefenderId)) AddWarEnemies(c, war, war.DefenderId, pending, allEnemies, info);
         }
@@ -665,7 +665,7 @@ public static class NuclearPosture
         for (var wi = 0; wi < open.Count; wi++)
         {
             var war = open[wi];
-            if (!war.Ended && !war.CivilConflict && war.Involves(n.Id))
+            if (!war.Ended && !war.WithoutNuclearUse && war.Involves(n.Id))
                 foreach (var id in war.EnemiesOf(n.Id)) enemies.Add(id);
         }
         if (target is not null)
@@ -713,7 +713,7 @@ public static class NuclearPosture
         for (var wi = 0; wi < open.Count; wi++)
         {
             var war = open[wi];
-            if (!war.Ended && !war.CivilConflict && war.Involves(n.Id))
+            if (!war.Ended && !war.WithoutNuclearUse && war.Involves(n.Id))
                 foreach (var id in war.EnemiesOf(n.Id)) enemies.Add(id);
         }
         if (enemies.Count == 0) return false;
@@ -773,7 +773,7 @@ public static class NuclearPosture
         if (victim is null && target is null)
             foreach (var war in Warfare.OpenWars(c))
             {
-                if (war.Ended || war.CivilConflict || !war.Involves(n.Id)) continue;
+                if (war.Ended || war.WithoutNuclearUse || !war.Involves(n.Id)) continue;
                 foreach (var id in war.EnemiesOf(n.Id))
                     if (c.NationById(id) is { Population: > 0, Movement: null } enemy && (victim is null || enemy.Population > victim.Population))
                         victim = enemy;
@@ -903,7 +903,7 @@ public static class NuclearPosture
         for (var wi = 0; wi < open.Count; wi++)
         {
             var war = open[wi];
-            if (war.Ended || war.CivilConflict || !war.Involves(n.Id)) continue;
+            if (war.Ended || war.WithoutNuclearUse || !war.Involves(n.Id)) continue;
             if (capitalLost || (war.IsAttacking(n.Id) ? war.WarScore : -war.WarScore) < -60f)
                 return HasStrikeTarget(c, n);
         }
@@ -1123,13 +1123,13 @@ public static class NuclearPosture
             if (war.Ended) continue;
             if (holderIds.Contains(war.AttackerId))
             {
-                if (!war.CivilConflict) warHolders.Add(war.AttackerId);
+                if (!war.WithoutNuclearUse) warHolders.Add(war.AttackerId);
                 foreach (var eid in war.EnemiesOf(war.AttackerId))
                     if (holderIds.Contains(eid)) warPairs.Add(PairKey(war.AttackerId, eid));
             }
             if (holderIds.Contains(war.DefenderId))
             {
-                if (!war.CivilConflict) warHolders.Add(war.DefenderId);
+                if (!war.WithoutNuclearUse) warHolders.Add(war.DefenderId);
                 foreach (var eid in war.EnemiesOf(war.DefenderId))
                     if (holderIds.Contains(eid)) warPairs.Add(PairKey(war.DefenderId, eid));
             }
@@ -1148,7 +1148,7 @@ public static class NuclearPosture
                     for (var wi = 0; wi < liveWars.Count; wi++)
                     {
                         var w = liveWars[wi];
-                        if (!w.Ended && !w.CivilConflict && w.Involves(h.Id) &&
+                        if (!w.Ended && !w.WithoutNuclearUse && w.Involves(h.Id) &&
                             (w.IsAttacking(h.Id) ? w.WarScore : -w.WarScore) < -60f)
                         { losing60 = true; break; }
                     }
@@ -1192,7 +1192,7 @@ public static class NuclearPosture
                 for (var wi = 0; wi < liveWars.Count; wi++)
                 {
                     var war = liveWars[wi];
-                    if (war.Ended || !war.Involves(n.Id) || war.CivilConflict) continue;
+                    if (war.Ended || !war.Involves(n.Id) || war.WithoutNuclearUse) continue;
                     var losing = (war.IsAttacking(n.Id) ? war.WarScore : -war.WarScore) < -40f;
                     var againstHolder = false;
                     foreach (var enemyId in war.EnemiesOf(n.Id))

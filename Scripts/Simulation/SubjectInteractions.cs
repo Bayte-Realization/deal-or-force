@@ -268,6 +268,7 @@ public static class SubjectInteractions
         }
 
         war.CivilConflict = true;
+        war.SubjectRebellion = true;
         var rebelAttacking = war.IsAttacking(war.AttackerId == overlord.Id ? war.DefenderId : war.AttackerId);
         foreach (var ally in allRebels)
         {
