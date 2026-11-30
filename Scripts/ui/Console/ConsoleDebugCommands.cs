@@ -52,6 +52,9 @@ internal static class ConsoleDebugCommands
             a => Focus(ctx, a), "focus");
         add("goto", "MAP", "goto bavaria", "Fly to a country or a region by name, and select it.",
             a => Goto(ctx, a), "fly");
+        add("ground", "MAP", "ground [auto|plain|sharp|old]",
+            "A phone's ground: what it is drawn from now, or switch it (the setting 'Ground on a phone').",
+            a => Ground(ctx, a));
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));
@@ -195,6 +198,19 @@ internal static class ConsoleDebugCommands
             return "Usage: focus LATITUDE LONGITUDE [DISTANCE]";
         ctx.Globe?.FocusOn(Math.Clamp(latitude, -89f, 89f), longitude, distance);
         return $"Camera focused on {latitude:0.00}, {longitude:0.00}.";
+    }
+
+    private static string Ground(ConsoleContext ctx, string argument)
+    {
+        var value = argument.Trim().ToLowerInvariant();
+        if (value.Length > 0)
+        {
+            if (SettingsCatalog.Of(GlobePresentation.PhoneGroundSetting) is not { } setting || !setting.Values.Contains(value))
+                return "Usage: ground auto|plain|sharp|old";
+            SettingsCatalog.Store(GlobePresentation.PhoneGroundSetting, value);
+            ctx.Globe?.ApplyPhoneGroundSetting();
+        }
+        return ConsoleContext.EscapeBb(ctx.Globe?.PhoneGroundReport() ?? "No map.");
     }
 
     private static string Goto(ConsoleContext ctx, string argument)

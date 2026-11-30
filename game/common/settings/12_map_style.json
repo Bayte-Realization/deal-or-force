@@ -23,6 +23,14 @@
     "labels": ["map.fill.classic_opaque", "map.fill.balanced", "map.fill.translucent"],
     "default": "translucent"
   },
+  "map_phone_ground": {
+    "category": "video", "order": 322, "kind": "choice", "touch_only": true,
+    "name": "Ground on a phone",
+    "description": "Phones and tablets only. Photographed draws the land in its real colours with the light and shade of its relief, from two packed pictures: 4 MB of video memory. Sharper draws the same pictures whole, crisper close in: 16 MB. Painted tiles is the earlier ground, for a device that struggles. Automatic picks for the device. Changes immediately.",
+    "values": ["auto", "plain", "sharp", "old"],
+    "labels": ["map.phone_ground.auto", "map.phone_ground.plain", "map.phone_ground.sharp", "map.phone_ground.old"],
+    "default": "auto"
+  },
   "terrain_3d_relief": {
     "category": "video", "order": 322, "kind": "toggle",
     "name": "3D terrain relief",

@@ -61,6 +61,12 @@ public sealed class SettingDefinition
     public bool NeedsRestart;
 
     /// <summary>
+    /// Whether this is an option of a touch device only (`"touch_only": true`): something a phone's
+    /// renderer has and a computer's has not. A computer does not list it.
+    /// </summary>
+    public bool TouchOnly;
+
+    /// <summary>
     /// Whether this belongs to a campaign rather than to the player (item 55 on the list).
     ///
     /// Most options are the player's: a volume, a language, a window. A few are the
@@ -81,6 +87,9 @@ public static class SettingsCatalog
     private static readonly List<SettingDefinition> Definitions = new();
 
     public static IReadOnlyList<SettingDefinition> All => Definitions;
+
+    /// <summary>Whether this is a touch device: set by the platform layer, read by <see cref="In"/>.</summary>
+    public static bool TouchDevice;
 
     static SettingsCatalog() => ResetCatalog();
 
@@ -104,7 +113,8 @@ public static class SettingsCatalog
     public static IEnumerable<SettingDefinition> In(string category)
     {
         foreach (var definition in Definitions)
-            if (string.Equals(definition.Category, category, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(definition.Category, category, StringComparison.OrdinalIgnoreCase) &&
+                (TouchDevice || !definition.TouchOnly))
                 yield return definition;
     }
 
@@ -162,6 +172,7 @@ public static class SettingsCatalog
                 case "order": definition.Order = (int)Number(field.Value, definition.Order); break;
                 case "unit": definition.Unit = Text(field.Value, definition.Unit); break;
                 case "needs_restart": definition.NeedsRestart = Flag(field.Value, definition.NeedsRestart); break;
+                case "touch_only": definition.TouchOnly = Flag(field.Value, definition.TouchOnly); break;
                 case "scope":
                     definition.Campaign = string.Equals(Text(field.Value, "player"), "campaign",
                         StringComparison.OrdinalIgnoreCase);

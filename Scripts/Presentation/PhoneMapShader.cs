@@ -16,27 +16,63 @@ public static class PhoneMapShader
     /// campaign but one with the planet-breaking weapons ever has such a gap: the map starts without it
     /// (GlobePresentation.OpenGroundHoles).
     ///
-    /// <paramref name="phone"/>: the OpenGL touch device, which never loads a relief, a sea floor, a baked
-    /// ground or a frontier field and never draws at the desktop's tier. What those feed is cut out of the
+    /// <paramref name="phone"/>: the OpenGL touch device, which never loads a relief, a sea floor or a
+    /// frontier field and never draws at the desktop's tier. What those feed is cut out of the
     /// program rather than skipped by it: a long program costs the phone's card whether or not it runs.
+    ///
+    /// <paramref name="ground"/>: that phone holds the baked ground (<see cref="PhoneGroundFile"/>). The
+    /// light is read plainly, once, and what the ground then no longer asks for goes: the tiles' grain
+    /// and the coast under a frontier band a phone never draws.
     /// </summary>
-    public static string Prepare(string full, bool holes, bool phone)
+    public static string Prepare(string full, bool holes, bool phone, bool ground = false)
     {
         var source = full;
         if (phone)
         {
-            foreach (var (name, value) in Constants) source = Constant(source, name, value);
+            foreach (var (name, value) in Constants)
+                source = Constant(source, name, ground && name == "ground_ready" ? "1.0" : value);
             source = source.Replace("quality_tier < 0.5", "false", StringComparison.Ordinal);
+            if (ground)
+            {
+                source = Function(source, LightSignature, " return vec2(texture(relief_light, uv).r, 1.0); }");
+                foreach (var (pattern, to) in GroundCuts)
+                {
+                    if (Regex.Matches(source, pattern).Count != 1)
+                        throw new InvalidOperationException("Missing or repeated in the map shader: " + pattern);
+                    source = Regex.Replace(source, pattern, to);
+                }
+            }
         }
         if (!holes) source = Swap(source, "if (center_front.a > 0.5) { discard; }", "");
         return Swap(source, "vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }", IdBlock);
     }
 
-    /// <summary>What GlobeTerrain, GlobeVisualStyle and GlobePlatformHooks always tell the map of a phone.</summary>
+    /// <summary>What GlobeTerrain, GlobeVisualStyle and GlobePlatformHooks always tell the map of a phone
+    /// that has no baked ground; with one, ground_ready is settled the other way.</summary>
     public static IReadOnlyList<(string Uniform, string Value)> Constants { get; } = Array.AsReadOnly(new[] {
         ("relief_height_ready", "0.0"), ("relief_displacement", "0.0"), ("relief_ocean_depth", "0.0"),
         ("ocean_depth_ready", "0.0"), ("ground_ready", "0.0"), ("frontier_ready", "0.0"), ("compat_renderer", "1.0")
     });
+
+    /// <summary>
+    /// What the baked ground stops reading on a phone: the pattern each is found by, once, in the map
+    /// shader, before or after its colour reads are wrapped (<see cref="MapColorSpaceShader"/>).
+    /// </summary>
+    public static IReadOnlyList<(string Pattern, string To)> GroundCuts { get; } = Array.AsReadOnly(new[] {
+        (@"if \(province_detail > 0\.001 && quality_tier < 1\.5\) \{", "if (false) {"),
+        (@"float ground_coast = [^;]+;", "float ground_coast = 0.0;")
+    });
+
+    public const string LightSignature = "vec2 relief_light_at(vec2 uv, vec2 footprint) {";
+
+    /// <summary>A whole function of the map shader, given another body.</summary>
+    internal static string Function(string source, string signature, string body)
+    {
+        var at = source.IndexOf(signature, StringComparison.Ordinal);
+        var end = at < 0 ? -1 : source.IndexOf("\n}", at, StringComparison.Ordinal);
+        if (end < 0) throw new InvalidOperationException("Missing in the map shader: " + signature);
+        return source[..at] + signature + body + source[(end + 2)..];
+    }
 
     private static string Constant(string source, string name, string value)
     {

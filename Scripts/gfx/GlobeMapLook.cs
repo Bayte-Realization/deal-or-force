@@ -42,6 +42,8 @@ public sealed partial class GlobePresentation
         InvalidateCities();
         InvalidateCountryAndRegionLabelAppearance();
         if (_globeMaterial is null) return;
+        // Every look but the realistic one draws the ground from its tiles.
+        if (!_mapLookRealistic) EnsureOldGround();
         var style = _mapLookStyle;
         _globeMaterial.SetShaderParameter("atlas_look", _mapLookAtlas ? 1f : 0f);
         _globeMaterial.SetShaderParameter("realistic_look", _mapLookRealistic ? 1f : 0f);

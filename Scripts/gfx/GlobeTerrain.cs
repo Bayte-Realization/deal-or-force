@@ -146,7 +146,8 @@ public sealed partial class GlobePresentation
         var isTouchPrimary = activeProfile?.IsTouchPrimary == true || ShouldUseHalfResMobileMapTextures(activeProfile);
         var cacheDir = Path.Combine(GamePaths.Root, "cache");
         var shippedCache = GameDataLoader.FindDataFile("cache", MobileTerrainCacheFile);
-        _terrainImages = Task.Run(() => PrepareTerrainImages(definitions, isTouchPrimary, cacheDir, shippedCache));
+        var phoneGround = PhoneGroundRequest();
+        _terrainImages = Task.Run(() => PrepareTerrainImages(definitions, isTouchPrimary, cacheDir, shippedCache, phoneGround));
     }
 
     /// <summary>What the terrain pictures are made from, so pictures made from something else are not used.</summary>
@@ -162,20 +163,24 @@ public sealed partial class GlobePresentation
         IReadOnlyList<TerrainDefinition> definitions,
         bool isTouchPrimary,
         string cacheDirectory = "",
-        string shippedCachePath = "")
+        string shippedCachePath = "",
+        PhoneGroundAsk phoneGround = default)
     {
+        // The tiles' own cache is keyed without the phone's ground: the two are read apart, and a
+        // setting that changes the ground must not send twelve photographs to be decoded again.
         var key = TerrainImagesKey(definitions, isTouchPrimary);
         var water = TerrainCatalog.Water;
         if (isTouchPrimary && !ModOverlayPolicy.IsActive &&
             TryReadMobileTerrainCache(cacheDirectory, shippedCachePath, key, definitions.Count, out var cached))
         {
+            cached.Key = key + "|" + phoneGround.Key;
             cached.Height = ReliefImage("", new Color(.5f, .5f, .5f));
-            cached.Colour = ReliefImage("", new Color(.57f, .58f, .47f));
+            if (!TakePhoneGround(cached, phoneGround)) cached.Colour = ReliefImage("", new Color(.57f, .58f, .47f));
             cached.Floor = ReliefImage("", new Color(0f, 0f, 0f));
             return cached;
         }
 
-        var prepared = new TerrainImages { Key = key, Tiles = new Image[definitions.Count] };
+        var prepared = new TerrainImages { Key = key + "|" + phoneGround.Key, Tiles = new Image[definitions.Count] };
         var rawTiles = isTouchPrimary && !ModOverlayPolicy.IsActive ? new byte[definitions.Count + 2][] : null;
         var tileSides = isTouchPrimary && !ModOverlayPolicy.IsActive ? new int[definitions.Count + 2] : null;
 
@@ -215,6 +220,8 @@ public sealed partial class GlobePresentation
             prepared.Ground = prepared.Colour is not null && prepared.Light is not null;
             if (!prepared.Ground) { prepared.Light?.Dispose(); prepared.Light = null; prepared.Colour?.Dispose(); }
         }
+        // A phone decodes neither picture: it reads the copy made for it, already packed.
+        else TakePhoneGround(prepared, phoneGround);
         prepared.Colour = prepared.Ground
             ? prepared.Colour
             : !isTouchPrimary && TerrainCatalog.ReliefColorOpacity > 0f
@@ -238,7 +245,7 @@ public sealed partial class GlobePresentation
         PrepareTerrainImages(definitions, isTouchPrimary, "", "");
 
     /// <summary>The pictures started beside the map when they are still the right ones, else made here and now.</summary>
-    private TerrainImages TakeTerrainImages(IReadOnlyList<TerrainDefinition> definitions, bool isTouchPrimary)
+    private TerrainImages TakeTerrainImages(IReadOnlyList<TerrainDefinition> definitions, bool isTouchPrimary, PhoneGroundAsk phoneGround)
     {
         var task = _terrainImages;
         _terrainImages = null;
@@ -248,7 +255,7 @@ public sealed partial class GlobePresentation
             try
             {
                 var ready = task.Result;
-                if (ready.Key == TerrainImagesKey(definitions, isTouchPrimary) && ready.Tiles.Length == definitions.Count)
+                if (ready.Key == TerrainImagesKey(definitions, isTouchPrimary) + "|" + phoneGround.Key && ready.Tiles.Length == definitions.Count)
                     result = ready;
             }
             catch (Exception exception)
@@ -260,7 +267,7 @@ public sealed partial class GlobePresentation
         {
             var cacheDir = Path.Combine(GamePaths.Root, "cache");
             var shippedCache = GameDataLoader.FindDataFile("cache", MobileTerrainCacheFile);
-            result = PrepareTerrainImages(definitions, isTouchPrimary, cacheDir, shippedCache);
+            result = PrepareTerrainImages(definitions, isTouchPrimary, cacheDir, shippedCache, phoneGround);
         }
         for (var i = 0; i < definitions.Count; i++)
         {
@@ -523,42 +530,48 @@ public sealed partial class GlobePresentation
         var activeProfile = Platform.PlatformProfile.Current;
         var halfResGpuMaps = ShouldUseHalfResMobileMapTextures(activeProfile);
         var isTouchPrimary = activeProfile?.IsTouchPrimary == true || halfResGpuMaps;
-        var prepared = TakeTerrainImages(definitions, isTouchPrimary);
-        var images = new Godot.Collections.Array<Image>();
+        var phoneGround = PhoneGroundRequest();
+        var prepared = TakeTerrainImages(definitions, isTouchPrimary, phoneGround);
+        var hasGround = prepared.Ground && (_packedLookups is null || PhoneMap) && prepared.Colour is not null && prepared.Colour.GetWidth() > 8;
+        // A phone showing the baked ground reads neither the tiles nor the slot raster, so they stay
+        // off its card until a look or a map mode asks for them (EnsureOldGround).
+        var oldGroundWaits = OldGroundNotOnScreen(hasGround);
+        _oldGroundWaiting = null;
         var slots = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
-        for (var index = 0; index < definitions.Count; index++)
+        for (var index = 0; index < definitions.Count; index++) slots[definitions[index].Id] = (byte)index;
+        if (oldGroundWaits)
         {
-            slots[definitions[index].Id] = (byte)index;
-            images.Add(prepared.Tiles[index]);
-        }
-        var tiles = new Texture2DArray();
-        try
-        {
-            var error = tiles.CreateFromImages(images);
-            if (error != Error.Ok) throw new InvalidDataException($"Terrain texture array: {error}");
-            _globeMaterial.SetShaderParameter("terrain_tiles", tiles);
-        }
-        finally
-        {
-            images.Clear();
+            foreach (var tile in prepared.Tiles) tile?.Dispose();
             Array.Clear(prepared.Tiles);
+            using var blankTile = Image.CreateEmpty(4, 4, false, Image.Format.Rgba8);
+            _globeMaterial.SetShaderParameter("terrain_tiles", CreateArray(blankTile, 1));
         }
+        else UploadTerrainTiles(definitions, prepared);
         if (topology.TerrainSurfaceSlots is null || topology.TerrainSurfaceSlots.Length != topology.Width * topology.Height)
             topology.AttachTerrain();
-        if (topology.TerrainSurfaceSlots is { Length: > 0 } slotsData && slotsData.Length == topology.Width * topology.Height)
+        var hasSlots = topology.TerrainSurfaceSlots is { Length: > 0 } slotsData && slotsData.Length == topology.Width * topology.Height;
+        if (hasSlots)
         {
             var surfW = topology.Width;
             var surfH = topology.Height;
             var surfBytes = halfResGpuMaps
-                ? DownsampleMobileTerrainSlotsHalfRes(slotsData, topology.Width, topology.Height, out surfW, out surfH)
-                : slotsData;
-            using var surfaceImg = Image.CreateFromData(surfW, surfH, false, Image.Format.R8, surfBytes);
-            UpdateTerrainTexture(ref _terrainSurfaceTexture, "terrain_surface", surfaceImg);
+                ? DownsampleMobileTerrainSlotsHalfRes(topology.TerrainSurfaceSlots, topology.Width, topology.Height, out surfW, out surfH)
+                : topology.TerrainSurfaceSlots;
+            if (oldGroundWaits)
+                _oldGroundWaiting = new OldGroundWaiting(K4os.Compression.LZ4.LZ4Pickler.Pickle(surfBytes), surfW, surfH);
+            else
+            {
+                using var surfaceImg = Image.CreateFromData(surfW, surfH, false, Image.Format.R8, surfBytes);
+                UpdateTerrainTexture(ref _terrainSurfaceTexture, "terrain_surface", surfaceImg);
+            }
         }
-        else
+        if (!hasSlots || oldGroundWaits)
         {
             using var fallbackSurface = Image.CreateEmpty(2, 2, false, Image.Format.R8);
+            var previousSurface = _terrainSurfaceTexture;
             UpdateTerrainTexture(ref _terrainSurfaceTexture, "terrain_surface", fallbackSurface);
+            // A map loaded a second time: the raster of the first must leave the card now, not at some collection.
+            if (!ReferenceEquals(previousSurface, _terrainSurfaceTexture)) previousSurface?.Dispose();
         }
         topology.TerrainSurfaceSlots = Array.Empty<byte>();
         var lookup = new byte[256 * 256];
@@ -590,13 +603,11 @@ public sealed partial class GlobePresentation
         UpdateTerrainTexture(ref _reliefHeightTexture, "relief_height", prepared.Height);
         _globeMaterial.SetShaderParameter("relief_height_ready", hasReliefHeight ? 1f : 0f);
         prepared.Height = null;
-        var hasGround = prepared.Ground && _packedLookups is null && prepared.Colour is not null && prepared.Colour.GetWidth() > 8;
-        UpdateTerrainTexture(ref _reliefColorTexture, "relief_color", prepared.Colour);
+        ShowGroundPictures(hasGround, prepared.Colour, prepared.Light);
         prepared.Colour = null;
-        if (hasGround) UpdateTerrainTexture(ref _groundLightTexture, "relief_light", prepared.Light);
-        else prepared.Light?.Dispose();
         prepared.Light = null;
-        _globeMaterial.SetShaderParameter("ground_ready", hasGround ? 1f : 0f);
+        _phoneGroundShown = hasGround && PhoneMap ? phoneGround : default;
+        _terrainPresented = true;
         // The sea floor: a map without it is a flat navy sheet, one without shelves or coasts.
         var hasFloor = !isTouchPrimary && File.Exists(TerrainCatalog.BathymetryPath);
         UpdateTerrainTexture(ref _oceanDepthTexture, "ocean_depth", prepared.Floor);

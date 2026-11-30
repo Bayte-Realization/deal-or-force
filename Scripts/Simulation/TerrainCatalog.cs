@@ -26,6 +26,10 @@ public static partial class TerrainCatalog
     /// simulation reads terrain.png. Empty where a map brings its own land without them.</summary>
     public static string GroundColorPath { get; private set; } = "";
     public static string GroundLightPath { get; private set; } = "";
+    /// <summary>The same pair made small and packed for a phone's card (bake_ground_phone.py). It lies
+    /// beside the pair it was made from; empty where the ground in use has none.</summary>
+    public static string GroundPhonePath { get; private set; } = "";
+    public const string GroundPhoneFile = "ground_phone.bin";
     /// <summary>The side of a terrain tile on the GPU. Close in a tile is magnified many times, so
     /// it is kept sharper than the 256 it used to be squeezed to; a slow machine can ask for less.</summary>
     public static int TileResolution { get; private set; } = 512;
@@ -52,7 +56,7 @@ public static partial class TerrainCatalog
         Definitions.Clear();
         Overrides.Clear();
         Definitions["plains"] = new("plains", "Plains", 0x8DAB68, "");
-        TerrainPath = HeightPath = ReliefColorPath = BathymetryPath = GroundColorPath = GroundLightPath = "";
+        TerrainPath = HeightPath = ReliefColorPath = BathymetryPath = GroundColorPath = GroundLightPath = GroundPhonePath = "";
         TileResolution = 512;
         DetailStrength = .35f;
         ReliefShading = .9f;
@@ -83,6 +87,9 @@ public static partial class TerrainCatalog
             var ownLand = !SameFolder(packHeight, packGround) || !SameFolder(packTerrain, packGround);
             GroundColorPath = ownLand ? "" : packGround;
             GroundLightPath = ownLand ? "" : packLight;
+            var packPhone = MapCatalog.ResolveMapFile("ground", GroundPhoneFile) is { Length: > 0 } phone && File.Exists(phone) ? phone : "";
+            GroundPhonePath = ownLand || !SameFolder(packHeight, packPhone) || !SameFolder(packTerrain, packPhone) ||
+                              !BesidePair(packPhone, packGround, packLight) ? "" : packPhone;
         }
         LoadError = string.Join("\n", errors);
     }
@@ -99,6 +106,11 @@ public static partial class TerrainCatalog
         string.IsNullOrEmpty(land) || string.IsNullOrEmpty(ground) ||
         string.Equals(Path.GetDirectoryName(land), Path.GetDirectoryName(Path.GetDirectoryName(ground)),
             StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a phone's copy lies in the folder of the pictures in use: it is made from them and goes with them.</summary>
+    private static bool BesidePair(string phone, params string[] pair) =>
+        pair.All(picture => string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(picture) ||
+            string.Equals(Path.GetDirectoryName(phone), Path.GetDirectoryName(picture), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Ordered per-field overlays. Paths belong to the package that declares them.</summary>
     public static void ApplyDirectory(string root, List<string> errors)
@@ -153,10 +165,15 @@ public static partial class TerrainCatalog
         // drawn from its own tiles and heights, not from this Earth's photographs.
         var ownGround = GroundFile(name => LocalPath(root, "map_data/ground/" + name), "ground_color");
         var ownLight = GroundFile(name => LocalPath(root, "map_data/ground/" + name), "ground_light");
+        var ownPhone = LocalPath(root, "map_data/ground/" + GroundPhoneFile);
+        if (!File.Exists(ownPhone)) ownPhone = "";
         if (File.Exists(LocalPath(root, "map_data/heightmap.png")) || File.Exists(LocalPath(root, "map_data/terrain.png")))
-            GroundColorPath = GroundLightPath = "";
+            GroundColorPath = GroundLightPath = GroundPhonePath = "";
         if (ownGround.Length > 0) GroundColorPath = ownGround;
         if (ownLight.Length > 0) GroundLightPath = ownLight;
+        // A phone's copy is made from a pair and goes with it: a package that brings either picture
+        // brings its own copy or leaves a phone on the old ground.
+        if (ownGround.Length > 0 || ownLight.Length > 0 || ownPhone.Length > 0) GroundPhonePath = ownPhone;
         foreach (var settingsPath in Files(root, "map_data").Where(path =>
                      Path.GetFileNameWithoutExtension(path).Equals("terrain_settings", StringComparison.OrdinalIgnoreCase)))
         try

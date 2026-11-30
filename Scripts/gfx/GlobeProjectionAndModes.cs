@@ -814,6 +814,7 @@ public sealed partial class GlobePresentation
     {
         _mapMode = mode;
         WakeGlobeRendering();
+        if (mode is StrategicMapMode.Terrain or StrategicMapMode.Relief) EnsureOldGround();
         _globeMaterial?.SetShaderParameter("terrain_mode", mode == StrategicMapMode.Terrain ? 1f : mode == StrategicMapMode.Relief ? 2f : 0f);
         _globeMaterial?.SetShaderParameter("map_mode", mode == StrategicMapMode.Political ? 0f : 1f);
         RefreshMapModePalette();
