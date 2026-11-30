@@ -37,12 +37,33 @@ foreach ($method in $Methods) {
         -Environment @{ APPDATA = $roaming; DOF_VERIFICATION_DOCUMENTS = $documents } `
         -RedirectStandardOutput (Join-Path $folder 'stdout.log') -RedirectStandardError (Join-Path $folder 'stderr.log')
     $null = $process.Handle
-    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-        # Only the exact process this script launched, never a user editor/game session.
-        Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
-        throw "GPU verification timed out on $method; evidence: $folder"
+    # Capture and overlay tools inject their own libraries into the game, and one of them can
+    # fail the run by itself: OBS game capture ended every native OpenGL run with an access
+    # violation at exit (docs/OPENGL_EXIT_CRASH_OBS_HOOK_2026_11_30_RU.md). Name every library
+    # loaded from outside Windows and the build, so a failure is not blamed on the game unseen.
+    $injected = [Collections.Generic.SortedSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $ownRoots = @($env:WINDIR, (Split-Path -Parent $executablePath)) | ForEach-Object { $_.TrimEnd('\') + '\' }
+    $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+    while (-not $process.WaitForExit(2000)) {
+        if ([DateTime]::UtcNow -ge $deadline) {
+            # Only the exact process this script launched, never a user editor/game session.
+            Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
+            throw "GPU verification timed out on $method; evidence: $folder"
+        }
+        try {
+            $process.Refresh()
+            foreach ($module in $process.Modules) {
+                $path = $module.FileName
+                if ($path -and -not ($ownRoots | Where-Object { $path.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) })) { $null = $injected.Add($path) }
+            }
+        } catch { } # The module list cannot be read while the process starts or exits.
     }
     $process.WaitForExit()
+    $injectedNote = ''
+    if ($injected.Count -gt 0) {
+        Set-Content -LiteralPath (Join-Path $folder 'injected-modules.txt') -Value @($injected) -Encoding utf8
+        $injectedNote = '; libraries injected from outside Windows and the build: ' + ((@($injected) | ForEach-Object { Split-Path -Leaf $_ }) -join ', ')
+    }
     $stdout = [IO.File]::ReadAllText((Join-Path $folder 'stdout.log'))
     $stderr = [IO.File]::ReadAllText((Join-Path $folder 'stderr.log'))
     # A driver request may silently fall back. That is not evidence of an ANGLE pass.
@@ -51,10 +72,10 @@ foreach ($method in $Methods) {
     }
     if ($process.ExitCode -ne 0 -or $stdout -notmatch 'EXPORT_VERIFY failures=0' -or
         $stdout -notmatch 'MAP_RENDER_HEALTH' -or $stderr -match 'SHADER ERROR|SCRIPT ERROR|ERROR:') {
-        throw "GPU verification failed on $method (exit $($process.ExitCode)); evidence: $folder"
+        throw "GPU verification failed on $method (exit $($process.ExitCode)); evidence: $folder$injectedNote"
     }
     if (@(Get-ChildItem -LiteralPath $folder -Filter 'export-map-render-health-*.png').Count -ne 1) {
         throw "GPU verification did not retain the actual map image on $method."
     }
-    Write-Host "PASS GPU renderer $method; logs and image: $folder"
+    Write-Host "PASS GPU renderer $method; logs and image: $folder$injectedNote"
 }
