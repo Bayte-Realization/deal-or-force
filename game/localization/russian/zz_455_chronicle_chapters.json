@@ -15,10 +15,5 @@
   "chapter.war_ended": "{0}, {1}–{2}. Потери: {3}.",
   "chapter.war_year": "{0}, {1}. Потери: {2}.",
   "chapter.war_open": "{0}, с {1} года. Потери: {2}.",
-  "chapter.war_land": "Провинций сменило владельца: {0}.",
-  "shell.ws.modal.tab_chapters": "Главы",
-  "shell.ws.modal.chapters_none": "Ни одна глава ещё не закрыта.",
-  "shell.ws.modal.chapters_next_fmt": "Открытая глава закроется в {0} году.",
-  "shell.ws.modal.chapter_pill": "Глава",
-  "shell.ws.modal.chapter_pill_fmt": "ГЛАВА {0}"
+  "chapter.war_land": "Провинций сменило владельца: {0}."
 }

@@ -56,6 +56,10 @@ public static class ChronicleChapterTests
                 nations[cell] = (ushort)c.States[region].NationMapIndex;
             }
             c.AttachProvinceTopology(ProvinceTopology.Build(regions, nations, owners.Length * side, side, _ => false));
+            // Attaching a map lays the opening of a scenario over it - land nobody owns, ground held
+            // by treaty - from whatever data the suites before this one left loaded. This world
+            // has no such history: every province is owned by the owner of its region.
+            for (var region = 0; region < owners.Length; region++) Give(c, region, owners[region]);
         }
         if (played) c.SetPlayer(0);
         c.ObserverMode = watched;
@@ -274,6 +278,9 @@ public static class ChronicleChapterTests
             new ushort[] { 2001, 2001, 2002, 2004, 2004, 2005 },
             new ushort[] { 601, 601, 601, 602, 602, 602 }, 3, 2, _ => false));
         var count = c.ProvinceMap.ProvinceCount;
+        // The owners as this test means them, whatever opening data an earlier suite left loaded.
+        for (var province = 1; province <= count; province++)
+            c.ProvinceMap.ProvinceToNation[province] = (ushort)(c.ProvinceMap.ProvinceToState[province] <= 2002 ? 601 : 602);
         ChronicleChapters.Step(c, 0, 2024);
         var held = c.Chronicle.OpenMarks.ToDictionary(m => m.NationId, m => m.Land);
         Check(held.Count == 2 && held[0] + held[1] == count && count > 0,

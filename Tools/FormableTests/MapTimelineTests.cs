@@ -150,6 +150,9 @@ public static class MapTimelineTests
         c.AttachProvinceTopology(ProvinceTopology.Build(new ushort[] { 3001, 3001, 3002, 3002 },
             new ushort[] { 701, 701, 702, 702 }, 4, 1, _ => false));
         c.SetPlayer(first.Id);
+        // The owners as this test means them, whatever opening data an earlier suite left loaded.
+        for (var province = 1; province <= c.ProvinceMap.ProvinceCount; province++)
+            c.ProvinceMap.ProvinceToNation[province] = (ushort)(c.ProvinceMap.ProvinceToState[province] == 3001 ? 701 : 702);
         var hash = CampaignFingerprint.Of(c);
         c.Defines.MapTimelineYears = 0;
         MapTimeline.Tick(c);

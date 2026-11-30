@@ -15,10 +15,5 @@
   "chapter.war_ended": "{0}, {1}–{2}. Losses: {3}.",
   "chapter.war_year": "{0}, {1}. Losses: {2}.",
   "chapter.war_open": "{0}, since {1}. Losses: {2}.",
-  "chapter.war_land": "Provinces that changed hands: {0}.",
-  "shell.ws.modal.tab_chapters": "Chapters",
-  "shell.ws.modal.chapters_none": "No chapter is closed yet.",
-  "shell.ws.modal.chapters_next_fmt": "The open chapter closes in {0}.",
-  "shell.ws.modal.chapter_pill": "Chapter",
-  "shell.ws.modal.chapter_pill_fmt": "CHAPTER {0}"
+  "chapter.war_land": "Provinces that changed hands: {0}."
 }
