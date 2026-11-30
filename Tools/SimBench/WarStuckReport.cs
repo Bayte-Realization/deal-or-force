@@ -115,6 +115,21 @@ internal static class WarStuckReport
                               $"acceptStatusA={PeaceNegotiation.Acceptance(c, war, a.Id, PeaceTerms.StatusQuo):0.0} " +
                               $"acceptStatusD={PeaceNegotiation.Acceptance(c, war, d.Id, PeaceTerms.StatusQuo):0.0} " +
                               $"supportA={a.WarSupport:0.00} supportD={d.WarSupport:0.00}");
+            // The gates the statecraft pass walks through before the side that is ahead writes
+            // anything: which of them is shut tells why a war won on points never gets its paper.
+            var winner = war.WarScore >= 0f ? a : d;
+            var loser = ReferenceEquals(winner, a) ? d : a;
+            var demand = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
+            var decisive = AiStatecraft.WriteDecisiveSettlement(c, winner, war, new PeaceLedger(c, war, winner.Id), demand);
+            Console.WriteLine($"    GATES winner={winner.Tag} locked={CivilWarPersistence.NegotiationLocked(c, war)} " +
+                              $"overrunA={AiStatecraft.SideOverrun(c, war, true)} overrunD={AiStatecraft.SideOverrun(c, war, false)} " +
+                              $"loserSurrenders={Reintegration.ShouldSurrender(c, war, loser)} " +
+                              $"nothingByLineWinner={Factions.SideKeepsNothingByTheLine(c, war, war.IsAttacking(winner.Id))} " +
+                              $"frozenReadyWinner={AiStatecraft.CivilFrozenOfferReady(c, war, winner.Id)} " +
+                              $"reclaimingWinner={Reintegration.Reclaiming(c, war, winner.Id)} " +
+                              $"claimsState={Reintegration.ClaimsStateInCivilWar(c, war, winner, loser)} " +
+                              $"decisive={decisive} block=[{(decisive ? PeaceConference.BlockReason(c, war, demand) : "")}] " +
+                              $"winnerRebel={WarAims.IsRebel(winner)} loserRebel={WarAims.IsRebel(loser)} winnerAi={!winner.IsPlayer}");
         }
     }
 }
