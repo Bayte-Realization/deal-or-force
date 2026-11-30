@@ -29,6 +29,7 @@ namespace DealOrForce;
 /// It reads and counts. It changes nothing in the game.
 /// Console: <c>memory log [label]</c>. Without hands: start the game with
 /// <c>--memory-watch[=seconds]</c> and it writes one census every so many seconds.
+/// The one thing here that does change the game is <c>--memory-probe</c>, a test-build argument.
 /// </summary>
 public static class MemoryCensus
 {
@@ -39,7 +40,9 @@ public static class MemoryCensus
     private static readonly Queue<string> Pending = new();
     private static bool _pumping, _watchInstalled;
     private static double _watchSeconds;
-    private static int _watchCount;
+    private static int _watchCount, _probeAfter;
+    private static HashSet<string> _probeClasses;
+    private static string _probeNote = "";
 
     /// <summary>Build the census, queue it for the log, write it to a file. Returns what a console wants to show.</summary>
     public static string Log(string stage)
@@ -75,6 +78,13 @@ public static class MemoryCensus
                 else if (argument.StartsWith("--memory-watch=", StringComparison.Ordinal) &&
                          double.TryParse(argument["--memory-watch=".Length..], NumberStyles.Float, Inv, out var seconds))
                     _watchSeconds = Math.Clamp(seconds, 5, 3600);
+                else if (argument.StartsWith("--memory-probe=", StringComparison.Ordinal))
+                {
+                    // --memory-probe=Label3D,Sprite3D@9: after the ninth census free every node of these classes.
+                    var parts = argument["--memory-probe=".Length..].Split('@');
+                    _probeClasses = new HashSet<string>(parts[0].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), StringComparer.Ordinal);
+                    _probeAfter = parts.Length > 1 && int.TryParse(parts[1], NumberStyles.Integer, Inv, out var after) ? after : 8;
+                }
             }
             if (_watchSeconds <= 0) return;
             GD.Print($"{Prefix}watch|every_s={_watchSeconds.ToString("0", Inv)}");
@@ -92,7 +102,31 @@ public static class MemoryCensus
         _watchCount++;
         try { Log("watch" + _watchCount.ToString(Inv)); }
         catch (Exception error) { GD.Print($"{Prefix}error|watch|{Clean(error.Message)}"); }
+        if (_probeClasses is { Count: > 0 } && _watchCount == _probeAfter)
+            try { Probe(tree); }
+            catch (Exception error) { GD.Print($"{Prefix}error|probe|{Clean(error.Message)}"); }
         Arm(tree, _watchSeconds);
+    }
+
+    /// <summary>
+    /// A measurement that breaks the picture on purpose: every node of the named classes is freed,
+    /// so that the census before and the census after differ by exactly what those nodes held -
+    /// in the native heap, in the driver's buffers, in graphics memory. Only from the command
+    /// line (<c>--memory-probe=Label3D,Sprite3D@9</c>), only on a test build: the game's own code
+    /// still points at the freed nodes.
+    /// </summary>
+    private static void Probe(SceneTree tree)
+    {
+        var doomed = new List<Node>();
+        void Find(Node node)
+        {
+            if (_probeClasses.Contains(node.GetClass())) { doomed.Add(node); return; }
+            foreach (var child in node.GetChildren(true)) Find(child);
+        }
+        Find(tree.Root);
+        foreach (var node in doomed) node.QueueFree();
+        _probeNote = $"probe|freed={doomed.Count}|classes={string.Join(",", _probeClasses)}|after=watch{_watchCount}";
+        GD.Print(Prefix + _probeNote);
     }
 
     private static void Pump()
@@ -140,6 +174,7 @@ public static class MemoryCensus
         lines.Add($"begin|{stage}|{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}|scene={Clean(scene)}|os={OS.GetName()}|" +
                   $"renderer={RenderingServer.GetCurrentRenderingMethod()}|adapter={Clean(RenderingServer.GetVideoAdapterName())}|" +
                   $"runtime={Runtime()}|uptime_s={(Time.GetTicksMsec() / 1000).ToString(Inv)}");
+        if (_probeNote.Length > 0) lines.Add(_probeNote);
         // The collector first: everything below makes garbage of its own.
         Section(lines, "gc", () => Collector(lines));
         Section(lines, "monitor", () => Monitors(lines, tree));
