@@ -159,11 +159,7 @@ public static class NewsFeed
     public static string TextFor(Campaign campaign, ChronicleEntry entry)
     {
         if (entry is null) return "";
-        string Country(int id, string recorded)
-        {
-            var nation = campaign?.NationById(id);
-            return nation is not null && nation.Name == recorded ? nation.DisplayName : CountryNames.Recorded(recorded);
-        }
+        string Country(int id, string recorded) => CountryText(campaign, id, recorded);
         var subject = entry.Kind is "ultimatum_accepted" or "ultimatum_refused" or
             "mainland_campaign_launched" or "mainland_bridgehead" or "mainland_rally" or "mainland_defection"
             ? campaign?.States.FirstOrDefault(state => state.Name == entry.Subject)?.DisplayName ??
@@ -172,6 +168,30 @@ public static class NewsFeed
         return Loc.Format("chronicle." + entry.Kind,
             Country(entry.ActorId, entry.ActorName), Country(entry.TargetId, entry.TargetName), subject,
             CountryNames.Recorded(entry.Place));
+    }
+
+    /// <summary>
+    /// A country named in a record, for the reader: what it is called today while it still goes by
+    /// the recorded name, and the recorded name read back once it has become something else.
+    /// </summary>
+    internal static string CountryText(Campaign campaign, int id, string recorded)
+    {
+        var nation = campaign?.NationById(id);
+        return nation is not null && nation.Name == recorded ? nation.DisplayName : CountryNames.Recorded(recorded);
+    }
+
+    /// <summary>
+    /// A closed chapter as one line of news: its title and its sentence about the world, on the
+    /// day it closed. Its sequence is below zero (minus the number of the chapter), so it can sit
+    /// in a list of chronicle lines without being taken for one. Nothing is recorded: the chapter
+    /// is already in the book, and this is how the news shows it.
+    /// </summary>
+    public static Line ChapterLine(Campaign campaign, ChronicleChapter chapter)
+    {
+        if (chapter is null) return null;
+        var text = CampaignChronicle.Describe(campaign, chapter);
+        return new Line(-chapter.Number, chapter.ToDay, CampaignChronicle.ChapterKind,
+            text.Title + ". " + text.Lead, -1, -1);
     }
 
     /// <summary>

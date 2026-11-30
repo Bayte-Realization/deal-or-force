@@ -277,6 +277,8 @@ internal static class SuiteRegistry
         Register("--supply-days-only", () => { SupplyDaysTests.Run(); }, includeInDefaultRun: false);
         Register("--news-facts-only", () => { NewsFactTests.Run(); }, includeInDefaultRun: false);
         Register("--campaign-chronicle-only", () => { CampaignChronicleTests.Run(); }, includeInDefaultRun: false);
+        Register("--chronicle-chapters-only", () => { ChronicleChapterTests.Run(); }, includeInDefaultRun: false);
+        Register("--map-timeline-only", () => { MapTimelineTests.Run(); }, includeInDefaultRun: false);
         Register("--strategic-cover-only", () => { StrategicCoverTests.Run(); }, includeInDefaultRun: false);
         Register("--war-rear-only", () => { WarRearTests.Run(); }, includeInDefaultRun: false);
         Register("--four-systems-only", () => { FourSystemsIntegrationTests.RunAll(); }, includeInDefaultRun: false);
@@ -612,6 +614,8 @@ internal static class SuiteRegistry
         RegisterDefaultStep(660, () => { SupplyDaysTests.Run(); });
         RegisterDefaultStep(670, () => { NewsFactTests.Run(); });
         RegisterDefaultStep(680, () => { CampaignChronicleTests.Run(); });
+        RegisterDefaultStep(685, () => { ChronicleChapterTests.Run(); });
+        RegisterDefaultStep(686, () => { MapTimelineTests.Run(); });
         RegisterDefaultStep(690, () => { StrategicCoverTests.Run(); });
         RegisterDefaultStep(700, () => { WarRearTests.Run(); });
         RegisterDefaultStep(710, () => { SupplyNetworkTests.Run(); });

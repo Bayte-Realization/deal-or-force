@@ -1,0 +1,7 @@
+// A chapter of the chronicle closing (Scripts/Simulation/ChronicleChapters.cs): once in
+// ChapterYears years, and worth the rail whoever is playing.
+{
+  "importance": {
+    "chapter_closed": 3
+  }
+}

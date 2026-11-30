@@ -9,7 +9,7 @@ namespace DealOrForce.Simulation;
 public sealed record ChronicleEntry(long Sequence, int Day, GameDate Date, string Kind,
     int ActorId, int TargetId, string ActorName, string TargetName, string Subject, string Place, bool Public);
 
-public sealed class WorldChronicle
+public sealed partial class WorldChronicle
 {
     public const int Capacity = 2048;
     private readonly List<ChronicleEntry> _entries = new();
