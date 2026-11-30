@@ -181,7 +181,7 @@ public sealed partial class GlobePresentation
         if (_nightOwnShade != !sceneNight)
         {
             _nightOwnShade = !sceneNight;
-            _globeMaterial.SetShaderParameter("night_tint", sceneNight ? new Vector3(1f, 1f, 1f) : new Vector3(0.34f, 0.40f, 0.56f));
+            _globeMaterial.SetShaderParameter("night_tint", sceneNight ? new Vector3(1f, 1f, 1f) : new Vector3(0.46f, 0.52f, 0.66f));
         }
         float sunLatitude, sunLongitude;
         if (sceneNight)

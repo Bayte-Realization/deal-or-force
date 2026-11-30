@@ -711,7 +711,7 @@ uniform vec3 night_sun = vec3(1.0, 0.0, 0.0);
 uniform float night_all = 0.0;
 // What the night side keeps of its daylight colour. White where the scene's own sun already
 // darkens it (a mod with a day and a night of its own).
-uniform vec3 night_tint = vec3(0.34, 0.40, 0.56);
+uniform vec3 night_tint = vec3(0.46, 0.52, 0.66);
 // The season, as the simulation's roads and rivers have it (WaterConditions, WorldGround.SeasonOf),
 // north and south: x and y how deep the winter is on the roads, z and w how far the rivers stand
 // above their banks. All nought is a map without seasons (the player's setting, a campaign
@@ -1661,7 +1661,7 @@ void fragment() {
             snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
             // Still the country's own ground under it, and still lit by its relief.
             vec3 snow_tone = mix(vec3(0.80, 0.83, 0.88), political.rgb, 0.30) * clamp(ground_lit, 0.72, 1.18);
-            base = mix(base, snow_tone, snow_lying * 0.62);
+            base = mix(base, snow_tone, snow_lying * 0.56);
             snow_surface_mask = max(snow_surface_mask, snow_lying * 0.5);
         }
         base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
@@ -2145,10 +2145,12 @@ void fragment() {
                     // How far a city's own streets reach, and its suburbs two and a half times as far.
                     float town_km = 3.0 + 9.0 * world.a;
                     city = world.a * exp(-km * km / (town_km * town_km * 6.0));
-                    // From far away a city is a point of light a pixel or two across, standing where
-                    // the city stands, and a small town is the dimmer for being drawn that wide.
-                    float seen_km = max(town_km, span * 40030.0 * 1.3);
-                    city_seen = world.a * exp(-km * km / (seen_km * seen_km)) * mix(1.0, town_km / seen_km, 0.6);
+                    // From far away a city is one point of light where the city stands, a pixel or two
+                    // across and never more: a glow any wider ends at the province's edge and shows
+                    // it. A small town is the dimmer for being drawn as wide as that.
+                    float pixel_km = span * 40030.0;
+                    float seen_km = clamp(town_km, pixel_km * 1.3, pixel_km * 2.2);
+                    city_seen = world.a * exp(-km * km / (seen_km * seen_km)) * mix(1.0, min(town_km / seen_km, 1.0), 0.6);
                 }
                 float lit = max(world.r, city);
                 // Closer, once a town's cell is six to ten pixels wide, lamps come out in the city's
@@ -2157,11 +2159,18 @@ void fragment() {
                 float towns = 1.0 - smoothstep(0.10, 0.167, span * 2048.0);
                 float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.10, 0.167, span * 8192.0) : 0.0;
                 float lamps = 0.0;
-                if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0, vec2(0.921, 0.391), lit * lit, 2.0);
-                if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0, vec2(0.602, 0.799), lit * lit, 1.5);
-                float burn = world.r * world.r * 0.25 * (1.0 - towns) + city_seen * mix(1.0, 0.20, towns) + lamps * (0.35 + 0.65 * lit);
-                // Sodium yellow in a poor town, whiter where there is money for it.
-                world_glow = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.90, 0.70), lit) * burn * night * political.a * 1.2;
+                // How many of the cells burn: few in the fields, every one in the middle of a city.
+                float share = max(world.r * world.r * 0.6, city);
+                // A lamp in a city is a little wider.
+                float wide = 1.0 + 0.4 * city;
+                if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0, vec2(0.921, 0.391), share, 2.0 * wide);
+                if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0, vec2(0.602, 0.799), share, 1.5 * wide);
+                // Close in a city has no glow of any width: a glow ends at the province's edge and
+                // shows it, and lamps do not show where they stop.
+                float burn = (world.r * world.r * 0.25 + city_seen) * (1.0 - towns) + lamps * (0.25 + 0.55 * lit);
+                // Sodium yellow in a poor town, whiter where there is money for it. Kept low: the
+                // lamps are there to be noticed on the map, not to be read before it.
+                world_glow = mix(vec3(1.0, 0.66, 0.30), vec3(1.0, 0.90, 0.70), lit) * burn * night * political.a * 0.8;
             }
         }
     }

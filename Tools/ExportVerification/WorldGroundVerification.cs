@@ -53,7 +53,8 @@ public partial class ExportVerification
             var nightLamps = Lamps(before, night);
             GD.Print(FormattableString.Invariant(
                 $"WORLD_GROUND_VIEW renderer={renderer} view={view.Name} light_off={dayLight:F3} light_night={nightLight:F3} lamps_night={nightLamps}"));
-            Check(nightLight < dayLight * 0.80f, $"the night is darker than the day ({view.Name})");
+            Check(nightLight < dayLight * 0.90f, $"the night is darker than the day ({view.Name})");
+            Check(nightLight > dayLight * 0.55f, $"and not so dark that the map under it is lost ({view.Name})");
             Check(nightLamps > 40, $"and its lamps burn ({view.Name}: {nightLamps} points brighter than they were by day)");
             before.Dispose();
             night.Dispose();
@@ -61,6 +62,7 @@ public partial class ExportVerification
         Check(game.VerificationWorldLamps > 2000, $"the simulation's wealth lights the provinces ({game.VerificationWorldLamps:N0} of them)");
         var (placed, askedOf) = game.VerificationCitiesPlaced;
         GD.Print($"WORLD_GROUND_CITIES placed={placed} of={askedOf}");
+        foreach (var name in new[] { "Brussels", "Cologne", "Antwerpen" }) GD.Print("WORLD_GROUND_CITY " + game.VerificationCityRow(name));
         Check(askedOf > 300 && placed > askedOf * 0.9, $"the cities' lights stand where the cities do ({placed:N0} of the first {askedOf:N0})");
 
         // The sky over it: the clouds and the mist as a player has them, at dusk.
@@ -134,7 +136,7 @@ public partial class ExportVerification
             var kinds = new[] { "off", "night", "season" };
             var cost = kinds.ToDictionary(kind => kind, _ => new List<double>());
             var cpu = kinds.ToDictionary(kind => kind, _ => new List<double>());
-            for (var round = 0; round < 6; round++)
+            for (var round = 0; round < 10; round++)
                 foreach (var kind in round % 2 == 0 ? kinds : kinds.Reverse())
                 {
                     game.VerificationNightLights = kind == "night" ? "always" : "off";
@@ -144,7 +146,7 @@ public partial class ExportVerification
                     cpu[kind].AddRange(main);
                 }
             GD.Print(FormattableString.Invariant(
-                $"WORLD_GROUND_FRAME renderer={renderer} view={view.Name} size={game.VerificationMapSize} gpu_ms_off={Median(cost["off"]):F3} gpu_ms_night={Median(cost["night"]):F3} gpu_ms_season={Median(cost["season"]):F3} gpu_p95_off={Percentile(cost["off"], 0.95):F3} gpu_p95_night={Percentile(cost["night"], 0.95):F3} gpu_p95_season={Percentile(cost["season"], 0.95):F3} cpu_ms_off={Median(cpu["off"]):F3} cpu_ms_night={Median(cpu["night"]):F3} cpu_ms_season={Median(cpu["season"]):F3} frames={cost["off"].Count}"));
+                $"WORLD_GROUND_FRAME renderer={renderer} view={view.Name} size={game.VerificationMapSize} gpu_ms_off={Median(cost["off"]):F3} gpu_ms_night={Median(cost["night"]):F3} gpu_ms_season={Median(cost["season"]):F3} gpu_p25_off={Percentile(cost["off"], 0.25):F3} gpu_p25_night={Percentile(cost["night"], 0.25):F3} gpu_p25_season={Percentile(cost["season"], 0.25):F3} gpu_p95_off={Percentile(cost["off"], 0.95):F3} gpu_p95_night={Percentile(cost["night"], 0.95):F3} gpu_p95_season={Percentile(cost["season"], 0.95):F3} cpu_ms_off={Median(cpu["off"]):F3} cpu_ms_night={Median(cpu["night"]):F3} cpu_ms_season={Median(cpu["season"]):F3} frames={cost["off"].Count}"));
         }
 
         game.VerificationSeason(null, null);
@@ -221,6 +223,7 @@ public sealed partial class DealOrForceGame
     internal void VerificationSeason(bool? shown, GameDate? date) => _globe.VerificationSeason(shown, date);
     internal int VerificationWorldLamps => _globe.VerificationWorldLamps();
     internal (int Placed, int Of) VerificationCitiesPlaced => _globe.VerificationCitiesPlaced();
+    internal string VerificationCityRow(string name) => _globe.VerificationCityRow(name);
     internal int VerificationRegionLight(int stateMapIndex) => _globe.VerificationRegionLight(stateMapIndex);
     internal void VerificationWorldStale() => _globe.VerificationWorldStale();
     internal Rid VerificationMapViewport => _globe.VerificationMapViewport;
@@ -265,6 +268,28 @@ public sealed partial class GlobePresentation
                 WorldGround.KilometresTo(anchor.Latitude, anchor.Longitude, _worldUploaded[row + 1], _worldUploaded[row + 2]) < 2f) placed++;
         }
         return (placed, of);
+    }
+
+    /// <summary>One city by name: where it stands, the province it was stood on, the province the map draws under it, and that province's row.</summary>
+    internal string VerificationCityRow(string name)
+    {
+        for (var i = 0; i < Math.Min(_cities.Count, _cityAnchors.Length); i++)
+        {
+            if (!string.Equals(_cities[i].Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            var anchor = _cityAnchors[i];
+            var map = _cityAnchorMap;
+            var under = 0;
+            if (map is not null)
+            {
+                var x = Math.Clamp((int)((anchor.Longitude + 180f) / 360f * map.Width), 0, map.Width - 1);
+                var y = Math.Clamp((int)((90f - anchor.Latitude) / 180f * map.Height), 0, map.Height - 1);
+                under = map.CellToProvince[y * map.Width + x];
+            }
+            var row = under * 4;
+            return FormattableString.Invariant(
+                $"{name} #{i} at {anchor.Latitude:0.00},{anchor.Longitude:0.00} stood on province {anchor.ProvinceId}, drawn on province {under}: fields {_worldUploaded[row]} city {_worldUploaded[row + 3]} placed {WorldGround.KilometresTo(anchor.Latitude, anchor.Longitude, _worldUploaded[row + 1], _worldUploaded[row + 2]):0.0} km away; region {(map is null ? 0 : map.ProvinceToState[under])} lit {(map is not null && _worldRegions is not null && map.ProvinceToState[under] < _worldRegions.Length ? _worldRegions[map.ProvinceToState[under]].Lit : -1f):0.00}");
+        }
+        return name + ": no such city";
     }
 
     /// <summary>The brightest province of a region, as the card has it.</summary>

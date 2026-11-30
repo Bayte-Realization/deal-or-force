@@ -318,8 +318,9 @@ public static class WorldGroundTests
             $"a city is found where it stands to a kilometre or so, at any latitude, at a tile's edge and across the date line (off by {worstHome:0.0}, {worstEast:0.0} and {worstNorth:0.0} km)");
         Check(full.Contains("float town_km = 3.0 + 9.0 * world.a;", StringComparison.Ordinal) &&
               full.Contains("city = world.a * exp(-km * km / (town_km * town_km * 6.0));", StringComparison.Ordinal) &&
-              full.Contains("float seen_km = max(town_km, span * 40030.0 * 1.3);", StringComparison.Ordinal),
-            "a city's streets reach three to twelve kilometres, its suburbs two and a half times that, and from far away it is never drawn smaller than a pixel");
+              full.Contains("float seen_km = clamp(town_km, pixel_km * 1.3, pixel_km * 2.2);", StringComparison.Ordinal) &&
+              full.Contains("float pixel_km = span * 40030.0;", StringComparison.Ordinal),
+            "a city's streets reach three to twelve kilometres, its suburbs two and a half times that, and from far away it is a point between one and two pixels across, never a glow wide enough to be cut by its province's edge");
         Check((3.0 + 9.0) * Math.Sqrt(6.0) * 2.5 < WorldGround.TileKilometres / 2, "which is well inside half a tile, so no city is ever seen twice");
     }
 
@@ -420,9 +421,15 @@ public static class WorldGroundTests
         Check(block.Contains("if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0,", StringComparison.Ordinal) &&
               block.Contains("if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0,", StringComparison.Ordinal),
             "towns and streets each wait until their cell is wide enough to hold a lamp");
-        Check(block.Contains("float burn = world.r * world.r * 0.25 * (1.0 - towns) + city_seen * mix(1.0, 0.20, towns) + lamps * (0.35 + 0.65 * lit);", StringComparison.Ordinal),
-            "once the lamps show there is no wash over a province: a wash would draw the province's own outline");
-        var leans = Regex.Matches(block, @"vec2\((0\.\d+), (0\.\d+)\), [^;]+, \d\.\d\);").Select(m =>
+        Check(block.Contains("float burn = (world.r * world.r * 0.25 + city_seen) * (1.0 - towns) + lamps * (0.25 + 0.55 * lit);", StringComparison.Ordinal) &&
+              block.Contains("float share = max(world.r * world.r * 0.6, city);", StringComparison.Ordinal) && !full.Contains("city_core", StringComparison.Ordinal),
+            "once the lamps show there is no wash over a province and no glow round a city: either ends at the province's edge and draws it. The city is its lamps, every cell of its middle lit");
+        var brightest = Regex.Match(block, @"\* burn \* night \* political\.a \* ([\d.]+);");
+        Check(brightest.Success && double.Parse(brightest.Groups[1].Value, CultureInfo.InvariantCulture) * (0.25 + 0.55) <= 0.8 &&
+              full.Contains("uniform vec3 night_tint = vec3(0.46, 0.52, 0.66);", StringComparison.Ordinal) &&
+              Source("Scripts", "gfx", "GlobeWorldGround.cs").Contains("new Vector3(0.46f, 0.52f, 0.66f)", StringComparison.Ordinal),
+            "the lamps stay under the map's own colours and the night keeps half of the day's: the layer is there to be noticed, not to be read first");
+        var leans = Regex.Matches(block, @"vec2\((0\.\d+), (0\.\d+)\), share, \d\.\d \* wide\);").Select(m =>
             (Cos: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), Sin: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))).ToArray();
         Check(leans.Length == 2 && leans.All(lean => Math.Abs(lean.Cos * lean.Cos + lean.Sin * lean.Sin - 1.0) < 0.003) &&
               leans.Select(lean => Math.Round(Math.Atan2(lean.Sin, lean.Cos) * 180 / Math.PI)).Distinct().Count() == 2 &&
