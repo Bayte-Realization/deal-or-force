@@ -105,5 +105,25 @@
   "FoldKeepCulturePeople": 250000,
 
   // A region with fewer groups than this is left alone.
-  "FoldMinRegionGroups": 24
+  "FoldMinRegionGroups": 24,
+
+  // ---- Chapters of the chronicle (Scripts/Simulation/ChronicleChapters.cs) ----------------
+  //
+  // Every ChapterYears years the chronicle closes a chapter: which countries gained and lost
+  // the most ground, which are gone and which are new, whose part of the world economy grew,
+  // and the costliest wars. It is the world counted on the day the chapter opens and again on
+  // the day it closes; nothing in the simulation reads it, so it does not change the world and
+  // is the same whether the world is played or watched. 25 to 50 is what it is meant for.
+  // 0: no chapters.
+  "ChapterYears": 25,
+
+  // ---- The political map through the years (Scripts/Simulation/MapTimeline.cs) -----------
+  //
+  // Every MapTimelineYears years the owner of every province is compared with the frame before
+  // and the provinces that changed owner are written down: what a film of the map over the
+  // centuries is cut from. The first frame is the whole map (39 KB on the 34,138 provinces of
+  // the standard map); after it a year costs four bytes and about three more for each province
+  // that changed owner. Measured with SimBench --chapters; nothing in the simulation reads it.
+  // 0: not kept.
+  "MapTimelineYears": 1
 }

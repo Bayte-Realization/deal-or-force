@@ -134,5 +134,10 @@
   "shell.ws.modal.cat_crisis": "CRISIS",
   "shell.ws.modal.cat_peace": "PEACE",
   "shell.ws.modal.cat_state": "STATE",
-  "shell.ws.modal.cat_world": "WORLD"
+  "shell.ws.modal.cat_world": "WORLD",
+  "shell.ws.modal.tab_chapters": "Chapters",
+  "shell.ws.modal.chapters_none": "No chapter is closed yet.",
+  "shell.ws.modal.chapters_next_fmt": "The open chapter closes in {0}.",
+  "shell.ws.modal.chapter_pill": "Chapter",
+  "shell.ws.modal.chapter_pill_fmt": "CHAPTER {0}"
 }

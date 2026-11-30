@@ -1555,6 +1555,11 @@ public sealed partial class Campaign
             // And every fourth week the long dead are retired and what they left behind is struck (LongCampaign).
             using (SimProfiler.Measure("long campaign")) LongCampaign.Sweep(this);
             yield return 0;
+            // The chronicle closes a chapter when one is due (ChronicleChapters). It reads the world and
+            // writes only to the book, so where in the day it stands changes nothing but what it sees.
+            using (SimProfiler.Measure("chapters")) ChronicleChapters.Tick(this);
+            // And once a year the political map goes into the map timeline (MapTimeline), on the same terms.
+            using (SimProfiler.Measure("map timeline")) MapTimeline.Tick(this);
 
             // And last, where each government now sits: a region ceded today takes its
             // capital with it, and the country moves to what it has left.
