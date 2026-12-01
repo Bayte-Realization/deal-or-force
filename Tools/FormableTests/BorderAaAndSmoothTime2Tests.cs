@@ -173,7 +173,7 @@ public static class BorderAaAndSmoothTime2Tests
               movSrc.Contains("MaxRoundelsPerFrame = 3", StringComparison.Ordinal) &&
               movSrc.Contains("RoundelBudgetMs = 1.5", StringComparison.Ordinal) &&
               movSrc.Contains("FlushPendingRoundels()", StringComparison.Ordinal) &&
-              movSrc.Contains("using var image = flag.GetImage();", StringComparison.Ordinal) &&
+              movSrc.Contains("using var image = StoredPicture.Of(flag, 192);", StringComparison.Ordinal) &&
               movSrc.Contains("LinearWithMipmapsAnisotropic", StringComparison.Ordinal) &&
               movSrc.Contains("GenerateMipmaps()", StringComparison.Ordinal),
             "GlobeMovements reuses marker nodes in place, bounds roundel cache to 256, budgets Lanczos resizes per frame, and preserves mipmapped anisotropic filtering");

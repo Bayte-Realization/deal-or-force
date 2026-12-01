@@ -325,7 +325,7 @@ public static class GlobeOverlaySyncTests
               militarySrc.Contains("_battleBadgeMultiMesh", StringComparison.Ordinal) &&
               militarySrc.Contains("CustomAabb = new Aabb(new Vector3(-120f, -120f, -120f), new Vector3(240f, 240f, 240f))", StringComparison.Ordinal) &&
               militarySrc.Contains("BattleBadgeGpu.WriteInstance(", StringComparison.Ordinal) &&
-              militarySrc.Contains("_counterTextureScratch", StringComparison.Ordinal) &&
+              militarySrc.Contains("[ThreadStatic] private static byte[] _counterScratch", StringComparison.Ordinal) &&
               badgeSrc.Contains("public static class BattleBadgeGpu", StringComparison.Ordinal) &&
               badgeSrc.Contains("PackDefenderColor", StringComparison.Ordinal) &&
               !militarySrc.Contains("new SubViewport", StringComparison.Ordinal) &&
