@@ -44,6 +44,7 @@
 - **A lighter night.** The night side no longer sinks into blue murk: countries read there, and the lights are half as loud.
 - **A rich map.** The country leads its ground instead of showing faintly through it: colours are fuller at every distance. Snow lies by the ground itself: fields and steppe whiten, the forest stays dark and keeps the country's colour, the slopes turn the snow to the light — the one white veil over all of Europe is gone.
 - **Flags of the Union State.** Thirteen flags by government and ideology; those who rise against the Union State raise one of them and not Russia's old flag.
+- **Countries open a campaign under their own names.** Britain, Brazil, Mali and Myanmar were called by their ideology on the very first day ("British Federal Republic", "Civic Republic of Brazil"). An ideology's own name is now only for a country that has come to it.
 - **The scenario's picture.** The scenario window shows that scenario's world on PC and on phones.
 - **Seasons on the ground.** Snow, mud, floods and ice by the calendar; the setting "Seasons on the ground", command `season`.
 - **Relief that reads.** The light of the relief lies over the countries' paint; the setting "Relief strength", command `relief`. On the S22 its price in frames is not visible.
@@ -87,5 +88,5 @@
 - Vulkan was checked on one graphics card (RTX 3060): AMD, Intel and a long session were not.
 - The Google Play bundle was signed with a debug key and has not been uploaded anywhere.
 - Stutter on the phone is nearly gone, not to nought: 0.7 frames over 100 ms a minute on the S22 (three runs of five minutes); 0.8.8.6 had 33.
-- Close in, the map costs the graphics card more: 8.0 → 8.8 ms a frame on an RTX 3060. The S22 needs 8% more memory: 1,626 MB against 1,502.
+- Close in, the map costs the graphics card more: 8.0 → 8.7 ms a frame on an RTX 3060. The S22 needs 8% more memory: 1,626 MB against 1,502.
 - The measured worlds differ, for every campaign has a history of its own: the first year, while the worlds are still alike, is the surest thing to compare.

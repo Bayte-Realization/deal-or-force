@@ -26,6 +26,13 @@ static class CountryNameTests
         var previous = Loc.Language;
         try
         {
+            Loc.Language = "english";
+            foreach (var (tag, name) in new[] { ("GBR", "United Kingdom"), ("BRA", "Brazil"), ("MLI", "Mali"), ("MMR", "Myanmar"), ("JPN", "Japan") })
+                Check(CountryNames.Resolve(campaign.NationByTag(tag), false) == name,
+                    $"on the first morning {tag} is {name}, whatever its ideology: " + CountryNames.Resolve(campaign.NationByTag(tag), false));
+            var britain = campaign.NationByTag("GBR");
+            (britain.Government, britain.Ideology) = ("parliamentary_republic", "liberalism");
+            Check(CountryNames.Resolve(britain, false) != "United Kingdom", "a Britain that has become a republic is renamed: " + CountryNames.Resolve(britain, false));
             Loc.Language = "russian";
             var china = campaign.NationByTag("CHN");
             Check(china is not null, "the scenario holds the country this check is about");

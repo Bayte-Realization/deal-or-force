@@ -106,10 +106,13 @@ public partial class ExportVerification
             await Wait(2.0);
             game.Call("ToggleInterfaceHidden");
         }
-        // A file of "name latitude longitude distance" lines: those views alone, of the same world in July.
+        // A file of "name latitude longitude distance" lines: those views alone, of the same world in July (DOF_TOUR_DAYS=0: of its opening day).
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_VIEWS") is { Length: > 0 } views)
         {
-            GD.Print(game.Call("ConsoleAdvance", "190").AsString());
+            var days = System.Environment.GetEnvironmentVariable("DOF_TOUR_DAYS") is { Length: > 0 } asked ? asked : "190";
+            if (days != "0") GD.Print(game.Call("ConsoleAdvance", days).AsString());
+            // The opening day is in January: its borders are photographed without the snow.
+            else if (game.FindChildren("*", "", true, false).OfType<GlobePresentation>().FirstOrDefault() is { } globe) globe.ShowSeasonThisSession(null, 7);
             await Wait(6.0);
             game.Call("ToggleInterfaceHidden");
             foreach (var line in System.IO.File.ReadAllLines(views))
