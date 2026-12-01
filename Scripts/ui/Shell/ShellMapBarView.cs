@@ -137,7 +137,7 @@ internal sealed class ShellMapBarView
             () => { _ctx.ToggleShowcasePan?.Invoke(); Refresh(); });
         _medallionRow.AddChild(_showcasePanMedallion.Button);
 
-        _nightMedallion = CreateMedallion("ShellNightLightsBtn", "icon_energy", "F12",
+        _nightMedallion = CreateMedallion("ShellNightLightsBtn", "icon_night_lights", "F12",
             "shell.night_lights", "shell.night_lights_tip", () => { _ctx.ToggleNightLights?.Invoke(); Refresh(); });
         _medallionRow.AddChild(_nightMedallion.Button);
 

@@ -1708,8 +1708,8 @@ void fragment() {
             float ragged = quality_tier < 1.5 ? (atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16 : 0.0;
             snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
             // Still the country's own ground under it, and still lit by its relief.
-            vec3 snow_tone = mix(vec3(0.80, 0.83, 0.88), political.rgb, 0.30) * clamp(ground_lit, 0.72, 1.18);
-            base = mix(base, snow_tone, snow_lying * 0.56);
+            vec3 snow_tone = mix(vec3(0.80, 0.83, 0.88), political.rgb, 0.55) * clamp(ground_lit, 0.72, 1.18);
+            base = mix(base, snow_tone, snow_lying * 0.42);
             snow_surface_mask = max(snow_surface_mask, snow_lying * 0.5);
         }
         base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
