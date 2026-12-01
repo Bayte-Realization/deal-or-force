@@ -21,6 +21,9 @@ What goes in (all from game/, all equirectangular, 5760x2880):
     history/provinces/*.csv                     who holds each province on the first day
     common/country_merges/*.json                entries of the country table that are not countries
     common/countries/*.json                     each country's colour
+    map_data/ground/ground_color.jpg            the ground as the campaign map draws it, and
+    map_data/ground/ground_light.jpg            the light baked on its relief; where a map has
+                                                no such pair:
     map_data/relief_color.png                   the ground (NASA Blue Marble)
     map_data/heightmap.png                      relief, for the hill shade
     map_data/bathymetry.png                     the sea floor
@@ -51,6 +54,14 @@ BORDER_INK = np.array([0.045, 0.062, 0.100], np.float32)
 UNHELD = np.array([0.46, 0.47, 0.44], np.float32)   # land nobody holds: bare ground, no colour
 POLITICAL = 0.50       # how much of a country's colour lies over the ground
 GROUND_SATURATION = 0.50
+# With the campaign's own ground (ground_color + ground_light) the menu wears the campaign's
+# look: the country's colour as strong as the map's "balanced" style lays it (TerrainCatalog's
+# PoliticalOpacity is .68; a little less here, since the ball is seen whole and from afar),
+# the ground's own colour kept, and the baked light in place of a hill shade.
+CAMPAIGN_POLITICAL = 0.60
+CAMPAIGN_GROUND_SATURATION = 0.85
+CAMPAIGN_COLOUR_SATURATION = 0.88
+CAMPAIGN_LIGHT = 0.85  # how far the baked light moves a pixel from its plain colour
 BORDER_OPACITY = 0.82
 COAST_OPACITY = 0.55
 HILL_STRENGTH = 0.55
@@ -178,30 +189,41 @@ def edges(labels, land):
 
 def bake(size):
     width, height, land, holder, palette = load_world()
-    ground = np.asarray(Image.open(GAME + "/map_data/relief_color.png").convert("RGB").resize((width, height)), np.float32) / 255.0
+    campaign_colour = GAME + "/map_data/ground/ground_color.jpg"
+    campaign_light = GAME + "/map_data/ground/ground_light.jpg"
+    campaign = os.path.exists(campaign_colour) and os.path.exists(campaign_light)
+    ground_path = campaign_colour if campaign else GAME + "/map_data/relief_color.png"
+    ground = np.asarray(Image.open(ground_path).convert("RGB").resize((width, height), Image.LANCZOS), np.float32) / 255.0
     elevation = np.asarray(Image.open(GAME + "/map_data/heightmap.png").convert("L").resize((width, height)), np.float32) / 255.0
     depth = np.asarray(Image.open(GAME + "/map_data/bathymetry.png").convert("L").resize((width, height)), np.float32) / 255.0
 
     # The ground, quietened: the land's own colour carries deserts, forests and ice, the
     # country's colour is laid over it and takes its light and dark from it.
     luma = ground @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    quiet = luma[..., None] + (ground - luma[..., None]) * GROUND_SATURATION
+    quiet = luma[..., None] + (ground - luma[..., None]) * (CAMPAIGN_GROUND_SATURATION if campaign else GROUND_SATURATION)
 
     # Hill shade from the north-west, the atlas convention; longitude wraps.
     dx = np.roll(elevation, -1, axis=1) - np.roll(elevation, 1, axis=1)
     dy = np.zeros_like(elevation); dy[1:-1] = elevation[2:] - elevation[:-2]
     shade = np.clip(1.0 + HILL_STRENGTH * 14.0 * (dx * -0.7 + dy * -0.7), 0.55, 1.45)
+    if campaign:
+        # The baked light is a picture of brightness; its level over the land is the plain
+        # colour, and a pixel moves from it by how much lighter or darker the bake drew it.
+        light = np.asarray(Image.open(campaign_light).convert("L").resize((width, height), Image.LANCZOS), np.float32) / 255.0
+        level = float(light[land].mean()) if land.any() else 0.5
+        shade = np.clip(1.0 + CAMPAIGN_LIGHT * (light / max(level, 1e-3) - 1.0), 0.40, 1.60)
 
     held = holder > 1
     colour = palette[holder]
     colour_luma = colour @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    colour = colour_luma[..., None] + (colour - colour_luma[..., None]) * COLOUR_SATURATION
+    colour = colour_luma[..., None] + (colour - colour_luma[..., None]) * (CAMPAIGN_COLOUR_SATURATION if campaign else COLOUR_SATURATION)
     tone = 0.46 + 0.80 * luma[..., None]
     political = colour * tone
     # Ice stays ice: over snow the colour thins, so Greenland and the high Himalaya read as
     # ground somebody holds, not as a painted shape.
-    icy = np.clip((luma - 0.72) / 0.2, 0.0, 1.0)
-    cover = (np.where(held, POLITICAL, 0.0) * (1.0 - 0.62 * icy)).astype(np.float32)[..., None]
+    # The campaign's ground photograph is a little darker than Blue Marble, so its ice starts lower.
+    icy = np.clip((luma - (0.60 if campaign else 0.72)) / 0.2, 0.0, 1.0)
+    cover = (np.where(held, CAMPAIGN_POLITICAL if campaign else POLITICAL, 0.0) * (1.0 - (0.88 if campaign else 0.62) * icy)).astype(np.float32)[..., None]
     land_colour = (quiet * (1.0 - cover) + political * cover) * shade[..., None]
 
     shallow = np.clip(depth, 0.0, 1.0) ** 1.6
