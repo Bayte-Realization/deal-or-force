@@ -1179,6 +1179,8 @@ public sealed partial class GlobePresentation : SubViewportContainer
                 _phoneGroundShader = PhoneMap && PhoneGroundRequest().Wanted;
                 shader.Code = PackedMapShader.Build(shader.Code, holes: false, PhoneMap, _phoneGroundShader);
             }
+            // OpenGL has no texture unit to spare for the marks, and its full map does without.
+            else if (RenderingServer.GetCurrentRenderingMethod() != "gl_compatibility") shader.Code = MapIdBlocks.ReadLayer(shader.Code);
         }
         _globeMaterial = new ShaderMaterial { Shader = shader };
         _groundLightTexture = null;

@@ -94,6 +94,22 @@ public static class MapIdBlocks
         });
     }
 
+    private const string NothingKnown = "vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }";
+
+    /// <summary>The full map's program reading <see cref="Layer"/>; a program without the line is left as it is.</summary>
+    public static string ReadLayer(string code)
+    {
+        var at = code?.IndexOf(NothingKnown, StringComparison.Ordinal) ?? -1;
+        return at < 0 ? code : code[..at] + @"uniform sampler2D id_block_map : filter_nearest, repeat_disable;
+uniform float id_block_ready = 0.0;
+vec2 id_block(vec2 cell, vec2 size) {
+    if (id_block_ready < 0.5) return vec2(0.0);
+    float mark = texelFetch(id_block_map, ivec2(int(mod(cell.x, size.x)), int(clamp(cell.y, 0.0, size.y - 1.0))), 0).r;
+    if (mark < 0.25) return vec2(0.0);
+    return vec2(id_at(nation_ids, cell, size), mark > 0.75 ? 2.0 : 1.0);
+}" + code[(at + NothingKnown.Length)..];
+    }
+
     /// <summary>
     /// Says in the spare byte of the moved-province table (RG the new owner, B whether it moved), at each
     /// country's own number, whether any province drawn as that country's has moved: 255 or 0.

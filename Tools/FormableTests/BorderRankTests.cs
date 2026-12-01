@@ -430,8 +430,8 @@ static class BorderRankTests
               full.Contains("country_edge * max(detail_mix, country_border_far_weight) * political.a * country_border_opacity);") &&
               Count(full, "country_border_color") == 2,
             "full map: one ink, one opacity and one far weight for every country border");
-        Check(full.Contains("base = mix(base, province_border_color, province_line * province_detail * political.a * province_border_opacity);") &&
-              full.Contains("base = mix(base, province_halo_color, province_shoulder * province_detail * political.a * province_border_halo);") &&
+        Check(full.Contains("base = mix(base, province_border_color, province_line * province_drawn * political.a * province_border_opacity);") &&
+              full.Contains("base = mix(base, province_halo_color, province_shoulder * province_drawn * political.a * province_border_halo);") &&
               full.Contains("base = mix(base, region_border_color, region_cushion * detail_mix * political.a * region_border_opacity);"),
             "full map: province and region lines are inked from the same style table");
         foreach (var literal in new[] { "vec3(0.035, 0.05, 0.075)", "vec3(0.055, 0.075, 0.09)", "vec3(0.78, 0.80, 0.77)",

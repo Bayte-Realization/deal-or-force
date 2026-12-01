@@ -143,11 +143,6 @@ uniform float id_wander_texels = 0.15;
 // is a map whose data a modder can see - and it is also the cheaper picture, because the two
 // octaves of value noise that take the boundaries off the grid are not evaluated at all.
 uniform float map_smoothing = 1.0;
-#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-// Where a boundary cannot be near (MapIdBlocks.Layer), and whether that is known.
-uniform sampler2D id_block_map : filter_nearest, repeat_disable;
-uniform float id_block_ready = 0.0;
-#endif
 uniform float terrain_warp_texels = 2.20;
 uniform float relief_strength = 0.8;
 uniform float relief_color_opacity = 0.0;
@@ -543,19 +538,10 @@ vec4 nation_row_cached(vec2 cell, vec2 size, inout float cp, inout float cmf, in
 
 /// What is known beforehand about the four by four cells a boundary is rebuilt from: the country they
 /// all belong to (x), and whether they share only that (y = 1) or province and region as well (2).
-/// A computer reads it from a layer of its own (MapIdBlocks.Layer); on an RTX 3060 the rebuild it saves was
-/// 7.8 ms of a 17 ms frame. The packed Compatibility build's country raster carries the marks itself: it swaps
-/// the body of the last line for the read, so keep that line spelt exactly as it is.
-#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-vec2 id_block(vec2 cell, vec2 size) {
-    if (id_block_ready < 0.5) return vec2(0.0);
-    float mark = texelFetch(id_block_map, ivec2(int(mod(cell.x, size.x)), int(clamp(cell.y, 0.0, size.y - 1.0))), 0).r;
-    if (mark < 0.25) return vec2(0.0);
-    return vec2(id_at(nation_ids, cell, size), mark > 0.75 ? 2.0 : 1.0);
-}
-#else
+/// Nothing is known (0) as it is written here. The packed Compatibility build's country raster carries the marks,
+/// and a computer has them in a layer of their own (MapIdBlocks): each swaps this body for its own read, so keep the
+/// line spelt exactly as it is.
 vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }
-#endif
 
 /// The country a cell belongs to now, from the two ids the rasters were drawn with (see nation_at).
 float nation_now(float nation, float province) {

@@ -62,7 +62,10 @@ public static class PhoneMapShaderTests
         {
             var (regions, provinces, nations) = World(w, h, seed);
             var before = (byte[])nations.Clone();
+            var layer = MapIdBlocks.Layer(regions, provinces, nations, w, h);
             Check(MapIdBlocks.Mark(regions, provinces, nations, w, h), $"a world of country numbers is marked (seed {seed})");
+            Check(layer is not null && Enumerable.Range(0, w * h).All(cell => layer[cell] == MapIdBlocks.Read(nations[cell * 2], nations[cell * 2 + 1]).Block switch { 2 => 255, 1 => 128, _ => 0 }),
+                $"a computer's layer says what the phone's marks say (seed {seed})");
             for (var y = 0; y < h; y++)
                 for (var x = 0; x < w; x++)
                 {
@@ -84,6 +87,11 @@ public static class PhoneMapShaderTests
                     if (block == 2) province++;
                 }
         }
+        var map = Source("game", "shaders", "globe_map.gdshader");
+        var computer = MapIdBlocks.ReadLayer(map);
+        Check(computer.Contains("uniform sampler2D id_block_map") && computer.Contains("return vec2(id_at(nation_ids, cell, size), mark > 0.75 ? 2.0 : 1.0);") &&
+              !computer.Contains("vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }") && MapIdBlocks.ReadLayer("nothing") == "nothing",
+            "a computer's map reads the marks, and a program without the line is left alone");
         Check(wrong == 0, $"no mark claims more than the sixteen cells say ({wrong} do), and every country still reads as itself");
         Check(missed == 0 && nation > 500 && province > 500, $"and none is missed ({missed}; {nation} of one country, {province} of one province)");
     }
