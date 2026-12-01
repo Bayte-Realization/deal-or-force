@@ -32,8 +32,13 @@
 - **The studio mark** redrawn with clean edges and real lettering; the startup logos use mipmaps.
 - Attack arrows point at the division; the moving map keeps thin borders.
 - **City lights.** On the night side cities glow softly and warmly by their size. The lamp button on the map bar and F12 turn them on and off at once; the settings "Night lights" and "Night lights brightness", console command `night`.
+- **The map with city lights is off until asked for.** The switch "Off / Night side / Whole map" stands in the map panel on PC and on phones, beside the look and the fill.
+- **The scenario window.** The scenario's world fills the right half, with its name, day, countries and wars on it and one large button to begin. The list is cards with their worlds; the workshop's tools stand apart.
+- **Ships sail instead of leaping.** Fleets, long-range formations and trade move every frame: at speed 8 the world is read a few times a second, and the ships used to move as often.
+- **Trade is seen from the usual distance.** Ships and lorries are back on the map in the regional view: the further out, the fewer of them and the larger each; over a whole continent there are none.
+- **A movement's card is about that movement.** The list of all the world's movements is a page of its own, opened from the "active landless movements" line, the navigator, Shift+O and the card's "All movements" button.
 - **A lighter night.** The night side no longer sinks into blue murk: countries read there, and the lights are half as loud.
-- **Snow leaves a country its colour:** the political map does not turn white in winter.
+- **A rich map.** The country leads its ground instead of showing faintly through it: colours are fuller at every distance. Snow lies in drifts where the relief holds it, and between the drifts a country keeps its colour — the one white veil over all of Europe is gone.
 - **Flags of the Union State.** Thirteen flags by government and ideology; those who rise against the Union State raise one of them and not Russia's old flag.
 - **The scenario's picture.** The scenario window shows that scenario's world on PC and on phones.
 - **Seasons on the ground.** Snow, mud, floods and ice by the calendar; the setting "Seasons on the ground", command `season`.
@@ -47,7 +52,11 @@
 - **Workers on the big cores.** Android kept them on the small cores 0–3, so a split pass waited for the slowest; a worker now asks for the fast cores once. Phones with fewer than three fast cores are left as they were.
 - **The simulation does not wait for the picture.** At speed 8 the world's thread waited up to 24 ms after every day for a counter that is always one snapshot behind.
 - **A cooler phone.** Two seconds after a touch the game draws 30 frames a second: the untouched map changes no faster. The setting "Frame rate when nobody touches the screen". A hot S22 holds its fast cores at 960 MHz of 2,800, so heat is speed.
+- **Graphics presets.** Twenty ready sets for devices (12 for PC, 8 for phones, from "processor instead of a graphics card" to "maximum") and thirteen looks of the map. A set locks nothing: change any setting and the choice reads "your own set". A phone takes the set for its memory on its first start. Mods add sets in `game/common/graphics_presets`.
+- **Tooltips on phones.** A finger held on a button or a figure shows what the mouse shows on a PC. Android's Back works as Esc, and the interface can be hidden from the pause menu.
 - **The world is stopped for the map less often.** At speeds 7–8 the map takes the world once in 0.75 s; the cities' lamps are worked out on a thread of their own, and city names are set out once in two seconds.
+- **A frame no longer pays for the whole world.** One capital's move made the marks of all 250 anew, one fleet's departure those of every fleet, one division's step laid out fifteen hundred counters and worked out every country's flag again. Only what changed is updated now: on the S22 22 long frames a minute became 2–3, the frame's garbage 6.1 MB/s became 0.74, the worst frame 526 ms became 138, and days are about 20% faster.
+- **The log names what held a frame.** `FRAME_STALL` takes the gap between two frames apart: the map, the other nodes, the drawing, the wait (`seams`), the map's steps by name (`steps`), pipelines compiled (`pipelines`).
 - **One world in memory.** After loading a save the previous world no longer stays in memory.
 - **A 32 MB young generation for CoreCLR.** On the S22 collector pauses are 40% lower and long frames about a third fewer (two runs per setting).
 - **The performance log.** `FRAME_STALL` names the collections and their pause inside a long frame and the share of drawing; `FRAME_WINDOW` gives the cores kept busy, the share of time the frame thread was on a core, and garbage by part of the frame.
@@ -68,4 +77,4 @@
 - Handing over was measured on five countries for two years with one seed: Germany, Indonesia and Brazil kept their budgets better than before. Ukraine at war was measured on five seeds: GDP averages 168 under the staff and 170 under the computer, with a wider spread under the staff (86–275 against 142–197).
 - Vulkan was checked on one graphics card (RTX 3060): AMD, Intel and a long session were not.
 - The Google Play bundle was signed with a debug key and has not been uploaded anywhere.
-- Stutter on phones is not solved: the collector turned out to be in only one long frame out of six.
+- Stutter on phones is not gone altogether: on the S22 2–3 long frames a minute are left of 22 (one run per build, neighbouring stretches of one save).
