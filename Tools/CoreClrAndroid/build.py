@@ -70,6 +70,32 @@ def with_arguments(data, extra):
     return bytes(out)
 
 
+def with_version_code(manifest, code):
+    """The packed manifest with another versionCode.
+
+    Android refuses to put an older code over a newer one without wiping the app's files, so a test
+    twin that must give way to the build it replaced is given that build's code. The attribute is
+    found by its resource id (0x0101021b) in the manifest's resource map, not by its position."""
+    data = bytearray(manifest)
+    at, name = 8, None
+    while at + 8 <= len(data):
+        kind, _, size = struct.unpack_from("<HHI", data, at)
+        if kind == 0x0180:  # the resource map: one id per string of the pool, in order
+            ids = struct.unpack_from(f"<{(size - 8) // 4}I", data, at + 8)
+            name = ids.index(0x0101021B) if 0x0101021B in ids else None
+        elif kind == 0x0102 and name is not None:  # an element and its attributes, twenty bytes each
+            start, each, count = struct.unpack_from("<HHH", data, at + 24)
+            for i in range(count):
+                attribute = at + 16 + start + i * each
+                if struct.unpack_from("<I", data, attribute + 4)[0] == name and data[attribute + 15] == 0x10:
+                    struct.pack_into("<I", data, attribute + 16, code)
+                    return bytes(data)
+        if size < 8:
+            break
+        at += size
+    raise SystemExit("no versionCode in the manifest")
+
+
 def swap_assembly(source, path):
     """A C#-only change needs no export: build the game assembly and put it in place of the one in the APK.
     The engine reads every packed file by the size written in assets/assets.sparsepck (path, offset, size, MD5),
@@ -132,6 +158,8 @@ def main():
     p.add_argument("--assembly", metavar="DealOrForceAndroid.dll",
                    help="put this game assembly in place of the one in the APK (built with -c ExportRelease -r android-arm64 "
                         "-p:GodotTargetPlatform=android from the same sources layout)")
+    p.add_argument("--version-code", type=int, metavar="N",
+                   help="give the test app this versionCode, so the build it replaces (of that code) can be put back over it")
     a = p.parse_args()
     os.makedirs(a.work, exist_ok=True)
     source = zipfile.ZipFile(a.source)
@@ -150,6 +178,8 @@ def main():
             data = swapped.pop(name, None) or source.read(name)
             if name == "AndroidManifest.xml":
                 data = same_length(data, OLD_PACKAGE, a.package)
+                if a.version_code:
+                    data = with_version_code(data, a.version_code)
             elif name == "resources.arsc":
                 data = same_length(data, OLD_LABEL, a.label)
             elif name == "assets/_cl_" and a.arg:
