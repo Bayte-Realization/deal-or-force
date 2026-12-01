@@ -1,8 +1,8 @@
 # Deal or Force — PortAlpha 0.9.3.3
 
-30 November 2026 · Windows x64 and Android · Godot 4.8 RC 1 (.NET 10)
+1 December 2026 · Windows x64 and Android · Godot 4.8 RC 1 (.NET 10)
 
-**PortAlpha 0.9.3.3** (Android `versionCode` 23) gathers the work of 28–30 November: the move to **Godot 4.8 RC 1**, fixes to peace in civil wars and to the nuclear rules, chapters of the chronicle, the real ground on phones and the first measured steps against stutter on Android.
+**PortAlpha 0.9.3.3** (Android `versionCode` 23) gathers the work of 28 November – 1 December: the move to **Godot 4.8 RC 1**, fixes to peace in civil wars and to the nuclear rules, chapters of the chronicle, the real ground on phones and the first measured steps against stutter on Android.
 
 ---
 
@@ -18,6 +18,8 @@
 - **Nuclear forces against a subject that rose in arms.** A puppet's rebellion is fought as a civil conflict, but it is now open to nuclear weapons on the same terms as a war between states. One rule for the player and the AI; wars already running do not get it.
 - **Chapters of the chronicle.** Every 25 years (`ChapterYears`) the chronicle sums up: who gained and lost the most ground, who is gone and who is new, the costliest wars. It does not change the world.
 - **A yearly record of the political map** (`MapTimelineYears`): the basis for a future film of the map over the centuries.
+- **A sphere handed over is really run.** The staff lead the part of the state you gave them with the same commands the computer uses for its own country: production methods, great projects, shipyards and contractors, repair of war damage, ambitions, policies, crises, autonomies, disasters, debt, intelligence and covert work, movements, invitations and votes in organisations, foreign aid, generals, movement and strikes of long-range forces. "Industry" and "Intelligence" are spheres of their own now. The treasury keeps taxes and spending so that the country does not eat its reserve.
+- **What is never handed over:** declaring war, peace, elections, changes of government, nuclear posture, leaving or founding organisations.
 - **A save is read on its own map**, whatever map it names; an observed world can be saved.
 
 ## Map and look
@@ -28,7 +30,11 @@
 - **Region names.** 37 regions named by a bare direction say what they are: "Eastern Province", "Northern District".
 - **The studio mark** redrawn with clean edges and real lettering; the startup logos use mipmaps.
 - Attack arrows point at the division; the moving map keeps thin borders.
-- **City lights.** On the night side cities glow softly and warmly by their size; the setting "Night lights", console command `night`.
+- **City lights.** On the night side cities glow softly and warmly by their size. The lamp button on the map bar and F12 turn them on and off at once; the settings "Night lights" and "Night lights brightness", console command `night`.
+- **A lighter night.** The night side no longer sinks into blue murk: countries read there, and the lights are half as loud.
+- **Snow leaves a country its colour:** the political map does not turn white in winter.
+- **Flags of the Union State.** Thirteen flags by government and ideology; those who rise against the Union State raise one of them and not Russia's old flag.
+- **The scenario's picture.** The scenario window shows that scenario's world on PC and on phones.
 - **Seasons on the ground.** Snow, mud, floods and ice by the calendar; the setting "Seasons on the ground", command `season`.
 - **Relief that reads.** The light of the relief lies over the countries' paint; the setting "Relief strength", command `relief`. On the S22 its price in frames is not visible.
 - **The menu globe and the loading screen** are baked from the campaign's own ground and light and wear the same lights.
@@ -41,10 +47,15 @@
 - **The performance log.** `FRAME_STALL` names the collections and their pause inside a long frame and the share of drawing; `FRAME_WINDOW` gives the cores kept busy, the share of time the frame thread was on a core, and garbage by part of the frame.
 - **Leaving the game on OpenGL while OBS captures it** no longer crashes.
 - **A memory census** (console command `memory log`) and the `Tools/HeapStat` tool.
+- **Less garbage when the map is updated.** The names and flags of counters are not built again every frame; `lf_by_part` in the log says which part of the map allocates how much.
+- **The Android app is called "Deal or Force".**
+- **A bundle for Google Play** builds (`Tools/build-apk.ps1 -Release` in the Android project): target API 36, a base module of 28.6 MB, the rest in an install-time asset pack.
 - Compiled mods load on Android.
 
 ## Known and not verified
 
 - One long-standing red test: `FrontierField warfront diff uses incremental dirty-rect path (Rust SIMD)`.
 - The chronicle's chapters and a strike on a risen puppet have not been tried in the running game.
+- Handing over was measured on five countries for two years with one seed: Germany, Indonesia and Brazil kept their budgets better than before, while Ukraine at war ended with a GDP of 100 instead of 128. Why is not known.
+- The Google Play bundle was signed with a debug key and has not been uploaded anywhere.
 - Stutter on phones is not solved: the collector turned out to be in only one long frame out of six.
