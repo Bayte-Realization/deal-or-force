@@ -1549,8 +1549,10 @@ void fragment() {
             float ground_coast = 1.0 - smoothstep(0.45, 0.96, textureLod(political_map, UV, 2.0).a);
             float ground_band = pow(max(1.0 - smoothstep(frontier_offset * 0.45, ground_span, frontier_cells_all), 0.0), 1.22)
                 * frontier_ready * (1.0 - 0.8 * ground_coast);
-            float open_cover = mix(mix(0.50, 0.28, province_detail), 0.66, paper_mix);
-            float ground_cover = mix(open_cover, mix(mix(0.74, 0.58, province_detail), 0.86, paper_mix), ground_band);
+            // The country leads and its ground is read through it: at half strength the world looked washed out
+            // (the owner, 1 December 2026: the map must be rich, not pale).
+            float open_cover = mix(mix(0.66, 0.46, province_detail), 0.70, paper_mix);
+            float ground_cover = mix(open_cover, mix(mix(0.84, 0.72, province_detail), 0.86, paper_mix), ground_band);
             ground_cover = mix(0.90, ground_cover, political_fill_translucency);
             float ground_snow = smoothstep(0.40, 0.60, ground_lum);
             ground_cover *= 1.0 - mix(0.5, 0.75, province_detail) * ground_snow;
@@ -1558,8 +1560,8 @@ void fragment() {
             float ground_rel = clamp(ground_lum / 0.150, 0.45, 1.75);
             // The country's hue at the ground's own value, so a pale state does not glow nor a dark one sink.
             float state_lum = max(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.004);
-            vec3 state_hue = mix(vec3(state_lum), political.rgb, 0.90) * mix(1.0, 0.150 / state_lum, 0.45);
-            vec3 ground_tint = min(state_hue, vec3(0.46)) * (0.30 + 0.70 * ground_rel) * 0.92;
+            vec3 state_hue = max(mix(vec3(state_lum), political.rgb, 1.14), vec3(0.0)) * mix(1.0, 0.170 / state_lum, 0.40);
+            vec3 ground_tint = min(state_hue, vec3(0.56)) * (0.36 + 0.64 * ground_rel) * 0.98;
             vec3 ground_land = mix(ground, ground_tint, ground_cover);
             // Warm where the sun lands, cool in the valleys; never black, never burnt.
             float lit = 1.0 + ((ground_lit - 1.0) * mix(mix(2.0, 1.45, province_detail), 0.80, paper_mix) + ground_body * (1.0 - 0.4 * paper_mix)) * clamp(relief_shading / 0.55, 0.0, 2.4);
@@ -1707,10 +1709,19 @@ void fragment() {
         if (snow_depth > 0.2) {
             float ragged = quality_tier < 1.5 ? (atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16 : 0.0;
             snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
-            // Still the country's own ground under it, and still lit by its relief.
-            vec3 snow_tone = mix(vec3(0.80, 0.83, 0.88), political.rgb, 0.55) * clamp(ground_lit, 0.72, 1.18);
-            base = mix(base, snow_tone, snow_lying * 0.42);
-            snow_surface_mask = max(snow_surface_mask, snow_lying * 0.5);
+            // Winter lies in drifts, on the ground that catches it, and between them the country keeps its colour:
+            // one even veil turned all of Europe the same white. Far out the drifts are broad, close in they are fine,
+            // so neither swims as the camera moves.
+            float drift = 0.5;
+            if (quality_tier < 1.5) {
+                drift = atlas_noise(UV, 360.0, flat_projection);
+                if (province_detail > 0.02)
+                    drift = mix(drift, atlas_noise(UV, 1100.0, flat_projection) * 0.6 + atlas_noise(UV, 3000.0, flat_projection) * 0.4, province_detail);
+            }
+            float drifts = smoothstep(0.52, 0.78, drift + (ground_lit - 1.0) * 0.32 + (snow_depth - 0.7) * 0.22);
+            vec3 snow_tone = mix(vec3(0.82, 0.86, 0.93), political.rgb, 0.24) * clamp(ground_lit, 0.72, 1.16);
+            base = mix(base, snow_tone, snow_lying * mix(0.03, quality_tier < 1.5 ? 0.36 : 0.14, drifts));
+            snow_surface_mask = max(snow_surface_mask, snow_lying * drifts * 0.5);
         }
         base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
     }

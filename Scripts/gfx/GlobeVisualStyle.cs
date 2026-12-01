@@ -18,9 +18,9 @@ public sealed partial class GlobePresentation
         ApplyAtlasLighting();
         var (saturation, relief) = SettingsCatalog.Chosen("map_visual_style") switch
         {
-            "vivid" => (1.04f, 1.10f),
-            "relief" => (.86f, 1.36f),
-            _ => (.86f, 1f)
+            "vivid" => (1.20f, 1.10f),
+            "relief" => (.96f, 1.36f),
+            _ => (1f, 1f)
         };
         _globeMaterial?.SetShaderParameter("political_saturation", saturation);
         // The player's own strength scales the slope light of every look; the broad forms the baked
