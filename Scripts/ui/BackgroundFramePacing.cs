@@ -14,6 +14,7 @@ public partial class DealOrForceGame
     private int _cachedBackgroundFps = -1;
     private int _cachedRestFps;
     private ulong _lastInputMsec;
+    private bool _isRestFramePaced;
 
     /// <summary>How long after the last touch a phone goes on drawing at the full rate: a panel opens, a swipe runs out.</summary>
     internal const ulong RestAfterMsec = 2000;
@@ -54,9 +55,12 @@ public partial class DealOrForceGame
         var behind = !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
         var paused = _campaign is null || _campaign.IsPaused;
         _isBackgroundFramePaced = behind;
+        var full = limit;
         if (ProbeFps > 0) limit = limit > 0 ? Math.Min(limit, ProbeFps) : ProbeFps;
         else if (_cachedRestFps > 0 && _campaign is not null && !_isLoading)
             limit = RestingLimit(limit, _cachedRestFps, now - _lastInputMsec, _globe?.IsActivelyPanning ?? false);
+        // A frame held back on purpose says nothing about what the phone can draw (MaintainQuality).
+        _isRestFramePaced = limit != full;
         var wanted = behind && paused && background > 0 ? (limit > 0 ? Math.Min(limit, background) : background) : limit;
         // Focus notifications and settings can also write the engine's cap. Comparing
         // only our previous intent would miss such writes and leave a running clock slow.

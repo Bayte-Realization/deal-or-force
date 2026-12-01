@@ -49,7 +49,7 @@ public partial class DealOrForceGame
         // A map still being built is loading, not play: the warm-up starts when it is up.
         if (!_globe.MapReady) { _qualityGovernor.Reset(_qualityGovernor.Profile); return; }
         // Never feed intentional background, unfocused, or idle-cadence frames into the frame-rate governor.
-        if (_isBackgroundFramePaced || !DisplayServer.WindowIsFocused() || _globe.IsTurboSimThrottling) return;
+        if (_isBackgroundFramePaced || _isRestFramePaced || !DisplayServer.WindowIsFocused() || _globe.IsTurboSimThrottling) return;
         var next = _qualityGovernor.Sample(delta * 1000.0, _globe.MeasuredGpuMs);
         if (next is null) return;
         _globe.ApplyQuality(next);
