@@ -218,11 +218,12 @@ public static class GlobeOverlaySyncTests
         var needsSyncBlock = globeSrc.Substring(needsSyncIdx, needsUrgentIdx - needsSyncIdx);
         Check(needsSyncBlock.Contains("CurrentRenderSnapshot()", StringComparison.Ordinal) &&
               needsSyncBlock.Contains("snap.MapRevision > _controlRevision || snap.MapRevision > _frontRevision || snap.WarRevision > _frontWarRevision", StringComparison.Ordinal) &&
-              needsSyncBlock.Contains("isMobileOrTouch ? 0.40 : 0.25", StringComparison.Ordinal) &&
-              tryReadBlock.Contains("isMobileOrTouch ? 0.40 : 0.25", StringComparison.Ordinal) &&
+              needsSyncBlock.Contains("FencedSyncCap(isMobileOrTouch, fastSim)", StringComparison.Ordinal) &&
+              tryReadBlock.Contains("FencedSyncCap(isMobileOrTouch, fastSim)", StringComparison.Ordinal) &&
+              globeSrc.Contains("!mobileOrTouch ? 0.25 : fastSim ? 0.75 : 0.40;", StringComparison.Ordinal) &&
               tryReadBlock.Contains("campaign.TryEnterRead(0, wantWindow)", StringComparison.Ordinal) &&
               globeSrc.Contains("AdvanceCameraForFrame(delta);", StringComparison.Ordinal),
-            "NeedsFencedSync/TryBeginFrameRead remove 33ms polling (0.25s desktop / 0.40s mobile housekeeping) while advancing camera before fenced sync");
+            "NeedsFencedSync/TryBeginFrameRead remove 33ms polling (0.25s desktop / 0.40s mobile / 0.75s mobile at speeds 7-8 housekeeping) while advancing camera before fenced sync");
         Check(globeSrc.Contains("internal bool NeedsUrgentFencedSync(", StringComparison.Ordinal) &&
               globeSrc.Contains("internal void SyncWorldVisualsUnderReadLock(", StringComparison.Ordinal) &&
               globeSrc.Contains("result.Frontier?.Dispose()", StringComparison.Ordinal),

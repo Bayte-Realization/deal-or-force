@@ -118,11 +118,11 @@ public sealed partial class GlobePresentation
 
     private void UpdateArmyConditionBars(ArmyStackMarker marker)
     {
-        if (marker.ConditionBars is null) return;
         var stack = marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack;
         var condition = MilitaryConditionReadout.ForPlayer(_campaign, stack, !FogOfWarActive);
         var visible = marker.Plate.Visible && !(_flatMap && _flatStrategicCounters) && condition.Known;
-        marker.ConditionBars.Visible = visible;
+        if (visible) EnsureConditionBars(marker);
+        if (marker.ConditionBars is not null) marker.ConditionBars.Visible = visible;
         if (!visible) { marker.ConditionKey = -1; return; }
 
         RefreshConditionPalette();

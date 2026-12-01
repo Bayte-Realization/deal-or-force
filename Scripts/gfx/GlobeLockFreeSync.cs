@@ -738,16 +738,8 @@ public sealed partial class GlobePresentation
         marker.Plate = plate;
         marker.FullPlateTexture = plate.Texture;
         marker.Glow = AttachSelectionGlow(plate, 176, 104, 0);
-        marker.ConditionBars = new Sprite3D
-        {
-            Name = "OrganisationEquipmentBars",
-            Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
-            RenderPriority = 10,
-            NoDepthTest = true,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear
-        };
-        node.AddChild(marker.ConditionBars);
+        // Pooled counters keep theirs; a new one gets its bars when it is first on screen (EnsureConditionBars).
+        marker.ConditionBars = null;
 
         var divisions = new Label3D
         {
@@ -874,11 +866,32 @@ public sealed partial class GlobePresentation
         return true;
     }
 
+    /// <summary>
+    /// The sprite the bars are drawn in, made when it is first needed: a sprite holds a mesh of its own - three buffers
+    /// and their book-keeping in a phone's driver - and most of the world's counters are never looked at.
+    /// </summary>
+    private static void EnsureConditionBars(ArmyStackMarker marker)
+    {
+        if (marker.ConditionBars is not null) return;
+        marker.ConditionBars = new Sprite3D
+        {
+            Name = "OrganisationEquipmentBars",
+            Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
+            RenderPriority = 10,
+            NoDepthTest = true,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
+            FixedSize = marker.Plate.FixedSize,
+            PixelSize = marker.Plate.PixelSize
+        };
+        marker.Node.AddChild(marker.ConditionBars);
+    }
+
     private void ApplyLockFreeArmyConditionBars(ArmyStackMarker marker)
     {
-        if (marker.ConditionBars is null) return;
         var visible = marker.Plate.Visible && !(_flatMap && _flatStrategicCounters) && marker.LockFreeConditionKnown;
-        if (marker.ConditionBars.Visible != visible)
+        if (visible) EnsureConditionBars(marker);
+        if (marker.ConditionBars is not null && marker.ConditionBars.Visible != visible)
             marker.ConditionBars.Visible = visible;
         if (!visible) { marker.ConditionKey = -1; return; }
 

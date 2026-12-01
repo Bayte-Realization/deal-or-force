@@ -203,8 +203,8 @@ public sealed partial class GlobePresentation
         UpdateArmyConditionBars(marker);
         var point = _camera.UnprojectPosition(marker.Node.GlobalPosition);
         var picked = TryPickArmyStack(point, out var stack, selectableOnly: false) && stack.Any(a => a.Id == armyId);
-        return (picked && marker.Node.IsVisibleInTree(), marker.ConditionBars.IsVisibleInTree(),
-            marker.ConditionBars.Position == Vector3.Zero && marker.ConditionBars.Offset == Vector2.Zero,
+        return (picked && marker.Node.IsVisibleInTree(), marker.ConditionBars?.IsVisibleInTree() == true,
+            marker.ConditionBars is null || marker.ConditionBars.Position == Vector3.Zero && marker.ConditionBars.Offset == Vector2.Zero,
             picked ? _GetTooltip(point) : "", GetGlobalTransformWithCanvas() * point);
     }
     internal string VerificationReadinessPointerTooltip() => _GetTooltip(GetLocalMousePosition());

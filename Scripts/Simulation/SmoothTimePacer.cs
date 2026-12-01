@@ -193,7 +193,7 @@ public sealed class SmoothTimePacer
     private const ulong LiveReadAdaptiveMobNorm = 220UL;
     private const ulong LiveReadCinemaDeskMax = 200UL;
     private const ulong LiveReadCinemaDeskNorm = 120UL;
-    private const ulong LiveReadCinemaMobMax = 440UL;
+    private const ulong LiveReadCinemaMobMax = 760UL;
     private const ulong LiveReadCinemaMobNorm = 280UL;
     private const ulong LiveReadFastDeskMax = 100UL;
     private const ulong LiveReadFastDeskNorm = 75UL;
