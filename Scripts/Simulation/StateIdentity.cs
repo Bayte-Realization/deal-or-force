@@ -146,7 +146,10 @@ public static class StateIdentity
     [ThreadStatic] private static bool[] _faithAnswer;
 
     /// <summary>How much of the country a faith is, by the people actually holding it.</summary>
-    public static float ReligionShare(Campaign campaign, Nation nation, string religionId)
+    public static float ReligionShare(Campaign campaign, Nation nation, string religionId) =>
+        ReligionShare(campaign.StatesOf(nation), religionId);
+
+    private static float ReligionShare(ScenarioState[] regions, string religionId)
     {
         var total = 0L;
         var counted = 0L;
@@ -162,7 +165,7 @@ public static class StateIdentity
         var answers = _faithAnswer ??= new bool[FaithMemo];
         Array.Clear(seen, 0, FaithMemo);
         var next = 0;
-        foreach (var state in campaign.StatesOf(nation))
+        foreach (var state in regions)
         {
             if (state is null) continue;
             var groups = state.PopulationGroups;
@@ -287,6 +290,30 @@ public static class StateIdentity
         return "";
     }
 
+    [ThreadStatic] private static List<(ScenarioState[] Regions, string Faith)> _strained;
+    [ThreadStatic] private static float[] _strainedShares;
+
+    /// <summary>The declared faith's share of each country <see cref="EnsureDeclared"/> will ask about, in its order.</summary>
+    private static ReadOnlySpan<float> StrainedShares(Campaign campaign)
+    {
+        var asked = _strained ??= new();
+        asked.Clear();
+        foreach (var nation in campaign.Nations)
+        {
+            if (campaign.IsRetired(nation)) continue;
+            if (nation.Population <= 0 || nation.DeclaredReligion.Length > 0 || nation.DeclaredCulture.Length > 0)
+                if (!IsSecular(nation.DeclaredReligion)) asked.Add((campaign.StatesOf(nation), nation.DeclaredReligion));
+        }
+        if (_strainedShares is null || _strainedShares.Length < asked.Count) _strainedShares = new float[Math.Max(asked.Count, 256)];
+        var shares = _strainedShares;
+        DeterministicParallel.ForRange(campaign, 0, asked.Count, (from, to) =>
+        {
+            for (var index = from; index < to; index++) shares[index] = ReligionShare(asked[index].Regions, asked[index].Faith);
+        });
+        asked.Clear();
+        return shares;
+    }
+
     /// <summary>
     /// First sight of a country: what it declares is what it already is, the plurality of
     /// its own people - silently, and at nobody's cost, because nobody chose it.
@@ -298,6 +325,10 @@ public static class StateIdentity
             : campaign.Defines.Features is not null && campaign.Defines.Features.TryGetValue("state_identity", out var def) && !def)
             return;
         var weekly = strain ? campaign.Defines.StateIdentityStrainWeekly / 7f : 0f;
+        // How many of each country hold its declared faith: every group in the world, read and not written, so the
+        // countries are counted side by side and what it costs them is taken in their own order below.
+        var shares = weekly > 0f ? StrainedShares(campaign) : default;
+        var strained = 0;
         foreach (var nation in campaign.Nations)
         {
             // A retired country (LongCampaign) has no throne and no people for it to strain against.
@@ -310,7 +341,7 @@ public static class StateIdentity
                 // answer never strains - declining a church costs nothing to keep declined.
                 if (weekly > 0f && !IsSecular(nation.DeclaredReligion))
                 {
-                    var faithShare = ReligionShare(campaign, nation, nation.DeclaredReligion);
+                    var faithShare = shares[strained++];
                     if (faithShare < 0.5f)
                         nation.Stability = M.Clamp01(nation.Stability -
                             weekly * (0.5f - faithShare) / 0.5f);

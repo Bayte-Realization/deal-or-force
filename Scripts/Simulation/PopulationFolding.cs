@@ -110,6 +110,15 @@ public static class PopulationFolding
         public int Regions = -1;
         /// <summary>People of each culture in the world, and the map index of the region its largest group lives in.</summary>
         public readonly Dictionary<string, (long People, long Largest, int Anchor)> World = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The same for each of <see cref="WorldParts"/> runs of regions, counted side by side and added up in order.</summary>
+        public readonly Dictionary<string, (long People, long Largest, int Anchor)>[] Parts = NewParts();
+
+        private static Dictionary<string, (long People, long Largest, int Anchor)>[] NewParts()
+        {
+            var parts = new Dictionary<string, (long People, long Largest, int Anchor)>[WorldParts];
+            for (var part = 0; part < parts.Length; part++) parts[part] = new(StringComparer.OrdinalIgnoreCase);
+            return parts;
+        }
         /// <summary>The peoples of living movements that stand in a region, by map index.</summary>
         public readonly Dictionary<int, List<MovementDefinition>> Movements = new();
         public readonly List<List<MovementDefinition>> Spare = new();
@@ -117,6 +126,8 @@ public static class PopulationFolding
         public readonly Dictionary<int, List<Nation>> Homes = new();
         public readonly List<List<Nation>> SpareHomes = new();
     }
+
+    private const int WorldParts = 8;
 
     // Per campaign: two worlds in one process must not share a day's answers (the tests run several).
     private static readonly ConditionalWeakTable<Campaign, Shield> Shields = new();
@@ -144,39 +155,17 @@ public static class PopulationFolding
         shield.Day = campaign.ElapsedDays;
         shield.Regions = campaign.States.Count;
         shield.World.Clear();
-        for (var index = 0; index < campaign.States.Count; index++)
+        // Every group in the world is read here, and the groups lie all over memory: the walk is split into runs of
+        // regions, each counted into a table of its own, and the tables are added up in the regions' order.
+        DeterministicParallel.For(campaign, 0, WorldParts, part => CountWorld(campaign, shield.Parts[part], part), minItems: 2);
+        foreach (var part in shield.Parts)
         {
-            var groups = campaign.States[index]?.PopulationGroups;
-            if (groups is null) continue;
-            // Neighbouring groups hold the same name object: a run is added up before the table
-            // is asked (the same trick as DemographicCycle.Assimilate).
-            string run = null;
-            long people = 0, largest = 0;
-            for (var g = 0; g <= groups.Count; g++)
+            foreach (var (name, counted) in part)
             {
-                var group = g < groups.Count ? groups[g] : null;
-                if (group is not null && (group.Size <= 0 || group.Culture is null)) continue;
-                if (group is not null && ReferenceEquals(group.Culture, run))
-                {
-                    people += group.Size;
-                    if (group.Size > largest) largest = group.Size;
-                    continue;
-                }
-                if (run is not null)
-                {
-                    ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(shield.World, run, out var known);
-                    if (!known) entry.Anchor = -1;
-                    entry.People += people;
-                    // The first region to hold the largest group keeps the anchor: regions are
-                    // walked in the campaign's order, so this is the same on every machine. The
-                    // anchor is the region's map index, because that is what FoldRegion holds it
-                    // against; the place in this list is another number, and with it the
-                    // exemption fell on whichever region happened to carry that number.
-                    if (largest > entry.Largest) { entry.Largest = largest; entry.Anchor = campaign.States[index].MapIndex; }
-                }
-                if (group is null) break;
-                run = group.Culture;
-                people = largest = group.Size;
+                ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(shield.World, name, out var known);
+                if (!known) entry.Anchor = -1;
+                entry.People += counted.People;
+                if (counted.Largest > entry.Largest) { entry.Largest = counted.Largest; entry.Anchor = counted.Anchor; }
             }
         }
         foreach (var list in shield.Movements.Values) { list.Clear(); shield.Spare.Add(list); }
@@ -213,6 +202,49 @@ public static class PopulationFolding
             }
         }
         return shield;
+    }
+
+    /// <summary>One run of regions: the people of each culture in it, and the region of its largest group.</summary>
+    private static void CountWorld(Campaign campaign, Dictionary<string, (long People, long Largest, int Anchor)> world, int part)
+    {
+        world.Clear();
+        var count = campaign.States.Count;
+        var end = (int)((part + 1L) * count / WorldParts);
+        for (var index = (int)((long)part * count / WorldParts); index < end; index++)
+        {
+            var groups = campaign.States[index]?.PopulationGroups;
+            if (groups is null) continue;
+            // Neighbouring groups hold the same name object: a run is added up before the table
+            // is asked (the same trick as DemographicCycle.Assimilate).
+            string run = null;
+            long people = 0, largest = 0;
+            for (var g = 0; g <= groups.Count; g++)
+            {
+                var group = g < groups.Count ? groups[g] : null;
+                if (group is not null && (group.Size <= 0 || group.Culture is null)) continue;
+                if (group is not null && ReferenceEquals(group.Culture, run))
+                {
+                    people += group.Size;
+                    if (group.Size > largest) largest = group.Size;
+                    continue;
+                }
+                if (run is not null)
+                {
+                    ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(world, run, out var known);
+                    if (!known) entry.Anchor = -1;
+                    entry.People += people;
+                    // The first region to hold the largest group keeps the anchor: regions are
+                    // walked in the campaign's order, so this is the same on every machine. The
+                    // anchor is the region's map index, because that is what FoldRegion holds it
+                    // against; the place in this list is another number, and with it the
+                    // exemption fell on whichever region happened to carry that number.
+                    if (largest > entry.Largest) { entry.Largest = largest; entry.Anchor = campaign.States[index].MapIndex; }
+                }
+                if (group is null) break;
+                run = group.Culture;
+                people = largest = group.Size;
+            }
+        }
     }
 
     /// <summary>Whether a people is one this country is for: its own by the catalogue or by its founding, or the one it declares.</summary>
