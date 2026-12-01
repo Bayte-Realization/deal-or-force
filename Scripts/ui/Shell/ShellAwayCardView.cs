@@ -76,8 +76,7 @@ internal sealed class ShellAwayCardView
         _close = new Button
         {
             Name = "ShellAwayCloseButton", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(Loc.Get("away.close_tip"))
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
         };
         var hover = new StyleBoxFlat { BgColor = Ui.Colour("shell.ink", 0.12f) };
         hover.SetCornerRadiusAll(3);
@@ -194,6 +193,7 @@ internal sealed class ShellAwayCardView
     {
         _shownWorld = world;
         _title.Text = card.Title;
+        _close.TooltipText = Ui.Tip(Loc.Get("away.close_tip"));
         _span.Text = card.Span;
         foreach (var child in _rows.GetChildren()) { _rows.RemoveChild(child); child.QueueFree(); }
         foreach (var line in card.World) AddLine(line, own: false);

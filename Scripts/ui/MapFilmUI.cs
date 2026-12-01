@@ -25,6 +25,7 @@ public partial class DealOrForceGame
     private Button _mapFilmStart, _mapFilmCancel, _mapFilmOpenFolder, _mapFilmCopyPath;
     private MapFilmExporter _mapFilm;
     private int _mapFilmSize = -1;
+    private string _mapFilmLanguage;
 
     internal MapFilmExporter MapFilmForVerification => _mapFilm;
 
@@ -34,6 +35,7 @@ public partial class DealOrForceGame
     {
         var touch = IsTouchPrimaryUi;
         var row = touch ? 48f : 36f;
+        _mapFilmLanguage = Loc.Language;
         _mapFilmLayer = FullLayer("MapFilm");
         _mapFilmLayer.Visible = false;
         AddChild(_mapFilmLayer);
@@ -90,7 +92,7 @@ public partial class DealOrForceGame
         _mapFilmCancel = ActionButton("film.cancel", () => { _mapFilm?.Cancel(); RefreshMapFilm(); }, 0, row);
         _mapFilmCancel.Name = "MapFilmCancel";
         actions.AddChild(_mapFilmCancel);
-        _mapFilmStart = ActionButton("film.start", () => { StartMapFilm(_mapFilmSize); RefreshMapFilm(); }, 0, row, primary: true);
+        _mapFilmStart = ActionButton("film.start", PressMapFilmStart, 0, row, primary: true);
         _mapFilmStart.Name = "MapFilmStart";
         actions.AddChild(_mapFilmStart);
         ApplyAtlasHeading(_mapFilmPanel);
@@ -101,6 +103,12 @@ public partial class DealOrForceGame
     internal void OpenMapFilm()
     {
         if (_campaign is null) return;
+        // Built once a language: its captions are written when it is built.
+        if (_mapFilmLayer is not null && IsInstanceValid(_mapFilmLayer) && _mapFilmLanguage != Loc.Language)
+        {
+            _mapFilmLayer.QueueFree();
+            _mapFilmLayer = null;
+        }
         if (_mapFilmLayer is null || !IsInstanceValid(_mapFilmLayer)) BuildMapFilm();
         // A phone makes the smaller film unless told otherwise: the same film, half the work.
         if (_mapFilmSize < 0) _mapFilmSize = _isMobileRuntime ? 0 : 1;
@@ -127,6 +135,13 @@ public partial class DealOrForceGame
         if (input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
         CloseMapFilm();
         GetViewport().SetInputAsHandled();
+    }
+
+    private void PressMapFilmStart()
+    {
+        var said = StartMapFilm(_mapFilmSize);
+        RefreshMapFilm();
+        if (_mapFilm is not { Running: true }) _mapFilmNote.Text = said;
     }
 
     /// <summary>Reads the campaign and starts the film; says why not when it does not.</summary>
