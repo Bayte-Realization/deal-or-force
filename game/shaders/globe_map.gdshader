@@ -737,8 +737,11 @@ vec2 city_light(vec2 place, float bright, vec2 uv, float lat_cos, float pixel_km
     float halo_km = 7.0 + 26.0 * bright;
     float core_seen = max(core_km, pixel_km * 1.1);
     float halo_seen = max(halo_km, pixel_km * 2.4);
+    // Close in the halo is drawn at two fifths: a wide glow over the ground the player is
+    // reading is the first thing on the screen, and it is not the first thing on the map.
+    float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));
     float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +
-        0.32 * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));
+        0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));
     return vec2(glow, bright * exp(-square / (halo_km * halo_km)));
 }
 /// One lamp to a cell of a grid `across` cells round the world, anywhere in the middle half of its

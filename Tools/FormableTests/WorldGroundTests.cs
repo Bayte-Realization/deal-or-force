@@ -32,6 +32,7 @@ public static class WorldGroundTests
         ThePlayerCanSwitchItOff();
         TheSeasonIsTheSimulations();
         TheShaderDrawsTheSeasonTheGameHandsIt();
+        TheMenuGlobeWearsTheMapsOwnLights();
     }
 
     /// <summary>
@@ -138,14 +139,28 @@ public static class WorldGroundTests
 
         var path = Environment.GetEnvironmentVariable("DOF_WORLD_GROUND_PICTURE");
         var lights = Environment.GetEnvironmentVariable("DOF_WORLD_GROUND_LIGHTS");
-        if (string.IsNullOrEmpty(path) && string.IsNullOrEmpty(lights)) { Console.WriteLine("SKIP world ground: no DOF_WORLD_GROUND_PICTURE or DOF_WORLD_GROUND_LIGHTS, no picture written"); return; }
+        // The menu globe's lights (2048 by 1024, MenuGlobe.ShippedLights) are this world's, drawn here.
+        var menu = MenuPicture(tables, map);
+        var shippedPath = Path.Combine(FindRepoRoot(), "game", "gfx", "interface", "brand", MenuLights);
+        if (!string.IsNullOrEmpty(lights))
+        {
+            WritePng(lights, 2048, 1024, menu, grey: true);
+            Console.WriteLine($"PASS world ground: the menu globe's lights are written to {lights} (2048 by 1024, grey)");
+        }
+        if (File.Exists(shippedPath))
+        {
+            var shipped = ReadGreyPng(shippedPath, out _, out _);
+            var differ = shipped is null || shipped.Length != menu.Length ? -1 : Enumerable.Range(0, menu.Length).Count(i => shipped[i] != menu[i]);
+            Check(differ == 0, differ == 0 ? "the shipped menu globe's lights are the campaign map's own for the first day's world, cell for cell"
+                : $"the shipped menu globe's lights are not what the map draws for the first day's world ({differ} cells differ): bake them again with DOF_WORLD_GROUND_LIGHTS");
+        }
+        if (string.IsNullOrEmpty(path)) { Console.WriteLine("SKIP world ground: no DOF_WORLD_GROUND_PICTURE, no coloured picture written"); return; }
         // The far view's own arithmetic, a pixel to a cell of the picture: the fields' wash and the
         // cities' glow. The coloured picture is to look at; the grey one is the menu globe's lights
         // (MenuGlobe.ShippedLights), which the menu's shader colours as the map's does.
-        int width = string.IsNullOrEmpty(path) ? 2048 : map.Width, height = width / 2;
+        int width = map.Width, height = map.Height;
         float pixel = 360f / width * 111.19f;
-        var grey = new byte[width * height];
-        var pixels = string.IsNullOrEmpty(path) ? null : new byte[width * height * 3];
+        var pixels = new byte[width * height * 3];
         for (var y = 0; y < height; y++)
         {
             var latitude = 90f - (y + 0.5f) * 180f / height;
@@ -157,8 +172,6 @@ public static class WorldGroundTests
                 var fields = tables[0][province * 4] / 255f;
                 var (seen, lamps) = isLand ? Glow(province, latitude, longitude, pixel) : (0f, 0f);
                 var burn = MathF.Min(1f, fields * fields * 0.25f + seen);
-                grey[y * width + x] = (byte)Math.Round(255.0 * burn);
-                if (pixels is null) continue;
                 // The shader's colours: sodium orange in the halo, pale gold in the middle, at 0.7.
                 var warm = Math.Clamp((MathF.Max(seen, MathF.Max(fields, lamps) * 0.5f) - 0.08f) / 0.62f, 0f, 1f);
                 warm = warm * warm * (3f - 2f * warm);
@@ -169,31 +182,111 @@ public static class WorldGroundTests
                 pixels[cell * 3] = Encode(r); pixels[cell * 3 + 1] = Encode(g); pixels[cell * 3 + 2] = Encode(b);
             }
         }
-        if (pixels is not null)
+        WritePng(path, width, height, pixels);
+        Console.WriteLine($"PASS world ground: the night is written to {path} ({width} by {height})");
+    }
+
+    /// <summary>
+    /// The lights of a world as the map shows them from far away, a pixel to a cell of a picture
+    /// 2048 by 1024: the fields' wash and the cities' glow, 0 to 255. The menu globe's own picture.
+    /// </summary>
+    private static byte[] MenuPicture(byte[][] tables, ProvinceTopology map)
+    {
+        const int width = 2048, height = 1024;
+        const float pixel = 360f / width * 111.19f;
+        var grey = new byte[width * height];
+        for (var y = 0; y < height; y++)
         {
-            WritePng(path, width, height, pixels);
-            Console.WriteLine($"PASS world ground: the night is written to {path} ({width} by {height})");
-        }
-        if (!string.IsNullOrEmpty(lights))
-        {
-            // The menu's picture is 2048 across whatever the coloured one was.
-            if (width != 2048)
+            var latitude = 90f - (y + 0.5f) * 180f / height;
+            var row = Math.Clamp((int)((90f - latitude) / 180f * map.Height), 0, map.Height - 1) * map.Width;
+            for (var x = 0; x < width; x++)
             {
-                var small = new byte[2048 * 1024];
-                int step = width / 2048;
-                for (var y = 0; y < 1024; y++)
-                    for (var x = 0; x < 2048; x++)
-                    {
-                        var sum = 0;
-                        for (var dy = 0; dy < step; dy++)
-                            for (var dx = 0; dx < step; dx++) sum += grey[Math.Min(height - 1, y * height / 1024 + dy) * width + Math.Min(width - 1, x * width / 2048 + dx)];
-                        small[y * 2048 + x] = (byte)(sum / (step * step));
-                    }
-                grey = small;
+                var longitude = -180f + (x + 0.5f) * 360f / width;
+                var province = map.CellToProvince[row + Math.Clamp((int)((longitude + 180f) / 360f * map.Width), 0, map.Width - 1)];
+                if (province == 0 || map.ProvinceToState[province] == 0) continue;
+                var fields = tables[0][province * 4] / 255f;
+                var glow = 0f;
+                foreach (var (placeX, placeY, bright) in Named(tables, province))
+                    glow += WorldGround.CityLight(WorldGround.KilometresTo(latitude, longitude, placeX, placeY), bright / 255f, pixel).Glow;
+                grey[y * width + x] = (byte)Math.Round(255.0 * MathF.Min(1f, fields * fields * 0.25f + WorldGround.Together(glow)));
             }
-            WritePng(lights, 2048, 1024, grey, grey: true);
-            Console.WriteLine($"PASS world ground: the menu globe's lights are written to {lights} (2048 by 1024, grey)");
         }
+        return grey;
+    }
+
+    private const string MenuLights = "menu_globe_lights.png";
+
+    private static void TheMenuGlobeWearsTheMapsOwnLights()
+    {
+        string map = Source("game", "shaders", "globe_map.gdshader"), menu = Source("game", "gfx", "interface", "shaders", "menu_globe.gdshader");
+        // One colour ramp, one strength, one dusk: read out of the map's shader and looked for in the menu's.
+        var ramp = Regex.Match(map, @"world_glow = (mix\(vec3\([\d., ]+\), vec3\([\d., ]+\), smoothstep\(([\d.]+), ([\d.]+), )max\(glow, lit \* 0\.5\)\)\) \*\s+burn \* lamps_on \* political\.a \* ([\d.]+);");
+        var dusk = Regex.Match(map, @"float lamps_on = max\(night_all, 1\.0 - (smoothstep\(-?[\d.]+, [\d.]+, )sun_up\)\)");
+        Check(ramp.Success && dusk.Success, "the map's lamp colours and its dusk are where the test can read them");
+        Check(menu.Contains(ramp.Groups[1].Value + "lamps)) * lamps * lamps_on * " + ramp.Groups[4].Value + " * lamp_colour;", StringComparison.Ordinal) &&
+              menu.Contains("float lamps_on = 1.0 - " + dusk.Groups[1].Value + "lit);", StringComparison.Ordinal),
+            $"the menu's globe colours its lights and brings them on through the dusk exactly as the campaign's map does ({ramp.Groups[1].Value}...) at {ramp.Groups[4].Value})");
+        Check(Regex.IsMatch(menu, @"uniform vec3 lamp_colour : source_color = vec3\(1\.0, 1\.0, 1\.0\);") &&
+              Source("Scripts", "MenuGlobe.cs").Contains("var lampTone = new Color(1f, 1f, 1f);", StringComparison.Ordinal),
+            "and lays no tint of its own over them");
+        var script = Source("Tools", "bake-menu-globe.py");
+        Check(script.Contains("return Image.open(path).convert(\"L\")", StringComparison.Ordinal) && !script.Contains("GaussianBlur(0.6)", StringComparison.Ordinal) &&
+              script.Contains("--world-ground-picture", StringComparison.Ordinal),
+            "the menu's bake script reads the lights the map's own code drew, and scatters no points of its own");
+
+        var shipped = Path.Combine(FindRepoRoot(), "game", "gfx", "interface", "brand", MenuLights);
+        if (!File.Exists(shipped)) { Console.WriteLine("SKIP world ground: no menu_globe_lights.png in this checkout"); return; }
+        var lights = ReadGreyPng(shipped, out var width, out var height);
+        Check(width == 2048 && height == 1024 && lights is not null, "the shipped picture of the menu globe's lights is 2048 by 1024, grey, as this tool writes it");
+        int lit = 0, faint = 0, full = 0;
+        var levels = new bool[256];
+        foreach (var value in lights)
+        {
+            levels[value] = true;
+            if (value == 0) continue;
+            lit++;
+            if (value < 64) faint++;
+            if (value > 200) full++;
+        }
+        var distinct = levels.Count(level => level);
+        Check(lit > lights.Length / 200 && lit < lights.Length / 4 && distinct > 120 && faint > lit * 0.6 && lights.Max() >= 150 && full < lit / 50,
+            $"it is soft glows of every size, not a scatter of equal points: {distinct} levels of brightness, {100.0 * faint / lit:0}% of the lit ground a faint halo, the brightest cell {lights.Max()}");
+    }
+
+    /// <summary>A grey PNG as <see cref="WritePng"/> writes one (eight bits, no filter); null if it is any other kind.</summary>
+    private static byte[] ReadGreyPng(string path, out int width, out int height)
+    {
+        width = height = 0;
+        var file = File.ReadAllBytes(path);
+        if (file.Length < 33 || file[1] != 'P' || file[2] != 'N' || file[3] != 'G') return null;
+        using var packed = new MemoryStream();
+        var colour = -1;
+        for (var at = 8; at + 12 <= file.Length;)
+        {
+            var length = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(at));
+            var kind = System.Text.Encoding.ASCII.GetString(file, at + 4, 4);
+            if (kind == "IHDR")
+            {
+                width = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(at + 8));
+                height = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(at + 12));
+                if (file[at + 16] != 8) return null;
+                colour = file[at + 17];
+            }
+            else if (kind == "IDAT") packed.Write(file, at + 8, length);
+            at += 12 + length;
+        }
+        if (colour != 0 || width <= 0 || height <= 0) return null;
+        packed.Position = 0;
+        using var zlib = new System.IO.Compression.ZLibStream(packed, System.IO.Compression.CompressionMode.Decompress);
+        var rows = new byte[(width + 1) * height];
+        zlib.ReadExactly(rows);
+        var pixels = new byte[width * height];
+        for (var y = 0; y < height; y++)
+        {
+            if (rows[y * (width + 1)] != 0) return null;
+            Buffer.BlockCopy(rows, y * (width + 1) + 1, pixels, y * width, width);
+        }
+        return pixels;
     }
 
     private static void WritePng(string path, int width, int height, byte[] rgb, bool grey = false)
@@ -441,11 +534,15 @@ public static class WorldGroundTests
               WorldGround.CoreKilometres(0f) == 2f && WorldGround.CoreKilometres(1f) == 7f && WorldGround.HaloKilometres(0f) == 7f && WorldGround.HaloKilometres(1f) == 33f,
             "a city's core is two to seven kilometres wide and its halo seven to thirty-three, by its brightness: a great city is a wider light, not only a brighter one");
         Check(full.Contains("float core_seen = max(core_km, pixel_km * 1.1);", StringComparison.Ordinal) && full.Contains("float halo_seen = max(halo_km, pixel_km * 2.4);", StringComparison.Ordinal) &&
-              full.Contains("float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +\n        0.32 * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));", StringComparison.Ordinal) &&
+              full.Contains("float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +\n        0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));", StringComparison.Ordinal) &&
+              full.Contains("float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));", StringComparison.Ordinal) &&
               full.Contains("return vec2(glow, bright * exp(-square / (halo_km * halo_km)));", StringComparison.Ordinal),
             "the shader's glow is the one WorldGround.CityLight works out");
         float atHome = WorldGround.CityLight(0f, 1f, 0.5f).Glow, small = WorldGround.CityLight(0f, 0.2f, 0.5f).Glow;
-        Check(Math.Abs(atHome - 1.22f) < 1e-4f && Math.Abs(small - 0.2f * 1.22f) < 1e-4f, "at its middle a city glows by its brightness");
+        Check(Math.Abs(atHome - (0.9f + 0.32f * 0.4f)) < 1e-4f && Math.Abs(small - 0.2f * (0.9f + 0.32f * 0.4f)) < 1e-4f &&
+              Math.Abs(WorldGround.CityLight(0f, 1f, WorldGround.FarPixel).Glow - (0.9f + 0.32f)) < 1e-4f &&
+              WorldGround.CityLight(15f, 1f, 0.5f).Glow < WorldGround.CityLight(15f, 1f, 2f).Glow && WorldGround.CityLight(15f, 1f, 2f).Glow < WorldGround.CityLight(15f, 1f, WorldGround.FarPixel).Glow,
+            "at its middle a city glows by its brightness; close in its halo is drawn at two fifths, growing to the full with the distance of the view");
         Check(WorldGround.CityLight(20f, 1f, 0.5f).Glow > WorldGround.CityLight(20f, 0.2f, 0.5f).Glow * 20f && WorldGround.CityLight(20f, 0.2f, 0.5f).Glow > 0f,
             "twenty kilometres out a great city still glows and a small town all but does not: the spot's size goes by the city");
         var falling = Enumerable.Range(0, 60).Select(km => WorldGround.CityLight(km, 0.7f, 0.5f).Glow).ToArray();
@@ -686,6 +783,9 @@ public static class WorldGroundTests
               game.Contains("&& ReferenceEquals(_worldCityMap, _cityAnchorMap))", StringComparison.Ordinal) &&
               game.Contains("var map = _cityAnchorMap ?? _campaign.ProvinceMap;", StringComparison.Ordinal),
             "the cities are stood on the map's provinces before the table is made, and it is made again if they are stood anew");
+        Check(game.Contains("now - _worldBuiltMsec < WorldTablesEveryMsec)", StringComparison.Ordinal) && game.Contains("private const ulong WorldTablesEveryMsec = 3000;", StringComparison.Ordinal) &&
+              game.Contains("if (_worldReach is null || !ReferenceEquals(_worldReachMap, map) || _worldReachCities != cities)", StringComparison.Ordinal),
+            "at the top speeds the tables are worked out no more than once in three seconds, and which lights reach which province once for a map");
         Check(game.Contains("week == _worldWeek &&", StringComparison.Ordinal) && game.Contains("_worldTables[k].AsSpan().SequenceEqual(_worldUploadedTables[k])", StringComparison.Ordinal),
             "the table is worked out once a week of the world or when a border moves, and sent only when a byte differs");
     }

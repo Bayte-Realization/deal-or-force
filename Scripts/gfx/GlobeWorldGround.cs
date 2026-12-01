@@ -44,6 +44,9 @@ public sealed partial class GlobePresentation
     private WorldGround.Reach _worldReach;
     private ProvinceTopology _worldReachMap;
     private int _worldReachCities = -1;
+    private ulong _worldBuiltMsec;
+    // The tables are worked out again no sooner than this after the last time, whatever the world's speed.
+    private const ulong WorldTablesEveryMsec = 3000;
     private string _nightChoice;
     // The verification probe's own choice (Tools/ExportVerification): never the player's, never saved.
     private static string _nightChoiceForced;
@@ -240,6 +243,13 @@ public sealed partial class GlobePresentation
         if (_worldSent && ReferenceEquals(_worldCampaign, _campaign) && week == _worldWeek &&
             _campaign.MapRevision == _worldRevision && cities == _worldCityCount && ReferenceEquals(_worldCityMap, _cityAnchorMap))
             return;
+        // At the top speeds a week of the world is under a second and a front moves every frame: the
+        // lamps do not need to follow that closely, and the tables are a few milliseconds each time.
+        var now = Time.GetTicksMsec();
+        if (_worldSent && ReferenceEquals(_worldCampaign, _campaign) && cities == _worldCityCount && ReferenceEquals(_worldCityMap, _cityAnchorMap) &&
+            now - _worldBuiltMsec < WorldTablesEveryMsec)
+            return;
+        _worldBuiltMsec = now;
         // The provinces the cities were stood on, which are the ones the map draws.
         var map = _cityAnchorMap ?? _campaign.ProvinceMap;
         using var timer = SimProfiler.Measure("f:world ground");

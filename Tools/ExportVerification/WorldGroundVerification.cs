@@ -314,6 +314,7 @@ public sealed partial class GlobePresentation
     internal void VerificationWorldStale()
     {
         _worldWeek = int.MinValue;
+        _worldBuiltMsec = 0;
         WakeGlobeRendering();
     }
 

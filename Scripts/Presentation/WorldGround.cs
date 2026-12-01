@@ -158,6 +158,9 @@ public static class WorldGround
         return (float)(Math.Sqrt(east * east + north * north) * 111.19);
     }
 
+    /// <summary>A pixel's width, in kilometres, from which a halo is drawn at its full strength: the view a light's reach is reckoned by.</summary>
+    public const float FarPixel = 4f;
+
     /// <summary>How far from a city its light is still worth a row: past this a full city's halo is under a 255th.</summary>
     public const float ReachKilometres = 70f;
 
@@ -356,7 +359,7 @@ public static class WorldGround
             {
                 var p = reach.Reached[entry];
                 if (p >= provinces || provinceToState[p] == 0 || provinceToState[p] >= regions.Length) continue;
-                room = rows[p] < Cities || CityLight(reach.Kilometres[entry], bright[light], 0.5f).Glow < 1f / 255f;
+                room = rows[p] < Cities || CityLight(reach.Kilometres[entry], bright[light], FarPixel).Glow < 1f / 255f;
             }
             if (!room) { leftOut++; continue; }
             var (x, y) = Place(reach.Latitude[light], reach.Longitude[light]);
@@ -364,7 +367,7 @@ public static class WorldGround
             {
                 var p = reach.Reached[entry];
                 if (p >= provinces || provinceToState[p] == 0 || provinceToState[p] >= regions.Length) continue;
-                if (CityLight(reach.Kilometres[entry], bright[light], 0.5f).Glow < 1f / 255f) continue;
+                if (CityLight(reach.Kilometres[entry], bright[light], FarPixel).Glow < 1f / 255f) continue;
                 var row = tables[rows[p]];
                 if (rows[p]++ == 0) (row[p * 4 + 1], row[p * 4 + 2], row[p * 4 + 3]) = (x, y, glow);
                 else (row[p * 4], row[p * 4 + 1], row[p * 4 + 2], row[p * 4 + 3]) = (x, y, glow, 255);
@@ -384,8 +387,11 @@ public static class WorldGround
         float core = CoreKilometres(brightness), halo = HaloKilometres(brightness);
         float coreSeen = MathF.Max(core, pixelKilometres * 1.1f), haloSeen = MathF.Max(halo, pixelKilometres * 2.4f);
         var square = kilometres * kilometres;
+        // Close in the halo is drawn at two fifths, in full from four kilometres to a pixel.
+        var near = Math.Clamp((pixelKilometres - 0.6f) / 3.4f, 0f, 1f);
+        var haloGain = 0.4f + 0.6f * near * near * (3f - 2f * near);
         var glow = brightness * (0.9f * MathF.Exp(-square / (coreSeen * coreSeen)) * (core / coreSeen) +
-                                 0.32f * MathF.Exp(-square / (haloSeen * haloSeen)) * (halo / haloSeen));
+                                 0.32f * haloGain * MathF.Exp(-square / (haloSeen * haloSeen)) * (halo / haloSeen));
         return (glow, brightness * MathF.Exp(-square / (halo * halo)));
     }
 
