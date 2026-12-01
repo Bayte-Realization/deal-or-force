@@ -112,3 +112,23 @@ HEAP_STOP day=90 date=31 March 2024 alive=211499312 nations=315 states=1892 seco
 HEAP_STOP day=365 date=31 December 2024 alive=219178528 nations=319 states=1891 seconds=42 allocated=1349094784 pores=(2369, 9878, 39039) fingerprint=2b0b8d90c2490cd3
 HEAP_STOP day=1095 date=31 December 2026 alive=238838384 nations=343 states=1899 seconds=107 allocated=2773713928 pores=(2382, 9878, 55612) fingerprint=ba2529e288739689
 HEAP_STOP day=3200 date=5 October 2032 alive=273364512 nations=427 states=1892 seconds=313 allocated=7116328752 pores=(2416, 9878, 61668) fingerprint=d5ee592e99e9604
+
+== the change that went in (sets go back to their own piece), this branch, base = the pool before
+-- base
+HEAP_STOP day=90 date=31 March 2024 alive=201978776 seconds=12 allocated=887219064 pores=(2367, 9878, 49625) walks=4 poreBytes=2186984 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=217447336 seconds=40 allocated=1352215000 pores=(2363, 9878, 158339) walks=16 poreBytes=5620352 fingerprint=f23297a880b4182d
+HEAP_STOP day=1095 date=31 December 2026 alive=238780056 seconds=91 allocated=2638778728 pores=(2372, 9878, 447570) walks=61 poreBytes=14504472 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=280151384 seconds=279 allocated=5621624120 pores=(2360, 9878, 1036278) walks=256 poreBytes=32657520 fingerprint=d740fbcc4e424744
+-- new
+HEAP_STOP day=90 date=31 March 2024 alive=203185544 seconds=13 allocated=886309496 pores=(2367, 9878, 18085) walks=4 poreBytes=1493712 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=214591528 seconds=41 allocated=1347664400 pores=(2363, 9878, 18127) walks=16 poreBytes=1606152 fingerprint=f23297a880b4182d
+HEAP_STOP day=1095 date=31 December 2026 alive=231301960 seconds=92 allocated=2626056408 pores=(2372, 9878, 18750) walks=61 poreBytes=1802016 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=263855328 seconds=281 allocated=6611413528 pores=(2360, 9878, 18590) walks=256 poreBytes=2133464 fingerprint=d740fbcc4e424744
+
+== the same two, run again in the opposite order
+-- base
+HEAP_STOP day=1095 date=31 December 2026 alive=240191240 seconds=92 allocated=2626020968 pores=(2372, 9878, 447570) walks=61 poreBytes=14504472 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=281039160 seconds=281 allocated=6624984776 pores=(2360, 9878, 1036278) walks=256 poreBytes=32657520 fingerprint=d740fbcc4e424744
+-- new
+HEAP_STOP day=1095 date=31 December 2026 alive=233658056 seconds=96 allocated=2612159104 pores=(2372, 9878, 18750) walks=61 poreBytes=1802016 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=265468584 seconds=291 allocated=5518789336 pores=(2360, 9878, 18590) walks=256 poreBytes=2133464 fingerprint=d740fbcc4e424744

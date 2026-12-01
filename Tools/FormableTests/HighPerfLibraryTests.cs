@@ -988,6 +988,64 @@ static class HighPerfLibraryTests
         Check(Corridors.GetOrderedPieces(cCorr, corrNation).Count == 2,
             "Corridors.Pieces returns an isolated copy so caller mutation cannot poison the cache");
 
+        // A piece of land takes back its own set at the next walk. Handed to whatever piece came next,
+        // the sets all grew to the size of the largest piece in the world.
+        const int poolWidth = 40, poolHeight = 25, mainland = 400;
+        Campaign PoolWorld(bool[] taken)
+        {
+            var world = new Campaign(79104);
+            for (var tag = 1; tag <= 2; tag++)
+                world.AddNation(new Nation { Tag = "PL" + tag, MapIndex = tag, CapitalStateMapIndex = 1, Population = 1_000_000 });
+            var cells = new ushort[poolWidth * poolHeight];
+            var holders = new ushort[cells.Length];
+            var island = 0;
+            for (var cell = 0; cell < cells.Length; cell++)
+            {
+                var (x, y) = (cell % poolWidth, cell / poolWidth);
+                var isMainland = cell < mainland;
+                if (!isMainland && (y < 12 || x % 2 != 0 || y % 2 != 0)) continue;
+                cells[cell] = (ushort)(cell + 1);
+                holders[cell] = (ushort)(isMainland || taken[island] ? 1 : 2);
+                if (!isMainland) island++;
+                world.States.Add(new ScenarioState { Id = "pl" + cell, MapIndex = cell + 1, NationMapIndex = holders[cell], NationId = "PL" + holders[cell], Population = 1_000 });
+            }
+            world.InvalidateStateIndex();
+            world.AttachProvinceTopology(ProvinceTopology.Build(cells, holders, poolWidth, poolHeight, _ => false));
+            return world;
+        }
+        static List<int[]> PoolSets(Campaign world) => world.Caches.CorridorPores.Components
+            .OrderBy(pair => pair.Key).SelectMany(pair => pair.Value).Select(set => set.ToArray()).ToList();
+        var takenIslands = new bool[poolWidth * poolHeight];
+        var cPool = PoolWorld(takenIslands);
+        var poolMap = cPool.ProvinceMap!;
+        Corridors.GetOrderedPieces(cPool, cPool.Nations[0]);
+        var islandProvinces = Enumerable.Range(1, poolMap.ProvinceCount).Where(p => !poolMap.IsWater(p) && poolMap.ProvinceToNation[p] == 2).ToArray();
+        Check(islandProvinces.Length == 140 && PoolSets(cPool).Count == 141, "the set pool test stands on one mainland and 140 islands");
+        for (var round = 0; round < 60; round++)
+        {
+            // The last islands of the walk change hands: those are the sets the mainland used to be given.
+            var moved = islandProvinces[^(1 + round % 30)];
+            poolMap.ProvinceToNation[moved] = (ushort)(3 - poolMap.ProvinceToNation[moved]);
+            cPool.MarkMapChanged();
+            Corridors.GetOrderedPieces(cPool, cPool.Nations[0]);
+        }
+        for (var index = 0; index < islandProvinces.Length; index++) takenIslands[index] = poolMap.ProvinceToNation[islandProvinces[index]] == 1;
+        var cFresh = PoolWorld(takenIslands);
+        Corridors.GetOrderedPieces(cFresh, cFresh.Nations[0]);
+        var (walked, fresh) = (PoolSets(cPool), PoolSets(cFresh));
+        Check(walked.Count == fresh.Count && walked.Zip(fresh).All(pair => pair.First.SequenceEqual(pair.Second)),
+            "sixty walks over reused sets leave the same pieces in the same order as a first walk");
+        var poolRoom = cPool.Caches.CorridorPores.Components.Values.SelectMany(list => list).Sum(set => set.Capacity);
+        Check(poolRoom < (mainland + islandProvinces.Length) * 2, "reused sets stay as large as the land they hold: room " + poolRoom);
+        // A mainland that loses all but a corner keeps its first province and its set, not its room.
+        for (var province = 1; province <= poolMap.ProvinceCount; province++)
+            if (!poolMap.IsWater(province) && poolMap.ProvinceToNation[province] == 1 && province > 5 && !islandProvinces.Contains(province))
+                poolMap.ProvinceToNation[province] = 0;
+        cPool.MarkMapChanged();
+        Corridors.GetOrderedPieces(cPool, cPool.Nations[0]);
+        var cornerRoom = cPool.Caches.CorridorPores.Components.Values.SelectMany(list => list).Max(set => set.Capacity);
+        Check(cornerRoom <= 100, "a piece that shrank gives its room back: largest " + cornerRoom);
+
         // 3. OrganizationDynamics Target + outsider defence-pact bonus with 20-member organization.
         var cOrg = new Campaign(79103);
         var memberIds = new List<int>();
