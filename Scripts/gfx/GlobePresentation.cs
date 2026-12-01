@@ -544,6 +544,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
             var skyDelta = Math.Min(_turboThrottledSkyDelta, 0.25);
             _turboThrottledSkyDelta = 0.0;
             UpdateSky(skyDelta);
+            UpdateWorldGround(skyDelta);
         }
         UpdateShaderZoomAndSurfaceState(delta);
         SyncCameraLockedMapOverlays(delta, snap);

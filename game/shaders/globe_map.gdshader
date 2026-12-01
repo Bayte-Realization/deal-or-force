@@ -697,6 +697,84 @@ uniform sampler2D fog_visibility : filter_nearest, repeat_disable;
 uniform float fog_tint = 1.0;
 uniform float fog_darkness = 0.74;
 uniform float fog_saturation = 0.65;
+// The world's state on its own ground, by province (WorldGround): the night. Red is how bright
+// a province's fields burn; alpha how bright the first of the cities that light it, and green
+// and blue where that city stands inside a tile of the world, 128 tiles round it and 64 from
+// pole to pole. The three tables after it name up to three more cities, nearest light first:
+// red and green the place, blue the brightness. A city may stand in the province or near it.
+uniform sampler2D province_world : filter_nearest, repeat_disable;
+uniform sampler2D province_city2 : filter_nearest, repeat_disable;
+uniform sampler2D province_city3 : filter_nearest, repeat_disable;
+uniform sampler2D province_city4 : filter_nearest, repeat_disable;
+// How much of the night is drawn: nought is a map without one (the player's setting).
+uniform float world_lights = 0.0;
+// Towards the sun in the map's own frame: x to longitude 0 on the equator, y to the north pole,
+// z to 90 degrees east. The same on the globe and on the flat map.
+uniform vec3 night_sun = vec3(1.0, 0.0, 0.0);
+// One when the whole map is drawn at night, wherever the sun stands.
+uniform float night_all = 0.0;
+// What the night side keeps of its daylight colour. White where the scene's own sun already
+// darkens it (a mod with a day and a night of its own).
+uniform vec3 night_tint = vec3(0.46, 0.52, 0.66);
+// The season, as the simulation's roads and rivers have it (WaterConditions, WorldGround.SeasonOf),
+// north and south: x and y how deep the winter is on the roads, z and w how far the rivers stand
+// above their banks. All nought is a map without seasons (the player's setting, a campaign
+// without them).
+uniform vec4 world_season = vec4(0.0);
+// x and y: how far into its thaw each half of the world is, the weeks of mud. z and w: how hard
+// its lakes are frozen.
+uniform vec4 world_frost = vec4(0.0);
+/// One city's light at a point: x its glow, y how thick its lamps stand there. The glow is a core
+/// as wide as the city's own streets and a fainter halo over its suburbs, both wider for a
+/// brighter city and neither ever narrower than a pixel allows, so that from far away a city is a
+/// soft point and not a hard one. It is reckoned from where the city stands (`place`, inside its
+/// tile) and not from the province the pixel is in: it crosses a province's edge without a seam.
+vec2 city_light(vec2 place, float bright, vec2 uv, float lat_cos, float pixel_km) {
+    vec2 to_city = fract(uv * vec2(128.0, 64.0) - (place * 0.99609375 + 0.001953125) + 0.5) - 0.5;
+    float km = length(to_city * vec2(lat_cos, 1.0)) * 312.7;
+    float square = km * km;
+    float core_km = 2.0 + 5.0 * bright;
+    float halo_km = 7.0 + 26.0 * bright;
+    float core_seen = max(core_km, pixel_km * 1.1);
+    float halo_seen = max(halo_km, pixel_km * 3.4);
+    // Close in the halo is drawn at two fifths: a wide glow over the ground the player is
+    // reading is the first thing on the screen, and it is not the first thing on the map.
+    float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));
+    // From far away only the great cities stand out as points: a lesser town's core fades by its
+    // own brightness again, into the halo it shares with the towns round it. Without this a
+    // country of a hundred middling towns is a rash of a hundred equal spots.
+    float far_core = mix(1.0, bright, smoothstep(2.0, 12.0, pixel_km));
+    float glow = bright * (0.9 * far_core * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +
+        0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));
+    return vec2(glow, bright * exp(-square / (halo_km * halo_km)));
+}
+/// One lamp to a cell of a grid `across` cells round the world, anywhere in the middle half of its
+/// cell, burning in `share` of the cells. The grid is laid at an angle (`lean`, its cosine and
+/// sine), so no row of lamps runs along a parallel and no two grids line up. A lamp is a round
+/// point `pixels` across on the screen whatever the latitude, the projection and the zoom, and
+/// never wider than a quarter of its cell: it cannot leave the cell, so one cell is all a pixel
+/// has to ask about. `uv_dx` and `uv_dy` are what one screen pixel is in UV.
+float lamp_field(vec2 uv, vec2 uv_dx, vec2 uv_dy, float across, vec2 lean, float share, float pixels) {
+    vec2 scale = vec2(across, across * 0.5);
+    mat2 turn = mat2(vec2(lean.x, lean.y), vec2(-lean.y, lean.x));
+    vec2 at = turn * (uv * scale);
+    vec2 cell = floor(at);
+    // An integer hash: a sine or a fract of a product repeats every few cells of a grid.
+    uint h = uint(int(cell.x)) * 1597334677u ^ uint(int(cell.y)) * 3812015801u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    h = h ^ (h >> 13u);
+    if (float(h & 1023u) >= share * 1024.0) return 0.0;
+    vec2 away = at - cell - (vec2(0.25) + 0.5 * vec2(float((h >> 10u) & 1023u), float((h >> 20u) & 1023u)) / 1023.0);
+    // The same step in screen pixels: the grid's two screen derivatives, inverted.
+    vec2 across_x = turn * (uv_dx * scale);
+    vec2 across_y = turn * (uv_dy * scale);
+    float det = across_x.x * across_y.y - across_x.y * across_y.x;
+    if (abs(det) < 1.0e-12) return 0.0;
+    float away_pixels = length(vec2(away.x * across_y.y - away.y * across_y.x, across_x.x * away.y - across_x.y * away.x) / det);
+    float cell_pixels = 1.0 / max(max(length(across_x), length(across_y)), 1.0e-6);
+    float reach = min(pixels * (0.6 + 0.4 * float(h >> 30u) / 3.0), 0.25 * cell_pixels);
+    return 1.0 - smoothstep(reach * 0.35, reach, away_pixels);
+}
 // Positive cubic B-spline weights round raster bends without the overshoot of a
 // sharpening cubic. Four hardware-linear fetches reproduce a 4x4 footprint.
 // Called only near a river: most globe fragments retain the single-fetch path.
@@ -1594,6 +1672,28 @@ void fragment() {
         NORMAL_MAP = land_normal_map;
         NORMAL_MAP_DEPTH = 1.0;
     }
+    // The season on the ground, by the calendar and the latitude alone, as the simulation works
+    // it out: snow where winter takes the roads, mud while it thaws, and below, the rivers out of
+    // their banks and the lakes under ice. A paper map and a map mode's colours have no weather.
+    float season_latitude = abs(0.5 - UV.y) * 180.0;
+    float season_drawn = (1.0 - paper_mix) * (1.0 - max(map_mode, resource_mode));
+    vec4 season_here = (UV.y < 0.5 ? vec4(world_season.xz, world_frost.xz) : vec4(world_season.yw, world_frost.yw)) * season_drawn;
+    float flood_here = season_here.y * clamp((season_latitude - 15.0) / 35.0, 0.0, 1.0);
+    float ice_here = season_here.w * clamp((season_latitude - 35.0) / 25.0, 0.0, 1.0);
+    if (political.a > 0.001 && season_here.x + season_here.z > 0.001) {
+        float season_roads = clamp((season_latitude - 23.0) / 42.0, 0.0, 1.0);
+        float snow_depth = season_here.x * season_roads;
+        float snow_lying = 0.0;
+        if (snow_depth > 0.2) {
+            float ragged = quality_tier < 1.5 ? (atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16 : 0.0;
+            snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
+            // Still the country's own ground under it, and still lit by its relief.
+            vec3 snow_tone = mix(vec3(0.80, 0.83, 0.88), political.rgb, 0.30) * clamp(ground_lit, 0.72, 1.18);
+            base = mix(base, snow_tone, snow_lying * 0.56);
+            snow_surface_mask = max(snow_surface_mask, snow_lying * 0.5);
+        }
+        base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
+    }
     // Distance fields describe the drawn shore, never the simulation's river strength.
     // hydrology_map is compact R8: pure ocean pixels (~70% of globe) skip hydrology_map & river_centre_map fetches.
     vec2 hydro_size = vec2(textureSize(hydrology_map, 0));
@@ -1677,7 +1777,7 @@ void fragment() {
         vec2 river_line = vec2(river_centre, river_importance);
         float river_size = smoothstep(0.55, 0.98, river_importance);
         float river_half = max(mix(0.25, 1.0, river_size) * river_real_half,
-            mix(river_thread_px, river_great_px, river_size) * river_texel_px);
+            mix(river_thread_px, river_great_px, river_size) * river_texel_px) * (1.0 + 0.7 * flood_here);
         float river_distance = river_line.g > 0.0 ? river_centre - river_half : 1.0e4;
         // Small rivers belong to the close view: from far away a thousand threads are only a mesh.
         float river_need = mix(0.04, 0.50, smoothstep(0.10, 0.95, river_texel_px));
@@ -1696,6 +1796,12 @@ void fragment() {
         float river_current = (1.0 - smoothstep(0.0, river_half * 0.45 + river_edge, river_centre)) * prominent_river;
         river_color = mix(river_color, vec3(0.200, 0.470, 0.620), river_current * 0.55);
         if (ground_look) river_color = mix(vec3(0.040, 0.125, 0.165), vec3(0.030, 0.105, 0.150), prominent_river);
+        inland_water = mix(inland_water, vec3(0.62, 0.70, 0.76), ice_here * 0.75);
+        river_color = mix(river_color, vec3(0.58, 0.66, 0.72), ice_here * 0.60);
+        // The meadows beside a river in flood: water as far again on each bank, thinning out.
+        float river_spill = river_line.g > 0.0 ? flood_here * river_shown * (1.0 - river_water) * (1.0 - lake_water) *
+            (1.0 - smoothstep(river_half, river_half * 3.0 + river_edge * 2.0, river_centre)) : 0.0;
+        base = mix(base, river_color, river_spill * 0.42);
         float river_bank = (1.0 - smoothstep(0.0, river_edge * 2.5, abs(river_distance))) * (1.0 - river_water);
         if (inland_coverage > 0.001 && water_detail > 0.001) {
             if (lake_water > 0.001) {
@@ -2042,10 +2148,70 @@ void fragment() {
         base = min(base, vec3(0.62)) + 0.38 * (1.0 - exp(-max(base - 0.62, vec3(0.0)) / 0.38));
         base *= ground_exposure;
     }
+    // Night, and the lamps under it. A map mode's colours are data and a paper map has no night,
+    // so neither is darkened; the lines the player reads (selection, plans) are drawn after it.
+    vec3 world_glow = vec3(0.0);
+    float night_drawn = world_lights * (1.0 - paper_mix) * (1.0 - max(map_mode, resource_mode));
+    if (night_drawn > 0.001) {
+        float sun_lon = (UV.x - 0.5) * 6.2831853;
+        float sun_lat = (0.5 - UV.y) * 3.1415927;
+        float sun_cos = cos(sun_lat);
+        float sun_up = dot(vec3(sun_cos * cos(sun_lon), sin(sun_lat), sun_cos * sin(sun_lon)), night_sun);
+        float night = max(night_all, 1.0 - smoothstep(-0.16, 0.10, sun_up)) * night_drawn;
+        // The lamps come on a little after the ground has begun to darken, and as gently.
+        float lamps_on = max(night_all, 1.0 - smoothstep(-0.13, 0.03, sun_up)) * night_drawn;
+        if (night > 0.001) {
+            base *= mix(vec3(1.0), night_tint, night);
+            vec4 world = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv) : vec4(0.0);
+            if (lamps_on > 0.001 && world.r + world.a > 0.004) {
+                float span = max(uv_fwidth.x, uv_fwidth.y * 0.5);
+                float pixel_km = span * 40030.0;
+                // The cities that light this province, its own and those near it, brightest here
+                // first: the rows end at the first with no light. Their glows add up, so the cities
+                // of an agglomeration run together.
+                vec2 cities = vec2(0.0);
+                if (world.a > 0.004) {
+                    cities = city_light(world.gb, world.a, UV, sun_cos, pixel_km);
+                    vec4 second = texture(province_city2, resource_uv);
+                    if (second.b > 0.004) {
+                        cities += city_light(second.rg, second.b, UV, sun_cos, pixel_km);
+                        vec4 third = texture(province_city3, resource_uv);
+                        if (third.b > 0.004) {
+                            cities += city_light(third.rg, third.b, UV, sun_cos, pixel_km);
+                            vec4 fourth = texture(province_city4, resource_uv);
+                            if (fourth.b > 0.004) cities += city_light(fourth.rg, fourth.b, UV, sun_cos, pixel_km);
+                        }
+                    }
+                }
+                // Many together approach full brightness and never pass it.
+                float glow = 1.0 - exp(-cities.x);
+                float city = min(cities.y, 1.0);
+                float lit = max(world.r, city);
+                // Closer, once a town's cell is six to ten pixels wide, single lamps come out in
+                // the glow and across the fields, and closest the streets between them.
+                float towns = 1.0 - smoothstep(0.10, 0.167, span * 2048.0);
+                float streets = quality_tier < 1.5 ? 1.0 - smoothstep(0.10, 0.167, span * 8192.0) : 0.0;
+                float lamps = 0.0;
+                // How many of the cells burn: few in the fields, most in the middle of a city.
+                float share = max(world.r * world.r * 0.6, city * 0.8);
+                // A lamp in a city is a little wider.
+                float wide = 1.0 + 0.4 * city;
+                if (towns > 0.001) lamps = towns * lamp_field(UV, uv_dx, uv_dy, 2048.0, vec2(0.921, 0.391), share, 2.0 * wide);
+                if (streets > 0.001) lamps += streets * 0.80 * lamp_field(UV, uv_dx, uv_dy, 8192.0, vec2(0.602, 0.799), share, 1.5 * wide);
+                // The fields' own wash is for far away only, where a province is a point: closer
+                // it would draw the province. The cities' glow has no such edge and stays.
+                float burn = world.r * world.r * 0.25 * (1.0 - towns) + glow + lamps * (0.25 + 0.55 * lit) * (1.0 - 0.6 * glow);
+                // Sodium orange in the halo, pale gold in the middle. Kept low: the lamps are there
+                // to be noticed on the map, not to be read before it.
+                world_glow = mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), smoothstep(0.08, 0.70, max(glow, lit * 0.5))) *
+                    burn * lamps_on * political.a * 0.7;
+            }
+        }
+    }
     ALBEDO = mix(base, selection_ink, selection_edge);
     EMISSION = water * 0.025 * (1.0 - political.a) * (1.0 - selection_edge) +
         plan_color * plan_on * 0.16 +
-        inland_water * (lake_water * 0.035 + river_water * 0.025);
+        inland_water * (lake_water * 0.035 + river_water * 0.025) + world_glow * (1.0 - selection_edge);
     // The sea is a map colour, not a mirror. At the physical F0 (SPECULAR 0.25, roughness 0.32)
     // the sun's highlight sat on the sea beside the player's country as a soft white blob - east
     // of Korea at the campaign's opening camera (23 November 2026). Now a quarter of that, on a

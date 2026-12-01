@@ -280,6 +280,12 @@ public partial class DealOrForceGame
             case GlobePresentation.PhoneGroundSetting:
                 _globe?.ApplyPhoneGroundSetting();
                 break;
+            case GlobePresentation.NightLightsSetting:
+                _globe?.ApplyNightLightsSetting();
+                break;
+            case GlobePresentation.SeasonsSetting:
+                _globe?.ApplySeasonsSetting();
+                break;
             case "map_visual_style":
             case "map_cloud_opacity":
             case "map_consistent_lighting":

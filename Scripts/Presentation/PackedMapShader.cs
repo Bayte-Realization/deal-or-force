@@ -7,7 +7,7 @@ namespace DealOrForce;
 /// <summary>
 /// The same map shader with fewer texture bindings, not fewer visual features.
 /// GLES 3 guarantees sixteen fragment texture units; the renderer needs some too.
-/// Twelve small, nearest-filtered tables share one array, the three geographic ID
+/// Sixteen small, nearest-filtered tables share one array, the three geographic ID
 /// rasters another, and the two equally sized water photographs a third. Layers do
 /// not interpolate into each other. No province, artwork or terrain resolution is lost.
 /// </summary>
@@ -18,7 +18,7 @@ public static class PackedMapShader
         "province_control_colors", "province_owner_colors", "province_owner_ids",
         "nation_palette", "front_membership", "map_mode_colors", "resource_colors",
         "province_terrain", "border_plan_targets", "border_controller_ids",
-        "selected_region_members", "fog_visibility"
+        "selected_region_members", "fog_visibility", WorldGround.Uniforms[0], WorldGround.Uniforms[1], WorldGround.Uniforms[2], WorldGround.Uniforms[3]
     });
     public static IReadOnlyList<string> Ids { get; } = Array.AsReadOnly(new[] {
         "region_ids", "province_ids", "nation_ids"

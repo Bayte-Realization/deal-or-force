@@ -55,6 +55,12 @@ internal static class ConsoleDebugCommands
         add("ground", "MAP", "ground [auto|plain|sharp|old]",
             "A phone's ground: what it is drawn from now, or switch it (the setting 'Ground on a phone').",
             a => Ground(ctx, a));
+        add("night", "MAP", "night [night|always|off|LONGITUDE]",
+            "The lamps on the night side: what is drawn now, switch it (the setting 'Night lights'), or stand the sun over a longitude.",
+            a => Night(ctx, a));
+        add("season", "MAP", "season [on|off|MONTH|now]",
+            "Snow, mud, floods and ice on the ground: what is drawn now, switch it (the setting 'Seasons on the ground'), or look at another month.",
+            a => Season(ctx, a));
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));
@@ -220,6 +226,44 @@ internal static class ConsoleDebugCommands
             ctx.Globe?.ApplyPhoneGroundSetting();
         }
         return ConsoleContext.EscapeBb(ctx.Globe?.PhoneGroundReport() ?? "No map.");
+    }
+
+    private static string Night(ConsoleContext ctx, string argument)
+    {
+        var value = argument.Trim().ToLowerInvariant();
+        if (float.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var longitude))
+            ctx.Globe?.StandNightSunOver(longitude);
+        else if (value.Length > 0)
+        {
+            if (value is not ("night" or "always" or "off"))
+                return "Usage: night night|always|off, or a longitude for the sun";
+            // A build whose data has no such setting yet (a mod's own settings) is switched for the session.
+            if (SettingsCatalog.Of(GlobePresentation.NightLightsSetting) is { } setting && setting.Values.Contains(value))
+            {
+                SettingsCatalog.Store(GlobePresentation.NightLightsSetting, value);
+                ctx.Globe?.ApplyNightLightsSetting();
+            }
+            else ctx.Globe?.ShowNightLightsThisSession(value);
+        }
+        return ConsoleContext.EscapeBb(ctx.Globe?.NightLightsReport() ?? "No map.");
+    }
+
+    private static string Season(ConsoleContext ctx, string argument)
+    {
+        var value = argument.Trim().ToLowerInvariant();
+        if (value is "on" or "off")
+        {
+            if (SettingsCatalog.Of(GlobePresentation.SeasonsSetting) is not null)
+            {
+                SettingsCatalog.Store(GlobePresentation.SeasonsSetting, value == "on");
+                ctx.Globe?.ApplySeasonsSetting();
+            }
+            else ctx.Globe?.ShowSeasonThisSession(value == "on", null);
+        }
+        else if (value == "now") ctx.Globe?.ShowSeasonThisSession(null, null);
+        else if (int.TryParse(value, out var month) && month is >= 1 and <= 12) ctx.Globe?.ShowSeasonThisSession(null, month);
+        else if (value.Length > 0) return "Usage: season on|off, a month 1-12 to look at, or now for the calendar's own";
+        return ConsoleContext.EscapeBb(ctx.Globe?.SeasonReport() ?? "No map.");
     }
 
     private static string Goto(ConsoleContext ctx, string argument)

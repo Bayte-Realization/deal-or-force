@@ -7,7 +7,8 @@ frontiers on the scenario's first day, the same country colours - and never a sc
 no flag badges, no stars, no counters, no names, nothing that depends on a language.
 
     python Tools/bake-menu-globe.py             writes game/gfx/interface/brand/menu_globe.jpg
-                                                and menu_globe_lights.png
+                                                (menu_globe_lights.png beside it is the campaign
+                                                map's own lights: see lights() below)
     python Tools/bake-menu-globe.py --preview   also writes a 1920x1080 picture of how the
                                                 sphere will sit behind the menu
                                                 (tmp_playtest/menu_globe_preview.png)
@@ -23,7 +24,6 @@ What goes in (all from game/, all equirectangular, 5760x2880):
     map_data/relief_color.png                   the ground (NASA Blue Marble)
     map_data/heightmap.png                      relief, for the hill shade
     map_data/bathymetry.png                     the sea floor
-    map_data/cities/*.json                      where people live, for the lights of the night side
 
 Rerun it after the map, the first-day frontiers or the country colours change. A mod that
 wants its own world behind the menu replaces the two pictures by name.
@@ -224,29 +224,23 @@ def bake(size):
     return out
 
 
-def lights(size):
-    """Where people live, as light: one soft point per city, sized by its people."""
-    width, height = size, size // 2
-    glow = np.zeros((height, width), np.float32)
-    count = 0
-    for path in sorted(glob.glob(GAME + "/map_data/cities/*.json")):
-        for city in read_json(path).values():
-            if not isinstance(city, dict) or "latitude" not in city:
-                continue
-            x = (float(city["longitude"]) + 180.0) / 360.0 * width
-            y = (90.0 - float(city["latitude"])) / 180.0 * height
-            people = max(float(city.get("population", 0)), 20000.0)
-            strength = min(1.0, 0.22 + 0.16 * math.log10(people / 20000.0))
-            xi, yi = int(x) % width, min(max(int(y), 0), height - 1)
-            glow[yi, xi] = max(glow[yi, xi], strength)
-            count += 1
-    # A bright core a texel or two wide and a faint breath around it: a city seen from
-    # orbit is a point, and a thousand of them close together are what reads as a coast.
-    core = np.asarray(Image.fromarray((glow * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)), np.float32)
-    halo = np.asarray(Image.fromarray((glow * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6)), np.float32)
-    combined = np.clip(core * 2.0 + halo * 2.4, 0, 255)
-    print(f"lights: {count} cities")
-    return Image.fromarray(combined.astype(np.uint8))
+def lights(path):
+    """The lights of the night side: the campaign map's own, not a picture made up here.
+
+    The map lights its cities from the simulation (Scripts/Presentation/WorldGround.cs): a soft
+    glow where each city stands, as bright and as wide as its region is rich, the glows of an
+    agglomeration running together. The menu's globe wears the same lights for the first day's
+    world, drawn by the same code:
+
+        $env:DOF_WORLD_GROUND_LIGHTS = "game/gfx/interface/brand/menu_globe_lights.png"
+        dotnet run --project Tools/FormableTests -- --world-ground-picture
+
+    This script used to scatter one point a city, sized by a population the city files no
+    longer carry, so every point came out alike. It only reads the picture now.
+    """
+    if not os.path.exists(path):
+        sys.exit(path + " is missing: make it with FormableTests --world-ground-picture (see lights() in this script)")
+    return Image.open(path).convert("L")
 
 
 def preview(albedo, glow, out_path, yaw_degrees=18.0, width=1920, height=1080, keep=None):
@@ -315,9 +309,8 @@ def main():
     arguments = parser.parse_args()
 
     albedo = bake(arguments.size)
-    glow = lights(arguments.size // 2)
+    glow = lights(arguments.out + "/menu_globe_lights.png")
     albedo.save(arguments.out + "/menu_globe.jpg", quality=93, subsampling=0)
-    glow.save(arguments.out + "/menu_globe_lights.png", optimize=True)
     for name in ("menu_globe.jpg", "menu_globe_lights.png"):
         print(name, os.path.getsize(arguments.out + "/" + name) // 1024, "kB")
     if arguments.preview:

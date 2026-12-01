@@ -16,6 +16,7 @@
   <ItemGroup><Compile Include="../../Scripts/Presentation/CompatibilityMapShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/PackedMapShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/PhoneMapShader.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/WorldGround.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapIdBlocks.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/PhoneGroundFile.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/BakedCloudShader.cs" /></ItemGroup>

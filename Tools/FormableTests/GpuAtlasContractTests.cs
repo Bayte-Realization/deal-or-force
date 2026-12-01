@@ -47,7 +47,7 @@ static class GpuAtlasContractTests
         Check(packed.Contains("terrain_tiles") && packed.Contains("terrain_coverage") && packed.Contains("relief_height") &&
             packed.Contains("river_contour") && packed.Contains("ocean_depth") && packed.Contains("water_ripple_strength"),
             "terrain, smoothed boundaries, relief, rivers, sea depth and water motion remain in the packed shader");
-        Check(PackedMapShader.Lookups.Count == 12 && PackedMapShader.Ids.Count == 3 &&
+        Check(PackedMapShader.Lookups.Count == 16 && PackedMapShader.Ids.Count == 3 &&
             PackedMapShader.Layer(PackedMapShader.Lookups, "fog_visibility") == 11 &&
             PackedMapShader.Layer(PackedMapShader.Lookups, "unknown") == -1,
             "upload and sampling share one explicit stable layer layout");

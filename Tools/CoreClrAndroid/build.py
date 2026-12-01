@@ -70,18 +70,24 @@ def with_arguments(data, extra):
     return bytes(out)
 
 
-def swap_assembly(source, path):
-    """A C#-only change needs no export: build the game assembly and put it in place of the one in the APK.
-    The engine reads every packed file by the size written in assets/assets.sparsepck (path, offset, size, MD5),
-    so the size and the sum there are corrected too; with the old size it reads a cut file and the runtime refuses it."""
-    name = PUBLISH + os.path.basename(path)
+def swap_assembly(source, path, swapped):
+    """A C#-only change needs no export: build the game assembly and put it in place of the one in the APK."""
+    return swap_file(source, PUBLISH + os.path.basename(path), path, swapped)
+
+
+def swap_file(source, name, path, out):
+    """One packed file (name: its path in the APK) replaced by a file on disk. The engine reads every packed file
+    by the size written in assets/assets.sparsepck (path, offset, size, MD5), so the size and the sum there are
+    corrected too; with the old size it reads a cut file. Only a file the pack already has can be swapped."""
     data = open(path, "rb").read()
     old = source.getinfo(name).file_size
-    out = {name: data}
+    out[name] = data
     index_name = "assets/assets.sparsepck"
     if index_name in source.namelist():
-        index = bytearray(source.read(index_name))
-        at = index.find(name[len("assets/"):].encode())
+        index = bytearray(out.get(index_name) or source.read(index_name))
+        at = index.find(name[len("assets/"):].encode() + b"\0")
+        if at < 0:
+            at = index.find(name[len("assets/"):].encode())
         if at < 0:
             sys.exit(f"{index_name} does not list {name}")
         # An entry: the path's padded length, the path, the offset (8 bytes), the size (8), the MD5 (16), flags (4).
@@ -91,7 +97,7 @@ def swap_assembly(source, path):
         struct.pack_into("<Q", index, fields + 8, len(data))
         index[fields + 16:fields + 32] = hashlib.md5(data).digest()
         out[index_name] = bytes(index)
-    print(f"{os.path.basename(path)}: {old} -> {len(data)} bytes")
+    print(f"{name[len('assets/'):]}: {old} -> {len(data)} bytes")
     return out
 
 
@@ -132,6 +138,9 @@ def main():
     p.add_argument("--assembly", metavar="DealOrForceAndroid.dll",
                    help="put this game assembly in place of the one in the APK (built with -c ExportRelease -r android-arm64 "
                         "-p:GodotTargetPlatform=android from the same sources layout)")
+    p.add_argument("--file", action="append", default=[], metavar="PACKED=LOCAL",
+                   help="put a file from disk in place of one the APK packs loose, by its path under assets/, e.g. "
+                        "--file game/shaders/globe_map.gdshader=game\\shaders\\globe_map.gdshader (repeat for more)")
     a = p.parse_args()
     os.makedirs(a.work, exist_ok=True)
     source = zipfile.ZipFile(a.source)
@@ -141,7 +150,12 @@ def main():
     native = os.path.join(pack, "runtimes", "android-arm64", "native")
     managed = os.path.join(pack, "runtimes", "android-arm64", "lib", "net10.0")
     files = {}
-    swapped = swap_assembly(source, a.assembly) if a.assembly else {}
+    swapped = {}
+    if a.assembly:
+        swap_assembly(source, a.assembly, swapped)
+    for pair in a.file:
+        packed, _, local = pair.partition("=")
+        swap_file(source, "assets/" + packed.replace("\\", "/").lstrip("/"), local, swapped)
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as out:
         for info in source.infolist():
             name = info.filename

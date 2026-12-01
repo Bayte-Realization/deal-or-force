@@ -16,7 +16,8 @@ namespace DealOrForce;
 ///
 /// So this is a planet of its own, and a cheap one: one ball, one picture of the world baked
 /// from the game's own map (Tools/bake-menu-globe.py - first-day frontiers, country colours,
-/// relief, no icons, no words), one picture of its lights at night, and three short shaders
+/// relief, no icons, no words), one picture of its lights at night - the campaign map's own
+/// city lights for that first day, baked by the same code that lights the map - and three short shaders
 /// with no engine lights and no shadows. It turns slowly, the dusk line crosses it, and it
 /// answers the hand: the pointer leans the view a little, and a drag spins the ball with the
 /// same glide the campaign's globe has.
@@ -123,7 +124,8 @@ public partial class MenuGlobe : Control
             var sun = new Vector3(-0.76f, 0.32f, 0.42f).Normalized();
             var ground = MenuChromeTheme.BackdropColor.Darkened(0.45f);
             var twilight = new Color(0.32f, 0.50f, 0.76f);
-            var lampTone = new Color(0.95f, 0.89f, 0.80f);
+            // White: the lamps keep the colours the campaign's map gives them (menu_globe.gdshader).
+            var lampTone = new Color(1f, 1f, 1f);
             var starTone = MenuChromeTheme.Paper;
 
             _viewport.AddChild(new WorldEnvironment
