@@ -1,0 +1,34 @@
+Galaxy S22, 1 Dec 2026. Mono test twin made from the 0.9.3.3 release APK (versionCode 23), saved observer world
+(May 2033, time running), "Continue" and four minutes of play. Console `mem` prints GC.GetTotalMemory(false);
+`mem gc` runs GC.Collect twice with finalizers first. The console's MB are 1,048,576 bytes.
+Read from screenshots; three runs of the same script, `mem gc` reached the game only in the third.
+
+run 3
+05:05:4x  > mem      managed heap 306.1 MB                 collections: gen0 117 · gen1 20 · gen2 20
+05:05:5x  > mem gc   managed heap 246.0 MB · freed 7.9 MB  collections: gen0 119 · gen1 24 · gen2 24
+05:06:3x  > mem      managed heap 250.9 MB                 collections: gen0 121 · gen1 24 · gen2 24
+05:06:5x  > mem      managed heap 261.5 MB                 collections: gen0 125 · gen1 24 · gen2 24
+05:08:0x  > mem      managed heap 315.7 MB                 collections: gen0 150 · gen1 24 · gen2 24
+
+run 1 (no collection asked)
+          > mem      managed heap 307.1 MB                 collections: gen0 117 · gen1 20 · gen2 20
+          > mem      managed heap 310.6 MB                 collections: gen0 119 · gen1 20 · gen2 20
+run 2 (no collection asked)
+          > mem      managed heap 302.2 MB                 collections: gen0 117 · gen1 20 · gen2 20
+          > mem      managed heap 307.8 MB                 collections: gen0 120 · gen1 20 · gen2 20
+
+logcat, the same three runs
+12-01 04:42:24.963 I/godot: [dof] map applied; managed heap 155 MB
+12-01 04:52:32.784 I/godot: [dof] map applied; managed heap 152 MB
+12-01 05:03:18.901 I/godot: [dof] map applied; managed heap 148 MB
+12-01 05:03:19.298 I/godot: [dof-kernels] available=True abi=1 simd=4 caps=0x7EF path=libdof_kernels.so
+
+dumpsys meminfo, kB (full files: meminfo-gc-before.txt, meminfo-gc-after.txt, meminfo-gc-after-60s.txt are run 3)
+run 1 before  TOTAL PSS 1499924  Native Heap 358764  Graphics 506869  Private Other 310776  swap PSS 276565
+run 2 before  TOTAL PSS 1457643  Native Heap 148500  Graphics 494549  Private Other 206684  swap PSS 590545
+run 3 before  TOTAL PSS 1498312  Native Heap 463588  Graphics 505069  Private Other 346440  swap PSS 132236
+run 3 after   TOTAL PSS 1517984  Native Heap 439976  Graphics 514922  Private Other 349404  swap PSS 159336
+run 3 +60 s   TOTAL PSS 1548512  Native Heap 447004  Graphics 511534  Private Other 373532  swap PSS 157509
+
+The "freed 7.9 MB" in the command's answer is its own subtraction around a third collection; the heap read ten
+seconds earlier was 306.1 MB and the heap after is 246.0 MB.
