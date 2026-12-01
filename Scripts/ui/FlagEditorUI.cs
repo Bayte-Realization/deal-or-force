@@ -55,7 +55,9 @@ public partial class DealOrForceGame
         var raster = design.Render(height, FlagEmblemRaster);
         using var image = Image.CreateFromData(raster.Width, raster.Height, false, Image.Format.Rgba8, raster.Pixels);
         if (height >= 64) image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
+        var texture = ImageTexture.CreateFromImage(image);
+        if (height >= 64) GlobePresentation.RememberDrawnFlag(texture, image);
+        return texture;
     }
 
     /// <summary>

@@ -361,6 +361,7 @@ public partial class DealOrForceGame
 
         image.GenerateMipmaps();
         var texture = ImageTexture.CreateFromImage(image);
+        GlobePresentation.RememberDrawnFlag(texture, image);
         CacheDynamicFlag(key, texture);
         return texture;
     }

@@ -35,7 +35,7 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<int, BattleMarkerEntry> _battleMarkers = new();
     private ProvinceTopology _battleAnchorMap;
     private ProvinceBoundaryAnchor _battleAnchors;
-    private byte[] _counterTextureScratch;
+    [ThreadStatic] private static byte[] _counterScratch;
 
     private void CreateMilitaryOverlays(Node3D world)
     {
@@ -88,32 +88,33 @@ public sealed partial class GlobePresentation
     /// </summary>
     private Texture2D ArmyCounterTexture(Nation nation, string templateId)
     {
-        if (nation is null) return ArmyCounterTextureForSnapshot(0, "", "", templateId);
-        var flagSprite = FlagSpriteFor(nation);
-        return ArmyCounterTextureCore(nation.MapIndex, nation.Tag ?? "", nation.Color ?? "", flagSprite,
-            NationalFlagVisualId(nation), templateId, nation);
+        var sketch = CounterSketchOf(nation, templateId, out var cached);
+        if (sketch is null) return cached;
+        using var painted = PaintCounter(sketch);
+        sketch.Flag?.Dispose();
+        sketch.Symbol?.Dispose();
+        return _armyCounterTextures[sketch.Key] = ImageTexture.CreateFromImage(painted);
     }
 
-    private Texture2D ArmyCounterTextureForSnapshot(int nationMapIndex, string nationTag, string colorHex, string templateId)
+    private CounterSketch CounterSketchOf(Nation nation, string templateId, out Texture2D cached) => nation is null
+        ? CounterSketchForSnapshot(0, "", "", templateId, out cached)
+        : SketchCounter(nation.MapIndex, nation.Color ?? "", FlagSpriteFor(nation), NationalFlagVisualId(nation), templateId, nation, out cached);
+
+    private CounterSketch CounterSketchForSnapshot(int nationMapIndex, string nationTag, string colorHex, string templateId,
+        out Texture2D cached)
     {
-        _nationByMapIndex.TryGetValue(nationMapIndex, out var nation);
-        if (nation is not null)
-            return ArmyCounterTexture(nation, templateId);
+        if (_nationByMapIndex.TryGetValue(nationMapIndex, out var nation) && nation is not null)
+            return CounterSketchOf(nation, templateId, out cached);
         var tag = nationTag ?? "";
-        var flagSprite = "flag_" + tag.ToLowerInvariant();
         var flagTex = tag.Length > 0 ? DealOrForceGame.FlagTextureFor(tag) : null;
-        var visualId = flagTex?.GetInstanceId() ?? 0;
-        return ArmyCounterTextureCore(nationMapIndex, tag, colorHex ?? "", flagSprite, visualId, templateId, null);
+        return SketchCounter(nationMapIndex, colorHex, "flag_" + tag.ToLowerInvariant(), flagTex?.GetInstanceId() ?? 0,
+            templateId, null, out cached);
     }
 
-    private Texture2D ArmyCounterTextureCore(int mapIndex, string nationTag, string nationColorHex,
-        string flagSprite, ulong flagVisualId, string templateId, Nation nation)
+    /// <summary>A counter's picture. Touches nothing of the scene or the world, so any thread may paint it.</summary>
+    private static Image PaintCounter(CounterSketch sketch)
     {
-        // The flag is part of the key. A country that changes its government changes its flag,
-        // and a cached card must not go on flying the old one.
-        var resolvedTemplate = string.IsNullOrWhiteSpace(templateId) ? "line_infantry" : templateId;
-        var key = (mapIndex, resolvedTemplate + "#" + flagSprite + "#" + flagVisualId);
-        if (_armyCounterTextures.TryGetValue(key, out var cached)) return cached;
+        var (resolvedTemplate, national, brass) = (sketch.Template, sketch.National, sketch.Brass);
         const int width = 176;
         const int height = 104;
         // Drawn supersampled and brought down with a Bilinear filter.
@@ -121,15 +122,9 @@ public sealed partial class GlobePresentation
         var w = width * s;
         var h = height * s;
         var needed = w * h * 4;
-        var pixels = _counterTextureScratch;
-        if (pixels is null || pixels.Length != needed)
-            pixels = _counterTextureScratch = new byte[needed];
-        else
-            Array.Clear(pixels);
-        var national = nation is not null
-            ? new Color(nation.Color)
-            : Color.FromString(string.IsNullOrEmpty(nationColorHex) ? "#596270" : nationColorHex, new Color(0.35f, 0.39f, 0.44f));
-        var brass = Ui.Colour("map.counter_rim");
+        var pixels = _counterScratch;
+        if (pixels is null || pixels.Length != needed) pixels = _counterScratch = new byte[needed];
+        else Array.Clear(pixels);
         var rimLight = national.Lightened(0.36f).Lerp(brass, 0.22f);
         var rimBase = national.Lightened(0.18f);
         var rimDark = national.Darkened(0.24f);
@@ -151,9 +146,7 @@ public sealed partial class GlobePresentation
         };
         var branch = BranchColour(branchRole);
 
-        // Seventy thousand pixels, each its own business: the rows are shared out, and the frame waits for a part of them.
-        System.Threading.Tasks.Parallel.For(0, h, y =>
-        {
+        for (var y = 0; y < h; y++)
         for (var x = 0; x < w; x++)
         {
             var inward = -RoundedBox(x + 0.5f, y + 0.5f, w, h, radius);
@@ -196,7 +189,6 @@ public sealed partial class GlobePresentation
             }
             WritePixel(pixels, w, x, y, color);
         }
-        });
 
         // Center recessed numerical readout bay behind DivisionCount (x = 60..121, y = 25.5..73.5).
         const float bayLeft = 60f * s, bayTop = 25.5f * s, bayRight = 121f * s, bayBottom = 73.5f * s;
@@ -212,7 +204,7 @@ public sealed partial class GlobePresentation
         }
 
         // Prominent National Flag canton on the top-left (x = 10..57, y = 7..36 -> 47x29 px!).
-        PaintFlagChip(pixels, w, flagSprite, 10f * s, 7f * s, 47f * s, 29f * s, nation);
+        PaintFlagChip(pixels, w, sketch.Flag, sketch.FlagNational, sketch.ChipRim, 10f * s, 7f * s, 47f * s, 29f * s);
 
         // NATO Echelon "XX" (Division) gold marks in the top-right national header bar.
         var echelonCol = new Color(0.97f, 0.92f, 0.76f, 0.95f);
@@ -262,7 +254,7 @@ public sealed partial class GlobePresentation
 
         var symbol = new Color(0.96f, 0.98f, 1.00f, 0.98f);
         const float cx = 33.5f * s, cy = 56.2f * s, halfW = 16.5f * s, halfH = 11.5f * s, stroke = 4.6f * s;
-        if (!PaintSymbolArt(pixels, w, counterSymbol, cx, cy, halfW + stroke / 2f, halfH + stroke / 2f, symbol))
+        if (!PaintSymbolArt(pixels, w, sketch.Symbol, cx, cy, halfW + stroke / 2f, halfH + stroke / 2f, symbol))
             DrawNatoBranchSymbol(pixels, w, branchRole, cx, cy, halfW, halfH, stroke, symbol);
 
         // Right Combat Branch Silhouette Medallion (x = 124..166, y = 25.5..73.5).
@@ -279,22 +271,10 @@ public sealed partial class GlobePresentation
         }
         DrawBranchSilhouette(pixels, w, branchRole, 145f * s, 49.5f * s, s, symbol, branch.Lightened(0.45f));
 
-        try
-        {
-            using var image = Image.CreateFromData(w, h, false, Image.Format.Rgba8, pixels);
-            image.Resize(width, height, Image.Interpolation.Bilinear);
-            image.GenerateMipmaps();
-            var texture = ImageTexture.CreateFromImage(image);
-            _armyCounterTextures[key] = texture;
-            return texture;
-        }
-        catch (Exception e)
-        {
-            GD.PushWarning($"[dof] ArmyCounterTexture fallback for {nation.Tag}: {e.Message}");
-            if (_armyCounterTextures.Values.FirstOrDefault(t => t is not null) is { } fallback)
-                return fallback;
-            return new PlaceholderTexture2D { Size = new Vector2(width, height) };
-        }
+        var image = Image.CreateFromData(w, h, false, Image.Format.Rgba8, pixels);
+        image.Resize(width, height, Image.Interpolation.Bilinear);
+        image.GenerateMipmaps();
+        return image;
     }
 
     private static void DrawNatoBranchSymbol(byte[] pixels, int w, string branchRole,
@@ -432,54 +412,19 @@ public sealed partial class GlobePresentation
         DealOrForceGame.FlagTextureFor(nation.Tag)?.GetInstanceId() ?? 0;
 
     /// <summary>Flags already decoded for the cards: one image per sprite, not one per card.</summary>
-    private static readonly Dictionary<string, Image> FlagChipImages = new(StringComparer.Ordinal);
-    private static readonly Queue<string> FlagChipOrder = new();
-    private const int FlagChipImageLimit = 64;
-    private static readonly Dictionary<string, Image> SymbolArtImages = new(StringComparer.OrdinalIgnoreCase);
-
-    // These are owned CPU copies from Texture.GetImage, not textures borrowed by UI.
-    // A changing world must not retain every decoded full-resolution historic flag.
-    private static void RememberFlagChipImage(string key, Image image)
-    {
-        if (FlagChipImages.Remove(key, out var replaced))
-        { if (!ReferenceEquals(replaced, image)) replaced?.Dispose(); }
-        else FlagChipOrder.Enqueue(key);
-        FlagChipImages[key] = image;
-        while (FlagChipImages.Count > FlagChipImageLimit && FlagChipOrder.Count > 0)
-            if (FlagChipImages.Remove(FlagChipOrder.Dequeue(), out var retired)) retired?.Dispose();
-    }
-
-    private static void ClearFlagChipImages()
-    {
-        foreach (var image in FlagChipImages.Values) image?.Dispose();
-        FlagChipImages.Clear(); FlagChipOrder.Clear();
-    }
-
     private static void PaintFlagChip(byte[] pixels, int width, string sprite,
-        float left, float top, float chipWidth, float chipHeight, Nation nation = null)
+        float left, float top, float chipWidth, float chipHeight, Nation nation = null) =>
+        PaintFlagChip(pixels, width, FlagChipImage(sprite, nation), nation is null ? null : new Color(nation.Color),
+            Ui.Colour("map.counter_rim", 0.96f), left, top, chipWidth, chipHeight);
+
+    private static void PaintFlagChip(byte[] pixels, int width, Image image, Color? national, Color brassRim,
+        float left, float top, float chipWidth, float chipHeight)
     {
-        // A seceded regional country's diplomatic flag may be a bespoke provisional
-        // banner, not the generic culture sprite FlagCatalog uses as its fallback.
-        // Use the exact same final texture as the country UI, including its identity.
-        var nationalFlag = nation is null ? null : DealOrForceGame.FlagTextureFor(nation.Tag);
-        var cacheKey = nation is null ? sprite ?? "fallback" : nation.Tag + "#" + (nationalFlag?.GetInstanceId() ?? 0);
-        if (!FlagChipImages.TryGetValue(cacheKey, out var image) || image is null || image.IsEmpty())
-        {
-            image = (nationalFlag ?? DealOrForceGame.FlagSpriteTexture(sprite))?.GetImage();
-            if (image is not null && !image.IsEmpty())
-            {
-                if (image.IsCompressed()) image.Decompress();
-                image.Convert(Image.Format.Rgba8);
-                RememberFlagChipImage(cacheKey, image);
-            }
-            else { image?.Dispose(); image = null; }
-        }
         var x0 = (int)MathF.Round(left);
         var y0 = (int)MathF.Round(top);
         var cw = Math.Max(2, (int)MathF.Round(chipWidth));
         var ch = Math.Max(2, (int)MathF.Round(chipHeight));
         var outerShadow = new Color(0.015f, 0.022f, 0.030f, 0.98f);
-        var brassRim = Ui.Colour("map.counter_rim", 0.96f);
         for (var y = -2; y <= ch + 1; y++)
         for (var x = -2; x <= cw + 1; x++)
         {
@@ -503,10 +448,9 @@ public sealed partial class GlobePresentation
                 BlendPixel(pixels, width, x0 + x, y0 + y, col, 1f);
             }
         }
-        else if (nation is not null)
+        else if (national is { } mainCol)
         {
             // Fallback tricolour banner for dynamically founded breakaway states without a static sprite.
-            var mainCol = new Color(nation.Color);
             var topStripe = mainCol.Lightened(0.24f);
             var midStripe = new Color(0.94f, 0.95f, 0.96f);
             var botStripe = mainCol.Darkened(0.22f);
@@ -571,24 +515,10 @@ public sealed partial class GlobePresentation
     /// painted in the symbol colour. A new kind of formation declares its counter_symbol in
     /// common/unit_types and ships a picture; nothing in code has to know it exists.
     /// </summary>
-    private static bool PaintSymbolArt(byte[] pixels, int width, string symbol, float cx, float cy,
+    private static bool PaintSymbolArt(byte[] pixels, int width, Image baseArt, float cx, float cy,
         float halfWidth, float halfHeight, Color color)
     {
-        if (string.IsNullOrWhiteSpace(symbol)) return false;
-        var name = "unit_" + symbol.ToLowerInvariant();
-        if (!SpriteCatalog.Has(name)) return false;
-        var path = SpriteCatalog.TextureOf(name);
-        if (string.IsNullOrWhiteSpace(path)) return false;
-        if (!SymbolArtImages.TryGetValue(path, out var baseArt) || baseArt is null || baseArt.IsEmpty())
-        {
-            var loose = path.StartsWith("res://", StringComparison.Ordinal) ? ProjectSettings.GlobalizePath(path) : path;
-            if (ResourceLoader.Exists(path)) baseArt = GD.Load<Texture2D>(path)?.GetImage();
-            else if (System.IO.File.Exists(loose)) baseArt = Image.LoadFromFile(loose);
-            if (baseArt is null || baseArt.IsEmpty()) return false;
-            if (baseArt.IsCompressed()) baseArt.Decompress();
-            baseArt.Convert(Image.Format.Rgba8);
-            SymbolArtImages[path] = baseArt;
-        }
+        if (baseArt is null) return false;
         using var art = baseArt.Duplicate() as Image;
         if (art is null) return false;
         var scale = MathF.Min(halfWidth * 2f / art.GetWidth(), halfHeight * 2f / art.GetHeight());

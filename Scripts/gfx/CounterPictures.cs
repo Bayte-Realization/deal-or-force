@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using DealOrForce.Simulation;
+using Godot;
+
+namespace DealOrForce;
+
+/// <summary>
+/// Counters' pictures are painted beside the frame. One is seventy thousand pixels, a flag and a symbol: on a phone
+/// whose cores count days that was up to 90 ms of one frame, the moment a war put new countries on the map. The frame
+/// thread says what a picture must show (<see cref="SketchCounter"/>), a thread of its own paints it, and the frame
+/// takes the finished ones a few at a time. Till then a counter wears another of its country's, or a plain plate in
+/// the country's colour.
+/// </summary>
+public sealed partial class GlobePresentation
+{
+    /// <summary>Everything a counter's picture shows, owned: its pictures are copies no cache can take away.</summary>
+    private sealed class CounterSketch
+    {
+        public (int Nation, string Template) Key;
+        public string Template;
+        public Color National, Brass, ChipRim;
+        public Color? FlagNational;
+        public Image Flag, Symbol;
+    }
+
+    private readonly ConcurrentQueue<CounterSketch> _countersToPaint = new();
+    private readonly ConcurrentQueue<(CounterSketch Sketch, Image Painted)> _countersPainted = new();
+    private readonly HashSet<(int Nation, string Template)> _countersBeingPainted = new();
+    private readonly Dictionary<(int Nation, string Template, ulong Flag), (int Nation, string Template)> _countersAsked = new();
+    private readonly Dictionary<string, Texture2D> _plainCounters = new();
+    private int _counterPainters;
+
+    /// <summary>What a counter shows, or null and its picture when it has been painted already.</summary>
+    private CounterSketch SketchCounter(int mapIndex, string nationColorHex, string flagSprite, ulong flagVisualId,
+        string templateId, Nation nation, out Texture2D cached)
+    {
+        // The flag is part of the key. A country that changes its government changes its flag,
+        // and a cached card must not go on flying the old one.
+        var template = string.IsNullOrWhiteSpace(templateId) ? "line_infantry" : templateId;
+        var key = (mapIndex, template + "#" + flagSprite + "#" + flagVisualId);
+        if (_armyCounterTextures.TryGetValue(key, out cached) && IsInstanceValid(cached)) return null;
+        return new CounterSketch
+        {
+            Key = key,
+            Template = template,
+            National = nation is not null
+                ? new Color(nation.Color)
+                : Color.FromString(string.IsNullOrEmpty(nationColorHex) ? "#596270" : nationColorHex, new Color(0.35f, 0.39f, 0.44f)),
+            Brass = Ui.Colour("map.counter_rim"),
+            ChipRim = Ui.Colour("map.counter_rim", 0.96f),
+            FlagNational = nation is null ? null : new Color(nation.Color),
+            Flag = Copied(FlagChipImage(flagSprite, nation)),
+            Symbol = Copied(SymbolArtImage(UnitTypeCatalog.Get(template).CounterSymbol))
+        };
+    }
+
+    // A copy shares its pixels with the original until one of the two changes.
+    private static Image Copied(Image image)
+    {
+        if (image is null || image.IsEmpty()) return null;
+        var copy = new Image();
+        copy.CopyFrom(image);
+        return copy;
+    }
+
+    private void PaintLater(CounterSketch sketch, bool manyAtOnce)
+    {
+        if (!_countersBeingPainted.Add(sketch.Key)) return;
+        _countersToPaint.Enqueue(sketch);
+        StartCounterPainter(manyAtOnce ? Math.Clamp(System.Environment.ProcessorCount / 2, 1, 4) : 1);
+    }
+
+    private void StartCounterPainter(int atMost)
+    {
+        if (Volatile.Read(ref _counterPainters) >= atMost) return;
+        Interlocked.Increment(ref _counterPainters);
+        Task.Factory.StartNew(PaintCounters, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    }
+
+    private void PaintCounters()
+    {
+        try
+        {
+            while (_countersToPaint.TryDequeue(out var sketch))
+            {
+                Image painted = null;
+                try { painted = PaintCounter(sketch); }
+                catch (Exception e) { GD.PushWarning($"[dof] counter {sketch.Key.Template}: {e.Message}"); }
+                sketch.Flag?.Dispose();
+                sketch.Symbol?.Dispose();
+                _countersPainted.Enqueue((sketch, painted));
+            }
+        }
+        finally { Interlocked.Decrement(ref _counterPainters); }
+    }
+
+    /// <summary>Takes up to so many painted pictures to the card. The rest wait for the next reading.</summary>
+    private void TakePaintedCounters(int atMost)
+    {
+        while (atMost-- > 0 && _countersPainted.TryDequeue(out var done))
+        {
+            _countersBeingPainted.Remove(done.Sketch.Key);
+            _armyCounterTextures[done.Sketch.Key] = done.Painted is null
+                ? PlainCounter("#" + done.Sketch.National.ToHtml(false))
+                : ImageTexture.CreateFromImage(done.Painted);
+            done.Painted?.Dispose();
+        }
+        // A picture asked for while the last painter was leaving.
+        if (!_countersToPaint.IsEmpty) StartCounterPainter(1);
+    }
+
+    /// <summary>A plate in the country's colour, for a country none of whose counters has been painted yet.</summary>
+    private Texture2D PlainCounter(string colorHex)
+    {
+        var hex = string.IsNullOrEmpty(colorHex) ? "#596270" : colorHex;
+        if (_plainCounters.TryGetValue(hex, out var known) && IsInstanceValid(known)) return known;
+        var national = Color.FromString(hex, new Color(0.35f, 0.39f, 0.44f));
+        using var image = Image.CreateEmpty(176, 104, false, Image.Format.Rgba8);
+        image.FillRect(new Rect2I(2, 2, 172, 100), national.Darkened(0.24f));
+        image.FillRect(new Rect2I(7, 7, 162, 90), new Color(0.115f, 0.142f, 0.171f, 0.98f));
+        image.FillRect(new Rect2I(7, 7, 162, 16), national.Darkened(0.08f));
+        image.GenerateMipmaps();
+        return _plainCounters[hex] = ImageTexture.CreateFromImage(image);
+    }
+
+    private const int FlagChipWidth = 96, FlagChipHeight = 60;
+    private const int FlagChipImageLimit = 384;
+    private static readonly Dictionary<string, Image> FlagChipImages = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Queue<string> FlagChipOrder = new();
+    private static readonly Dictionary<ulong, Image> DrawnFlags = new();
+    private static readonly Queue<ulong> DrawnFlagOrder = new();
+    private static readonly Dictionary<string, Image> SymbolArtImages = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A flag this program has just drawn, at the size of a counter's corner. Reading it back from the card later
+    /// waits for everything the card is busy with.
+    /// </summary>
+    internal static void RememberDrawnFlag(Texture2D texture, Image image)
+    {
+        if (texture is null || image is null || image.IsEmpty()) return;
+        var id = texture.GetInstanceId();
+        if (DrawnFlags.Remove(id, out var replaced)) replaced?.Dispose();
+        else DrawnFlagOrder.Enqueue(id);
+        DrawnFlags[id] = FlagChipOf(image);
+        while (DrawnFlags.Count > FlagChipImageLimit && DrawnFlagOrder.Count > 0)
+            if (DrawnFlags.Remove(DrawnFlagOrder.Dequeue(), out var retired)) retired?.Dispose();
+    }
+
+    private static Image FlagChipOf(Image image)
+    {
+        var chip = Copied(image);
+        if (chip.IsCompressed()) chip.Decompress();
+        chip.ClearMipmaps();
+        chip.Convert(Image.Format.Rgba8);
+        chip.Resize(FlagChipWidth, FlagChipHeight, Image.Interpolation.Trilinear);
+        chip.ClearMipmaps();
+        return chip;
+    }
+
+    // These are owned CPU copies, not textures borrowed by UI. A changing world must not retain
+    // every decoded full-resolution historic flag, so they are kept at a counter corner's size.
+    private static void RememberFlagChipImage(string key, Image image)
+    {
+        if (FlagChipImages.Remove(key, out var replaced))
+        { if (!ReferenceEquals(replaced, image)) replaced?.Dispose(); }
+        else FlagChipOrder.Enqueue(key);
+        FlagChipImages[key] = image;
+        while (FlagChipImages.Count > FlagChipImageLimit && FlagChipOrder.Count > 0)
+            if (FlagChipImages.Remove(FlagChipOrder.Dequeue(), out var retired)) retired?.Dispose();
+    }
+
+    private static void ClearFlagChipImages()
+    {
+        foreach (var image in FlagChipImages.Values) image?.Dispose();
+        FlagChipImages.Clear(); FlagChipOrder.Clear();
+        foreach (var image in DrawnFlags.Values) image?.Dispose();
+        DrawnFlags.Clear(); DrawnFlagOrder.Clear();
+    }
+
+    private static Image FlagChipImage(string sprite, Nation nation)
+    {
+        // A seceded regional country's diplomatic flag may be a bespoke provisional
+        // banner, not the generic culture sprite FlagCatalog uses as its fallback.
+        // Use the exact same final texture as the country UI, including its identity.
+        var nationalFlag = nation is null ? null : DealOrForceGame.FlagTextureFor(nation.Tag);
+        var id = nationalFlag?.GetInstanceId() ?? 0;
+        if (id != 0 && DrawnFlags.TryGetValue(id, out var drawn)) return drawn;
+        var cacheKey = nation is null ? sprite ?? "fallback" : nation.Tag + "#" + id;
+        if (FlagChipImages.TryGetValue(cacheKey, out var image) && image is not null && !image.IsEmpty()) return image;
+        using var full = (nationalFlag ?? DealOrForceGame.FlagSpriteTexture(sprite))?.GetImage();
+        if (full is null || full.IsEmpty()) return null;
+        image = FlagChipOf(full);
+        RememberFlagChipImage(cacheKey, image);
+        return image;
+    }
+
+    private static Image SymbolArtImage(string symbol)
+    {
+        if (string.IsNullOrWhiteSpace(symbol)) return null;
+        var name = "unit_" + symbol.ToLowerInvariant();
+        if (!SpriteCatalog.Has(name)) return null;
+        var path = SpriteCatalog.TextureOf(name);
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        if (SymbolArtImages.TryGetValue(path, out var art) && art is not null && !art.IsEmpty()) return art;
+        var loose = path.StartsWith("res://", StringComparison.Ordinal) ? ProjectSettings.GlobalizePath(path) : path;
+        if (ResourceLoader.Exists(path)) art = GD.Load<Texture2D>(path)?.GetImage();
+        else if (System.IO.File.Exists(loose)) art = Image.LoadFromFile(loose);
+        if (art is null || art.IsEmpty()) return null;
+        if (art.IsCompressed()) art.Decompress();
+        art.Convert(Image.Format.Rgba8);
+        return SymbolArtImages[path] = art;
+    }
+}

@@ -83,13 +83,16 @@ public sealed partial class GlobePresentation
     {
         _flagsOfHash = flagState;
         _flagsLeftToAsk = FlagsAskedPerSync;
-        _countersLeftToDraw = _lastLockFreeArmyVersion <= 0 ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
+        _firstCounters = _lastLockFreeArmyVersion <= 0;
+        _countersLeftToDraw = _firstCounters ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
+        TakePaintedCounters(_countersLeftToDraw);
         _countersPending = false;
         if (_flagsThisSync.Count > 1024) _flagsThisSync.Clear();
     }
 
     /// <summary>A running world draws one a reading; one that stands still, with nothing else to do, more.</summary>
-    private const int CountersDrawnPerSync = 1, CountersDrawnAtRest = 4;
+    private const int CountersDrawnPerSync = 2, CountersDrawnAtRest = 8;
+    private bool _firstCounters;
     private int _countersLeftToDraw;
     /// <summary>Counters wear a stand-in whose own picture's turn has not come: they are asked again every frame till it has.</summary>
     private bool _countersPending;
@@ -97,26 +100,45 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<(int Nation, string Template, ulong Flag), Texture2D> _countersBySnapshot = new();
 
     /// <summary>
-    /// A counter's picture by what it shows. The long way to it asks for the country's flag twice over, and draws the
-    /// counter when nobody has had it yet: one of those a reading, and a counter whose turn has not come wears another of
-    /// its country's till then. A country that has none yet is not made to wait.
+    /// A counter's picture by what it shows. The long way to it asks for the country's flag twice over, so a reading
+    /// asks for a few; the painting is another thread's (<see cref="PaintLater"/>). Till its picture is there a counter
+    /// wears another of its country's, or a plain plate in its colour.
     /// </summary>
     private Texture2D CounterTextureThisSync(in VisualArmyStack st, string colorHex, ulong flagVisualId, out bool drawn)
     {
         var key = (st.NationMapIndex, st.TemplateId ?? "", flagVisualId);
         drawn = true;
         if (_countersBySnapshot.TryGetValue(key, out var known) && IsInstanceValid(known)) return known;
-        if (_countersLeftToDraw <= 0 && _counterOfNation.TryGetValue(st.NationMapIndex, out var another) && IsInstanceValid(another))
+        Texture2D ready = null;
+        if (_countersAsked.TryGetValue(key, out var asked))
         {
-            drawn = false;
-            _countersPending = true;
-            return another;
+            if (!_armyCounterTextures.TryGetValue(asked, out ready) && !_countersBeingPainted.Contains(asked))
+                _countersAsked.Remove(key);
         }
-        _countersLeftToDraw--;
-        if (_countersBySnapshot.Count > 1024) _countersBySnapshot.Clear();
-        return _countersBySnapshot[key] = _counterOfNation[st.NationMapIndex] =
-            ArmyCounterTextureForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId);
+        else if (_countersLeftToDraw > 0)
+        {
+            _countersLeftToDraw--;
+            if (CounterSketchForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId, out ready) is { } sketch)
+            {
+                if (_countersAsked.Count > 1024) _countersAsked.Clear();
+                _countersAsked[key] = sketch.Key;
+                PaintLater(sketch, _firstCounters);
+            }
+        }
+        if (ready is not null && IsInstanceValid(ready))
+        {
+            if (_countersBySnapshot.Count > 1024) _countersBySnapshot.Clear();
+            return _countersBySnapshot[key] = _counterOfNation[st.NationMapIndex] = ready;
+        }
+        drawn = false;
+        _countersPending = true;
+        return _counterOfNation.TryGetValue(st.NationMapIndex, out var another) && IsInstanceValid(another)
+            ? another : PlainCounter(colorHex);
     }
+
+    /// <summary>A country's sudden armies put up so many counters a reading, forty microseconds to a millisecond each.</summary>
+    private const int StacksMadePerSync = 24;
+    private bool _stacksOwed;
 
     private readonly Dictionary<int, (int, int, int, int)> _movedStacks = new();
 
@@ -254,7 +276,7 @@ public sealed partial class GlobePresentation
              _lastLockFreeArmyShownNation != ShownCountryId ||
              _lastLockFreeArmyFlat != _flatMap ||
              _lastLockFreeArmySelectionHash != selHash ||
-             _lockFreeLabelBudgetPending || _countersPending ||
+             _lockFreeLabelBudgetPending || _countersPending || _stacksOwed ||
              mapChanged || frontChanged))
         {
             SyncArmyMarkersLockFree(topology, visual, fogNow, selHash);
@@ -429,7 +451,8 @@ public sealed partial class GlobePresentation
             ShownCountryId,
             showFlags,
             mode, visual.PlayerId, visual.ObserverMode);
-        var structureChanged = _lockFreeArmyStructureFingerprint != structFp;
+        var structureChanged = _lockFreeArmyStructureFingerprint != structFp || _stacksOwed;
+        _stacksOwed = false;
 
         if (_selectedArmyIds.Count > 0 && structureChanged)
         {
@@ -501,6 +524,11 @@ public sealed partial class GlobePresentation
                 // and at the top speeds that was hundreds of counters a reading.
                 if (_movedStacks.Remove(st.LeadArmyId, out var left) && _armyStacks.Remove(left, out marker))
                     marker.MotionSettled = false;
+                else if (created >= StacksMadePerSync && !_firstCounters && _armyMarkerPool.Count == 0)
+                {
+                    _stacksOwed = true;
+                    continue;
+                }
                 else
                     marker = _armyMarkerPool.Count > 0 ? _armyMarkerPool.Pop() : new ArmyStackMarker();
                 marker.Rebound = true;
