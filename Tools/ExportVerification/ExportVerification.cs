@@ -191,6 +191,12 @@ public partial class ExportVerification : Node
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;
                 }
+                if (args.Contains("--verify-bench-only"))
+                {
+                    await VerifyBench(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, 0); return;
+                }
                 if (args.Contains("--verify-observer-saved-world-only"))
                 {
                     await VerifyObserverSavedWorld(game);
