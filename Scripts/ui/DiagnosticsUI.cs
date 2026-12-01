@@ -108,6 +108,7 @@ public partial class DealOrForceGame
     // and the processor's share of drawing the globe and the window. A long frame whose time is
     // outside this game's own _Process ("gap") is one of these, or the thread waiting its turn.
     private bool _rootRenderMeasured;
+    private double _windowGpuMs;
     private double _windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs;
     private TimeSpan _windowProcessCpu;
     private double _windowMainThreadCpuMs = -1;
@@ -148,6 +149,7 @@ public partial class DealOrForceGame
         _windowRenderSetupMs += renderSetupMs;
         _windowGlobeRenderCpuMs += globeRenderCpuMs;
         _windowRootRenderCpuMs += rootRenderCpuMs;
+        _windowGpuMs += Math.Max(0.0, _globe?.MeasuredRenderGpuMs ?? 0.0) + Math.Max(0.0, RenderingServer.ViewportGetMeasuredRenderTimeGpu(rootRid));
         _frameReportFrames++;
         _frameReportAccumulator += wall / 1000.0;
         if (_frameDurations.Count < 4096) _frameDurations.Add(wall);
@@ -166,10 +168,11 @@ public partial class DealOrForceGame
         var p95 = _frameDurations[(int)Math.Floor((_frameDurations.Count-1)*.95)];
         var maximum = _frameDurations[^1];
         DiagnosticLogs.Write("performance", $"FRAME_WINDOW seconds={DiagnosticLogs.N(seconds)} frames={_frameReportFrames} fps={DiagnosticLogs.N(_frameReportFrames/seconds)} p95_ms={DiagnosticLogs.N(p95)} max_ms={DiagnosticLogs.N(maximum)} speed={_speed} paused={_campaign.IsPaused} network_client={IsNetworkClient} days_per_second={DiagnosticLogs.N(days/seconds)} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} managed_heap_bytes={GC.GetTotalMemory(false)} engine_bytes={OS.GetStaticMemoryUsage()} video_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed)} texture_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} buffer_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)} objects={(long)Performance.GetMonitor(Performance.Monitor.ObjectCount)} resources={(long)Performance.GetMonitor(Performance.Monitor.ObjectResourceCount)} nodes={(long)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} orphans={(long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)} process_bytes={PrivateBytes()} gc_counts={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} borders_rebuilt={CampaignDiplomacy.Rebuilds-_frameReportRebuilds} map_revisions={_campaign.MapRevision-_frameReportRevision} gc_pause_ms={DiagnosticLogs.N((gcPause - _windowGcPause).TotalMilliseconds)} main_allocated_bytes={GC.GetAllocatedBytesForCurrentThread() - _windowMainAllocated} " +
-            $"engine_process_ms={DiagnosticLogs.N(_windowEngineProcessMs)} render_setup_ms={DiagnosticLogs.N(_windowRenderSetupMs)} globe_render_cpu_ms={DiagnosticLogs.N(_windowGlobeRenderCpuMs)} root_render_cpu_ms={DiagnosticLogs.N(_windowRootRenderCpuMs)} " +
+            $"gpu_ms_per_frame={DiagnosticLogs.N(_frameReportFrames > 0 ? _windowGpuMs / _frameReportFrames : 0)} engine_process_ms={DiagnosticLogs.N(_windowEngineProcessMs)} render_setup_ms={DiagnosticLogs.N(_windowRenderSetupMs)} globe_render_cpu_ms={DiagnosticLogs.N(_windowGlobeRenderCpuMs)} root_render_cpu_ms={DiagnosticLogs.N(_windowRootRenderCpuMs)} " +
             $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe} " +
             $"lf_by_part={LockFreeAllocations()} {SimulationThreadUse()}");
         (_windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe) = (0, 0, 0, 0, 0);
+        _windowGpuMs = 0;
         (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
         _windowGcPause = gcPause;
         _windowMainAllocated = GC.GetAllocatedBytesForCurrentThread();

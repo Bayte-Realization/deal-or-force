@@ -587,6 +587,10 @@ public sealed partial class GlobePresentation
         }
     }
 
+    /// <summary>What the graphics card spent on the globe's last drawn frame, in milliseconds; zero where the driver does not say (GLES).</summary>
+    public double MeasuredRenderGpuMs =>
+        IsInstanceValid(_viewport) && _measuringGpu ? RenderingServer.ViewportGetMeasuredRenderTimeGpu(_viewport.GetViewportRid()) : 0.0;
+
     /// <summary>
     /// What share of the window's pixels the globe's 3D is drawn at, set from the video
     /// settings (`render_scale`): 1 is native, and a weaker graphics card can draw fewer and

@@ -29,15 +29,40 @@ public static class MapIdBlocks
     /// </summary>
     public static bool Mark(byte[] regions, byte[] provinces, byte[] nations, int width, int height)
     {
-        if (regions is null || provinces is null || nations is null || width < 4 || height < 4) return false;
-        var bytes = width * height * 2;
-        if (regions.Length != bytes || provinces.Length != bytes || nations.Length != bytes) return false;
-        for (var i = 0; i < bytes; i += 2)
+        if (!Fit(regions, provinces, nations, width, height)) return false;
+        for (var i = 0; i < nations.Length; i += 2)
         {
             var id = (ushort)(nations[i] | (nations[i + 1] << 8));
             if (id > Largest && id != Unowned) return false;
         }
+        Find(regions, provinces, nations, width, height, (cell, marks) =>
+            // Unowned keeps its low byte and loses the two bits, which is the number above Largest.
+            nations[cell * 2 + 1] = (byte)((nations[cell * 2 + 1] & 0x3F) | ((marks & SameEverything) != 0 ? 0x80 : (marks & SameNation) != 0 ? 0x40 : 0)));
+        return true;
+    }
 
+    /// <summary>
+    /// The same marks as a layer of their own, a byte a cell - 0, 128 for one country, 255 for one province - for a
+    /// computer, whose country raster is read by more than the one shader. Null when the rasters do not match.
+    /// </summary>
+    public static byte[] Layer(byte[] regions, byte[] provinces, byte[] nations, int width, int height)
+    {
+        if (!Fit(regions, provinces, nations, width, height)) return null;
+        var layer = new byte[width * height];
+        Find(regions, provinces, nations, width, height, (cell, marks) =>
+            layer[cell] = (marks & SameEverything) != 0 ? (byte)255 : (marks & SameNation) != 0 ? (byte)128 : (byte)0);
+        return layer;
+    }
+
+    private static bool Fit(byte[] regions, byte[] provinces, byte[] nations, int width, int height)
+    {
+        if (regions is null || provinces is null || nations is null || width < 4 || height < 4) return false;
+        var bytes = width * height * 2;
+        return regions.Length == bytes && provinces.Length == bytes && nations.Length == bytes;
+    }
+
+    private static void Find(byte[] regions, byte[] provinces, byte[] nations, int width, int height, Action<int, int> found)
+    {
         // First what each cell shares with the three after it, then nine of those answers are the block.
         var shared = new byte[width * height];
         Parallel.For(0, height - 1, y =>
@@ -64,12 +89,9 @@ public static class MapIdBlocks
                     for (var row = (y - 1) * width; row <= (y + 1) * width; row += width)
                         marks &= shared[row + left] & shared[row + x] & shared[row + right];
                 }
-                var at = (y * width + x) * 2;
-                // Unowned keeps its low byte and loses the two bits, which is the number above Largest.
-                nations[at + 1] = (byte)((nations[at + 1] & 0x3F) | ((marks & SameEverything) != 0 ? 0x80 : (marks & SameNation) != 0 ? 0x40 : 0));
+                found(y * width + x, marks);
             }
         });
-        return true;
     }
 
     /// <summary>

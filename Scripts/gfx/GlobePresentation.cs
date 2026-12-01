@@ -1002,6 +1002,14 @@ public sealed partial class GlobePresentation : SubViewportContainer
                     using var img = Image.CreateFromData(result.GpuMapWidth, result.GpuMapHeight, false, Image.Format.Rg8, result.NationIds);
                     UploadMapImage("nation_ids", img);
                     result.NationIds = null;
+                    if (result.IdBlockLayer is not null)
+                    {
+                        using var blocks = Image.CreateFromData(result.GpuMapWidth, result.GpuMapHeight, false, Image.Format.R8, result.IdBlockLayer);
+                        UploadMapImage("id_block_map", blocks);
+                        _globeMaterial.SetShaderParameter("id_block_ready", 1f);
+                        GD.Print($"[map] boundary marks: {100.0 * System.MemoryExtensions.Count(System.MemoryExtensions.AsSpan(result.IdBlockLayer), (byte)255) / result.IdBlockLayer.Length:0.0}% one province, {100.0 * System.MemoryExtensions.Count(System.MemoryExtensions.AsSpan(result.IdBlockLayer), (byte)128) / result.IdBlockLayer.Length:0.0}% one country");
+                        result.IdBlockLayer = null;
+                    }
                 }
                 WakeGlobeRendering();
                 break;
@@ -1826,6 +1834,8 @@ public sealed partial class GlobePresentation : SubViewportContainer
             NationIds = nationIds,
             IdBlocks = halfResGpuMaps && !reducedMap && MapIdBlocks.Mark(regionIds, provinceIds, nationIds, gpuMapWidth, gpuMapHeight), GpuMapWidth = gpuMapWidth,
             GpuMapHeight = gpuMapHeight,
+            IdBlockLayer = !halfResGpuMaps && !reducedMap && RenderingServer.GetCurrentRenderingMethod() != "gl_compatibility"
+                ? MapIdBlocks.Layer(regionIds, provinceIds, nationIds, gpuMapWidth, gpuMapHeight) : null,
             HydrologyPixels = hydrologyPixels,
             GpuHydrologyWidth = gpuHydrologyWidth,
             GpuHydrologyHeight = gpuHydrologyHeight,
@@ -1967,6 +1977,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         public Dictionary<int, TerritoryLabelAnchor> RegionAnchors;
         public IReadOnlyList<RiverLabelAnchor> RiverAnchors;
         public bool ProvinceRasterLoaded, IdBlocks;
+        public byte[] IdBlockLayer;
         public string ProvinceSource = "";
         public string HydrologySource = "";
     }

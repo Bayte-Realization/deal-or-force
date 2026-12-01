@@ -143,6 +143,11 @@ uniform float id_wander_texels = 0.15;
 // is a map whose data a modder can see - and it is also the cheaper picture, because the two
 // octaves of value noise that take the boundaries off the grid are not evaluated at all.
 uniform float map_smoothing = 1.0;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+// Where a boundary cannot be near (MapIdBlocks.Layer), and whether that is known.
+uniform sampler2D id_block_map : filter_nearest, repeat_disable;
+uniform float id_block_ready = 0.0;
+#endif
 uniform float terrain_warp_texels = 2.20;
 uniform float relief_strength = 0.8;
 uniform float relief_color_opacity = 0.0;
@@ -538,9 +543,19 @@ vec4 nation_row_cached(vec2 cell, vec2 size, inout float cp, inout float cmf, in
 
 /// What is known beforehand about the four by four cells a boundary is rebuilt from: the country they
 /// all belong to (x), and whether they share only that (y = 1) or province and region as well (2).
-/// Nothing is known (0) except in the packed Compatibility build, whose country raster carries the
-/// marks (MapIdBlocks): it swaps this body for the read, so keep the line spelt exactly as it is.
+/// A computer reads it from a layer of its own (MapIdBlocks.Layer); on an RTX 3060 the rebuild it saves was
+/// 7.8 ms of a 17 ms frame. The packed Compatibility build's country raster carries the marks itself: it swaps
+/// the body of the last line for the read, so keep that line spelt exactly as it is.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+vec2 id_block(vec2 cell, vec2 size) {
+    if (id_block_ready < 0.5) return vec2(0.0);
+    float mark = texelFetch(id_block_map, ivec2(int(mod(cell.x, size.x)), int(clamp(cell.y, 0.0, size.y - 1.0))), 0).r;
+    if (mark < 0.25) return vec2(0.0);
+    return vec2(id_at(nation_ids, cell, size), mark > 0.75 ? 2.0 : 1.0);
+}
+#else
 vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }
+#endif
 
 /// The country a cell belongs to now, from the two ids the rasters were drawn with (see nation_at).
 float nation_now(float nation, float province) {
@@ -1172,7 +1187,9 @@ void fragment() {
     // is averaged by its mipmaps and has no staircase to show - and only for a player who
     // has the map smoothed at all. On Mobile, step down to fast 2x2 bilinear once texels
     // shrink below ~0.55px (while keeping full 4x4 reconstruction up close for razor-sharp coasts).
-    bool smooth_edges = map_smoothing > 0.5 && id_span < (quality_tier > 1.5 ? 1.25 : (quality_tier > 0.5 ? 1.85 : 8.0));
+    // On a computer too, once a texel is less than a pixel: the sixteen-cell vote changed nothing that could be
+    // seen there and was 4 ms of an RTX 3060's frame, with the two below 8 of 19 (1 December 2026).
+    bool smooth_edges = map_smoothing > 0.5 && id_span < (quality_tier > 1.5 ? 1.25 : (quality_tier > 0.5 ? 1.85 : 1.15));
     float near_nation = 0.0;
     float other_nation = 0.0;
     float nation_reach = 1.5;
@@ -1868,7 +1885,7 @@ void fragment() {
     float region_edge = 0.0;
     float region_line_weight = detail_mix * region_border_opacity * (1.0 - step(0.5, terrain_mode));
     bool need_region_bounds = political.a > 0.001 &&
-        ((id_span < 1.65 && region_line_weight > 0.004) || (selection_active > 0.5 && selected_region_live < 0.5));
+        ((id_span < 1.65 && region_line_weight > 0.06) || (selection_active > 0.5 && selected_region_live < 0.5));
     if (need_region_bounds) {
         if (one_province) {
             near_region = map_id(region_ids, map_uv);
@@ -1895,7 +1912,7 @@ void fragment() {
     float province_edge = 0.0;
     float province_halo = 0.0;
     bool need_province_bounds = political.a > 0.001 && (
-        province_detail > 0.001 ||
+        province_detail > 0.15 ||
         selection_active > 0.5 ||
         front.r > 0.002 ||
         occupation_mask(live_control) > 0.5 ||
@@ -2080,8 +2097,10 @@ void fragment() {
 
     // Zoom-gated, screen-space strokes: readable through relief at tactical distance,
     // absent on the world map. A restrained light shoulder also works on dark terrain.
-    base = mix(base, province_halo_color, province_shoulder * province_detail * political.a * province_border_halo);
-    base = mix(base, province_border_color, province_line * province_detail * political.a * province_border_opacity);
+    // They come in from where the map starts to look for them, so none of them pops.
+    float province_drawn = province_detail * smoothstep(0.15, 0.34, province_detail);
+    base = mix(base, province_halo_color, province_shoulder * province_drawn * political.a * province_border_halo);
+    base = mix(base, province_border_color, province_line * province_drawn * political.a * province_border_opacity);
     // The country border, drawn rather than baked. It replaces the one-texel darkening the
     // political raster used to carry, which was the most visible pixel grid on the map.
     // Full weight on the world map too: at 0.35 the frontier between two states was a hairline

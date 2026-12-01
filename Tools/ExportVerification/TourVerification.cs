@@ -45,6 +45,8 @@ public partial class ExportVerification
             game.VerificationCloseMovement();
         }
 
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_GPU") == "1") await MeasureGpu(game);
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SHOTS") == "1") { await StoreShots(game); return; }
         game.VerificationFocusMap(48f, 14f, 9f);
         game.VerificationSetSpeed(8);
         var seconds = float.TryParse(System.Environment.GetEnvironmentVariable("DOF_TOUR_SECONDS"), NumberStyles.Float, CultureInfo.InvariantCulture, out var asked) ? asked : 90f;
@@ -72,8 +74,158 @@ public partial class ExportVerification
     }
 }
 
+public partial class ExportVerification
+{
+    /// <summary>The store's pictures (DOF_TOUR_SHOTS=1): the map alone from several places and heights, then with the interface.</summary>
+    private async Task StoreShots(DealOrForceGame game)
+    {
+        async Task Views(string season)
+        {
+            game.Call("ToggleInterfaceHidden");
+            foreach (var (name, latitude, longitude, distance) in new[]
+                     {
+                         ("globe-europe", 34f, 22f, 12.6f), ("globe-atlantic", 38f, -8f, 12.2f), ("globe-asia", 28f, 78f, 12.4f), ("globe-americas", 12f, -82f, 12.6f),
+                         ("close-globe", 36f, 24f, 10.6f), ("europe", 47f, 17f, 9f), ("mediterranean", 39f, 17f, 8f), ("himalaya", 31f, 82f, 7.4f),
+                         ("caucasus", 42f, 43f, 6.6f), ("front", 48.5f, 36.5f, 6.0f), ("japan", 36f, 135f, 7.6f), ("andes", -18f, -66f, 8f)
+                     })
+            {
+                game.VerificationFocusMap(latitude, longitude, distance);
+                await Wait(3.2);
+                await Capture($"shot-{season}-{name}");
+            }
+            SettingsCatalog.Store("map_night_lights", "always");
+            game.Call("ApplySetting", "map_night_lights");
+            foreach (var (name, latitude, longitude, distance) in new[] { ("night-europe", 48f, 14f, 9f), ("night-globe", 36f, 20f, 12.4f), ("night-asia", 30f, 112f, 8.4f) })
+            {
+                game.VerificationFocusMap(latitude, longitude, distance);
+                await Wait(9.0);
+                await Capture($"shot-{season}-{name}");
+            }
+            SettingsCatalog.Store("map_night_lights", "off");
+            game.Call("ApplySetting", "map_night_lights");
+            await Wait(2.0);
+            game.Call("ToggleInterfaceHidden");
+        }
+        await Views("winter");
+        GD.Print(game.Call("ConsoleAdvance", "190").AsString());
+        await Wait(4.0);
+        await Views("summer");
+        foreach (var (name, latitude, longitude, distance) in new[] { ("europe", 50f, 22f, 9f), ("front", 48.6f, 36f, 6.2f), ("levant", 33f, 38f, 7f), ("world", 30f, 30f, 12.5f) })
+        {
+            game.VerificationFocusMap(latitude, longitude, distance);
+            await Wait(3.0);
+            await Capture("shot-hud-" + name);
+        }
+    }
+
+    /// <summary>
+    /// What the graphics card spends on the globe, and what each thing in it costs: every child of the map's world is
+    /// hidden in turn, then the settings that change the picture (DOF_TOUR_GPU=1). Printed as GPU lines.
+    /// </summary>
+    private async Task MeasureGpu(DealOrForceGame game)
+    {
+        async Task<double> Read(double seconds = 1.6)
+        {
+            await Wait(.5);
+            var sum = 0.0;
+            var count = 0;
+            var until = Time.GetTicksMsec() + (ulong)(seconds * 1000);
+            while (Time.GetTicksMsec() < until)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                sum += game.VerificationGlobeGpuMs;
+                count++;
+            }
+            return sum / Math.Max(1, count);
+        }
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_STOPS") is { Length: > 0 } stopsFile)
+        {
+            game.VerificationFocusMap(50f, 22f, 9f);
+            await Wait(2.5);
+            GD.Print($"STOP whole {await Read():0.00} blocks {game.VerificationMapNumber("id_block_ready")}");
+            var code = game.VerificationMapCode;
+            var stopped = 0;
+            await Capture("stop-0");
+            var fragment = code.IndexOf("void fragment()", StringComparison.Ordinal);
+            foreach (var stop in System.IO.File.ReadAllLines(stopsFile).Where(line => line.Trim().Length > 0))
+            {
+                var pair = stop.Split("=>", 2);
+                var at = code.IndexOf(pair[0], pair.Length > 1 ? 0 : fragment, StringComparison.Ordinal);
+                if (at < 0) { GD.Print("STOP not found: " + stop); continue; }
+                var changed = code;
+                foreach (var part in stop.Split("&&&&"))
+                    if (part.Split("=>", 2) is { Length: 2 } swap) changed = changed.Replace(swap[0], swap[1]);
+                game.VerificationMapCode = pair.Length > 1 ? changed : code.Insert(at, "if (UV.x >= -1.0) { discard; } ");
+                await Wait(2.0);
+                GD.Print($"STOP {await Read():0.00} before: {stop[..Math.Min(70, stop.Length)]}");
+                await Capture($"stop-{++stopped}");
+            }
+            game.VerificationMapCode = code;
+            await Wait(2.0);
+            GD.Print($"STOP whole again {await Read():0.00}");
+            return;
+        }
+        foreach (var (view, latitude, longitude, distance) in new[] { ("world", 45f, 30f, 12.5f), ("europe", 50f, 22f, 9f), ("near", 52.5f, 24f, 6.2f) })
+        {
+            game.VerificationFocusMap(latitude, longitude, distance);
+            await Wait(2.5);
+            var whole = await Read();
+            GD.Print($"GPU {view} whole {whole:0.00}");
+            foreach (var node in game.VerificationMapChildren())
+            {
+                if (!node.Visible || view != "world") continue;
+                node.Visible = false;
+                var without = await Read(1.0);
+                node.Visible = true;
+                if (Math.Abs(whole - without) >= 0.15) GD.Print($"GPU {view} {node.Name} {whole - without:0.00}");
+            }
+            foreach (var (name, value) in new[] { ("quality_tier", 1f), ("quality_tier", 2f), ("paper_mix", 1f) })
+            {
+                var was = game.VerificationMapNumber(name);
+                game.VerificationSetMapNumber(name, value);
+                GD.Print($"GPU {view} with {name}={value} {await Read():0.00}");
+                game.VerificationSetMapNumber(name, was);
+            }
+            if (view == "europe")
+                foreach (var (name, value) in game.VerificationMapNumbers())
+                {
+                    game.VerificationSetMapNumber(name, 0f);
+                    var without = await Read(.7);
+                    game.VerificationSetMapNumber(name, value);
+                    if (Math.Abs(whole - without) >= 0.7) GD.Print($"GPU {view} uniform {name} {value} -> 0: {without:0.00} ({without - whole:+0.00;-0.00})");
+                }
+            foreach (var choice in new[] { "0.85", "0.75", "0.5", "1.0" })
+            {
+                SettingsCatalog.Store("render_scale", choice);
+                game.Call("ApplySetting", "render_scale");
+                GD.Print($"GPU {view} render_scale {choice} {await Read():0.00}");
+            }
+            var viewport = game.VerificationTourViewport;
+            var msaa = viewport.Msaa3D;
+            foreach (var mode in new[] { Viewport.Msaa.Disabled, Viewport.Msaa.Msaa2X, Viewport.Msaa.Msaa4X })
+            {
+                viewport.Msaa3D = mode;
+                GD.Print($"GPU {view} msaa {mode} {await Read():0.00}");
+            }
+            viewport.Msaa3D = msaa;
+            whole = await Read();
+            GD.Print($"GPU {view} whole again {whole:0.00} size {viewport.Size} scale {viewport.Scaling3DScale} msaa {msaa} mode {viewport.Scaling3DMode}");
+            var scale = viewport.Scaling3DScale;
+            viewport.Scaling3DScale = 0.75f;
+            GD.Print($"GPU {view} scale 0.75 {await Read():0.00}");
+            viewport.Scaling3DScale = scale;
+        }
+    }
+}
+
 public partial class DealOrForceGame
 {
+    internal double VerificationGlobeGpuMs => _globe.MeasuredRenderGpuMs;
+    internal string VerificationMapCode { get => _globe.VerificationMapCode; set => _globe.VerificationMapCode = value; }
+    internal SubViewport VerificationTourViewport => _globe.VerificationTourViewport;
+    internal System.Collections.Generic.List<Node3D> VerificationMapChildren() => _globe.VerificationWorldChildren();
+    internal float VerificationMapNumber(string name) => _globe.VerificationMapNumber(name);
+    internal System.Collections.Generic.List<(string Name, float Value)> VerificationMapNumbers() => _globe.VerificationMapNumbers();
     internal void VerificationShowMovement(int nationId)
     {
         if (nationId < 0) ShowMovementDirectory();
@@ -83,4 +235,42 @@ public partial class DealOrForceGame
     internal void VerificationSetSpeed(int speed) => SetSpeed(speed);
     internal void VerificationPause() { if (!_campaign.IsPaused) TogglePause(); }
     internal void VerificationCloseSettings() { if (_settingsLayer is { Visible: true }) _settingsLayer.Visible = false; }
+}
+
+public sealed partial class GlobePresentation
+{
+    internal SubViewport VerificationTourViewport => _viewport;
+    internal string VerificationMapCode { get => _globeMaterial.Shader.Code; set => _globeMaterial.Shader.Code = value; }
+
+    internal float VerificationMapNumber(string name) => _globeMaterial.GetShaderParameter(name).AsSingle();
+
+    /// <summary>Every number the map's material is given that is not nought.</summary>
+    internal System.Collections.Generic.List<(string Name, float Value)> VerificationMapNumbers()
+    {
+        var found = new System.Collections.Generic.List<(string, float)>();
+        foreach (var entry in RenderingServer.GetShaderParameterList(_globeMaterial.Shader.GetRid()))
+        {
+            var name = entry["name"].AsString();
+            if (entry["type"].AsInt32() != (int)Variant.Type.Float) continue;
+            var given = _globeMaterial.GetShaderParameter(name);
+            if (given.VariantType == Variant.Type.Float && given.AsSingle() != 0f) found.Add((name, given.AsSingle()));
+        }
+        return found;
+    }
+
+    /// <summary>Everything drawn in the map's world that can be hidden by itself.</summary>
+    internal System.Collections.Generic.List<Node3D> VerificationWorldChildren()
+    {
+        var found = new System.Collections.Generic.List<Node3D>();
+        void Walk(Node node, int depth)
+        {
+            foreach (var child in node.GetChildren())
+            {
+                if (child is Node3D { Visible: true } shown && child is not Camera3D) found.Add(shown);
+                if (depth > 0) Walk(child, depth - 1);
+            }
+        }
+        Walk(_viewport, 1);
+        return found;
+    }
 }
