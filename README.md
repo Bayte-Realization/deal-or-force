@@ -30,6 +30,7 @@ are being closed one at a time, peace first. Version **PortAlpha 0.9.3.3**.
   [itch.io](https://bayte-realization.itch.io/deal-or-force).
   Extract the whole archive and run `Deal or Force Launcher.exe`.
 - **From source** — see [Building and running](#building-and-running) below.
+- The [0.9.3.3 devlog](docs/DEVLOG_0.9.3.3_EN.md): how much faster the game has become on Android and on a computer, with before-and-after charts.
 - The [PortAlpha 0.9.3.3 changelog](docs/CHANGELOG_0.9.3.3_EN.md) moves the game to Godot 4.8 RC 1, ends civil wars won at full score, adds chapters of the chronicle and the real ground on phones.
 - The [PortAlpha 0.8.8.6 changelog](docs/CHANGELOG_0.8.8.6_EN.md) adds lock-free triple-buffered
   `WorldVisualSnapshot` Frame-0 clock/map sync, Forward+ GLSL 450 `1+JFA` GPU compute + dirty-rect
