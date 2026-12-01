@@ -106,6 +106,21 @@ public partial class ExportVerification
             await Wait(2.0);
             game.Call("ToggleInterfaceHidden");
         }
+        // A file of "name latitude longitude distance" lines: those views alone, of the same world in July.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_VIEWS") is { Length: > 0 } views)
+        {
+            GD.Print(game.Call("ConsoleAdvance", "190").AsString());
+            await Wait(6.0);
+            game.Call("ToggleInterfaceHidden");
+            foreach (var line in System.IO.File.ReadAllLines(views))
+                if (line.Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: 4 } view)
+                {
+                    game.VerificationFocusMap(float.Parse(view[1], CultureInfo.InvariantCulture), float.Parse(view[2], CultureInfo.InvariantCulture), float.Parse(view[3], CultureInfo.InvariantCulture));
+                    await Wait(4.5);
+                    await Capture("view-" + view[0]);
+                }
+            return;
+        }
         await Views("winter");
         GD.Print(game.Call("ConsoleAdvance", "190").AsString());
         await Wait(4.0);
