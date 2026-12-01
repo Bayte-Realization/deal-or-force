@@ -176,8 +176,10 @@ public static class CountryNames
             if (TryRoleKey(identity + ".government." + nation.Government, role, variant, map, out var govOnly))
                 return govOnly;
             // An ideology's own name is for a country that has come to it: the liberal Britain of the first morning
-            // is the United Kingdom, not a federal republic.
-            if ((string.IsNullOrEmpty(nation.StartGovernment) || nation.Ideology != nation.StartIdeology || nation.Government != nation.StartGovernment) &&
+            // is the United Kingdom, not a federal republic. What it began with is written down on the first day;
+            // before that nothing has changed yet.
+            if (!string.IsNullOrEmpty(nation.StartGovernment) &&
+                (nation.Ideology != nation.StartIdeology || nation.Government != nation.StartGovernment) &&
                 TryRoleKey(identity + ".ideology." + nation.Ideology, role, variant, map, out var ideoOnly))
                 return ideoOnly;
         }

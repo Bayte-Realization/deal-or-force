@@ -20,6 +20,11 @@ static class CountryNameTests
     public static void Run()
     {
         var campaign = Campaign.CreateBootstrap(20260928);
+        var spoken = Loc.Language;
+        Loc.Language = "english";
+        Check(CountryNames.Resolve(campaign.NationByTag("GBR"), false) == "United Kingdom",
+            "before its first day Britain is the United Kingdom too: " + CountryNames.Resolve(campaign.NationByTag("GBR"), false));
+        Loc.Language = spoken;
         // The template form only answers for a country that has changed: this is what the campaign
         // does on its first day, and a test that forgets it is a test of nothing.
         CountryNames.Remember(campaign);
