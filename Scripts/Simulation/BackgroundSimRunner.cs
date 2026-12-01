@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -207,8 +208,32 @@ internal sealed class CampaignAccessGate
         }
     }
 
+    // A probe's knob: who asked the world's thread to stop for a reading, by name, in every performance-log window.
+    private static readonly bool CountAsks = Environment.GetEnvironmentVariable("DOF_GATE_ASKS") == "1";
+    private static readonly Dictionary<string, int> Asks = new();
+
+    internal static string TakeAsks()
+    {
+        if (!CountAsks) return "";
+        lock (Asks)
+        {
+            var named = string.Join('/', Asks.OrderByDescending(pair => pair.Value).Take(6).Select(pair => $"{pair.Key}:{pair.Value}"));
+            Asks.Clear();
+            return " gate_asks=" + (named.Length == 0 ? "none" : named);
+        }
+    }
+
+    private static void NoteAsk()
+    {
+        var trace = new StackTrace(3, false);
+        var name = string.Join('<', trace.GetFrames().Select(frame => frame.GetMethod()?.Name ?? "?")
+            .Where(method => method is not ("TryEnterRead" or "TryBeginFrameRead" or "MoveNext")).Take(2));
+        lock (Asks) Asks[name] = Asks.GetValueOrDefault(name) + 1;
+    }
+
     private void RequestReaderWindow()
     {
+        if (CountAsks) NoteAsk();
         if (!_readerRequested)
         {
             _readerRequestedAt = Stopwatch.GetTimestamp();

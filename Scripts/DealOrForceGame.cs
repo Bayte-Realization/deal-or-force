@@ -294,7 +294,8 @@ public partial class DealOrForceGame : Control
                               _deferredFencedReadFrames < framePolicy.MaxDeferredFencedFrames;
             var urgentLive = mustReadNow || (Time.GetTicksMsec() - _lastBgLiveReadMsec >= framePolicy.LiveReadIntervalMs);
             var fwSw = System.Diagnostics.Stopwatch.GetTimestamp();
-            var gotRead = needLive && !shieldDefer && _campaign!.TryEnterRead(0, requestWindowOnMiss: urgentLive);
+            var gotRead = needLive && !shieldDefer && _campaign!.TryEnterRead(
+                urgentLive && fastSim ? SmoothTimePacer.FrameReadWaitMs(_speed, _isMobileRuntime) : 0, requestWindowOnMiss: urgentLive);
             fwMs = System.Diagnostics.Stopwatch.GetElapsedTime(fwSw).TotalMilliseconds;
             if (gotRead)
             {

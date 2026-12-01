@@ -257,6 +257,8 @@ public static class BorderAaAndSmoothTime2Tests
                   wc.HudSnapshotMinIntervalMs > 0.0 && wa.HudSnapshotMinIntervalMs > 0.0,
                 $"WorkerPolicy speed-8 monotonicity holds (mobile={mobile})");
 
+            Check(SmoothTimePacer.FrameReadWaitMs(8, mobile) == (mobile ? 0 : 4) && SmoothTimePacer.FrameReadWaitMs(6, mobile) == 0,
+                $"at the top speeds a computer's frame waits a moment for the world instead of the world for the frame; a phone's never does (mobile={mobile})");
             var mc = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Cinema60Fps, 8, mobile);
             var ma = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Adaptive, 8, mobile);
             var mm = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.MaxThroughput, 8, mobile);

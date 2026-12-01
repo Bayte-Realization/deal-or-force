@@ -153,7 +153,7 @@ public partial class DealOrForceGame
         _frameReportFrames++;
         _frameReportAccumulator += wall / 1000.0;
         if (_frameDurations.Count < 4096) _frameDurations.Add(wall);
-        if (wall >= 100 && !_isBackgroundFramePaced) DiagnosticLogs.Write("performance", $"FRAME_STALL frame_ms={DiagnosticLogs.N(wall)} speed={_speed} paused={_campaign.IsPaused} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} " +
+        if (wall >= StallLogMs && (StallLogMs < 100 || !_isBackgroundFramePaced)) DiagnosticLogs.Write("performance", $"FRAME_STALL frame_ms={DiagnosticLogs.N(wall)} speed={_speed} paused={_campaign.IsPaused} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} " +
             $"phases=gap={DiagnosticLogs.N(_stEngineGapMs)}/proc={DiagnosticLogs.N(_stProcMs)}/drain={DiagnosticLogs.N(_stDrainMs)}/lf={DiagnosticLogs.N(_stLockFreeMs)}/fw={DiagnosticLogs.N(_stFencedWaitMs)}/fr={DiagnosticLogs.N(_stFencedReadMs)}/hud={DiagnosticLogs.N(_stHudRefreshMs)}/shell={DiagnosticLogs.N(_stNewShellMs)}/globe={DiagnosticLogs.N(_stFencedGlobeMs)}/mod={DiagnosticLogs.N(_stModMs)}/save={DiagnosticLogs.N(_stAutosaveMs)}/clk={DiagnosticLogs.N(_stSyncClockMs)} " +
             $"after={ButtonMotion.LastPressed} {DiagnosticLogs.N((now - ButtonMotion.LastPressedUsec) / 1000.0)}ms_ago " +
             $"gc={frameGc0}/{frameGc1}/{frameGc2} gc_pause_ms={DiagnosticLogs.N(frameGcPauseMs)} " +
@@ -234,6 +234,10 @@ public partial class DealOrForceGame
     private (double Work, double Gate, double Reader, double Frame, double Pace) _windowSimThread;
     private (double Milliseconds, long Count) _windowSimSnapshots;
 
+    // A probe's knob: shorter frames are written out too, whether or not the window is in front.
+    private static readonly int StallLogMs =
+        int.TryParse(System.Environment.GetEnvironmentVariable("DOF_STALL_MS"), out var asked) ? Math.Clamp(asked, 5, 100) : 100;
+
     /// <summary>
     /// The simulation's own thread over the window, in milliseconds: at work, waiting for the gate, standing aside for
     /// a reader, waiting for the picture, waiting out a paced day; and the snapshots it made for the picture.
@@ -250,7 +254,7 @@ public partial class DealOrForceGame
         return $"sim_work_ms={DiagnosticLogs.N(now.Work - was.Work)} sim_gate_ms={DiagnosticLogs.N(now.Gate - was.Gate)} " +
                $"sim_reader_ms={DiagnosticLogs.N(now.Reader - was.Reader)} sim_frame_ms={DiagnosticLogs.N(now.Frame - was.Frame)} " +
                $"sim_pace_ms={DiagnosticLogs.N(now.Pace - was.Pace)} sim_snapshot_ms={DiagnosticLogs.N(snapshots.Milliseconds - count.Milliseconds)} " +
-               $"sim_snapshots={snapshots.Count - count.Count} clock_allowance={DiagnosticLogs.N(BigCores.ClockAllowance())} max_fps={Engine.MaxFps}";
+               $"sim_snapshots={snapshots.Count - count.Count} clock_allowance={DiagnosticLogs.N(BigCores.ClockAllowance())} max_fps={Engine.MaxFps}" + CampaignAccessGate.TakeAsks();
     }
 
     /// <summary>What each part of the lock-free map sync allocated over the window, and the counters started again.</summary>

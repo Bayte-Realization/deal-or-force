@@ -1398,7 +1398,7 @@ static class AndroidPlatformTests
             "ShellDatePlateView uses the same calendar source during ordinary and clock-only refreshes");
         Check(game.Contains("MobilePacing = _isMobileRuntime", StringComparison.Ordinal) &&
               game.Contains("MinSpeed5DayIntervalMs = 0.0", StringComparison.Ordinal) &&
-              game.Contains("TryEnterRead(0, requestWindowOnMiss: urgentLive)", StringComparison.Ordinal) &&
+              game.Contains("SmoothTimePacer.FrameReadWaitMs(_speed, _isMobileRuntime) : 0, requestWindowOnMiss: urgentLive)", StringComparison.Ordinal) &&
               game.Contains("DatePlate.RefreshClock()", StringComparison.Ordinal),
             "DealOrForceGame configures uncapped mobile Speed-5 pacing, urgent live frame reads, and refreshes clock outside read gate");
     }

@@ -187,11 +187,11 @@ public sealed class SmoothTimePacer
     private const double BackpressureCinemaMs = 34.0;
     private const double BackpressureLegacyMs = 36.0;
 
-    private const ulong LiveReadAdaptiveDeskMax = 140UL;
+    private const ulong LiveReadAdaptiveDeskMax = 240UL;
     private const ulong LiveReadAdaptiveDeskNorm = 90UL;
     private const ulong LiveReadAdaptiveMobMax = 700UL;
     private const ulong LiveReadAdaptiveMobNorm = 220UL;
-    private const ulong LiveReadCinemaDeskMax = 200UL;
+    private const ulong LiveReadCinemaDeskMax = 300UL;
     private const ulong LiveReadCinemaDeskNorm = 120UL;
     private const ulong LiveReadCinemaMobMax = 760UL;
     private const ulong LiveReadCinemaMobNorm = 280UL;
@@ -536,6 +536,13 @@ public sealed class SmoothTimePacer
                 LowerWorkerPriority: false)
         };
     }
+
+    /// <summary>
+    /// How long a frame waits for the world's thread when its reading is due at the top speeds. The other way round - the
+    /// world stopping until a frame comes by - cost a computer half of every second at speed 8: the frame is elsewhere for
+    /// most of its sixteen milliseconds, while the world reaches a place to stop in a few. A phone's frame is too long to wait in.
+    /// </summary>
+    public static int FrameReadWaitMs(int speed, bool mobileRuntime) => mobileRuntime || speed < 7 ? 0 : 4;
 
     public static MainThreadFramePolicy MainThreadPolicy(SmoothTimeMode mode, int speed, bool mobileRuntime)
     {
