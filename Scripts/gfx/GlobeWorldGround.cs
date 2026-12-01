@@ -105,7 +105,7 @@ public sealed partial class GlobePresentation
     /// <summary>"night" (the lamps burn on the night side), "always" (the whole map is at night) or "off".</summary>
     internal static string NightLightsChoice()
     {
-        var chosen = _nightChoiceForced ?? (SettingsCatalog.Of(NightLightsSetting) is null ? "night" : SettingsCatalog.Chosen(NightLightsSetting));
+        var chosen = _nightChoiceForced ?? (SettingsCatalog.Of(NightLightsSetting) is null ? "off" : SettingsCatalog.Chosen(NightLightsSetting));
         return chosen is "always" or "off" ? chosen : "night";
     }
 

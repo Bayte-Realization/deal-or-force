@@ -12,7 +12,7 @@ namespace DealOrForce;
 /// (<see cref="ShellMinimapView"/>), and scrollable two-tab "More" (M) drawer with 1-click live chip
 /// rows for Map Look and Political Fill.
 /// </summary>
-internal sealed class ShellMapBarView
+internal sealed partial class ShellMapBarView
 {
     private readonly ShellContext _ctx;
     private readonly ShellMinimapView _minimap;
@@ -408,6 +408,7 @@ internal sealed class ShellMapBarView
             _fillButtons[val] = btn;
         }
 
+        BuildNightLightsRow(parent);
         parent.AddChild(ShellContext.CreateRuledLine(31, "shell.brass_dim", 1.2f, 4f));
     }
 
@@ -712,6 +713,7 @@ internal sealed class ShellMapBarView
         hc.Add((int)curMode);
         hc.Add(curLook, StringComparer.OrdinalIgnoreCase);
         hc.Add(curFill, StringComparer.OrdinalIgnoreCase);
+        hc.Add(SettingsCatalog.Chosen(GlobePresentation.NightLightsSetting), StringComparer.OrdinalIgnoreCase);
         hc.Add(isFlat);
         hc.Add(touch);
         hc.Add(spinOn);
@@ -746,6 +748,7 @@ internal sealed class ShellMapBarView
             btn.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_muted"));
         }
 
+        MarkNightLights(chipNormal, chipActive);
         foreach (var (val, btn) in _lookButtons)
         {
             var on = string.Equals(curLook, val, StringComparison.OrdinalIgnoreCase);

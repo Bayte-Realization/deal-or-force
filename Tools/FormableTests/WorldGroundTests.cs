@@ -763,9 +763,9 @@ public static class WorldGroundTests
         var setting = settings.RootElement.GetProperty(GlobePresentationNames.NightLightsSetting);
         var values = setting.GetProperty("values").EnumerateArray().Select(v => v.GetString()).ToArray();
         var labels = setting.GetProperty("labels").EnumerateArray().Select(v => v.GetString()).ToArray();
-        Check(values.SequenceEqual(new[] { "night", "always", "off" }) && setting.GetProperty("default").GetString() == "night" &&
+        Check(values.SequenceEqual(new[] { "night", "always", "off" }) && setting.GetProperty("default").GetString() == "off" &&
               setting.GetProperty("kind").GetString() == "choice" && labels.Length == 3,
-            "the setting is a choice of three, and the night side is what a new player sees");
+            "the setting is a choice of three, and a new player sees the map by day until they ask for the lights");
         foreach (var language in new[] { "english", "russian" })
         {
             using var table = JsonDocument.Parse(Source("game", "localization", language, "330_world_ground.json"));
@@ -788,9 +788,11 @@ public static class WorldGroundTests
               game.Contains("&& ReferenceEquals(_worldCityMap, _cityAnchorMap))", StringComparison.Ordinal) &&
               game.Contains("var map = _cityAnchorMap ?? _campaign.ProvinceMap;", StringComparison.Ordinal),
             "the cities are stood on the map's provinces before the table is made, and it is made again if they are stood anew");
-        Check(game.Contains("now - _worldBuiltMsec < WorldTablesEveryMsec)", StringComparison.Ordinal) && game.Contains("private const ulong WorldTablesEveryMsec = 3000;", StringComparison.Ordinal) &&
+        Check(game.Contains("Speed: >= 7 } ? WorldTablesFastMsec : WorldTablesEveryMsec))", StringComparison.Ordinal) &&
+              game.Contains("private const ulong WorldTablesFastMsec = 8000;", StringComparison.Ordinal) &&
+              game.Contains("System.Threading.Tasks.Task.Run(() => WorldGround.Lights(", StringComparison.Ordinal) && game.Contains("private const ulong WorldTablesEveryMsec = 3000;", StringComparison.Ordinal) &&
               game.Contains("if (_worldReach is null || !ReferenceEquals(_worldReachMap, map) || _worldReachCities != cities)", StringComparison.Ordinal),
-            "at the top speeds the tables are worked out no more than once in three seconds, and which lights reach which province once for a map");
+            "the tables are worked out on a worker, no more than once in three seconds and in eight at the top speeds, and which lights reach which province once for a map");
         Check(game.Contains("week == _worldWeek &&", StringComparison.Ordinal) && game.Contains("_worldTables[k].AsSpan().SequenceEqual(_worldUploadedTables[k])", StringComparison.Ordinal),
             "the table is worked out once a week of the world or when a border moves, and sent only when a byte differs");
     }
