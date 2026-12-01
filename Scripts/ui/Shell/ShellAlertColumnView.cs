@@ -12,7 +12,7 @@ namespace DealOrForce;
 /// Clipping Card (Revision 3). Draws alerts as one cohesive ruled document under the Date Plate
 /// rather than floating separate boxes.
 /// </summary>
-internal sealed class ShellAlertColumnView
+internal sealed partial class ShellAlertColumnView
 {
     private readonly ShellContext _ctx;
     private readonly ShellMessageModalView _messages;
@@ -422,6 +422,7 @@ internal sealed class ShellAlertColumnView
         var inboxChanged = _inboxBar.Refresh();
 
         var isObs = ObserverUiRules.IsObserving(world, _ctx.IsObserverMode?.Invoke() ?? false);
+        SyncMattersSeat(world, player, isObs);
         var nextHints = SettingsCatalog.Flag("ui_shell_next_hints");
         var movCount = isObs ? ObserverUiRules.ObservedLandlessMovements(world).Count : 0;
         var preHash = HashCode.Combine(
@@ -440,9 +441,7 @@ internal sealed class ShellAlertColumnView
         var hc = new HashCode();
         hc.Add(player?.Id ?? -1); hc.Add(isObs); hc.Add(_outlinerOpen); hc.Add(Loc.Language);
         hc.Add(_profile?.Compact ?? false); hc.Add(_profile?.TouchMode ?? false); hc.Add(_inboxBar.LastCount);
-        hc.Add(snap.Alerts.Count);
-        for (var i = 0; i < snap.Alerts.Count; i++)
-        { var a = snap.Alerts[i]; hc.Add(a.TopicKey); hc.Add(a.IsViewed); hc.Add(a.DeadlineLabel); }
+        HashMatters(snap, ref hc);
         hc.Add(snap.OutlinerGroups.Count);
         for (var gi = 0; gi < snap.OutlinerGroups.Count; gi++)
         {
@@ -469,101 +468,8 @@ internal sealed class ShellAlertColumnView
     private void RebuildAlertRows(ShellAlertSnapshot snap, Campaign world)
     {
         foreach (var ch in _alertRows.GetChildren()) { _alertRows.RemoveChild(ch); ch.QueueFree(); }
-
-        var compact = _profile?.Compact ?? false;
-        var rowH = compact ? 30f : 38f;
         EnsureRowStyles();
-
-        for (var i = 0; i < snap.Alerts.Count; i++)
-        {
-            if (i > 0)
-            {
-                var padRule = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-                padRule.AddThemeConstantOverride("margin_left", compact ? 12 : 16);
-                padRule.AddThemeConstantOverride("margin_right", compact ? 10 : 12);
-                padRule.AddChild(ShellContext.CreateRuledLine(7 + i * 3, "shell.ruled_ink", 1.35f, 4f));
-                _alertRows.AddChild(padRule);
-            }
-
-            var item = snap.Alerts[i];
-            var btn = MakeRowButton("", rowH);
-
-            var captured = item;
-            btn.Pressed += () =>
-            {
-                _viewedAlerts.Add(captured.TopicKey);
-                _localMutationRev++;
-                _ctx.PlayCue?.Invoke("ui_select");
-                RouteTopic(captured.Id == "obs_movements" ? "Movements" : RouteOfEntry(captured.Route), captured.Id == "obs_movements" ? -1 : captured.TargetId);
-                Refresh();
-            };
-            btn.GuiInput += ev =>
-            {
-                if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && !captured.IsNextHint)
-                {
-                    _snoozes.Hide(new CampaignAlert(captured.Id, CampaignAlertGroup.Should, captured.Title, captured.Summary, captured.Route, captured.TargetId), world.ElapsedDays, 7);
-                    _localMutationRev++;
-                    Refresh();
-                    btn.AcceptEvent();
-                }
-            };
-            btn.TooltipText = Ui.Tip($"{captured.Title}\n{captured.Summary}\n{Loc.Get("Right-click: hide temporarily.")}");
-
-            var h = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
-            h.AddThemeConstantOverride("separation", compact ? 5 : 7);
-            h.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            h.OffsetLeft = compact ? 4 : 6;
-            h.OffsetRight = compact ? -6 : -8;
-            btn.AddChild(h);
-
-            // Crisp 3px severity accent bar along left edge of alert row
-            h.AddChild(new ColorRect
-            {
-                CustomMinimumSize = new Vector2(3f, rowH - 10f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                Color = SeverityTint(item.Severity, iconTint: false), MouseFilter = Control.MouseFilterEnum.Ignore
-            });
-
-            // Left pencil-tick margin (✓ when seen, empty margin when unseen so icons stay vertically aligned)
-            var tickSlot = new Control { CustomMinimumSize = new Vector2(compact ? 12 : 15, rowH), MouseFilter = Control.MouseFilterEnum.Ignore };
-            if (item.IsViewed)
-            {
-                var tickTex = new TextureRect
-                {
-                    Texture = _ctx.Icon("icon_shell_tick"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Modulate = Ui.Colour("shell.tick_ink"), MouseFilter = Control.MouseFilterEnum.Ignore
-                };
-                tickTex.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-                tickTex.OffsetTop = 8; tickTex.OffsetBottom = -8;
-                tickSlot.AddChild(tickTex);
-            }
-            h.AddChild(tickSlot);
-
-            h.AddChild(new TextureRect
-            {
-                Texture = _ctx.Icon(ResolveAlertIcon(item)), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(compact ? 17 : 21, compact ? 17 : 21),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = SeverityTint(item.Severity, iconTint: true), MouseFilter = Control.MouseFilterEnum.Ignore
-            });
-
-            h.AddChild(MakeLabel(item.Title, "shell.serif", compact ? 12 : 14,
-                item.IsViewed ? "shell.paper_muted" : "shell.paper", clip: true, expand: true));
-
-            if (!string.IsNullOrEmpty(item.DeadlineLabel))
-                h.AddChild(MakeLabel(item.DeadlineLabel, "shell.sans", compact ? 11 : 13,
-                    item.Severity == ShellAlertSeverity.Critical ? "shell.state.negative_text" : "shell.paper",
-                    tabular: true, align: HorizontalAlignment.Right));
-
-            var mark = new Label
-            {
-                Text = item.Severity switch { ShellAlertSeverity.Critical => "●", ShellAlertSeverity.Warning => "▲", _ => "◆" },
-                CustomMinimumSize = new Vector2(12, 0), HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            mark.AddThemeFontSizeOverride("font_size", compact ? 10 : 11);
-            mark.AddThemeColorOverride("font_color", SeverityTint(item.Severity, iconTint: false));
-            h.AddChild(mark);
-            _alertRows.AddChild(btn);
-        }
+        BuildMatterRows(snap, world);
     }
 
     private void RebuildOutlinerRows(ShellAlertSnapshot snap)
@@ -572,7 +478,7 @@ internal sealed class ShellAlertColumnView
 
         var totalRows = 0;
         for (var i = 0; i < snap.OutlinerGroups.Count; i++) totalRows += snap.OutlinerGroups[i].Rows.Count;
-        _outlinerTopRule.Visible = snap.Alerts.Count > 0;
+        _outlinerTopRule.Visible = _alertRows.GetChildCount() > 0;
         _outlinerCountLabel.Text = totalRows > 0
             ? $"{Loc.Get("Watching")} · {totalRows}"
             : Loc.Get("Watching");
@@ -630,7 +536,7 @@ internal sealed class ShellAlertColumnView
         var prof = _profile ?? _ctx.ResolveViewportProfile(atWar: false);
         var miniTop = SettingsCatalog.Flag("ui_shell_minimap") ? prof.MapBar.Y - (prof.Compact ? 110f : 144f) : prof.MapBar.Y - 12f;
         var inboxH = _inboxBar.IsVisible ? ShellInboxBarView.HeightForLayout(compact) : 0f;
-        var availBelowAlerts = Math.Max(72f, miniTop - prof.AlertColumn.Y - inboxH - (snap.Alerts.Count * (prof.Compact ? 32f : 40f)) - 44f);
+        var availBelowAlerts = Math.Max(72f, miniTop - prof.AlertColumn.Y - inboxH - MattersHeight(snap) - 44f);
         var maxVisibleH = Math.Min(prof.TouchMode ? 136f : (compact ? 148f : 196f), availBelowAlerts);
         var estH = Math.Min(maxVisibleH, rendered * (compact ? 26f : 31f) + snap.OutlinerGroups.Count * 22f + 10f);
         _outlinerScroll.CustomMinimumSize = new Vector2(0, estH);
@@ -765,7 +671,8 @@ internal sealed class ShellAlertColumnView
         if (screen == "Space") { _ctx.TogglePause?.Invoke(); return; }
         if (screen is "Wars" or "War") { _ctx.OpenWarLedger?.Invoke(); if (targetId >= 0) _ctx.ShowWarDetail?.Invoke(targetId); return; }
         if (screen == "Movements") { _ctx.OpenObservedMovement?.Invoke(targetId); return; }
-        if (screen == "Defcon") { if (!_messages.IsVisible) _messages.Toggle(); return; }
+        if (screen == "Defcon") { _ctx.OpenDefconOverview?.Invoke(); return; }
+        if (screen == "Place") { _ctx.ShowCountryOnMap?.Invoke(targetId); return; }
         if (screen == "SovereignFinance") { _ctx.OpenSovereignFinance?.Invoke(); return; }
         _ctx.OpenScreen?.Invoke(screen);
     }

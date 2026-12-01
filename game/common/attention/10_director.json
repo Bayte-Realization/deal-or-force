@@ -1,0 +1,75 @@
+// The director's camera (DirectorCamera.cs): where it goes by itself while the world is watched.
+//
+// A place is worth  weight of its kind x (size_floor + (1 - size_floor) x size of the countries)
+//   x how new it is (nothing after fresh_seconds)
+//   x (1 - distance_cost x way to it / 180 degrees)
+//   x what is left after it, or a place within place_degrees of it, was shown lately.
+// It goes to the best one worth at least min_score, and holds there. Seconds are real seconds, not
+// the campaign's: what is news is measured on the watcher's clock, at any speed of the world's.
+{
+  "director": {
+    "size_floor": 0.3,
+    "fresh_seconds": 75,
+    "distance_cost": 0.25,
+    "revisit_seconds": 240,
+    "place_degrees": 6,
+    "place_seconds": 40,
+    "place_cost": 0.7,
+    "min_score": 8,
+    // While it holds, only a place this many times as weighty takes it away, and not before min_hold.
+    "interrupt_ratio": 1.8,
+    "min_hold_seconds": 3,
+    // After a hand has touched the map the camera is the hand's for this long.
+    "hands_seconds": 6,
+    "glide_seconds_min": 1.4,
+    "glide_seconds_max": 4.2,
+    "glide_degrees_full": 120,
+    // How much further out the camera rises in the middle of the longest way.
+    "glide_lift": 3.5,
+    "view_close": 6.2,
+    "view_far": 10.5,
+    "max_waiting": 40,
+    // News older than this many campaign days when it is first read is not news.
+    "max_age_days": 60
+  },
+  "director_weights": {
+    "nuclear": 100,
+    "world_war": 95,
+    "capital": 82,
+    "gone": 74,
+    "war": 70,
+    "collapse": 66,
+    "union": 60,
+    "civil_war": 58,
+    "founded": 52,
+    "secession": 50,
+    "coup": 40
+  },
+  // Which lines of the chronicle are a place to look at. Capitals that fall, and countries that
+  // appear on the map or leave it, are read off the map itself.
+  "director_events": {
+    "nuclear_strike": "nuclear",
+    "nuclear_retaliation": "nuclear",
+    "nuclear_devastation": "nuclear",
+    "world_war_began": "world_war",
+    "war_started": "war",
+    "border_war": "war",
+    "accession_signed": "union",
+    "reintegration": "union",
+    "shard_consolidated": "union",
+    "collapse_reunion": "union",
+    "state_collapse": "collapse",
+    "revolution": "collapse",
+    "civil_war": "civil_war",
+    "secession": "secession",
+    "secession_contested": "secession",
+    "subject_broke_free": "secession",
+    "peaceful_independence": "founded",
+    "state_formed": "founded",
+    "restoration": "founded",
+    "movement_statehood": "founded",
+    "coup": "coup",
+    "institutional_coup": "coup",
+    "regime_change": "coup"
+  }
+}

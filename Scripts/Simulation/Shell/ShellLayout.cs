@@ -97,6 +97,22 @@ public static class ShellLayout
     }
 
     /// <summary>
+    /// Where the director's caption stands: over the bottom strip, centred on the screen, kept off the
+    /// left panel, the minimap's column and the map bar. The plate is as tall as its text, up to this.
+    /// </summary>
+    public static ShellRect DirectorCaptionRect(ShellLayoutProfile profile)
+    {
+        const float gap = 12f, minW = 240f;
+        var left = profile.LeftPanel.Right + gap;
+        var right = Math.Min(profile.MapBar.X, MinimapRect(profile).X) - gap;
+        var wanted = profile.Compact && !profile.TouchMode ? 380f : 480f;
+        var w = Math.Clamp(right - left, minW, wanted);
+        var x = Math.Clamp(profile.ViewportWidth * 0.5f - w * 0.5f, left, Math.Max(left, right - w));
+        var h = profile.Compact && !profile.TouchMode ? 66f : 78f;
+        return new ShellRect(x, Math.Max(0f, profile.Strip.Y - gap - h), w, h);
+    }
+
+    /// <summary>
     /// Doctrine/XP strip anchored cleanly to the right of the CornerNode (flag + rank)
     /// and below TopPlate, preserving exact desktop coordinates at SafeArea=0 while shifting
     /// with SafeArea on notched/rounded mobile screens so it never overlaps the flag, rank, or rail.

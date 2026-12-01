@@ -133,6 +133,8 @@ public partial class ExportVerification : Node
             }
             if (args.Contains("--verify-map-film-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Map film verification writes films: it requires an isolated documents profile.");
+            if (args.Contains("--verify-three-matters-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Three-matters verification switches settings and watches the world: it requires an isolated documents profile.");
             if (args.Contains("--verify-observer-saved-world-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
             if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
@@ -178,6 +180,13 @@ public partial class ExportVerification : Node
                 if (developmentProbe && args.Contains("--verify-relief-shots-only"))
                 {
                     await CaptureReliefShots(game, args);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-three-matters-only"))
+                {
+                    await VerifyThreeMatters(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;
@@ -732,6 +741,7 @@ public partial class ExportVerification : Node
                 Check(Loc.Get("chronicle.denunciation") != "chronicle.denunciation", "chronicle caption has a translation");
                 await Capture("map");
                 await VerifyLedgerAndNewShell(game);
+                await VerifyThreeMatters(game);
                 // Last: it replaces the campaign with a save of its own.
                 await VerifyObserverSavedWorld(game);
             }

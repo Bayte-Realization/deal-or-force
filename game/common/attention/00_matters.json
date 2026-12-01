@@ -1,0 +1,126 @@
+// What counts first in the list of matters under the date (MatterRanking.cs).
+//
+// A matter is worth  stake x (floor + (1 - floor) x how bad it is)
+// and more as its deadline nears:  x (1 + deadline_boost x (1 - days left / deadline_days)),
+// or, for the world's news, while it is new:  x (1 + fresh_boost x how new).
+// The stake is what leaving it alone costs, 0 to 100. A line named "war.losing" that is missing
+// here takes the stake of "war"; a kind missing altogether takes default_stake.
+// Presentation only: no rule of the world reads these numbers.
+{
+  // ---- a country that is being played --------------------------------------------------
+  "player": {
+    "floor": 0.35,
+    "deadline_days": 30,
+    "deadline_boost": 0.8,
+    "default_stake": 30
+  },
+  "player_stakes": {
+    "nuclear_struck": 100,
+    "war.capital_lost": 100,
+    "war.capital_danger": 97,
+    "war.losing": 92,
+    "war.even": 46,
+    "war.winning": 40,
+    "war": 60,
+    "military_plot": 90,
+    "ultimatum": 84,
+    "peace": 78,
+    "financing": 80,
+    "debt_distress": 80,
+    "civil_war": 76,
+    "institutional_pressure": 74,
+    "election_handover": 72,
+    "event": 68,
+    "standoff": 66,
+    "unassigned_divisions": 64,
+    "supply": 62,
+    "construction_frozen": 60,
+    "political_strain": 55,
+    "alliance_strained": 50,
+    "regional_unrest": 48,
+    "host_temper": 48,
+    "conquest_strain": 48,
+    "research_idle": 48,
+    "shortage": 46,
+    "assault_waiting": 46,
+    "active_battles": 44,
+    "available_decisions": 44,
+    "organization": 44,
+    "deal": 40,
+    "promise": 40,
+    "assistance": 36,
+    "vote": 36,
+    "conciliation": 36,
+    "brain_drain": 36,
+    "election_calendar": 34,
+    "idle_construction": 34,
+    "invitation": 32,
+    "unspent_pp": 32,
+    "cabinet_vacancies": 30,
+    "regional_damage": 30,
+    "movement_methods": 30,
+    "detached_land": 28,
+    "unspent_army_xp": 28,
+    "enclave_swap": 22,
+    "border_pore": 22,
+    "brain_gain": 16,
+    "research_idle.delegated": 14
+  },
+
+  // ---- a watcher of the world ----------------------------------------------------------
+  // big_share: the share of the world's output and people from which a country is as big as they
+  // come. capital_rings: how many provinces from the capital the enemy already counts as near.
+  "world": {
+    "floor": 0.35,
+    "deadline_days": 30,
+    "deadline_boost": 0,
+    "fresh_boost": 0.6,
+    "default_stake": 30,
+    "big_share": 0.06,
+    "fresh_days": 45,
+    "capital_rings": 3,
+    "nuclear_alarm_level": 3,
+    "max_events": 24
+  },
+  "world_stakes": {
+    "nuclear_strike": 100,
+    "nuclear_alert": 92,
+    "war.world": 88,
+    "capital_danger": 78,
+    "war.new": 74,
+    "collapse": 70,
+    "union": 62,
+    "civil_war": 60,
+    "secession": 56,
+    "coup": 50,
+    "war.old": 50,
+    "founded": 46,
+    "annexed": 44,
+    "capital_lost": 36
+  },
+  // Which lines of the chronicle are a matter of the world, and of which kind.
+  "world_events": {
+    "nuclear_strike": "nuclear_strike",
+    "nuclear_retaliation": "nuclear_strike",
+    "nuclear_devastation": "nuclear_strike",
+    "accession_signed": "union",
+    "reintegration": "union",
+    "shard_consolidated": "union",
+    "collapse_reunion": "union",
+    "state_collapse": "collapse",
+    "revolution": "collapse",
+    "civil_war": "civil_war",
+    "secession": "secession",
+    "secession_contested": "secession",
+    "subject_broke_free": "secession",
+    "peaceful_independence": "founded",
+    "state_formed": "founded",
+    "restoration": "founded",
+    "movement_statehood": "founded",
+    "annexed_by_referendum": "annexed",
+    "subject_consolidated": "annexed",
+    "coup": "coup",
+    "institutional_coup": "coup",
+    "regime_change": "coup"
+  }
+}

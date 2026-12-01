@@ -1,0 +1,14 @@
+{
+  "director_camera": {
+    "category": "interface", "order": 251, "kind": "toggle",
+    "name": "Director's camera",
+    "description": "While the world is watched, the camera flies by itself to the largest new event: a war declared, a capital fallen, a nuclear strike, a country founded or gone. It never moves while the map is touched, nor for a few seconds after. The switch is also on the map bar (F).",
+    "default": false
+  },
+  "director_hold_seconds": {
+    "category": "interface", "order": 252, "kind": "slider",
+    "name": "Director's camera: seconds at one place",
+    "description": "How long the director's camera stays with one event before it looks for the next.",
+    "minimum": 4, "maximum": 40, "step": 1, "default": 9, "unit": "number"
+  }
+}

@@ -86,7 +86,7 @@ static class ContentShapeTests
     // Categories whose files legitimately contain scalar settings, arrays, or historical wrappers.
     private static readonly HashSet<string> NonEntityObjectCategories = new(StringComparer.OrdinalIgnoreCase)
     {
-        "common/coups", "common/deals", "common/defines", "common/deterrence", "common/diagnostics",
+        "common/attention", "common/coups", "common/deals", "common/defines", "common/deterrence", "common/diagnostics",
         "common/flags", "common/governance", "common/inflation", "common/militia", "common/news",
         "common/performance", "common/programme", "common/secession", "common/stability",
         "common/world_layers", "history/conflicts", "history/diplomacy", "history/factions",

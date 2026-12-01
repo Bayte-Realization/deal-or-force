@@ -305,6 +305,8 @@ static class ModReachTests
             (_, _, _) => Math.Abs(FormableProclamationAi.Preference("soviet_union").Priority - 0.77f) < 0.001f),
         new("common/regional_demography", "common/regional_demography/90_reach.json", "{\"kor_11\":{\"date\":\"2024-01-01\",\"source\":\"Reach\",\"url\":\"https://example.com\",\"table\":\"1\",\"areas\":[{\"name\":\"Seoul\",\"page\":1,\"population\":100,\"unmapped\":0,\"counts\":{\"korean\":100}}]}}",
             (_, _, _) => RegionalDemography.Find("kor_11") is not null),
+        new("common/attention", "common/attention/90_reach.json", "{\"player_stakes\":{\"reach_matter\":77}}",
+            (_, _, _) => Math.Abs(AttentionTable.Numbers("player_stakes")["reach_matter"] - 77f) < 0.001f),
         new("common/news", "common/news/90_reach.json", "{\"importance\":{\"reach_news\":3}}",
             (_, _, _) => NewsFeed.Importance("reach_news") == 3),
         new("common/handbook", "common/handbook/90_reach.json", "{\"articles\":{\"reach_article\":{\"topic\":\"economy\",\"order\":99}}}",

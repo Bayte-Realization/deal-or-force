@@ -246,6 +246,7 @@ public partial class DealOrForceGame : Control
         SyncCountryFactsHeight();
         TickNuclearAlert(delta);
         SyncGlobeVisibilityFlags();
+        TickDirectorCamera();
         var bgActive = _campaign is not null && _simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, _campaign);
         if (!bgActive)
         {
@@ -262,6 +263,7 @@ public partial class DealOrForceGame : Control
                 hudMs = System.Diagnostics.Stopwatch.GetElapsedTime(hudSw).TotalMilliseconds;
                 var shSw = System.Diagnostics.Stopwatch.GetTimestamp();
                 TickNewShell(delta);
+                ReadDirectorEvents();
                 newShellMs = System.Diagnostics.Stopwatch.GetElapsedTime(shSw).TotalMilliseconds;
             }
         }
@@ -315,6 +317,7 @@ public partial class DealOrForceGame : Control
                     var shellAllocated = GC.GetAllocatedBytesForCurrentThread();
                     _windowAllocatedHud += shellAllocated - hudAllocated;
                     TickNewShell(delta, allowLiveReads: true);
+                    ReadDirectorEvents();
                     _windowAllocatedShell += GC.GetAllocatedBytesForCurrentThread() - shellAllocated;
                     newShellMs = System.Diagnostics.Stopwatch.GetElapsedTime(shSw).TotalMilliseconds;
                     var skipGlobeHousekeeping = fastSim && !globeUrgent && framePolicy.FrameShieldBudgetMs > 0.0 &&
@@ -906,6 +909,10 @@ public partial class DealOrForceGame : Control
         }
         if (key.Keycode == Key.F12 && _campaign is not null && _hudLayer is { Visible: true })
         { ToggleNightLights(); GetViewport().SetInputAsHandled(); return; }
+        // F: the director's camera, for a watcher with nothing open over the map.
+        if (Letter(key) == Key.F && DirectorWatching && _hudLayer is { Visible: true } && _globe is not { FreeCamera: true } &&
+            !key.CtrlPressed && !key.AltPressed && !key.ShiftPressed && !key.MetaPressed && !IsAnyShellModalOpen())
+        { ToggleDirectorCamera(); GetViewport().SetInputAsHandled(); return; }
         if (key.Keycode == Key.F9) { QuickLoad(); GetViewport().SetInputAsHandled(); return; }
 
         // The clock, on the keys every game of this kind keeps it on. Until now the most
@@ -2062,6 +2069,7 @@ public partial class DealOrForceGame : Control
             // before it (this method used to, on its first line) kept the corner on the values
             // its labels are built with after a load, and on the first day's figures otherwise.
             if (IsNewShellActive) RefreshNewShell();
+            else RefreshAlertsOfNobody();
             return;
         }
         if (_eventLayer is not null || _campaign.PendingEvents.Count > 0)
@@ -2212,32 +2220,8 @@ public partial class DealOrForceGame : Control
         return true;
     }
 
-    private bool NewsPlace(int actorId, int targetId, string kind, out float latitude, out float longitude)
-    {
-        latitude = longitude = 0f;
-        var actor = _campaign.NationById(actorId);
-        var target = _campaign.NationById(targetId);
-        if (actor?.Movement is not null && target is not null) (actor, target) = (target, null);
-        if (actor is null && target is null) return false;
-        if (actor is not null && target is not null && target.Movement is null)
-        {
-            var dLon = target.CapitalLongitude - actor.CapitalLongitude;
-            while (dLon > 180f) dLon -= 360f;
-            while (dLon < -180f) dLon += 360f;
-            if (MathF.Abs(target.CapitalLatitude - actor.CapitalLatitude) + MathF.Abs(dLon) < 18f)
-            {
-                latitude = (actor.CapitalLatitude + target.CapitalLatitude) * 0.5f;
-                longitude = actor.CapitalLongitude + dLon * 0.5f;
-                return true;
-            }
-            if (kind is "war_started" or "border_war" or "world_war_began") actor = target;
-        }
-        var at = actor ?? target;
-        if (at.CapitalLatitude == 0f && at.CapitalLongitude == 0f) return false;
-        latitude = at.CapitalLatitude;
-        longitude = at.CapitalLongitude;
-        return true;
-    }
+    private bool NewsPlace(int actorId, int targetId, string kind, out float latitude, out float longitude) =>
+        WorldPlaces.TryOf(_campaign, actorId, targetId, kind, out latitude, out longitude);
 
     // What the side panel was last built for. Refresh runs many times a second; the panel
     // used to be torn down and rebuilt on every one of them - sixty formable-nation cards,

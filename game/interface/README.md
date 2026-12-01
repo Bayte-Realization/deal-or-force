@@ -80,6 +80,7 @@ At startup and on catalogue reload (`SkinOverlays.Rebuild` / `InterfaceSkin.Rese
 | `map.city_font_size` | `44` | `GlobeCities` | Rasterized font size (`12..64`) for map city labels (`map.cities` role in `game/fonts/00_fonts.json`). |
 | `map.city_capital_text_pixels` | `13.8` | `GlobeCities` | On-screen pixel height for capital city labels (`capitals > ordinary towns`). |
 | `map.city_outline_ratio` | `0.14` | `GlobeCities` | Halo outline ratio (`0.06..0.30` of `map.city_font_size`) for crisp city label contours. |
+| `shell.alerts_top` | `3.0` | `ShellAlerts` | Matters on the sheet before the "more" row. |
 | `shell.alerts_max_folded` | `4.0` | `ShellAlertColumnView` | Alert chips collapsed behind overflow badge. |
 | `shell.alerts_max_outliner` | `3.0` | `ShellAlertColumnView` | Max alert rows shown alongside outliner. |
 | `shell.max_map_signs` | `20.0` | Map signposts | Max active map badges. |

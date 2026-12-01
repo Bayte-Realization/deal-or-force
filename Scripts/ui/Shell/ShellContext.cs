@@ -33,6 +33,7 @@ internal sealed class ShellContext
     public Func<StrategicMapMode> GetMapMode { get; set; }
     public Func<bool> IsFlatMap { get; set; }
     public Func<bool> IsShowcasePan { get; set; }
+    public Func<bool> IsDirectorCamera { get; set; }
     public Func<float> GetViewDistance { get; set; }
     public Func<float> GetFlatZoom { get; set; }
     public Func<(float Latitude, float Longitude, float SpanDegrees)> GetCameraMinimapView { get; set; }
@@ -48,6 +49,11 @@ internal sealed class ShellContext
     public Action ToggleProjection { get; set; }
     public Action ToggleShowcasePan { get; set; }
     public Action ToggleNightLights { get; set; }
+    public Action ToggleDirectorCamera { get; set; }
+    /// <summary>Takes the player where an alert of theirs is dealt with, by the alert's id.</summary>
+    public Action<string> FollowAlert { get; set; }
+    /// <summary>Brings the map to a country's capital, by the country's id.</summary>
+    public Action<int> ShowCountryOnMap { get; set; }
     public Action TogglePause { get; set; }
     public Action<int> SetSpeed { get; set; }
     public Action ShowPauseMenu { get; set; }

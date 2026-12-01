@@ -25,7 +25,9 @@ public sealed record ShellAlertEntry(
     string DeadlineLabel,
     bool IsViewed,
     bool Snoozable,
-    bool IsNextHint);
+    bool IsNextHint,
+    string Why = "",
+    string RouteKind = "");
 
 public sealed record ShellOutlinerRow(
     string Id,
@@ -45,13 +47,20 @@ public sealed record ShellAlertSnapshot(
     IReadOnlyList<ShellAlertEntry> Alerts,
     int HiddenAlertCount,
     IReadOnlyList<ShellOutlinerGroup> OutlinerGroups,
-    bool NextHintShown);
+    bool NextHintShown,
+    IReadOnlyList<ShellAlertEntry> More = null)
+{
+    /// <summary>What stands behind the "more" row, in the same order of weight. Never null.</summary>
+    public IReadOnlyList<ShellAlertEntry> Rest => More ?? Array.Empty<ShellAlertEntry>();
+}
 
 /// <summary>
 /// Unified alert + "Watching" outliner pipeline enforcing Rules 1-7:
-/// single source of obligations, no top-bar / DEFCON duplication, deadline-first sorting,
-/// non-truncating deadline labels, viewed checkmarks, "Next" strictly last in opening days,
-/// max 4 rows folded / 3 open outliner, and zero empty outliner groups or duplicated topics.
+/// single source of obligations, no top-bar / DEFCON duplication, ranking by what a matter costs
+/// if it is left (MatterRanking, weights in common/attention) with one sentence on why it counts
+/// now, non-truncating deadline labels, viewed checkmarks, "Next" strictly last in opening days,
+/// three matters on the sheet and every other one behind the "more" row, max 4 rows folded / 3
+/// with the outliner open, and zero empty outliner groups or duplicated topics.
 /// </summary>
 public static class ShellAlerts
 {
@@ -73,11 +82,12 @@ public static class ShellAlerts
             ? (int)InterfaceSkin.Metric("shell.alerts_max_outliner", 3f)
             : (int)InterfaceSkin.Metric("shell.alerts_max_folded", 4f);
         if (maxAlerts < 1) maxAlerts = 1;
+        var top = Math.Min(maxAlerts, TopCount);
 
         var raw = CampaignAlerts.Read(campaign, nation, observer: false);
         snoozes?.Reconcile(raw, campaign.ElapsedDays);
 
-        var candidates = new List<ShellAlertEntry>(raw.Count + 1);
+        var candidates = new List<(ShellAlertEntry Row, Matter Matter)>(raw.Count + 1);
         var seenTopics = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var alert in raw)
@@ -95,11 +105,12 @@ public static class ShellAlerts
             var daysLeft = EstimateDaysRemaining(campaign, nation, alert);
             var sev = MapSeverity(alert.Group);
             var deadline = FormatDeadline(daysLeft);
-            var viewed = viewedIds is not null && viewedIds.Contains(alert.Id);
-            candidates.Add(new ShellAlertEntry(
+            var viewed = viewedIds is not null && (viewedIds.Contains(alert.Id) || viewedIds.Contains(topic));
+            var matter = PlayerMatters.Of(campaign, nation, alert, daysLeft);
+            candidates.Add((new ShellAlertEntry(
                 alert.Id,
                 topic,
-                alert.Title,
+                matter.Title,
                 alert.Summary,
                 sev,
                 alert.Route,
@@ -108,29 +119,12 @@ public static class ShellAlerts
                 deadline,
                 viewed,
                 Snoozable: alert.Group != CampaignAlertGroup.Must,
-                IsNextHint: false));
+                IsNextHint: false,
+                Why: matter.Why), matter.Matter));
         }
 
-        // Rule 3: dated deadlines before undated of comparable importance, nearest expiry first
-        candidates.Sort((a, b) =>
-        {
-            var aDated = a.DaysRemaining >= 0;
-            var bDated = b.DaysRemaining >= 0;
-            if (aDated != bDated)
-            {
-                if (a.Severity <= ShellAlertSeverity.Warning || b.Severity <= ShellAlertSeverity.Warning)
-                {
-                    if (a.Severity != b.Severity && (a.Severity == ShellAlertSeverity.Critical || b.Severity == ShellAlertSeverity.Critical))
-                        return a.Severity.CompareTo(b.Severity);
-                    return aDated ? -1 : 1;
-                }
-                return aDated ? -1 : 1;
-            }
-            if (aDated && bDated && a.DaysRemaining != b.DaysRemaining)
-                return a.DaysRemaining.CompareTo(b.DaysRemaining);
-            var bySev = a.Severity.CompareTo(b.Severity);
-            return bySev != 0 ? bySev : string.CompareOrdinal(a.Id, b.Id);
-        });
+        // Rule 3: what costs most if it is left comes first; a deadline presses the more the nearer it is.
+        candidates = MatterRanking.Rank(candidates, entry => entry.Matter, MatterWeights.Player);
 
         // Rule 5: optional early-game "Next" guidance goes strictly LAST and only within first 60 days
         ShellAlertEntry nextEntry = null;
@@ -139,29 +133,52 @@ public static class ShellAlerts
             nextEntry = BuildEarlyGameNextHint(campaign, nation, touchMode);
 
         var shown = new List<ShellAlertEntry>(maxAlerts);
-        var regularLimit = nextEntry is not null && maxAlerts > 1 ? maxAlerts - 1 : maxAlerts;
-        foreach (var item in candidates)
-        {
-            if (shown.Count >= (nextEntry is not null && candidates.Count <= regularLimit ? regularLimit : maxAlerts))
-                break;
-            shown.Add(item);
-        }
+        var rest = new List<ShellAlertEntry>();
+        foreach (var (row, _) in candidates)
+            (shown.Count < top ? shown : rest).Add(row);
 
+        // The hint has a row of its own only while there is no "more" row; otherwise it closes the list behind it.
         var nextAdded = false;
-        if (nextEntry is not null && shown.Count < maxAlerts && !shown.Any(a => a.TopicKey == nextEntry.TopicKey))
+        if (nextEntry is not null)
         {
-            shown.Add(nextEntry);
-            nextAdded = true;
+            nextAdded = rest.Count == 0 && shown.Count < maxAlerts;
+            (nextAdded ? shown : rest).Add(nextEntry);
         }
-
-        var hiddenCount = Math.Max(0, candidates.Count - (shown.Count - (nextAdded ? 1 : 0)));
 
         // Rule 7: Outliner contains ONLY non-empty live groups whose topics don't repeat active alerts above
         var alertTopics = new HashSet<string>(shown.Select(s => s.TopicKey), StringComparer.Ordinal);
         var outlinerGroups = BuildOutlinerGroups(campaign, nation, alertTopics, watchedGoods);
 
-        return new ShellAlertSnapshot(shown, hiddenCount, outlinerGroups, nextAdded);
+        return new ShellAlertSnapshot(shown, rest.Count, outlinerGroups, nextAdded, rest);
     }
+
+    /// <summary>How many matters stand on the sheet before the "more" row.</summary>
+    public static int TopCount => Math.Clamp((int)InterfaceSkin.Metric("shell.alerts_top", 3f), 1, 6);
+
+    /// <summary>A matter of the world as a row of the column: no player, nothing to hide, no deadline.</summary>
+    public static ShellAlertEntry WorldRow(WorldMatters.Entry matter) => new(
+        matter.Matter.Id,
+        matter.Matter.Id,
+        matter.Title,
+        matter.Why,
+        matter.Matter.Key switch
+        {
+            "nuclear_strike" or "nuclear_alert" or "war.world" or "capital_danger" => ShellAlertSeverity.Critical,
+            "war.new" or "collapse" or "civil_war" or "coup" => ShellAlertSeverity.Warning,
+            _ => ShellAlertSeverity.Important
+        },
+        matter.Route switch
+        {
+            "Wars" => CampaignAlertRoute.War, "Defcon" => CampaignAlertRoute.Defcon, _ => CampaignAlertRoute.Situation
+        },
+        matter.TargetId,
+        -1,
+        "",
+        false,
+        false,
+        false,
+        matter.Why,
+        matter.Route);
 
     public static string TopicOfAlert(CampaignAlert alert)
     {
@@ -171,7 +188,6 @@ public static class ShellAlerts
         if (alert.Id == "construction_frozen") return "construction";
         if (alert.Id is "world_overview" or "defcon_status") return "world_strip";
         if (alert.Id.StartsWith("event:", StringComparison.Ordinal)) return alert.Id;
-        if (alert.Id is "peace_offer" || alert.Situation?.Route == SituationRoute.PeaceOffer) return "peace_offer";
         return alert.Id;
     }
 

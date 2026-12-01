@@ -97,6 +97,7 @@ public partial class DealOrForceGame
             GetMapMode = () => _activeMapMode,
             IsFlatMap = () => _globe is not null && _globe.IsFlatMap,
             IsShowcasePan = () => _globe?.ShowcasePan ?? false,
+            IsDirectorCamera = () => DirectorCameraOn,
             GetViewDistance = () => _globe?.ShellViewDistance ?? 6.5f,
             GetFlatZoom = () => _globe?.ShellFlatZoom ?? 4f,
             GetCameraMinimapView = () => _globe?.CameraMinimapView ?? (20f, 0f, 60f),
@@ -119,7 +120,8 @@ public partial class DealOrForceGame
         ctx.SetMapMode = mode => { _globe?.SetMapMode(mode); RefreshNewShell(force: true); };
         ctx.ToggleProjection = () => { ToggleProjection(); RefreshNewShell(force: true); };
         ctx.ToggleShowcasePan = () => { ToggleShowcasePan(); _shell?.MapBar.Refresh(); };
-        ctx.ToggleNightLights = ToggleNightLights;
+        ctx.ToggleNightLights = ToggleNightLights; ctx.ToggleDirectorCamera = ToggleDirectorCamera;
+        ctx.FollowAlert = FollowCampaignAlert; ctx.ShowCountryOnMap = id => FocusNationCapital(_campaign?.NationById(id));
         ctx.TogglePause = () => { TogglePause(); _shell?.DatePlate.Refresh(); };
         ctx.SetSpeed = s => { SetSpeed(s, resume: false); _shell?.DatePlate.Refresh(); };
         ctx.ShowPauseMenu = ShowPauseMenu;
@@ -401,10 +403,12 @@ public partial class DealOrForceGame
         foreach (var name in ClassicChromeNodeNames)
         {
             if (_hudLayer.FindChild(name, true, false) is Control node && IsInstanceValid(node) && seen.Add(node))
-                _classicChromeCache.Add((node, name is not ("MapLayerDrawer" or "HudResourceDrawer" or "SituationDesk")));
+                _classicChromeCache.Add((node, name is not ("MapLayerDrawer" or "HudResourceDrawer" or "SituationDesk" or "CampaignAlertPopup")));
         }
         AddClassicNode(_headlineStack);
-        AddClassicNode(_alertListPanel);
+        // The list of alerts and the whole list beside it show themselves, when they have a line to show
+        // (RefreshCampaignAlerts): shown by the switch, they came up with the rows of the last country played.
+        AddClassicNode(_alertListPanel, showWhenClassic: false);
         AddClassicNode(_outliner);
         AddClassicNode(_hudTopPanel);
         AddClassicNode(_hudFlagMount);
@@ -435,7 +439,7 @@ public partial class DealOrForceGame
         }
         if (_globe is not null && !isNew) _globe.NewShellVisibleArmyIds = null;
         if (isNew) { CloseMapLayerDrawer(); _shell?.ResetCadence(); LayoutNewShell(); RefreshNewShell(force: true); }
-        else { CloseShellTransientPopovers(); _shell?.WorkPanel.Close(); CloseNewShellEconomyWorkspace(); CloseNewShellConstructionWorkspace(); CloseNewShellGrandProjects(); LayoutCampaignShell(); Refresh(); }
+        else { CloseShellTransientPopovers(); _shell?.WorkPanel.Close(); CloseNewShellEconomyWorkspace(); CloseNewShellConstructionWorkspace(); CloseNewShellGrandProjects(); _situationCheckedAt = 0; LayoutCampaignShell(); Refresh(); }
     }
 
     private void SetClassicChromeVisible(bool visible)
