@@ -1,7 +1,12 @@
-"""Turns a finished Mono APK of the game into a CoreCLR APK under another package name.
+"""Turns a finished Mono APK of the game, or a Google Play bundle, into a CoreCLR one.
 
     python Tools/CoreClrAndroid/build.py <source.apk> <out.apk> [--runtime coreclr|mono] [--package <same length name>]
-                                         [--label <13 characters>] [--r2r]
+                                         [--label <13 characters>] [--r2r crossgen2.exe]
+    python Tools/CoreClrAndroid/build.py <source.aab> <out.aab> [--r2r crossgen2.exe]
+
+`build-apk.ps1` of the Android project calls it for every release; a test twin takes another package name.
+A bundle is signed with the key named by GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER and _PASSWORD; the password is
+read by jarsigner from the environment and never put on a command line.
 
 The engine, the game assembly and every asset stay byte for byte the same. Only the runtime changes: libmonosgen-2.0.so
 becomes shim.c, libcoreclr.so and libclrjit.so come from the .NET runtime pack, and the assemblies go into one
@@ -150,6 +155,83 @@ def ready_to_run(work, files, names, crossgen):
         files[name] = open(target, "rb").read()
 
 
+def collect(name, data, publish, files):
+    """True when the file is the Mono side's: an assembly of the game, which goes into the pack instead."""
+    if name.startswith(publish):
+        # Godot only checks that this folder exists; the runtime reads the pack.
+        short = name[len(publish):]
+        if "/" not in short and short.endswith(".dll"):  # FSharp.Core translations stay behind
+            files[short] = data
+            return True
+    return False
+
+
+def coreclr_pack(files, work, r2r):
+    """assets/coreclr.pack and the runtime's native libraries, from the game's own assemblies."""
+    pack = newest(os.path.join(NUGET, "microsoft.netcore.app.runtime.android-arm64"))
+    native = os.path.join(pack, "runtimes", "android-arm64", "native")
+    managed = os.path.join(pack, "runtimes", "android-arm64", "lib", "net10.0")
+    replaced = 0
+    for short in list(files):
+        runtime_file = os.path.join(managed, short)
+        if os.path.exists(runtime_file):
+            files[short] = open(runtime_file, "rb").read()
+            replaced += 1
+    for extra in sorted(os.listdir(managed)):
+        if extra.endswith(".dll"):
+            files.setdefault(extra, open(os.path.join(managed, extra), "rb").read())
+    if r2r:
+        own = [n for n in files if not os.path.exists(os.path.join(managed, n))]
+        ready_to_run(os.path.abspath(work), files, own, os.path.abspath(r2r))
+    files["coreclr.env"] = SETTINGS.encode()
+    blob = bytearray(b"DOFC" + struct.pack("<I", len(files)))
+    for short, data in sorted(files.items()):
+        packed = zlib.compress(data, 9)
+        blob += struct.pack("<I", len(short)) + short.encode() + struct.pack("<II", len(data), len(packed)) + packed
+    libraries = {"libmonosgen-2.0.so": open(build_shim(work), "rb").read()}
+    for lib in ("libcoreclr.so", "libclrjit.so"):
+        libraries[lib] = open(os.path.join(native, lib), "rb").read()
+    print(f"{len(files)} files in the pack ({len(blob) >> 20} MB), {replaced} from the CoreCLR runtime pack {os.path.basename(pack)}")
+    return bytes(blob), libraries
+
+
+def bundle(a):
+    """A Google Play bundle. The pack goes into the base module: the shim looks for it in base.apk, which is where
+    Google Play puts it whatever splits a phone gets. The bundle's own rules must leave 'pack' uncompressed."""
+    publish = "assetPackInstallTime/" + PUBLISH
+    lib = "base/" + LIB
+    files = {}
+    with zipfile.ZipFile(a.source) as source, zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
+        rules = source.read("BundleConfig.pb")
+        if b"[pP][aA][cC][kK]" not in rules:
+            sys.exit("the bundle would compress coreclr.pack: add 'pack' to noCompress in android/build/build.gradle")
+        if not any(n.startswith(publish) for n in source.namelist()):
+            sys.exit(f"no managed game under {publish} in {a.source}")
+        for info in source.infolist():
+            name = info.filename
+            if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
+                continue
+            if name.startswith(lib + "libmono"):
+                continue
+            data = source.read(name)
+            if collect(name, data, publish, files):
+                continue
+            entry = zipfile.ZipInfo(name, date_time=info.date_time)
+            entry.compress_type = info.compress_type
+            out.writestr(entry, data)
+        blob, libraries = coreclr_pack(files, a.work, a.r2r)
+        out.writestr(zipfile.ZipInfo("base/assets/coreclr.pack"), blob, zipfile.ZIP_STORED)
+        for name, data in libraries.items():
+            out.writestr(zipfile.ZipInfo(lib + name), data, zipfile.ZIP_DEFLATED)
+    store = os.environ.get("GODOT_ANDROID_KEYSTORE_RELEASE_PATH")
+    if not store:
+        sys.exit("no key to sign the bundle with: set GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER and _PASSWORD")
+    java = os.environ.get("DOF_JAVA_HOME") or os.environ.get("JAVA_HOME") or "C:/Program Files/Microsoft/jdk-17.0.13.11-hotspot"
+    run(os.path.join(java, "bin", "jarsigner.exe"), "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-keystore", store,
+        "-storepass:env", "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD", a.out, os.environ["GODOT_ANDROID_KEYSTORE_RELEASE_USER"])
+    print(f"{a.out}: {os.path.getsize(a.out) >> 20} MB")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("source")
@@ -172,12 +254,11 @@ def main():
                    help="give the test app this versionCode, so the build it replaces (of that code) can be put back over it")
     a = p.parse_args()
     os.makedirs(a.work, exist_ok=True)
+    if a.source.lower().endswith(".aab"):
+        return bundle(a)
     source = zipfile.ZipFile(a.source)
     raw = os.path.join(a.work, "unaligned.apk")
 
-    pack = newest(os.path.join(NUGET, "microsoft.netcore.app.runtime.android-arm64"))
-    native = os.path.join(pack, "runtimes", "android-arm64", "native")
-    managed = os.path.join(pack, "runtimes", "android-arm64", "lib", "net10.0")
     files = {}
     swapped = {}
     if a.assembly:
@@ -203,43 +284,21 @@ def main():
             elif a.runtime == "coreclr":
                 if name.startswith(LIB + "libmono"):
                     continue
-                if name.startswith(PUBLISH):
-                    # Godot only checks that this folder exists; the runtime reads the pack.
-                    short = name[len(PUBLISH):]
-                    if "/" not in short and short.endswith(".dll"):  # FSharp.Core translations stay behind
-                        files[short] = data
-                        continue
+                if collect(name, data, PUBLISH, files):
+                    continue
             entry = zipfile.ZipInfo(name, date_time=info.date_time)
             entry.compress_type = info.compress_type
             out.writestr(entry, data)
         if a.arg:  # the export wrote no command line of its own
             out.writestr(zipfile.ZipInfo("assets/_cl_"), with_arguments(b"", a.arg), zipfile.ZIP_STORED)
         if a.runtime == "coreclr":
-            replaced = 0
-            for short in list(files):
-                runtime_file = os.path.join(managed, short)
-                if os.path.exists(runtime_file):
-                    files[short] = open(runtime_file, "rb").read()
-                    replaced += 1
-            for extra in sorted(os.listdir(managed)):
-                if extra.endswith(".dll"):
-                    files.setdefault(extra, open(os.path.join(managed, extra), "rb").read())
-            if a.r2r:
-                own = [n for n in files if not os.path.exists(os.path.join(managed, n))]
-                ready_to_run(os.path.abspath(a.work), files, own, os.path.abspath(a.r2r))
-            files["coreclr.env"] = SETTINGS.encode()
-            blob = bytearray(b"DOFC" + struct.pack("<I", len(files)))
-            for short, data in sorted(files.items()):
-                packed = zlib.compress(data, 9)
-                blob += struct.pack("<I", len(short)) + short.encode() + struct.pack("<II", len(data), len(packed)) + packed
+            blob, libraries = coreclr_pack(files, a.work, a.r2r)
             stored = lambda n, d: out.writestr(zipfile.ZipInfo(n), bytes(d), zipfile.ZIP_STORED)
             stored("assets/coreclr.pack", blob)
-            stored(LIB + "libmonosgen-2.0.so", open(build_shim(a.work), "rb").read())
-            for lib in ("libcoreclr.so", "libclrjit.so"):
-                stored(LIB + lib, open(os.path.join(native, lib), "rb").read())
-            print(f"{len(files)} files in the pack ({len(blob) >> 20} MB), {replaced} from the CoreCLR runtime pack {os.path.basename(pack)}")
+            for lib, data in libraries.items():
+                stored(LIB + lib, data)
 
-    run(tool("zipalign.exe"), "-f", "-p", "4", raw, a.out)
+    run(tool("zipalign.exe"), "-f", "-P", "16", "4", raw, a.out)
     os.remove(raw)
     store = os.path.join(os.environ["APPDATA"], "Godot", "keystores", "debug.keystore")
     if not os.path.exists(store):
@@ -250,4 +309,5 @@ def main():
     print(f"{a.out}: {os.path.getsize(a.out) >> 20} MB")
 
 
-main()
+if __name__ == "__main__":
+    main()

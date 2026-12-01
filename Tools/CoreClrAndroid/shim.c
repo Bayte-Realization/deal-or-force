@@ -115,8 +115,16 @@ static int unpack(const char *apk, const char *dir) {
     return ok;
 }
 
+// A setting a file outside the app may change: how the runtime works, never what it loads.
+static int harmless(const char *name) {
+    static const char *const allowed[] = {"DOTNET_GC", "DOTNET_TC_", "DOTNET_Tiered", "DOTNET_ReadyToRun", "DOTNET_EnableWriteXorExecute", "DOF_"};
+    for (size_t k = 0; k < sizeof allowed / sizeof *allowed; k++)
+        if (!strncmp(name, allowed[k], strlen(allowed[k])) && !strstr(name, "Path")) return 1;
+    return 0;
+}
+
 // KEY=VALUE lines: runtime settings from the pack, then overrides adb may put next to the game's external files.
-static void read_env(const char *path) {
+static void read_env(const char *path, int trusted) {
     FILE *f = fopen(path, "r");
     if (!f) return;
     char line[512];
@@ -125,6 +133,7 @@ static void read_env(const char *path) {
         char *eq = strchr(line, '=');
         if (!eq || line[0] == '#') continue;
         *eq = 0;
+        if (!trusted && !harmless(line)) { LOG("setting %s refused", line); continue; }
         if (eq[1]) setenv(line, eq + 1, 1); else unsetenv(line);
         LOG("setting %s=%s", line, eq + 1);
     }
@@ -134,20 +143,28 @@ static void read_env(const char *path) {
 API int coreclr_initialize(const char *exe, const char *name, int n, const char **k, const char **v, void **handle, unsigned int *domain) {
     (void)exe; (void)name; (void)n; (void)k; (void)v;
     double t0 = now_ms();
-    static char lib[1024], apk[1100], package[256], root[512], dir[600], done[700], path[1300];
+    static char lib[1024], apk[1100], package[256], root[560], dir[600], done[700], path[1300];
     Dl_info info;
     if (!dladdr((void *)coreclr_initialize, &info) || !info.dli_fname) return -1;
     snprintf(lib, sizeof lib, "%s", info.dli_fname);
     char *slash = strrchr(lib, '/');
     if (!slash) return -1;
     *slash = 0;
-    snprintf(apk, sizeof apk, "%s/../../base.apk", lib);
+    // The libraries are files of their own (lib/arm64 beside base.apk) or stay inside an APK, the base or an ABI split
+    // ("....apk!/lib/arm64-v8a"): the linker opens both, and base.apk with the pack is in the same folder either way.
+    const char *inside = strstr(lib, "!/");
+    if (inside) {
+        int host = (int)(inside - lib);
+        while (host > 0 && lib[host] != '/') host--;
+        snprintf(apk, sizeof apk, "%.*s/base.apk", host, lib);
+    } else snprintf(apk, sizeof apk, "%s/../../base.apk", lib);
 
     int fd = open("/proc/self/cmdline", O_RDONLY);
     if (fd >= 0) { ssize_t r = read(fd, package, sizeof package - 1); (void)r; close(fd); }
     package[strcspn(package, ":")] = 0;
     const char *forced = getenv("DOF_CLR_ROOT");
     if (forced) snprintf(root, sizeof root, "%s", forced);
+    else if (getuid() / 100000) snprintf(root, sizeof root, "/data/user/%u/%s/files/coreclr", (unsigned)(getuid() / 100000), package);
     else snprintf(root, sizeof root, "/data/data/%s/files/coreclr", package);
     struct stat st;
     if (stat(apk, &st)) { LOG("stat %s: %s", apk, strerror(errno)); return -2; }
@@ -163,9 +180,9 @@ API int coreclr_initialize(const char *exe, const char *name, int n, const char 
     }
 
     snprintf(path, sizeof path, "%s/coreclr.env", dir);
-    read_env(path);
+    read_env(path, 1);
     snprintf(path, sizeof path, "/storage/emulated/0/Android/data/%s/files/coreclr.env", package);
-    read_env(path);
+    read_env(path, 0);
 
     size_t room = 1 << 16, used = 0;
     char *tpa = malloc(room);

@@ -1278,6 +1278,8 @@ public sealed class BackgroundSimRunner : IDisposable
     private long _workerAcquireTicks;
     private long _workerWorkTicks;
     private long _workerReleaseTicks;
+    private long _workerFrameWaitTicks;
+    private long _workerPaceTicks;
     private long _snapshotTicks;
     private long _snapshotBytes;
     private long _snapshotCount;
@@ -1305,7 +1307,8 @@ public sealed class BackgroundSimRunner : IDisposable
     /// </summary>
     public bool AdaptiveStepPacing { get; set; } = true;
     public double MinSpeed5DayIntervalMs { get; set; }
-    internal bool MeasurePacing { get; set; }
+    /// <summary>Where the worker's time goes: a handful of timestamps a slice, so it is always on.</summary>
+    internal bool MeasurePacing { get; set; } = true;
     public bool DesiredPaused => _pausedDesired;
     public int DesiredSpeed => _speedDesired;
 
@@ -1381,6 +1384,17 @@ public sealed class BackgroundSimRunner : IDisposable
         Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerWorkTicks)).TotalMilliseconds,
         Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerReleaseTicks)).TotalMilliseconds);
 
+    /// <summary>
+    /// The worker's time since the campaign started, in milliseconds: at work under the gate, waiting for the gate,
+    /// standing aside for a reader, waiting for the picture to catch up, and waiting out a paced day.
+    /// </summary>
+    internal (double Work, double Gate, double Reader, double Frame, double Pace) ReadWorkerTimings() => (
+        Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerWorkTicks)).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerAcquireTicks)).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerReleaseTicks)).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerFrameWaitTicks)).TotalMilliseconds,
+        Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerPaceTicks)).TotalMilliseconds);
+
     internal (double Milliseconds, long Bytes, long Count) ReadSnapshotTimings() => (
         Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _snapshotTicks)).TotalMilliseconds,
         Interlocked.Read(ref _snapshotBytes), Interlocked.Read(ref _snapshotCount));
@@ -1437,7 +1451,7 @@ public sealed class BackgroundSimRunner : IDisposable
         _stopRequested = _pendingStepEvent = _pendingStepOpensNewDay = _pendingAutosave = false;
         _pendingException = _workerFault = null;
         _workerStepStartHours = -1;
-        _workerAcquireTicks = _workerWorkTicks = _workerReleaseTicks = 0;
+        _workerAcquireTicks = _workerWorkTicks = _workerReleaseTicks = _workerFrameWaitTicks = _workerPaceTicks = 0;
         _snapshotTicks = _snapshotBytes = _snapshotCount = _lastHudSnapshotTicks = 0;
         _pacer.Reset();
         Volatile.Write(ref _presentedVisualVersion, 0);
@@ -1757,6 +1771,7 @@ public sealed class BackgroundSimRunner : IDisposable
             }
         }
         lastTickTime = Stopwatch.GetTimestamp();
+        Interlocked.Add(ref _workerFrameWaitTicks, lastTickTime - bpStart);
     }
 
     private void PaceCompletedMaxSpeedDay(Campaign campaign, SmoothTimeMode smoothMode, int speed, bool mobilePacing, ref long lastDayTicks, ref long lastTickTime)
@@ -1783,6 +1798,7 @@ public sealed class BackgroundSimRunner : IDisposable
         }
         lastDayTicks = Stopwatch.GetTimestamp();
         lastTickTime = lastDayTicks;
+        Interlocked.Add(ref _workerPaceTicks, lastDayTicks - nowDayTicks);
     }
 
     private void WorkerLoop()
