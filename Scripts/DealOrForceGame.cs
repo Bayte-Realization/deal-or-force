@@ -231,7 +231,9 @@ public partial class DealOrForceGame : Control
         EnsureBackgroundSimSynced();
         clkMs = System.Diagnostics.Stopwatch.GetElapsedTime(clkSw).TotalMilliseconds;
         var drainSw = System.Diagnostics.Stopwatch.GetTimestamp();
+        var drainAllocated = GC.GetAllocatedBytesForCurrentThread();
         DrainBackgroundSimUpdates();
+        _windowAllocatedDrain += GC.GetAllocatedBytesForCurrentThread() - drainAllocated;
         drainMs = System.Diagnostics.Stopwatch.GetElapsedTime(drainSw).TotalMilliseconds;
         RefreshMediaPreview();
         RefreshSoundtrackPlayer(delta);
@@ -270,7 +272,9 @@ public partial class DealOrForceGame : Control
             // live war fronts, GPU battle badges, GPU compute / incremental plate repaints, and
             // country label placement WITHOUT acquiring CampaignAccessGate.
             var lfSw = System.Diagnostics.Stopwatch.GetTimestamp();
+            var lfAllocated = GC.GetAllocatedBytesForCurrentThread();
             var presentedVisualVer = _globe?.SyncLockFreeWorldVisuals(_simRunner) ?? 0;
+            _windowAllocatedLockFree += GC.GetAllocatedBytesForCurrentThread() - lfAllocated;
             lfMs = System.Diagnostics.Stopwatch.GetElapsedTime(lfSw).TotalMilliseconds;
             var fastSim = !(hudSnap?.IsPaused ?? _campaign!.IsPaused) && _speed >= 7;
             var smoothMode = ActiveSmoothTimeMode();
@@ -297,6 +301,7 @@ public partial class DealOrForceGame : Control
                 try
                 {
                     var hudSw = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var hudAllocated = GC.GetAllocatedBytesForCurrentThread();
                     MaintainArmyBar(delta);
                     FlushInterfaceIfDue(delta);
                     if (_bgHudRefreshDue && _campaign.SimulationFault.Length == 0)
@@ -306,14 +311,19 @@ public partial class DealOrForceGame : Control
                     }
                     hudMs = System.Diagnostics.Stopwatch.GetElapsedTime(hudSw).TotalMilliseconds;
                     var shSw = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var shellAllocated = GC.GetAllocatedBytesForCurrentThread();
+                    _windowAllocatedHud += shellAllocated - hudAllocated;
                     TickNewShell(delta, allowLiveReads: true);
+                    _windowAllocatedShell += GC.GetAllocatedBytesForCurrentThread() - shellAllocated;
                     newShellMs = System.Diagnostics.Stopwatch.GetElapsedTime(shSw).TotalMilliseconds;
                     var skipGlobeHousekeeping = fastSim && !globeUrgent && framePolicy.FrameShieldBudgetMs > 0.0 &&
                         System.Diagnostics.Stopwatch.GetElapsedTime(processWorkStarted).TotalMilliseconds >= framePolicy.FrameShieldBudgetMs;
                     if (!skipGlobeHousekeeping)
                     {
                         var glSw = System.Diagnostics.Stopwatch.GetTimestamp();
+                        var globeAllocated = GC.GetAllocatedBytesForCurrentThread();
                         _globe?.SyncWorldVisualsUnderReadLock(_campaign, delta);
+                        _windowAllocatedGlobe += GC.GetAllocatedBytesForCurrentThread() - globeAllocated;
                         fencedGlobeMs = System.Diagnostics.Stopwatch.GetElapsedTime(glSw).TotalMilliseconds;
                     }
                 }
@@ -328,7 +338,9 @@ public partial class DealOrForceGame : Control
                 if (shieldDefer) _deferredFencedReadFrames++;
                 _interfaceSinceRefresh = Math.Min(RunningInterfaceInterval, _interfaceSinceRefresh + delta);
                 var shSw = System.Diagnostics.Stopwatch.GetTimestamp();
+                var shellAllocated = GC.GetAllocatedBytesForCurrentThread();
                 TickNewShell(delta, allowLiveReads: false);
+                _windowAllocatedShell += GC.GetAllocatedBytesForCurrentThread() - shellAllocated;
                 newShellMs = System.Diagnostics.Stopwatch.GetElapsedTime(shSw).TotalMilliseconds;
             }
             else if (shieldDefer)

@@ -53,5 +53,9 @@ static class DependencyPlausibilityTests
         Check(SubjectInteractions.TriggerSubjectRebellion(c, sovereign, puppet) is not null && c.Wars.Count == wars + 1 &&
               lease.IsSubject && islet.IsSubject,
             "a puppet still rises in arms, and does not drag the lease or the islet into its war");
+        var rising = c.Wars[^1];
+        Check(rising.CivilConflict && rising.SubjectRebellion && !rising.WithoutNuclearUse &&
+              new StrategicWar { CivilConflict = true }.WithoutNuclearUse && !new StrategicWar().WithoutNuclearUse,
+            "a puppet's rising is settled as a civil conflict, but nuclear forces may be ordered into it; a war inside one country stays closed to them");
     }
 }

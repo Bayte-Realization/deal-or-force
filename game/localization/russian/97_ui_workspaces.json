@@ -134,5 +134,10 @@
   "shell.ws.modal.cat_crisis": "КРИЗИС",
   "shell.ws.modal.cat_peace": "МИР",
   "shell.ws.modal.cat_state": "СТРАНА",
-  "shell.ws.modal.cat_world": "МИРОВАЯ"
+  "shell.ws.modal.cat_world": "МИРОВАЯ",
+  "shell.ws.modal.tab_chapters": "Главы",
+  "shell.ws.modal.chapters_none": "Ни одна глава ещё не закрыта.",
+  "shell.ws.modal.chapters_next_fmt": "Открытая глава закроется в {0} году.",
+  "shell.ws.modal.chapter_pill": "Глава",
+  "shell.ws.modal.chapter_pill_fmt": "ГЛАВА {0}"
 }

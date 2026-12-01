@@ -2771,8 +2771,17 @@ public static partial class AiStatecraft
             if (Campaign.StageOverdue()) yield return 0;
             var defOcc = defLeader is not null && PeaceNegotiation.IsTotallyOccupiedInWar(campaign, war, defLeader);
             if (Campaign.StageOverdue()) yield return 0;
-            var fullScoreAttacker = war.WarScore >= 99.5f && (!war.CivilConflict || war.Stalled);
-            var fullScoreDefender = war.WarScore <= -99.5f && (!war.CivilConflict || war.Stalled);
+            // A civil war at full score counts as decided once its front has stopped, or once it
+            // has lasted as long as any war must before peace is spoken of (AiMinimumWarDays). The
+            // front alone was the test, and a government that had beaten its breakaway everywhere
+            // but was still mopping up waited out the whole civil-war lock (CivilWarNegotiationDays)
+            // with a settlement the other side would have signed: the Central African Republic held
+            // 99% of a breakaway at a score of 100 for 445 days without writing a line (observer
+            // save of 30 November 2026, SimBench --wars).
+            var civilDecided = !war.CivilConflict || war.Stalled ||
+                               campaign.ElapsedDays - war.StartedDay >= defines.AiMinimumWarDays;
+            var fullScoreAttacker = war.WarScore >= 99.5f && civilDecided;
+            var fullScoreDefender = war.WarScore <= -99.5f && civilDecided;
 
             if (attOcc || defOcc || fullScoreAttacker || fullScoreDefender)
             {

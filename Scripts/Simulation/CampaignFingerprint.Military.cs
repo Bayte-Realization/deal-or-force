@@ -228,6 +228,7 @@ public static partial class CampaignFingerprint
             MixFloat(ref hash, war.OccupationScore); MixFloat(ref hash, war.BattleScore);
             Mix(ref hash, war.CivilConflict ? 1 : 0); Mix(ref hash, war.EscalationStage); Mix(ref hash, war.AiNegotiationUnlockDay);
             if (war.WorldWarDay >= 0) { MixText(ref hash, "world_war"); Mix(ref hash, war.WorldWarDay); }
+            if (war.SubjectRebellion) MixText(ref hash, "subject_rebellion");
             if (war.PendingOffer is { BeneficiaryId: >= 0 } offer) { MixText(ref hash, "peace_beneficiary"); Mix(ref hash, offer.BeneficiaryId); }
             MixWarPeaceOffers(war, ref hash);
             if (war.SeparatePeaces.Count > 0)

@@ -45,6 +45,7 @@ internal sealed class ShellAlertColumnView
     private Label _newsHeadlineLabel;
     private Label _newsLeadLabel;
     private readonly ShellNewsPacer _newsPacer = new();
+    private readonly ShellChapterWatch _chapterWatch = new();
     private readonly List<NewsFeed.Line> _newsBatchBuffer = new(12);
     private Campaign _newsWorld;
     private double _newsClock;
@@ -673,6 +674,8 @@ internal sealed class ShellAlertColumnView
                 }
             }
         }
+        // A chapter the chronicle has just closed is world news as well; the book keeps it whatever the preset.
+        foreach (var chapter in _chapterWatch.Fresh(world)) _messages.AnnounceChapter(chapter, _newsPacer);
         StepNewsCardVisuals(delta);
     }
 

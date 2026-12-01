@@ -170,6 +170,8 @@ public static partial class SaveSystem
         payload.IsPaused = true;
         payload.History.Clear();
         payload.Chronicle.Clear();
+        payload.Chapters = null;
+        payload.MapTimeline = null;
         payload.ScenarioTerritories = campaign.Nations.ToDictionary(n => n.Tag, n =>
             Enumerable.Range(1, campaign.ProvinceMap.ProvinceCount).Where(p => payload.ProvinceOwner[p] == n.MapIndex).ToArray());
         var interned = SaveStringTable.InternIds;
@@ -1329,6 +1331,10 @@ public static partial class SaveSystem
         public List<ConstructionProject> Construction = new();
         public List<PendingCampaignEvent> PendingEvents = new();
         public List<ChronicleEntry> Chronicle = new();
+        /// <summary>The chronicle's chapters (ChronicleChapters). Absent in a save from before them.</summary>
+        public ChapterBookSave Chapters;
+        /// <summary>The political map through the years (MapTimeline.Export). Absent in a save from before it.</summary>
+        public byte[] MapTimeline;
         public Dictionary<long, DiplomaticRelation> Relations = new(PairKeyComparer.Instance);
         public int TradeRoutesDay = -1;
         public List<TradeRoute> TradeRoutes = new();
@@ -1451,6 +1457,8 @@ public static partial class SaveSystem
             save.Construction = new List<ConstructionProject>(campaign.Construction);
             save.PendingEvents = new List<PendingCampaignEvent>(campaign.PendingEvents);
             save.Chronicle = new List<ChronicleEntry>(campaign.Chronicle.Entries);
+            save.Chapters = campaign.Chronicle.ExportChapters();
+            save.MapTimeline = campaign.MapTimeline.Export();
             if (includeRelations) save.Relations = AllRelations(campaign);
             save.TradeRoutesDay = campaign.TradeRoutesDay;
             save.TradeRoutes = CopyTradeRoutes(campaign.TradeRoutes);
@@ -1701,6 +1709,8 @@ public static partial class SaveSystem
                 foreach (var id in Fallen) campaign.Fallen.Add(id);
 
             campaign.Chronicle.Restore(Chronicle);
+            campaign.Chronicle.RestoreChapters(Chapters);
+            campaign.MapTimeline.Restore(MapTimeline);
             campaign.Relations.Clear();
             campaign.DormantRelations.Clear();
             foreach (var entry in Relations)

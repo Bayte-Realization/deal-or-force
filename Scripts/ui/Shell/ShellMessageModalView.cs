@@ -27,7 +27,9 @@ internal sealed class ShellMessageModalView
     private Button _closeBtn;
     private VBoxContainer _newsRows;
     private int _activeTab;
-    private readonly Button[] _tabButtons = new Button[3];
+    private const int ChaptersTab = 3;
+    private static readonly string[] TabKeys = { "Recent world news", "DEFCON", "shell.great_powers", "shell.ws.modal.tab_chapters" };
+    private readonly Button[] _tabButtons = new Button[TabKeys.Length];
     private readonly Dictionary<ShellMessagePreset, PresetCardNodes> _presetCards = new();
 
     private StyleBoxFlat _presetNormal;
@@ -82,7 +84,21 @@ internal sealed class ShellMessageModalView
         _recentNews.Insert(0, line);
         if (_recentNews.Count > 24)
             _recentNews.RemoveRange(24, _recentNews.Count - 24);
+        // The Chapters tab lists the book, not the dispatches: only a chapter closing changes it.
+        if (_activeTab == ChaptersTab && line?.Kind != CampaignChronicle.ChapterKind) return;
         if (refresh && IsVisible) Refresh();
+    }
+
+    /// <summary>
+    /// A closed chapter goes the way of any world news: into the recent list, and onto the news
+    /// card when the message preset shows world news there.
+    /// </summary>
+    public void AnnounceChapter(NewsFeed.Line line, ShellNewsPacer pacer)
+    {
+        RecordLine(line);
+        if (!Resolve(ShellMessageEvent.WorldNews, involvesPlayer: false).ShowNewspaperCard) return;
+        pacer.Offer(line, "shell.ws.modal.chapter_pill",
+            ShellNewsPacer.ClassifyPriority(line, urgent: false, involvesPlayer: false, NewsFeed.Importance(line.Kind)), urgent: false);
     }
 
     public void Toggle()
@@ -91,6 +107,8 @@ internal sealed class ShellMessageModalView
         _panel.Visible = !_panel.Visible;
         if (_panel.Visible)
         {
+            // Opened from the date plate or an alert, it shows the dispatches, as it always has.
+            _activeTab = 0;
             _panel.MoveToFront();
             Refresh();
         }
@@ -267,13 +285,12 @@ internal sealed class ShellMessageModalView
         tabsRow.AddThemeConstantOverride("separation", 4);
         parent.AddChild(tabsRow);
 
-        string[] tabKeys = { "Recent world news", "DEFCON", "shell.great_powers" };
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < TabKeys.Length; i++)
         {
             var idx = i;
             var b = new Button
             {
-                Text = Loc.Get(tabKeys[i]),
+                Text = Loc.Get(TabKeys[i]),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 CustomMinimumSize = new Vector2(0, 28),
                 ClipText = true,
@@ -291,10 +308,17 @@ internal sealed class ShellMessageModalView
                 _activeTab = idx;
                 Refresh();
             };
+            b.SizeFlagsStretchRatio = TabWeight(b.Text);
             tabsRow.AddChild(b);
             _tabButtons[i] = b;
         }
     }
+
+    /// <summary>
+    /// A tab's part of the row: its words and its padding. Four tabs of one width cut the
+    /// longest caption while the short ones stood half empty.
+    /// </summary>
+    private static float TabWeight(string caption) => Math.Max(4, caption?.Length ?? 0) + 3f;
 
     private void BuildPresetCards(VBoxContainer parent)
     {
@@ -400,14 +424,17 @@ internal sealed class ShellMessageModalView
         if (_panel is null || !_panel.Visible) return;
 
         var curPreset = CurrentPreset;
-        var chromeSig = HashCode.Combine((int)curPreset, _activeTab, _recentNews.Count, Loc.Language);
+        var closedChapters = _ctx.World?.Chronicle.Chapters;
+        var listed = _activeTab == ChaptersTab ? closedChapters?.Count ?? 0 : _recentNews.Count;
+        var newestChapter = closedChapters is { Count: > 0 } ? closedChapters[^1].Number : 0;
+        var chromeSig = HashCode.Combine((int)curPreset, _activeTab, listed, newestChapter, Loc.Language);
         if (!_hasChromeSig || _lastChromeSig != chromeSig)
         {
             _hasChromeSig = true;
             _lastChromeSig = chromeSig;
             var title = Loc.Get("shell.ws.modal.title");
             if (_headerTitle.Text != title) _headerTitle.Text = title;
-            var cntStr = _recentNews.Count.ToString(CultureInfo.InvariantCulture);
+            var cntStr = listed.ToString(CultureInfo.InvariantCulture);
             if (_countBadgeLabel.Text != cntStr) _countBadgeLabel.Text = cntStr;
 
             foreach (var (p, card) in _presetCards)
@@ -423,12 +450,12 @@ internal sealed class ShellMessageModalView
                 card.PillStyle.BorderColor = Ui.Colour(card.AccentToken, on ? 0.92f : 0.55f);
             }
 
-            string[] tabKeys = { "Recent world news", "DEFCON", "shell.great_powers" };
             for (var i = 0; i < _tabButtons.Length; i++)
             {
                 var on = i == _activeTab;
                 var tb = _tabButtons[i];
-                tb.Text = Loc.Get(tabKeys[i]);
+                tb.Text = Loc.Get(TabKeys[i]);
+                tb.SizeFlagsStretchRatio = TabWeight(tb.Text);
                 var normalTab = on
                     ? _ctx.NineSlice("tab_folder_9s", 10, 8, 4, 8, 4)
                     : _ctx.PressedWellStyle(padX: 8, padY: 4);
@@ -439,25 +466,18 @@ internal sealed class ShellMessageModalView
         }
 
         foreach (var ch in _newsRows.GetChildren()) ch.QueueFree();
+        var world = _ctx.World;
+        if (_activeTab == ChaptersTab)
+        {
+            ShowChapters(world);
+            return;
+        }
         if (_recentNews.Count == 0)
         {
-            var emptyCard = new PanelContainer { ClipContents = true };
-            emptyCard.AddThemeStyleboxOverride("panel",
-                Ui.ChromeBox("shell.well", 0.65f, "shell.engrave", 0.65f, cornerRadius: 3, borderWidth: 1, padX: 12, padY: 14));
-            var empty = new Label
-            {
-                Text = Loc.Get("No dispatches recorded yet."),
-                AutowrapMode = TextServer.AutowrapMode.WordSmart
-            };
-            empty.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-            empty.AddThemeFontSizeOverride("font_size", 13);
-            empty.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
-            emptyCard.AddChild(empty);
-            _newsRows.AddChild(emptyCard);
+            AddEmptyCard(Loc.Get("No dispatches recorded yet."));
             return;
         }
 
-        var world = _ctx.World;
         for (var pass = 0; pass < 2; pass++)
         {
             for (var i = 0; i < Math.Min(20, _recentNews.Count); i++)
@@ -468,6 +488,147 @@ internal sealed class ShellMessageModalView
                 AddDispatchRow(world, line, pinned);
             }
         }
+    }
+
+    private void AddEmptyCard(string text)
+    {
+        var emptyCard = new PanelContainer { ClipContents = true };
+        emptyCard.AddThemeStyleboxOverride("panel",
+            Ui.ChromeBox("shell.well", 0.65f, "shell.engrave", 0.65f, cornerRadius: 3, borderWidth: 1, padX: 12, padY: 14));
+        var empty = new Label
+        {
+            Text = text,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        empty.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
+        empty.AddThemeFontSizeOverride("font_size", 13);
+        empty.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        emptyCard.AddChild(empty);
+        _newsRows.AddChild(emptyCard);
+    }
+
+    /// <summary>
+    /// The chronicle's closed chapters, newest first, each a card of the same make as a dispatch.
+    /// They are read from the campaign, so a loaded world shows the chapters it was saved with.
+    /// </summary>
+    private void ShowChapters(Campaign world)
+    {
+        var chapters = ChapterTexts(world, out var missed);
+        if (missed)
+        {
+            // The simulation was mid-step: leave the list as it is for this frame and read again.
+            if (_chapterRetries++ < 8) Callable.From(Refresh).CallDeferred();
+            return;
+        }
+        _chapterRetries = 0;
+        if (chapters.Count == 0)
+        {
+            var none = Loc.Get("shell.ws.modal.chapters_none");
+            var years = world?.Defines?.ChapterYears ?? 0;
+            if (years > 0 && world.Chronicle.OpenChapterYear is { } opened)
+                none += " " + Loc.Format("shell.ws.modal.chapters_next_fmt", new GameDate(opened + years, 1, 1).DisplayYear);
+            AddEmptyCard(none);
+            return;
+        }
+        foreach (var chapter in chapters) AddChapterCard(chapter);
+    }
+
+    private IReadOnlyList<CampaignChronicle.ChapterText> _chapterTexts = Array.Empty<CampaignChronicle.ChapterText>();
+    private Campaign _chapterWorld;
+    private int _chapterNewest = -1;
+    private string _chapterLanguage;
+    private int _chapterRetries;
+
+    /// <summary>
+    /// The chapters as sentences, made once for each newest chapter and language. Making them
+    /// reads the war list and the countries, so it is done inside the read gate like the dossier;
+    /// <paramref name="missed"/> says the gate was shut and nothing made earlier can stand in.
+    /// </summary>
+    private IReadOnlyList<CampaignChronicle.ChapterText> ChapterTexts(Campaign world, out bool missed)
+    {
+        missed = false;
+        if (world is null) return Array.Empty<CampaignChronicle.ChapterText>();
+        var closed = world.Chronicle.Chapters;
+        var newest = closed.Count == 0 ? 0 : closed[^1].Number;
+        var language = Loc.Language;
+        if (ReferenceEquals(_chapterWorld, world) && _chapterNewest == newest && _chapterLanguage == language)
+            return _chapterTexts;
+        if (!world.TryEnterRead(100, true))
+        {
+            missed = true;
+            return Array.Empty<CampaignChronicle.ChapterText>();
+        }
+        try
+        {
+            _chapterTexts = CampaignChronicle.Chapters(world);
+            _chapterWorld = world;
+            _chapterNewest = newest;
+            _chapterLanguage = language;
+        }
+        finally { world.ExitRead(); }
+        return _chapterTexts;
+    }
+
+    private void AddChapterCard(CampaignChronicle.ChapterText chapter)
+    {
+        const string accentTok = "shell.brass_hi";
+        var card = new PanelContainer
+        {
+            Name = "ShellChapterCard" + chapter.Number.ToString(CultureInfo.InvariantCulture),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipContents = true
+        };
+        card.AddThemeStyleboxOverride("panel",
+            Ui.ChromeBox("shell.well", 0.72f, accentTok, 0.68f, cornerRadius: 3, borderWidth: 1, padX: 9, padY: 6, leftBorderWidth: 3));
+
+        var col = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
+        col.AddThemeConstantOverride("separation", 4);
+        card.AddChild(col);
+
+        var metaRow = new HBoxContainer { ClipContents = true };
+        metaRow.AddThemeConstantOverride("separation", 6);
+        col.AddChild(metaRow);
+
+        var pill = new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        pill.AddThemeStyleboxOverride("panel",
+            Ui.ChromeBox(accentTok, 0.20f, accentTok, 0.75f, cornerRadius: 2, borderWidth: 1, padX: 5, padY: 0));
+        var pillLbl = new Label { Text = Loc.Format("shell.ws.modal.chapter_pill_fmt", chapter.Number) };
+        pillLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
+        pillLbl.AddThemeFontSizeOverride("font_size", 10);
+        pillLbl.AddThemeColorOverride("font_color", Ui.Colour(accentTok));
+        pill.AddChild(pillLbl);
+        metaRow.AddChild(pill);
+
+        var years = new Label
+        {
+            Text = chapter.Years,
+            VerticalAlignment = VerticalAlignment.Center,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipText = true
+        };
+        years.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        years.AddThemeFontSizeOverride("font_size", 11);
+        years.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        metaRow.AddChild(years);
+
+        AddChapterLine(col, chapter.Lead);
+        foreach (var line in chapter.Lines) AddChapterLine(col, line);
+        _newsRows.AddChild(card);
+    }
+
+    private void AddChapterLine(VBoxContainer col, string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var label = new Label
+        {
+            Text = text,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        label.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
+        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        col.AddChild(label);
     }
 
     private void AddDispatchRow(Campaign world, NewsFeed.Line line, bool pinned)

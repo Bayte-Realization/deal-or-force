@@ -16,6 +16,16 @@ public sealed partial class Defines
 public sealed partial class StrategicWar
 {
     public bool CivilConflict;
+    /// <summary>
+    /// A subject's armed break from its overlord (SubjectInteractions.TriggerSubjectRebellion).
+    /// It is fought and settled as a civil conflict, but the rebel is a country of its own on its
+    /// own ground, not a part of the overlord's: the overlord's nuclear forces may be ordered
+    /// against it as against any other enemy state (NuclearCrisis.Targets).
+    /// </summary>
+    public bool SubjectRebellion;
+    /// <summary>A war inside one country: nuclear forces are neither ordered nor counted in it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool WithoutNuclearUse => CivilConflict && !SubjectRebellion;
     public int EscalationStage;
     /// <summary>Who put the peace that ended it, or -1 while it goes on.</summary>
     public int PeaceProposerId = -1;

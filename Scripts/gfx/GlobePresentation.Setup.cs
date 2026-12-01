@@ -567,6 +567,27 @@ public sealed partial class GlobePresentation
     }
 
     /// <summary>
+    /// What the processor spent preparing and submitting the globe's last frame, in milliseconds;
+    /// below zero until the first measurement. Unlike the graphics card's figure this one exists
+    /// on GLES too, so the performance log can say how much of a long frame was drawing.
+    /// </summary>
+    public double MeasuredRenderCpuMs
+    {
+        get
+        {
+            if (!IsInstanceValid(_viewport)) return -1;
+            var rid = _viewport.GetViewportRid();
+            if (!_measuringGpu)
+            {
+                RenderingServer.ViewportSetMeasureRenderTime(rid, true);
+                _measuringGpu = true;
+                return -1;
+            }
+            return RenderingServer.ViewportGetMeasuredRenderTimeCpu(rid);
+        }
+    }
+
+    /// <summary>
     /// What share of the window's pixels the globe's 3D is drawn at, set from the video
     /// settings (`render_scale`): 1 is native, and a weaker graphics card can draw fewer and
     /// let them be scaled up.
