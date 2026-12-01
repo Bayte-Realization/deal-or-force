@@ -27,6 +27,7 @@
 - **The ground.** Baked light, satellite colour and fine rivers on PC; on phones the same ground from one packed file, with the grain of a tile close in.
 - **The phone map at half the price:** sharp at rest, lighter in motion, alive at speeds 7–8.
 - **Observer.** A saved world opened through "Continue" shows the world in the corner and opens over land.
+- **The observer's corner** says "World" and not "OBS".
 - **Region names.** 37 regions named by a bare direction say what they are: "Eastern Province", "Northern District".
 - **The studio mark** redrawn with clean edges and real lettering; the startup logos use mipmaps.
 - Attack arrows point at the division; the moving map keeps thin borders.
@@ -47,6 +48,9 @@
 - **The performance log.** `FRAME_STALL` names the collections and their pause inside a long frame and the share of drawing; `FRAME_WINDOW` gives the cores kept busy, the share of time the frame thread was on a core, and garbage by part of the frame.
 - **Leaving the game on OpenGL while OBS captures it** no longer crashes.
 - **A memory census** (console command `memory log`) and the `Tools/HeapStat` tool.
+- **Half the video memory on Windows.** The game draws through Vulkan, with Direct3D 12 kept as the fallback: the same build and world take 1.96 GB of video memory instead of 3.89 and 4.6 GB of memory instead of 6.9.
+- **Army counters are painted only when they can be seen.** The condition bars under them were repainted for every counter in the world, about 160 pictures a second on the S22, even with the map too far out to show one.
+- **Memory in a long campaign:** 16 MB less by its eighth year (the pocket cache).
 - **Less garbage when the map is updated.** The names and flags of counters are not built again every frame; `lf_by_part` in the log says which part of the map allocates how much.
 - **The Android app is called "Deal or Force".**
 - **A bundle for Google Play** builds (`Tools/build-apk.ps1 -Release` in the Android project): target API 36, a base module of 28.6 MB, the rest in an install-time asset pack.
@@ -57,5 +61,6 @@
 - One long-standing red test: `FrontierField warfront diff uses incremental dirty-rect path (Rust SIMD)`.
 - The chronicle's chapters and a strike on a risen puppet have not been tried in the running game.
 - Handing over was measured on five countries for two years with one seed: Germany, Indonesia and Brazil kept their budgets better than before. Ukraine at war was measured on five seeds: GDP averages 168 under the staff and 170 under the computer, with a wider spread under the staff (86–275 against 142–197).
+- Vulkan was checked on one graphics card (RTX 3060): AMD, Intel and a long session were not.
 - The Google Play bundle was signed with a debug key and has not been uploaded anywhere.
 - Stutter on phones is not solved: the collector turned out to be in only one long frame out of six.
