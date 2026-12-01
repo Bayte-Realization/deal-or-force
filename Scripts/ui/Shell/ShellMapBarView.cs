@@ -136,6 +136,7 @@ internal sealed partial class ShellMapBarView
             "shell.showcase_spin_short", "shell.showcase_spin_tip",
             () => { _ctx.ToggleShowcasePan?.Invoke(); Refresh(); });
         _medallionRow.AddChild(_showcasePanMedallion.Button);
+        BuildDirectorMedallion();
 
         _nightMedallion = CreateMedallion("ShellNightLightsBtn", "icon_night_lights", "F12",
             "shell.night_lights", "shell.night_lights_tip", () => { _ctx.ToggleNightLights?.Invoke(); Refresh(); });
@@ -332,6 +333,7 @@ internal sealed partial class ShellMapBarView
         _showcasePanMoreBtn.CustomMinimumSize = new Vector2(0, chipH);
         _showcasePanMoreBtn.TooltipText = Ui.Tip(Loc.Get("shell.showcase_spin_tip"), 52);
         viewRow.AddChild(_showcasePanMoreBtn);
+        BuildDirectorChip(_modesPage);
 
         _layersPage = new VBoxContainer { Name = "ShellMoreLayersPage", Visible = false, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         _layersPage.AddThemeConstantOverride("separation", 3);
@@ -604,7 +606,7 @@ internal sealed partial class ShellMapBarView
         var medH = touch ? MathF.Max(44f, medW) : medW;
         _medallionRow.AddThemeConstantOverride("separation", sep);
         foreach (var (_, med) in _quickButtons) LayoutSingleMedallion(med, medW, medH, compact);
-        LayoutSingleMedallion(_showcasePanMedallion, medW, medH, compact);
+        LayoutSingleMedallion(_showcasePanMedallion, medW, medH, compact); LayoutDirector(medW, medH, compact, touch);
         LayoutSingleMedallion(_nightMedallion, medW, medH, compact);
         LayoutSingleMedallion(_moreMedallion, medW, medH, compact);
         if (_projectionBtn is not null) _projectionBtn.CustomMinimumSize = new Vector2(0, touch ? 42 : 30);
@@ -676,6 +678,7 @@ internal sealed partial class ShellMapBarView
             StyleMedallion(_moreMedallion, moreOn, altVis);
             _minimap.SetVisible(showMini);
         }
+        RefreshDirector(altVis);
         if (!obscured && moreOn) RefreshPopover();
     }
 
@@ -716,7 +719,7 @@ internal sealed partial class ShellMapBarView
         hc.Add(SettingsCatalog.Chosen(GlobePresentation.NightLightsSetting), StringComparer.OrdinalIgnoreCase);
         hc.Add(isFlat);
         hc.Add(touch);
-        hc.Add(spinOn);
+        hc.Add(spinOn); hc.Add(DirectorObserving); hc.Add(_ctx.IsDirectorCamera?.Invoke() ?? false);
         hc.Add(Loc.Language, StringComparer.Ordinal);
         for (var i = 0; i < _layerRows.Count; i++)
             hc.Add(IsLayerSettingOn(_layerRows[i].Setting));
@@ -783,6 +786,7 @@ internal sealed partial class ShellMapBarView
             _showcasePanMoreBtn.AddThemeStyleboxOverride("hover", spinOn ? chipActive : _chipHoverBox);
             _showcasePanMoreBtn.AddThemeColorOverride("font_color", Ui.Colour(spinOn ? "shell.brass_hi" : "shell.paper"));
         }
+        RefreshDirectorChip(chipNormal, chipActive, touch);
         foreach (var lr in _layerRows) lr.TogglePill.QueueRedraw();
     }
 

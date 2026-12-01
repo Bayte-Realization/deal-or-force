@@ -179,6 +179,19 @@ public partial class DealOrForceGame
         if (panel.AnchorBottom == 0f) panel.OffsetBottom = top + Mathf.Max(0f, height);
     }
 
+    /// <summary>
+    /// A world nobody looks into has no country and so no situation room to refresh this list; left
+    /// alone it kept the rows of the country played before - vacancies in a cabinet, research not
+    /// chosen - over a world being watched. It has the world's own lines instead, or none.
+    /// </summary>
+    private void RefreshAlertsOfNobody()
+    {
+        var now = Time.GetTicksMsec();
+        if (ReferenceEquals(_campaignAlertsWorld, _campaign) && now - _situationCheckedAt < 750) return;
+        _situationCheckedAt = now;
+        RefreshCampaignAlerts(Array.Empty<SituationItem>());
+    }
+
     private void RefreshCampaignAlerts(IReadOnlyList<SituationItem> report)
     {
         if (_alertListPanel is null) BuildCampaignAlerts();
@@ -622,7 +635,7 @@ public partial class DealOrForceGame
         // to send a territorial offer, accept an election or spend political credit.
         var alert = CampaignAlerts.Read(_campaign, _campaign.Player, observer: _observerMode).FirstOrDefault(a => a.Id == id);
         if (alert is null) { RefreshSituationRoom(force: true); return; }
-        _campaignAlertPopup.Hide();
+        _campaignAlertPopup?.Hide();
         switch (alert.Route)
         {
             case CampaignAlertRoute.Situation when id == "construction_frozen":

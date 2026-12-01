@@ -45,9 +45,33 @@ public sealed partial class GlobePresentation
 
     internal bool IsActivelyPanning => _isActivelyPanning;
 
+    private bool _directorFocusing;
+
+    /// <summary>When a hand last moved the map or sent it somewhere: a press, a wheel, a finger, a key, a "show me".</summary>
+    internal ulong LastHandMsec { get; private set; }
+
+    /// <summary>A hand is on the map right now: a button held over it, or a finger on it.</summary>
+    internal bool HandOnMap => _dragging || _gesture.IsPressed || (_touchAdapter?.IsTouchActive ?? false);
+
+    private void NoteHand() => LastHandMsec = Time.GetTicksMsec();
+
+    /// <summary>Where the camera stands, in the terms <see cref="FocusOn"/> takes.</summary>
+    internal Simulation.DirectorView DirectorViewNow => _flatMap
+        ? new(Math.Clamp(_flatY * 18f, -89f, 89f), WrappedFlatX(_flatX) * 18f, DistanceForFlatZoom(_flatZoom))
+        : new(Math.Clamp(-Mathf.RadToDeg(_pitch), -89f, 89f), Mathf.PosMod(Mathf.RadToDeg(_yaw), 360f) - 180f, _distance);
+
+    /// <summary>The director's step along its way: the ordinary focus, which no hand asked for.</summary>
+    internal void DirectorFocusOn(float latitude, float longitude, float distance)
+    {
+        _directorFocusing = true;
+        try { FocusOn(latitude, longitude, distance); }
+        finally { _directorFocusing = false; }
+    }
+
     /// <summary>Frames a geographic point exactly as the source globe's country focus does.</summary>
     public void FocusOn(float latitude, float longitude, float distance = 8f)
     {
+        if (!_directorFocusing) NoteHand();
         WakeGlobeRendering();
         _flatGlide = Vector2.Zero; _orbitGlide = Vector2.Zero;
         _flatZoomAnchorActive = false;
@@ -236,6 +260,7 @@ public sealed partial class GlobePresentation
         else UpdateOrbitGlide(dt);
 
         var keyOrEdgeMoved = ApplyKeyboardAndEdgePan(dt);
+        if (keyOrEdgeMoved) NoteHand();
         SnapCameraLerpTails();
         ApplyCamera();
         UpdateCameraMotionState(keyOrEdgeMoved, showcaseFlatDelta, showcaseYawDelta);

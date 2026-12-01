@@ -419,6 +419,7 @@ public partial class DealOrForceGame
     {
         if (_globe is null) return;
         _globe.SetShowcasePan(!_globe.ShowcasePan);
+        if (_globe.ShowcasePan && DirectorCameraOn) SetDirectorCamera(false);
         SyncShowcasePanButton();
         if (IsNewShellActive) _shell?.MapBar.Refresh();
     }

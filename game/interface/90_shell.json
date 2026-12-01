@@ -58,6 +58,7 @@
     "shell.news_audio_cooldown_sec": 3.5,
     "shell.news_max_queue": 6,
     "shell.news_max_visible": 2.0,
+    "shell.alerts_top": 3.0,
     "shell.alerts_max_folded": 4.0,
     "shell.alerts_max_outliner": 3.0,
     "shell.max_rest_buttons": 41.0,

@@ -2175,6 +2175,13 @@ country where it has a network.
 (`importance`); the rail beside the map shows `rail_minimum` and above, and everything about the
 player's own country.
 
+**What deserves a look** (`common/attention/*.json`). `player_stakes` and `world_stakes` say what a
+kind of alert costs if it is left, 0 to 100 (`war.losing`, or `war` for the whole family); `player`
+and `world` hold the floor, the deadline and the freshness the ranking uses; `world_events` names the
+chronicle lines an observer's list is made of. `director`, `director_weights` and `director_events`
+do the same for the observer's director camera. A missing line keeps the base game's value, `null`
+removes one. Presentation only.
+
 **Addresses to the nation** are data in `common/addresses/*.json` - the header of
 `00_addresses.json` lists the fields: what an address gives at once (`stability`, `war_support`),
 whether it needs a war, and the promise it makes (`victory`, `prosperity`, `order`), when that

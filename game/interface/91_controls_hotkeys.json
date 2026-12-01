@@ -46,6 +46,7 @@
     "toggle_showcase_pan": { "scope": "global", "key": "F6", "category": "camera", "order": 62, "label": "Showcase pan", "description": "Toggle automatic slow camera orbit", "hud_target": "showcase_button", "visible_button": true },
     "toggle_night_lights": { "scope": "global", "key": "F12", "category": "camera", "order": 63, "label": "Night lights", "description": "Show or hide the night and the cities' lights on the map", "visible_button": true },
     "toggle_free_camera": { "scope": "global", "key": "F10", "category": "camera", "order": 63, "label": "Free camera", "description": "Enter or leave cinematic free-flight camera", "visible_button": false },
+    "toggle_director_camera": { "scope": "campaign", "key": "F", "category": "camera", "order": 65, "label": "Director's camera", "description": "Let the camera follow the world's largest events while watching", "visible_button": true },
     "focus_capital": { "scope": "global", "key": "Home", "category": "camera", "order": 64, "label": "Home capital", "description": "Center the camera on your capital", "visible_button": false },
 
     // --- Campaign top/rail screens (canonical §5.3 QWERTY/JCUKEN rail order Q / E R T Y U I O P L) ---

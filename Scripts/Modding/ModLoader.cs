@@ -519,6 +519,7 @@ public sealed class ModLoader
         ("formable_ai", () => FormableProclamationAi.ResetCatalog(), FormableProclamationAi.Merge),
         ("regional_demography", () => RegionalDemography.ResetCatalog(), RegionalDemography.Merge),
         ("news", () => NewsFeed.ResetCatalog(), NewsFeed.Merge),
+        ("attention", () => AttentionTable.ResetCatalog(), AttentionTable.Merge),
         ("handbook", () => HandbookCatalog.ResetCatalog(), HandbookCatalog.Merge),
         ("escalation", () => IncidentCatalog.ResetCatalog(), (root, errors) => IncidentCatalog.Merge(root.GetRawText(), errors)),
         ("factions", () => Factions.ResetCatalog(), Factions.Merge),

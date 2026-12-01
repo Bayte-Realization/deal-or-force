@@ -250,6 +250,7 @@ public sealed partial class GlobePresentation
     public override void _GuiInput(InputEvent inputEvent)
     {
         if (LoadingInputBlocked || MediaLibraryInputBlocked || MapLayerDrawerInputBlocked) { AcceptEvent(); return; }
+        if (inputEvent is InputEventMouseButton or InputEventScreenTouch or InputEventScreenDrag or InputEventGesture) NoteHand();
 
         // Route plan-drawing touch first, then TouchCameraAdapter, swallowing touch-emulated mouse.
         if (inputEvent is InputEventScreenTouch or InputEventScreenDrag)

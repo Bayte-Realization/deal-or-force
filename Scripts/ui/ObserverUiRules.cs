@@ -168,34 +168,18 @@ internal static class ObserverUiRules
         if (campaign is null)
             return new(Array.Empty<ShellAlertEntry>(), 0, Array.Empty<ShellOutlinerGroup>(), false);
 
-        var alerts = new List<ShellAlertEntry>();
-        var wars = Warfare.OpenWars(campaign)
-            .OrderByDescending(w => w.AttackerLosses + w.DefenderLosses)
-            .ThenBy(w => w.Id)
-            .ToList();
-        var maxAlerts = outlinerOpen ? 3 : 4;
-        foreach (var war in wars.Take(Math.Max(1, maxAlerts - 1)))
-        {
-            alerts.Add(new ShellAlertEntry(
-                "obs_war:" + war.Id,
-                "obs_war:" + war.Id,
-                WarNames.Of(campaign, war),
-                Loc.Format("obs.ui.alert.war_score_fmt", $"{war.WarScore:+0;-0;0}"),
-                war.Intensity >= 2 ? ShellAlertSeverity.Critical : ShellAlertSeverity.Warning,
-                CampaignAlertRoute.War,
-                war.Id,
-                -1,
-                "",
-                false,
-                false,
-                false));
-        }
+        // The world's matters, what counts most first; what does not fit stands behind the "more" row.
+        var top = ShellAlerts.TopCount;
+        var alerts = new List<ShellAlertEntry>(top);
+        var rest = new List<ShellAlertEntry>();
+        foreach (var matter in WorldMatters.Read(campaign))
+            (alerts.Count < top ? alerts : rest).Add(ShellAlerts.WorldRow(matter));
 
         var movements = ObservedLandlessMovements(campaign);
-        if (movements.Count > 0 && alerts.Count < maxAlerts)
+        if (movements.Count > 0)
         {
             var lead = movements[0];
-            alerts.Add(new ShellAlertEntry(
+            (alerts.Count < top ? alerts : rest).Add(new ShellAlertEntry(
                 "obs_movements",
                 "obs_movements",
                 Loc.Format("obs.ui.alert.movements_fmt", movements.Count),
@@ -207,9 +191,18 @@ internal static class ObserverUiRules
                 "",
                 false,
                 false,
-                false));
+                false,
+                Loc.Format("obs.ui.alert.movements_lead_fmt", lead.DisplayName, Fmt.Percent(lead.Movement.Legitimacy)),
+                "Movements"));
         }
 
+        // A war that stands on the sheet above is not repeated under "Watching".
+        var shown = new HashSet<string>(alerts.Select(a => a.TopicKey), StringComparer.Ordinal);
+        var wars = Warfare.OpenWars(campaign)
+            .Where(w => !shown.Contains("obs_war:" + w.Id))
+            .OrderByDescending(w => w.AttackerLosses + w.DefenderLosses)
+            .ThenBy(w => w.Id)
+            .ToList();
         var groups = new List<ShellOutlinerGroup>();
         if (wars.Count > 0)
         {
@@ -272,6 +265,6 @@ internal static class ObserverUiRules
                 groups.Add(new ShellOutlinerGroup("obs_standoffs", Loc.Get("obs.ui.outliner.standoffs"), sRows));
         }
 
-        return new ShellAlertSnapshot(alerts, Math.Max(0, wars.Count - (maxAlerts - 1)), groups, false);
+        return new ShellAlertSnapshot(alerts, rest.Count, groups, false, rest);
     }
 }

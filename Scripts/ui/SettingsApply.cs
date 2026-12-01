@@ -364,6 +364,11 @@ public partial class DealOrForceGame
                 if (IsNewShellActive) LayoutNewShell();
                 break;
 
+            case DirectorSetting:
+            case DirectorHoldSetting:
+                ApplyDirectorCamera();
+                break;
+
             case "ui_shell":
             case "ui_shell_next_hints":
             case "ui_shell_minimap":
