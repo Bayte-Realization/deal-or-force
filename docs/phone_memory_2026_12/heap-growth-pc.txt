@@ -1,0 +1,146 @@
+Simulation heap growing with the years. PC, CoreCLR, code of release 0.9.3.3 (1935aee2), one world: compact map, seed 1,
+no interface. Full collection, then a heap walk (Tools/HeapStat), MB of 1,000 kB. Branch = reached from Campaign first.
+
+HEAP_STOP day=0 date=1 January 2024 alive=169287000 nations=314 states=1893 seconds=0 
+HEAP_STOP day=90 date=31 March 2024 alive=220288624 nations=315 states=1892 seconds=35 
+HEAP_STOP day=365 date=31 December 2024 alive=233402744 nations=319 states=1891 seconds=81 
+HEAP_STOP day=1095 date=31 December 2026 alive=261815152 nations=343 states=1899 seconds=161 
+HEAP_STOP day=2190 date=30 December 2029 alive=284524824 nations=387 states=1891 seconds=275 
+HEAP_STOP day=3200 date=5 October 2032 alive=303199200 nations=427 states=1892 seconds=403 
+
+== branch total change 81.0
+  +18.9      2.3 ->    21.2  n    11726 ->    22658  DealOrForce.Simulation.CampaignCaches
+  +16.7     30.2 ->    46.9  n    96649 ->   109007  (not reached)
+  +10.0      3.4 ->    13.4  n    32540 ->   137340  System.Collections.Generic.Dictionary`2[System.Int64,DealOrForce.Simulation.DiplomaticRelation]<Int64,Diplomat
+  +10.0      0.8 ->    10.8  n      636 ->      802  DealOrForce.Simulation.CampaignHistory
+   +8.4      3.0 ->    11.4  n    46149 ->   191661  static JsonOptions : JsonSerializerOptions
+   +8.3      8.2 ->    16.5  n    84053 ->   164999  DealOrForce.Simulation.Nation[]
+   +7.9      4.7 ->    12.6  n    13825 ->    13993  MovementPeopleCache
+   +2.5      9.7 ->    12.3  n   111606 ->   135388  StateMapIndexSnapshot
+   +1.5      0.6 ->     2.1  n     7289 ->    19326  static ActiveIndex : ArmyIndex
+   +1.2      0.0 ->     1.2  n        0 ->     9294  static _built : Regions
+   +1.0      0.9 ->     1.9  n    10551 ->    22385  System.Collections.Generic.List`1[DealOrForce.Simulation.Army]<Army>
+   +0.7      0.4 ->     1.1  n        5 ->        9  static ComponentsByMask : Int32[]]<Int64,Int32[]>
+   +0.5      0.0 ->     0.6  n        5 ->     4729  NationMapIndexSnapshot
+   +0.5      0.2 ->     0.7  n      682 ->     2075  static Active : Scratch
+   +0.4      0.0 ->     0.5  n      371 ->     4977  System.Collections.Generic.List`1[DealOrForce.Simulation.StrategicWar]<StrategicWar>
+   +0.4      0.3 ->     0.7  n     1825 ->     2638  DailyTables
+   +0.2      0.0 ->     0.2  n       20 ->      257  static GraphPaths : Int32][]
+   +0.1      0.0 ->     0.2  n       12 ->       35  static SpareGround : Int32]]<Int32]<Int32>>
+   +0.1      0.0 ->     0.1  n        0 ->     2285  static Definitions : FormableNation]<String,FormableNation>
+   +0.1      0.0 ->     0.1  n        0 ->     2343  static _lands : LandDefinition]<LandDefinition>
+   +0.1      0.5 ->     0.6  n     9494 ->    11591  System.Collections.Generic.List`1[DealOrForce.Simulation.TradeRoute]<TradeRoute>
+   +0.1      0.0 ->     0.1  n       57 ->      860  static OutcomeTallyByWar : Int32]]<Int32,Int32]<String,Int32>>
+   -9.1  static s_memberAccessor : ReflectionEmitCachingMemberAccessor
+== type total change 81.0
+  +13.6      1.1 ->    14.7  n     3869 ->     7339  Entry[System.Int32][]
+  +10.5     17.1 ->    27.7  n    51437 ->    77053  System.Int32[]
+  +10.0      0.8 ->    10.7  n      315 ->      398  DealOrForce.Simulation.NationHistorySample[]
+   +4.0      0.1 ->     4.0  n      178 ->     3245  System.ValueTuple`2[System.Single,System.Single][]
+   +3.9      0.8 ->     4.7  n       88 ->      192  Entry[System.ValueTuple`5[DealOrForce.Simulation.SocialClass,DealOrForce.Simulation.Sector,System.String,Syste
+   +3.5      0.9 ->     4.4  n     1723 ->     1795  System.ValueTuple`3[System.Int32,System.String,System.Int64][]
+   +2.7      0.6 ->     3.4  n     6219 ->    12686  DealOrForce.Simulation.Army[]
+   +2.6      3.4 ->     6.0  n    12452 ->    16291  System.Single[]
+   +2.5      3.4 ->     5.9  n     9253 ->    15932  DealOrForce.Simulation.DiplomaticRelation
+   +1.9      0.2 ->     2.1  n     1631 ->    12205  Entry[]
+   +1.7      0.9 ->     2.6  n    13725 ->    41200  DealOrForce.Simulation.PublicImage
+   +1.5      5.3 ->     6.9  n    75950 ->    97441  DealOrForce.Simulation.PopulationGroup
+   +1.3     11.4 ->    12.7  n   172717 ->   192425  System.String
+   +1.2      0.4 ->     1.6  n    10466 ->    40353  DealOrForce.Simulation.OpinionReason
+   +1.1      0.6 ->     1.7  n     1804 ->     1887  System.Int64[]
+   +1.1      0.5 ->     1.6  n      290 ->      398  Entry[System.String,DealOrForce.Simulation.PublicImage][]
+   +1.0      1.3 ->     2.4  n     4373 ->     7950  Entry[System.String,System.Single][]
+   +1.0      0.8 ->     1.8  n       19 ->       19  DealOrForce.Simulation.ReligionCultureBucket[]
+   +0.8      1.2 ->     2.0  n     1782 ->     1792  DealOrForce.Simulation.PopulationGroup[]
+   +0.7      0.9 ->     1.5  n     1013 ->     2015  Entry[System.String,System.Int32][]
+   +0.7      0.5 ->     1.2  n     1878 ->     4259  DealOrForce.Simulation.Army
+   +0.6      0.4 ->     1.0  n     7132 ->    14431  DealOrForce.Simulation.OpinionReason[]
+   +0.6      0.2 ->     0.8  n        2 ->        2  System.ValueTuple`3[System.Int32,DealOrForce.Simulation.ScenarioState,System.Int64][]
+   +0.5      0.4 ->     0.9  n     2505 ->     8739  System.String[]
+   +0.5      0.5 ->     1.0  n        2 ->        2  System.ValueTuple`4[System.Int32,DealOrForce.Simulation.ScenarioState,System.String,System.Int64][]
+   +0.5      0.5 ->     1.0  n      720 ->     1615  Entry[System.Int32,System.Single][]
+== inside total change 81.0
+  +12.5      0.6 ->    13.1  n     2377 ->     2514  DealOrForce.Simulation.CampaignCaches :: Entry[System.Int32][]
+  +10.0      0.8 ->    10.7  n      315 ->      398  DealOrForce.Simulation.CampaignHistory :: DealOrForce.Simulation.NationHistorySample[]
+   +4.6      0.5 ->     5.1  n     3426 ->     6510  DealOrForce.Simulation.CampaignCaches :: System.Int32[]
+   +4.0      0.1 ->     4.0  n       68 ->     3174  (not reached) :: System.ValueTuple`2[System.Single,System.Single][]
+   +4.0      1.9 ->     5.9  n     5170 ->    15932  System.Collections.Generic.Dictionary`2[System.Int64,DealOrForce.Simulation.DiplomaticRelation]<Int64,Diplomat
+   +3.9      0.8 ->     4.7  n       88 ->      192  (not reached) :: Entry[System.ValueTuple`5[DealOrForce.Simulation.SocialClass,DealOrForce.Simulation.Sector,Sy
+   +3.4      0.9 ->     4.4  n     1712 ->     1784  MovementPeopleCache :: System.ValueTuple`3[System.Int32,System.String,System.Int64][]
+   +2.5      2.3 ->     4.8  n     8818 ->    11880  (not reached) :: System.Single[]
+   +2.2     10.9 ->    13.1  n    16655 ->    20267  (not reached) :: System.Int32[]
+   +2.0      0.1 ->     2.1  n      960 ->    11788  System.Collections.Generic.Dictionary`2[System.Int64,DealOrForce.Simulation.DiplomaticRelation]<Int64,Diplomat
+   +1.7      0.8 ->     2.6  n    13572 ->    40811  DealOrForce.Simulation.Nation[] :: DealOrForce.Simulation.PublicImage
+   +1.7      0.3 ->     2.0  n     7539 ->    44159  static JsonOptions : JsonSerializerOptions :: System.Byte[]
+   +1.5      5.3 ->     6.8  n    75735 ->    96769  StateMapIndexSnapshot :: DealOrForce.Simulation.PopulationGroup
+   +1.3      0.3 ->     1.6  n     6753 ->    40353  System.Collections.Generic.Dictionary`2[System.Int64,DealOrForce.Simulation.DiplomaticRelation]<Int64,Diplomat
+   +1.1      0.0 ->     1.1  n       15 ->     7339  static JsonOptions : JsonSerializerOptions :: System.Reflection.Emit.DynamicILGenerator
+   +1.1      0.5 ->     1.5  n      289 ->      397  DealOrForce.Simulation.Nation[] :: Entry[System.String,DealOrForce.Simulation.PublicImage][]
+   +1.0      0.2 ->     1.3  n     1771 ->     2271  (not reached) :: DealOrForce.Simulation.Army[]
+   +1.0      0.2 ->     1.2  n     3547 ->     9496  static ActiveIndex : ArmyIndex :: DealOrForce.Simulation.Army[]
+   +1.0      0.3 ->     1.3  n     1716 ->     1788  MovementPeopleCache :: System.Int64[]
+   +1.0      1.1 ->     2.1  n     2687 ->     6343  DealOrForce.Simulation.Nation[] :: Entry[System.String,System.Single][]
+   +1.0      0.8 ->     1.8  n       18 ->       18  MovementPeopleCache :: DealOrForce.Simulation.ReligionCultureBucket[]
+   +0.9      0.0 ->     0.9  n       15 ->     7339  static JsonOptions : JsonSerializerOptions :: System.Reflection.Emit.DynamicMethod
+   +0.8      0.8 ->     1.6  n     7030 ->     7171  MovementPeopleCache :: System.Int32[]
+   +0.8      0.2 ->     1.0  n     3401 ->    14431  System.Collections.Generic.Dictionary`2[System.Int64,DealOrForce.Simulation.DiplomaticRelation]<Int64,Diplomat
+   -1.7  static s_memberAccessor : ReflectionEmitCachingMemberAccessor :: System.Byte[]
+   -1.5  (not reached) :: DealOrForce.Simulation.DiplomaticRelation
+   -1.1  static s_memberAccessor : ReflectionEmitCachingMemberAccessor :: System.Reflection.Emit.DynamicILGen
+   -0.9  static s_memberAccessor : ReflectionEmitCachingMemberAccessor :: System.Reflection.Emit.DynamicMetho
+   -0.7  static s_memberAccessor : ReflectionEmitCachingMemberAccessor :: System.RuntimeMethodInfoStub
+   -0.5  static s_memberAccessor : ReflectionEmitCachingMemberAccessor :: System.String
+
+== CampaignCaches in October 2032, by its own caches
+-- reached from DealOrForce.Simulation.CampaignCaches (1)
+    49.7 MB      8,362  StateLandProvinceTotalsCache
+    17.9 MB      7,866  CorridorPoreCache
+    17.1 MB    169,984  CoupNationMapCache
+    12.4 MB    126,238  DealOrForce.Simulation.ProtectorIndex
+    12.3 MB    135,767  MovementStateIndexCache
+     0.6 MB      2,240  DealOrForce.Simulation.SupportStepCache
+     0.5 MB        455  PeacefulFormationCache
+
+== same world, twice: pool as shipped (base) and sets trimmed when their room exceeds 4x their content (trim)
+-- base
+HEAP_STOP day=90 date=31 March 2024 alive=202122808 nations=315 states=1892 seconds=13 allocated=886254728 pores=(2369, 9878, 49631) fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=216937688 nations=319 states=1891 seconds=42 allocated=1351571104 pores=(2369, 9878, 167071) fingerprint=2b0b8d90c2490cd3
+HEAP_STOP day=1095 date=31 December 2026 alive=246446272 nations=343 states=1899 seconds=102 allocated=2433227960 pores=(2382, 9878, 533998) fingerprint=ba2529e288739689
+HEAP_STOP day=3200 date=5 October 2032 alive=289857656 nations=427 states=1892 seconds=315 allocated=7077831360 pores=(2416, 9878, 1090558) fingerprint=d5ee592e99e9604
+-- trim
+HEAP_STOP day=90 date=31 March 2024 alive=211499312 nations=315 states=1892 seconds=13 allocated=883483168 pores=(2369, 9878, 23127) fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=219178528 nations=319 states=1891 seconds=42 allocated=1349094784 pores=(2369, 9878, 39039) fingerprint=2b0b8d90c2490cd3
+HEAP_STOP day=1095 date=31 December 2026 alive=238838384 nations=343 states=1899 seconds=107 allocated=2773713928 pores=(2382, 9878, 55612) fingerprint=ba2529e288739689
+HEAP_STOP day=3200 date=5 October 2032 alive=273364512 nations=427 states=1892 seconds=313 allocated=7116328752 pores=(2416, 9878, 61668) fingerprint=d5ee592e99e9604
+
+== the change that went in (sets go back to their own piece), this branch, base = the pool before
+-- base
+HEAP_STOP day=90 date=31 March 2024 alive=201978776 seconds=12 allocated=887219064 pores=(2367, 9878, 49625) walks=4 poreBytes=2186984 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=217447336 seconds=40 allocated=1352215000 pores=(2363, 9878, 158339) walks=16 poreBytes=5620352 fingerprint=f23297a880b4182d
+HEAP_STOP day=1095 date=31 December 2026 alive=238780056 seconds=91 allocated=2638778728 pores=(2372, 9878, 447570) walks=61 poreBytes=14504472 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=280151384 seconds=279 allocated=5621624120 pores=(2360, 9878, 1036278) walks=256 poreBytes=32657520 fingerprint=d740fbcc4e424744
+-- new
+HEAP_STOP day=90 date=31 March 2024 alive=203185544 seconds=13 allocated=886309496 pores=(2367, 9878, 18085) walks=4 poreBytes=1493712 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=214591528 seconds=41 allocated=1347664400 pores=(2363, 9878, 18127) walks=16 poreBytes=1606152 fingerprint=f23297a880b4182d
+HEAP_STOP day=1095 date=31 December 2026 alive=231301960 seconds=92 allocated=2626056408 pores=(2372, 9878, 18750) walks=61 poreBytes=1802016 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=263855328 seconds=281 allocated=6611413528 pores=(2360, 9878, 18590) walks=256 poreBytes=2133464 fingerprint=d740fbcc4e424744
+
+== the same two, run again in the opposite order
+-- base
+HEAP_STOP day=1095 date=31 December 2026 alive=240191240 seconds=92 allocated=2626020968 pores=(2372, 9878, 447570) walks=61 poreBytes=14504472 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=281039160 seconds=281 allocated=6624984776 pores=(2360, 9878, 1036278) walks=256 poreBytes=32657520 fingerprint=d740fbcc4e424744
+-- new
+HEAP_STOP day=1095 date=31 December 2026 alive=233658056 seconds=96 allocated=2612159104 pores=(2372, 9878, 18750) walks=61 poreBytes=1802016 fingerprint=ac3468abdabfda31
+HEAP_STOP day=3200 date=5 October 2032 alive=265468584 seconds=291 allocated=5518789336 pores=(2360, 9878, 18590) walks=256 poreBytes=2133464 fingerprint=d740fbcc4e424744
+
+== on PortAlpha 1935aee2 (0.9.3.3) after the branch was moved there: base = the pool before, new = the change
+-- base
+HEAP_STOP day=90 date=31 March 2024 alive=202948968 seconds=14 allocated=888432904 pores=(2367, 9878, 49625) walks=4 poreBytes=2186984 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=217673608 seconds=42 allocated=1353543064 pores=(2362, 9878, 166930) walks=17 poreBytes=5883776 fingerprint=2b0b8d90c2490cd3
+HEAP_STOP day=1095 date=31 December 2026 alive=246379024 seconds=99 allocated=2770620576 pores=(2375, 9878, 533349) walks=80 poreBytes=17056104 fingerprint=ba2529e288739689
+HEAP_STOP day=3200 date=5 October 2032 alive=289845904 seconds=292 allocated=7071957008 pores=(2402, 9878, 1082962) walks=277 poreBytes=34036784 fingerprint=d5ee592e99e9604
+-- new
+HEAP_STOP day=90 date=31 March 2024 alive=212173192 seconds=12 allocated=882970264 pores=(2367, 9878, 18085) walks=4 poreBytes=1493712 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=218828128 seconds=39 allocated=1343725376 pores=(2362, 9878, 18110) walks=17 poreBytes=1606152 fingerprint=2b0b8d90c2490cd3
+HEAP_STOP day=1095 date=31 December 2026 alive=240039504 seconds=99 allocated=2750048944 pores=(2375, 9878, 18219) walks=80 poreBytes=1848768 fingerprint=ba2529e288739689
+HEAP_STOP day=3200 date=5 October 2032 alive=272865272 seconds=295 allocated=5878877800 pores=(2402, 9878, 18544) walks=277 poreBytes=2356200 fingerprint=d5ee592e99e9604

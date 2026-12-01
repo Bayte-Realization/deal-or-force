@@ -729,14 +729,16 @@ public static partial class Corridors
         if (cache.States.Length != map.ProvinceToState.Length) cache.States = new ushort[map.ProvinceToState.Length];
         Array.Copy(map.ProvinceToState, cache.States, map.ProvinceToState.Length);
         cache.Pores.Clear();
+        // A walk that was dropped half way left sets in both: they are all there for this one.
+        for (var ci = 0; ci < cache.Clusters.Count; ci++)
+        {
+            var (from, set) = cache.Clusters[ci];
+            set.Clear();
+            cache.SpareClusters[from] = set;
+        }
+        cache.Clusters.Clear();
         foreach (var existingList in cache.Components.Values)
         {
-            for (var ci = 0; ci < existingList.Count; ci++)
-            {
-                var hs = existingList[ci];
-                hs.Clear();
-                cache.ClusterPool.Add(hs);
-            }
             existingList.Clear();
             cache.ComponentListPool.Add(existingList);
         }
@@ -758,18 +760,8 @@ public static partial class Corridors
             if (seen[start] || map.IsWater(start)) continue;
             var owner = cache.Owners[start];
             if (owner == 0) { seen[start] = true; continue; }
-            HashSet<int> cluster;
-            var clusterPool = cache.ClusterPool;
-            if (clusterPool.Count > 0)
-            {
-                var last = clusterPool.Count - 1;
-                cluster = clusterPool[last];
-                clusterPool.RemoveAt(last);
-            }
-            else
-            {
-                cluster = new HashSet<int>();
-            }
+            if (!cache.SpareClusters.Remove(start, out var cluster)) cluster = new HashSet<int>();
+            cache.Clusters.Add((start, cluster));
             rim.Clear();
             var open = false;
             queue.Clear();
@@ -818,6 +810,8 @@ public static partial class Corridors
                 }
                 cache.Components[owner] = list;
             }
+            // A country that lost most of a piece keeps the province it starts from, and its set.
+            if (cluster.Capacity > cluster.Count * 4 + 64) cluster.TrimExcess();
             list.Add(cluster);
             if (open || cluster.Count == 0 || cluster.Count > limit || rim.Count != 1) continue;
             var surrounder = 0;
@@ -825,6 +819,7 @@ public static partial class Corridors
             if (!cache.Pores.TryGetValue(surrounder, out var best) || cluster.Count < best.Count)
                 cache.Pores[surrounder] = cluster;
         }
+        cache.SpareClusters.Clear();
         cache.Revision = targetRevision;
         cache.Ready = true;
     }

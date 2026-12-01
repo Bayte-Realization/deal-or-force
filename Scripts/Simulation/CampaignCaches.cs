@@ -352,7 +352,13 @@ internal sealed partial class CampaignCaches
         public readonly Dictionary<int, List<HashSet<int>>> Components = new();
         public readonly Dictionary<int, int> FirstProvince = new();
         public readonly Dictionary<uint, int> OwnerStateCounts = new();
-        public readonly List<HashSet<int>> ClusterPool = new();
+        /// <summary>Each cluster of this walk with the province it was started from, in walk order.</summary>
+        public readonly List<(int Start, HashSet<int> Set)> Clusters = new();
+        /// <summary>The last walk's sets, emptied, by the province each was started from: a piece of land
+        /// takes back its own set, so a set is as large as the piece it holds. Handed to whatever piece
+        /// came next, the sets all grew to the size of the largest - 2,416 of them with room for
+        /// 1,090,558 provinces where the world has 9,878 (docs/PHONE_MEMORY_2026_12_RU.md).</summary>
+        public readonly Dictionary<int, HashSet<int>> SpareClusters = new();
         public readonly List<List<HashSet<int>>> ComponentListPool = new();
         public bool Ready;
     }

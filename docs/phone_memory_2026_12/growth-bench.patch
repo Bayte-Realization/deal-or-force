@@ -1,0 +1,76 @@
+diff --git a/Scripts/Simulation/Corridors.cs b/Scripts/Simulation/Corridors.cs
+index fb33d3ce..8dc46759 100644
+--- a/Scripts/Simulation/Corridors.cs
++++ b/Scripts/Simulation/Corridors.cs
+@@ -697,6 +697,14 @@ public static partial class Corridors
+     /// A dot shut against a single neighbour is that neighbour's pore. A sea island,
+     /// and anything that touches two countries or nobody, is not a hole in a border.
+     /// </summary>
++    internal static readonly bool TrimPores = Environment.GetEnvironmentVariable("HEAP_FIX") == "1";
++    internal static (int Sets, long Held, long Room) PoreSizes(Campaign c)
++    {
++        var cache = c.Caches.CorridorPores; var sets = 0; long held = 0, room = 0;
++        foreach (var list in cache.Components.Values) foreach (var set in list) { sets++; held += set.Count; room += set.Capacity; }
++        foreach (var set in cache.ClusterPool) { sets++; room += set.Capacity; }
++        return (sets, held, room);
++    }
+     static IEnumerable<int> EnsurePoresStages(Campaign c)
+     {
+         var map = c?.ProvinceMap;
+@@ -818,6 +826,7 @@ public static partial class Corridors
+                 }
+                 cache.Components[owner] = list;
+             }
++            if (TrimPores && cluster.Capacity > cluster.Count * 4 + 64) cluster.TrimExcess(cluster.Count);
+             list.Add(cluster);
+             if (open || cluster.Count == 0 || cluster.Count > limit || rim.Count != 1) continue;
+             var surrounder = 0;
+diff --git a/Tools/SimBench/Program.cs b/Tools/SimBench/Program.cs
+index 90706922..16046c11 100644
+--- a/Tools/SimBench/Program.cs
++++ b/Tools/SimBench/Program.cs
+@@ -127,6 +127,32 @@ public static class Program
+         if (SimBenchReportRegistry.TryDispatch(SimBenchPhase.PreWarm, ctx, out var preWarmExit))
+             return preWarmExit;
+ 
++        // Scratch only: grow the world and stop on the asked days for a heap walk.
++        var stopsText = Environment.GetEnvironmentVariable("HEAP_STOPS");
++        if (!string.IsNullOrEmpty(stopsText))
++        {
++            var folder = Environment.GetEnvironmentVariable("HEAP_FOLDER");
++            System.IO.Directory.CreateDirectory(folder);
++            campaign.IsPaused = false;
++            var origin = campaign.ElapsedDays;
++            var grown = Stopwatch.StartNew();
++            foreach (var stop in stopsText.Split(',').Select(int.Parse))
++            {
++                while (campaign.ElapsedDays - origin < stop)
++                    if (!SimulationReportProgress.TickDay(campaign, out var failure)) { Console.WriteLine("HEAP_FAIL " + failure); return 3; }
++                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
++                Console.WriteLine($"HEAP_STOP day={stop} date={campaign.Date} alive={GC.GetTotalMemory(true)} nations={campaign.Nations.Count} states={campaign.States.Count} seconds={grown.Elapsed.TotalSeconds:0} pid={Environment.ProcessId} allocated={GC.GetTotalAllocatedBytes(true)} pores={Corridors.PoreSizes(campaign)} fingerprint={CampaignFingerprint.Of(campaign):x}");
++                if (Environment.GetEnvironmentVariable("HEAP_NOWAIT") == "1") continue;
++                SaveSystem.Save(folder, "day" + stop, campaign, "", "heap day " + stop, false);
++                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
++                Console.WriteLine("HEAP_WAIT " + stop); Console.Out.Flush();
++                var go = System.IO.Path.Combine(folder, "go" + stop);
++                while (!System.IO.File.Exists(go)) System.Threading.Thread.Sleep(300);
++            }
++            GC.KeepAlive(campaign);
++            return 0;
++        }
++
+         var warmAt = Array.IndexOf(args, "--warm");
+         if (warmAt >= 0 && warmAt + 1 < args.Length && int.TryParse(args[warmAt + 1], out var warmDays))
+         {
+diff --git a/Tools/SimBench/SimBench.csproj b/Tools/SimBench/SimBench.csproj
+index 11e9bad7..ec69db0d 100644
+--- a/Tools/SimBench/SimBench.csproj
++++ b/Tools/SimBench/SimBench.csproj
+@@ -30,6 +30,7 @@
+ 
+   <ItemGroup>
+     <Compile Include="..\Shared\ArmyOrderObservation.cs" />
++    <Compile Include="..\..\Scripts\Presentation\GroundLightLevels.cs" />
+     <Compile Include="..\..\Scripts\Simulation\**\*.cs" />
+     <Compile Include="..\..\Scripts\Modding\ModOperations.cs" />
+     <Compile Include="..\..\Scripts\Modding\ModContracts.cs" />
