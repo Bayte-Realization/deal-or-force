@@ -451,11 +451,7 @@ internal sealed class ShellCornerView
 
         _xpStrip.Layout(profile);
         _rail.Layout(profile);
-        // The world's crest is not a country's flag: asked for as one it came back empty, and laying the corner out anew -
-        // a resized window, the interface hidden and shown - left a bare well.
-        if (_lastTag == "__WORLD__")
-            ShellCornerTelemetry.FitWorldCrest(_flagTexture, _ctx.Icon("icon_world"), _flagEdgeOverlay, profile.FlagWellWidth, profile.FlagWellHeight, profile.Compact);
-        else if (_lastTag.Length > 0) FitNaturalFlag(_lastTag);
+        if (_lastTag == "__WORLD__") _lastTag = ""; else if (_lastTag.Length > 0) FitNaturalFlag(_lastTag); // The world's crest is no flag: refitted at the next refresh.
     }
 
     public void Refresh()
