@@ -51,11 +51,13 @@
 
 ## Speed and Android
 
+**Against 0.8.8.6, measured on 1 December.** Galaxy S22: the first year of a campaign at speed 8 in 43 s instead of 170 (4 times as fast), 2,013 days in five minutes instead of 592, loading 11 s instead of 30, 0.7 frames over 100 ms a minute instead of 33. A PC with an RTX 3060: the first year 24 s instead of 34, the worst frame in five seconds 41 ms instead of 78, video memory 1.9 GB instead of 4.4. Charts and conditions are in the [devlog](DEVLOG_0.9.3.3_EN.md).
+
 - **Hot code is compiled at once:** the first 90 days of a campaign went from 21.1 s to 12.6 s.
 - **Android runs on CoreCLR.** The game starts on CoreCLR through a shim in place of `libmonosgen`: on a Galaxy S22 days are twice as fast as on Mono (1,189 against 590 in five minutes) and loading takes 6.5 s instead of 16.5. It is the last step of the ordinary build; Mono stays behind `-Mono`.
 - **Workers on the big cores.** Android kept them on the small cores 0–3, so a split pass waited for the slowest; a worker now asks for the fast cores once. Phones with fewer than three fast cores are left as they were.
 - **The simulation does not wait for the picture.** At speed 8 the world's thread waited up to 24 ms after every day for a counter that is always one snapshot behind.
-- **Speed 8 on a computer is about twice as fast.** The world stood still for half of every second, waiting for a frame to come for its data. Now it is the other way round: the frame waits for the world, 4 ms at most, and the world counts on. The first year of a campaign took 37–47 s on an RTX 3060 and takes 18–23 s now; the frames a second are the same (59–60).
+- **Speed 8 on a computer is 1.7 times as fast.** The world stood still for half of every second, waiting for a frame to come for its data. Now it is the other way round: the frame waits for the world, 4 ms at most, and the world counts on. Two minutes of a new campaign on an i7-14700KF and an RTX 3060: 1,154 days in 0.8.8.6, 1,912 in 0.9.3.3 (three runs each).
 - **A cooler phone.** Two seconds after a touch the game draws 30 frames a second: the untouched map changes no faster. The setting "Frame rate when nobody touches the screen". A hot S22 holds its fast cores at 960 MHz of 2,800, so heat is speed.
 - **Graphics presets.** Twenty ready sets for devices (12 for PC, 8 for phones, from "processor instead of a graphics card" to "maximum") and thirteen looks of the map. A set locks nothing: change any setting and the choice reads "your own set". A phone takes the set for its memory on its first start. Mods add sets in `game/common/graphics_presets`.
 - **Tooltips on phones.** A finger held on a button or a figure shows what the mouse shows on a PC. Android's Back works as Esc, and the interface can be hidden from the pause menu.
@@ -84,5 +86,6 @@
 - Handing over was measured on five countries for two years with one seed: Germany, Indonesia and Brazil kept their budgets better than before. Ukraine at war was measured on five seeds: GDP averages 168 under the staff and 170 under the computer, with a wider spread under the staff (86–275 against 142–197).
 - Vulkan was checked on one graphics card (RTX 3060): AMD, Intel and a long session were not.
 - The Google Play bundle was signed with a debug key and has not been uploaded anywhere.
-- Stutter on phones is nearly gone, not to nought: 0.4 long frames a minute on the S22 (one run, three minutes).
-- The PC's "before" is the owner's own game with builds running beside it; "after" is a measurement beside a lighter build.
+- Stutter on the phone is nearly gone, not to nought: 0.7 frames over 100 ms a minute on the S22 (three runs of five minutes); 0.8.8.6 had 33.
+- Close in, the map costs the graphics card more: 8.0 → 8.8 ms a frame on an RTX 3060. The S22 needs 8% more memory: 1,626 MB against 1,502.
+- The measured worlds differ, for every campaign has a history of its own: the first year, while the worlds are still alike, is the surest thing to compare.
