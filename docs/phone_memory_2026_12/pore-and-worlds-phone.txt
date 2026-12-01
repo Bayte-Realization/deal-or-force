@@ -1,0 +1,25 @@
+Galaxy S22, 1 Dec 2026, 14:52-15:11. Mono twins made from the 0.9.3.3 release APK with the game assembly of this branch
+swapped in, "base" = the pool of provinces before the change, "new" = after it. Same saved world ("Continue"): July 2024
+this time, time running. Both twins carry a probe: `mem` also prints what the pore sets hold and how many worlds were made
+and are still alive (WeakReference, after `mem gc`). The console's MB are 1,048,576 bytes.
+                    walks  sets  held   room   worlds made/alive   heap, MiB
+base  mem             2    2362  9878   18168        2 / 2
+base  mem gc          3    2367  9878   28977        2 / 2           221.1
+base  later           4    2366  9878   39800        2 / 2
+base  later           5    2365  9878   50275        2 / 2
+new   mem gc          3    2365  9878   18171        2 / 2           220.9
+new   later           3    2365  9878   18171        2 / 2
+meminfo PSS, kB     before     after      +60 s
+base                1431531    1460207    1475088
+new                 1452973    1468111    1478856
+
+15:53-16:03, third twin ("homes": the pool change and the weak TacticalDoctrines.Homes). The saved world had been moved by
+other sessions' runs (August 2027), so its heap cannot be compared with the two above.
+homes mem             3    2356  9878   18442        2 / 1           284.3
+homes mem gc          3    2356  9878   18442        2 / 1           222.4
+homes PSS, kB       1491102    1503581    1531454
+logcat, all three: [dof-kernels] available=True; map applied; managed heap 155, 155, 148 MB
+
+PC game (CoreCLR, headless, save of October 2032 grown on the PC, Tools/HeapStat/capture-game.ps1 with --verify-late-save):
+before: 473.3 MB, 2 Campaign objects; reached only through the older one 60.1 MB (33.1 MB of it one set of ushort[])
+after:  413.6 MB, 1 Campaign object
