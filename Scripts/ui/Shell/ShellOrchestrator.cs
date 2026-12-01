@@ -20,6 +20,7 @@ internal sealed class ShellOrchestrator
     public ShellTouchModeBarView TouchModeBar { get; }
     public ShellMessageModalView Messages { get; }
     public ShellAlertColumnView Alerts { get; }
+    public ShellAwayCardView AwayCard { get; }
     public ShellMapBarView MapBar { get; }
     public ShellStripView Strip { get; }
     public ShellWorkPanelView WorkPanel { get; }
@@ -85,6 +86,7 @@ internal sealed class ShellOrchestrator
         DatePlate = new ShellDatePlateView(ctx, () => Messages.Toggle());
         TouchModeBar = new ShellTouchModeBarView(ctx);
         Alerts = new ShellAlertColumnView(ctx, Messages);
+        AwayCard = new ShellAwayCardView(ctx);
         MapBar = new ShellMapBarView(ctx);
         Strip = new ShellStripView(ctx);
         WorkPanel = new ShellWorkPanelView(ctx);
@@ -108,6 +110,7 @@ internal sealed class ShellOrchestrator
         DatePlate.Build();
         TouchModeBar.Build();
         Alerts.Build();
+        AwayCard.Build();
         MapBar.Build();
         Strip.Build();
         WorkPanel.Build();
@@ -156,6 +159,7 @@ internal sealed class ShellOrchestrator
         _modalObscured = obscured;
         TouchModeBar.SetModalObscured(obscured);
         Alerts.SetModalObscured(obscured);
+        AwayCard.SetModalObscured(obscured);
         MapBar.SetModalObscured(obscured);
         if (obscured) Messages.Close();
     }
@@ -208,6 +212,7 @@ internal sealed class ShellOrchestrator
         TouchModeBar.Layout(profile);
         Messages.Layout(profile);
         Alerts.Layout(profile);
+        AwayCard.Layout(profile);
         MapBar.Layout(profile);
         EconomyWorkspace.Layout(profile);
         ConstructionWorkspace.Layout(profile);
@@ -327,6 +332,7 @@ internal sealed class ShellOrchestrator
             Alerts.TickNews(delta);
         else
             Alerts.TickNewsCardOnly(delta);
+        AwayCard.Tick(delta);
         MapBar.TickMinimap(allowTextureRebuild: !didHeavyInTick && Engine.GetProcessFrames() != _heavyFrameStamp);
         if (_isMobileRuntime || _cachedProfile?.TouchMode == true || TouchModeBar.IsVisible || TouchModeBar.HasActiveToast || (Context.IsTouchMode?.Invoke() ?? false))
         {

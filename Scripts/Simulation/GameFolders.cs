@@ -45,6 +45,9 @@ public sealed class GameFolders
     /// <summary>Bug reports the player hands over: zips, one per report.</summary>
     public const string ReportsFolder = "reports";
 
+    /// <summary>Films of the map: a folder a film. Made when the first film is.</summary>
+    public const string FilmsFolder = "films";
+
     private readonly List<string> _moved = new();
     private readonly List<string> _skipped = new();
 
@@ -60,6 +63,7 @@ public sealed class GameFolders
     public string Mods => Path.Combine(Root, ModsFolder);
     public string Dlc => Path.Combine(Root, DlcFolder);
     public string Reports => Path.Combine(Root, ReportsFolder);
+    public string Films => Path.Combine(Root, FilmsFolder);
 
     /// <summary>The one settings file: `settings/settings.json`, not a second copy in the root.</summary>
     public string SettingsFile => Path.Combine(Settings, "settings.json");
@@ -280,7 +284,9 @@ public sealed class GameFolders
             "  mods/        — установленные моды, по папке на мод\n" +
             "                 installed mods, one folder each\n" +
             "  dlc/         — дополнения и права на них\n" +
-            "                 purchased content and its entitlements\n\n" +
+            "                 purchased content and its entitlements\n" +
+            "  films/       — фильмы карты, по папке на фильм\n" +
+            "                 films of the map, one folder each\n\n" +
             "Папку можно целиком скопировать на другую машину: кампании, настройки и моды\n" +
             "переедут вместе с ней.\n" +
             "The folder can be copied to another machine as a whole: campaigns, settings and mods\n" +

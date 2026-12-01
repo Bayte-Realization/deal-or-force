@@ -270,14 +270,22 @@ public static class ChronicleChapters
 
     private static ChronicleChapter Compose(Campaign c, WorldChronicle book, ChapterMark[] now, int day, int year)
     {
-        var before = book.OpenMarks;
-        var chapter = new ChronicleChapter
-        {
-            Number = book.NextChapterNumber,
-            FromDay = book.OpenDay, ToDay = day,
-            FromYear = book.OpenChapterYear ?? year, ToYear = year,
-            CountriesBefore = before.Length, CountriesAfter = now.Length
-        };
+        var chapter = Compare(book.OpenMarks, now);
+        chapter.Number = book.NextChapterNumber;
+        (chapter.FromDay, chapter.ToDay) = (book.OpenDay, day);
+        (chapter.FromYear, chapter.ToYear) = (book.OpenChapterYear ?? year, year);
+        Wars(c, chapter);
+        return chapter;
+    }
+
+    /// <summary>
+    /// What two counts of the world say about the time between them. The numbers of a chapter
+    /// without its dates and wars: the book gives it those, and so does the report of an absence
+    /// (AbsenceReport), which is the same question over another stretch of time.
+    /// </summary>
+    internal static ChronicleChapter Compare(ChapterMark[] before, ChapterMark[] now)
+    {
+        var chapter = new ChronicleChapter { CountriesBefore = before.Length, CountriesAfter = now.Length };
         double outputBefore = 0, outputAfter = 0;
         foreach (var mark in before) { chapter.PopulationBefore += mark.Population; outputBefore += mark.Gdp; }
         foreach (var mark in now) { chapter.PopulationAfter += mark.Population; outputAfter += mark.Gdp; }
@@ -322,7 +330,6 @@ public static class ChronicleChapters
         chapter.Fallen = Leading(fallen, TopChanged, (a, b) => b.LandBefore.CompareTo(a.LandBefore));
         chapter.Born = Leading(born, TopChanged, (a, b) => b.LandAfter.CompareTo(a.LandAfter));
         chapter.Richer = Leading(richer, Top, (a, b) => (b.ShareAfter - b.ShareBefore).CompareTo(a.ShareAfter - a.ShareBefore));
-        Wars(c, chapter);
         return chapter;
     }
 
@@ -340,8 +347,10 @@ public static class ChronicleChapters
     /// <summary>
     /// The wars alive at any time in the chapter: counted, and the costliest named. A war with no
     /// losses and no land taken is counted and not named - it was declared, not fought.
+    /// With <paramref name="since"/> - what each war open on the first day had cost by then - a
+    /// war is weighed by what it cost in this time alone.
     /// </summary>
-    private static void Wars(Campaign c, ChronicleChapter chapter)
+    internal static void Wars(Campaign c, ChronicleChapter chapter, IReadOnlyDictionary<int, (float Losses, int Annexed)> since = null)
     {
         var named = new List<ChapterWar>();
         foreach (var war in c.Wars)
@@ -353,16 +362,18 @@ public static class ChronicleChapters
             if (war.StartedDay >= chapter.FromDay) chapter.WarsBegun++;
             if (war.Ended) chapter.WarsEnded++;
             else chapter.WarsOpen++;
-            var losses = war.AttackerLosses + war.DefenderLosses;
-            if (!float.IsFinite(losses) || losses < 0f) losses = 0f;
-            if (losses <= 0f && war.AnnexedProvinces <= 0) continue;
+            var losses = LossesOf(war);
+            var annexed = Math.Max(0, war.AnnexedProvinces);
+            if (since is not null && since.TryGetValue(war.Id, out var then))
+                (losses, annexed) = (Math.Max(0f, losses - then.Losses), Math.Max(0, annexed - then.Annexed));
+            if (losses <= 0f && annexed <= 0) continue;
             named.Add(new ChapterWar
             {
                 WarId = war.Id, Name = war.Name ?? "",
                 AttackerId = war.AttackerId, AttackerName = c.NationById(war.AttackerId)?.Name ?? "",
                 DefenderId = war.DefenderId, DefenderName = c.NationById(war.DefenderId)?.Name ?? "",
                 StartedDay = war.StartedDay, EndedDay = ended, Losses = losses,
-                AnnexedProvinces = Math.Max(0, war.AnnexedProvinces)
+                AnnexedProvinces = annexed
             });
         }
         named.Sort((a, b) =>
@@ -373,5 +384,12 @@ public static class ChronicleChapters
         });
         if (named.Count > Top) named.RemoveRange(Top, named.Count - Top);
         chapter.Wars = named;
+    }
+
+    /// <summary>Both sides' losses, and zero for a number that is not one.</summary>
+    internal static float LossesOf(StrategicWar war)
+    {
+        var losses = war.AttackerLosses + war.DefenderLosses;
+        return float.IsFinite(losses) && losses > 0f ? losses : 0f;
     }
 }

@@ -171,6 +171,9 @@ public partial class DealOrForceGame
         ctx.GetObserverTransientNote = () => _observerTransientNote;
         ctx.OpenObservedMovement = id => { if (id >= 0) OpenObservedMovement(id); else OpenMovementDirectory(); };
         ctx.OpenGrandProjects = OpenNewShellGrandProjects; BindConstructionShellContextActions(ctx);
+        ctx.OpenMapFilm = OpenMapFilm;
+        ctx.IsGameDialogOpen = IsGameDialogOpen;
+        ctx.IsSidePanelOpen = IsSidePanelOpen;
     }
 
     private void UndoLastBatchForShell()
@@ -562,8 +565,18 @@ public partial class DealOrForceGame
         return open;
     }
 
+    /// <summary>Dialogs nobody asked for: the game puts them up and waits for an answer.</summary>
+    private bool IsGameDialogOpen() =>
+        _eventLayer is { Visible: true } || _handoverLayer is { Visible: true } || _peaceOfferLayer is { Visible: true };
+
+    /// <summary>Whatever the player can have open beside the map without covering it.</summary>
+    private bool IsSidePanelOpen() =>
+        _shell is not null && (_shell.WorkPanel.IsVisible || _shell.Messages.IsVisible || _shell.MapBar.IsPopoverOpen) ||
+        _armyPanel is { Visible: true } || _sidePanel is { Visible: true } || _fleetPanel is { Visible: true } ||
+        _countryCard is { Visible: true } || _movementPanel is { Visible: true };
+
     private bool EvaluateAnyShellModalOpen() =>
-        IsAnyNewShellWorkspaceOpen() || _handbookLayer is { Visible: true } || _peaceLayer is { Visible: true } ||
+        IsMapFilmOpen || IsAnyNewShellWorkspaceOpen() || _handbookLayer is { Visible: true } || _peaceLayer is { Visible: true } ||
         _peaceOfferLayer is { Visible: true } || _defconLayer is { Visible: true } || _pauseMenuLayer is { Visible: true } ||
         _settingsLayer is { Visible: true } || _saveLoadLayer is { Visible: true } || _pickerLayer is { Visible: true } ||
         _stateAffairsLayer is { Visible: true } || _sovereignFinanceLayer is { Visible: true } || _ledgerLayer is { Visible: true } ||
@@ -596,6 +609,7 @@ public partial class DealOrForceGame
         if (_handoverLayer is { Visible: true } || _eventLayer is { Visible: true }) return true;
 
         // 2) Close topmost system modal if visible.
+        if (IsMapFilmOpen) { CloseMapFilm(); return true; }
         if (_mediaLibraryLayer is { Visible: true }) { CloseMediaLibrary(); return true; }
         if (_settingsLayer is { Visible: true }) { HideSettings(); return true; }
         if (_saveLoadLayer is { Visible: true }) { HideSaveLoadInterface(); return true; }

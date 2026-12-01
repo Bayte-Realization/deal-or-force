@@ -521,6 +521,7 @@ internal sealed class ShellMessageModalView
             return;
         }
         _chapterRetries = 0;
+        if (_ctx.OpenMapFilm is not null) _newsRows.AddChild(ShellFilmButton.Create(_ctx));
         if (chapters.Count == 0)
         {
             var none = Loc.Get("shell.ws.modal.chapters_none");

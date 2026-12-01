@@ -116,6 +116,50 @@ public static class GamePaths
     }
     public static string Reports => Folders?.Reports ?? Path.Combine(FallbackRoot, "reports");
 
+    private static string _films;
+
+    /// <summary>
+    /// Where films of the map go. On a computer, with everything else the player owns. On a phone
+    /// the game's own folder is sealed, and a film nobody can open was not worth making: so the
+    /// phone's shared Documents, under the same publisher and game folders, when the system lets
+    /// an app leave its own pictures there (Android 11 and later do, without asking anybody); else
+    /// the app's folder on shared storage; else the sealed one. Settled by trying, once a session.
+    /// </summary>
+    public static string Films
+    {
+        get
+        {
+            if (_films is not null) return _films;
+            if (!IsMobilePlatform || Folders is not null) return _films = Folders?.Films ?? Path.Combine(FallbackRoot, GameFolders.FilmsFolder);
+            try
+            {
+                if (GameFolders.For(OS.GetSystemDir(OS.SystemDir.Documents, true))?.Films is { Length: > 0 } shared && TakesPictures(shared))
+                    return _films = shared;
+                if (Path.GetDirectoryName(ReachableMods) is { Length: > 0 } open)
+                {
+                    var films = Path.Combine(open, GameFolders.FilmsFolder);
+                    if (TakesPictures(films)) return _films = films;
+                }
+            }
+            catch (Exception error) { GD.PushWarning("[folders] films: " + error.Message); }
+            return _films = Path.Combine(FallbackRoot, GameFolders.FilmsFolder);
+        }
+    }
+
+    /// <summary>Whether a picture can be left in a folder: asked with a picture's name, because a phone's answer depends on it.</summary>
+    private static bool TakesPictures(string folder)
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var probe = Path.Combine(folder, "probe.png");
+            File.WriteAllBytes(probe, new byte[] { 0 });
+            File.Delete(probe);
+            return true;
+        }
+        catch { return false; }
+    }
+
     /// <summary>
     /// Create the folders and take in whatever an older install left in the two old places.
     /// Called from the menu and again from the campaign, because either one can be the first

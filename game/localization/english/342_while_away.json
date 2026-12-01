@@ -1,0 +1,15 @@
+// "While you were not watching": the card after a stretch of fast time (AbsenceReport, ShellAwayCardView).
+{
+  "away.title": "While you were not watching",
+  "away.close_tip": "Put the card away",
+  "away.war_open": "{0} is being fought. Losses in this time: {1}.",
+  "away.war_ended": "{0} is over. Losses in this time: {1}.",
+  "away.own_gone": "No land is left.",
+  "away.own_land": "Provinces: {0}, were {1}.",
+  "away.own_land_same": "Provinces: {0}, as before.",
+  "away.own_people": "People: {0}, were {1}.",
+  "away.own_output": "Share of world output: {0}, was {1}.",
+  "away.own_wars": "Wars: {0}, were {1}.",
+  "away.setting.name": "Report after fast time",
+  "away.setting.desc": "After a year or more at speed 7 or 8 without opening anything, a pause or a slower speed brings one card: who gained and lost land, which countries are gone or new, the costliest wars and what changed for your country."
+}

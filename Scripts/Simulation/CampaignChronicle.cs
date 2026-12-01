@@ -118,39 +118,67 @@ public static class CampaignChronicle
         var lead = Loc.Format("chapter.world", chapter.CountriesAfter, chapter.CountriesBefore,
             Fmt.People(chapter.PopulationAfter), Fmt.People(chapter.PopulationBefore));
         var lines = new List<string>();
-        string Name(ChapterCountry row) => NewsFeed.CountryText(campaign, row.NationId, row.Name);
-        void Countries(string key, List<ChapterCountry> rows, int total, Func<ChapterCountry, string> item)
-        {
-            if (rows is not { Count: > 0 }) return;
-            var names = new List<string>(rows.Count);
-            foreach (var row in rows)
-            {
-                var text = item(row);
-                if (!string.IsNullOrEmpty(text)) names.Add(text);
-            }
-            if (names.Count == 0) return;
-            var joined = string.Join(", ", names);
-            if (total > rows.Count) joined = Loc.Format("{0} and {1} more", joined, total - rows.Count);
-            lines.Add(Loc.Format(key, joined));
-        }
-        Countries("chapter.risen", chapter.Risen, 0, row => Named(Name(row), "chapter.gain", row.LandAfter - row.LandBefore));
-        Countries("chapter.declined", chapter.Declined, 0, row => Named(Name(row), "chapter.loss", row.LandBefore - row.LandAfter));
-        Countries("chapter.fallen", chapter.Fallen, chapter.FallenCount, Name);
-        Countries("chapter.born", chapter.Born, chapter.BornCount, Name);
+        Add(lines, Risen(campaign, chapter));
+        Add(lines, Declined(campaign, chapter));
+        Add(lines, Fallen(campaign, chapter));
+        Add(lines, Born(campaign, chapter));
         if (lines.Count == 0) lines.Add(Loc.Get("chapter.borders_still"));
-        Countries("chapter.richer", chapter.Richer, 0, row =>
+        Add(lines, Countries("chapter.richer", chapter.Richer, 0, row =>
         {
-            var name = Name(row);
+            var name = Name(campaign, row);
             return name.Length == 0 ? "" : Loc.Format("chapter.share", name, Fmt.Percent(row.ShareBefore), Fmt.Percent(row.ShareAfter));
-        });
+        }));
         lines.Add(Loc.Format("chapter.wars", chapter.WarsBegun, chapter.WarsEnded, chapter.WarsOpen));
         if (chapter.Wars is not null)
-            foreach (var war in chapter.Wars)
-            {
-                var line = WarLine(campaign, war);
-                if (line.Length > 0) lines.Add(line);
-            }
+            foreach (var war in chapter.Wars) Add(lines, WarLine(campaign, war));
         return new ChapterText(chapter.Number, title, years, lead, lines);
+    }
+
+    /// <summary>What a chapter says as the caption of a film, the weightiest first: who gained, who lost, the costliest war.</summary>
+    internal static IReadOnlyList<string> FilmLines(Campaign campaign, ChronicleChapter chapter)
+    {
+        var lines = new List<string>(3);
+        if (chapter is null) return lines;
+        Add(lines, Risen(campaign, chapter));
+        Add(lines, Declined(campaign, chapter));
+        if (chapter.Wars is { Count: > 0 } wars) Add(lines, WarLine(campaign, wars[0]));
+        if (lines.Count == 0) lines.Add(Loc.Get("chapter.borders_still"));
+        return lines;
+    }
+
+    internal static string Risen(Campaign campaign, ChronicleChapter chapter) =>
+        Countries("chapter.risen", chapter.Risen, 0, row => Named(Name(campaign, row), "chapter.gain", row.LandAfter - row.LandBefore));
+
+    internal static string Declined(Campaign campaign, ChronicleChapter chapter) =>
+        Countries("chapter.declined", chapter.Declined, 0, row => Named(Name(campaign, row), "chapter.loss", row.LandBefore - row.LandAfter));
+
+    internal static string Fallen(Campaign campaign, ChronicleChapter chapter) =>
+        Countries("chapter.fallen", chapter.Fallen, chapter.FallenCount, row => Name(campaign, row));
+
+    internal static string Born(Campaign campaign, ChronicleChapter chapter) =>
+        Countries("chapter.born", chapter.Born, chapter.BornCount, row => Name(campaign, row));
+
+    /// <summary>The countries of one list as a sentence, or nothing when the list names none.</summary>
+    private static string Countries(string key, List<ChapterCountry> rows, int total, Func<ChapterCountry, string> item)
+    {
+        if (rows is not { Count: > 0 }) return "";
+        var names = new List<string>(rows.Count);
+        foreach (var row in rows)
+        {
+            var text = item(row);
+            if (!string.IsNullOrEmpty(text)) names.Add(text);
+        }
+        if (names.Count == 0) return "";
+        var joined = string.Join(", ", names);
+        if (total > rows.Count) joined = Loc.Format("{0} and {1} more", joined, total - rows.Count);
+        return Loc.Format(key, joined);
+    }
+
+    private static string Name(Campaign campaign, ChapterCountry row) => NewsFeed.CountryText(campaign, row.NationId, row.Name);
+
+    private static void Add(List<string> lines, string line)
+    {
+        if (!string.IsNullOrEmpty(line)) lines.Add(line);
     }
 
     private static string Named(string name, string key, int amount) =>
@@ -158,7 +186,7 @@ public static class CampaignChronicle
 
     private static string Year(int year) => new GameDate(year, 1, 1).DisplayYear;
 
-    private static string WarLine(Campaign campaign, ChapterWar war)
+    internal static string WarLine(Campaign campaign, ChapterWar war)
     {
         var name = WarName(campaign, war);
         if (name.Length == 0) return "";
@@ -173,14 +201,18 @@ public static class CampaignChronicle
                 ? Loc.Format("chapter.war_year", name, began, losses)
                 : Loc.Format("chapter.war_ended", name, began, ended, losses);
         }
+        line = OneStop(line);
         return war.AnnexedProvinces > 0 ? line + " " + Loc.Format("chapter.war_land", war.AnnexedProvinces) : line;
     }
+
+    /// <summary>A sentence that ends in a shortened word ("753 тыс.") has its full stop already.</summary>
+    internal static string OneStop(string sentence) => sentence.EndsWith("..", StringComparison.Ordinal) ? sentence[..^1] : sentence;
 
     /// <summary>
     /// The name the game gives the war today, while the war is still in the list; a name made
     /// of the two countries as the chapter recorded them when it is not.
     /// </summary>
-    private static string WarName(Campaign campaign, ChapterWar war)
+    internal static string WarName(Campaign campaign, ChapterWar war)
     {
         // By index: the interface reads this while the simulation may be adding a war to the list.
         var wars = campaign?.Wars;

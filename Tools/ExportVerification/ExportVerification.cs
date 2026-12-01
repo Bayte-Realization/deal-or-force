@@ -131,6 +131,8 @@ public partial class ExportVerification : Node
                     throw new InvalidOperationException("Recruitment, alliance and placement resource verification require an isolated documents profile.");
                 SettingsCatalog.Store("fresh_world_each_game", false);
             }
+            if (args.Contains("--verify-map-film-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Map film verification writes films: it requires an isolated documents profile.");
             if (args.Contains("--verify-observer-saved-world-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
             if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
@@ -183,6 +185,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-observer-saved-world-only"))
                 {
                     await VerifyObserverSavedWorld(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-map-film-only"))
+                {
+                    await VerifyMapFilm(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

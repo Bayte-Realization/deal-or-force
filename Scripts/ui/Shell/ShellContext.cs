@@ -92,6 +92,11 @@ internal sealed class ShellContext
     public Func<string> GetObserverTransientNote { get; set; }
     public Action<int> OpenObservedMovement { get; set; }
     public Action OpenGrandProjects { get; set; }
+    public Action OpenMapFilm { get; set; }
+    /// <summary>A dialog the game put up by itself - an event, an offer - and the player has to answer.</summary>
+    public Func<bool> IsGameDialogOpen { get; set; }
+    /// <summary>A panel beside the map: a dossier, an army, a popover of the shell.</summary>
+    public Func<bool> IsSidePanelOpen { get; set; }
     public Action OpenConstruction { get; set; }
     public Action<BuildingKind> BeginConstructionPlacement { get; set; }
     public Action<int> CancelConstruction { get; set; }

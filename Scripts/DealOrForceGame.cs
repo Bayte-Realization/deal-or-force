@@ -615,6 +615,7 @@ public partial class DealOrForceGame : Control
         if (IsInstanceValid(_nuclearStrikeComposer))
         { HandleDecisionInput(_nuclearStrikeComposer, inputEvent, CloseNuclearStrikeReview, war: true); return; }
         if (_mediaLibraryLayer is { Visible: true }) { HandleMediaLibraryInput(inputEvent); return; }
+        if (IsMapFilmOpen) { HandleMapFilmInput(inputEvent); return; }
         if (_countryRankingsLayer is { Visible: true }) { HandleCountryRankingsInput(inputEvent); return; }
         if (_releaseModalLayer is { Visible: true })
         {
