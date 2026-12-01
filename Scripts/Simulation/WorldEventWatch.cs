@@ -30,7 +30,8 @@ public static class WorldPlaces
                 longitude = actor.CapitalLongitude + dLon * 0.5f;
                 return true;
             }
-            if (kind is "war_started" or "border_war" or "world_war_began") actor = target;
+            if (kind is "war_started" or "border_war" or "world_war_began" or
+                "nuclear_strike" or "nuclear_retaliation" or "nuclear_devastation") actor = target;
         }
         var at = actor ?? target;
         if (at.CapitalLatitude == 0f && at.CapitalLongitude == 0f) return false;
@@ -171,10 +172,10 @@ public sealed class WorldEventWatch
 
     private static bool Place(Campaign c, ChronicleEntry line, string kind, out float latitude, out float longitude)
     {
-        // A weapon is looked at where it fell: the line names the region.
+        // A weapon is looked at where it fell: the line names the region, as it was called then.
         if (kind == "nuclear" && line.Place.Length > 0)
         {
-            var region = c.States.Find(s => s.Name == line.Place);
+            var region = c.States.Find(s => s.Name == line.Place || s.DisplayName == line.Place);
             if (region is not null)
             {
                 (latitude, longitude) = Movements.CentreOf(c, region);

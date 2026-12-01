@@ -77,6 +77,14 @@ public partial class ExportVerification
         Check(WatcherRowsOnly(game, out strange), "and the new shell's column is still the world's" + strange);
         await Capture("three-matters-observer");
 
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 20; i++) WorldMatters.Read(world);
+        var read = clock.Elapsed.TotalMilliseconds / 20.0;
+        clock.Restart();
+        for (var i = 0; i < 20; i++) new WorldEventWatch().Fresh(world);
+        GD.Print($"[verify] the world's matters read in {read:0.00} ms, the director's events in {clock.Elapsed.TotalMilliseconds / 20.0:0.00} ms " +
+                 $"({Warfare.OpenWars(world).Count} wars, {world.ActiveNations.Count} countries)");
+
         await VerifyDirectorCamera(game, world, flat: false);
         game.VerificationToggleProjection();
         await Wait(.8);
@@ -100,18 +108,24 @@ public partial class ExportVerification
         medallion?.EmitSignal(BaseButton.SignalName.Pressed);
         await Wait(.2);
         Check(game.DirectorCameraOn, $"a press on it starts the director ({where})");
-        var actor = pair[flat ? 3 : 1];
+        var actor = pair[0];
         var target = pair[flat ? 9 : 7];
-        world.Chronicle.Record(world, "nuclear_strike", actor.Id, target.Id, "", "");
+        // As the simulation writes it: who struck whom, and the region by the name it goes by.
+        world.Chronicle.Record(world, "nuclear_strike", actor.Id, target.Id, "", world.StateByMapIndex(target.CapitalStateMapIndex)?.DisplayName ?? "");
         var before = game.VerificationCameraTarget;
         await Wait(2.0);
         Check(SameView(game.VerificationCameraTarget, before), "and it waits while the map was touched a moment ago");
         await Wait(11.0);
-        var expected = WorldPlaces.TryOf(world, actor.Id, target.Id, "nuclear_strike", out var latitude, out var longitude) ? (latitude, longitude) : (0f, 0f);
+        var subject = game.VerificationDirector.Subject;
+        Check(subject is { Kind: "nuclear" }, $"then goes to the largest event ({where}: {subject?.Key ?? "nothing"})");
         var camera = game.VerificationCameraTarget;
-        var off = DirectorView.Degrees(camera.Latitude, Mathf.Wrap(camera.Longitude, -180f, 180f), expected.Item1, expected.Item2);
-        // On the flat map the top and the bottom edge hold the view back, so nearness is enough there.
-        Check(off < (flat ? 25f : 2f) || game.VerificationDirector.Subject is not null, $"then goes to the largest event ({where}: {off:0.0} degrees off {target.Tag})");
+        // On the flat map the top and the bottom edge hold the view back, so across is what is measured there.
+        var off = subject is null ? 180f : flat
+            ? MathF.Abs(Mathf.Wrap(camera.Longitude - subject.Longitude, -180f, 180f))
+            : DirectorView.Degrees(camera.Latitude, Mathf.Wrap(camera.Longitude, -180f, 180f), subject.Latitude, subject.Longitude);
+        Check(off < 1f, $"and stands over it ({where}: {off:0.00} degrees off)");
+        var struck = subject is null ? 180f : DirectorView.Degrees(subject.Latitude, subject.Longitude, target.CapitalLatitude, target.CapitalLongitude);
+        Check(flat || struck < 12f, $"which is where the blow fell, not where it came from ({struck:0.0} degrees from {target.Tag}'s capital)");
         var caption = game.FindChild("ShellDirectorCaption", true, false) as Control;
         var title = (game.FindChild("ShellDirectorTitle", true, false) as Label)?.Text ?? "";
         Check(caption is { Visible: true } && title.Length > 0 && !title.Contains("chronicle.", StringComparison.Ordinal), $"and names it on the caption: {title}");

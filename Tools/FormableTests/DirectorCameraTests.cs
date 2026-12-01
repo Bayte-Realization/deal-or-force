@@ -245,6 +245,12 @@ static class DirectorCameraTests
         c.Chronicle.Record(c, "war_started", red.Id, far.Id);
         var away = watch.Fresh(c).Single();
         Check(away.Latitude == -30f && away.Longitude == -60f, "a war across the world is looked at where the blow falls");
+        c.Chronicle.Record(c, "nuclear_strike", red.Id, far.Id, "", "Region 2");
+        var strike = watch.Fresh(c).Single();
+        var fell = Movements.CentreOf(c, c.States[2]);
+        Check(strike.Kind == "nuclear" && strike.Latitude == fell.Latitude && strike.Longitude == fell.Longitude, "a nuclear strike is looked at in the region it fell on");
+        c.Chronicle.Record(c, "nuclear_strike", red.Id, far.Id, "", "a region nobody knows");
+        Check(watch.Fresh(c).All(e => e.Latitude == -30f && e.Longitude == -60f), "or over the country struck, never over the one that struck");
         var late = new WorldEventWatch();
         Check(late.Fresh(c).Count(e => e.Kind == "war") == 2, "a watcher who has just sat down is told the last weeks");
 
