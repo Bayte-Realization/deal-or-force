@@ -728,16 +728,16 @@ public sealed partial class GlobePresentation : SubViewportContainer
             var pulseDt = Math.Min(_turboThrottledPulseDelta, 0.25);
             _turboThrottledWeatherDelta = 0.0;
             _turboThrottledPulseDelta = 0.0;
-            UpdateWeather(weatherDt);
-            PlanTradeTraffic(worldDelta == 0.0 && syncDelta > 0.0);
-            UpdateEventPulses(pulseDt);
+            using (new FrameSeams.Step("weather")) UpdateWeather(weatherDt);
+            using (new FrameSeams.Step("trade plan")) PlanTradeTraffic(worldDelta == 0.0 && syncDelta > 0.0);
+            using (new FrameSeams.Step("pulses")) UpdateEventPulses(pulseDt);
         }
         UpdateNuclearBlasts();
         KeepAllowedProjection();
         // A capital that moved - by choice, or because its region was ceded - moves its marker.
         if (_mapApplied && fencedCampaign is not null && (_capitalRevision != fencedCampaign.CapitalRevision ||
             _capitalDestroyedCount != fencedCampaign.DestroyedProvinces.Count))
-            BuildCapitalMarkers(fencedCampaign);
+            using (new FrameSeams.Step("capitals")) BuildCapitalMarkers(fencedCampaign);
 
         // Stagger heavy visual passes across 4 rotating sub-phases so capitals/fleets,
         // army density, cities/settlements, and country/region labels never spike one frame.
@@ -755,7 +755,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
             _visualPhase = (_visualPhase + 1) & 3;
             var visualStep = Math.Min(_visualPhaseAccum[phase], 0.25);
             _visualPhaseAccum[phase] = 0.0;
-            StepStaggeredVisualPhase(phase, visualStep);
+            using (new FrameSeams.Step(phase switch { 0 => "fleets", 1 => "counters", 2 => "cities", _ => "labels" })) StepStaggeredVisualPhase(phase, visualStep);
         }
 
         var controllerUploadedThisFrame = false;
@@ -835,13 +835,13 @@ public sealed partial class GlobePresentation : SubViewportContainer
             else
             {
                 if (!armyLockFreeFresh || desktopTopologyMoved || _hydratedLockFreeArmyVersion != _lastLockFreeArmyVersion)
-                    HydrateLockFreeMarkerStacks(fencedCampaign);
+                    using (new FrameSeams.Step("hydrate")) HydrateLockFreeMarkerStacks(fencedCampaign);
                 if (desktopTopologyMoved)
                 {
                     RefreshArmyMarkerVisibility();
                     InvalidateFlatCounterDensity();
                 }
-                UpdateBattleMarkers(forceNow: false);
+                using (new FrameSeams.Step("battles")) UpdateBattleMarkers(forceNow: false);
             }
             RequestMapRedraw();
         }
@@ -851,6 +851,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         if (routeDue)
         {
             _routeVisualAccumulator = 0;
+            using var routeStep = new FrameSeams.Step("routes");
             using (Simulation.SimProfiler.Measure("f:routes")) UpdateRoutePreview();
             using (Simulation.SimProfiler.Measure("f:sealift")) UpdateSeaLiftPreview();
             using (Simulation.SimProfiler.Measure("f:supply lines")) UpdateSupplyLines();
@@ -865,10 +866,11 @@ public sealed partial class GlobePresentation : SubViewportContainer
               (_labelRefreshTimer >= labelInterval || isPausedNow))))
         {
             if (_labelTask is null && _deferredLabelAnchors is null) _labelRefreshTimer = 0.0;
+            using (new FrameSeams.Step("label place"))
             using (Simulation.SimProfiler.Measure("f:label place")) RefreshCountryLabelPlacement();
         }
         if (RegionIconsWanted || _badgePendingRedraw || AnyRegionBadgeActive())
-            KeepRegionIcons(syncDelta);
+            using (new FrameSeams.Step("badges")) KeepRegionIcons(syncDelta);
         if (fencedCampaign is not null && _mapMode is not (StrategicMapMode.Political or StrategicMapMode.Terrain or StrategicMapMode.Relief) &&
             (!controllerUploadedThisFrame && !heavyGpuUploadedThisFrame || _lastMapModeDay <= -100))
             UpdateMapModePaletteIfNeeded();

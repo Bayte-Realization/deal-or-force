@@ -25,21 +25,60 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<int, (Node3D Node, Label3D Count, Sprite3D Plate)> _fleetNodes = new();
     private int _fleetRosterFingerprint = int.MinValue;
     private int _selectedFleetId = -1;
+    /// <summary>A fleet's counter as it was last drawn, so that nothing is asked of the engine to find out it is unchanged.</summary>
+    private sealed class FleetShown
+    {
+        public Node3D Node;
+        public Label3D Count;
+        public Sprite3D Plate, Glow;
+        public int NationId, Hulls = -1;
+        public uint Colour;
+        public bool Chosen;
+        public Color Tint = new(0, 0, 0, 0);
+        public Vector3 Sent = new(float.NaN, 0, 0);
+    }
+
+    private readonly Dictionary<int, FleetShown> _fleetShown = new();
+    private readonly HashSet<int> _fleetsThere = new();
+    private readonly List<int> _fleetsGone = new();
+    private Simulation.Campaign _fleetsBuiltFor;
+
+    /// <summary>
+    /// The counters of the fleets there are now. One that joined or left is made or taken away; the rest are kept:
+    /// made anew for every launch and every sinking in the world, two hundred counters were 60 ms of one frame on a phone.
+    /// </summary>
     private void BuildFleetMarkers(Simulation.Campaign campaign)
     {
         if (!IsInstanceValid(_fleetRoot) || _fleetTexture is null) return;
-        foreach (var child in _fleetRoot.GetChildren()) { _fleetRoot.RemoveChild(child); child.QueueFree(); }
+        if (!ReferenceEquals(_fleetsBuiltFor, campaign))
+        {
+            foreach (var child in _fleetRoot.GetChildren()) { _fleetRoot.RemoveChild(child); child.QueueFree(); }
+            _fleetShown.Clear();
+            _fleetNodes.Clear();
+            _flatFleetOffsets.Clear();
+            _fleetsBuiltFor = campaign;
+        }
         _fleetMarkers.Clear();
         _fleetByMarker.Clear();
-        _fleetNodes.Clear();
-        _flatFleetOffsets.Clear();
+        _fleetsThere.Clear();
         InvalidateFlatCounterDensity();
-        if (!campaign.FeatureEnabled("navy")) return;
+        var navy = campaign.FeatureEnabled("navy");
         foreach (var fleet in campaign.Fleets)
         {
-            if (!CanShowMilitary(fleet.NationId)) continue;
+            if (!navy || !CanShowMilitary(fleet.NationId)) continue;
             var nation = campaign.NationById(fleet.NationId);
             if (nation is null) continue;
+            if (_fleetShown.TryGetValue(fleet.Id, out var kept) && kept.NationId == fleet.NationId && IsInstanceValid(kept.Node))
+            {
+                _fleetsThere.Add(fleet.Id);
+                var now = _colorByMapIndex.TryGetValue(nation.MapIndex, out var colourNow) ? colourNow : 0x6E7B8BFFu;
+                if (now != kept.Colour) { kept.Colour = now; kept.Plate.Modulate = FleetPlateColour(now); }
+                _fleetMarkers.Add((kept.Node, SurfacePoint(fleet.Latitude, fleet.Longitude, 1f)));
+                _fleetByMarker[kept.Node] = fleet;
+                continue;
+            }
+            if (kept is not null) TakeFleetAway(fleet.Id);
+            _fleetsThere.Add(fleet.Id);
             var marker = new Node3D { Name = $"Fleet_{fleet.Id}_{nation.Tag}" };
             marker.Position = LocalSurfacePoint(fleet.Latitude, fleet.Longitude, SurfaceMarkerRadius);
             _fleetRoot.AddChild(marker);
@@ -47,10 +86,6 @@ public sealed partial class GlobePresentation
             // them. A sea full of identical blue counters tells a player nothing about
             // whose sea it is.
             var packed = _colorByMapIndex.TryGetValue(nation.MapIndex, out var owned) ? owned : 0x6E7B8BFFu;
-            var flag = new Color(
-                ((packed >> 24) & 0xFF) / 255f,
-                ((packed >> 16) & 0xFF) / 255f,
-                ((packed >> 8) & 0xFF) / 255f, 1f);
             var plate = new Sprite3D
             {
                 Texture = _fleetTexture,
@@ -60,7 +95,7 @@ public sealed partial class GlobePresentation
                 AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                Modulate = flag.Lerp(Colors.White, 0.22f) with { A = 0.94f }
+                Modulate = FleetPlateColour(packed)
             };
             marker.AddChild(plate);
             var fleetGlow = AttachSelectionGlow(plate, 160, 96, 3);
@@ -79,9 +114,33 @@ public sealed partial class GlobePresentation
             _fleetMarkers.Add((marker, marker.Position.Normalized()));
             _fleetByMarker[marker] = fleet;
             _fleetNodes[fleet.Id] = (marker, strength, plate);
+            _fleetShown[fleet.Id] = new FleetShown
+            {
+                Node = marker, Count = strength, Plate = plate, Glow = fleetGlow, NationId = fleet.NationId, Colour = packed,
+                Hulls = fleet.Hulls, Chosen = FleetChosen(fleet.Id)
+            };
             SizeFleetCounter((marker, strength, plate));
         }
+        _fleetsGone.Clear();
+        foreach (var id in _fleetShown.Keys)
+            if (!_fleetsThere.Contains(id)) _fleetsGone.Add(id);
+        foreach (var id in _fleetsGone) TakeFleetAway(id);
     }
+
+    private void TakeFleetAway(int fleetId)
+    {
+        if (_fleetShown.Remove(fleetId, out var shown) && IsInstanceValid(shown.Node))
+        {
+            shown.Node.GetParent()?.RemoveChild(shown.Node);
+            shown.Node.QueueFree();
+        }
+        _fleetNodes.Remove(fleetId);
+        _flatFleetOffsets.Remove(fleetId);
+    }
+
+    private static Color FleetPlateColour(uint packed) =>
+        new Color(((packed >> 24) & 0xFF) / 255f, ((packed >> 16) & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f, 1f)
+            .Lerp(Colors.White, 0.22f) with { A = 0.94f };
 
     /// <summary>
     /// Fleets move now, so their counters have to follow them. Rebuilding the markers every
@@ -90,6 +149,7 @@ public sealed partial class GlobePresentation
     /// set of fleets actually changes.
     /// </summary>
     private Transform3D _lastScaleCamera;
+    private int _lastScaleStructure = int.MinValue;
     private int _lastScaleArmyCount = -1;
     private int _lastScaleFleetCount = -1;
     private int _fleetUpdateStateKey = int.MinValue;
@@ -110,6 +170,9 @@ public sealed partial class GlobePresentation
         if (stateKey == _fleetUpdateStateKey) return;
         _fleetUpdateStateKey = stateKey;
         NoteFleetReading();
+        var inBattle = Ui.Colour("military.battle");
+        var selected = Ui.Colour("globe.selection");
+        var plain = Ui.Colour("globe.label_province");
 
         for (var index = 0; index < _fleetMarkers.Count; index++)
         {
@@ -118,35 +181,35 @@ public sealed partial class GlobePresentation
             var normal = SurfacePoint(fleet.Latitude, fleet.Longitude, 1f);
             var point = _flatMap ? FlatFleetPosition(fleet.Id, fleet.Latitude, fleet.Longitude)
                 : PresentationPoint(fleet.Latitude, fleet.Longitude, SurfaceMarkerRadius);
-            if (node.Position != point)
+            if (!_fleetShown.TryGetValue(fleet.Id, out var shown)) continue;
+            if (shown.Sent != point || _flatMap)
             {
-                SendMarker(node, point, _fleetReadSeconds);
-                OrientSurfaceCounter(node, _flatMap ? normal : node.Position.Normalized());
+                shown.Sent = point;
+                if (node.Position != point)
+                {
+                    SendMarker(node, point, _fleetReadSeconds);
+                    OrientSurfaceCounter(node, _flatMap ? normal : node.Position.Normalized());
+                }
             }
             _fleetMarkers[index] = (node, normal);
             if (_flatMap && previousNormal.DistanceSquaredTo(normal) > 0.00000001f) InvalidateFlatCounterDensity();
-            if (!_fleetNodes.TryGetValue(fleet.Id, out var parts)) continue;
-            if (IsInstanceValid(parts.Plate) && parts.Plate.GetChildOrNull<Sprite3D>(0) is { } fleetGlow)
+            var chosen = FleetChosen(fleet.Id);
+            if (chosen != shown.Chosen && IsInstanceValid(shown.Glow))
             {
-                var chosen = FleetChosen(fleet.Id);
-                if (fleetGlow.Visible != chosen) fleetGlow.Visible = chosen;
+                shown.Chosen = chosen;
                 // Selection changes the frame, never the geometry or click footprint.
-                var lift = Vector3.One;
-                if (parts.Plate.Scale != lift) parts.Plate.Scale = lift;
-                if (IsInstanceValid(parts.Count) && parts.Count.Scale != lift) parts.Count.Scale = lift;
+                shown.Glow.Visible = chosen;
             }
-            if (IsInstanceValid(parts.Count))
+            if (!IsInstanceValid(shown.Count)) continue;
+            if (shown.Hulls != fleet.Hulls)
             {
-                var hulls = fleet.Hulls;
-                if (parts.Count.Text.Length == 0 || !int.TryParse(parts.Count.Text, out var shownHulls) || shownHulls != hulls)
-                    parts.Count.Text = hulls.ToString();
-                var tint = fleet.InAction
-                    ? Ui.Colour("military.battle")
-                    : FleetChosen(fleet.Id)
-                        ? Ui.Colour("globe.selection")
-                        : Ui.Colour("globe.label_province");
-                if (parts.Count.Modulate != tint) parts.Count.Modulate = tint;
+                shown.Hulls = fleet.Hulls;
+                shown.Count.Text = fleet.Hulls.ToString();
             }
+            var tint = fleet.InAction ? inBattle : chosen ? selected : plain;
+            if (shown.Tint == tint) continue;
+            shown.Tint = tint;
+            shown.Count.Modulate = tint;
         }
     }
 
@@ -305,20 +368,35 @@ public sealed partial class GlobePresentation
     }
 
     private int _capitalDestroyedCount = -1;
+    private readonly Dictionary<int, (Sprite3D Node, float Latitude, float Longitude, Vector3 Normal)> _capitalsShown = new();
+    private readonly HashSet<int> _capitalsThere = new();
+    private readonly List<int> _capitalsGone = new();
+    private Simulation.Campaign _capitalsBuiltFor;
 
+    /// <summary>
+    /// The capitals there are now. One that moved is moved and one that fell is taken away; the rest stay as they are:
+    /// all two hundred and fifty were made anew whenever any one moved, 30-56 ms of one frame on a phone, and as much
+    /// again for the engine to take in the new ones and bury the old.
+    /// </summary>
     private void BuildCapitalMarkers(Simulation.Campaign campaign)
     {
         if (!IsInstanceValid(_capitalRoot) || _capitalTexture is null) return;
         _capitalRevision = campaign.CapitalRevision;
         _capitalDestroyedCount = campaign.DestroyedProvinces.Count;
 
-        foreach (var child in _capitalRoot.GetChildren())
+        if (!ReferenceEquals(_capitalsBuiltFor, campaign))
         {
-            // QueueFree alone retains the old name until frame end. Rebuilding in that
-            // frame made every replacement a generic @Sprite3D, losing its country identity.
-            _capitalRoot.RemoveChild(child);
-            child.QueueFree();
+            foreach (var child in _capitalRoot.GetChildren())
+            {
+                // QueueFree alone retains the old name until frame end. Rebuilding in that
+                // frame made every replacement a generic @Sprite3D, losing its country identity.
+                _capitalRoot.RemoveChild(child);
+                child.QueueFree();
+            }
+            _capitalsShown.Clear();
+            _capitalsBuiltFor = campaign;
         }
+        _capitalsThere.Clear();
         _capitalMarkers.Clear();
         _capitalBuildScratch.Clear();
         _capitalPrevVisible.Clear();
@@ -338,6 +416,21 @@ public sealed partial class GlobePresentation
             // marker used to go on standing in the middle of somebody else's country. One
             // the map never placed - too small for the raster - keeps the point it was given.
 
+            _capitalsThere.Add(nation.Id);
+            if (_capitalsShown.TryGetValue(nation.Id, out var kept) && IsInstanceValid(kept.Node))
+            {
+                if (kept.Latitude != latitude || kept.Longitude != longitude)
+                {
+                    kept = (kept.Node, latitude, longitude, SurfacePoint(latitude, longitude, 1f));
+                    _capitalsShown[nation.Id] = kept;
+                    PlaceCapitalMarker(kept.Node, kept.Normal);
+                }
+                var keptEntry = ((Node3D)kept.Node, kept.Normal);
+                _capitalMarkers.Add(keptEntry);
+                _capitalPrevVisible.Add(kept.Node);
+                _capitalBuildScratch.Add(new SpatialGeoItem<(Node3D Node, Vector3 Normal)>(keptEntry, latitude, longitude));
+                continue;
+            }
             var marker = new Sprite3D
             {
                 Name = $"Capital_{nation.Tag}",
@@ -359,6 +452,16 @@ public sealed partial class GlobePresentation
             _capitalPrevVisible.Add(marker);
             _capitalBuildScratch.Add(new SpatialGeoItem<(Node3D Node, Vector3 Normal)>(entry, latitude, longitude));
             PlaceCapitalMarker(marker, normal);
+            _capitalsShown[nation.Id] = (marker, latitude, longitude, normal);
+        }
+        _capitalsGone.Clear();
+        foreach (var id in _capitalsShown.Keys)
+            if (!_capitalsThere.Contains(id)) _capitalsGone.Add(id);
+        foreach (var id in _capitalsGone)
+        {
+            if (!_capitalsShown.Remove(id, out var gone) || !IsInstanceValid(gone.Node)) continue;
+            gone.Node.GetParent()?.RemoveChild(gone.Node);
+            gone.Node.QueueFree();
         }
         _capitalRTree = new RBush.RBush<SpatialGeoItem<(Node3D Node, Vector3 Normal)>>();
         if (_capitalBuildScratch.Count > 0)

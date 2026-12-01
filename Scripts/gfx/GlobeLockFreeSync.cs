@@ -39,7 +39,7 @@ public sealed partial class GlobePresentation
     private readonly HashSet<int> _lockFreeVisibleNations = new();
     // One look-up a country and not one a counter: finding a flag makes three strings, and at speed 8
     // every counter at war was asked again ten times a second (about 3 MB/s of garbage on the S22).
-    private readonly Dictionary<string, (Texture2D Texture, ulong Id)> _flagsThisSync = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (Texture2D Texture, ulong Id, int State)> _flagsThisSync = new(StringComparer.Ordinal);
 
     /// <summary>What each part of the sync has allocated on the frame thread since it was last read (DiagnosticsUI).</summary>
     internal readonly long[] LockFreeAllocated = new long[6];
@@ -68,12 +68,76 @@ public sealed partial class GlobePresentation
         return text.Length > 0 ? text : "none";
     }
 
+    private const int FlagsAskedPerSync = 8;
+    private int _flagsOfHash = int.MinValue;
+    private int _flagsLeftToAsk;
+
+    /// <summary>
+    /// The flags are kept from one reading to the next. Which flag a country flies is worked out from everything it is
+    /// - a line of text as long as all the rules there are - and worked out for every country in every reading of the
+    /// armies it was 1-3 MB of garbage each, more than everything else in the frame together. A country never asked for is
+    /// asked at once; when some country's flag has changed, or a picture is still on its way from the disk, the known ones
+    /// are asked again a few at a time.
+    /// </summary>
+    private void RefreshFlagsOfThisSync(int flagState)
+    {
+        _flagsOfHash = flagState;
+        _flagsLeftToAsk = FlagsAskedPerSync;
+        _countersLeftToDraw = _lastLockFreeArmyVersion <= 0 ? int.MaxValue : CountersDrawnPerSync;
+        if (_flagsThisSync.Count > 1024) _flagsThisSync.Clear();
+    }
+
+    private const int CountersDrawnPerSync = 1;
+    private int _countersLeftToDraw;
+    private readonly Dictionary<(int Nation, string Template, ulong Flag), Texture2D> _countersBySnapshot = new();
+
+    /// <summary>
+    /// A counter's picture by what it shows. The long way to it asks for the country's flag twice over, and draws the
+    /// counter when nobody has had it yet: one of those a reading, and a counter whose turn has not come is plain till then.
+    /// </summary>
+    private Texture2D CounterTextureThisSync(in VisualArmyStack st, string colorHex, ulong flagVisualId, out bool drawn)
+    {
+        var key = (st.NationMapIndex, st.TemplateId ?? "", flagVisualId);
+        drawn = true;
+        if (_countersBySnapshot.TryGetValue(key, out var known) && IsInstanceValid(known)) return known;
+        if (_countersLeftToDraw <= 0)
+        {
+            drawn = false;
+            return _divisionTexture;
+        }
+        _countersLeftToDraw--;
+        if (_countersBySnapshot.Count > 1024) _countersBySnapshot.Clear();
+        return _countersBySnapshot[key] = ArmyCounterTextureForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId);
+    }
+
+    private readonly Dictionary<int, (int, int, int, int)> _movedStacks = new();
+
+    /// <summary>The counters whose province their army has left, by the army that led them.</summary>
+    private void NoteStacksThatMoved(WorldVisualState visual, int playerId, string mode, bool fogActive)
+    {
+        _movedStacks.Clear();
+        for (var i = 0; i < visual.ArmyStackCount; i++)
+        {
+            ref readonly var st = ref visual.ArmyStacks[i];
+            if (ShouldShowLockFreeStack(in st, playerId, mode, fogActive) &&
+                _armyStacks.TryGetValue((st.NationId, st.LocationId, st.FallbackLatBucket, st.FallbackLonBucket), out var there))
+                there.Seen = true;
+        }
+        foreach (var (bucket, marker) in _armyStacks)
+            if (!marker.Seen && marker.LockFreeLeadArmyId > 0 && marker.Node is not null) _movedStacks[marker.LockFreeLeadArmyId] = bucket;
+    }
+
     private (Texture2D Texture, ulong Id) FlagThisSync(string tag)
     {
         if (tag.Length == 0) return (null, 0);
-        if (_flagsThisSync.TryGetValue(tag, out var known)) return known;
+        if (_flagsThisSync.TryGetValue(tag, out var known) &&
+            (known.State == _flagsOfHash && known.Texture is not null || _flagsLeftToAsk <= 0))
+            return (known.Texture, known.Id);
+        _flagsLeftToAsk--;
         var texture = DealOrForceGame.FlagTextureFor(tag);
-        return _flagsThisSync[tag] = (texture, texture?.GetInstanceId() ?? 0);
+        var id = texture?.GetInstanceId() ?? 0;
+        _flagsThisSync[tag] = (texture, id, _flagsOfHash);
+        return (texture, id);
     }
 
     private int CurrentSelectedArmyHash()
@@ -403,8 +467,18 @@ public sealed partial class GlobePresentation
 
         _provinceLeader.Clear();
         _lockFreeVisibleNations.Clear();
-        _flagsThisSync.Clear();
+        RefreshFlagsOfThisSync(visual.FlagVisualStateHash);
+        var routed = Ui.Colour("military.routed");
+        var shaken = Ui.Colour("military.shaken");
+        var planningTint = Ui.Colour("military.planning");
+        var ready = Ui.Colour("military.ready");
+        if (structureChanged) NoteStacksThatMoved(visual, playerId, mode, fogActive);
         var createdOrRemoved = false;
+        var created = 0;
+        var createdMs = 0.0;
+        double flagMs = 0.0, textureMs = 0.0, sizeMs = 0.0;
+        int texturesChanged = 0, sized = 0, oriented = 0;
+        var stacksStep = new FrameSeams.Step(structureChanged ? "army stacks new" : "army stacks");
 
         for (var i = 0; i < visual.ArmyStackCount; i++)
         {
@@ -415,7 +489,13 @@ public sealed partial class GlobePresentation
             if (!_armyStacks.TryGetValue(bucket, out var marker))
             {
                 if (!structureChanged) continue;
-                marker = _armyMarkerPool.Count > 0 ? _armyMarkerPool.Pop() : new ArmyStackMarker();
+                // The same army one province on keeps its counter: handed to another, it was redrawn from nothing,
+                // and at the top speeds that was hundreds of counters a reading.
+                if (_movedStacks.Remove(st.LeadArmyId, out var left) && _armyStacks.Remove(left, out marker))
+                    marker.MotionSettled = false;
+                else
+                    marker = _armyMarkerPool.Count > 0 ? _armyMarkerPool.Pop() : new ArmyStackMarker();
+                marker.Rebound = true;
                 _armyStacks[bucket] = marker;
                 createdOrRemoved = true;
             }
@@ -464,13 +544,16 @@ public sealed partial class GlobePresentation
             var colorHex = _snapshotColorByMapIndex.GetValueOrDefault(st.NationMapIndex, "");
             if (marker.Node is null || !IsInstanceValid(marker.Node))
             {
+                var createAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 CreateArmyStackMarkerFromSnapshot(marker, in st, colorHex);
+                createdMs += System.Diagnostics.Stopwatch.GetElapsedTime(createAt).TotalMilliseconds;
+                created++;
                 createdOrRemoved = true;
                 InvalidateFlatCounterDensity();
             }
             else if (structureChanged)
             {
-                if (marker.Node.GetParent() != _armyRoot)
+                if (marker.Rebound && marker.Node.GetParent() != _armyRoot)
                 {
                     marker.Node.GetParent()?.RemoveChild(marker.Node);
                     _armyRoot.AddChild(marker.Node);
@@ -486,19 +569,29 @@ public sealed partial class GlobePresentation
                         marker.Node.Name = desiredName;
                     }
                 }
+                var partAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 var flagVisualId = FlagThisSync(st.NationTag).Id;
+                flagMs += System.Diagnostics.Stopwatch.GetElapsedTime(partAt).TotalMilliseconds;
                 var textureChanged = marker.NationId != st.NationId ||
                     marker.FlagVisualId != flagVisualId ||
                     !string.Equals(marker.TemplateId, st.TemplateId, StringComparison.Ordinal);
+                partAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (textureChanged)
                 {
-                    marker.FullPlateTexture = ArmyCounterTextureForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId);
+                    texturesChanged++;
+                    marker.FullPlateTexture = CounterTextureThisSync(in st, colorHex, flagVisualId, out var drawn);
                     marker.NationId = st.NationId;
                     marker.TemplateId = st.TemplateId;
-                    marker.FlagVisualId = flagVisualId;
+                    marker.FlagVisualId = drawn ? flagVisualId : ulong.MaxValue;
                 }
+                textureMs += System.Diagnostics.Stopwatch.GetElapsedTime(partAt).TotalMilliseconds;
+                partAt = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (textureChanged || !marker.LayoutInitialized || marker.FlatLayout != _flatMap)
+                {
+                    sized++;
                     SizeArmyCounter(marker);
+                }
+                sizeMs += System.Diagnostics.Stopwatch.GetElapsedTime(partAt).TotalMilliseconds;
             }
 
             if (marker.Node is null || !IsInstanceValid(marker.Node)) continue;
@@ -525,8 +618,15 @@ public sealed partial class GlobePresentation
             }
             if (structureChanged)
             {
-                OrientSurfaceArmyCard(marker);
-                if (!_flatMap) SizeSurfaceArmyCounter(marker);
+                // One that stands where it stood lies and measures as it did; whatever comes into view is measured
+                // by the visibility pass (UpdateCounterScale).
+                if (marker.Rebound || marker.OrientedAt != marker.DisplayPosition || marker.OrientedFlat != _flatMap)
+                {
+                    oriented++;
+                    OrientSurfaceArmyCard(marker);
+                    if (!_flatMap) SizeSurfaceArmyCounter(marker);
+                }
+                marker.Rebound = false;
                 if (CounterNotes && marker.LastMetaProvinceId != st.LeadProvinceId &&
                     st.LeadProvinceId > 0 && st.LeadProvinceId <= topology.ProvinceCount)
                 {
@@ -544,8 +644,12 @@ public sealed partial class GlobePresentation
                 for (var s = 0; s < selList.Count; s++)
                     if (_selectedArmyIds.Contains(selList[s])) { anySelected = true; break; }
             }
-            if (marker.Glow is not null && marker.Glow.Visible != anySelected)
+            // What is shown is remembered here: asked of the engine, four answers for each of a thousand and a half
+            // counters were most of the reading.
+            var known = marker.TintsKnown;
+            if (marker.Glow is not null && (!known || marker.GlowShown != anySelected))
                 marker.Glow.Visible = anySelected;
+            marker.GlowShown = anySelected;
             if (marker.Plate is not null)
             {
                 var plateTint = anySelected
@@ -553,18 +657,30 @@ public sealed partial class GlobePresentation
                     : marker.LockFreeAnyInBattle
                         ? new Color(1f, 0.58f, 0.48f, 1f)
                         : st.IsMoving ? new Color(0.76f, 0.92f, 1f, 1f) : Colors.White;
-                if (marker.Plate.Modulate != plateTint) marker.Plate.Modulate = plateTint;
+                if (!known || marker.PlateTintShown != plateTint) marker.Plate.Modulate = plateTint;
+                marker.PlateTintShown = plateTint;
             }
             if (marker.Count is not null)
             {
                 var textTint = marker.LockFreeAvgSupply < 0.45f || marker.LockFreeAnyCutOff
-                    ? Ui.Colour("military.routed")
-                    : marker.LockFreeAvgOrganisation < 0.35f ? Ui.Colour("military.shaken")
-                    : marker.LockFreeAvgPlanning > 0.70f ? Ui.Colour("military.planning") : Ui.Colour("military.ready");
-                if (marker.Count.Modulate != textTint) marker.Count.Modulate = textTint;
+                    ? routed
+                    : marker.LockFreeAvgOrganisation < 0.35f ? shaken
+                    : marker.LockFreeAvgPlanning > 0.70f ? planningTint : ready;
+                if (!known || marker.CountTintShown != textTint) marker.Count.Modulate = textTint;
+                marker.CountTintShown = textTint;
             }
+            marker.TintsKnown = true;
         }
 
+        stacksStep.Dispose();
+        if (createdMs >= 1.0) FrameSeams.NoteStep("army created " + created, createdMs);
+        if (flagMs + textureMs + sizeMs >= 4.0)
+        {
+            FrameSeams.NoteStep($"of {visual.ArmyStackCount} oriented {oriented} flags", flagMs);
+            FrameSeams.NoteStep($"textures {texturesChanged}", textureMs);
+            FrameSeams.NoteStep($"sized {sized}", sizeMs);
+        }
+        var vanishStep = new FrameSeams.Step("army structure");
         if (structureChanged)
         {
             _vanishedStacks.Clear();
@@ -580,6 +696,7 @@ public sealed partial class GlobePresentation
                         marker.Node.Visible = false;
                         if (marker.Glow is not null && IsInstanceValid(marker.Glow))
                             marker.Glow.Visible = false;
+                        marker.TintsKnown = false;
                         marker.Stack.Clear();
                         marker.DisplayStack.Clear();
                         marker.LockFreeArmyIds.Clear();
@@ -644,7 +761,8 @@ public sealed partial class GlobePresentation
             _hydratedLockFreeArmyVersion = -1;
         }
 
-        PaintArmyCountersOnScreen();
+        vanishStep.Dispose();
+        using (new FrameSeams.Step("army paint")) PaintArmyCountersOnScreen();
         _lastCombatSyncHours = visual.ElapsedHours;
         _lastLockFreeArmyVersion = visual.Version;
         _lastLockFreeArmyHours = visual.ElapsedHours;
@@ -742,7 +860,7 @@ public sealed partial class GlobePresentation
 
         var plate = new Sprite3D
         {
-            Texture = ArmyCounterTextureForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId),
+            Texture = CounterTextureThisSync(in st, colorHex, marker.FlagVisualId, out var drawn),
             PixelSize = CounterPlatePixelSize * _counterScale,
             FixedSize = false,
             Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
@@ -753,6 +871,7 @@ public sealed partial class GlobePresentation
         };
         node.AddChild(plate);
         marker.Plate = plate;
+        if (!drawn) marker.FlagVisualId = ulong.MaxValue;
         marker.FullPlateTexture = plate.Texture;
         marker.Glow = AttachSelectionGlow(plate, 176, 104, 0);
         // Pooled counters keep theirs; a new one gets its bars when it is first on screen (EnsureConditionBars).

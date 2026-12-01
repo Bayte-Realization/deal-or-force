@@ -65,6 +65,14 @@ public sealed partial class GlobePresentation
         public Vector3 DisplayPosition;
         /// <summary>False until the display position has caught up, so a new counter does not fly in from the origin.</summary>
         public bool MotionSettled;
+        /// <summary>What the engine was last told of this counter, so that it need not be asked; unknown after anyone else has told it.</summary>
+        public bool TintsKnown, GlowShown;
+        public Color PlateTintShown, CountTintShown;
+        /// <summary>Where the counter lay when it was last laid along the ground, and in which projection.</summary>
+        public Vector3 OrientedAt = new(float.NaN, 0f, 0f);
+        public bool OrientedFlat;
+        /// <summary>Given to another army, or to the same one elsewhere, in this reading.</summary>
+        public bool Rebound;
         public float CachedGeoLat;
         public float CachedGeoLon;
         public bool CachedGeoValid;
@@ -327,9 +335,10 @@ public sealed partial class GlobePresentation
         // The entire surface card shares one real transform, not four independent
         // shader distance compensations. Update transforms continuously when the camera moves.
         var camNow = _camera.GlobalTransform;
-        if (force || camNow != _lastScaleCamera || _armyStacks.Count != _lastScaleArmyCount || _fleetNodes.Count != _lastScaleFleetCount)
+        if (force || _lastScaleStructure != _lockFreeArmyStructureFingerprint || camNow != _lastScaleCamera || _armyStacks.Count != _lastScaleArmyCount || _fleetNodes.Count != _lastScaleFleetCount)
         {
             _lastScaleCamera = camNow;
+            _lastScaleStructure = _lockFreeArmyStructureFingerprint;
             _lastScaleArmyCount = _armyStacks.Count;
             _lastScaleFleetCount = _fleetNodes.Count;
             foreach (var marker in _armyStacks.Values)
@@ -472,6 +481,7 @@ public sealed partial class GlobePresentation
                     if (selected.Contains(stack[i].Id)) { chosen = true; break; }
             }
             var targetMod = chosen ? new Color(1f, 0.96f, 0.86f, 1f) : Colors.White;
+            marker.TintsKnown = false;
             if (marker.Plate.Modulate != targetMod) marker.Plate.Modulate = targetMod;
             if (marker.Glow is not null && IsInstanceValid(marker.Glow) && marker.Glow.Visible != chosen)
                 marker.Glow.Visible = chosen;

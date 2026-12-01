@@ -10,6 +10,8 @@ public sealed partial class GlobePresentation
         // +X east, +Y north, +Z out of the map. Every child inherits this
         // frame, including the selection glow and the transparent status canvas.
         OrientSurfaceCounter(marker.Node, _flatMap ? marker.Normal : marker.Node.Position.Normalized());
+        marker.OrientedAt = marker.DisplayPosition;
+        marker.OrientedFlat = _flatMap;
     }
 
     private void OrientSurfaceCounter(Node3D node, Vector3 normal)

@@ -156,7 +156,8 @@ public partial class DealOrForceGame
             $"after={ButtonMotion.LastPressed} {DiagnosticLogs.N((now - ButtonMotion.LastPressedUsec) / 1000.0)}ms_ago " +
             $"gc={frameGc0}/{frameGc1}/{frameGc2} gc_pause_ms={DiagnosticLogs.N(frameGcPauseMs)} " +
             $"engine=process={DiagnosticLogs.N(engineProcessMs)}/setup={DiagnosticLogs.N(renderSetupMs)}/globe_cpu={DiagnosticLogs.N(globeRenderCpuMs)}/root_cpu={DiagnosticLogs.N(rootRenderCpuMs)} " +
-            FrameSeams.Describe(_gapStartedTicks, _gapEndedTicks) + $" lf_by_time={_globe?.LockFreeTimes()} pipelines={PipelinesCompiled()}");
+            FrameSeams.Describe(_gapStartedTicks, _gapEndedTicks) + $" lf_by_time={_globe?.LockFreeTimes()} pipelines={PipelinesCompiled()} " + FrameSeams.DescribeSteps());
+        FrameSeams.ForgetSteps();
         if (_frameReportAccumulator < 5) return;
         var seconds = _frameReportAccumulator;
         var days = _campaign.ElapsedDays - _frameReportDay;

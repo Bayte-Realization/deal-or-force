@@ -151,7 +151,9 @@ public sealed partial class GlobePresentation
         };
         var branch = BranchColour(branchRole);
 
-        for (var y = 0; y < h; y++)
+        // Seventy thousand pixels, each its own business: the rows are shared out, and the frame waits for a part of them.
+        System.Threading.Tasks.Parallel.For(0, h, y =>
+        {
         for (var x = 0; x < w; x++)
         {
             var inward = -RoundedBox(x + 0.5f, y + 0.5f, w, h, radius);
@@ -194,6 +196,7 @@ public sealed partial class GlobePresentation
             }
             WritePixel(pixels, w, x, y, color);
         }
+        });
 
         // Center recessed numerical readout bay behind DivisionCount (x = 60..121, y = 25.5..73.5).
         const float bayLeft = 60f * s, bayTop = 25.5f * s, bayRight = 121f * s, bayBottom = 73.5f * s;
@@ -922,6 +925,7 @@ public sealed partial class GlobePresentation
             var supply = supplySum / stack.Count;
             var plate = cachedMarker.Plate;
             var count = cachedMarker.Count;
+            cachedMarker.TintsKnown = false;
             if (cachedMarker.Glow is not null && cachedMarker.Glow.Visible != anySelected)
                 cachedMarker.Glow.Visible = anySelected;
             if (plate is not null)

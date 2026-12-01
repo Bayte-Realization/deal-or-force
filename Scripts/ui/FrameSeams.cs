@@ -55,6 +55,59 @@ internal static class FrameSeams
         _partStarted = now;
     }
 
+    /// <summary>One step inside a frame that can be long: named in the log when it took a millisecond or 64 KB.</summary>
+    internal readonly struct Step : System.IDisposable
+    {
+        private readonly string _name;
+        private readonly long _started, _allocated;
+
+        internal Step(string name)
+        {
+            _name = name;
+            _allocated = System.GC.GetAllocatedBytesForCurrentThread();
+            _started = Stopwatch.GetTimestamp();
+        }
+
+        public void Dispose()
+        {
+            var spent = Stopwatch.GetElapsedTime(_started).TotalMilliseconds;
+            var bytes = System.GC.GetAllocatedBytesForCurrentThread() - _allocated;
+            if (_steps >= StepNames.Length || spent < 1.0 && bytes < 65536) return;
+            StepNames[_steps] = _name;
+            StepSpent[_steps] = spent;
+            StepBytes[_steps++] = bytes;
+        }
+    }
+
+    private static readonly string[] StepNames = new string[24];
+    private static readonly double[] StepSpent = new double[24];
+    private static readonly long[] StepBytes = new long[24];
+    private static int _steps;
+
+    internal static void NoteStep(string name, double spent)
+    {
+        if (_steps >= StepNames.Length) return;
+        StepNames[_steps] = name;
+        StepSpent[_steps] = spent;
+        StepBytes[_steps++] = 0;
+    }
+
+    /// <summary>The steps since the last frame was reported.</summary>
+    internal static string DescribeSteps()
+    {
+        if (_steps == 0) return "steps=none";
+        var text = new StringBuilder(160).Append("steps=");
+        for (var i = 0; i < _steps; i++)
+        {
+            if (i > 0) text.Append('/');
+            text.Append(StepNames[i]).Append('=').Append(DiagnosticLogs.N(StepSpent[i]));
+            if (StepBytes[i] >= 65536) text.Append('(').Append(StepBytes[i] / 1024).Append("KB)");
+        }
+        return text.ToString();
+    }
+
+    internal static void ForgetSteps() => _steps = 0;
+
     internal static void MapEnds() => MapMs = Stopwatch.GetElapsedTime(_mapStarted).TotalMilliseconds;
 
     /// <summary>The gap that has just ended, taken apart: the other nodes, the drawing, the wait after it, and the map's costly parts.</summary>
