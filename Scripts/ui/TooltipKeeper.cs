@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace DealOrForce;
@@ -99,12 +100,11 @@ public sealed partial class TooltipKeeper : Node
 
     public override void _Process(double delta)
     {
-        // On touch-primary platforms (Android/tablets), emulated mouse hover leaves the cursor
-        // parked on the last tapped button. OnAdded/Suppress still kills Godot's native
-        // TooltipPanel globally, while skipping custom tooltips and 60 Hz hover polling here.
+        // Under a finger nothing hovers: the cursor stays parked on the last thing tapped, so a tooltip is
+        // asked for by holding instead, and nothing is looked for until then.
         if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
         {
-            if (_panel is not null) Hide();
+            TouchHold(delta);
             return;
         }
 
@@ -200,8 +200,63 @@ public sealed partial class TooltipKeeper : Node
         return (null, "");
     }
 
+    private const double HoldSeconds = 0.45;
+    private const float HoldDrift = 14f;
+    private const float TouchTipWidth = 640f;
+    private bool _fingerDown, _holdSpent, _holdShown;
+
+    /// <summary>
+    /// A finger held on something shows what it has to say, above the finger, and it stays to be read until the next
+    /// touch. What a computer says under a resting mouse a phone could not say at all (the owner: everything in one
+    /// must be in the other, 1 December 2026).
+    /// </summary>
+    private void TouchHold(double delta)
+    {
+        var root = GetTree().Root;
+        var down = (Input.GetMouseButtonMask() & MouseButtonMask.Left) != 0;
+        if (!down)
+        {
+            _fingerDown = false;
+            return;
+        }
+        var finger = root.GetMousePosition();
+        if (!_fingerDown)
+        {
+            Hide();
+            _fingerDown = true;
+            _holdSpent = _holdShown = false;
+            _rest = 0;
+            _mouse = finger;
+            return;
+        }
+        if (_holdSpent) return;
+        if (finger.DistanceTo(_mouse) > HoldDrift) { _holdSpent = true; return; }
+        _rest += delta;
+        if (_rest < HoldSeconds) return;
+        _holdSpent = true;
+        var (source, text) = Find(root, _mouse);
+        if (source is null) return;
+        _sourceId = source.GetInstanceId();
+        _text = text;
+        Show(source, text, keepPlace: false);
+        _holdShown = true;
+    }
+
+    /// <summary>The finger that asked for a tooltip does not press what it was held on: the press ends off the control.</summary>
+    public override void _Input(InputEvent @event)
+    {
+        if (!_holdShown || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) return;
+        _holdShown = false;
+        var viewport = GetViewport();
+        viewport.SetInputAsHandled();
+        var away = new Vector2(-4000f, -4000f);
+        viewport.PushInput(new InputEventMouseMotion { Position = away, GlobalPosition = away, ButtonMask = MouseButtonMask.Left });
+        viewport.PushInput(new InputEventMouseButton { Position = away, GlobalPosition = away, ButtonIndex = MouseButton.Left, Pressed = false });
+    }
+
     private void Show(Control source, string text, bool keepPlace)
     {
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var place = keepPlace && _panel is not null ? _panel.Position : (Vector2I?)null;
         Hide();
         // Only a control that makes its own tooltip is asked for one: calling the virtual on a plain
@@ -210,6 +265,11 @@ public sealed partial class TooltipKeeper : Node
             ? source.Call(Control.MethodName._MakeCustomTooltip, text).AsGodotObject() as Control
             : null;
         Control content = custom ?? new Label { Text = text, ThemeTypeVariation = "TooltipLabel" };
+        if (touch && content is Label words && text.Split((char)10).Max(line => line.Length) > 72)
+        {
+            words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            words.CustomMinimumSize = new Vector2(TouchTipWidth, 0);
+        }
         _panel = new PopupPanel
         {
             ThemeTypeVariation = "TooltipPanel",
@@ -225,6 +285,12 @@ public sealed partial class TooltipKeeper : Node
         var size = _panel.GetContentsMinimumSize();
         var visible = GetTree().Root.GetVisibleRect();
         var at = place is { } kept ? new Vector2(kept.X, kept.Y) : _mouse + Offset;
+        // Above the finger, where the hand does not cover it.
+        if (touch && place is null)
+        {
+            at = new Vector2(_mouse.X - size.X * 0.5f, _mouse.Y - size.Y - 48f);
+            if (at.Y < visible.Position.Y) at.Y = _mouse.Y + 48f;
+        }
         if (at.X + size.X > visible.End.X) at.X = visible.End.X - size.X;
         if (at.Y + size.Y > visible.End.Y) at.Y = _mouse.Y - size.Y - Offset.Y;
         at = at.Max(visible.Position);

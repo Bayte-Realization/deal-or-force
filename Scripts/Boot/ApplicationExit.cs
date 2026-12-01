@@ -25,6 +25,7 @@ public partial class ApplicationExit : Node
         exit._previousAutoAccept = tree.AutoAcceptQuit;
         tree.AutoAcceptQuit = false;
         exit._window.CloseRequested += exit.WindowCloseRequested;
+        exit._window.GoBackRequested += GoBack;
         tree.Root.CallDeferred(Node.MethodName.AddChild, exit);
         return exit;
     }
@@ -39,6 +40,13 @@ public partial class ApplicationExit : Node
     internal static int ExitCode => IsInstanceValid(_instance) ? _instance._state.ExitCode : 0;
 
     private void WindowCloseRequested() => Request(_window);
+
+    /// <summary>A phone's Back is the Escape of a keyboard: it closes what is open, and opens the menu when nothing is.</summary>
+    private static void GoBack()
+    {
+        foreach (var pressed in new[] { true, false })
+            Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = pressed });
+    }
 
     // Remains active on pause and after returning to the title screen. Completed
     // optional warmups must be received even when their flag or icon was never displayed.

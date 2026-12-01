@@ -173,42 +173,67 @@ public partial class DealOrForceGame
         rows.AddChild(columns);
 
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        scroll.SizeFlagsStretchRatio = 1.1f;
+        // The chosen scenario is the window; the list beside it is how another is chosen.
+        scroll.SizeFlagsStretchRatio = 0.62f;
         columns.AddChild(scroll);
         var cards = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         cards.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(cards);
 
         var detailsCard = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        detailsCard.SizeFlagsStretchRatio = 1f;
+        detailsCard.SizeFlagsStretchRatio = 1.38f;
         detailsCard.AddThemeStyleboxOverride("panel", ButtonStyle(false, 0));
         columns.AddChild(detailsCard);
-        var details = PanelRows(detailsCard, 18, 16, 8);
-        // The bookmark's picture: the sprite scenario_<id> when a scenario or a mod ships it,
-        // or the night side of the Earth when it does not.
+        var details = PanelRows(detailsCard, 14, 14, 10);
+        // The bookmark's picture: the sprite scenario_<id> when a scenario or a mod ships it, or the night side of
+        // the Earth when it does not. It takes whatever height the window has to spare, and the scenario's name
+        // and figures stand on its foot, over a shade of the picture's own.
+        var hero = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 240), ClipContents = true };
+        details.AddChild(hero);
         var detailsPicture = new TextureRect
         {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            CustomMinimumSize = new Vector2(0, 320),
-            ClipContents = true,
             MouseFilter = MouseFilterEnum.Ignore
         };
-        details.AddChild(detailsPicture);
-        var detailsName = Title("", 21, Ui.Colour("text.bright"));
+        detailsPicture.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        hero.AddChild(detailsPicture);
+        var shade = new TextureRect
+        {
+            Texture = new GradientTexture2D
+            {
+                Gradient = new Gradient { Offsets = new[] { 0f, 0.52f, 1f }, Colors = new[] { new Color(0, 0, 0, 0), new Color(0, 0, 0, 0.12f), new Color(0, 0, 0, 0.82f) } },
+                FillFrom = new Vector2(0, 0), FillTo = new Vector2(0, 1), Width = 8, Height = 128
+            },
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        hero.AddChild(shade);
+        var foot = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        foot.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 16);
+        foot.AddThemeConstantOverride("separation", 2);
+        hero.AddChild(foot);
+        var detailsName = Title("", 34, Ui.Colour("text.bright"));
         detailsName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        details.AddChild(detailsName);
-        var detailsId = Title("", 13, Ui.Colour("text.caption"));
-        details.AddChild(detailsId);
-        var detailsDescription = Title("", 14, Ui.Colour("text.muted"));
+        detailsName.AddThemeConstantOverride("outline_size", 4);
+        detailsName.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.55f));
+        foot.AddChild(detailsName);
+        var detailsFacts = Title("", 15, Ui.Colour("text.accent"));
+        detailsFacts.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        foot.AddChild(detailsFacts);
+        var detailsDescription = Title("", 15, Ui.Colour("text.bright"));
         detailsDescription.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         details.AddChild(detailsDescription);
-        details.AddChild(new HSeparator());
-        var detailsSource = Title("", 13, Ui.Colour("text.muted"));
-        detailsSource.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        details.AddChild(detailsSource);
-        var detailsEdit = Title("", 13, Ui.Colour("text.muted"));
-        detailsEdit.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        // What to do with it, under it: beginning it is the large button, the rest is for whoever makes scenarios.
+        var launch = new HFlowContainer();
+        launch.AddThemeConstantOverride("h_separation", 10);
+        details.AddChild(launch);
+        var detailsId = Title("", 12, Ui.Colour("text.caption"));
+        var detailsSource = Title("", 12, Ui.Colour("text.caption"));
+        var detailsEdit = Title("", 12, Ui.Colour("text.caption"));
+        foreach (var line in new[] { detailsId, detailsSource, detailsEdit }) line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         details.AddChild(detailsEdit);
 
         // Each scenario is a card that is chosen by clicking it, lit while it is the one
@@ -220,7 +245,7 @@ public partial class DealOrForceGame
         var entries = ScenarioLibrary.Discover(ScenarioRoots, Path.Combine(AuthorRoot, "scenarios")).ToList();
         var pickedCards = new List<(PanelContainer Card, ScenarioEntry Entry)>();
         ScenarioEntry chosen = null;
-        var start = ActionButton("Choose country on map", () => { if (chosen is not null) LoadAuthoredScenario(chosen); }, 300, 42, true);
+        var start = ActionButton("Choose country on map", () => { if (chosen is not null) LoadAuthoredScenario(chosen); }, 340, 50, true);
         var openError = Title("", 14, Ui.Colour("text.caption")); openError.Name = "ScenarioOpenError";
         openError.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var edit = ActionButton("Edit selected scenario on map", () => { if (chosen is not null) OpenAuthoredScenarioMapEditor(chosen, openError); }, 320, 42);
@@ -245,15 +270,17 @@ public partial class DealOrForceGame
             openError.Text = "";
             detailsName.Text = chosen?.Name ?? "";
             detailsPicture.Texture = chosen is null ? null : ScenarioPicture(chosen.Id);
-            detailsPicture.Visible = detailsPicture.Texture is not null;
+            hero.Visible = chosen is not null;
+            detailsFacts.Text = ScenarioFacts(chosen);
+            detailsFacts.Visible = detailsFacts.Text.Length > 0;
             detailsId.Text = chosen is null ? "" : Tr("Identifier") + ": " + chosen.Id;
             detailsDescription.Text = chosen?.Description ?? "";
             detailsSource.Text = chosen is null ? "" : Tr("Source") + ": " +
                 (string.IsNullOrEmpty(chosen.WorldFile) ? Tr("Built into the game") : Tr("An authored world file"));
-            detailsEdit.Text = chosen is null ? ""
-                : generated ? Tr("Map editing: this scenario has no world file of its own. Use \"Edit current world on map\" to make a copy.")
+            detailsEdit.Text = chosen is null ? "" : detailsId.Text + " · " + detailsSource.Text + "\n" + (
+                generated ? Tr("Map editing: this scenario has no world file of its own. Use \"Edit current world on map\" to make a copy.")
                 : noMap ? Tr("Map editing: waiting for the world to finish loading.")
-                : Tr("Map editing: this scenario opens on the map and saves in place.");
+                : Tr("Map editing: this scenario opens on the map and saves in place."));
         }
 
         foreach (var entry in entries)
@@ -273,10 +300,10 @@ public partial class DealOrForceGame
             card.AddChild(margin);
             var lines = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             lines.AddThemeConstantOverride("separation", 3);
-            // The card wears its scenario's map beside its words, so a list of scenarios is a list
+            // The card wears its scenario's map over its words, so a list of scenarios is a list
             // of worlds and not of paragraphs.
-            var cardRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            cardRow.AddThemeConstantOverride("separation", 16);
+            var cardRow = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            cardRow.AddThemeConstantOverride("separation", 8);
             margin.AddChild(cardRow);
             if (ScenarioPicture(entry.Id) is { } thumbnail)
                 cardRow.AddChild(new TextureRect
@@ -284,18 +311,19 @@ public partial class DealOrForceGame
                     Texture = thumbnail,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                    CustomMinimumSize = new Vector2(212, 120),
-                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                    CustomMinimumSize = new Vector2(0, 132),
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
                     ClipContents = true,
                     MouseFilter = MouseFilterEnum.Ignore
                 });
             lines.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             cardRow.AddChild(lines);
             var name = Title(entry.Name, 21, Ui.Colour("text.bright"));
-            var description = Title(entry.Description, 14, Ui.Colour("text.muted"));
-            description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            var facts = Title(ScenarioFacts(entry), 13, Ui.Colour("text.muted"));
+            facts.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            facts.Visible = facts.Text.Length > 0;
             var id = Title(entry.Id, 12, Ui.Colour("text.caption"));
-            foreach (var label in new[] { name, description, id })
+            foreach (var label in new[] { name, facts, id })
             {
                 label.MouseFilter = MouseFilterEnum.Ignore;
                 lines.AddChild(label);
@@ -314,10 +342,10 @@ public partial class DealOrForceGame
             pickedCards.Add((card, entry));
         }
         Choose(entries.FirstOrDefault(e => e.Id == _authorScenarioId) ?? entries.FirstOrDefault());
-        var launch = new HFlowContainer(); rows.AddChild(launch);
         launch.AddChild(start); launch.AddChild(edit);
-        rows.AddChild(editHint); rows.AddChild(openError);
+        details.AddChild(editHint); details.AddChild(openError);
 
+        rows.AddChild(Title(Tr("Workshop"), 16, Ui.Colour("text.accent")));
         var actions = new HFlowContainer();
         rows.AddChild(actions);
         var studioBtn = ActionButton(Loc.Get("studio.open_btn"), () => OpenModContentStudio(), 240, 42, true);
@@ -746,6 +774,14 @@ public partial class DealOrForceGame
             _authorStatus.Text = Tr("Saved. Previous version: .bak. Enable Editor workspace and restart for rules/UI changes.") + " " + path;
         }
         catch (Exception e) { _authorStatus.Text = Tr(e.Message); }
+    }
+
+    /// <summary>The scenario in one line: its day, how many countries can be played and how many wars are on, when its world is the one behind the window.</summary>
+    private string ScenarioFacts(ScenarioEntry entry)
+    {
+        if (entry is null || _campaign is null || !string.Equals(_campaign.ScenarioId, entry.Id, StringComparison.OrdinalIgnoreCase)) return "";
+        var summary = ObserverUiRules.ComputeWorldSummary(_campaign);
+        return Loc.Format("{0} · {1} countries · {2} wars", _campaign.Date.Display(), summary.CountryCount, summary.OpenWarCount);
     }
 
     /// <summary>A scenario's picture: its own sprite (scenario_&lt;id&gt;), else the night Earth, else none.</summary>

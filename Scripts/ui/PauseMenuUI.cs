@@ -108,6 +108,11 @@ public partial class DealOrForceGame
 
         if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
         {
+            var touchRow = PauseMenuPair(rows);
+            var bare = PauseWellAction("pause.hide_interface", () => { HidePauseMenu(); ToggleInterfaceHidden(); }, 0);
+            bare.Name = "PauseHideInterface";
+            bare.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            touchRow.AddChild(bare);
             var console = PauseWellAction("Developer console", () =>
             {
                 HidePauseMenu();
@@ -115,8 +120,10 @@ public partial class DealOrForceGame
                 ToggleDeveloperConsole();
             });
             console.Name = "PauseOpenConsole";
+            console.CustomMinimumSize = new Vector2(0, 40);
+            console.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             Tip(console, "Open the command console.");
-            rows.AddChild(console);
+            touchRow.AddChild(console);
         }
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));

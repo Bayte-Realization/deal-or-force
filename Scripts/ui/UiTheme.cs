@@ -176,9 +176,9 @@ internal static class Ui
     internal static string Tip(string text, int measure)
     {
         if (string.IsNullOrEmpty(text)) return text;
-        // On touch-primary devices (Android/tablets), emulated mouse hover leaves the cursor
-        // parked over the last tapped button, causing Godot tooltips to stick over the HUD.
-        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true) return "";
+        // A finger asks for a tooltip by holding (TooltipKeeper), and there it is wrapped to the screen's width:
+        // nothing is laid out here for the many that are never asked for.
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true) return Loc.Get(text);
         // Looked up before it is wrapped, and only here: a good half of the tooltips in
         // the game are handed a string that arrived as a variable and so never passed a
         // Tr of their own. Text already translated, or composed at runtime out of several
