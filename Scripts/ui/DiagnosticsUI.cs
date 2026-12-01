@@ -150,7 +150,8 @@ public partial class DealOrForceGame
         var maximum = _frameDurations[^1];
         DiagnosticLogs.Write("performance", $"FRAME_WINDOW seconds={DiagnosticLogs.N(seconds)} frames={_frameReportFrames} fps={DiagnosticLogs.N(_frameReportFrames/seconds)} p95_ms={DiagnosticLogs.N(p95)} max_ms={DiagnosticLogs.N(maximum)} speed={_speed} paused={_campaign.IsPaused} network_client={IsNetworkClient} days_per_second={DiagnosticLogs.N(days/seconds)} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} managed_heap_bytes={GC.GetTotalMemory(false)} engine_bytes={OS.GetStaticMemoryUsage()} video_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed)} texture_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} buffer_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)} objects={(long)Performance.GetMonitor(Performance.Monitor.ObjectCount)} resources={(long)Performance.GetMonitor(Performance.Monitor.ObjectResourceCount)} nodes={(long)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} orphans={(long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)} process_bytes={PrivateBytes()} gc_counts={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} borders_rebuilt={CampaignDiplomacy.Rebuilds-_frameReportRebuilds} map_revisions={_campaign.MapRevision-_frameReportRevision} gc_pause_ms={DiagnosticLogs.N((gcPause - _windowGcPause).TotalMilliseconds)} main_allocated_bytes={GC.GetAllocatedBytesForCurrentThread() - _windowMainAllocated} " +
             $"engine_process_ms={DiagnosticLogs.N(_windowEngineProcessMs)} render_setup_ms={DiagnosticLogs.N(_windowRenderSetupMs)} globe_render_cpu_ms={DiagnosticLogs.N(_windowGlobeRenderCpuMs)} root_render_cpu_ms={DiagnosticLogs.N(_windowRootRenderCpuMs)} " +
-            $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe}");
+            $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe} " +
+            $"lf_by_part={LockFreeAllocations()}");
         (_windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe) = (0, 0, 0, 0, 0);
         (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
         _windowGcPause = gcPause;
@@ -208,6 +209,21 @@ public partial class DealOrForceGame
         var share = threadMs < 0 || _windowMainThreadCpuMs < 0 || seconds <= 0 ? -1 : (threadMs - _windowMainThreadCpuMs) / (seconds * 1000.0);
         _windowMainThreadCpuMs = threadMs;
         return $"cores_busy={DiagnosticLogs.N(cores)} frame_thread_on_cpu={DiagnosticLogs.N(share)}";
+    }
+
+    /// <summary>What each part of the lock-free map sync allocated over the window, and the counters started again.</summary>
+    private string LockFreeAllocations()
+    {
+        if (_globe is null) return "";
+        var counted = _globe.LockFreeAllocated;
+        var text = new System.Text.StringBuilder(80);
+        for (var i = 0; i < counted.Length; i++)
+        {
+            if (i > 0) text.Append('/');
+            text.Append(GlobePresentation.LockFreeParts[i]).Append('=').Append(counted[i]);
+            counted[i] = 0;
+        }
+        return text.ToString();
     }
 
     private static long PrivateBytes()

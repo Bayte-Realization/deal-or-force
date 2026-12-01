@@ -37,6 +37,29 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<int, Army> _lockFreeArmyLookup = new();
     private readonly HashSet<ushort> _lockFreeWarMapIndices = new();
     private readonly HashSet<int> _lockFreeVisibleNations = new();
+    // One look-up a country and not one a counter: finding a flag makes three strings, and at speed 8
+    // every counter at war was asked again ten times a second (about 3 MB/s of garbage on the S22).
+    private readonly Dictionary<string, (Texture2D Texture, ulong Id)> _flagsThisSync = new(StringComparer.Ordinal);
+
+    /// <summary>What each part of the sync has allocated on the frame thread since it was last read (DiagnosticsUI).</summary>
+    internal readonly long[] LockFreeAllocated = new long[6];
+    internal static readonly string[] LockFreeParts = { "plate", "labels", "palette", "control", "fronts", "army" };
+    private long _lockFreeAllocatedAt;
+
+    private void CountLockFree(int part)
+    {
+        var now = GC.GetAllocatedBytesForCurrentThread();
+        LockFreeAllocated[part] += now - _lockFreeAllocatedAt;
+        _lockFreeAllocatedAt = now;
+    }
+
+    private (Texture2D Texture, ulong Id) FlagThisSync(string tag)
+    {
+        if (tag.Length == 0) return (null, 0);
+        if (_flagsThisSync.TryGetValue(tag, out var known)) return known;
+        var texture = DealOrForceGame.FlagTextureFor(tag);
+        return _flagsThisSync[tag] = (texture, texture?.GetInstanceId() ?? 0);
+    }
 
     private int CurrentSelectedArmyHash()
     {
@@ -71,10 +94,12 @@ public sealed partial class GlobePresentation
             ? (!visual.IsPaused && visual.Speed >= 7)
             : (snap is { Version: > 0 } && !snap.IsPaused && snap.Speed >= 7);
 
+        _lockFreeAllocatedAt = GC.GetAllocatedBytesForCurrentThread();
         // 1. Poll GPU Compute binding / finished CPU incremental plate repaints lock-free on frame 0.
         if (PollPlateRepaint(ownersForPlate, fastSim))
             RequestMapRedraw();
 
+        CountLockFree(0);
         // 2. Poll or schedule country label placement lock-free from snapshot owners + nation names.
         if (snap is { Version: > 0 })
             RefreshCountryLabelPlacementLockFree(snap);
@@ -85,9 +110,11 @@ public sealed partial class GlobePresentation
         if (_campaign is not null)
             ResetRevisionTrackingIfCampaignChanged(_campaign);
 
+        CountLockFree(1);
         // 3. Refresh nation colour palette lock-free if any country colour changed or a new country spawned.
         SyncNationPaletteFromSnapshot(visual.Nations);
 
+        CountLockFree(2);
         // 4. Pack & upload province control/owner 256x256 shader tables lock-free on MapRevision change.
         var topology = _provinceTopology;
         var mapChanged = _controlRevision != visual.MapRevision;
@@ -99,6 +126,7 @@ public sealed partial class GlobePresentation
             RefreshProvinceControllersLockFree(topology, visual, fastSim);
         }
 
+        CountLockFree(3);
         // 5. Paint live red/blue war frontlines, player front lines, and destroyed provinces 100% lock-free.
         var frontChanged = _frontRevision != visual.MapRevision || _frontWarRevision != visual.WarRevision;
         if (frontChanged &&
@@ -111,6 +139,7 @@ public sealed partial class GlobePresentation
             PaintLiveWarFrontsLockFree(topology, visual);
         }
 
+        CountLockFree(4);
         // 6. Update GPU-instanced battle badges and the assault arrows lock-free (honoring Fog of War via
         // VisualBattleItem.VisibleToPlayer). Selection and the flat sheet only matter to the arrows.
         var selHash = CurrentSelectedArmyHash();
@@ -142,6 +171,7 @@ public sealed partial class GlobePresentation
             SyncArmyMarkersLockFree(topology, visual, fogNow, selHash);
         }
 
+        CountLockFree(5);
         _lastLockFreeVisualVersion = visual.Version;
         return visual.Version;
     }
@@ -356,6 +386,7 @@ public sealed partial class GlobePresentation
 
         _provinceLeader.Clear();
         _lockFreeVisibleNations.Clear();
+        _flagsThisSync.Clear();
         var budgetClock = System.Diagnostics.Stopwatch.GetTimestamp();
         var updatedLabels = 0;
         var labelsClipped = false;
@@ -433,14 +464,18 @@ public sealed partial class GlobePresentation
                     marker.Node.GetParent()?.RemoveChild(marker.Node);
                     _armyRoot.AddChild(marker.Node);
                 }
-                var desiredName = $"DivisionStack_{st.NationTag}_{st.LeadProvinceId}_{st.LeadArmyId}";
-                if (!string.Equals(marker.CachedNodeName, desiredName, StringComparison.Ordinal))
+                if (marker.NamedArmyId != st.LeadArmyId || marker.NamedProvinceId != st.LeadProvinceId ||
+                    !string.Equals(marker.NamedTag, st.NationTag, StringComparison.Ordinal))
                 {
-                    marker.CachedNodeName = desiredName;
-                    marker.Node.Name = desiredName;
+                    (marker.NamedTag, marker.NamedProvinceId, marker.NamedArmyId) = (st.NationTag, st.LeadProvinceId, st.LeadArmyId);
+                    var desiredName = $"DivisionStack_{st.NationTag}_{st.LeadProvinceId}_{st.LeadArmyId}";
+                    if (!string.Equals(marker.CachedNodeName, desiredName, StringComparison.Ordinal))
+                    {
+                        marker.CachedNodeName = desiredName;
+                        marker.Node.Name = desiredName;
+                    }
                 }
-                var flagTex = st.NationTag.Length > 0 ? DealOrForceGame.FlagTextureFor(st.NationTag) : null;
-                var flagVisualId = flagTex?.GetInstanceId() ?? 0;
+                var flagVisualId = FlagThisSync(st.NationTag).Id;
                 var textureChanged = marker.NationId != st.NationId ||
                     marker.FlagVisualId != flagVisualId ||
                     !string.Equals(marker.TemplateId, st.TemplateId, StringComparison.Ordinal);
@@ -599,6 +634,7 @@ public sealed partial class GlobePresentation
                         marker.CachedIsMoving = false;
                         marker.HasPendingArrivalGlide = false;
                         marker.CachedNodeName = "";
+                        (marker.NamedTag, marker.NamedProvinceId, marker.NamedArmyId) = ("", -1, -1);
                         _armyMarkerPool.Push(marker);
                     }
                     else
@@ -729,8 +765,8 @@ public sealed partial class GlobePresentation
         marker.DisplayPosition = initialPos;
         marker.NationId = st.NationId;
         marker.TemplateId = st.TemplateId;
-        var flagTex = st.NationTag.Length > 0 ? DealOrForceGame.FlagTextureFor(st.NationTag) : null;
-        marker.FlagVisualId = flagTex?.GetInstanceId() ?? 0;
+        (marker.NamedTag, marker.NamedProvinceId, marker.NamedArmyId) = (st.NationTag, st.LeadProvinceId, st.LeadArmyId);
+        marker.FlagVisualId = FlagThisSync(st.NationTag).Id;
 
         var plate = new Sprite3D
         {

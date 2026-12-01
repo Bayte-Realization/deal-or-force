@@ -71,6 +71,9 @@ public sealed partial class GlobePresentation
         public bool CachedIsMoving;
         public bool HasPendingArrivalGlide;
         public string CachedNodeName = "";
+        // What the name above was made of, so it is not made again to find out it has not changed.
+        public string NamedTag = "";
+        public int NamedProvinceId = -1, NamedArmyId = -1;
         public bool IsLockFreeSynced;
         public int LockFreeProvinceId;
         public int LockFreeLeadArmyId;
