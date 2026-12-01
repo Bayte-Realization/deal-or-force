@@ -21,8 +21,9 @@
 
   "shell.obs.badge_world": "НАБЛЮДАТЕЛЬ · МИР",
   "shell.obs.badge_country_fmt": "НАБЛЮДАТЕЛЬ · {0}",
-  "shell.obs.badge_world_compact": "НАБЛ. · МИР",
-  "shell.obs.badge_country_compact_fmt": "НАБЛ. · {0}",
+  "shell.obs.badge_world_compact": "НАБЛЮДАТЕЛЬ",
+  "shell.obs.badge_country_compact_fmt": "ОБЗОР · {0}",
+  "shell.obs.corner": "Мир",
   "shell.obs.badge_tip_world": "Режим наблюдателя: обзор всего мира. Нажмите на любую страну на карте, чтобы мгновенно переключить интерфейс на неё. F7 — взять управление выбранной страной.",
   "shell.obs.badge_tip_country_fmt": "Режим наблюдателя (только чтение): просмотр {0}. Нажмите на любую страну для мгновенного переключения · F4 — общий вид мира · F7 — выйти или взять управление.",
   "shell.obs.readonly_banner": "Режим наблюдателя (только чтение) — нажмите на любую страну для просмотра.",

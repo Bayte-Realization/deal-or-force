@@ -387,9 +387,6 @@ public sealed partial class GlobePresentation
         _provinceLeader.Clear();
         _lockFreeVisibleNations.Clear();
         _flagsThisSync.Clear();
-        var budgetClock = System.Diagnostics.Stopwatch.GetTimestamp();
-        var updatedLabels = 0;
-        var labelsClipped = false;
         var createdOrRemoved = false;
 
         for (var i = 0; i < visual.ArmyStackCount; i++)
@@ -525,42 +522,6 @@ public sealed partial class GlobePresentation
                 }
             }
 
-            if (marker.DisplayStack.Count == 0)
-            {
-                var divCount = Mathf.CeilToInt(st.Divisions);
-                var menTenths = (int)MathF.Round(st.Personnel / 100f);
-                if (marker.ShownDivisions != divCount || marker.ShownMenTenths != menTenths)
-                {
-                    if (updatedLabels > 0 &&
-                        System.Diagnostics.Stopwatch.GetElapsedTime(budgetClock).TotalMilliseconds >= ActiveLabel3dFrameBudgetMs())
-                    {
-                        labelsClipped = true;
-                    }
-                    else
-                    {
-                        var divChanged = marker.ShownDivisions != divCount;
-                        marker.ShownDivisions = divCount;
-                        marker.ShownMenTenths = menTenths;
-                        var text = marker.ShownCompact
-                            ? divCount.ToString()
-                            : $"{divCount}\n{menTenths / 10f:0.#}k";
-                        if (!string.Equals(marker.CountText, text, StringComparison.Ordinal))
-                        {
-                            marker.CountText = text;
-                            if (marker.Count is not null && marker.Count.Visible &&
-                                (!_flatMap || marker.DisplayProvinces <= 1 || marker.Plate?.Visible == true) &&
-                                !string.Equals(marker.Count.Text, text, StringComparison.Ordinal))
-                            {
-                                marker.Count.Text = text;
-                                updatedLabels++;
-                            }
-                            if (divChanged) InvalidateFlatCounterDensity();
-                        }
-                    }
-                }
-                ApplyLockFreeArmyConditionBars(marker);
-            }
-
             // Update Glow, Plate tint, and Count tint matching MilitaryPresentation without locks.
             var anySelected = false;
             if (_selectedArmyIds.Count > 0)
@@ -658,18 +619,18 @@ public sealed partial class GlobePresentation
             }
             PruneArmyCounterTextureCaches();
             CoverSharedProvincesLockFree(playerId);
-            RefreshArmyMarkerVisibility();
+            RefreshArmyMarkerVisibility(paint: false);
             _lockFreeArmyStructureFingerprint = structFp;
             _hydratedLockFreeArmyVersion = -1;
         }
         else if (createdOrRemoved)
         {
             CoverSharedProvincesLockFree(playerId);
-            RefreshArmyMarkerVisibility();
+            RefreshArmyMarkerVisibility(paint: false);
             _hydratedLockFreeArmyVersion = -1;
         }
 
-        _lockFreeLabelBudgetPending = labelsClipped;
+        PaintArmyCountersOnScreen();
         _lastCombatSyncHours = visual.ElapsedHours;
         _lastLockFreeArmyVersion = visual.Version;
         _lastLockFreeArmyHours = visual.ElapsedHours;
@@ -856,6 +817,56 @@ public sealed partial class GlobePresentation
             if (IsInstanceValid(node) && node.Visible) node.Visible = false;
     }
 
+    /// <summary>
+    /// The number and the condition bars of every counter that can be seen now. Each set of bars is a picture of
+    /// its own for every mix of organisation, strength and status, and a world at war has more mixes than the cache
+    /// holds: painted for all the counters there are, they came to 160 pictures a second on the S22 - 5.5 MB/s of
+    /// garbage - with the camera too far out to show one of them. A counter that comes into view is painted by the
+    /// visibility pass, and whatever the frame's budget cuts off is left for the next one.
+    /// </summary>
+    private void PaintArmyCountersOnScreen()
+    {
+        _lockFreeLabelBudgetPending = false;
+        if (!IsInstanceValid(_armyRoot) || !_armyRoot.Visible) return;
+        var clock = System.Diagnostics.Stopwatch.GetTimestamp();
+        var painted = 0;
+        foreach (var marker in _armyStacks.Values)
+        {
+            if (!marker.IsLockFreeSynced || marker.DisplayStack.Count != 0) continue;
+            if (marker.Node is null || !IsInstanceValid(marker.Node) || !marker.Node.Visible) continue;
+            if (painted > 0 &&
+                System.Diagnostics.Stopwatch.GetElapsedTime(clock).TotalMilliseconds >= ActiveLabel3dFrameBudgetMs())
+            {
+                _lockFreeLabelBudgetPending = true;
+                return;
+            }
+            if (PaintArmyCount(marker)) painted++;
+            var built = _conditionTexturesBuilt;
+            ApplyLockFreeArmyConditionBars(marker);
+            if (_conditionTexturesBuilt != built) painted++;
+        }
+    }
+
+    /// <summary>The counter's number; true when its text had to be laid out again.</summary>
+    private bool PaintArmyCount(ArmyStackMarker marker)
+    {
+        var divCount = Mathf.CeilToInt(marker.LockFreeDivisions);
+        var menTenths = (int)MathF.Round(marker.LockFreePersonnel / 100f);
+        if (marker.ShownDivisions == divCount && marker.ShownMenTenths == menTenths) return false;
+        var divChanged = marker.ShownDivisions != divCount;
+        marker.ShownDivisions = divCount;
+        marker.ShownMenTenths = menTenths;
+        var text = marker.ShownCompact ? divCount.ToString() : $"{divCount}\n{menTenths / 10f:0.#}k";
+        if (string.Equals(marker.CountText, text, StringComparison.Ordinal)) return false;
+        marker.CountText = text;
+        if (divChanged) InvalidateFlatCounterDensity();
+        if (marker.Count is null || !marker.Count.Visible ||
+            !(!_flatMap || marker.DisplayProvinces <= 1 || marker.Plate?.Visible == true) ||
+            string.Equals(marker.Count.Text, text, StringComparison.Ordinal)) return false;
+        marker.Count.Text = text;
+        return true;
+    }
+
     private void ApplyLockFreeArmyConditionBars(ArmyStackMarker marker)
     {
         if (marker.ConditionBars is null) return;
@@ -864,19 +875,7 @@ public sealed partial class GlobePresentation
             marker.ConditionBars.Visible = visible;
         if (!visible) { marker.ConditionKey = -1; return; }
 
-        var palette = HashCode.Combine(
-            InterfaceSkin.Colour("combat.organisation"),
-            InterfaceSkin.Colour("combat.equipment"),
-            InterfaceSkin.Colour("combat.bar_background"),
-            InterfaceSkin.Colour("state.positive"),
-            InterfaceSkin.Colour("state.warning"),
-            InterfaceSkin.Colour("state.negative"));
-        if (palette != _conditionPalette)
-        {
-            _conditionPalette = palette;
-            DisposeConditionTextures();
-        }
-
+        RefreshConditionPalette();
         var key = ((int)marker.LockFreeOrgBin, (int)marker.LockFreeStrBin, marker.LockFreeConditionFlags, marker.LockFreeCounterStance);
         var hashKey = HashCode.Combine(key.Item1, key.Item2, key.Item3, key.Item4);
         if (marker.ConditionKey == hashKey && marker.ConditionBars.Texture is not null) return;

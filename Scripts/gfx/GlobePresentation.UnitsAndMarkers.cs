@@ -478,13 +478,14 @@ public sealed partial class GlobePresentation
         }
     }
 
-    private void RefreshArmyMarkerVisibility()
+    private void RefreshArmyMarkerVisibility(bool paint = true)
     {
         if (!IsInstanceValid(_camera)) return;
         UpdateMarkerVisibility(_armyRoot, _armyMarkers, MilitaryMarkersEnabled && (_flatMap || ViewDistance <= 10.8f),
             _flatMap ? 0f : CityHorizon());
         if (NewShellVisibleArmyIds is { } visibleArmies)
             ApplyNewShellArmyVisibility(visibleArmies);
+        if (paint && _lastLockFreeArmyVersion > 0) PaintArmyCountersOnScreen();
     }
 
     /// <summary>

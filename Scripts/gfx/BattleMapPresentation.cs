@@ -42,6 +42,21 @@ public sealed partial class GlobePresentation
         base._ExitTree();
     }
 
+    /// <summary>The bars' pictures are painted in the skin's colours: another skin throws them away.</summary>
+    private void RefreshConditionPalette()
+    {
+        var palette = HashCode.Combine(
+            InterfaceSkin.Colour("combat.organisation"),
+            InterfaceSkin.Colour("combat.equipment"),
+            InterfaceSkin.Colour("combat.bar_background"),
+            InterfaceSkin.Colour("state.positive"),
+            InterfaceSkin.Colour("state.warning"),
+            InterfaceSkin.Colour("state.negative"));
+        if (palette == _conditionPalette) return;
+        _conditionPalette = palette;
+        DisposeConditionTextures();
+    }
+
     private void DisposeConditionTextures()
     {
         foreach (var entry in _conditionTextures.Values)
@@ -110,18 +125,7 @@ public sealed partial class GlobePresentation
         marker.ConditionBars.Visible = visible;
         if (!visible) { marker.ConditionKey = -1; return; }
 
-        var palette = HashCode.Combine(
-            InterfaceSkin.Colour("combat.organisation"),
-            InterfaceSkin.Colour("combat.equipment"),
-            InterfaceSkin.Colour("combat.bar_background"),
-            InterfaceSkin.Colour("state.positive"),
-            InterfaceSkin.Colour("state.warning"),
-            InterfaceSkin.Colour("state.negative"));
-        if (palette != _conditionPalette)
-        {
-            _conditionPalette = palette;
-            DisposeConditionTextures();
-        }
+        RefreshConditionPalette();
 
         // Single allocation-free scan of visible divisions in the stack for Strength + tactical state pips.
         var player = _campaign.Player;
@@ -186,13 +190,19 @@ public sealed partial class GlobePresentation
         marker.Node.SetMeta("equipment", condition.Equipment);
     }
 
-    private static Texture2D BuildArmyOverlayTexture(int orgBin, int strBin, byte flags, byte stance)
+    // One canvas for every picture: thirty-two kilobytes a picture went to the collector.
+    private readonly byte[] _conditionCanvas = new byte[ConditionCanvasWidth * ConditionCanvasHeight * 4];
+    private int _conditionTexturesBuilt;
+
+    private Texture2D BuildArmyOverlayTexture(int orgBin, int strBin, byte flags, byte stance)
     {
+        _conditionTexturesBuilt++;
         // Compact 128x64 RGBA8 (32 KiB, strictly under D3D12 64 KB small-resource alignment),
         // scaled proportionally onto the 176x104 counter plate.
         const int width = ConditionCanvasWidth;
         const int height = ConditionCanvasHeight;
-        var pixels = new byte[width * height * 4];
+        var pixels = _conditionCanvas;
+        Array.Clear(pixels);
 
         var bg = Ui.Colour("combat.bar_background").Darkened(0.30f);
         var frame = new Color(0.03f, 0.04f, 0.05f, 0.96f);

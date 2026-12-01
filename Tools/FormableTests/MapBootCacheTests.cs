@@ -406,6 +406,15 @@ static class MapBootCacheTests
               battleMapSrc.Contains("ConditionCanvasHeight = 64", StringComparison.Ordinal) &&
               battleMapSrc.Contains("using var img = Image.CreateFromData", StringComparison.Ordinal),
             "BattleMapPresentation bounds _conditionTextures LRU<=256 at 128x64 with using-disposed Image");
+        var armySyncSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeLockFreeSync.cs"));
+        var armyPaint = armySyncSrc.IndexOf("private void PaintArmyCountersOnScreen()", StringComparison.Ordinal);
+        var armyLoop = armySyncSrc[armySyncSrc.IndexOf("private void SyncArmyMarkersLockFree(", StringComparison.Ordinal)..];
+        armyLoop = armyLoop[..armyLoop.IndexOf("internal void HydrateLockFreeMarkerStacks", StringComparison.Ordinal)];
+        Check(armyPaint > 0 && !armyLoop.Contains("ApplyLockFreeArmyConditionBars", StringComparison.Ordinal) &&
+              armySyncSrc.IndexOf("!_armyRoot.Visible) return;", armyPaint, StringComparison.Ordinal) > 0 &&
+              armySyncSrc.IndexOf("!marker.Node.Visible) continue;", armyPaint, StringComparison.Ordinal) > 0 &&
+              !battleMapSrc.Contains("var pixels = new byte[", StringComparison.Ordinal),
+            "a counter nobody can see is not painted, and the bars are painted on one canvas");
 
         // 2. Zero-SubViewport GPU-instanced battle badges (replaces per-battle SubViewport pool).
         var milSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "MilitaryPresentation.cs"));

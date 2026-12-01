@@ -310,7 +310,7 @@ public partial class DealOrForceGame
             _pauseLeaderTitleName.Text = Loc.Format("obs.ui.pause.world_sub_fmt", summary.CountryCount, summary.LandlessMovementCount);
             foreach (var ch in _pausePortraitHost.GetChildren()) ch.QueueFree();
             _pauseDateLabel.Text = _campaign.Date.Display();
-            _pauseRankBadge.Text = "OBS";
+            _pauseRankBadge.Text = Loc.Get("shell.obs.corner");
             _pauseWarBadge.Text = summary.OpenWarCount > 0
                 ? Loc.Format("shell.active_theatres_badge", summary.OpenWarCount)
                 : Loc.Get("shell.peace_status_badge");

@@ -48,7 +48,7 @@ public partial class ExportVerification
         Check(world.ObserverMode && world.Player is null && world.HumanSeats.Count == 0 && game.VerificationWatchingWorld,
             "an observer world has no seat and no viewed country");
         var fresh = ReadObserverCorner(game, world);
-        Check(fresh.Rank == "OBS" && fresh.Wrong.Count == 0,
+        Check(fresh.Rank == Loc.Get("shell.obs.corner") && fresh.Wrong.Count == 0,
             "a new observer world shows the world's figures in the corner" + fresh.Report);
         // "Observe" redraws the shell by hand once. After that nobody is watched and nothing
         // is clicked, so only the clock is left to ask for the corner.
@@ -56,7 +56,7 @@ public partial class ExportVerification
         GD.Print(game.Call("ConsoleAdvance", "7").AsString());
         await Wait(.6);
         var firstWeek = ReadObserverCorner(game, world);
-        Check(firstWeek.Rank == "OBS" && firstWeek.Wrong.Count == 0,
+        Check(firstWeek.Rank == Loc.Get("shell.obs.corner") && firstWeek.Wrong.Count == 0,
             $"a week into a new observer world the corner follows it ({opening} -> {WorldFigures(world)})" + firstWeek.Report);
 
         const string slot = "verify_observer_world";
@@ -74,7 +74,7 @@ public partial class ExportVerification
         game.VerificationFocusMap(-17f, 160f, 12.5f);
         await Wait(.4);
         var country = ReadObserverCorner(game, world);
-        Check(country.Rank != "OBS" && world.Player?.Id == watched.Id,
+        Check(country.Rank != Loc.Get("shell.obs.corner") && world.Player?.Id == watched.Id,
             $"watching {watched.Tag} turns the corner to that country (rank label \"{country.Rank}\")");
         Check(ShowsCountryShares(game, out var shares),
             $"watching {watched.Tag} puts that country's debt and inflation where the world's counts were ({shares})");
@@ -92,7 +92,7 @@ public partial class ExportVerification
         Check(loaded.ObserverMode && loaded.Player is null && loaded.HumanSeats.Count == 0 && game.VerificationWatchingWorld,
             "the restored world still has no seat and no viewed country");
         var corner = ReadObserverCorner(game, loaded);
-        Check(corner.Rank == "OBS", $"after \"Continue\" the corner's rank label reads OBS (it reads \"{corner.Rank}\")");
+        Check(corner.Rank == Loc.Get("shell.obs.corner"), $"after \"Continue\" the corner's rank label names the world (it reads \"{corner.Rank}\")");
         Check(corner.Wrong.Count == 0, "after \"Continue\" the corner cells show the world's figures" + corner.Report);
         Check((game.FindChild("ShellFlagTexture", true, false) as TextureRect)?.Texture is not null,
             "after \"Continue\" the flag well holds the world crest");
@@ -108,7 +108,7 @@ public partial class ExportVerification
         GD.Print(game.Call("ConsoleAdvance", "7").AsString());
         await Wait(.6);
         var week = ReadObserverCorner(game, loaded);
-        Check(week.Rank == "OBS" && week.Wrong.Count == 0,
+        Check(week.Rank == Loc.Get("shell.obs.corner") && week.Wrong.Count == 0,
             $"a week later the corner follows the world ({before} -> {WorldFigures(loaded)})" + week.Report);
 
         // A window that changes size (a phone turned over) lays the corner out again, and the
@@ -117,7 +117,7 @@ public partial class ExportVerification
         GetTree().Root.Size = windowSize.X == 1280 ? new Vector2I(1600, 900) : new Vector2I(1280, 720);
         await Wait(.5);
         var resized = ReadObserverCorner(game, loaded);
-        Check(resized.Rank == "OBS" && resized.Wrong.Count == 0,
+        Check(resized.Rank == Loc.Get("shell.obs.corner") && resized.Wrong.Count == 0,
             "after the window changes size the corner still carries the world's captions and figures" + resized.Report);
         GetTree().Root.Size = windowSize;
         await Wait(.3);
