@@ -1,0 +1,84 @@
+collections seen 8, objects 955,835, bytes 368,881,713 (360.2 MB of 1,000 kB), types 5208
+-- by group
+   268.4 MB         11  objects of 1,000,000 bytes and more
+    28.1 MB    124,372  System.* arrays
+    14.9 MB    137,482  DealOrForce.Simulation.*
+    14.6 MB    235,247  System.String
+    13.5 MB    114,093  collections and their tables
+    12.8 MB    169,260  reflection, generated methods, JSON metadata
+     3.4 MB     87,712  System.* (other)
+     3.0 MB     56,604  classes without a namespace (the game's scenes and screens)
+     1.3 MB     29,098  Godot.*
+     0.2 MB      1,797  other namespaces
+     0.0 MB        159  DealOrForce.* (other)
+-- by type
+   131.0 MB        675  System.Single[]
+   105.6 MB         32  System.UInt16[]
+    46.4 MB     65,257  System.Byte[]
+    14.3 MB    232,498  System.String
+     8.1 MB     46,032  System.Int32[]
+     6.1 MB     86,403  DealOrForce.Simulation.PopulationGroup
+     1.5 MB      9,880  System.Reflection.Emit.DynamicILGenerator
+     1.4 MB          1  Entry[System.Int32,DealOrForce.Simulation.ProvinceOwnership+Entry][]
+     1.2 MB      9,880  System.Reflection.Emit.DynamicMethod
+     1.2 MB      2,922  Entry[System.Int32][]
+     1.2 MB     11,433  System.Reflection.RuntimeMethodInfo
+     1.0 MB      1,777  DealOrForce.Simulation.PopulationGroup[]
+     1.0 MB     10,403  System.Object[]
+     0.9 MB      9,874  System.RuntimeMethodInfoStub
+     0.9 MB      3,691  System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[System.Single]<Single>
+     0.8 MB     20,632  Node[System.WeakReference`1[System.IDisposable],System.Byte]<IDisposable]<IDisposable>,Byte>
+     0.8 MB         36  Entry[System.String,System.String][]
+     0.8 MB          8  System.UInt32[]
+     0.8 MB          2  DealOrForce.Simulation.RegionControl[]
+     0.7 MB     11,544  System.Text.Json.Nodes.JsonObject
+     0.7 MB     15,309  DealOrForce.Simulation.MarketQuote
+     0.7 MB      1,898  DealOrForce.Simulation.ScenarioState
+     0.7 MB      9,874  System.Reflection.Emit.DynamicResolver
+     0.7 MB          4  DealOrForce.Simulation.VisualArmyStack[]
+     0.7 MB        238  DealOrForce.Simulation.NationHistorySample[]
+     0.6 MB     19,554  Godot.StringName
+     0.6 MB          1  VolatileNode[System.WeakReference`1[System.IDisposable],System.Byte][]
+     0.6 MB      7,328  System.Signature
+     0.6 MB     17,293  System.RuntimeType[]
+     0.6 MB          9  System.Int32[][]
+     0.5 MB        305  DealOrForce.Simulation.TradeRoute[]
+     0.5 MB        315  DealOrForce.Simulation.Nation
+     0.5 MB      9,880  System.Reflection.Emit.SignatureHelper
+     0.5 MB      1,794  Entry[DealOrForce.Simulation.Commodity,System.Single][]
+     0.5 MB          2  System.Collections.Generic.HashSet`1[System.UInt16][]
+     0.5 MB          1  System.ValueTuple`2[System.UInt64,System.UInt64][]
+     0.5 MB        238  Entry[DealOrForce.Simulation.Commodity,DealOrForce.Simulation.MarketQuote][]
+     0.5 MB     20,632  System.WeakReference`1[System.IDisposable]<IDisposable>
+     0.5 MB      1,919  System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1[System.Int32]<Int32>
+     0.5 MB      9,880  System.Reflection.Emit.ScopeTree
+     0.4 MB      5,391  System.Collections.Generic.Dictionary`2[System.String,System.Single]<String,Single>
+     0.4 MB      1,539  DealOrForce.Simulation.Army
+     0.4 MB          1  Entry[System.Int64,System.Byte][]
+     0.4 MB      7,472  SpatialGeoItem`1[System.Int32]<Int32>
+     0.4 MB          1  Entry[System.String,DealOrForce.Simulation.SpriteCatalog+Sprite][]
+-- objects of 1,000,000 bytes and more: 11, 268.4 MB; edges 1,883,482
+   64.8 MB x1   max  64.8  Single[]  <- static field _poolDistance
+   64.8 MB x1   max  64.8  Single[]  <- static field _poolAcross
+   32.4 MB x1   max  32.4  UInt16[]  <- GlobePresentation <- DealOrForceGame <- static field <ActiveControlsHost>k__BackingField
+   32.4 MB x1   max  32.4  UInt16[]  <- static field _raster
+   32.4 MB x1   max  32.4  UInt16[]  <- static field _poolHolders
+   31.2 MB x2   max  21.6  Byte[]  <- GlobePresentation <- DealOrForceGame <- static field <ActiveControlsHost>k__BackingField
+    7.2 MB x2   max   3.6  UInt16[]  <- PoliticalPlateSource <- GlobePresentation <- DealOrForceGame <- static field <ActiveControlsHost>k__BackingField
+    1.8 MB x1   max   1.8  Byte[]  <- PoliticalPlateSource <- GlobePresentation <- DealOrForceGame <- static field <ActiveControlsHost>k__BackingField
+    1.4 MB x1   max   1.4  ProvinceOwnership+Entry][]  <- ProvinceOwnership+Entry]<Int32,Entry> <- static field Entries
+
+== second snapshot, same procedure (Tools/HeapStat/capture-game.ps1), 1 Dec: 956,293 objects, 531.1 MB; large objects only
+-- objects of 1,000,000 bytes and more: 22, 435.3 MB; edges 1,883,538
+  117.8 MB x9   max  65.5  Byte[]  <- SharedArrayPoolThreadLocalArray[] <- Object[] <- Object[]
+   64.8 MB x1   max  64.8  Single[]  <- static field _poolDistance
+   64.8 MB x1   max  64.8  Single[]  <- static field _poolAcross
+   32.8 MB x1   max  32.8  Byte[]  <- Array[] <- Partition <- Partition[] <- SharedArrayPoolPartitions
+   32.4 MB x1   max  32.4  UInt16[]  <- GlobePresentation <- DealOrForceGame <- static field <ActiveControlsHost>k__BackingField
+   32.4 MB x1   max  32.4  UInt16[]  <- static field _raster
+   32.4 MB x1   max  32.4  UInt16[]  <- static field _poolHolders
+   31.2 MB x2   max  21.6  Byte[]  <- GlobePresentation <- DealOrForceGame <- static field <ActiveControlsHost>k__BackingField
+   16.4 MB x1   max  16.4  Boolean[]  <- SharedArrayPoolThreadLocalArray[] <- Object[] <- Object[]
+    7.2 MB x2   max   3.6  UInt16[]  <- PoliticalPlateSource <- MapBuildResult <- GlobePresentation+MapBuildResult]<MapBuildResult> <- GlobePresentation
+    1.8 MB x1   max   1.8  Byte[]  <- PoliticalPlateSource <- MapBuildResult <- GlobePresentation+MapBuildResult]<MapBuildResult> <- GlobePresentation
+    1.4 MB x1   max   1.4  ProvinceOwnership+Entry][]  <- ProvinceOwnership+Entry]<Int32,Entry> <- static field Entries

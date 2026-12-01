@@ -78,16 +78,26 @@ static string Group(string name)
     var bare = name.TrimEnd(']', '[');
     if (bare.StartsWith("DealOrForce.Simulation")) return "DealOrForce.Simulation.*";
     if (bare.StartsWith("DealOrForce")) return "DealOrForce.* (other)";
-    if (bare.StartsWith("System.Collections")) return "System.Collections.*";
+    if (bare.StartsWith("Godot")) return "Godot.*";
     if (bare.StartsWith("System.String")) return "System.String";
+    if (bare.StartsWith("System.Reflection") || bare.StartsWith("System.RuntimeType") || bare.StartsWith("System.RuntimeMethod") ||
+        bare.StartsWith("System.Signature") || bare.StartsWith("System.Text.Json") || bare.StartsWith("System.Linq.Expressions"))
+        return "reflection, generated methods, JSON metadata";
+    // A dictionary's table is named by its nested type alone: Entry[K,V][], Node[K,V], Bucket[].
+    if (bare.StartsWith("System.Collections") || bare.StartsWith("Entry[") || bare.StartsWith("Node[") || bare.StartsWith("VolatileNode[") ||
+        bare.StartsWith("Tables[") || bare.StartsWith("Slot[") || bare.StartsWith("Bucket"))
+        return "collections and their tables";
     if (bare.StartsWith("System.")) return name.EndsWith("]") ? "System.* arrays" : "System.* (other)";
-    return "other";
+    return bare.Split('[', '<', '`')[0].Contains('.') ? "other namespaces" : "classes without a namespace (the game's scenes and screens)";
 }
 
+// Large objects are a group of their own: by type alone, four rasters hide inside "arrays" beside 60,000 small ones.
+var limit = args.Length > 2 ? long.Parse(args[2]) : 1_000_000;
 var total = held.Values.Sum(v => v.Bytes);
 Console.WriteLine($"collections seen {collections}, objects {nodes:N0}, bytes {total:N0} ({total / 1024000.0:0.0} MB of 1,000 kB), types {held.Count}");
 Console.WriteLine("-- by group");
-foreach (var group in held.GroupBy(pair => Group(Name(pair.Key))).Select(g => (g.Key, Count: g.Sum(p => p.Value.Count), Bytes: g.Sum(p => p.Value.Bytes))).OrderByDescending(g => g.Bytes))
+foreach (var group in all.GroupBy(node => node.Size >= limit ? $"objects of {limit:N0} bytes and more" : Group(Name(node.Type)))
+             .Select(g => (g.Key, Count: g.LongCount(), Bytes: g.Sum(n => n.Size))).OrderByDescending(g => g.Bytes))
     Console.WriteLine($"{group.Bytes / 1024000.0,8:0.0} MB {group.Count,10:N0}  {group.Key}");
 Console.WriteLine("-- by type");
 foreach (var pair in held.OrderByDescending(pair => pair.Value.Bytes).Take(top))
@@ -95,8 +105,7 @@ foreach (var pair in held.OrderByDescending(pair => pair.Value.Bytes).Take(top))
 
 
 // Every large object with the chain of who points at it: the edges of a node follow in the order the nodes came.
-var limit = args.Length > 2 ? long.Parse(args[2]) : 1_000_000;
-var holder = new Dictionary<ulong, int>();
+var holder =new Dictionary<ulong, int>();
 var big = new HashSet<ulong>(all.Where(n => n.Size >= limit).Select(n => n.Address));
 var wanted = new HashSet<ulong>(big);
 for (var pass = 0; pass < 4; pass++)
