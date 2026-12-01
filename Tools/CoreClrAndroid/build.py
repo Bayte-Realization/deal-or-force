@@ -156,7 +156,8 @@ def main():
     p.add_argument("out")
     p.add_argument("--runtime", default="coreclr", choices=["coreclr", "mono"])
     p.add_argument("--package", default="com.bayterealization.dealcoreclr")
-    p.add_argument("--label", default="DoF CoreCLR  ")
+    # The game is called by its own name whatever runs it; a measuring twin says so with its own label.
+    p.add_argument("--label", default=OLD_LABEL)
     p.add_argument("--r2r", metavar="crossgen2.exe", help="compile the game's assemblies ahead of time with this crossgen2 10.0.x")
     p.add_argument("--work", default=os.path.join(HERE, "..", "..", "tmp_logs", "clr"))
     p.add_argument("--arg", action="append", default=[], metavar="ARGUMENT",
