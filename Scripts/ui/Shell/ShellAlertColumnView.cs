@@ -494,7 +494,7 @@ internal sealed class ShellAlertColumnView
                 _viewedAlerts.Add(captured.TopicKey);
                 _localMutationRev++;
                 _ctx.PlayCue?.Invoke("ui_select");
-                RouteTopic(captured.Id == "obs_movements" ? "Movements" : RouteOfEntry(captured.Route), captured.TargetId);
+                RouteTopic(captured.Id == "obs_movements" ? "Movements" : RouteOfEntry(captured.Route), captured.Id == "obs_movements" ? -1 : captured.TargetId);
                 Refresh();
             };
             btn.GuiInput += ev =>

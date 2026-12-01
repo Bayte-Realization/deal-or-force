@@ -501,7 +501,8 @@ public static class ObserverModeUiTests
             "MovementUI preserves !state.Landless income guard");
         Check(movementUi.Contains("ObserverUiRules.PickMovementForPanel") &&
               movementUi.Contains("ShowEmptyObserverMovementPanel") &&
-              movementUi.Contains("AddObservedMovementsSelector") &&
+              Source("Scripts/ui/MovementDirectoryUI.cs").Contains("AddObservedMovementsSelector") &&
+              !movementUi.Contains("AddObservedMovementsSelector") && movementUi.Contains("AddMovementDirectoryLink") &&
               movementUi.Contains("OpenObservedMovement") &&
               movementUi.Contains("CanIssueMovementOrders") &&
               movementUi.Contains("obs.ui.movements.readonly_note"),
@@ -569,7 +570,7 @@ public static class ObserverModeUiTests
             "ShellCountryDiplomacyView suppresses bilateral player card and direct actions while observing");
         Check(movementUi.Contains("var needsInitialBuild = _game._movementPanel.Visible && _game._movementBuiltFrom.Length == 0;") &&
               movementUi.Contains("requestWindowOnMiss: needsInitialBuild") &&
-              movementUi.Contains("_movementPanel.MoveToFront()") &&
+              Source("Scripts/ui/MovementDirectoryUI.cs").Contains("_movementPanel.MoveToFront()") &&
               movementUi.Contains("TryEnterPriorityRead") &&
               movementUi.Contains("!key.ShiftPressed || key.CtrlPressed") &&
               Source("Scripts/ui/Shell/HotkeyMap.cs").Contains("ctx.OpenObservedMovement?.Invoke(-1)"),

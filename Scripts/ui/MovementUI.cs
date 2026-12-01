@@ -116,18 +116,9 @@ public partial class DealOrForceGame
             SetPickerNation(nation, false);
             return;
         }
-        // It takes the place of whatever stood there.
-        if (_sidePanel is { Visible: true }) CloseSidePanel(dropRegionSelection: false);
-        if (_armyPanel is { Visible: true }) SetArmyPanelVisible(false);
-        if (_countryCard is { Visible: true }) HideMapSelection(false);
-        _shell?.WorkPanel.Close();
-        _movementSideSeen = false;
+        TakeMovementPanelsPlace();
+        _movementDirectory = false;
         _movementShown = nation;
-        ShiftHudDock(_movementPanel);
-        _movementPanel.Visible = true;
-        _movementPanel.MoveToFront();
-        if (IsNewShellActive) SyncNewShellLeftAndBottomDock();
-        _movementBuiltFrom = "";
         var entered = _campaign?.AccessGate.TryEnterPriorityRead(60) ?? false;
         try
         {
@@ -144,7 +135,7 @@ public partial class DealOrForceGame
         if (_campaign is null) return;
         var target = _campaign.NationById(nationId);
         if (target?.Movement is not null) ShowMovement(target);
-        else if (ObserverUiRules.IsObserving(_campaign, _observerMode)) ToggleMovementPanel();
+        else if (ObserverUiRules.IsObserving(_campaign, _observerMode)) ShowMovementDirectory();
     }
 
     /// <summary>Whether a dossier or the army panel stood open on the last frame.</summary>
@@ -185,7 +176,9 @@ public partial class DealOrForceGame
         {
             var observing = ObserverUiRules.IsObserving(campaign, _observerMode);
             var target = ObserverUiRules.PickMovementForPanel(campaign, _movementShown, observing);
-            if (target is not null) ShowMovement(target);
+            // Asked for with no movement named: whoever only watches is asking for all of them.
+            if (observing && target is not null) ShowMovementDirectory();
+            else if (target is not null) ShowMovement(target);
             else if (observing) ShowEmptyObserverMovementPanel();
         }
         finally
@@ -197,17 +190,9 @@ public partial class DealOrForceGame
     private void ShowEmptyObserverMovementPanel()
     {
         if (_movementPanel is null) return;
-        if (_sidePanel is { Visible: true }) CloseSidePanel(dropRegionSelection: false);
-        if (_armyPanel is { Visible: true }) SetArmyPanelVisible(false);
-        if (_countryCard is { Visible: true }) HideMapSelection(false);
-        _shell?.WorkPanel.Close();
-        _movementSideSeen = false;
+        TakeMovementPanelsPlace();
+        _movementDirectory = false;
         _movementShown = null;
-        ShiftHudDock(_movementPanel);
-        _movementPanel.Visible = true;
-        _movementPanel.MoveToFront();
-        if (IsNewShellActive) SyncNewShellLeftAndBottomDock();
-        _movementBuiltFrom = "";
         RefreshEmptyObserverMovementPanel();
     }
 
@@ -219,19 +204,7 @@ public partial class DealOrForceGame
         _movementBuiltFrom = sig;
         ClearChildren(_movementRows);
 
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 10);
-        _movementRows.AddChild(header);
-        var title = Fixed(Title(Simulation.Loc.Get("obs.ui.movements.short_heading"), 20, Ui.Colour("text.accent")));
-        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        header.AddChild(title);
-        var isTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var close = ActionButton("×", CloseMovementPanel, isTouch ? 42 : 32, isTouch ? 42 : 32);
-        close.Name = "CloseMovementPanel";
-        close.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
-        close.TooltipText = Ui.Tip(Tr("Close"));
-        header.AddChild(close);
-
+        BuildMovementListHeader();
         _movementRows.AddChild(MovementNotice("movement_headquarters", Simulation.Loc.Get("obs.ui.movements.empty_world"), "text.muted"));
     }
 
@@ -240,9 +213,7 @@ public partial class DealOrForceGame
     {
         var state = nation.Movement;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-        var worldSig = observing
-            ? string.Join(",", ObserverUiRules.ObservedLandlessMovements(_campaign).Select(m => $"{m.Id}:{m.Movement.Legitimacy:0.00}"))
-            : "";
+        var worldSig = observing ? ObserverUiRules.ObservedLandlessMovements(_campaign).Count.ToString() : "";
         return string.Join("|", nation.Id, _campaign.ElapsedDays, _campaign.MovementRevision, Simulation.Loc.Language,
             _selectedState?.MapIndex ?? -1, _selectedNation?.Id ?? -1,
             ObserverUiRules.CanIssueMovementOrders(_campaign, _observerMode, nation), observing, worldSig,
@@ -275,6 +246,7 @@ public partial class DealOrForceGame
         if (!campaign.TryEnterRead(0, true)) return;
         try
         {
+            if (_movementDirectory) { RefreshMovementDirectory(); return; }
             var nation = ResolveShownMovementLocked(campaign);
             if (nation?.Movement is not null) RefreshMovementPanelCore(nation);
             else HandleEmptyMovementLocked(campaign);
@@ -340,16 +312,11 @@ public partial class DealOrForceGame
             seat.AddChild(Ellipsed(Simulation.Loc.Format("{0} region(s) since day {1}",
                 _campaign.StatesOf(nation).Length, state.StatehoodDay), 12, "text.muted", true));
         }
-        var isTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var close = ActionButton("×", CloseMovementPanel, isTouch ? 42 : 32, isTouch ? 42 : 32);
-        close.Name = "CloseMovementPanel";
-        close.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
-        close.TooltipText = Ui.Tip(Tr("Close"));
+        var close = MovementCloseButton();
         close.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         header.AddChild(close);
 
-        if (observing)
-            AddObservedMovementsSelector(nation);
+        if (observing) AddMovementDirectoryLink();
 
         var chips = new HFlowContainer();
         chips.AddThemeConstantOverride("h_separation", 5);
@@ -523,37 +490,6 @@ public partial class DealOrForceGame
     }
 
     /// <summary>What the player's own country can do about a movement it is looking at.</summary>
-    private void AddObservedMovementsSelector(Nation selected)
-    {
-        var observed = ObserverUiRules.ObservedLandlessMovements(_campaign);
-        _movementRows.AddChild(MovementHeading(Simulation.Loc.Format("obs.ui.movements.world_list_fmt", observed.Count)));
-        if (observed.Count == 0)
-        {
-            _movementRows.AddChild(MovementNotice("movement_headquarters",
-                Simulation.Loc.Get("obs.ui.movements.empty_world"), "text.muted"));
-            return;
-        }
-        var flow = new HFlowContainer { Name = "ObservedMovementsDirectory", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        flow.AddThemeConstantOverride("h_separation", 4);
-        flow.AddThemeConstantOverride("v_separation", 4);
-        _movementRows.AddChild(flow);
-        foreach (var entry in observed)
-        {
-            var captured = entry;
-            var host = Movements.HostOf(_campaign, entry);
-            var text = host is not null
-                ? $"{entry.DisplayName} ({host.Tag}) · {Fmt.Percent(entry.Movement.Legitimacy)}"
-                : $"{entry.DisplayName} · {Fmt.Percent(entry.Movement.Legitimacy)}";
-            var btn = ActionButton(text, () => ShowMovement(captured), 0, 28, primary: entry.Id == selected?.Id);
-            btn.Name = "ObservedMovement_" + entry.Tag;
-            ListFlag(btn, entry, 18);
-            btn.TooltipText = Ui.Tip(Simulation.Loc.Format("obs.ui.movements.row_tip_fmt",
-                entry.DisplayName, host?.DisplayName ?? Tr("nobody"),
-                Fmt.People(entry.Movement.Cadres), Fmt.Percent(entry.Movement.Legitimacy)));
-            flow.AddChild(btn);
-        }
-    }
-
     private void BuildDealings(Nation movement)
     {
         if (ObserverUiRules.IsObserving(_campaign, _observerMode))

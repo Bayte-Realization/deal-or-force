@@ -169,7 +169,7 @@ public partial class DealOrForceGame
         ctx.GetObservedNation = () => _observerWatched;
         ctx.IsWatchingWorld = () => WatchingWorld;
         ctx.GetObserverTransientNote = () => _observerTransientNote;
-        ctx.OpenObservedMovement = id => { if (id >= 0) OpenObservedMovement(id); else ToggleMovementPanel(); };
+        ctx.OpenObservedMovement = id => { if (id >= 0) OpenObservedMovement(id); else OpenMovementDirectory(); };
         ctx.OpenGrandProjects = OpenNewShellGrandProjects; BindConstructionShellContextActions(ctx);
     }
 

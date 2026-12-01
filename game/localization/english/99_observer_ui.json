@@ -7,6 +7,7 @@
   "obs.ui.diplomacy.compare_need_player": "Select or control a country to compare two states side by side.",
   "obs.ui.diplomacy.no_world_ties": "No alliances or subject ties recorded.",
   "obs.ui.inbox.no_player": "Diplomatic inbox is empty while watching the whole world. Watch or take control of a country to inspect its offers.",
+  "obs.ui.movements.all_fmt": "All movements: {0}",
   "obs.ui.movements.cap": "MOVEMENTS",
   "obs.ui.movements.empty_world": "There are no active landless movements in the world right now.",
   "obs.ui.movements.host_fmt": "Host country: {0}",
