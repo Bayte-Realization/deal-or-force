@@ -30,18 +30,26 @@ public static class BlockCompression
     }
 
     /// <summary>One channel, every mip, BC4.</summary>
-    public static byte[] Bc4Chain(byte[] pixels, int width, int height)
+    public static byte[] Bc4Chain(byte[] pixels, int width, int height) => Bc4Chain(pixels, width, height, null);
+
+    /// <summary>
+    /// One channel, every mip, BC4. <paramref name="levels"/>, level 1 first, stand in for the
+    /// averages wherever one of the right size is given (<see cref="GroundLightLevels"/>).
+    /// </summary>
+    public static byte[] Bc4Chain(byte[] pixels, int width, int height, byte[][] levels)
     {
         ArgumentNullException.ThrowIfNull(pixels);
         if (width < 4 || height < 4 || pixels.Length < width * height) throw new ArgumentException("BC4 source size.");
         var result = new byte[ChainBytes(width, height, 8)];
         var at = 0;
         var level = pixels;
-        while (true)
+        for (var index = 0; ; index++)
         {
             at += Bc4Level(level, width, height, result, at);
             if (width == SmallestSide && height == SmallestSide) return result;
             level = Half(level, ref width, ref height, 1);
+            if (levels is not null && index < levels.Length && levels[index] is { } given && given.Length == width * height)
+                level = given;
         }
     }
 

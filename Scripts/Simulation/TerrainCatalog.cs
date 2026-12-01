@@ -26,6 +26,10 @@ public static partial class TerrainCatalog
     /// simulation reads terrain.png. Empty where a map brings its own land without them.</summary>
     public static string GroundColorPath { get; private set; } = "";
     public static string GroundLightPath { get; private set; } = "";
+    /// <summary>The light's smaller levels, each lit at its own scale (GroundLightLevels): the picture
+    /// beside the light, or empty where the ground in use has none and keeps plain mipmaps.</summary>
+    public static string GroundLightFarPath => string.IsNullOrEmpty(GroundLightPath) ? ""
+        : GroundFile(name => Path.Combine(Path.GetDirectoryName(GroundLightPath) ?? "", name), GroundLightLevels.FileStem);
     /// <summary>The same pair made small and packed for a phone's card (bake_ground_phone.py). It lies
     /// beside the pair it was made from; empty where the ground in use has none.</summary>
     public static string GroundPhonePath { get; private set; } = "";

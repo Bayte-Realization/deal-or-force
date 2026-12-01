@@ -44,6 +44,28 @@ def shrink(path, width, mode, out):
     return width, height
 
 
+def far_chain(far, width, height, light_size, out):
+    """The light's whole chain for the packer, every level cut from the far light (bake_ground.py,
+    bake_far): raw grey bytes, largest level first, down to one texel as the engine counts them.
+
+    A phone's largest level is about as wide as the far light's first, so the phone holds no
+    averaged level at all: each is the relief lit at its own scale. False when the far light was
+    made for another light, and the packer then averages as it used to."""
+    import bake_ground
+    boxes, sheet_size = bake_ground.far_layout(light_size[0] & ~3, light_size[1] & ~3)
+    sheet = Image.open(far).convert("L")
+    if sheet.size != sheet_size:
+        return False
+    with open(out, "wb") as chain:
+        level = 0
+        while True:
+            x, y, w, h = boxes[min(level, len(boxes) - 1)]
+            chain.write(sheet.crop((x, y, x + w, y + h)).resize((width, height), Image.LANCZOS).tobytes())
+            if width == 1 and height == 1:
+                return True
+            width, height, level = max(1, width >> 1), max(1, height >> 1), level + 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--godot", required=True, help="the editor build of Godot (console executable)")
@@ -61,12 +83,17 @@ def main():
         scratch = Path(scratch)
         (scratch / "project.godot").write_text('config_version=5\n[application]\nconfig/name="pack_ground_phone"\n', encoding="utf8")
         shutil.copy(PACKER, scratch / PACKER.name)
-        print("light ", shrink(light, args.light_width, "L", scratch / "light.png"))
+        light_size = shrink(light, args.light_width, "L", scratch / "light.png")
+        print("light ", light_size)
+        far = next((folder / ("ground_light_far" + e) for e in (".png", ".webp", ".jpg") if (folder / ("ground_light_far" + e)).exists()), None)
+        chain = far is not None and far_chain(far, *light_size, Image.open(light).size, scratch / "light_chain.bin")
+        print("far   ", "every level lit at its own scale" if chain else "none: the levels are averages")
         print("colour", shrink(colour, args.colour_width, "RGB", scratch / "colour.png"))
         done = subprocess.run([
             args.godot, "--headless", "--path", str(scratch), "--script", PACKER.name, "--",
             str(scratch / "light.png"), str(scratch / "colour.png"), str(scratch / "ground_phone.bin"),
-            str(light.stat().st_size), str(colour.stat().st_size), args.light_format])
+            str(light.stat().st_size), str(colour.stat().st_size), args.light_format,
+            str(scratch / "light_chain.bin") if chain else ""])
         if done.returncode != 0 or not (scratch / "ground_phone.bin").exists():
             sys.exit("the packer failed")
         shutil.copy(scratch / "ground_phone.bin", out)

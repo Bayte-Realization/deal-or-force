@@ -110,6 +110,8 @@ uniform float relief_height_ready = 1.0;
 // light, flat ground at 1 (stored over 1.6). One sample stands in for the four to eight height reads.
 uniform sampler2D relief_light : filter_linear_mipmap, repeat_enable;
 uniform float ground_ready = 0.0;
+// How strongly the relief's broad forms lie over the fine light (relief_body_at); nought reads nothing.
+uniform float relief_body = 0.0;
 // The map is drawn in finished colours; this takes back the light the scene adds on flat ground.
 uniform float ground_exposure = 0.76;
 uniform float compat_renderer = 0.0;
@@ -988,6 +990,17 @@ vec2 relief_light_at(vec2 uv, vec2 footprint) {
     // A B-spline blurs; taking part of the difference back keeps the ridges crisp.
     return vec2(spline + (plain - spline) * 0.35, span);
 }
+// The relief's broad forms: the same light read from a smaller level. Every level was lit at its own
+// scale (GroundLightLevels), so a smaller one is the relief map of a smaller scale: whole ranges with
+// a lit and a shaded flank, where the level a pixel reads by itself draws single ridges. Two levels
+// down, so the forms are four pixels and wider, and never finer than a light 2048 texels wide
+// (twenty kilometres), which is as fine as a range gets. Keep the signature spelt exactly as it is:
+// a build without the light swaps the body for a constant (PackedMapShader).
+float relief_body_at(vec2 uv, vec2 footprint) {
+    vec2 size = vec2(textureSize(relief_light, 0));
+    float finest = log2(max(size.x / 2048.0, 1.0));
+    return textureLod(relief_light, uv, max(log2(max(length(footprint * size), 0.0001)) + 2.0, finest)).r * 1.6;
+}
 // Spurs and gullies finer than the data: ridged noise, lit from the north-west like everything else.
 float spur_height(vec2 p) {
     float sum = 0.0;
@@ -1384,10 +1397,14 @@ void fragment() {
     float snow_surface_mask = 0.0;
     bool ground_look = ground_ready > 0.5 && realistic_look > 0.5 && terrain_mode < 0.5;
     float ground_lit = 1.0;
+    float ground_body = 0.0;
     if (ground_look) {
         vec2 light_here = relief_light_at(UV, uv_fwidth);
         float light_span = light_here.y;
         ground_lit = light_here.x * 1.6;
+        // From far away a range is a few pixels wide and the paint is at its thickest: there the forms weigh most.
+        if (relief_body > 0.001 && political.a > 0.001)
+            ground_body = (relief_body_at(UV, uv_fwidth) - 1.0) * relief_body * mix(1.35, 1.0, province_detail);
         if (quality_tier < 0.5 && light_span < 0.6 && political.a > 0.001) {
             // Only where the land is rough already, and only as fine as the camera can see.
             float rough = smoothstep(0.05, 0.30, abs(ground_lit - 1.0));
@@ -1543,8 +1560,9 @@ void fragment() {
             vec3 ground_tint = min(state_hue, vec3(0.46)) * (0.30 + 0.70 * ground_rel) * 0.92;
             vec3 ground_land = mix(ground, ground_tint, ground_cover);
             // Warm where the sun lands, cool in the valleys; never black, never burnt.
-            float lit = 1.0 + (ground_lit - 1.0) * mix(mix(1.10, 1.45, province_detail), 0.80, paper_mix) * clamp(relief_shading / 0.55, 0.0, 1.6);
-            lit = max(lit, 0.30);
+            float lit = 1.0 + ((ground_lit - 1.0) * mix(mix(2.0, 1.45, province_detail), 0.80, paper_mix) + ground_body * (1.0 - 0.4 * paper_mix)) * clamp(relief_shading / 0.55, 0.0, 2.4);
+            // Shade eases towards 0.38 and never reaches it: a country lying on a dark flank keeps its tint.
+            lit = 1.0 - 0.62 * tanh(max(1.0 - lit, 0.0) / 0.62) + max(lit - 1.0, 0.0);
             float lean = clamp((lit - 1.0) * 2.5, -1.0, 1.0);
             ground_land *= lit * mix(vec3(1.0), lean > 0.0 ? vec3(1.06, 1.0, 0.90) : vec3(0.84, 0.95, 1.16), abs(lean));
             snow_surface_mask = ground_snow * 0.5;

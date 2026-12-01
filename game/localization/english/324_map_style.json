@@ -7,6 +7,8 @@
   "map.style.vivid": "Vivid",
   "map.style.relief": "Relief",
   "Cloud veil strength": "Cloud veil strength",
+  "Relief strength": "Relief strength",
+  "How strongly light and shade model mountain ranges, ridges and valleys on the map. 100% is the designed look, 0% leaves a flat political map, higher values deepen the shade of whole ranges. Country colours and borders stay as they are. Changes immediately.": "How strongly light and shade model mountain ranges, ridges and valleys on the map. 100% is the designed look, 0% leaves a flat political map, higher values deepen the shade of whole ranges. Country colours and borders stay as they are. Changes immediately.",
   "Keep the moving sky but make it more transparent for a clearer political map. Only decorative clouds and their shadows change; fog of war and intelligence do not.": "Keep the moving sky but make it more transparent for a clearer political map. Only decorative clouds and their shadows change; fog of war and intelligence do not.",
   "Map look": "Map look",
   "Realistic: physical terrain, bathymetric ocean and atmospheric lighting. Paper: warm cabinet paper chart at every zoom. Atlas: hybrid look turning into paper from afar. Classic: the previous map. Changes immediately, without restarting or changing gameplay.": "Realism uses physical terrain, ocean depth and atmospheric lighting. Paper shows a warm paper chart at every zoom. Atlas turns into a paper chart when zoomed out. Classic uses the previous map look. Changes apply immediately without restarting the game.",

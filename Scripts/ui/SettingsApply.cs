@@ -288,6 +288,7 @@ public partial class DealOrForceGame
                 break;
             case "map_visual_style":
             case "map_cloud_opacity":
+            case GlobePresentation.ReliefStrengthSetting:
             case "map_consistent_lighting":
             case "terrain_3d_relief":
                 _globe?.ApplyMapVisualStyle();

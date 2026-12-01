@@ -2,7 +2,7 @@ extends SceneTree
 # Packs the two ground pictures for a phone's video card and writes ground_phone.bin.
 # Run by bake_ground_phone.py with the editor build of Godot, which carries the encoders:
 #   godot --headless --path <empty project> --script pack_ground_phone.gd -- \
-#       <light.png> <colour.png> <out.bin> <bytes of ground_light source> <bytes of ground_color source>
+#       <light.png> <colour.png> <out.bin> <bytes of ground_light source> <bytes of ground_color source> #       [astc|etc2] [<light chain: raw grey bytes of every level, largest first, down to one texel>]
 #
 # The file (little-endian), read by Scripts/Presentation/PhoneGroundFile.cs:
 #   u32 'DOFG', u32 version 1, i64 colour source bytes, i64 light source bytes, u32 pictures
@@ -57,7 +57,16 @@ func _init() -> void:
 		return
 	light.convert(Image.FORMAT_L8)
 	colour.convert(Image.FORMAT_RGB8)
-	light.generate_mipmaps()
+	if args.size() > 6 and args[6] != "":
+		# The far light: every level lit at its own scale, where generate_mipmaps would average.
+		var chain := FileAccess.get_file_as_bytes(args[6])
+		light.generate_mipmaps()
+		if chain.size() != light.get_data().size():
+			fail("the light's chain is %d bytes and the engine wants %d" % [chain.size(), light.get_data().size()])
+			return
+		light = Image.create_from_data(light.get_width(), light.get_height(), true, Image.FORMAT_L8, chain)
+	else:
+		light.generate_mipmaps()
 	colour.generate_mipmaps()
 
 	# One grey channel packs well into 8x8 blocks: two bits a point. Which argument gives 8x8 has

@@ -24,6 +24,11 @@ change needs no export: `dotnet build DealOrForceAndroid.csproj -c ExportRelease
 -p:GodotTargetPlatform=android`, then this, about two minutes in all. It also corrects the file's size and MD5 in
 `assets/assets.sparsepck`, by which the engine reads every packed file.
 
+`--version-code <N>` gives the test app that versionCode. Android puts an older code over a newer one only after
+wiping the app's files, so a twin that must give way to the build it replaced takes that build's code
+(`adb shell dumpsys package <package> | grep versionCode`); pull the old build first with `adb pull` of its
+`pm path`, and `adb install -r` puts it back afterwards with its saves intact.
+
 `--r2r <crossgen2.exe>` compiles the game's own assemblies ahead of time. crossgen2 must be of the runtime's version
 (10.0.x, NuGet package `microsoft.netcore.app.crossgen2.win-x64`, 12 MB); it takes about 15 seconds.
 

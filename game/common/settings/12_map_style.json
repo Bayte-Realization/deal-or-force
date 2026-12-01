@@ -62,5 +62,11 @@
     "name": "Cloud veil strength",
     "description": "Keep the moving sky but make it more transparent for a clearer political map. Only decorative clouds and their shadows change; fog of war and intelligence do not.",
     "minimum": 0, "maximum": 1, "step": 0.05, "default": 1, "unit": "percent"
+  },
+  "map_relief_strength": {
+    "category": "video", "order": 319, "kind": "slider",
+    "name": "Relief strength",
+    "description": "How strongly light and shade model mountain ranges, ridges and valleys on the map. 100% is the designed look, 0% leaves a flat political map, higher values deepen the shade of whole ranges. Country colours and borders stay as they are. Changes immediately.",
+    "minimum": 0, "maximum": 2, "step": 0.05, "default": 1, "unit": "percent"
   }
 }

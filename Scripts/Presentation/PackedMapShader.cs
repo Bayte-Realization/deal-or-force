@@ -58,6 +58,7 @@ public static class PackedMapShader
             // The baked light is a desktop picture, and a thirteenth unit here as well.
             source = RemoveUniform(source, "relief_light");
             source = PhoneMapShader.Function(source, PhoneMapShader.LightSignature, " return vec2(0.625, 1.0); }");
+            source = PhoneMapShader.Function(source, PhoneMapShader.BodySignature, " return 1.0; }");
         }
 
         source = source.Replace("sampler2D map_texture", "float map_texture", StringComparison.Ordinal)

@@ -61,6 +61,9 @@ internal static class ConsoleDebugCommands
         add("season", "MAP", "season [on|off|MONTH|now]",
             "Snow, mud, floods and ice on the ground: what is drawn now, switch it (the setting 'Seasons on the ground'), or look at another month.",
             a => Season(ctx, a));
+        add("relief", "MAP", "relief [0..200]",
+            "How strongly the map's relief is lit, in percent of the designed look (the setting 'Relief strength').",
+            a => Relief(ctx, a));
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));
@@ -264,6 +267,18 @@ internal static class ConsoleDebugCommands
         else if (int.TryParse(value, out var month) && month is >= 1 and <= 12) ctx.Globe?.ShowSeasonThisSession(null, month);
         else if (value.Length > 0) return "Usage: season on|off, a month 1-12 to look at, or now for the calendar's own";
         return ConsoleContext.EscapeBb(ctx.Globe?.SeasonReport() ?? "No map.");
+    }
+
+    private static string Relief(ConsoleContext ctx, string argument)
+    {
+        if (SettingsCatalog.Of(GlobePresentation.ReliefStrengthSetting) is null) return "This content pack has no relief strength setting.";
+        if (argument.Trim().Length > 0)
+        {
+            if (!ConsoleContext.TryFloat(argument.Trim(), out var percent) || percent is < 0f or > 200f) return "Usage: relief [0..200]";
+            SettingsCatalog.Store(GlobePresentation.ReliefStrengthSetting, percent / 100f);
+            ctx.Globe?.ApplyMapVisualStyle();
+        }
+        return $"Relief strength: {GlobePresentation.ReliefStrength() * 100f:0}%.";
     }
 
     private static string Goto(ConsoleContext ctx, string argument)
