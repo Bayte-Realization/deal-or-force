@@ -533,7 +533,7 @@ public static class WorldGroundTests
         Check(full.Contains("float core_km = 2.0 + 5.0 * bright;", StringComparison.Ordinal) && full.Contains("float halo_km = 7.0 + 26.0 * bright;", StringComparison.Ordinal) &&
               WorldGround.CoreKilometres(0f) == 2f && WorldGround.CoreKilometres(1f) == 7f && WorldGround.HaloKilometres(0f) == 7f && WorldGround.HaloKilometres(1f) == 33f,
             "a city's core is two to seven kilometres wide and its halo seven to thirty-three, by its brightness: a great city is a wider light, not only a brighter one");
-        Check(full.Contains("float core_seen = max(core_km, pixel_km * 1.1);", StringComparison.Ordinal) && full.Contains("float halo_seen = max(halo_km, pixel_km * 2.4);", StringComparison.Ordinal) &&
+        Check(full.Contains("float core_seen = max(core_km, pixel_km * 1.1);", StringComparison.Ordinal) && full.Contains("float halo_seen = max(halo_km, pixel_km * 3.4);", StringComparison.Ordinal) &&
               full.Contains("float glow = bright * (0.9 * far_core * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +\n        0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));", StringComparison.Ordinal) &&
               full.Contains("float far_core = mix(1.0, bright, smoothstep(2.0, 12.0, pixel_km));", StringComparison.Ordinal) &&
               full.Contains("float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));", StringComparison.Ordinal) &&

@@ -736,7 +736,7 @@ vec2 city_light(vec2 place, float bright, vec2 uv, float lat_cos, float pixel_km
     float core_km = 2.0 + 5.0 * bright;
     float halo_km = 7.0 + 26.0 * bright;
     float core_seen = max(core_km, pixel_km * 1.1);
-    float halo_seen = max(halo_km, pixel_km * 2.4);
+    float halo_seen = max(halo_km, pixel_km * 3.4);
     // Close in the halo is drawn at two fifths: a wide glow over the ground the player is
     // reading is the first thing on the screen, and it is not the first thing on the map.
     float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));

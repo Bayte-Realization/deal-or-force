@@ -385,7 +385,7 @@ public static class WorldGround
     public static (float Glow, float Lamps) CityLight(float kilometres, float brightness, float pixelKilometres)
     {
         float core = CoreKilometres(brightness), halo = HaloKilometres(brightness);
-        float coreSeen = MathF.Max(core, pixelKilometres * 1.1f), haloSeen = MathF.Max(halo, pixelKilometres * 2.4f);
+        float coreSeen = MathF.Max(core, pixelKilometres * 1.1f), haloSeen = MathF.Max(halo, pixelKilometres * 3.4f);
         var square = kilometres * kilometres;
         // Close in the halo is drawn at two fifths, in full from four kilometres to a pixel.
         var near = Math.Clamp((pixelKilometres - 0.6f) / 3.4f, 0f, 1f);
