@@ -183,5 +183,23 @@ static class DoctrineStackTests
         Check(NationalModifiers.Of(nation, "army_attack") == homeAttack,
             "reading the other campaign does not change this one's modifiers");
         Check(campaign.Random.State == random, "the shelf ceiling does not spend the campaign's randomness");
+
+        // A thread's scratch can keep a country of a world that a loaded save replaced: the country
+        // must not keep the whole world, or there are two in memory from then on.
+        var (held, world) = CountryOfAForgottenWorld();
+        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+        Check(!world.IsAlive, "a country that is still held does not keep the world it belonged to");
+        Clear(held);
+        Learn(held, "manoeuvre", false, "manoeuvre_march");
+        Check(NationalModifiers.Of(held, "army_speed") == speedMarch,
+            "a country whose world is gone still adds its book");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (Nation Held, WeakReference World) CountryOfAForgottenWorld()
+    {
+        var world = new Campaign(79106);
+        var nation = world.AddNation(new Nation { Tag = "OLD", MapIndex = 1, Population = 1_000_000 });
+        return (nation, new WeakReference(world));
     }
 }

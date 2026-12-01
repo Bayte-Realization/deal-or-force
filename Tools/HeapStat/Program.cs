@@ -2,7 +2,8 @@
 // large object with who points at it, from the heap-walk events of one induced collection. With a root type
 // (DealOrForce.Simulation.Campaign) also what is reached through each thing it holds; with a table, the same
 // numbers as tab-separated bytes, so that two walks can be subtracted. With a type, who points at every object of it
-// ("-" leaves the root type or the table out). No tool to install beyond dotnet-trace:
+// ("-" leaves the root type or the table out), and the shortest way from every object of it back to a root;
+// 0x and an address instead of a type ask about one object. No tool to install beyond dotnet-trace:
 //
 //   dotnet-trace collect -p <PID> --providers Microsoft-Windows-DotNETRuntime:0x1980001:5 --duration 00:00:15 -o heap.nettrace
 //   dotnet run --project Tools/HeapStat -c Release -- heap.nettrace 40 1000000
@@ -62,6 +63,18 @@ source.Clr.GCBulkRootStaticVar += data =>
     if (done) return;
     for (var i = 0; i < data.Count; i++) { var root = data.Values(i); statics[root.ObjectID] = root.TypeID + "|" + root.FieldName; }
 };
+var rootEdges = new Dictionary<ulong, string>();
+source.Clr.GCBulkRootEdge += data =>
+{
+    if (done) return;
+    for (var i = 0; i < data.Count; i++) { var root = data.Values(i); rootEdges.TryAdd(root.RootedNodeAddress, root.GCRootKind.ToString()); }
+};
+var weakEdges = new List<(ulong Key, ulong Value)>();
+source.Clr.GCBulkRootConditionalWeakTableElementEdge += data =>
+{
+    if (done) return;
+    for (var i = 0; i < data.Count; i++) { var edge = data.Values(i); weakEdges.Add((edge.GCKeyNodeID, edge.GCValueNodeID)); }
+};
 source.Process();
 
 string Name(ulong id, int depth = 0)
@@ -110,7 +123,7 @@ foreach (var pair in held.OrderByDescending(pair => pair.Value.Bytes).Take(top))
 // Every large object with the chain of who points at it: the edges of a node follow in the order the nodes came.
 var holder = new Dictionary<ulong, int>();
 var big = new HashSet<ulong>(all.Where(n => n.Size >= limit).Select(n => n.Address));
-var asked = new HashSet<ulong>(args.Length > 5 ? all.Where(n => Name(n.Type) == args[5]).Select(n => n.Address) : Array.Empty<ulong>());
+var asked = new HashSet<ulong>(args.Length > 5 ? all.Where(n => args[5].StartsWith("0x") ? n.Address == Convert.ToUInt64(args[5], 16) : Name(n.Type) == args[5]).Select(n => n.Address) : Array.Empty<ulong>());
 var wanted = new HashSet<ulong>(big.Concat(asked));
 for (var pass = 0; pass < 4; pass++)
 {
@@ -143,6 +156,60 @@ foreach (var group in all.Where(n => big.Contains(n.Address)).GroupBy(n => (Type
     Console.WriteLine($"{group.Bytes / 1024000.0,7:0.0} MB x{group.Count,-3} max {group.Each / 1024000.0,5:0.0}  {Short(group.Key.Type)}  <- {group.Key.Chain}");
 if (asked.Count > 0)
 {
+    // Shortest way from each back to a static field or a root (stack, handle), through every pointer there is.
+    var place = new Dictionary<ulong, int>(all.Count);
+    for (var i = 0; i < all.Count; i++) place[all[i].Address] = i;
+    var count = new int[all.Count + 1];
+    for (var e = 0; e < edges.Count; e++) if (place.TryGetValue(edges[e], out var to)) count[to + 1]++;
+    for (var i = 0; i < all.Count; i++) count[i + 1] += count[i];
+    var from = new int[count[all.Count]];
+    var fill = (int[])count.Clone();
+    for (int i = 0, e = 0; i < all.Count; i++)
+        for (var k = 0; k < all[i].Edges && e < edges.Count; k++, e++)
+            if (place.TryGetValue(edges[e], out var to)) from[fill[to]++] = i;
+    // A ConditionalWeakTable holds its value for as long as its key lives: an edge the object graph does not show.
+    var dependent = new Dictionary<int, List<int>>();
+    foreach (var (key, value) in weakEdges)
+        if (place.TryGetValue(key, out var keyAt) && place.TryGetValue(value, out var valueAt)) { if (!dependent.TryGetValue(valueAt, out var keys)) dependent[valueAt] = keys = new List<int>(); keys.Add(keyAt); }
+    Console.WriteLine($"-- shortest way to a root for every {args[5]}");
+    foreach (var address in asked)
+    {
+        var came = new Dictionary<int, int> { [place[address]] = -1 };
+        var open = new Queue<int>(); open.Enqueue(place[address]);
+        var end = -1;
+        while (open.Count > 0)
+        {
+            var at = open.Dequeue();
+            if ((statics.ContainsKey(all[at].Address) || rootEdges.ContainsKey(all[at].Address))) { end = at; break; }
+            for (var k = count[at]; k < count[at + 1]; k++) if (came.TryAdd(from[k], at)) open.Enqueue(from[k]);
+            if (dependent.TryGetValue(at, out var keysOf)) foreach (var keyAt in keysOf) if (came.TryAdd(keyAt, at)) open.Enqueue(keyAt);
+        }
+        var path = new List<string>();
+        for (var at = end; at >= 0; at = came[at]) path.Add(Short(Name(all[at].Type)));
+        var root = end < 0 ? "(no root found)" : statics.TryGetValue(all[end].Address, out var field) ? "static " + field.Split('|')[1] : rootEdges[all[end].Address];
+        Console.WriteLine($"  {address:x}: {root} -> {string.Join(" -> ", path.Take(14))}");
+    }
+    // What would go if none of them existed: everything the roots reach only through them.
+    var begin = new int[all.Count + 1];
+    for (var i = 0; i < all.Count; i++) begin[i + 1] = begin[i] + all[i].Edges;
+    var ephemerons = new Dictionary<int, List<int>>();
+    foreach (var (key, value) in weakEdges)
+        if (place.TryGetValue(key, out var keyAt) && place.TryGetValue(value, out var valueAt)) { if (!ephemerons.TryGetValue(keyAt, out var values)) ephemerons[keyAt] = values = new List<int>(); values.Add(valueAt); }
+    var seen = new bool[all.Count];
+    var walk = new Queue<int>();
+    void Reach(int at) { if (!seen[at] && !asked.Contains(all[at].Address)) { seen[at] = true; walk.Enqueue(at); } }
+    foreach (var address in statics.Keys.Concat(rootEdges.Keys)) if (place.TryGetValue(address, out var at)) Reach(at);
+    while (walk.Count > 0)
+    {
+        var at = walk.Dequeue();
+        for (var e = begin[at]; e < begin[at + 1] && e < edges.Count; e++) if (place.TryGetValue(edges[e], out var to)) Reach(to);
+        if (ephemerons.TryGetValue(at, out var values)) foreach (var to in values) Reach(to);
+    }
+    long lostBytes = 0, lostCount = 0; var lostByType = new Dictionary<ulong, (long Count, long Bytes)>();
+    for (var i = 0; i < all.Count; i++)
+        if (!seen[i]) { lostBytes += all[i].Size; lostCount++; lostByType.TryGetValue(all[i].Type, out var sum); lostByType[all[i].Type] = (sum.Count + 1, sum.Bytes + all[i].Size); }
+    Console.WriteLine($"-- reached only through {args[5]} ({asked.Count} objects), or reached by nothing the trace names: {lostBytes / 1024000.0:0.0} MB in {lostCount:N0} objects");
+    foreach (var pair in lostByType.OrderByDescending(pair => pair.Value.Bytes).Take(8)) Console.WriteLine($"{pair.Value.Bytes / 1024000.0,8:0.0} MB {pair.Value.Count,10:N0}  {Name(pair.Key)}");
     Console.WriteLine($"-- who points at {args[5]}");
     foreach (var group in all.Where(n => asked.Contains(n.Address)).GroupBy(n => Chain(n.Address))
                  .Select(g => (g.Key, Count: g.LongCount(), Bytes: g.Sum(n => n.Size))).OrderByDescending(g => g.Bytes).Take(12))

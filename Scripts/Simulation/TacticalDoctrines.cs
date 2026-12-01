@@ -1036,13 +1036,15 @@ public static partial class TacticalDoctrines
 
     // Which campaign a country belongs to, so the shelf ceiling reads that world's define.
     // Not saved: a load binds again. A country with no home uses the shipped half.
-    private static readonly ConditionalWeakTable<Nation, Campaign> Homes = new();
+    // Weak both ways: a thread's scratch can hold a country of a world that was replaced, and a
+    // table that holds the world for as long as its country lives then keeps two worlds in memory.
+    private static readonly ConditionalWeakTable<Nation, WeakReference<Campaign>> Homes = new();
 
     internal static void BindHome(Campaign campaign, Nation nation)
     {
         if (campaign is null || nation is null) return;
         Homes.Remove(nation);
-        Homes.Add(nation, campaign);
+        Homes.Add(nation, new WeakReference<Campaign>(campaign));
     }
 
     internal static void BindHomes(Campaign campaign)
@@ -1053,7 +1055,8 @@ public static partial class TacticalDoctrines
 
     private static float SameShelfFraction(Nation nation)
     {
-        if (nation is null || !Homes.TryGetValue(nation, out var campaign) || campaign?.Defines is null)
+        if (nation is null || !Homes.TryGetValue(nation, out var home) ||
+            !home.TryGetTarget(out var campaign) || campaign.Defines is null)
             return Defines.DefaultDoctrineSameShelfStack;
         var fraction = campaign.Defines.DoctrineSameShelfStack;
         return float.IsFinite(fraction) ? fraction : Defines.DefaultDoctrineSameShelfStack;
