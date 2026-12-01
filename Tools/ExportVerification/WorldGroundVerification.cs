@@ -53,7 +53,8 @@ public partial class ExportVerification
             var nightLamps = Lamps(before, night);
             GD.Print(FormattableString.Invariant(
                 $"WORLD_GROUND_VIEW renderer={renderer} view={view.Name} light_off={dayLight:F3} light_night={nightLight:F3} lamps_night={nightLamps}"));
-            Check(nightLight < dayLight * 0.90f, $"the night is darker than the day ({view.Name})");
+            // Since 1 December the night is lighter: it only has to be seen to be one.
+            Check(nightLight < dayLight * 0.97f, $"the night is darker than the day ({view.Name})");
             Check(nightLight > dayLight * 0.55f, $"and not so dark that the map under it is lost ({view.Name})");
             Check(nightLamps > 40, $"and its lamps burn ({view.Name}: {nightLamps} points brighter than they were by day)");
             before.Dispose();

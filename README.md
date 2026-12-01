@@ -315,7 +315,7 @@ powershell -ExecutionPolicy Bypass -File Tools\build.ps1
 
 The game watches its own start (`Scripts/Boot/boot_guard.gd`, which runs even when the C#
 half does not). If a start never reaches the menu, or the menu comes up black, it moves to a
-simpler renderer by itself and starts again: Direct3D 12, then Vulkan, then OpenGL, then OpenGL
+simpler renderer by itself and starts again: Vulkan, then Direct3D 12, then OpenGL, then OpenGL
 through Direct3D 11 (ANGLE), which draws on nearly any graphics card of the last fifteen years.
 If the game's code does not load - a build copied without its `data_DealOrForce_windows_x86_64`
 folder, or one an antivirus has quarantined part of - it says so on screen rather than staying

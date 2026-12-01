@@ -37,8 +37,10 @@ const SECOND_LOOK_SECONDS := 4.0
 const BRIGHT_SHARE := 0.004
 
 ## Which renderer to try after which, per platform, by Godot's own driver names.
+## Vulkan leads on Windows: Direct3D 12 gives every buffer a block of 64 KB, so one army's counter holds
+## a megabyte there and four kilobytes on Vulkan (docs/PC_VIDEO_MEMORY_2026_12_01_RU.md).
 const CHAINS := {
-	"Windows": ["d3d12", "vulkan", "opengl3", "opengl3_angle"],
+	"Windows": ["vulkan", "d3d12", "opengl3", "opengl3_angle"],
 	"Linux": ["vulkan", "opengl3"],
 	"FreeBSD": ["vulkan", "opengl3"],
 	"macOS": ["metal", "vulkan", "opengl3"],
