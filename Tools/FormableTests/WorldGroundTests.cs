@@ -534,7 +534,8 @@ public static class WorldGroundTests
               WorldGround.CoreKilometres(0f) == 2f && WorldGround.CoreKilometres(1f) == 7f && WorldGround.HaloKilometres(0f) == 7f && WorldGround.HaloKilometres(1f) == 33f,
             "a city's core is two to seven kilometres wide and its halo seven to thirty-three, by its brightness: a great city is a wider light, not only a brighter one");
         Check(full.Contains("float core_seen = max(core_km, pixel_km * 1.1);", StringComparison.Ordinal) && full.Contains("float halo_seen = max(halo_km, pixel_km * 2.4);", StringComparison.Ordinal) &&
-              full.Contains("float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +\n        0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));", StringComparison.Ordinal) &&
+              full.Contains("float glow = bright * (0.9 * far_core * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +\n        0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));", StringComparison.Ordinal) &&
+              full.Contains("float far_core = mix(1.0, bright, smoothstep(2.0, 12.0, pixel_km));", StringComparison.Ordinal) &&
               full.Contains("float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));", StringComparison.Ordinal) &&
               full.Contains("return vec2(glow, bright * exp(-square / (halo_km * halo_km)));", StringComparison.Ordinal),
             "the shader's glow is the one WorldGround.CityLight works out");
@@ -551,6 +552,10 @@ public static class WorldGroundTests
         var (fromAfar, _) = WorldGround.CityLight(0f, 0.2f, 12f);
         Check(fromAfar < small * 0.5f && fromAfar > 0.02f && WorldGround.CityLight(12f, 0.2f, 12f).Glow > fromAfar * 0.3f,
             "from far away a small town is a faint soft spot a pixel or two wide, not a bright dot the size of a great city's");
+        float great = WorldGround.CityLight(0f, 1f, 20f).Glow, middling = WorldGround.CityLight(0f, 0.4f, 20f).Glow, closeGreat = WorldGround.CityLight(0f, 1f, 1f).Glow,
+            closeMiddling = WorldGround.CityLight(0f, 0.4f, 1f).Glow;
+        Check(great / middling > closeGreat / closeMiddling * 1.5f && great / middling > 4f && middling > 0.01f,
+            $"and from far away the great cities stand out of the rest ({great / middling:0.0} times a middling town there, {closeGreat / closeMiddling:0.0} times close in): a country of middling towns is a faint glow, not a rash of equal spots");
         Check(Math.Abs(WorldGround.Together(0.05f) - 0.05f) < 0.002f && WorldGround.Together(1.22f) < 0.71f && WorldGround.Together(3f) > WorldGround.Together(1.22f) && WorldGround.Together(30f) <= 1f &&
               full.Contains("float glow = 1.0 - exp(-cities.x);", StringComparison.Ordinal),
             "the glows of an agglomeration add up into one brighter light, and never past full brightness");

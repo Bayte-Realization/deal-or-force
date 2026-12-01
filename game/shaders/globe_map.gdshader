@@ -740,7 +740,11 @@ vec2 city_light(vec2 place, float bright, vec2 uv, float lat_cos, float pixel_km
     // Close in the halo is drawn at two fifths: a wide glow over the ground the player is
     // reading is the first thing on the screen, and it is not the first thing on the map.
     float halo_gain = mix(0.4, 1.0, smoothstep(0.6, 4.0, pixel_km));
-    float glow = bright * (0.9 * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +
+    // From far away only the great cities stand out as points: a lesser town's core fades by its
+    // own brightness again, into the halo it shares with the towns round it. Without this a
+    // country of a hundred middling towns is a rash of a hundred equal spots.
+    float far_core = mix(1.0, bright, smoothstep(2.0, 12.0, pixel_km));
+    float glow = bright * (0.9 * far_core * exp(-square / (core_seen * core_seen)) * (core_km / core_seen) +
         0.32 * halo_gain * exp(-square / (halo_seen * halo_seen)) * (halo_km / halo_seen));
     return vec2(glow, bright * exp(-square / (halo_km * halo_km)));
 }

@@ -390,7 +390,10 @@ public static class WorldGround
         // Close in the halo is drawn at two fifths, in full from four kilometres to a pixel.
         var near = Math.Clamp((pixelKilometres - 0.6f) / 3.4f, 0f, 1f);
         var haloGain = 0.4f + 0.6f * near * near * (3f - 2f * near);
-        var glow = brightness * (0.9f * MathF.Exp(-square / (coreSeen * coreSeen)) * (core / coreSeen) +
+        // From far away a lesser town's core fades by its own brightness again: only great cities stand out.
+        var far = Math.Clamp((pixelKilometres - 2f) / 10f, 0f, 1f);
+        var farCore = 1f + (brightness - 1f) * far * far * (3f - 2f * far);
+        var glow = brightness * (0.9f * farCore * MathF.Exp(-square / (coreSeen * coreSeen)) * (core / coreSeen) +
                                  0.32f * haloGain * MathF.Exp(-square / (haloSeen * haloSeen)) * (halo / haloSeen));
         return (glow, brightness * MathF.Exp(-square / (halo * halo)));
     }
