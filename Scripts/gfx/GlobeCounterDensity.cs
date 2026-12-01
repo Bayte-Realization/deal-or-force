@@ -86,7 +86,7 @@ public sealed partial class GlobePresentation
             RefreshProvinceCounterDisplay(marker, false, takenIn);
             if (takenIn is null) continue;
             // The counters taken in show nothing; a click on where one stood picks the whole group.
-            var ids = marker.Node.GetMeta("display_army_ids");
+            var ids = CounterNotes ? marker.Node.GetMeta("display_army_ids") : default;
             foreach (var taken in takenIn)
             {
                 taken.Plate.Visible = false;
@@ -95,7 +95,7 @@ public sealed partial class GlobePresentation
                 taken.DisplayFingerprint = 0;
                 taken.DisplayStack.Clear();
                 taken.DisplayStack.AddRange(marker.DisplayStack);
-                taken.Node.SetMeta("display_army_ids", ids);
+                if (CounterNotes) taken.Node.SetMeta("display_army_ids", ids);
             }
         }
     }

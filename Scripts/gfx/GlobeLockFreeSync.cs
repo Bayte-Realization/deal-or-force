@@ -432,10 +432,7 @@ public sealed partial class GlobePresentation
                 marker.ActualFingerprint = st.ActualFingerprint;
                 if (IsInstanceValid(marker.Node))
                 {
-                    var ids = new Godot.Collections.Array<int>();
-                    for (var k = 0; k < marker.LockFreeArmyIds.Count; k++) ids.Add(marker.LockFreeArmyIds[k]);
-                    marker.Node.SetMeta("actual_army_ids", ids);
-                    marker.Node.SetMeta("province_id", marker.LockFreeProvinceId);
+                    if (CounterNotes) NoteArmies(marker.Node, marker.LockFreeArmyIds, marker.LockFreeProvinceId);
                     InvalidateFlatCounterDensity();
                 }
             }
@@ -461,8 +458,8 @@ public sealed partial class GlobePresentation
                     marker.Node.GetParent()?.RemoveChild(marker.Node);
                     _armyRoot.AddChild(marker.Node);
                 }
-                if (marker.NamedArmyId != st.LeadArmyId || marker.NamedProvinceId != st.LeadProvinceId ||
-                    !string.Equals(marker.NamedTag, st.NationTag, StringComparison.Ordinal))
+                if (CounterNotes && (marker.NamedArmyId != st.LeadArmyId || marker.NamedProvinceId != st.LeadProvinceId ||
+                    !string.Equals(marker.NamedTag, st.NationTag, StringComparison.Ordinal)))
                 {
                     (marker.NamedTag, marker.NamedProvinceId, marker.NamedArmyId) = (st.NationTag, st.LeadProvinceId, st.LeadArmyId);
                     var desiredName = $"DivisionStack_{st.NationTag}_{st.LeadProvinceId}_{st.LeadArmyId}";
@@ -513,7 +510,7 @@ public sealed partial class GlobePresentation
             {
                 OrientSurfaceArmyCard(marker);
                 if (!_flatMap) SizeSurfaceArmyCounter(marker);
-                if (marker.LastMetaProvinceId != st.LeadProvinceId &&
+                if (CounterNotes && marker.LastMetaProvinceId != st.LeadProvinceId &&
                     st.LeadProvinceId > 0 && st.LeadProvinceId <= topology.ProvinceCount)
                 {
                     marker.LastMetaProvinceId = st.LeadProvinceId;
@@ -713,12 +710,9 @@ public sealed partial class GlobePresentation
         ArmyStackMarker marker, in VisualArmyStack st, string colorHex)
     {
         var initialPos = ArmyMarkerPositionFromCachedGeo(marker);
-        var stackName = $"DivisionStack_{st.NationTag}_{st.LeadProvinceId}_{st.LeadArmyId}";
-        var node = new Node3D
-        {
-            Name = stackName,
-            Position = initialPos
-        };
+        var stackName = CounterNotes ? $"DivisionStack_{st.NationTag}_{st.LeadProvinceId}_{st.LeadArmyId}" : "";
+        var node = new Node3D { Position = initialPos };
+        if (CounterNotes) node.Name = stackName;
         _armyRoot.AddChild(node);
         marker.Node = node;
         marker.CachedNodeName = stackName;
@@ -778,10 +772,23 @@ public sealed partial class GlobePresentation
         marker.Count = divisions;
         SizeArmyCounter(marker);
 
+        if (CounterNotes) NoteArmies(node, marker.LockFreeArmyIds, marker.LockFreeProvinceId);
+    }
+
+    /// <summary>
+    /// Names and notes on the counters' nodes, read by the visual regressions (Tools/VisualTests) and by nothing else.
+    /// Every note makes an array or a name for the engine that the collector must finalise, and an army writes them each
+    /// time it changes province: in a world at war that was most of what the map's sync threw away. A player's build
+    /// has none.
+    /// </summary>
+    private static readonly bool CounterNotes = OS.IsDebugBuild();
+
+    private static void NoteArmies(Node3D node, List<int> armies, int province)
+    {
         var ids = new Godot.Collections.Array<int>();
-        for (var k = 0; k < marker.LockFreeArmyIds.Count; k++) ids.Add(marker.LockFreeArmyIds[k]);
+        for (var k = 0; k < armies.Count; k++) ids.Add(armies[k]);
         node.SetMeta("actual_army_ids", ids);
-        node.SetMeta("province_id", marker.LockFreeProvinceId);
+        node.SetMeta("province_id", province);
     }
 
     private void CoverSharedProvincesLockFree(int playerId)

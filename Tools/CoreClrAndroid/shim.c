@@ -117,7 +117,7 @@ static int unpack(const char *apk, const char *dir) {
 
 // A setting a file outside the app may change: how the runtime works, never what it loads.
 static int harmless(const char *name) {
-    static const char *const allowed[] = {"DOTNET_GC", "DOTNET_TC_", "DOTNET_Tiered", "DOTNET_ReadyToRun", "DOTNET_EnableWriteXorExecute", "DOF_"};
+    static const char *const allowed[] = {"DOTNET_GC", "DOTNET_TC_", "DOTNET_Tiered", "DOTNET_ReadyToRun", "DOTNET_EnableWriteXorExecute", "DOF_", "BDOF_"};
     for (size_t k = 0; k < sizeof allowed / sizeof *allowed; k++)
         if (!strncmp(name, allowed[k], strlen(allowed[k])) && !strstr(name, "Path")) return 1;
     return 0;

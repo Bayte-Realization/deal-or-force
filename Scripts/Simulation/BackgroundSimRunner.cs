@@ -1803,6 +1803,7 @@ public sealed class BackgroundSimRunner : IDisposable
 
     private void WorkerLoop()
     {
+        BigCores.Claim();
         var lastTickTime = Stopwatch.GetTimestamp();
         var accumulator = 0.0;
         var dayWorkMs = 0.0;

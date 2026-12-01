@@ -465,8 +465,7 @@ internal sealed class ShellCornerView
             if (_lastTag != "__WORLD__") { _lastTag = "__WORLD__"; ShellCornerTelemetry.FitWorldCrest(_flagTexture, _ctx.Icon("icon_world"), _flagEdgeOverlay, _profile.FlagWellWidth, _profile.FlagWellHeight, _profile.Compact); }
             if (_rankActiveUnderline.Visible) _rankActiveUnderline.Visible = false;
             if (_lastCountryOpen == true) { _lastCountryOpen = false; _flagButton.AddThemeStyleboxOverride("normal", _flagPocketNormal); }
-            var watched = Loc.Get("shell.obs.corner");
-            if (_rankNumLabel.Text != watched) _rankNumLabel.Text = watched;
+            if (Loc.Get("shell.obs.corner") is var watched && _rankNumLabel.Text != watched) _rankNumLabel.Text = watched;
             var summary = ObserverUiRules.ComputeWorldSummary(world);
             var wStamp = (-1, summary.CountryCount, summary.OpenWarCount, summary.LandlessMovementCount, Loc.Language);
             if (!_flagTipStamp.Equals(wStamp)) { _flagTipStamp = wStamp; var wt = Ui.Tip(ShellCornerTelemetry.BuildWorldFlagTooltip(summary)); _flagButton.TooltipText = wt; _rankHost.TooltipText = wt; }

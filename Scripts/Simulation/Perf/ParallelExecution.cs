@@ -32,7 +32,9 @@ public static partial class DeterministicParallel
         return table;
     }
 
-    private static int _maxThreadsOverride;
+    // DOF_SIM_WORKERS is a probe's knob: a phone is asked for another number of workers without another build.
+    private static int _maxThreadsOverride =
+        int.TryParse(Environment.GetEnvironmentVariable("DOF_SIM_WORKERS"), out var asked) ? Math.Clamp(asked, 0, MaxConfigurableWorkers) : 0;
 
     /// <summary>
     /// Optional explicit worker-thread cap for profiling and determinism tests:
@@ -100,6 +102,7 @@ public static partial class DeterministicParallel
             var chunkCount = (count + chunkSize - 1) / chunkSize;
             Parallel.For(0, chunkCount, options, chunk =>
             {
+                BigCores.Claim();
                 var start = (int)Math.Min(toExclusive, from + (long)chunk * chunkSize);
                 var end = (int)Math.Min(toExclusive, (long)start + chunkSize);
                 rangeBody(start, end);
@@ -150,6 +153,7 @@ public static partial class DeterministicParallel
             var chunkCount = (count + chunkSize - 1) / chunkSize;
             Parallel.For(0, chunkCount, options, chunk =>
             {
+                BigCores.Claim();
                 var start = Math.Min(count, chunk * chunkSize);
                 var end = Math.Min(count, start + chunkSize);
                 computeRange(start, end, slots);

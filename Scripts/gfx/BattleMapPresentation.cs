@@ -186,6 +186,7 @@ public sealed partial class GlobePresentation
         // Scale 128x64 overlay proportionally onto the 176x104 counter plate footprint.
         var targetScale = new Vector3(176f / ConditionCanvasWidth, 104f / ConditionCanvasHeight, 1f);
         if (marker.ConditionBars.Scale != targetScale) marker.ConditionBars.Scale = targetScale;
+        if (!CounterNotes) return;
         marker.Node.SetMeta("organisation", condition.Organisation);
         marker.Node.SetMeta("equipment", condition.Equipment);
     }

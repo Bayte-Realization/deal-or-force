@@ -657,8 +657,8 @@ public sealed partial class GlobePresentation
                     marker.Node.GetParent()?.RemoveChild(marker.Node);
                     _armyRoot.AddChild(marker.Node);
                 }
-                var desiredName = $"DivisionStack_{nation.Tag}_{lead.ProvinceId}_{lead.Id}";
-                if (!string.Equals(marker.CachedNodeName, desiredName, StringComparison.Ordinal))
+                var desiredName = CounterNotes ? $"DivisionStack_{nation.Tag}_{lead.ProvinceId}_{lead.Id}" : "";
+                if (CounterNotes && !string.Equals(marker.CachedNodeName, desiredName, StringComparison.Ordinal))
                 {
                     marker.CachedNodeName = desiredName;
                     marker.Node.Name = desiredName;
@@ -710,7 +710,7 @@ public sealed partial class GlobePresentation
             OrientSurfaceArmyCard(marker);
             if (!_flatMap) SizeSurfaceArmyCounter(marker);
             // Diagnostic geography is independent of the rendered position.
-            if (marker.LastMetaProvinceId != lead.ProvinceId &&
+            if (CounterNotes && marker.LastMetaProvinceId != lead.ProvinceId &&
                 _campaign.ProvinceMap is { } topology && lead.ProvinceId > 0 &&
                 lead.ProvinceId <= topology.ProvinceCount)
             {
@@ -725,10 +725,13 @@ public sealed partial class GlobePresentation
             if (signature != marker.ActualFingerprint)
             {
                 marker.ActualFingerprint = signature;
-                var ids = new Godot.Collections.Array<int>();
-                foreach (var army in marker.Stack) ids.Add(army.Id);
-                marker.Node.SetMeta("actual_army_ids", ids);
-                marker.Node.SetMeta("province_id", lead.ProvinceId);
+                if (CounterNotes)
+                {
+                    var ids = new Godot.Collections.Array<int>();
+                    foreach (var army in marker.Stack) ids.Add(army.Id);
+                    marker.Node.SetMeta("actual_army_ids", ids);
+                    marker.Node.SetMeta("province_id", lead.ProvinceId);
+                }
                 InvalidateFlatCounterDensity();
             }
 

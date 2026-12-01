@@ -193,6 +193,7 @@ public static partial class DeterministicParallel
             var chunkCount = (count + chunkSize - 1) / chunkSize;
             Parallel.For(0, chunkCount, options, chunk =>
             {
+                BigCores.Claim();
                 var start = (int)Math.Min(toExclusive, from + (long)chunk * chunkSize);
                 var end = (int)Math.Min(toExclusive, (long)start + chunkSize);
                 for (var index = start; index < end; index++)
@@ -273,7 +274,11 @@ public static partial class DeterministicParallel
 
         try
         {
-            Parallel.For(0, count, ActiveOptions(), index => slots[index] = compute(index));
+            Parallel.For(0, count, ActiveOptions(), index =>
+            {
+                BigCores.Claim();
+                slots[index] = compute(index);
+            });
             // Ascending, on this thread, every time: this line is what makes the parallel pass
             // and the serial pass the same world.
             for (var index = 0; index < count; index++) apply(index, slots[index]);

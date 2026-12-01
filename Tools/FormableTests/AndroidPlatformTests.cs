@@ -2151,6 +2151,14 @@ static class AndroidPlatformTests
 
     private static void RunMobileBigLittleParallelDeterminismTests()
     {
+        // The pool's workers sit on a phone's slow cores unless they ask for the fast ones.
+        Check(BigCores.MaskOf([1824000, 1824000, 1824000, 1824000, 2515000, 2515000, 2515000, 2803000]) == 0xF0UL,
+            "a Galaxy S22's three big cores and its prime one are the fast ones");
+        Check(BigCores.MaskOf([2000000, 2000000, 2000000, 2000000, 2000000, 2000000, 2400000, 2400000]) == 0UL,
+            "two fast cores are left to the frame and the simulation");
+        Check(BigCores.MaskOf([2000000, 2000000, 2000000, 2000000]) == 0UL && BigCores.MaskOf([]) == 0UL && BigCores.MaskOf([0, 1, 2, 3, 4]) == 0UL,
+            "cores that are alike, or not readable, are left to the scheduler");
+        Check(OperatingSystem.IsAndroid() || BigCores.Mask == 0UL, "and nowhere but on a phone does a thread ask for cores");
         var originalCap = DeterministicParallel.MobileBigLittleCap;
         try
         {

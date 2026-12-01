@@ -407,12 +407,13 @@ public sealed partial class GlobePresentation
             RefreshProvinceCounterDisplay(host, _flatStrategicCounters, merged);
             TakeCounterRoom(room);
             if (merged is null) continue;
-            var ids = host.Node.GetMeta("display_army_ids");
+            var ids = CounterNotes ? host.Node.GetMeta("display_army_ids") : default;
             foreach (var taken in merged)
             {
                 taken.Plate.Visible = false; taken.Count.Visible = false;
                 if (taken.ConditionBars is not null) taken.ConditionBars.Visible = false;
-                taken.DisplayFingerprint = 0; taken.Node.SetMeta("display_army_ids", ids);
+                taken.DisplayFingerprint = 0;
+                if (CounterNotes) taken.Node.SetMeta("display_army_ids", ids);
             }
         }
     }
@@ -460,10 +461,13 @@ public sealed partial class GlobePresentation
             if (lfSig != marker.DisplayFingerprint)
             {
                 marker.DisplayFingerprint = lfSig;
-                var ids = new Godot.Collections.Array<int>();
-                for (var i = 0; i < marker.LockFreeDisplayArmyIds.Count; i++) ids.Add(marker.LockFreeDisplayArmyIds[i]);
-                marker.Node.SetMeta("display_army_ids", ids);
-                marker.Node.SetMeta("display_provinces", 1);
+                if (CounterNotes)
+                {
+                    var ids = new Godot.Collections.Array<int>();
+                    for (var i = 0; i < marker.LockFreeDisplayArmyIds.Count; i++) ids.Add(marker.LockFreeDisplayArmyIds[i]);
+                    marker.Node.SetMeta("display_army_ids", ids);
+                    marker.Node.SetMeta("display_provinces", 1);
+                }
             }
             ApplyLockFreeArmyConditionBars(marker);
             return;
@@ -497,10 +501,13 @@ public sealed partial class GlobePresentation
         if (signature != marker.DisplayFingerprint)
         {
             marker.DisplayFingerprint = signature;
-            var ids = new Godot.Collections.Array<int>();
-            foreach (var army in marker.DisplayStack) ids.Add(army.Id);
-            marker.Node.SetMeta("display_army_ids", ids);
-            marker.Node.SetMeta("display_provinces", 1);
+            if (CounterNotes)
+            {
+                var ids = new Godot.Collections.Array<int>();
+                foreach (var army in marker.DisplayStack) ids.Add(army.Id);
+                marker.Node.SetMeta("display_army_ids", ids);
+                marker.Node.SetMeta("display_provinces", 1);
+            }
         }
         UpdateArmyConditionBars(marker);
     }
