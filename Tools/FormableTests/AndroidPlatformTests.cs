@@ -2159,6 +2159,10 @@ static class AndroidPlatformTests
         Check(BigCores.MaskOf([2000000, 2000000, 2000000, 2000000]) == 0UL && BigCores.MaskOf([]) == 0UL && BigCores.MaskOf([0, 1, 2, 3, 4]) == 0UL,
             "cores that are alike, or not readable, are left to the scheduler");
         Check(OperatingSystem.IsAndroid() || BigCores.Mask == 0UL, "and nowhere but on a phone does a thread ask for cores");
+        var topSpeed = SmoothTimePacer.WorkerPolicy(SmoothTimeMode.Adaptive, 8, mobilePacing: true);
+        Check(topSpeed.MaxVisualLeadSnapshots == 4 && SmoothTimePacer.WorkerPolicy(SmoothTimeMode.Adaptive, 7, true).MaxVisualLeadSnapshots == 2,
+            "at the top speed the worker may be four snapshots ahead of the picture, which is counted one behind");
+        Check(OperatingSystem.IsAndroid() || BigCores.ClockAllowance() < 0, "a clock allowance is read on a phone only");
         var originalCap = DeterministicParallel.MobileBigLittleCap;
         try
         {

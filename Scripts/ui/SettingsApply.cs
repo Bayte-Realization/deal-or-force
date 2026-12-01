@@ -338,6 +338,7 @@ public partial class DealOrForceGame
                 Engine.MaxFps = ResolveEffectiveMaxFps(Whole("max_fps"));
                 break;
 
+            case "rest_fps":
             case "background_fps":
                 if (!GetWindow()?.HasFocus() == true)
                     ApplyBackgroundFrameRate();

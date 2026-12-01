@@ -12,6 +12,23 @@ public partial class DealOrForceGame
     private ulong _fpsSettingsCheckedAtMsec;
     private int _cachedMaxFps = -1;
     private int _cachedBackgroundFps = -1;
+    private int _cachedRestFps;
+    private ulong _lastInputMsec;
+
+    /// <summary>How long after the last touch a phone goes on drawing at the full rate: a panel opens, a swipe runs out.</summary>
+    internal const ulong RestAfterMsec = 2000;
+
+    // DOF_MAX_FPS is a probe's knob: a phone is measured at another rate without another build.
+    private static readonly int ProbeFps =
+        int.TryParse(System.Environment.GetEnvironmentVariable("DOF_MAX_FPS"), out var asked) ? Math.Clamp(asked, 0, 240) : 0;
+
+    /// <summary>
+    /// The limit for a phone nobody touches ("rest_fps"). An untouched map is redrawn thirty times a second at most
+    /// (<see cref="GlobePresentation.IdleRedrawBounds"/>), so frames past that only compose the same picture again and
+    /// heat the phone - and a hot phone is a slow one: at 43 C the Galaxy S22 holds its fast cores at 960 MHz of 2,800.
+    /// </summary>
+    internal static int RestingLimit(int limit, int rest, ulong sinceInputMsec, bool moving) =>
+        rest <= 0 || moving || sinceInputMsec < RestAfterMsec ? limit : limit > 0 ? Math.Min(limit, rest) : rest;
 
     /// <summary>
     /// Every frame: the player's frame limit, except while the game is paused and the window is
@@ -30,12 +47,16 @@ public partial class DealOrForceGame
             var maxFps = Math.Max(0, Whole("max_fps"));
             _cachedMaxFps = _isMobileRuntime && maxFps == 0 ? 60 : maxFps;
             _cachedBackgroundFps = Math.Max(0, Whole("background_fps"));
+            _cachedRestFps = _isMobileRuntime ? Math.Max(0, Whole("rest_fps")) : 0;
         }
         var limit = _cachedMaxFps;
         var background = _cachedBackgroundFps;
         var behind = !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
         var paused = _campaign is null || _campaign.IsPaused;
         _isBackgroundFramePaced = behind;
+        if (ProbeFps > 0) limit = limit > 0 ? Math.Min(limit, ProbeFps) : ProbeFps;
+        else if (_cachedRestFps > 0 && _campaign is not null && !_isLoading)
+            limit = RestingLimit(limit, _cachedRestFps, now - _lastInputMsec, _globe?.IsActivelyPanning ?? false);
         var wanted = behind && paused && background > 0 ? (limit > 0 ? Math.Min(limit, background) : background) : limit;
         // Focus notifications and settings can also write the engine's cap. Comparing
         // only our previous intent would miss such writes and leave a running clock slow.

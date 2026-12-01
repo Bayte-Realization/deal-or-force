@@ -177,6 +177,10 @@ public sealed class SmoothTimePacer
     private const int BatchStepsFast = 8;
     private const int BatchStepsOff = 16;
     private const int LeadAdaptive = 2;
+    // At the top speed a clock-only snapshot takes a number the picture never reports, so the picture is always
+    // counted one behind: with a lead of two the worker waited out all 24 ms after every day, a tenth of a phone's
+    // time. Four lets it run on and still stops it when the picture is truly several days behind.
+    private const int LeadAdaptiveMax = 4;
     private const int LeadCinema = 1;
     private const int LeadLegacySpeed7 = 3;
     private const double BackpressureAdaptiveMs = 24.0;
@@ -185,7 +189,7 @@ public sealed class SmoothTimePacer
 
     private const ulong LiveReadAdaptiveDeskMax = 140UL;
     private const ulong LiveReadAdaptiveDeskNorm = 90UL;
-    private const ulong LiveReadAdaptiveMobMax = 360UL;
+    private const ulong LiveReadAdaptiveMobMax = 700UL;
     private const ulong LiveReadAdaptiveMobNorm = 220UL;
     private const ulong LiveReadCinemaDeskMax = 200UL;
     private const ulong LiveReadCinemaDeskNorm = 120UL;
@@ -483,7 +487,7 @@ public sealed class SmoothTimePacer
                 MapChangeCoalesceMs: isMax || isHigh ? (mobilePacing ? MapCoalesceAdaptiveMob : MapCoalesceAdaptiveDesk) : 0.0,
                 HudSnapshotMinIntervalMs: isMax || isHigh ? (mobilePacing ? HudSnapAdaptiveMob : HudSnapAdaptiveDesk) : 0.0,
                 MaxBatchSteps: 1,
-                MaxVisualLeadSnapshots: isMax || isHigh ? LeadAdaptive : 0,
+                MaxVisualLeadSnapshots: isMax ? LeadAdaptiveMax : isHigh ? LeadAdaptive : 0,
                 MaxBackpressureWaitMs: BackpressureAdaptiveMs,
                 LowerWorkerPriority: true),
 

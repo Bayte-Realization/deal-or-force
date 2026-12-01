@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "Частота кадров, когда экрана не касаются",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "Через две секунды после последнего касания картинка рисуется с этой частотой. Карта без касаний меняется не чаще, поэтому лишние кадры не рисуются, телефон греется меньше, а прохладный телефон дольше считает мир быстро. Касание сразу возвращает полную частоту.",
+  "Same as with touches": "Как при касаниях"
+}

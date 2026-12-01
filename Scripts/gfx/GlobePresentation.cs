@@ -379,10 +379,16 @@ public sealed partial class GlobePresentation : SubViewportContainer
         var snap = CurrentRenderSnapshot();
         var mapBehind = snap is { Version: > 0 } &&
                         (snap.MapRevision > _controlRevision || snap.MapRevision > _frontRevision || snap.WarRevision > _frontWarRevision);
-        var housekeepingCap = isMobileOrTouch ? 0.40 : 0.25;
+        var housekeepingCap = FencedSyncCap(isMobileOrTouch, fastSim);
         return !_mapApplied || _controlRevision < 0 || _routeFingerprint == int.MinValue ||
                _frontGeometryDirty || mapBehind || _sinceLastFencedSync >= housekeepingCap;
     }
+
+    /// <summary>
+    /// How long the map's own housekeeping may wait for the world. Each time it takes the world the simulation
+    /// stands still; at the top speeds a phone has better use for that time than routes drawn twice as often.
+    /// </summary>
+    internal static double FencedSyncCap(bool mobileOrTouch, bool fastSim) => !mobileOrTouch ? 0.25 : fastSim ? 0.75 : 0.40;
 
     internal bool NeedsUrgentFencedSync(bool fastSim)
     {
@@ -390,7 +396,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         ResetRevisionTrackingIfCampaignChanged(_campaign);
         var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
                               Platform.PlatformProfile.Current?.IsMobile == true;
-        var urgentCap = isMobileOrTouch ? 0.40 : 0.25;
+        var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
         return !_mapApplied || _controlRevision < 0 || _routeFingerprint == int.MinValue ||
                _frontGeometryDirty || _sinceLastFencedSync >= urgentCap;
     }
@@ -431,7 +437,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         ResetRevisionTrackingIfCampaignChanged(campaign);
         var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
                               Platform.PlatformProfile.Current?.IsMobile == true;
-        var urgentCap = isMobileOrTouch ? 0.40 : 0.25;
+        var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
         var wantWindow = !_mapApplied || _controlRevision < 0 || _routeFingerprint == int.MinValue ||
                          _frontGeometryDirty || _sinceLastFencedSync >= urgentCap;
         return campaign.TryEnterRead(0, wantWindow);

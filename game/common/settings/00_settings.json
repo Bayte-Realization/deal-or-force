@@ -362,6 +362,14 @@
     "labels": ["Same as in front", "5", "10", "15", "30"],
     "default": "10"
   },
+  "rest_fps": {
+    "category": "video", "order": 320, "kind": "choice", "touch_only": true,
+    "name": "Frame rate when nobody touches the screen",
+    "description": "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.",
+    "values": ["0", "20", "30", "45"],
+    "labels": ["Same as with touches", "20", "30", "45"],
+    "default": "30"
+  },
   "interface_scale": {
     "category": "video", "order": 330, "kind": "slider",
     "name": "Interface size",

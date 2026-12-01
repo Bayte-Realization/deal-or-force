@@ -587,6 +587,7 @@ public partial class DealOrForceGame : Control
 
     public override void _Input(InputEvent inputEvent)
     {
+        _lastInputMsec = Time.GetTicksMsec();
         if (inputEvent is InputEventScreenTouch { Pressed: true } or
             InputEventMouseButton { Pressed: true, Device: not -1 } or
             InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })

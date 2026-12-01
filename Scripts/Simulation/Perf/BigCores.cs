@@ -72,6 +72,34 @@ public static class BigCores
         return count >= FewestFastCores ? mask : 0UL;
     }
 
+    /// <summary>
+    /// The share of their top clock the phone allows its fast cores now: 1 when cool, about a third when the system
+    /// has throttled a hot phone, -1 where it cannot be read. For the performance log.
+    /// </summary>
+    public static double ClockAllowance()
+    {
+        if (!OperatingSystem.IsAndroid()) return -1;
+        try
+        {
+            double top = 0, allowed = 0;
+            var cores = Math.Min(Environment.ProcessorCount, 64);
+            for (var core = 0; core < cores; core++)
+            {
+                if (Wanted != 0UL && (Wanted & (1UL << core)) == 0UL) continue;
+                var folder = $"/sys/devices/system/cpu/cpu{core}/cpufreq/";
+                if (!long.TryParse(File.ReadAllText(folder + "cpuinfo_max_freq").AsSpan().Trim(), out var most) ||
+                    !long.TryParse(File.ReadAllText(folder + "scaling_max_freq").AsSpan().Trim(), out var now)) return -1;
+                top += most;
+                allowed += now;
+            }
+            return top > 0 ? allowed / top : -1;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return -1;
+        }
+    }
+
     private static ulong ReadMask()
     {
         try
