@@ -167,6 +167,7 @@ public partial class MainMenuScene : Control
             GamePaths.Prepare();
             PlayerSettings.UseDirectory(GamePaths.Settings);
             MobileFirstBootDefaults.ApplyOnce(DealOrForceGame.IsMobilePlatform);
+            GraphicsPresets.ApplyOnFirstBoot(DealOrForceGame.IsMobilePlatform, PresetRows.PhysicalMemory());
             var chosen = SettingsCatalog.Chosen("language");
             if (chosen.Length > 0) Loc.Language = chosen;
         }
@@ -869,6 +870,13 @@ public partial class MainMenuScene : Control
                     DisplayServer.WindowSetVsyncMode(SettingsCatalog.Flag("vsync")
                         ? DisplayServer.VSyncMode.Enabled
                         : DisplayServer.VSyncMode.Disabled);
+                break;
+
+            case GraphicsPresets.DeviceSetting:
+            case GraphicsPresets.LookSetting:
+                var written = PresetRows.TakeChosen();
+                foreach (var changed in written) ApplyMenuSetting(changed);
+                if (written.Count > 0) Callable.From(() => { if (_settings is { Visible: true }) ShowSettingsCategory(_settingsCategory); }).CallDeferred();
                 break;
 
             case "max_fps":

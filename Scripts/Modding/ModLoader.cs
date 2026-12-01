@@ -552,7 +552,8 @@ public sealed class ModLoader
         ("economic_shocks", () => TreasuryDynamics.ResetCatalog(), TreasuryDynamics.Merge),
         ("deterrence", () => Deterrence.ResetCatalog(), Deterrence.Merge),
         ("diagnostics", () => DiagnosticLogs.ResetCatalog(), DiagnosticLogs.Merge),
-        ("performance", () => QualityProfiles.ResetCatalog(), QualityProfiles.Merge)
+        ("performance", () => QualityProfiles.ResetCatalog(), QualityProfiles.Merge),
+        ("graphics_presets", () => GraphicsPresets.ResetCatalog(), GraphicsPresets.Merge)
     };
 
     /// <summary>One mod's copy of each of those folders, layered over what is loaded.</summary>

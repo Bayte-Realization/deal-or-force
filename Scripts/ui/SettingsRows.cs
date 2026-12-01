@@ -34,6 +34,7 @@ public static class SettingsRows
     public static void Build(SettingDefinition definition, Container parent, Action<string> applied)
     {
         if (definition is null || parent is null) return;
+        if (GraphicsPresets.IsPresetSetting(definition.Id)) { PresetRows.Build(definition, parent, applied); return; }
 
         var block = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         block.AddThemeConstantOverride("separation", 3);
@@ -98,6 +99,7 @@ public static class SettingsRows
             button.Text = DealOrForceGame.Tr(value ? "On" : "Off");
             MenuChromeTheme.StylePlateButton(button, value, 13);
             applied?.Invoke(id);
+            PresetRows.Refresh();
         };
         MenuChromeTheme.StylePlateButton(button, initial, 13);
         row.AddChild(button);
@@ -125,6 +127,7 @@ public static class SettingsRows
             if (at < 0 || at >= definition.Values.Count) return;
             SettingsCatalog.Store(id, definition.Values[at]);
             applied?.Invoke(id);
+            PresetRows.Refresh();
         };
         row.AddChild(option);
     }
@@ -155,6 +158,7 @@ public static class SettingsRows
             SettingsCatalog.Store(id, (float)value);
             reading.Text = Reading(definition, (float)value);
             applied?.Invoke(id);
+            PresetRows.Refresh();
         };
         row.AddChild(slider);
         row.AddChild(reading);

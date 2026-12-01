@@ -1,0 +1,20 @@
+// The two choices of ready sets. What they offer is the sets themselves (game/common/graphics_presets), so a mod's set
+// needs no line here.
+{
+  "graphics_preset": {
+    "category": "video", "order": 290, "kind": "choice",
+    "name": "Graphics preset",
+    "description": "What this machine is asked to draw. A set writes the settings below it; each can still be changed, and then this reads as your own set.",
+    "values": [],
+    "labels": [],
+    "default": ""
+  },
+  "look_preset": {
+    "category": "video", "order": 291, "kind": "choice",
+    "name": "Look of the map",
+    "description": "What the map looks like, whatever the machine. Chosen apart from the graphics preset.",
+    "values": [],
+    "labels": [],
+    "default": ""
+  }
+}

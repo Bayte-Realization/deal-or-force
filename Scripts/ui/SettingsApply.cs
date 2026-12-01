@@ -338,6 +338,16 @@ public partial class DealOrForceGame
                 Engine.MaxFps = ResolveEffectiveMaxFps(Whole("max_fps"));
                 break;
 
+            case GraphicsPresets.DeviceSetting:
+            case GraphicsPresets.LookSetting:
+                if (_applyingEverySetting) break;
+                var written = PresetRows.TakeChosen();
+                foreach (var changed in written) ApplySetting(changed);
+                // The rows below the sets show what the set has just written; the button that was pressed is one
+                // of the rows, so the page is drawn again after its own press is over.
+                if (written.Count > 0) Callable.From(() => { if (_settingsLayer is { Visible: true }) ShowSettingsCategory(_settingsCategory); }).CallDeferred();
+                break;
+
             case "rest_fps":
             case "background_fps":
                 if (!GetWindow()?.HasFocus() == true)
