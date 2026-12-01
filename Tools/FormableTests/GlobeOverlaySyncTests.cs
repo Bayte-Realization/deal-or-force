@@ -34,6 +34,7 @@ public static class GlobeOverlaySyncTests
         OverlayRedrawPolicy();
         SourceWiringContracts();
         LiveMapSurfaceSyncContracts();
+        CounterPicturesNeverWaitForTheCard();
         DesktopReaderNonStarvationAtSpeed5();
         BufferReusePixelParity();
         Console.WriteLine($"globe overlay sync: {_passed} PASS");
@@ -192,6 +193,45 @@ public static class GlobeOverlaySyncTests
         Check(militarySrc.Contains("map.Neighbors[battle.ProvinceId]", StringComparison.Ordinal) &&
               militarySrc.Contains("Array.IndexOf(battleNeighbors, attArmy.ProvinceId) >= 0", StringComparison.Ordinal),
             "MilitaryPresentation filters battle assault arrows to province neighbors of battle.ProvinceId");
+    }
+
+    private static void CounterPicturesNeverWaitForTheCard()
+    {
+        // A 256-wide picture with three smaller ones, each "picture" a byte count of its own.
+        static byte[] Stored(uint kind, params int[] sizes)
+        {
+            var file = new List<byte>();
+            file.AddRange("GST2"u8.ToArray());
+            file.AddRange(new byte[32]);
+            file.AddRange(BitConverter.GetBytes(kind));
+            file.AddRange(BitConverter.GetBytes((ushort)256));
+            file.AddRange(BitConverter.GetBytes((ushort)128));
+            file.AddRange(BitConverter.GetBytes((uint)(sizes.Length - 1)));
+            file.AddRange(BitConverter.GetBytes(5u));
+            foreach (var size in sizes)
+            {
+                file.AddRange(BitConverter.GetBytes((uint)size));
+                file.AddRange(new byte[size]);
+            }
+            return file.ToArray();
+        }
+
+        var stored = Stored(2, 700, 500, 300, 100);
+        Check(DealOrForce.StoredPictureFile.TryFind(stored, int.MaxValue, out var webp, out var at, out var length) && webp && at == 56 && length == 700,
+            "the whole stored picture is found when no width will do");
+        Check(DealOrForce.StoredPictureFile.TryFind(stored, 96, out _, out at, out length) && length == 500 && at == 56 + 700 + 4,
+            "the smallest stored picture still wide enough is taken (128 for 96)");
+        Check(DealOrForce.StoredPictureFile.TryFind(stored, 8, out _, out _, out length) && length == 100,
+            "the last stored picture is taken when all are wide enough");
+        Check(DealOrForce.StoredPictureFile.TryFind(stored.AsSpan(0, 56 + 700 + 4 + 120), 8, out _, out _, out length) && length == 700,
+            "a file cut short gives the pictures that are whole");
+        Check(!DealOrForce.StoredPictureFile.TryFind(Stored(0, 700), 8, out _, out _, out _) && !DealOrForce.StoredPictureFile.TryFind("GST2"u8, 8, out _, out _, out _),
+            "a file stored another way is left to the engine");
+
+        var root = FindRepoRoot();
+        foreach (var file in new[] { "CounterPictures.cs", "MilitaryPresentation.cs", "GlobeLockFreeSync.cs", "GlobeMovements.cs" })
+            Check(!File.ReadAllText(Path.Combine(root, "Scripts", "gfx", file)).Contains(".GetImage()", StringComparison.Ordinal),
+                $"{file} asks no texture back from the card while the world runs");
     }
 
     private static void LiveMapSurfaceSyncContracts()

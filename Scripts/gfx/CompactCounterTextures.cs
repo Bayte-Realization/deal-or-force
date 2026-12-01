@@ -14,10 +14,10 @@ public sealed partial class GlobePresentation
     /// Reuse the authored unit symbol, authentic national flag chip, and nation color banner
     /// in the strategic/compact view. Preserves quick visual country recognition and branch role.
     /// </summary>
-    private Texture2D CompactCounterTexture(Texture2D full, Rect2I symbolBounds)
+    private Texture2D CompactCounterTexture(Texture2D full, Rect2I symbolBounds, Image painted = null)
     {
         if (_compactCounterTextures.TryGetValue(full.GetInstanceId(), out var texture)) return texture;
-        using var source = full.GetImage();
+        using var source = painted is null ? full.GetImage() : Copied(painted);
         if (source.IsCompressed()) source.Decompress();
 
         const int cardW = 72;

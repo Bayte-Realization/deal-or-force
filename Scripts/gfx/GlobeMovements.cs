@@ -405,7 +405,7 @@ public sealed partial class GlobePresentation
 
         private static Texture2D BuildRoundelTexture(Texture2D flag)
         {
-            using var image = flag.GetImage();
+            using var image = StoredPicture.Of(flag, 192);
             if (image is null) return null;
             if (image.IsCompressed()) image.Decompress();
             image.Convert(Image.Format.Rgba8);

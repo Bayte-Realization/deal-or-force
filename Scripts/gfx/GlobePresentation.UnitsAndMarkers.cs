@@ -212,7 +212,7 @@ public sealed partial class GlobePresentation
     {
         if (marker.Plate is null || marker.Count is null) return;
         marker.Plate.Texture = _flatMap && _flatStrategicCounters
-            ? CompactCounterTexture(marker.FullPlateTexture, new Rect2I(8, 5, 51, 70))
+            ? CompactCounterTexture(marker.FullPlateTexture, ArmySymbolBounds)
             : marker.FullPlateTexture;
         // PixelSize/OutlineSize rebuild Label3D meshes. Never animate those properties
         // on every orthographic zoom frame for the entire world's counters.

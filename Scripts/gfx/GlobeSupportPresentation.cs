@@ -996,7 +996,7 @@ public sealed partial class GlobePresentation
         if (_supportCutoutIcons.TryGetValue(path, out var cached)) return cached;
         var source = GD.Load<Texture2D>(path);
         if (source is null) return null;
-        var image = source.GetImage();
+        var image = StoredPicture.Of(source);
         image.Convert(Image.Format.Rgba8);
         // Most catalogue icons are opaque black-on-gold UI tiles. On the world map,
         // their black backing would become a conspicuous square; only the symbol belongs

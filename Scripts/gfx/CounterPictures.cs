@@ -33,6 +33,7 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<(int Nation, string Template, ulong Flag), (int Nation, string Template)> _countersAsked = new();
     private readonly Dictionary<string, Texture2D> _plainCounters = new();
     private int _counterPainters;
+    private static readonly Rect2I ArmySymbolBounds = new(8, 5, 51, 70);
 
     /// <summary>What a counter shows, or null and its picture when it has been painted already.</summary>
     private CounterSketch SketchCounter(int mapIndex, string nationColorHex, string flagSprite, ulong flagVisualId,
@@ -104,9 +105,13 @@ public sealed partial class GlobePresentation
         while (atMost-- > 0 && _countersPainted.TryDequeue(out var done))
         {
             _countersBeingPainted.Remove(done.Sketch.Key);
-            _armyCounterTextures[done.Sketch.Key] = done.Painted is null
+            var texture = done.Painted is null
                 ? PlainCounter("#" + done.Sketch.National.ToHtml(false))
                 : ImageTexture.CreateFromImage(done.Painted);
+            _armyCounterTextures[done.Sketch.Key] = texture;
+            // The flat map's small card is cut from the same pixels, not from the card's memory.
+            if (done.Painted is not null && _flatMap && _flatStrategicCounters)
+                CompactCounterTexture(texture, ArmySymbolBounds, done.Painted);
             done.Painted?.Dispose();
         }
         // A picture asked for while the last painter was leaving.
@@ -191,7 +196,7 @@ public sealed partial class GlobePresentation
         if (id != 0 && DrawnFlags.TryGetValue(id, out var drawn)) return drawn;
         var cacheKey = nation is null ? sprite ?? "fallback" : nation.Tag + "#" + id;
         if (FlagChipImages.TryGetValue(cacheKey, out var image) && image is not null && !image.IsEmpty()) return image;
-        using var full = (nationalFlag ?? DealOrForceGame.FlagSpriteTexture(sprite))?.GetImage();
+        using var full = StoredPicture.Of(nationalFlag ?? DealOrForceGame.FlagSpriteTexture(sprite), FlagChipWidth);
         if (full is null || full.IsEmpty()) return null;
         image = FlagChipOf(full);
         RememberFlagChipImage(cacheKey, image);
@@ -207,7 +212,7 @@ public sealed partial class GlobePresentation
         if (string.IsNullOrWhiteSpace(path)) return null;
         if (SymbolArtImages.TryGetValue(path, out var art) && art is not null && !art.IsEmpty()) return art;
         var loose = path.StartsWith("res://", StringComparison.Ordinal) ? ProjectSettings.GlobalizePath(path) : path;
-        if (ResourceLoader.Exists(path)) art = GD.Load<Texture2D>(path)?.GetImage();
+        if (ResourceLoader.Exists(path)) art = StoredPicture.Of(GD.Load<Texture2D>(path));
         else if (System.IO.File.Exists(loose)) art = Image.LoadFromFile(loose);
         if (art is null || art.IsEmpty()) return null;
         if (art.IsCompressed()) art.Decompress();

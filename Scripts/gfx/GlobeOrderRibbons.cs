@@ -147,7 +147,7 @@ void fragment() {
         if (image is null)
         {
             var packed = GD.Load<Texture2D>($"res://game/gfx/globe/{name}");
-            image = packed?.GetImage();
+            image = StoredPicture.Of(packed);
         }
         if (image is null)
         {
