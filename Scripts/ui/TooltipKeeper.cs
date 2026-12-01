@@ -200,6 +200,17 @@ public sealed partial class TooltipKeeper : Node
         return (null, "");
     }
 
+    /// <summary>
+    /// Whether this event is a press of a control that is not a button: at once under a mouse, and under a finger when
+    /// it is let go where it began - a finger held there reads the tooltip and does not press (see _Input).
+    /// </summary>
+    internal static bool Pressed(InputEvent @event, Control on)
+    {
+        if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } press) return false;
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary != true) return press.Pressed;
+        return !press.Pressed && new Rect2(Vector2.Zero, on.Size).HasPoint(press.Position);
+    }
+
     private const double HoldSeconds = 0.45;
     private const float HoldDrift = 14f;
     private const float TouchTipWidth = 640f;
@@ -245,6 +256,8 @@ public sealed partial class TooltipKeeper : Node
     /// <summary>The finger that asked for a tooltip does not press what it was held on: the press ends off the control.</summary>
     public override void _Input(InputEvent @event)
     {
+        // The next touch puts it away, however short: a tap can begin and end between two looks at the finger.
+        if (@event is InputEventMouseButton { Pressed: true } && _panel is not null && Platform.PlatformProfile.Current?.IsTouchPrimary == true) Hide();
         if (!_holdShown || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) return;
         _holdShown = false;
         var viewport = GetViewport();

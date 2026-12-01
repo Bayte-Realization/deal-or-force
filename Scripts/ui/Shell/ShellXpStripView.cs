@@ -102,7 +102,7 @@ internal sealed class ShellXpStripView
         box.MouseExited += () => box.AddThemeStyleboxOverride("panel", _emptyStyle);
         box.GuiInput += ev =>
         {
-            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (TooltipKeeper.Pressed(ev, box))
             {
                 _ctx.PlayCue?.Invoke("ui_select");
                 OpenDoctrineOrFallback(fallbackScreen);

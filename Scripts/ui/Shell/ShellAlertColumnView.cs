@@ -209,7 +209,7 @@ internal sealed class ShellAlertColumnView
             _ctx.NineSlice("newspaper_card_9s", 16, 14, 10, 16, 12, "shell.news_paper", "shell.paper_tag_edge", 2));
         _newsCard.GuiInput += ev =>
         {
-            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (TooltipKeeper.Pressed(ev, _newsCard))
             {
                 _ctx.PlayCue?.Invoke("ui_select"); _newsPacer.TogglePinned(); UpdateNewsPinVisual(); _newsCard.AcceptEvent();
             }

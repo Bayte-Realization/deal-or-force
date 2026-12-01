@@ -180,7 +180,7 @@ internal sealed class ShellCornerView
         _rankHost.MouseExited += () => _rankHost.AddThemeStyleboxOverride("panel", _rankNormalStyle);
         _rankHost.GuiInput += ev =>
         {
-            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (TooltipKeeper.Pressed(ev, _rankHost))
             {
                 _ctx.PlayCue?.Invoke("ui_select");
                 _ctx.OpenCountryRankings?.Invoke(_ctx.World?.Player?.Id ?? -1);
@@ -268,7 +268,7 @@ internal sealed class ShellCornerView
         };
         box.GuiInput += ev =>
         {
-            if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (TooltipKeeper.Pressed(ev, box))
             {
                 _ctx.PlayCue?.Invoke("ui_select");
                 onClick();

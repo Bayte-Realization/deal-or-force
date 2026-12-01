@@ -188,7 +188,7 @@ public partial class DealOrForceGame
         // The bookmark's picture: the sprite scenario_<id> when a scenario or a mod ships it, or the night side of
         // the Earth when it does not. It takes whatever height the window has to spare, and the scenario's name
         // and figures stand on its foot, over a shade of the picture's own.
-        var hero = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 240), ClipContents = true };
+        var hero = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 110 : 240), ClipContents = true };
         details.AddChild(hero);
         var detailsPicture = new TextureRect
         {
@@ -793,6 +793,9 @@ public partial class DealOrForceGame
         // neither, and not for a player who turned the generated pictures off.
         var own = SpriteCatalog.TextureOf("scenario_" + id.ToLowerInvariant());
         if (own.Length > 0 && LoadingScreen.Picture(own) is { } picture) return picture;
+        // A phone carries the imported picture and not the file the catalogue finds pictures by.
+        foreach (var kind in new[] { ".jpg", ".png" })
+            if (LoadingScreen.Picture($"res://game/gfx/interface/scenarios/scenario_{id.ToLowerInvariant()}{kind}") is { } shipped) return shipped;
         if (LoadingScreen.IllustrationPaths().Length == 0) return null;
         var night = SpriteCatalog.TextureOf("loading_earth_night");
         return night.Length > 0 ? LoadingScreen.Picture(night) : null;
