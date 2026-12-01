@@ -51,6 +51,21 @@ public sealed partial class GlobePresentation
         var now = GC.GetAllocatedBytesForCurrentThread();
         LockFreeAllocated[part] += now - _lockFreeAllocatedAt;
         _lockFreeAllocatedAt = now;
+        var at = System.Diagnostics.Stopwatch.GetTimestamp();
+        LockFreeSpent[part] = System.Diagnostics.Stopwatch.GetElapsedTime(_lockFreePartAt, at).TotalMilliseconds;
+        _lockFreePartAt = at;
+    }
+
+    private readonly double[] LockFreeSpent = new double[LockFreeParts.Length];
+    private long _lockFreePartAt;
+
+    /// <summary>The parts of the last lock-free sync that took a millisecond or more.</summary>
+    internal string LockFreeTimes()
+    {
+        var text = "";
+        for (var i = 0; i < LockFreeSpent.Length; i++)
+            if (LockFreeSpent[i] >= 1.0) text += (text.Length > 0 ? "/" : "") + LockFreeParts[i] + "=" + DiagnosticLogs.N(LockFreeSpent[i]);
+        return text.Length > 0 ? text : "none";
     }
 
     private (Texture2D Texture, ulong Id) FlagThisSync(string tag)
@@ -95,6 +110,8 @@ public sealed partial class GlobePresentation
             : (snap is { Version: > 0 } && !snap.IsPaused && snap.Speed >= 7);
 
         _lockFreeAllocatedAt = GC.GetAllocatedBytesForCurrentThread();
+        System.Array.Clear(LockFreeSpent);
+        _lockFreePartAt = System.Diagnostics.Stopwatch.GetTimestamp();
         // 1. Poll GPU Compute binding / finished CPU incremental plate repaints lock-free on frame 0.
         if (PollPlateRepaint(ownersForPlate, fastSim))
             RequestMapRedraw();

@@ -536,12 +536,20 @@ public sealed partial class GlobePresentation : SubViewportContainer
 
     public override void _Process(double delta)
     {
+        FrameSeams.MapBegins();
+        ProcessMapFrame(delta);
+        FrameSeams.MapEnds();
+    }
+
+    private void ProcessMapFrame(double delta)
+    {
         var snap = CurrentRenderSnapshot();
         var fastSim = snap is { Version: > 0 }
             ? snap is { IsPaused: false, Speed: >= 7 }
             : _campaign is { IsPaused: false, Speed: >= 7 };
 
         AdvanceCameraForFrame(delta);
+        FrameSeams.MapPart("camera");
 
         _turboRenderThisFrame = UpdateViewportRenderCadence(delta, fastSim);
         _turboThrottledSkyDelta += delta;
@@ -552,8 +560,10 @@ public sealed partial class GlobePresentation : SubViewportContainer
             UpdateSky(skyDelta);
             UpdateWorldGround(skyDelta);
         }
+        FrameSeams.MapPart("ground");
         UpdateShaderZoomAndSurfaceState(delta);
         SyncCameraLockedMapOverlays(delta, snap);
+        FrameSeams.MapPart("overlays");
 
         // Smooth counter scaling directly on camera distance/zoom changes instead of stepping at 120-180ms visual phases.
         if (_mapApplied &&
@@ -582,6 +592,21 @@ public sealed partial class GlobePresentation : SubViewportContainer
             }
         }
 
+        FrameSeams.MapPart("armies");
+        // What sails between two readings of the world: the trade, the fleets, the long-range formations.
+        _turboThrottledTradeDelta += delta;
+        if (_turboRenderThisFrame || _flatMap)
+        {
+            var sailed = Math.Min(_turboThrottledTradeDelta, 0.25);
+            _turboThrottledTradeDelta = 0.0;
+            if (_mapApplied && _campaign is not null)
+            {
+                UpdateTradeTraffic(sailed);
+                SailMarkers((float)sailed);
+            }
+        }
+
+        FrameSeams.MapPart("trade");
         // Accumulate wall time outside the read fence so frames skipped while DoF-Sim is mid-tick
         // catch up cleanly on the very next step-boundary read window without stalling 60 FPS.
         AccumulateFencedSyncTimers(delta);
@@ -600,6 +625,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
             }
         }
 
+        FrameSeams.MapPart("world");
         if (!_mapApplied && _pendingMapResult is null && _mapTask is { IsCompletedSuccessfully: true })
         {
             _pendingMapResult = _mapTask.Result;
@@ -695,18 +721,15 @@ public sealed partial class GlobePresentation : SubViewportContainer
         // A frozen world's ships stand where the ice caught them, and its news does not pulse.
         var worldDelta = Simulation.WorldCurses.Frozen(fencedCampaign) ? 0.0 : syncDelta;
         _turboThrottledWeatherDelta += syncDelta;
-        _turboThrottledTradeDelta += worldDelta;
         _turboThrottledPulseDelta += worldDelta;
         if (_turboRenderThisFrame || heavyGpuUploadedThisFrame)
         {
             var weatherDt = Math.Min(_turboThrottledWeatherDelta, 0.25);
-            var tradeDt = Math.Min(_turboThrottledTradeDelta, 0.25);
             var pulseDt = Math.Min(_turboThrottledPulseDelta, 0.25);
             _turboThrottledWeatherDelta = 0.0;
-            _turboThrottledTradeDelta = 0.0;
             _turboThrottledPulseDelta = 0.0;
             UpdateWeather(weatherDt);
-            UpdateTradeTraffic(tradeDt);
+            PlanTradeTraffic(worldDelta == 0.0 && syncDelta > 0.0);
             UpdateEventPulses(pulseDt);
         }
         UpdateNuclearBlasts();

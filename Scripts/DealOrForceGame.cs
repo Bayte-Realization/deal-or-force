@@ -218,6 +218,7 @@ public partial class DealOrForceGame : Control
         if (_isLoading || !_startupComplete) { _lastProcessEndTicks = 0; return; }
         _globe?.SetViewportRenderingPaused(IsGlobeObscuredByFullCoverModal());
         var processWorkStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+        (_gapStartedTicks, _gapEndedTicks) = (_lastProcessEndTicks, processWorkStarted);
         var engineGapMs = _lastProcessEndTicks == 0 ? 0.0 : System.Diagnostics.Stopwatch.GetElapsedTime(_lastProcessEndTicks, processWorkStarted).TotalMilliseconds;
         double drainMs = 0.0, lfMs = 0.0, fwMs = 0.0, frMs = 0.0, hudMs = 0.0, newShellMs = 0.0, fencedGlobeMs = 0.0, modMs = 0.0, autosaveMs = 0.0, clkMs = 0.0;
         // Before anything else in the frame: a machine that cannot hold thirty frames a second
@@ -837,6 +838,8 @@ public partial class DealOrForceGame : Control
         if (key.Keycode == Key.F4 && _observerMode) { WatchWorld(); GetViewport().SetInputAsHandled(); return; }
         // The map and nothing else, as genre players know it from Ctrl+F9.
         if (key.Keycode == Key.F9 && key.CtrlPressed) { ToggleInterfaceHidden(); GetViewport().SetInputAsHandled(); return; }
+        // Hidden, it has no button to bring it back with: Escape is that, and on a phone Back is Escape.
+        if (key.Keycode == Key.Escape && _interfaceHidden) { ToggleInterfaceHidden(); GetViewport().SetInputAsHandled(); return; }
 
         // Everything the flying camera does that is a switch rather than a movement. They
         // are read here rather than polled with the rest because holding G down should not

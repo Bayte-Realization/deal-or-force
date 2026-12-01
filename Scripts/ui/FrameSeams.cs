@@ -1,0 +1,72 @@
+using System.Diagnostics;
+using System.Text;
+using DealOrForce.Simulation;
+using Godot;
+
+namespace DealOrForce;
+
+/// <summary>
+/// What lies between the game's own frame and the next: the map's frame, the other nodes, the drawing, the wait.
+///
+/// The log called all of it "gap", and nine stalls in ten were a gap (1 December 2026): the map's frame is a node's
+/// own and runs after the game's, so its work was counted as the engine's. The seams are the engine's two signals
+/// round the drawing and the map's own clock; a stall now says which side of them it fell on.
+/// </summary>
+internal static class FrameSeams
+{
+    private const int Parts = 12;
+    private static readonly string[] Names = new string[Parts];
+    private static readonly double[] Spent = new double[Parts];
+    private static int _parts;
+    private static long _mapStarted, _partStarted, _drawStarted, _drawEnded;
+    private static bool _listening;
+
+    /// <summary>The map's last frame, its drawing and the time from the end of the drawing, in milliseconds.</summary>
+    internal static double MapMs { get; private set; }
+    internal static double DrawMs { get; private set; }
+
+    internal static void Listen()
+    {
+        if (_listening) return;
+        _listening = true;
+        RenderingServer.FramePreDraw += () => _drawStarted = Stopwatch.GetTimestamp();
+        RenderingServer.FramePostDraw += () =>
+        {
+            _drawEnded = Stopwatch.GetTimestamp();
+            DrawMs = Stopwatch.GetElapsedTime(_drawStarted, _drawEnded).TotalMilliseconds;
+        };
+    }
+
+    internal static void MapBegins()
+    {
+        _mapStarted = _partStarted = Stopwatch.GetTimestamp();
+        _parts = 0;
+    }
+
+    /// <summary>The part of the map's frame that has just been done.</summary>
+    internal static void MapPart(string name)
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (_parts < Parts)
+        {
+            Names[_parts] = name;
+            Spent[_parts++] = Stopwatch.GetElapsedTime(_partStarted, now).TotalMilliseconds;
+        }
+        _partStarted = now;
+    }
+
+    internal static void MapEnds() => MapMs = Stopwatch.GetElapsedTime(_mapStarted).TotalMilliseconds;
+
+    /// <summary>The gap that has just ended, taken apart: the other nodes, the drawing, the wait after it, and the map's costly parts.</summary>
+    internal static string Describe(long gapStarted, long gapEnded)
+    {
+        if (gapStarted == 0 || _drawStarted < gapStarted || _drawEnded < _drawStarted) return "seams=none";
+        var tree = Stopwatch.GetElapsedTime(gapStarted, _drawStarted).TotalMilliseconds - MapMs;
+        var wait = Stopwatch.GetElapsedTime(_drawEnded, gapEnded).TotalMilliseconds;
+        var text = new StringBuilder(160).Append("seams=map=").Append(DiagnosticLogs.N(MapMs)).Append("/nodes=").Append(DiagnosticLogs.N(tree))
+            .Append("/draw=").Append(DiagnosticLogs.N(DrawMs)).Append("/wait=").Append(DiagnosticLogs.N(wait));
+        for (var i = 0; i < _parts; i++)
+            if (Spent[i] >= 1.0) text.Append('/').Append(Names[i]).Append('=').Append(DiagnosticLogs.N(Spent[i]));
+        return text.ToString();
+    }
+}

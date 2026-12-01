@@ -24,7 +24,21 @@ public partial class DealOrForceGame
     private double _stModMs;
     private double _stAutosaveMs;
     private double _stSyncClockMs;
-    private long _lastProcessEndTicks;
+    private long _lastProcessEndTicks, _gapStartedTicks, _gapEndedTicks;
+    private ulong _pipelinesSeen;
+
+    /// <summary>Pipelines the renderer has had to compile since it was last asked: the classic stall of a first appearance.</summary>
+    private static ulong PipelineCount() =>
+        (ulong)(Performance.GetMonitor(Performance.Monitor.PipelineCompilationsCanvas) + Performance.GetMonitor(Performance.Monitor.PipelineCompilationsMesh) +
+                Performance.GetMonitor(Performance.Monitor.PipelineCompilationsSurface) + Performance.GetMonitor(Performance.Monitor.PipelineCompilationsDraw));
+
+    private ulong PipelinesCompiled()
+    {
+        var count = PipelineCount();
+        var fresh = count >= _pipelinesSeen ? count - _pipelinesSeen : 0;
+        _pipelinesSeen = count;
+        return fresh;
+    }
 
     internal void RecordFramePhases(
         double engineGapMs, double procMs, double drainMs, double lockFreeMs,
@@ -104,6 +118,7 @@ public partial class DealOrForceGame
     private void ReportFrameCost(double delta)
     {
         if (!DiagnosticLogs.Enabled) return;
+        FrameSeams.Listen();
         DiagnosticLogs.SetDay(_campaign.ElapsedDays);
         // Wall time, not delta: the engine caps delta, so every stall longer than 150 ms was
         // written as 150 and the worst hitches - the ones a player calls a freeze - looked alike.
@@ -140,7 +155,8 @@ public partial class DealOrForceGame
             $"phases=gap={DiagnosticLogs.N(_stEngineGapMs)}/proc={DiagnosticLogs.N(_stProcMs)}/drain={DiagnosticLogs.N(_stDrainMs)}/lf={DiagnosticLogs.N(_stLockFreeMs)}/fw={DiagnosticLogs.N(_stFencedWaitMs)}/fr={DiagnosticLogs.N(_stFencedReadMs)}/hud={DiagnosticLogs.N(_stHudRefreshMs)}/shell={DiagnosticLogs.N(_stNewShellMs)}/globe={DiagnosticLogs.N(_stFencedGlobeMs)}/mod={DiagnosticLogs.N(_stModMs)}/save={DiagnosticLogs.N(_stAutosaveMs)}/clk={DiagnosticLogs.N(_stSyncClockMs)} " +
             $"after={ButtonMotion.LastPressed} {DiagnosticLogs.N((now - ButtonMotion.LastPressedUsec) / 1000.0)}ms_ago " +
             $"gc={frameGc0}/{frameGc1}/{frameGc2} gc_pause_ms={DiagnosticLogs.N(frameGcPauseMs)} " +
-            $"engine=process={DiagnosticLogs.N(engineProcessMs)}/setup={DiagnosticLogs.N(renderSetupMs)}/globe_cpu={DiagnosticLogs.N(globeRenderCpuMs)}/root_cpu={DiagnosticLogs.N(rootRenderCpuMs)}");
+            $"engine=process={DiagnosticLogs.N(engineProcessMs)}/setup={DiagnosticLogs.N(renderSetupMs)}/globe_cpu={DiagnosticLogs.N(globeRenderCpuMs)}/root_cpu={DiagnosticLogs.N(rootRenderCpuMs)} " +
+            FrameSeams.Describe(_gapStartedTicks, _gapEndedTicks) + $" lf_by_time={_globe?.LockFreeTimes()} pipelines={PipelinesCompiled()}");
         if (_frameReportAccumulator < 5) return;
         var seconds = _frameReportAccumulator;
         var days = _campaign.ElapsedDays - _frameReportDay;
