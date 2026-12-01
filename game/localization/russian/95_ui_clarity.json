@@ -33,8 +33,8 @@
   "shell.obs.pause_world_tip": "Включить режим наблюдателя: события не останавливают время, а клик по любой стране мгновенно переключает интерфейс на неё.",
   "shell.obs.pause_leave_tip": "Вернуться к управлению своей страной и выйти из режима наблюдателя.",
   "shell.obs.pause_take_tip_fmt": "Выйти из режима наблюдателя и взять прямое управление страной {0}.",
-  "shell.obs.date_paused": "Наблюдатель · Пауза",
-  "shell.obs.date_running_fmt": "Наблюдатель · x{0}",
+  "shell.obs.date_paused": "Пауза",
+  "shell.obs.date_running_fmt": "×{0}",
   "shell.obs.live_card_tag": "Режим наблюдателя",
 
   "shell.dip.bilateral_header": "Двусторонние отношения",

@@ -33,8 +33,8 @@
   "shell.obs.pause_world_tip": "Enter observer mode: no events pause the clock, and clicking any country switches your HUD to it immediately.",
   "shell.obs.pause_leave_tip": "Return control to your country and leave observer mode.",
   "shell.obs.pause_take_tip_fmt": "Leave observer mode and take direct command of {0}.",
-  "shell.obs.date_paused": "Observer · Paused",
-  "shell.obs.date_running_fmt": "Observer · x{0}",
+  "shell.obs.date_paused": "Paused",
+  "shell.obs.date_running_fmt": "×{0}",
   "shell.obs.live_card_tag": "Observer mode",
 
   "shell.dip.bilateral_header": "Bilateral relations",

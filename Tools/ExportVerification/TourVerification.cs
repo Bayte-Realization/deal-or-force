@@ -113,7 +113,7 @@ public partial class ExportVerification
         foreach (var (name, latitude, longitude, distance) in new[] { ("europe", 50f, 22f, 9f), ("front", 48.6f, 36f, 6.2f), ("levant", 33f, 38f, 7f), ("world", 30f, 30f, 12.5f) })
         {
             game.VerificationFocusMap(latitude, longitude, distance);
-            await Wait(3.0);
+            await Wait(6.0);
             await Capture("shot-hud-" + name);
         }
     }

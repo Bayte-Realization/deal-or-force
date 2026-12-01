@@ -1562,7 +1562,7 @@ void fragment() {
             ground_cover *= 1.0 - mix(0.5, 0.75, province_detail) * ground_snow;
             ground_cover = mix(ground_cover, 0.94, max(map_mode * strategic.a, resource_mode * resource.a));
             float ground_rel = clamp(ground_lum / 0.150, 0.45, 1.75);
-            ground_open = smoothstep(0.52, 1.10, ground_rel);
+            ground_open = smoothstep(0.42, 1.24, ground_rel);
             // The country's hue at the ground's own value, so a pale state does not glow nor a dark one sink.
             float state_lum = max(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.004);
             vec3 state_hue = max(mix(vec3(state_lum), political.rgb, 1.14), vec3(0.0)) * mix(1.0, 0.170 / state_lum, 0.40);

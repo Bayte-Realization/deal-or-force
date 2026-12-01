@@ -79,35 +79,43 @@ public sealed partial class GlobePresentation
     /// asked at once; when some country's flag has changed, or a picture is still on its way from the disk, the known ones
     /// are asked again a few at a time.
     /// </summary>
-    private void RefreshFlagsOfThisSync(int flagState)
+    private void RefreshFlagsOfThisSync(int flagState, bool atRest)
     {
         _flagsOfHash = flagState;
         _flagsLeftToAsk = FlagsAskedPerSync;
-        _countersLeftToDraw = _lastLockFreeArmyVersion <= 0 ? int.MaxValue : CountersDrawnPerSync;
+        _countersLeftToDraw = _lastLockFreeArmyVersion <= 0 ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
+        _countersPending = false;
         if (_flagsThisSync.Count > 1024) _flagsThisSync.Clear();
     }
 
-    private const int CountersDrawnPerSync = 1;
+    /// <summary>A running world draws one a reading; one that stands still, with nothing else to do, more.</summary>
+    private const int CountersDrawnPerSync = 1, CountersDrawnAtRest = 4;
     private int _countersLeftToDraw;
+    /// <summary>Counters wear a stand-in whose own picture's turn has not come: they are asked again every frame till it has.</summary>
+    private bool _countersPending;
+    private readonly Dictionary<int, Texture2D> _counterOfNation = new();
     private readonly Dictionary<(int Nation, string Template, ulong Flag), Texture2D> _countersBySnapshot = new();
 
     /// <summary>
     /// A counter's picture by what it shows. The long way to it asks for the country's flag twice over, and draws the
-    /// counter when nobody has had it yet: one of those a reading, and a counter whose turn has not come is plain till then.
+    /// counter when nobody has had it yet: one of those a reading, and a counter whose turn has not come wears another of
+    /// its country's till then. A country that has none yet is not made to wait.
     /// </summary>
     private Texture2D CounterTextureThisSync(in VisualArmyStack st, string colorHex, ulong flagVisualId, out bool drawn)
     {
         var key = (st.NationMapIndex, st.TemplateId ?? "", flagVisualId);
         drawn = true;
         if (_countersBySnapshot.TryGetValue(key, out var known) && IsInstanceValid(known)) return known;
-        if (_countersLeftToDraw <= 0)
+        if (_countersLeftToDraw <= 0 && _counterOfNation.TryGetValue(st.NationMapIndex, out var another) && IsInstanceValid(another))
         {
             drawn = false;
-            return _divisionTexture;
+            _countersPending = true;
+            return another;
         }
         _countersLeftToDraw--;
         if (_countersBySnapshot.Count > 1024) _countersBySnapshot.Clear();
-        return _countersBySnapshot[key] = ArmyCounterTextureForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId);
+        return _countersBySnapshot[key] = _counterOfNation[st.NationMapIndex] =
+            ArmyCounterTextureForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId);
     }
 
     private readonly Dictionary<int, (int, int, int, int)> _movedStacks = new();
@@ -246,7 +254,7 @@ public sealed partial class GlobePresentation
              _lastLockFreeArmyShownNation != ShownCountryId ||
              _lastLockFreeArmyFlat != _flatMap ||
              _lastLockFreeArmySelectionHash != selHash ||
-             _lockFreeLabelBudgetPending ||
+             _lockFreeLabelBudgetPending || _countersPending ||
              mapChanged || frontChanged))
         {
             SyncArmyMarkersLockFree(topology, visual, fogNow, selHash);
@@ -467,7 +475,7 @@ public sealed partial class GlobePresentation
 
         _provinceLeader.Clear();
         _lockFreeVisibleNations.Clear();
-        RefreshFlagsOfThisSync(visual.FlagVisualStateHash);
+        RefreshFlagsOfThisSync(visual.FlagVisualStateHash, visual.IsPaused || visual.Speed < 7);
         var routed = Ui.Colour("military.routed");
         var shaken = Ui.Colour("military.shaken");
         var planningTint = Ui.Colour("military.planning");
@@ -551,7 +559,7 @@ public sealed partial class GlobePresentation
                 createdOrRemoved = true;
                 InvalidateFlatCounterDensity();
             }
-            else if (structureChanged)
+            else if (structureChanged || marker.FlagVisualId == ulong.MaxValue)
             {
                 if (marker.Rebound && marker.Node.GetParent() != _armyRoot)
                 {
