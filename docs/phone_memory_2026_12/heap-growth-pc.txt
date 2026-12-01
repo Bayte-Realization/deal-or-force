@@ -132,3 +132,15 @@ HEAP_STOP day=3200 date=5 October 2032 alive=281039160 seconds=281 allocated=662
 -- new
 HEAP_STOP day=1095 date=31 December 2026 alive=233658056 seconds=96 allocated=2612159104 pores=(2372, 9878, 18750) walks=61 poreBytes=1802016 fingerprint=ac3468abdabfda31
 HEAP_STOP day=3200 date=5 October 2032 alive=265468584 seconds=291 allocated=5518789336 pores=(2360, 9878, 18590) walks=256 poreBytes=2133464 fingerprint=d740fbcc4e424744
+
+== on PortAlpha 1935aee2 (0.9.3.3) after the branch was moved there: base = the pool before, new = the change
+-- base
+HEAP_STOP day=90 date=31 March 2024 alive=202948968 seconds=14 allocated=888432904 pores=(2367, 9878, 49625) walks=4 poreBytes=2186984 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=217673608 seconds=42 allocated=1353543064 pores=(2362, 9878, 166930) walks=17 poreBytes=5883776 fingerprint=2b0b8d90c2490cd3
+HEAP_STOP day=1095 date=31 December 2026 alive=246379024 seconds=99 allocated=2770620576 pores=(2375, 9878, 533349) walks=80 poreBytes=17056104 fingerprint=ba2529e288739689
+HEAP_STOP day=3200 date=5 October 2032 alive=289845904 seconds=292 allocated=7071957008 pores=(2402, 9878, 1082962) walks=277 poreBytes=34036784 fingerprint=d5ee592e99e9604
+-- new
+HEAP_STOP day=90 date=31 March 2024 alive=212173192 seconds=12 allocated=882970264 pores=(2367, 9878, 18085) walks=4 poreBytes=1493712 fingerprint=ba16dd92ec31c315
+HEAP_STOP day=365 date=31 December 2024 alive=218828128 seconds=39 allocated=1343725376 pores=(2362, 9878, 18110) walks=17 poreBytes=1606152 fingerprint=2b0b8d90c2490cd3
+HEAP_STOP day=1095 date=31 December 2026 alive=240039504 seconds=99 allocated=2750048944 pores=(2375, 9878, 18219) walks=80 poreBytes=1848768 fingerprint=ba2529e288739689
+HEAP_STOP day=3200 date=5 October 2032 alive=272865272 seconds=295 allocated=5878877800 pores=(2402, 9878, 18544) walks=277 poreBytes=2356200 fingerprint=d5ee592e99e9604
