@@ -6,6 +6,10 @@ param(
     [string]$Godot = 'C:\GodotEngineNet 4.8-RC1\Godot_v4.8-rc1_mono_win64_console.exe',
     [string]$MapPack = 'world_compact',
     [string]$Step = '',
+    # The line of the probe's log the heap is walked after; a late save (-Step '--verify-late-save <copy under TEMP>')
+    # is loaded later than the new campaign: -Until 'copied late campaign loads paused'.
+    [string]$Until = 'managed campaign finish loading',
+    [int]$Minutes = 9,
     [int]$Seconds = 15,
     [string]$Out = 'heap-game'
 )
@@ -30,12 +34,12 @@ $started = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Argumen
     ProcessStartupInformation = (New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 })
 }
 "started cmd pid=$($started.ProcessId)"
-$deadline = (Get-Date).AddMinutes(9); $state = 'timeout'
+$deadline = (Get-Date).AddMinutes($Minutes); $state = 'timeout'
 while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 400
     if (-not (Test-Path $log)) { continue }
     if (Select-String -Path $log -Pattern 'GAME_EXIT=' -Quiet) { $state = 'the game exited before the campaign'; break }
-    if (Select-String -Path $log -Pattern 'managed campaign finish loading' -Quiet) { $state = 'campaign'; break }
+    if (Select-String -Path $log -Pattern $Until -SimpleMatch -Quiet) { $state = 'campaign'; break }
 }
 "state=$state"
 if ($state -ne 'campaign') { exit 1 }
