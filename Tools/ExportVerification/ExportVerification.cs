@@ -261,6 +261,12 @@ public partial class ExportVerification : Node
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
                 }
+                if (args.Contains("--verify-tour-only"))
+                {
+                    await VerifyTour(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
+                }
                 if (args.Contains("--verify-workshop-materials-only"))
                 {
                     Check(DisplayServer.GetName() != "headless", "workshop/material verification uses a real rendered viewport");
