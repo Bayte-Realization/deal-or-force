@@ -540,7 +540,8 @@ public sealed class SmoothTimePacer
     /// <summary>
     /// How long a frame waits for the world's thread when its reading is due at the top speeds. The other way round - the
     /// world stopping until a frame comes by - cost a computer half of every second at speed 8: the frame is elsewhere for
-    /// most of its sixteen milliseconds, while the world reaches a place to stop in a few. A phone's frame is too long to wait in.
+    /// most of its sixteen milliseconds, while the world reaches a place to stop in a few. A Galaxy S22 stands still for a tenth
+    /// of its time and got a third of that back, days none: it is left as it was.
     /// </summary>
     public static int FrameReadWaitMs(int speed, bool mobileRuntime) => mobileRuntime || speed < 7 ? 0 : 4;
 
