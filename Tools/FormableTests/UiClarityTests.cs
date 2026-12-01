@@ -838,7 +838,7 @@ static class UiClarityTests
               !mapBarSrc.Contains("Colors.Black", StringComparison.Ordinal),
             "ShellMapBarView wires ShellShowcasePanBtn + More chip, Ui.Colour only, and >=44px touch hit target");
 
-        // Verify 7 medallions fit inside profile.MapBar across desktop (1920/1280) and Android touch (1280/2400)
+        // Verify 8 medallions fit inside profile.MapBar across desktop (1920/1280) and Android touch (1280/2400)
         InterfaceSkin.ResetCatalog();
         foreach (var (w, h, touch) in new[] { (1920f, 1080f, false), (1280f, 720f, false), (1280f, 720f, true), (2400f, 1080f, true) })
         {
@@ -847,11 +847,11 @@ static class UiClarityTests
             var sep = touch || p.Compact ? 3f : 5f;
             var baseMed = touch ? 42f : (p.Compact ? 26f : 38f);
             var availW = MathF.Max(140f, p.MapBar.W - padX * 2f);
-            var medW = MathF.Min(baseMed, MathF.Floor((availW - 6f * sep) / 7f));
+            var medW = MathF.Min(baseMed, MathF.Floor((availW - 7f * sep) / 8f));
             var medH = touch ? MathF.Max(44f, medW) : medW;
-            var rowW = 7f * medW + 6f * sep;
+            var rowW = 8f * medW + 7f * sep;
             Check(rowW <= availW + 0.01f && medW >= 26f && (!touch || (medW >= 42f && medH >= 42f)),
-                $"ShellMapBar 7-medallion row ({rowW:0} <= {availW:0}, {medW:0}x{medH:0}) fits cleanly at {w:0}x{h:0} touch={touch}");
+                $"ShellMapBar 8-medallion row ({rowW:0} <= {availW:0}, {medW:0}x{medH:0}) fits cleanly at {w:0}x{h:0} touch={touch}");
         }
 
         var ctxSrc = ReadRel("Scripts/ui/Shell/ShellContext.cs");

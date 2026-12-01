@@ -281,6 +281,7 @@ public partial class DealOrForceGame
                 _globe?.ApplyPhoneGroundSetting();
                 break;
             case GlobePresentation.NightLightsSetting:
+            case GlobePresentation.NightLampsSetting:
                 _globe?.ApplyNightLightsSetting();
                 break;
             case GlobePresentation.SeasonsSetting:

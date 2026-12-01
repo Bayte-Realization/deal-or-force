@@ -20,7 +20,7 @@ internal sealed class ShellMapBarView
     private PanelContainer _bar;
     private HBoxContainer _medallionRow;
     private readonly Dictionary<StrategicMapMode, MedallionNodes> _quickButtons = new();
-    private MedallionNodes _showcasePanMedallion;
+    private MedallionNodes _showcasePanMedallion, _nightMedallion;
     private MedallionNodes _moreMedallion;
 
     private PanelContainer _popover;
@@ -50,7 +50,7 @@ internal sealed class ShellMapBarView
     private ShellLayoutProfile _profile;
     private bool _modalObscured;
     private StrategicMapMode? _lastMedallionMode;
-    private bool? _lastMoreOn, _lastAltVisible, _lastShowMini, _lastShowcasePan, _lastBarCompact, _lastBarTouch;
+    private bool? _lastMoreOn, _lastAltVisible, _lastShowMini, _lastShowcasePan, _lastBarCompact, _lastBarTouch, _lastNight;
     private string _lastLang = "";
     private int _lastPopoverSig;
     private bool _hasPopoverSig;
@@ -136,6 +136,10 @@ internal sealed class ShellMapBarView
             "shell.showcase_spin_short", "shell.showcase_spin_tip",
             () => { _ctx.ToggleShowcasePan?.Invoke(); Refresh(); });
         _medallionRow.AddChild(_showcasePanMedallion.Button);
+
+        _nightMedallion = CreateMedallion("ShellNightLightsBtn", "icon_energy", "F12",
+            "shell.night_lights", "shell.night_lights_tip", () => { _ctx.ToggleNightLights?.Invoke(); Refresh(); });
+        _medallionRow.AddChild(_nightMedallion.Button);
 
         _moreMedallion = CreateMedallion("ShellMap_More", "icon_shell_more", "M",
             "More map modes and layers", "shell.ws.shell.map_tip_more",
@@ -595,11 +599,12 @@ internal sealed class ShellMapBarView
         var sep = touch || compact ? 3 : 5;
         var baseMed = touch ? 42f : (compact ? 26f : 38f);
         var availW = MathF.Max(140f, profile.MapBar.W - padX * 2f);
-        var medW = MathF.Min(baseMed, MathF.Floor((availW - 6f * sep) / 7f));
+        var medW = MathF.Min(baseMed, MathF.Floor((availW - 7f * sep) / 8f));
         var medH = touch ? MathF.Max(44f, medW) : medW;
         _medallionRow.AddThemeConstantOverride("separation", sep);
         foreach (var (_, med) in _quickButtons) LayoutSingleMedallion(med, medW, medH, compact);
         LayoutSingleMedallion(_showcasePanMedallion, medW, medH, compact);
+        LayoutSingleMedallion(_nightMedallion, medW, medH, compact);
         LayoutSingleMedallion(_moreMedallion, medW, medH, compact);
         if (_projectionBtn is not null) _projectionBtn.CustomMinimumSize = new Vector2(0, touch ? 42 : 30);
         if (_showcasePanMoreBtn is not null) _showcasePanMoreBtn.CustomMinimumSize = new Vector2(0, touch ? 42 : 30);
@@ -630,6 +635,7 @@ internal sealed class ShellMapBarView
         var spinOn = _ctx.IsShowcasePan?.Invoke() ?? false;
         var touch = _profile?.TouchMode ?? (_ctx.IsTouchMode?.Invoke() ?? (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true));
         var altVis = _ctx.AltKeycapsVisible && !touch;
+        var nightOn = GlobePresentation.NightLightsOn;
         var obscured = _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
         if (obscured && _popover is { Visible: true }) { _popover.Visible = false; moreOn = false; }
         var showMini = !obscured && SettingsCatalog.Flag("ui_shell_minimap");
@@ -640,6 +646,7 @@ internal sealed class ShellMapBarView
             _lastLang = lang;
             foreach (var (_, med) in _quickButtons)
                 med.Button.TooltipText = Ui.Tip($"{Loc.Get(med.LabelKey)} ({med.Hotkey})\n{Loc.Get(med.TipDescKey)}", 52);
+            _nightMedallion.Button.TooltipText = Ui.Tip($"{Loc.Get(_nightMedallion.LabelKey)} ({_nightMedallion.Hotkey})\n{Loc.Get(_nightMedallion.TipDescKey)}", 52);
             _moreMedallion.Button.TooltipText = Ui.Tip($"{Loc.Get(_moreMedallion.LabelKey)} ({_moreMedallion.Hotkey})\n{Loc.Get(_moreMedallion.TipDescKey)}", 52);
             _modesTabBtn.Text = Loc.Get("Map modes");
             _layersTabBtn.Text = Loc.Get("shell.map_layers");
@@ -652,17 +659,19 @@ internal sealed class ShellMapBarView
         }
 
         if (_lastMedallionMode != activeMode || _lastMoreOn != moreOn || _lastAltVisible != altVis ||
-            _lastShowMini != showMini || _lastShowcasePan != spinOn)
+            _lastShowMini != showMini || _lastShowcasePan != spinOn || _lastNight != nightOn)
         {
             _lastMedallionMode = activeMode;
             _lastMoreOn = moreOn;
             _lastAltVisible = altVis;
             _lastShowMini = showMini;
             _lastShowcasePan = spinOn;
+            _lastNight = nightOn;
 
             foreach (var (mode, med) in _quickButtons)
                 StyleMedallion(med, mode == activeMode, altVis);
             StyleMedallion(_showcasePanMedallion, spinOn, altVis, "shell.state.positive");
+            StyleMedallion(_nightMedallion, nightOn, altVis);
             StyleMedallion(_moreMedallion, moreOn, altVis);
             _minimap.SetVisible(showMini);
         }

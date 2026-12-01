@@ -5,5 +5,11 @@
   "map.night_lights.always": "Whole map",
   "map.night_lights.off": "Off",
   "Seasons on the ground": "Seasons on the ground",
-  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay."
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.",
+  "Night lights brightness": "Night lights brightness",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.",
+  "LIGHTS": "LIGHTS",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.",
+  "shell.night_lights": "Night lights",
+  "shell.night_lights_tip": "Take the night and the cities' lights off the map, or bring them back."
 }

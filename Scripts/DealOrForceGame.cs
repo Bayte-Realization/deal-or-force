@@ -899,6 +899,8 @@ public partial class DealOrForceGame : Control
             GetViewport().SetInputAsHandled();
             return;
         }
+        if (key.Keycode == Key.F12 && _campaign is not null && _hudLayer is { Visible: true })
+        { ToggleNightLights(); GetViewport().SetInputAsHandled(); return; }
         if (key.Keycode == Key.F9) { QuickLoad(); GetViewport().SetInputAsHandled(); return; }
 
         // The clock, on the keys every game of this kind keeps it on. Until now the most

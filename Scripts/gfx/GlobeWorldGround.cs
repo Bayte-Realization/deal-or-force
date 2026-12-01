@@ -16,6 +16,7 @@ public sealed partial class GlobePresentation
 {
     public const string NightLightsSetting = "map_night_lights";
     public const string SeasonsSetting = "map_seasons";
+    public const string NightLampsSetting = "map_night_brightness";
 
     private readonly byte[][] _worldTables = NewWorldTables();
     private readonly byte[][] _worldUploadedTables = NewWorldTables();
@@ -54,6 +55,9 @@ public sealed partial class GlobePresentation
     private float _nightSunLongitude;
     private float _nightLights = float.NaN;
     private float _nightAll = float.NaN;
+    private float _nightLamps = float.NaN;
+    // What a switched-off night comes back to: the choice it was switched off from.
+    private static string _nightLitChoice = "night";
     private Vector3 _nightSun = new(float.NaN, float.NaN, float.NaN);
     private bool? _nightOwnShade;
     private bool? _seasonsShown;
@@ -108,7 +112,24 @@ public sealed partial class GlobePresentation
     public void ApplyNightLightsSetting()
     {
         _nightChoice = null;
+        _nightLamps = float.NaN;
         WakeGlobeRendering();
+    }
+
+    /// <summary>Whether the map draws a night at all: what the map bar's lamp shows.</summary>
+    public static bool NightLightsOn => NightLightsChoice() != "off";
+
+    /// <summary>The map bar's lamp, the country picker's button and F12: the night off, and back to what it was.</summary>
+    public void ToggleNightLights()
+    {
+        var now = NightLightsChoice();
+        if (now != "off") _nightLitChoice = now;
+        var next = now != "off" ? "off" : _nightLitChoice;
+        // Over a console's choice for the session too: the last hand on the switch is the player's.
+        _nightChoiceForced = null;
+        if (SettingsCatalog.Of(NightLightsSetting) is not null) SettingsCatalog.Store(NightLightsSetting, next);
+        else _nightChoiceForced = next;
+        ApplyNightLightsSetting();
     }
 
     /// <summary>A choice for this session only, over the setting and never saved: the console's, and the verification probe's. Null gives the setting back.</summary>
@@ -167,7 +188,7 @@ public sealed partial class GlobePresentation
             _worldMaterial = _globeMaterial;
             _worldSent = false;
             Array.Clear(_worldTextures);
-            _nightLights = _nightAll = float.NaN;
+            _nightLights = _nightAll = _nightLamps = float.NaN;
             _nightSun = new Vector3(float.NaN, float.NaN, float.NaN);
             _nightOwnShade = null;
             _seasonSent = _frostSent = new Vector4(float.NaN, float.NaN, float.NaN, float.NaN);
@@ -191,13 +212,19 @@ public sealed partial class GlobePresentation
             _globeMaterial.SetShaderParameter("night_all", all);
         }
 
+        if (float.IsNaN(_nightLamps))
+        {
+            _nightLamps = SettingsCatalog.Of(NightLampsSetting) is null ? 1f : Math.Clamp(SettingsCatalog.Number(NightLampsSetting), 0f, 2f);
+            _globeMaterial.SetShaderParameter("night_lamps", _nightLamps);
+        }
+
         // A mod with a day and a night of its own has a sun that already darkens the far side: the
         // lamps follow that sun, and the map adds no shade of its own to it.
         var sceneNight = DayNightEnabled && !_flatMap && IsInstanceValid(_daySun) && IsInstanceValid(_globeNode);
         if (_nightOwnShade != !sceneNight)
         {
             _nightOwnShade = !sceneNight;
-            _globeMaterial.SetShaderParameter("night_tint", sceneNight ? new Vector3(1f, 1f, 1f) : new Vector3(0.46f, 0.52f, 0.66f));
+            _globeMaterial.SetShaderParameter("night_tint", sceneNight ? new Vector3(1f, 1f, 1f) : new Vector3(0.76f, 0.80f, 0.90f));
         }
         float sunLatitude, sunLongitude;
         if (sceneNight)

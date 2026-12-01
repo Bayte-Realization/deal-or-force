@@ -285,6 +285,7 @@ public partial class DealOrForceGame
         var pickerFog = PickerWeatherToggle("map_mist", "FOG", "Hide or show the visual mist. Unseen provinces remain unseen.", 76);
         pickerFog.Name = "PickerFog";
         weatherRow.AddChild(pickerFog);
+        weatherRow.AddChild(PickerNightToggle());
 
         // The seed the next world is built from. The same seed builds the same world to the
         // digit - which is what a bug report is made of - and a different seed builds a
@@ -356,6 +357,28 @@ public partial class DealOrForceGame
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         MenuChromeTheme.StyleWellButton(button, selected: false, fontSize: touch ? 13 : 12);
+        return button;
+    }
+
+    /// <summary>The night and its lights, off and back: a choice of three, so not one of the flag switches beside it.</summary>
+    private Button PickerNightToggle()
+    {
+        Button button = null!;
+        void Sync()
+        {
+            if (!IsInstanceValid(button)) return;
+            button.SetPressedNoSignal(GlobePresentation.NightLightsOn);
+            MenuChromeTheme.StylePlateButton(button, GlobePresentation.NightLightsOn, 13);
+        }
+        button = ActionButton("LIGHTS", () => { ToggleNightLights(); Sync(); }, 86f, 34);
+        button.Name = "PickerNightLights";
+        button.ToggleMode = true;
+        button.ClipText = true;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        Tip(button, "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.");
+        button.AccessibilityName = Tr("LIGHTS");
+        _pickerLayer.VisibilityChanged += Sync;
+        Sync();
         return button;
     }
 

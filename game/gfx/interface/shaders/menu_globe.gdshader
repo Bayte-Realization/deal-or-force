@@ -54,7 +54,7 @@ void fragment() {
 	// it is coloured and brought on through the dusk here exactly as it is there - sodium orange
 	// in a halo, pale gold in a city's middle, a little after the ground has begun to darken.
 	float lamps_on = 1.0 - smoothstep(-0.13, 0.03, lit);
-	colour += mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), smoothstep(0.08, 0.70, lamps)) * lamps * lamps_on * 0.7 * lamp_colour;
+	colour += mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), smoothstep(0.08, 0.70, lamps)) * lamps * lamps_on * 0.34 * lamp_colour;
 	// Air: two-stage Fresnel limb (broad azure scatter + razor-sharp sunlit horizon rim).
 	float ndotv = clamp(dot(facing_normal, view_dir), 0.0, 1.0);
 	float rim_broad = pow(1.0 - ndotv, 3.6);

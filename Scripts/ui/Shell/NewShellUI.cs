@@ -119,6 +119,7 @@ public partial class DealOrForceGame
         ctx.SetMapMode = mode => { _globe?.SetMapMode(mode); RefreshNewShell(force: true); };
         ctx.ToggleProjection = () => { ToggleProjection(); RefreshNewShell(force: true); };
         ctx.ToggleShowcasePan = () => { ToggleShowcasePan(); _shell?.MapBar.Refresh(); };
+        ctx.ToggleNightLights = ToggleNightLights;
         ctx.TogglePause = () => { TogglePause(); _shell?.DatePlate.Refresh(); };
         ctx.SetSpeed = s => { SetSpeed(s, resume: false); _shell?.DatePlate.Refresh(); };
         ctx.ShowPauseMenu = ShowPauseMenu;

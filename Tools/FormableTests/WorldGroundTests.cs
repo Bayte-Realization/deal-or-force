@@ -642,7 +642,7 @@ public static class WorldGroundTests
               Regex.Matches(full, @"lamp_field\(UV").Count == 2,
             "the table is read once, and neither it nor a lamp is worked out unless the night is drawn: not on paper, not under a map mode's colours");
         var block = full[gate..albedo];
-        Check(block.Contains("if (night > 0.001) {", StringComparison.Ordinal) && block.Contains("if (lamps_on > 0.001 && world.r + world.a > 0.004) {", StringComparison.Ordinal) &&
+        Check(block.Contains("if (night > 0.001) {", StringComparison.Ordinal) && block.Contains("if (lamps_on * night_lamps > 0.001 && world.r + world.a > 0.004) {", StringComparison.Ordinal) &&
               block.IndexOf("if (night > 0.001) {", StringComparison.Ordinal) < block.IndexOf("texture(province_world,", StringComparison.Ordinal) &&
               block.Contains("political.a > 0.001 && province > 0.5", StringComparison.Ordinal),
             "the day side pays for four sines and no more; the sea and dark provinces for no lamp");
@@ -670,13 +670,13 @@ public static class WorldGroundTests
               Regex.Matches(block, @"city_light\(").Count == WorldGround.Cities,
             "a province's rows are read only as far as they name a city: fields alone cost one read, a lone town two");
         Check(block.Contains("float lamps_on = max(night_all, 1.0 - smoothstep(-0.13, 0.03, sun_up)) * night_drawn;", StringComparison.Ordinal) &&
-              block.Contains("burn * lamps_on * political.a * 0.7;", StringComparison.Ordinal),
+              block.Contains("burn * lamps_on * political.a * 0.34;", StringComparison.Ordinal) && block.Contains("world_glow *= night_lamps;", StringComparison.Ordinal),
             "the lamps come on through the dusk, a little after the ground has begun to darken, and nowhere at a step");
         var brightest = Regex.Match(block, @"burn \* lamps_on \* political\.a \* ([\d.]+);");
-        Check(brightest.Success && double.Parse(brightest.Groups[1].Value, CultureInfo.InvariantCulture) <= 0.8 &&
-              full.Contains("uniform vec3 night_tint = vec3(0.46, 0.52, 0.66);", StringComparison.Ordinal) &&
-              Source("Scripts", "gfx", "GlobeWorldGround.cs").Contains("new Vector3(0.46f, 0.52f, 0.66f)", StringComparison.Ordinal),
-            "the lamps stay under the map's own colours and the night keeps half of the day's: the layer is there to be noticed, not to be read first");
+        Check(brightest.Success && double.Parse(brightest.Groups[1].Value, CultureInfo.InvariantCulture) <= 0.4 &&
+              full.Contains("uniform vec3 night_tint = vec3(0.76, 0.80, 0.90);", StringComparison.Ordinal) &&
+              Source("Scripts", "gfx", "GlobeWorldGround.cs").Contains("new Vector3(0.76f, 0.80f, 0.90f)", StringComparison.Ordinal),
+            "the lamps stay well under the map's own colours and the night keeps three quarters of the day's: the owner found half of it dull and the lamps too bright (1 December 2026)");
         var leans = Regex.Matches(block, @"vec2\((0\.\d+), (0\.\d+)\), share, \d\.\d \* wide\);").Select(m =>
             (Cos: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), Sin: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))).ToArray();
         Check(leans.Length == 2 && leans.All(lean => Math.Abs(lean.Cos * lean.Cos + lean.Sin * lean.Sin - 1.0) < 0.003) &&

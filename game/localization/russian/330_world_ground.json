@@ -5,5 +5,11 @@
   "map.night_lights.always": "Вся карта",
   "map.night_lights.off": "Выключено",
   "Seasons on the ground": "Сезоны на земле",
-  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "Зима, распутица и весенние разливы нарисованы на земле там, где они есть в симуляции: снег, где зима отнимает дороги, грязь в оттепель, реки вышли из берегов, озёра подо льдом. Всё идёт по календарю и широте, как дороги и переправы. «Выключено»: земля одинакова весь год. На бумажных обликах и в цветных режимах карты сезонов нет. Меняется сразу и не влияет на игру."
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "Зима, распутица и весенние разливы нарисованы на земле там, где они есть в симуляции: снег, где зима отнимает дороги, грязь в оттепель, реки вышли из берегов, озёра подо льдом. Всё идёт по календарю и широте, как дороги и переправы. «Выключено»: земля одинакова весь год. На бумажных обликах и в цветных режимах карты сезонов нет. Меняется сразу и не влияет на игру.",
+  "Night lights brightness": "Яркость ночных огней",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "Насколько ярко горят города и городки на ночной стороне карты. 100% — задуманный вид, 0% — ночь без огней. Меняется сразу.",
+  "LIGHTS": "ОГНИ",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "Огни городов и ночь на карте. Нажми, чтобы убрать или вернуть, — та же настройка, что в меню настроек.",
+  "shell.night_lights": "Ночные огни",
+  "shell.night_lights_tip": "Убрать с карты ночь и огни городов или вернуть их."
 }

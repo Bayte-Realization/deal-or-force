@@ -47,6 +47,7 @@ internal sealed class ShellContext
     public Action<StrategicMapMode> SetMapMode { get; set; }
     public Action ToggleProjection { get; set; }
     public Action ToggleShowcasePan { get; set; }
+    public Action ToggleNightLights { get; set; }
     public Action TogglePause { get; set; }
     public Action<int> SetSpeed { get; set; }
     public Action ShowPauseMenu { get; set; }

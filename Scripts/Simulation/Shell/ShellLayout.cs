@@ -64,7 +64,7 @@ public static class ShellLayout
     private const float CompactTopH = 48f, FullTopH = 70f, CompactRailW = 50f, FullRailW = 64f, CompactRailH = 504f, FullRailH = 722f;
     private const float CompactCornerW = 76f, CompactCornerH = 86f, FullCornerW = 112f, FullCornerH = 124f;
     private const float CompactDateW = 322f, CompactDateH = 58f, FullDateW = 440f, FullDateH = 84f;
-    private const float CompactAlertW = 284f, FullAlertW = 376f, CompactMapBarW = 216f, CompactMapBarH = 40f, FullMapBarW = 312f, FullMapBarH = 56f;
+    private const float CompactAlertW = 284f, FullAlertW = 376f, CompactMapBarW = 244f, CompactMapBarH = 40f, FullMapBarW = 356f, FullMapBarH = 56f;
     private const float CompactStripH = 46f, FullStripH = 68f, DockGap = 8f, WideGap = 12f;
     private const float CompactLeftRight = 390f, FullLeftRight = 544f, LeftBottomClearance = 92f;
     private const float CompactNewsX = 460f, CompactNewsY = 56f, CompactNewsW = 370f, CompactNewsH = 76f;
@@ -161,7 +161,7 @@ public static class ShellLayout
 
             var touchRailW = Math.Max(rail.W, 60f);
             rail = rail with { W = touchRailW, H = Math.Max(rail.H, h - top.Bottom - DockGap) };
-            const float touchMapW = 328f, touchMapH = 60f;
+            const float touchMapW = 372f, touchMapH = 60f;
             mapBar = AnchorBottomRight(new ShellRect(w - touchMapW - rightMargin, h - touchMapH - rightMargin, touchMapW, touchMapH), w, h, rightMargin);
 
             var minimapReserve = (compact ? 98f : 130f) + 14f;

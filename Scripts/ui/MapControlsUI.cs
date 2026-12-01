@@ -278,6 +278,13 @@ public partial class DealOrForceGame
         return button;
     }
 
+    /// <summary>The map bar's lamp, the country picker's LIGHTS button and F12.</summary>
+    private void ToggleNightLights()
+    {
+        _globe?.ToggleNightLights();
+        if (IsNewShellActive) _shell?.MapBar.Refresh();
+    }
+
     private void RefreshMapVisualToggles()
     {
         if (IsNewShellActive) return;

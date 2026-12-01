@@ -44,6 +44,7 @@
     "toggle_projection": { "scope": "global", "key": "F2", "category": "camera", "order": 60, "label": "3D / 2D map", "description": "Switch between the 3D globe and 2D flat map", "hud_target": "projection_button", "visible_button": true },
     "toggle_smoothing": { "scope": "global", "key": "F3", "category": "camera", "order": 61, "label": "Map smoothing", "description": "Toggle border shader smoothing", "visible_button": false },
     "toggle_showcase_pan": { "scope": "global", "key": "F6", "category": "camera", "order": 62, "label": "Showcase pan", "description": "Toggle automatic slow camera orbit", "hud_target": "showcase_button", "visible_button": true },
+    "toggle_night_lights": { "scope": "global", "key": "F12", "category": "camera", "order": 63, "label": "Night lights", "description": "Show or hide the night and the cities' lights on the map", "visible_button": true },
     "toggle_free_camera": { "scope": "global", "key": "F10", "category": "camera", "order": 63, "label": "Free camera", "description": "Enter or leave cinematic free-flight camera", "visible_button": false },
     "focus_capital": { "scope": "global", "key": "Home", "category": "camera", "order": 64, "label": "Home capital", "description": "Center the camera on your capital", "visible_button": false },
 

@@ -717,7 +717,9 @@ uniform vec3 night_sun = vec3(1.0, 0.0, 0.0);
 uniform float night_all = 0.0;
 // What the night side keeps of its daylight colour. White where the scene's own sun already
 // darkens it (a mod with a day and a night of its own).
-uniform vec3 night_tint = vec3(0.46, 0.52, 0.66);
+uniform vec3 night_tint = vec3(0.76, 0.80, 0.90);
+// The player's own share of the lamps' strength; nought leaves the night and no lamp under it.
+uniform float night_lamps = 1.0;
 // The season, as the simulation's roads and rivers have it (WaterConditions, WorldGround.SeasonOf),
 // north and south: x and y how deep the winter is on the roads, z and w how far the rivers stand
 // above their banks. All nought is a map without seasons (the player's setting, a campaign
@@ -2181,7 +2183,7 @@ void fragment() {
         if (night > 0.001) {
             base *= mix(vec3(1.0), night_tint, night);
             vec4 world = (political.a > 0.001 && province > 0.5) ? texture(province_world, resource_uv) : vec4(0.0);
-            if (lamps_on > 0.001 && world.r + world.a > 0.004) {
+            if (lamps_on * night_lamps > 0.001 && world.r + world.a > 0.004) {
                 float span = max(uv_fwidth.x, uv_fwidth.y * 0.5);
                 float pixel_km = span * 40030.0;
                 // The cities that light this province, its own and those near it, brightest here
@@ -2222,7 +2224,8 @@ void fragment() {
                 // Sodium orange in the halo, pale gold in the middle. Kept low: the lamps are there
                 // to be noticed on the map, not to be read before it.
                 world_glow = mix(vec3(1.0, 0.58, 0.24), vec3(1.0, 0.86, 0.62), smoothstep(0.08, 0.70, max(glow, lit * 0.5))) *
-                    burn * lamps_on * political.a * 0.7;
+                    burn * lamps_on * political.a * 0.34;
+                world_glow *= night_lamps;
             }
         }
     }

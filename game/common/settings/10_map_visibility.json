@@ -19,6 +19,12 @@
     "labels": ["map.night_lights.night", "map.night_lights.always", "map.night_lights.off"],
     "default": "night"
   },
+  "map_night_brightness": {
+    "category": "interface", "order": 249, "kind": "slider",
+    "name": "Night lights brightness",
+    "description": "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.",
+    "minimum": 0, "maximum": 2, "step": 0.05, "default": 1, "unit": "percent"
+  },
   "map_seasons": {
     "category": "interface", "order": 250, "kind": "toggle",
     "name": "Seasons on the ground",
