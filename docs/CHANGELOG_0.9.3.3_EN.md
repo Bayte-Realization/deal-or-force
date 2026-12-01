@@ -28,6 +28,10 @@
 - **Region names.** 37 regions named by a bare direction say what they are: "Eastern Province", "Northern District".
 - **The studio mark** redrawn with clean edges and real lettering; the startup logos use mipmaps.
 - Attack arrows point at the division; the moving map keeps thin borders.
+- **City lights.** On the night side cities glow softly and warmly by their size; the setting "Night lights", console command `night`.
+- **Seasons on the ground.** Snow, mud, floods and ice by the calendar; the setting "Seasons on the ground", command `season`.
+- **Relief that reads.** The light of the relief lies over the countries' paint; the setting "Relief strength", command `relief`. On the S22 its price in frames is not visible.
+- **The menu globe and the loading screen** are baked from the campaign's own ground and light and wear the same lights.
 
 ## Speed and Android
 
