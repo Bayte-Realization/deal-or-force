@@ -190,7 +190,7 @@ public partial class DealOrForceGame
         {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            CustomMinimumSize = new Vector2(0, 220),
+            CustomMinimumSize = new Vector2(0, 320),
             ClipContents = true,
             MouseFilter = MouseFilterEnum.Ignore
         };
@@ -273,7 +273,24 @@ public partial class DealOrForceGame
             card.AddChild(margin);
             var lines = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             lines.AddThemeConstantOverride("separation", 3);
-            margin.AddChild(lines);
+            // The card wears its scenario's map beside its words, so a list of scenarios is a list
+            // of worlds and not of paragraphs.
+            var cardRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            cardRow.AddThemeConstantOverride("separation", 16);
+            margin.AddChild(cardRow);
+            if (ScenarioPicture(entry.Id) is { } thumbnail)
+                cardRow.AddChild(new TextureRect
+                {
+                    Texture = thumbnail,
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                    CustomMinimumSize = new Vector2(212, 120),
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                    ClipContents = true,
+                    MouseFilter = MouseFilterEnum.Ignore
+                });
+            lines.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            cardRow.AddChild(lines);
             var name = Title(entry.Name, 21, Ui.Colour("text.bright"));
             var description = Title(entry.Description, 14, Ui.Colour("text.muted"));
             description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -734,13 +751,13 @@ public partial class DealOrForceGame
     /// <summary>A scenario's picture: its own sprite (scenario_&lt;id&gt;), else the night Earth, else none.</summary>
     private static Texture2D ScenarioPicture(string id)
     {
-        // The player who turned the generated pictures off sees none here either.
+        // The scenario's own map, drawn from the game's data (Tools/bake-menu-globe.py --scenario),
+        // or a mod's picture of its own. The generated night Earth stands in for a scenario that has
+        // neither, and not for a player who turned the generated pictures off.
+        var own = SpriteCatalog.TextureOf("scenario_" + id.ToLowerInvariant());
+        if (own.Length > 0 && LoadingScreen.Picture(own) is { } picture) return picture;
         if (LoadingScreen.IllustrationPaths().Length == 0) return null;
-        foreach (var name in new[] { "scenario_" + id.ToLowerInvariant(), "loading_earth_night" })
-        {
-            var path = SpriteCatalog.TextureOf(name);
-            if (path.Length > 0 && LoadingScreen.Picture(path) is { } texture) return texture;
-        }
-        return null;
+        var night = SpriteCatalog.TextureOf("loading_earth_night");
+        return night.Length > 0 ? LoadingScreen.Picture(night) : null;
     }
 }

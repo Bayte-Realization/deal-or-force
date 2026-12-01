@@ -15,6 +15,9 @@ no flag badges, no stars, no counters, no names, nothing that depends on a langu
     python Tools/bake-menu-globe.py --still     also writes menu_world.png, the still of the
                                                 same planet that the loading screen shows and
                                                 the menu falls back to
+    python Tools/bake-menu-globe.py --scenario 2024   only game/gfx/interface/scenarios/
+                                                scenario_2024.jpg: the same world laid flat,
+                                                Europe to India, for the scenario window
 
 What goes in (all from game/, all equirectangular, 5760x2880):
     map_data/provinces.png + definition.csv     which province a cell is
@@ -321,6 +324,22 @@ def preview(albedo, glow, out_path, yaw_degrees=18.0, width=1920, height=1080, k
     print("picture:", out_path, image.size)
 
 
+def scenario_picture(out_path, west=-14, east=86, south=16, north=66):
+    """The scenario window's picture: the world of the first day laid flat, a little darker at its edges."""
+    full = bake(5760)
+    width, height = full.size
+    box = (int((west + 180) / 360 * width), int((90 - north) / 180 * height),
+           int((east + 180) / 360 * width), int((90 - south) / 180 * height))
+    image = full.crop(box).resize((1920, 960), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 60, 2))
+    data = np.asarray(image, np.float32) / 255.0
+    yy, xx = np.mgrid[0:960, 0:1920]
+    far = np.sqrt(((xx - 960) / 1150) ** 2 + ((yy - 480) / 620) ** 2)
+    edge = np.clip(1.12 - 0.42 * np.clip(far - 0.35, 0, 1) ** 1.3, 0.5, 1.1)[..., None]
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    Image.fromarray((np.clip(data * edge * 1.08, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out_path, quality=92)
+    print("picture:", out_path, os.path.getsize(out_path) // 1024, "kB")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--size", type=int, default=4096, help="width of the baked picture; the height is half")
@@ -328,7 +347,11 @@ def main():
     parser.add_argument("--still", action="store_true", help="write menu_world.png, the planet as a still picture")
     parser.add_argument("--yaw", type=float, default=18.0, help="preview only: the longitude facing the viewer")
     parser.add_argument("--out", default=GAME + "/gfx/interface/brand")
+    parser.add_argument("--scenario", help="only the scenario window's picture for this scenario id")
     arguments = parser.parse_args()
+    if arguments.scenario:
+        scenario_picture(GAME + "/gfx/interface/scenarios/scenario_" + arguments.scenario + ".jpg")
+        return
 
     albedo = bake(arguments.size)
     glow = lights(arguments.out + "/menu_globe_lights.png")
