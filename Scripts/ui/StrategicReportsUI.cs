@@ -37,6 +37,11 @@ public partial class DealOrForceGame
     {
         _ledgerSummary.Text = Tr(CampaignChronicle.Title);
         _ledgerSummary.AddThemeColorOverride("font_color", Ui.Colour("text.accent"));
+        var film = ActionButton("film.open", OpenMapFilm, 0, IsTouchPrimaryUi ? 48 : 34);
+        film.Name = "LedgerMapFilm";
+        film.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        film.TooltipText = Ui.Tip(Tr("film.subtitle"));
+        _ledgerReportRows.AddChild(film);
         var lines = CampaignChronicle.Read(_campaign, nation, _campaign.Player);
         for (var index = 0; index < lines.Count; index++)
         {

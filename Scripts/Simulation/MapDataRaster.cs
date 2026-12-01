@@ -168,7 +168,12 @@ public static class DataMapPng
         return new RgbDataMap(width, height, rgb);
     }
 
-    public static void SaveRgb(string path, int width, int height, ReadOnlySpan<byte> rgb)
+    /// <summary>
+    /// Writes a picture. Map data is packed as small as it goes, once; a film packs hundreds of
+    /// frames and asks for speed instead.
+    /// </summary>
+    public static void SaveRgb(string path, int width, int height, ReadOnlySpan<byte> rgb,
+        CompressionLevel level = CompressionLevel.SmallestSize)
     {
         if (width <= 0 || height <= 0 || rgb.Length != width * height * 3)
             throw new ArgumentException("RGB data does not match the declared dimensions.");
@@ -182,7 +187,7 @@ public static class DataMapPng
         ihdr[9] = 2;
         WriteChunk(stream, "IHDR", ihdr);
         using var payload = new MemoryStream();
-        using (var zlib = new ZLibStream(payload, CompressionLevel.SmallestSize, true))
+        using (var zlib = new ZLibStream(payload, level, true))
         {
             for (var y = 0; y < height; y++)
             {

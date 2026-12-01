@@ -64,6 +64,9 @@ internal static class ConsoleDebugCommands
         add("relief", "MAP", "relief [0..200]",
             "How strongly the map's relief is lit, in percent of the designed look (the setting 'Relief strength').",
             a => Relief(ctx, a));
+        add("mapfilm", "MAP", "mapfilm [720|1080|cancel]",
+            "Make a film of the political map from its yearly record: numbered pictures and one animated file. Bare, it says what there is to film or how far the film is.",
+            ctx.MapFilm, "film");
         add("province", "MAP", "province [ID]",
             "Everything about one tactical province: region, owner, holder, ground, who is standing on it.",
             a => Province(ctx, a));

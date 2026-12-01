@@ -1,0 +1,10 @@
+{
+  "ui_while_away": {
+    "category": "interface",
+    "order": 199,
+    "kind": "toggle",
+    "name": "away.setting.name",
+    "description": "away.setting.desc",
+    "default": true
+  }
+}

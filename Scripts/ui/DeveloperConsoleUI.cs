@@ -78,7 +78,8 @@ public partial class DealOrForceGame
         ToggleCountryTags = ConsoleCountryTags,
         CastSnowgrave = ConsoleSnowgrave,
         CastWeirdRoute = ConsoleWeirdRoute,
-        TouchGrass = ConsoleTouchGrass
+        TouchGrass = ConsoleTouchGrass,
+        MapFilm = ConsoleMapFilm
         };
     }
 

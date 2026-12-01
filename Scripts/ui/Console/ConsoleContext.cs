@@ -59,6 +59,7 @@ internal sealed class ConsoleContext
     public required Func<string> CastSnowgrave { get; init; }
     public required Func<string> CastWeirdRoute { get; init; }
     public required Func<string> TouchGrass { get; init; }
+    public required Func<string, string> MapFilm { get; init; }
 
     public Campaign Campaign => GetCampaign();
     public GlobePresentation Globe => GetGlobe();
