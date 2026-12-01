@@ -1400,6 +1400,7 @@ void fragment() {
     bool ground_look = ground_ready > 0.5 && realistic_look > 0.5 && terrain_mode < 0.5;
     float ground_lit = 1.0;
     float ground_body = 0.0;
+    float ground_open = 0.4;
     if (ground_look) {
         vec2 light_here = relief_light_at(UV, uv_fwidth);
         float light_span = light_here.y;
@@ -1558,6 +1559,7 @@ void fragment() {
             ground_cover *= 1.0 - mix(0.5, 0.75, province_detail) * ground_snow;
             ground_cover = mix(ground_cover, 0.94, max(map_mode * strategic.a, resource_mode * resource.a));
             float ground_rel = clamp(ground_lum / 0.150, 0.45, 1.75);
+            ground_open = smoothstep(0.52, 1.10, ground_rel);
             // The country's hue at the ground's own value, so a pale state does not glow nor a dark one sink.
             float state_lum = max(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.004);
             vec3 state_hue = max(mix(vec3(state_lum), political.rgb, 1.14), vec3(0.0)) * mix(1.0, 0.170 / state_lum, 0.40);
@@ -1709,19 +1711,13 @@ void fragment() {
         if (snow_depth > 0.2) {
             float ragged = quality_tier < 1.5 ? (atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16 : 0.0;
             snow_lying = smoothstep(0.36, 0.56, snow_depth + ragged) * political.a;
-            // Winter lies in drifts, on the ground that catches it, and between them the country keeps its colour:
-            // one even veil turned all of Europe the same white. Far out the drifts are broad, close in they are fine,
-            // so neither swims as the camera moves.
-            float drift = 0.5;
-            if (quality_tier < 1.5) {
-                drift = atlas_noise(UV, 360.0, flat_projection);
-                if (province_detail > 0.02)
-                    drift = mix(drift, atlas_noise(UV, 1100.0, flat_projection) * 0.6 + atlas_noise(UV, 3000.0, flat_projection) * 0.4, province_detail);
-            }
-            float drifts = smoothstep(0.52, 0.78, drift + (ground_lit - 1.0) * 0.32 + (snow_depth - 0.7) * 0.22);
-            vec3 snow_tone = mix(vec3(0.82, 0.86, 0.93), political.rgb, 0.24) * clamp(ground_lit, 0.72, 1.16);
-            base = mix(base, snow_tone, snow_lying * mix(0.03, quality_tier < 1.5 ? 0.36 : 0.14, drifts));
-            snow_surface_mask = max(snow_surface_mask, snow_lying * drifts * 0.5);
+            // Winter lies where the ground is open: the fields and the steppe whiten, the forest stands dark out of it
+            // and keeps the country's colour, and the slopes turn it to the light. The pattern is the ground's own, so it
+            // holds at every height; a pattern of its own was fog from afar and lichen close in (1 December 2026).
+            float held = clamp(ground_open + (snow_depth - 0.72) * 0.5, 0.0, 1.0);
+            vec3 snow_tone = mix(vec3(0.82, 0.89, 1.0), min(political.rgb * 1.22, vec3(1.0)), 0.58) * clamp(ground_lit, 0.74, 1.22);
+            base = mix(base, snow_tone, snow_lying * mix(0.02, mix(0.25, 0.34, province_detail), held) * (ground_look ? 1.0 : 0.5));
+            snow_surface_mask = max(snow_surface_mask, snow_lying * held * 0.4);
         }
         base *= mix(vec3(1.0), vec3(0.80, 0.73, 0.62), season_here.z * season_roads * (1.0 - snow_lying) * 0.45 * political.a);
     }

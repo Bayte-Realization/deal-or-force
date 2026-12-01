@@ -779,7 +779,8 @@ public partial class DealOrForceGame
     /// <summary>The scenario in one line: its day, how many countries can be played and how many wars are on, when its world is the one behind the window.</summary>
     private string ScenarioFacts(ScenarioEntry entry)
     {
-        if (entry is null || _campaign is null || !string.Equals(_campaign.ScenarioId, entry.Id, StringComparison.OrdinalIgnoreCase)) return "";
+        // A campaign under way is not its scenario any more: its day and its wars would be told as the scenario's.
+        if (entry is null || _campaign is not { ElapsedDays: 0 } || !string.Equals(_campaign.ScenarioId, entry.Id, StringComparison.OrdinalIgnoreCase)) return "";
         var summary = ObserverUiRules.ComputeWorldSummary(_campaign);
         return Loc.Format("{0} · {1} countries · {2} wars", _campaign.Date.Display(), summary.CountryCount, summary.OpenWarCount);
     }

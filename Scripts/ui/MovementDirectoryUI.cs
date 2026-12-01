@@ -150,7 +150,11 @@ public partial class DealOrForceGame
         if (host is not null)
         {
             var hosted = Ellipsed(host.DisplayName, 12, "text.muted");
+            // The movement's own name comes first; whose guest it is gives way to it.
             hosted.CustomMinimumSize = new Vector2(96, 0);
+            hosted.ClipText = true;
+            hosted.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            hosted.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
             hosted.HorizontalAlignment = HorizontalAlignment.Right;
             inner.AddChild(hosted);
         }
@@ -158,7 +162,7 @@ public partial class DealOrForceGame
         {
             Value = entry.Movement.Legitimacy, Mark = -1f,
             Fill = Ui.Colour("text.accent_dim"), Back = Ui.Colour("surface.inset"), MarkColour = Ui.Colour("text.body_soft"),
-            CustomMinimumSize = new Vector2(64, 6), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore
+            CustomMinimumSize = new Vector2(40, 6), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore
         });
         var share = Ellipsed(Fmt.Percent(entry.Movement.Legitimacy), 13, "text.body_soft");
         share.CustomMinimumSize = new Vector2(48, 0);

@@ -38,7 +38,7 @@
 - **Trade is seen from the usual distance.** Ships and lorries are back on the map in the regional view: the further out, the fewer of them and the larger each; over a whole continent there are none.
 - **A movement's card is about that movement.** The list of all the world's movements is a page of its own, opened from the "active landless movements" line, the navigator, Shift+O and the card's "All movements" button.
 - **A lighter night.** The night side no longer sinks into blue murk: countries read there, and the lights are half as loud.
-- **A rich map.** The country leads its ground instead of showing faintly through it: colours are fuller at every distance. Snow lies in drifts where the relief holds it, and between the drifts a country keeps its colour — the one white veil over all of Europe is gone.
+- **A rich map.** The country leads its ground instead of showing faintly through it: colours are fuller at every distance. Snow lies by the ground itself: fields and steppe whiten, the forest stays dark and keeps the country's colour, the slopes turn the snow to the light — the one white veil over all of Europe is gone.
 - **Flags of the Union State.** Thirteen flags by government and ideology; those who rise against the Union State raise one of them and not Russia's old flag.
 - **The scenario's picture.** The scenario window shows that scenario's world on PC and on phones.
 - **Seasons on the ground.** Snow, mud, floods and ice by the calendar; the setting "Seasons on the ground", command `season`.
