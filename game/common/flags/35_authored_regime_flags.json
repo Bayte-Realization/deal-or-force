@@ -2,6 +2,24 @@
 // requires terms are AND; lists within one term are OR. First matching existing sprite wins.
 {
   "regime_flags": {
+    // A state that has proclaimed itself a formable: the key is "formable_" and its id. Its ordinary
+    // flag is the one it was proclaimed under; nationalism keeps it. Rebels who claim the state fly
+    // one of these too (FlagCatalog.AddFormedRebelFlags), never the one the government flies.
+    "formable_union_state": [
+      {"requires": {"government": ["absolute_monarchy", "constitutional_monarchy"]}, "sprite": "flag_formable_union_state_absolute_monarchy", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"government": "theocracy"}, "sprite": "flag_formable_union_state_theocracy", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "theocratic_rule"}, "sprite": "flag_formable_union_state_theocracy", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "communism"}, "sprite": "flag_formable_union_state_communism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "socialism"}, "sprite": "flag_formable_union_state_socialism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "social_democracy"}, "sprite": "flag_formable_union_state_social_democracy", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "liberalism"}, "sprite": "flag_formable_union_state_liberalism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "libertarianism"}, "sprite": "flag_formable_union_state_libertarianism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "conservatism"}, "sprite": "flag_formable_union_state_conservatism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "fascism"}, "sprite": "flag_formable_union_state_fascism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "traditionalism"}, "sprite": "flag_formable_union_state_traditionalism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "technocratic_rule"}, "sprite": "flag_formable_union_state_technocratic_rule", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"},
+      {"requires": {"ideology": "agrarianism"}, "sprite": "flag_formable_union_state_agrarianism", "kind": "alternate-history-original", "source": "Bayte Realization, 2026; original design in the founders' colours"}
+    ],
     "AFG": [
       {
         "requires": {

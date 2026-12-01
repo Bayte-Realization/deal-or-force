@@ -333,6 +333,19 @@ else was skipped rather than used.
 | `flag_formable_transcaucasia.png` | [Flag of the Transcaucasian SFSR.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Transcaucasian_SFSR.svg) | Public domain | Aivazovsky |
 | `flag_formable_turkic_union.png` | [Flag of the Organization of Turkic States.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Organization_of_Turkic_States.svg) | Public domain | Organization of Turkic States - International organization to which Turkic sovereign state |
 | `flag_formable_union_state.png` | [Flag of the Union State.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Union_State.svg) | Public domain | NuclearVacuum |
+| `flag_formable_union_state_absolute_monarchy.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_agrarianism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_communism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_conservatism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_fascism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_liberalism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_libertarianism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_nationalism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_social_democracy.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_socialism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_technocratic_rule.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_theocracy.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
+| `flag_formable_union_state_traditionalism.png` | Original design in the founders' colours (`Tools/union_state_flags.py`) | Project licence | Bayte Realization, 2026 |
 | `flag_formable_united_arab_republic.png` | [Flag of the United Arab Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Arab_Republic.svg) | Public domain | See File history below for details. For further informations, see also: en:Syrian Arab Rep |
 | `flag_formable_united_korea.png` | [Unification flag of Korea.svg](https://commons.wikimedia.org/wiki/File:Unification_flag_of_Korea.svg) | CC BY-SA 3.0 | File:Unification flag of Korea (pre 2006).svg : Various derivative work: Valentim |
 | `flag_formable_west_african_union.png` | [ECOWAS Flag.png](https://commons.wikimedia.org/wiki/File:ECOWAS_Flag.png) | CC BY-SA 4.0 | Lil Tabascan |

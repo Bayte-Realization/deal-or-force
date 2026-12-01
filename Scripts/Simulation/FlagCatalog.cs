@@ -588,6 +588,7 @@ public static partial class FlagCatalog
         var civilParent = CivilWarParentTag(campaign, nation);
         if (civilParent.Length > 0)
         {
+            AddFormedRebelFlags(campaign, nation, civilParent, names);
             for (var size = combined; size >= 1; size--)
                 for (var mask = 1; mask < 1 << combined; mask++)
                     if (System.Numerics.BitOperations.PopCount((uint)mask) == size)

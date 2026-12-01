@@ -26,6 +26,7 @@ static class RebelIdeologicalFlagsTests
         TestDistinctSplinterColoursAndGoldenAngleFallback();
         TestDistinctSplinterAndCivilWarSurvivorNames();
         TestNationwideRebelIdeologicalFlags();
+        TestRebelsAgainstAProclaimedState();
         TestWave6KFormablesFlagsAndDynamicNames();
         Console.WriteLine("REBEL_IDEOLOGICAL_FLAGS_TESTS_OK");
     }
@@ -97,6 +98,52 @@ static class RebelIdeologicalFlagsTests
             Check(!string.Equals(rebel.Color, rus.Color, StringComparison.OrdinalIgnoreCase),
                 $"civil-war survivor {rebel.Tag} drops parent colour {rus.Color} (got {rebel.Color})");
         }
+    }
+
+    /// <summary>Rebels against a proclaimed state fly that state's flags, never the old country's nor the government's own.</summary>
+    private static void TestRebelsAgainstAProclaimedState()
+    {
+        SpriteCatalog.Load();
+        FlagCatalog.ResetCatalog();
+        var c = Campaign.CreateBootstrap(20261201);
+        var rus = c.NationByTag("RUS");
+        rus.FormedNationId = "union_state";
+        Nation Rebel(int id, string government, string ideology) => new()
+        {
+            Id = id, Tag = "Q" + id, Name = "rising:peoples_front:RUS:Russia",
+            Government = government, Ideology = ideology, SecededFromId = rus.Id, FoundedInRevolt = "uprising"
+        };
+        (rus.Government, rus.Ideology) = ("presidential_republic", "nationalism");
+        Check(FlagCatalog.Resolve(c, rus) == "flag_formable_union_state", "the Union State keeps the flag it was proclaimed under");
+        (rus.Government, rus.Ideology) = ("one_party_state", "communism");
+        Check(FlagCatalog.Resolve(c, rus) == "flag_formable_union_state_communism", "and a communist Union State flies its own communist flag");
+        (rus.Government, rus.Ideology) = ("absolute_monarchy", "traditionalism");
+        Check(FlagCatalog.Resolve(c, rus) == "flag_formable_union_state_absolute_monarchy", "and a monarchy its own");
+
+        (rus.Government, rus.Ideology) = ("presidential_republic", "nationalism");
+        foreach (var (government, ideology) in new[]
+                 {
+                     ("one_party_state", "communism"), ("parliamentary_republic", "liberalism"), ("presidential_republic", "conservatism"),
+                     ("parliamentary_republic", "social_democracy"), ("military_junta", "nationalism"), ("military_junta", "despotism")
+                 })
+        {
+            var flag = FlagCatalog.Resolve(c, Rebel(9000, government, ideology));
+            Check(flag.StartsWith("flag_formable_union_state", StringComparison.Ordinal) && flag != FlagCatalog.Resolve(c, rus),
+                $"{ideology} rebels against the Union State fly one of its flags and not the government's ({flag})");
+        }
+        // A government under the very flag the rebels' politics would give them: they take another.
+        (rus.Government, rus.Ideology) = ("one_party_state", "communism");
+        var against = FlagCatalog.Resolve(c, Rebel(9001, "one_party_state", "communism"));
+        Check(against.StartsWith("flag_formable_union_state", StringComparison.Ordinal) && against != FlagCatalog.Resolve(c, rus),
+            $"communists risen against a communist Union State take another of its flags ({against})");
+        rus.FormedNationId = "";
+        Check(!FlagCatalog.Candidates(c, Rebel(9002, "one_party_state", "communism")).Any(n => n.StartsWith("flag_formable_union_state", StringComparison.Ordinal)),
+            "and rebels against plain Russia are not under the Union State's");
+        foreach (var name in new[] { "agrarianism", "absolute_monarchy", "communism", "conservatism", "fascism", "liberalism", "libertarianism",
+                     "nationalism", "social_democracy", "socialism", "technocratic_rule", "theocracy", "traditionalism" })
+            Check(SpriteCatalog.Has("flag_formable_union_state_" + name) && File.ReadAllText(Path.Combine(GameDataLoader.DataFolder(), "gfx", "CREDITS.md"))
+                    .Contains("`flag_formable_union_state_" + name + ".png`", StringComparison.Ordinal),
+                $"the Union State has a {name} flag, and the credits name it");
     }
 
     private static void TestNationwideRebelIdeologicalFlags()
