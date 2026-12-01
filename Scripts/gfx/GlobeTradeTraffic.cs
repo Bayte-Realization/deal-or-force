@@ -288,6 +288,34 @@ void fragment() {
     private bool _lastTradeDrawnFlat;
     private double _tradeMobileAccum;
 
+    private bool _tradeStill;
+
+    /// <summary>How many ships or lorries a lane shows from a view this far out (<see cref="ViewDistance"/>).</summary>
+    internal static int TradeMoversAt(float viewDistance, float qualityTier)
+    {
+        if (qualityTier > 1.5f || viewDistance > 11.5f) return 0;
+        var near = qualityTier > 0.5f ? 10 : TradeMoversPerRoute;
+        return viewDistance <= 6.5f ? near : viewDistance <= 9f ? Math.Max(4, near / 2) : Math.Max(3, near / 5);
+    }
+
+    /// <summary>
+    /// How much larger than in the near view they are drawn, so that a ship stays about as long on the screen: the
+    /// globe's surface recedes faster than the distance to its middle, by which they are scaled.
+    /// </summary>
+    internal static float TradeMoverSizeAt(float viewDistance, bool flat) =>
+        flat ? 1.6f : Mathf.Clamp((1f - GlobeRadius / Mathf.Max(GlobeRadius + 0.5f, viewDistance)) / 0.2308f, 1f, 2.4f);
+
+    /// <summary>The lanes themselves, read off the world: called with it held.</summary>
+    private void PlanTradeTraffic(bool frozen)
+    {
+        if (_campaign is null) return;
+        _tradeStill = frozen || _campaign.IsPaused;
+        if (_tradeRoot is null || !IsInstanceValid(_tradeRoot) || _campaign.ProvinceMap is null || _tradeQualityTier >= 1.5f ||
+            !QualityTradeTraffic || !_tradeTrafficShown || !_mapApplied || _tradeModels.Count == 0 || !Simulation.WorldLayers.On("trade_traffic"))
+            return;
+        PlanTradeLanes();
+    }
+
     private void UpdateTradeTraffic(double delta)
     {
         if (_tradeRoot is null || !IsInstanceValid(_tradeRoot) || _campaign?.ProvinceMap is null) return;
@@ -314,15 +342,18 @@ void fragment() {
             delta = _tradeMobileAccum;
             _tradeMobileAccum = 0.0;
         }
-        PlanTradeLanes();
-        if (!_campaign.IsPaused) _tradeClock += delta;
+        // The ships sail by the clock on the wall, every frame the map is drawn; which lanes there are is the world's
+        // business and is planned under its lock (PlanTradeTraffic). Both were done there, so at the top speed, when
+        // the world is read a few times a second, every ship on the map moved a few times a second.
+        if (!_tradeStill) _tradeClock += delta;
 
-        // Zoom-tiered LOD: from the regional view out (>6.5), where a ship is only a pale scratch, or on MobileLow (quality_tier >= 2), hide the
-        // tiny 3D mover meshes.
+        // Further out there are fewer of them and each is drawn larger: at its near size a ship in the regional view was
+        // a pale scratch, and hidden from there the map had no trade on it at any distance it is played at (the owner
+        // asked where the lorries had gone, 1 December 2026). Over a whole continent and further there are none.
         var zoom = _flatMap ? Mathf.Clamp(_flatZoom / 1.6f, 0.45f, 2f) : Mathf.Clamp(_distance / 9f, 0.45f, 2f);
-        var moverCapPerRoute = _tradeQualityTier > 1.5f || ViewDistance > 6.5f
-            ? 0
-            : _tradeQualityTier > 0.5f ? 10 : TradeMoversPerRoute;
+        var moverCapPerRoute = TradeMoversAt(ViewDistance, _tradeQualityTier);
+        var laneZoom = zoom;
+        zoom *= TradeMoverSizeAt(ViewDistance, _flatMap);
 
         var localCamNormal = !_flatMap && IsInstanceValid(_camera)
             ? (_tradeRoot.GlobalTransform.Basis.Inverse() * _camera.GlobalPosition.Normalized()).Normalized()
@@ -334,7 +365,7 @@ void fragment() {
             camStable &&
             moverCapPerRoute > 0)
         {
-            DrawTradeLanes(zoom);
+            DrawTradeLanes(laneZoom);
             return;
         }
         _lastTradeDrawnClock = _tradeClock;
@@ -393,7 +424,7 @@ void fragment() {
             }
         }
         for (var i = 0; i < _tradeModels.Count; i++) _tradeModels[i].Layer.Multimesh.VisibleInstanceCount = counts[i];
-        DrawTradeLanes(zoom);
+        DrawTradeLanes(laneZoom);
     }
 
     /// <summary>Which model this mover is: a ship for a sea lane, a lorry for a road, by weight, fixed per mover.</summary>

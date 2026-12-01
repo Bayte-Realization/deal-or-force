@@ -464,7 +464,8 @@ public sealed partial class GlobePresentation
                         if (marker.Node.Position != position) marker.Node.Position = position;
                         continue;
                     }
-                    if (marker.Node.Position != position) marker.Node.Position = position;
+                    SendMarker(marker.Node, position, _supportReadSeconds);
+                    position = marker.Node.Position;
                     var card = SurfaceCounterWidth(marker.Node, "support");
                     OrientSurfaceCounter(marker.Node, position.Normalized());
                     if (MathF.Abs(marker.Node.Scale.X - card) > 0.00001f) marker.Node.Scale = Vector3.One * card;

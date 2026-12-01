@@ -109,6 +109,7 @@ public sealed partial class GlobePresentation
         var stateKey = HashCode.Combine(fingerprint, _campaign.ElapsedHours, _selectedFleetId, _fleetSelectionStamp, _flatMap);
         if (stateKey == _fleetUpdateStateKey) return;
         _fleetUpdateStateKey = stateKey;
+        NoteFleetReading();
 
         for (var index = 0; index < _fleetMarkers.Count; index++)
         {
@@ -119,8 +120,8 @@ public sealed partial class GlobePresentation
                 : PresentationPoint(fleet.Latitude, fleet.Longitude, SurfaceMarkerRadius);
             if (node.Position != point)
             {
-                node.Position = point;
-                OrientSurfaceCounter(node, normal);
+                SendMarker(node, point, _fleetReadSeconds);
+                OrientSurfaceCounter(node, _flatMap ? normal : node.Position.Normalized());
             }
             _fleetMarkers[index] = (node, normal);
             if (_flatMap && previousNormal.DistanceSquaredTo(normal) > 0.00000001f) InvalidateFlatCounterDensity();
