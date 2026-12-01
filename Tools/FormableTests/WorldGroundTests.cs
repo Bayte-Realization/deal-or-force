@@ -780,7 +780,7 @@ public static class WorldGroundTests
               game.Contains("if (shown) RefreshWorldTable();", StringComparison.Ordinal) &&
               game.Contains("var lights = shown && _worldSent ? 1f : 0f;", StringComparison.Ordinal),
             "switched off, the game builds no table and tells the map there is no night");
-        Check(apply.Contains("case GlobePresentation.NightLightsSetting:\n                _globe?.ApplyNightLightsSetting();", StringComparison.Ordinal) &&
+        Check(apply.Contains("case GlobePresentation.NightLightsSetting:\n            case GlobePresentation.NightLampsSetting:\n                _globe?.ApplyNightLightsSetting();", StringComparison.Ordinal) &&
               frame.Contains("UpdateSky(skyDelta);\n            UpdateWorldGround(skyDelta);", StringComparison.Ordinal),
             "the switch works at once, and the night is moved only on a frame that is drawn");
         var anchored = game.IndexOf("EnsureCityAnchorsForMap();", StringComparison.Ordinal);
