@@ -151,7 +151,7 @@ public static class Contractors
         var limit = Math.Max(1, c.Defines.ContractorLimit);
         foreach (var nation in c.Nations)
         {
-            if (nation.IsHuman || nation.Movement is not null || nation.Population <= 0) continue;
+            if (!Delegation.ComputerRuns(nation, Delegation.Command) || nation.Movement is not null || nation.Population <= 0) continue;
             var war = Warfare.OpenWars(c).FirstOrDefault(w => !w.Ended && w.Involves(nation.Id));
             if (war is null || InService(c, nation.Id) >= limit) continue;
             var ours = AiStatecraft.CachedStrength(c, nation);

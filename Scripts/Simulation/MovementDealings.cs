@@ -581,7 +581,7 @@ public static class MovementDealings
         {
             var country = campaign.Nations[ci];
             if (!MovementRules.OnItsDay(campaign, country.Id, cycle)) continue;
-            if (country.IsHuman || country.Movement is not null || campaign.StatesOf(country).Length == 0) continue;
+            if (!Delegation.ComputerRuns(country, Delegation.Cabinet) || country.Movement is not null || campaign.StatesOf(country).Length == 0) continue;
             if (warPairRev != campaign.WarRevision)
             {
                 warPairRev = campaign.WarRevision;
@@ -614,6 +614,8 @@ public static class MovementDealings
                     if (!holdsClaimKnown)
                         CheckHoldsClaimFast(campaign, country, movement, holderCache, warPairs, ref holdsClaimKnown, ref holdsClaim, out cachedRival);
                     rival = holdsClaim ? null : cachedRival;
+                    // Paying somebody else's rebels is the secret service's business, not the cabinet's.
+                    if (country.IsHuman && !Delegation.Holds(country, Delegation.Intelligence)) rival = null;
                 }
                 // Nothing to decide: neither side of the argument, not its host, no stranger in
                 // need and no rival's rebels.

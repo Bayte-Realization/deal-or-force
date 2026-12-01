@@ -261,7 +261,7 @@ public static partial class DomesticCrises
                     // A coup is the one thing in this review that reaches beyond its own country.
                     if (regions.Length > 0 && ReviewPressure(c, nation, days)) alienation?.Spoil();
                     alienation?.ClearSummary();
-                    if (!nation.IsHuman && nation.Movement is null && regions.Length > 0)
+                    if (Delegation.ComputerRuns(nation, Delegation.Cabinet) && nation.Movement is null && regions.Length > 0)
                     {
                         if (cohortsEnabled && !(memory.ConciliationUntilDay >= 0 && memory.ConciliationUntilDay > c.ElapsedDays))
                         {

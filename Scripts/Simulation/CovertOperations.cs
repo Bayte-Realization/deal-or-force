@@ -591,7 +591,7 @@ public static class CovertOperations
         var defines = c.Defines;
         foreach (var owner in c.Nations)
         {
-            if (owner.IsHuman || owner.Movement is not null || owner.Population <= 0 || owner.IntelNetworks.Count == 0) continue;
+            if (!Delegation.ComputerRuns(owner, Delegation.Intelligence) || owner.Movement is not null || owner.Population <= 0 || owner.IntelNetworks.Count == 0) continue;
             if (owner.CovertOperations.Count >= Math.Max(1, defines.CovertOperationLimit)) continue;
             if (MovementRules.Roll(c.Seed, owner.Id, c.ElapsedDays, 4621) >= defines.CovertAiChance) continue;
             if (!CovertBudget.AiMaySpend(c, owner)) continue;

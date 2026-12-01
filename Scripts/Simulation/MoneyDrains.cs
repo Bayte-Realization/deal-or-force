@@ -71,7 +71,8 @@ public static class DiplomacyPrice
 /// network costs 0.08 % of a year's output - nearly a week of the United States' income. The
 /// United States spent 15.5 % of its income on covert work in 2024, China up to 13 %.
 ///
-/// The player's service is not capped: the treasury and the ledger are his own business. The
+/// The player's own service is not capped - the treasury and the ledger are their business -
+/// unless it has been handed over, and then it is held to this like any other. The
 /// rule is stateless apart from one entry in <see cref="Nation.DecisionAvailableDay"/>, which saves.
 /// </summary>
 public static class CovertBudget
@@ -105,7 +106,7 @@ public static class CovertBudget
     public static bool AiMaySpend(Campaign campaign, Nation nation)
     {
         if (nation is null || campaign is null) return false;
-        if (nation.IsHuman) return true;
+        if (!Delegation.ComputerRuns(nation, Delegation.Intelligence)) return true;
         if (float.IsPositiveInfinity(WeeklyAllowance(campaign, nation))) return true;
         if (Free(campaign, nation) <= 0f) return false;
         return nation.DecisionAvailableDay.GetValueOrDefault(PauseKey) <= campaign.ElapsedDays;
@@ -118,7 +119,7 @@ public static class CovertBudget
     /// <summary>Record a purchase: the service waits while the allowance earns it back.</summary>
     public static void AiSpent(Campaign campaign, Nation nation, float cost)
     {
-        if (campaign is null || nation is null || nation.IsHuman || !float.IsFinite(cost) || cost <= 0f) return;
+        if (campaign is null || !Delegation.ComputerRuns(nation, Delegation.Intelligence) || !float.IsFinite(cost) || cost <= 0f) return;
         var free = Free(campaign, nation);
         if (float.IsPositiveInfinity(free)) return;
         var longest = Math.Max(1, campaign.Defines.CovertAiLongestPause);

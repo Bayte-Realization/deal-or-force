@@ -330,6 +330,7 @@ internal static class SuiteRegistry
         Register("--rulers-subjects-only", () => { RulersAndSubjectsTests.Run(); }, includeInDefaultRun: false);
         Register("--macao-only", () => { MacaoProbe.Run(); }, includeInDefaultRun: false);
         Register("--dependencies-only", () => { DependencyPlausibilityTests.Run(); }, includeInDefaultRun: false);
+        Register("--staff-only", () => { DelegationStaffTests.Run(); }, includeInDefaultRun: false);
         Register("--curses-only", () => { WorldCurseTests.Run(); }, includeInDefaultRun: false);
         Register("--subject-growth-only", () => { SubjectGrowthProbe.Run(); }, includeInDefaultRun: false);
         Register("--micro-enclave-only", () => { MicroEnclaveGrowthTests.Run(); }, includeInDefaultRun: false);
@@ -643,6 +644,7 @@ internal static class SuiteRegistry
         RegisterDefaultStep(930, () => { CatalogIdentityTests.Run(); ObserverAuthorityTests.Run(); });
         RegisterDefaultStep(940, () => { RulersAndSubjectsTests.Run(); MobilisationAndStockpileTests.RunAll(); });
         RegisterDefaultStep(950, () => { DependencyPlausibilityTests.Run(); });
+        RegisterDefaultStep(951, () => { DelegationStaffTests.Run(); });
         RegisterDefaultStep(960, () => { WorldCurseTests.Run(); });
         RegisterDefaultStep(970, () => { OwnershipComponentTests.Run(); });
         RegisterDefaultStep(980, () => { CoreRefactorTests.Run(); });

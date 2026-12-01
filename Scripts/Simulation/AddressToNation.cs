@@ -223,7 +223,7 @@ public static class AddressToNation
     {
         foreach (var nation in c.Nations)
         {
-            if (nation.IsHuman || nation.Movement is not null || nation.Population <= 0) continue;
+            if (!Delegation.ComputerRuns(nation, Delegation.Cabinet) || nation.Movement is not null || nation.Population <= 0) continue;
             // Not again until the people have nearly forgotten the last one: about a year.
             if (Effectiveness(c, nation) < 0.8f) continue;
             var atWar = Warfare.OpenWars(c).Any(w => !w.Ended && w.Involves(nation.Id));

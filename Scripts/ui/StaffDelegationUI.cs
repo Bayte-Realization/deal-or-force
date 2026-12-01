@@ -28,8 +28,15 @@ public partial class DealOrForceGame
             "Hand tax and spending to your own civil service - the same staff that governs every " +
             "other country in the world. Once a month it taxes what a thinning treasury needs, " +
             "spends on the army when there is a war or a threat, buys quiet when the country is " +
-            "unhappy and can afford it, and builds with the rest. It does not take decisions and " +
+            "unhappy and can afford it, and builds with the rest. It closes a lasting deficit while there are " +
+            "still reserves and gives a lasting surplus back. It does not take decisions and " +
             "it does not touch the central bank; those stay yours. Take it back whenever you like."),
+        (Delegation.Industry, "The industry ministry runs production", "Let the industry ministry run production",
+            "Chooses the production method of every kind of works on the same review as other countries, and begins, " +
+            "pays for and joins national projects when reserves allow. Methods and projects already chosen stay when you take it back."),
+        (Delegation.Intelligence, "The secret service acts on its own", "Let the secret service act on its own",
+            "Founds networks where the country most needs to know and runs operations through them, inside the same share of income " +
+            "other services are held to. An operation that is found out is held against you."),
         (Delegation.Trade, "The trade desk is running itself", "Let the trade desk run itself",
             "Hand the trade desk to your own civil service. Once a month it buys what the country " +
             "is short of first, holds back what it cannot spare, sells a real surplus, and drops " +
@@ -45,21 +52,23 @@ public partial class DealOrForceGame
             "Hand the formations you have not given orders to the general staff - the one that commands every " +
             "other country's army. At peace it keeps them where a country keeps its army: the capital, the " +
             "largest regions and the borders worth watching. At war it fills the holes in your lines from the " +
-            "free reserve, and moves a formation that is starving to ground its supply can reach. It never " +
+            "free reserve, and moves a formation that is starving to ground its supply can reach. It sets the missions of " +
+            "your air and missile formations, relieves a general who keeps losing and hires contractors when outnumbered. It never " +
             "touches a front you drew or an order you gave. Take it back whenever you like."),
         (Delegation.Diplomacy, "The foreign ministry runs our relations", "Let the foreign ministry run our relations",
             "Hand day-to-day diplomacy to the foreign ministry: once a week it does what every other " +
             "government does with its neighbours - courts friends, cools towards rivals, asks for and gives " +
-            "alliances and guarantees. It never declares a war and never signs a peace; those stay yours."),
+            "alliances and guarantees, votes in organisations and asks for aid in need. It never declares a war and never signs a peace; those stay yours."),
         (Delegation.Cabinet, "The cabinet takes decisions", "Let the cabinet take decisions",
-            "Hand the decisions to the cabinet: once a month it takes the one decision the computer's own " +
-            "governments would take in your place, when one is worth its cost. A decision cannot be undone, " +
-            "so this is the switch to think about before you flip it."),
+            "Hand domestic government to the cabinet: once a month it takes the one decision the computer's own " +
+            "governments would take in your place, chooses national ambitions, laws and agendas, answers ordinary events, " +
+            "disasters and unrest, and speaks to the nation. War, peace, unions and regions leaving are still asked of you. " +
+            "A decision cannot be undone, so this is the switch to think about before you flip it."),
         (Delegation.Navy, "The admiralty commands the navy", "Let the admiralty command the navy",
             "Hand every fleet to the admiralty - the staff that commands every other country's navy. " +
             "At peace it keeps them in port; at war it blockades, raids or escorts by who has the " +
             "stronger fleet, brings a fleet home before its stores run out, lands troops across water, " +
-            "and lays down hulls to keep the navy at what the military budget pays for. " +
+            "and founds and grows the navy to what the military budget and the economy pay for. " +
             "Your own orders still go through, and it takes them over again on its next look. Take it back whenever you like.")
     };
 

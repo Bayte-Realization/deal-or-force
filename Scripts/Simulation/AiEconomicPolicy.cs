@@ -34,16 +34,7 @@ public static partial class AiStatecraft
         var vat = BudgetCore.Find("value_added_tax");
         var corporate = BudgetCore.Find("corporate_tax");
         var incomeNeutral = BudgetCore.Find("income_tax")?.Neutral ?? 0.22f;
-        if (!fiscal.CanSpend)
-        {
-            if (vat is not null && BudgetCore.RateOf(nation, vat) < defines.AiConsumptionTaxCeiling)
-                BudgetCore.SetRate(nation, vat, BudgetCore.RateOf(nation, vat) + defines.AiTaxStep);
-            else if (nation.TaxRate < incomeNeutral + 0.06f)
-                nation.TaxRate += defines.AiTaxStep;
-            else if (corporate is not null && BudgetCore.RateOf(nation, corporate) < defines.AiCorporateTaxCeiling)
-                BudgetCore.SetRate(nation, corporate, BudgetCore.RateOf(nation, corporate) + defines.AiTaxStep);
-            else nation.TaxRate += defines.AiTaxStep;
-        }
+        if (!fiscal.CanSpend) RaiseTaxes(defines, nation, vat, corporate, incomeNeutral);
         else if (reserves > defines.AiTreasuryComfort * 1.25f &&
                  nation.Stability < 0.55f &&
                  nation.DebtCondition == DebtCondition.Current &&
@@ -102,6 +93,78 @@ public static partial class AiStatecraft
 
         if (!nation.IsHuman || Delegation.Holds(nation, Delegation.Construction))
             using (SimProfiler.Measure("    eco:build")) Build(campaign, nation, atWar);
+    }
+
+    /// <summary>One month's rise, the base broadened before the rate: consumption, income a little past neutral, firms, income.</summary>
+    private static void RaiseTaxes(Defines defines, Nation nation, BudgetLine vat, BudgetLine corporate, float incomeNeutral)
+    {
+        if (vat is not null && BudgetCore.RateOf(nation, vat) < defines.AiConsumptionTaxCeiling)
+            BudgetCore.SetRate(nation, vat, BudgetCore.RateOf(nation, vat) + defines.AiTaxStep);
+        else if (nation.TaxRate < incomeNeutral + 0.06f)
+            nation.TaxRate += defines.AiTaxStep;
+        else if (corporate is not null && BudgetCore.RateOf(nation, corporate) < defines.AiCorporateTaxCeiling)
+            BudgetCore.SetRate(nation, corporate, BudgetCore.RateOf(nation, corporate) + defines.AiTaxStep);
+        else nation.TaxRate += defines.AiTaxStep;
+    }
+
+    /// <summary>
+    /// What a player's own treasury does beside the month every government keeps.
+    ///
+    /// GovernTheBudget waits for the money to run short: Germany under a delegated treasury kept
+    /// every rate where it found it for two years while 450 billion of reserves went to a deficit
+    /// of 2.4 billion a week (1 December 2026). A minister the player put in charge closes a
+    /// structural deficit while there are still reserves to do it slowly with, and does not sit on
+    /// a surplus: people first when the country is unhappy, then schools, then lower taxes.
+    /// Only for a country a player has handed over; the computer's own governments keep the rule
+    /// the world is balanced on.
+    /// </summary>
+    internal static void StewardTheTreasury(Campaign campaign, Nation nation)
+    {
+        if (campaign is null || nation is null) return;
+        var defines = campaign.Defines;
+        var fiscal = AiFiscalPolicy.Assess(campaign, nation, defines.AiTreasuryFloor);
+        if (fiscal.Reason == AiFiscalReason.InvalidAccounts || nation.Gdp <= 0f) return;
+        var spending = MathF.Max(0.01f, nation.WeeklyExpenses);
+        var balance = fiscal.WeeklyBalance;
+        var reserves = nation.Treasury / nation.Gdp;
+        var vat = BudgetCore.Find("value_added_tax");
+        var corporate = BudgetCore.Find("corporate_tax");
+        var incomeNeutral = BudgetCore.Find("income_tax")?.Neutral ?? 0.22f;
+
+        // At war the month every government keeps is enough: a fighting country taxed further to
+        // close its books loses more at home than the deficit costs (Ukraine, 1 December 2026).
+        if (AiFiscalPolicy.AtWar(campaign, nation)) return;
+
+        // A deficit the reserves would not carry for the runway. Already answered this month when
+        // the treasury is short (GovernTheBudget raised), and never piled on an unsettled country
+        // or past the income tax's neutral level.
+        if (fiscal.CanSpend && nation.TaxRate <= incomeNeutral && balance < -spending * defines.StaffDeficitShare &&
+            nation.Treasury < -balance * defines.StaffRunwayWeeks && nation.Stability >= defines.StaffTaxStabilityFloor)
+        {
+            RaiseTaxes(defines, nation, vat, corporate, incomeNeutral);
+            nation.TaxRate = M.Clamp(nation.TaxRate, defines.AiMinimumTaxRate, defines.AiMaximumTaxRate);
+            return;
+        }
+        if (balance <= spending * defines.StaffSurplusShare || reserves <= defines.AiTreasuryComfort ||
+            nation.DebtCondition != DebtCondition.Current) return;
+
+        // A surplus and full coffers: each step is kept only while the month still closes in the black.
+        var welfare = nation.WelfareSpending;
+        var education = nation.EducationSpending;
+        if (nation.Stability < defines.StaffContentStability && welfare < 0.12f)
+            nation.WelfareSpending = M.Clamp(welfare + defines.AiSocialStep, 0f, 0.12f);
+        else if (education < 0.08f)
+            nation.EducationSpending = M.Clamp(education + defines.AiSocialStep * 0.6f, 0f, 0.08f);
+        else if (nation.TaxRate > incomeNeutral) nation.TaxRate -= defines.AiTaxStep;
+        else if (vat is not null && BudgetCore.RateOf(nation, vat) > 0f)
+            BudgetCore.SetRate(nation, vat, BudgetCore.RateOf(nation, vat) - defines.AiTaxStep);
+        else nation.TaxRate -= defines.AiTaxStep;
+        nation.TaxRate = M.Clamp(nation.TaxRate, defines.AiMinimumTaxRate, defines.AiMaximumTaxRate);
+        if (AiFiscalPolicy.Assess(campaign, nation, defines.AiTreasuryFloor).WeeklyBalance < 0f)
+        {
+            nation.WelfareSpending = welfare;
+            nation.EducationSpending = education;
+        }
     }
 
     public static void PlanConstruction(Campaign campaign, Nation nation)

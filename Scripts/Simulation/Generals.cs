@@ -437,7 +437,7 @@ public static class Generals
         {
             if (group.Defeats < d.AiCommanderReliefDefeats || group.Defeats < 2 * group.Victories + 1) continue;
             var nation = campaign.NationById(group.NationId);
-            if (nation is null || nation.IsHuman || !MayRelieve(campaign, nation, group, out _)) continue;
+            if (!Delegation.ComputerRuns(nation, Delegation.Command) || !MayRelieve(campaign, nation, group, out _)) continue;
             var candidates = Candidates(campaign, group);
             var best = 0;
             for (var i = 1; i < candidates.Length; i++)

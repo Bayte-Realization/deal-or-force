@@ -392,8 +392,8 @@ public static class NationalAmbitions
             }
         }
 
-        // 4. Deterministic staggered AI selection (never touches human nations).
-        if (!nation.IsHuman)
+        // 4. Deterministic staggered AI selection (a player's only with the cabinet handed over).
+        if (Delegation.ComputerRuns(nation, Delegation.Cabinet))
             EvaluateAi(campaign, nation);
     }
 

@@ -787,7 +787,7 @@ public static class LongRangeStrikes
             for (var ni = 0; ni < nations.Count; ni++)
             {
                 var nation = nations[ni];
-                if (nation.IsHuman || nation.Movement is not null || nation.Population <= 0 || nation.Gdp < 30f) continue;
+                if (!Delegation.ComputerRuns(nation, Delegation.Command) || nation.Movement is not null || nation.Population <= 0 || nation.Gdp < 30f) continue;
                 if ((c.ElapsedDays + nation.Id) % every != 0) continue;
                 if (!builtAtWar)
                 {

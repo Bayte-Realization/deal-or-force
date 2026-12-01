@@ -425,7 +425,7 @@ public static class ProductionMethods
     /// </summary>
     public static void EvaluateAi(Campaign campaign, Nation nation)
     {
-        if (campaign is null || nation is null || nation.IsHuman || nation.Landless || nation.Population <= 0)
+        if (campaign is null || !Delegation.ComputerRuns(nation, Delegation.Industry) || nation.Landless || nation.Population <= 0)
             return;
         if (campaign.ElapsedDays < 28) return;
         var week = campaign.ElapsedDays / 7;

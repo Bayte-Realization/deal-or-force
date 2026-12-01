@@ -582,7 +582,12 @@ public static class EventSystem
                 if (interval <= 0 || campaign.ElapsedDays % interval != 0) continue;
                 if (HasPendingForNation(campaign.PendingEvents, nationId)) continue;
                 var created = Create(campaign, nationId);
-                if (created is not null) campaign.PendingEvents.Add(created);
+                if (created is null) continue;
+                campaign.PendingEvents.Add(created);
+                // A cabinet that has been handed over answers the day's business itself. Anything
+                // that is war, peace, a union, a claim or a region leaving stays on the player's desk.
+                if (Delegation.Holds(nation, Delegation.Cabinet) && IsCabinetBusiness(created))
+                    Resolve(campaign, created, ObserverAnswer(campaign, created));
             }
         }
 
@@ -623,6 +628,17 @@ public static class EventSystem
             }
             snapshot.Clear();
         }
+    }
+
+    internal static bool IsCabinetBusiness(PendingCampaignEvent item)
+    {
+        if (item is null || item.Options.Length == 0) return false;
+        foreach (var option in item.Options)
+            if (option.DeclareWarOn != 0 || !string.IsNullOrEmpty(option.DeclareWarOnTag) ||
+                option.RenouncesClaimOn >= 0 || !string.IsNullOrEmpty(option.RenouncesClaimRegion) ||
+                !string.IsNullOrEmpty(option.UnionFormableId) || option.ShardConsolidateFounderId > 0 ||
+                option.SeparatePeaceWarId >= 0 || option.SecessionTargetId >= 0) return false;
+        return true;
     }
 
     /// <summary>The option observer mode takes: the first, except for a union or a merger, which the

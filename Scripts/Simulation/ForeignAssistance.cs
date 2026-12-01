@@ -193,7 +193,7 @@ public static partial class ForeignAssistance
         {
             if (++reviewed % 8 == 0 || Campaign.StageOverdue()) yield return 0;
             var requester = c.Nations[idx];
-            if (requester.IsHuman || requester.Population <= 0 || requester.Movement is not null) continue;
+            if (!Delegation.ComputerRuns(requester, Delegation.Diplomacy) || requester.Population <= 0 || requester.Movement is not null) continue;
             if (((long)c.ElapsedDays + requester.Id) % cadence != 0) continue;
             var hasPending = false;
             for (var rIdx = 0; rIdx < c.AssistanceRequests.Count; rIdx++)

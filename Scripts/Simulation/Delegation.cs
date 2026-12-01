@@ -86,10 +86,20 @@ public static class Delegation
     /// would for anybody else.</summary>
     public const string Subjects = "subjects";
 
+    /// <summary>The industry ministry: which production method each kind of works runs on, and the
+    /// national projects - begun, paid for stage by stage, joined as a partner - on the review and
+    /// the reserves every other government keeps.</summary>
+    public const string Industry = "industry";
+
+    /// <summary>The secret service: networks where the country most needs to know, operations
+    /// through them, and backing for the enemies of its rivals, inside the same share of income
+    /// the computer's services are held to. What it does can be found out and held against us.</summary>
+    public const string Intelligence = "intelligence";
+
     private const string ManualConstruction = "construction_manual";
     private const string ManualResearch = "research_manual";
 
-    public static readonly IReadOnlyList<string> Portfolios = new[] { Budget, Trade, Army, Command, Navy, Diplomacy, Cabinet, Construction, Research, Personnel, Subjects };
+    public static readonly IReadOnlyList<string> Portfolios = new[] { Budget, Trade, Army, Command, Navy, Diplomacy, Cabinet, Construction, Research, Personnel, Subjects, Industry, Intelligence };
 
     /// <summary>Whether this country has handed that portfolio over.</summary>
     public static bool Holds(Nation nation, string portfolio) =>
@@ -102,6 +112,13 @@ public static class Delegation
                 nation.Delegated.Contains(Budget) && !nation.Delegated.Contains(ManualConstruction),
             _ => nation.Delegated.Contains(portfolio)
         });
+
+    /// <summary>
+    /// Whether the computer does this part of governing a country: one nobody plays, or a
+    /// player's with the portfolio handed over. What a system that skipped every human asks now.
+    /// </summary>
+    public static bool ComputerRuns(Nation nation, string portfolio) =>
+        nation is not null && (!nation.IsHuman || Holds(nation, portfolio));
 
     public static void Set(Nation nation, string portfolio, bool delegated)
     {
@@ -142,7 +159,11 @@ public static class Delegation
     public static void Tick(Campaign campaign, Nation nation)
     {
         if (campaign is null || nation is null || nation.Delegated.Count == 0) return;
-        if (Holds(nation, Budget)) AiStatecraft.GovernTheBudget(campaign, nation);
+        if (Holds(nation, Budget))
+        {
+            AiStatecraft.GovernTheBudget(campaign, nation);
+            AiStatecraft.StewardTheTreasury(campaign, nation);
+        }
         else if (Holds(nation, Construction)) AiStatecraft.PlanConstruction(campaign, nation);
         if (Holds(nation, Trade)) RunTheTradeDesk(campaign, nation);
         if (Holds(nation, Cabinet)) AiStatecraft.RunTheCabinet(campaign, nation);

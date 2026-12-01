@@ -1019,7 +1019,7 @@ public static class SupportCore
             {
                 var formation = formations[fi];
                 var nation = campaign.NationById(formation.NationId);
-                if (nation is null || nation.IsHuman) continue;
+                if (!Delegation.ComputerRuns(nation, Delegation.Command)) continue;
                 if (!SupportTypeCatalog.TryGet(formation.TypeId, out var type) || !Enabled(campaign, type)) continue;
                 // Emergency evacuation is handled for ALL countries on every step, not
                 // just for AI countries on this monthly mission-planning day.

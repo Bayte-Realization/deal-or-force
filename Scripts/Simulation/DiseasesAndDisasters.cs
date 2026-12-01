@@ -1074,7 +1074,7 @@ public static class DiseasesAndDisasters
             ProgressNationDiseases(c, nation, weekBucket, spreadQueue);
             ProgressNationDisasters(c, nation);
 
-            if (aiEnabled && !c.IsHumanControlled(nation))
+            if (aiEnabled && (!c.IsHumanControlled(nation) || Delegation.Holds(nation, Delegation.Cabinet)))
                 RunAiResponses(c, nation);
 
             var dIdx = organicDiseasePick[i];

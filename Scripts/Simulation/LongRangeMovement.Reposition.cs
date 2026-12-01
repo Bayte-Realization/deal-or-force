@@ -80,7 +80,7 @@ public static partial class LongRangeMovement
         for (var i = 0; i < allNations.Count; i++)
         {
             var n = allNations[i];
-            if (n.IsHuman) continue;
+            if (!Delegation.ComputerRuns(n, Delegation.Command)) continue;
             var offset = (n.Id % cycle + cycle) % cycle;
             if ((c.ElapsedDays + offset) % cycle != 0) continue;
             var inWar = false;

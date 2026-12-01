@@ -243,7 +243,7 @@ public static class PoliticalPolicies
         n.LawsActive = lawsEnabled; n.AgendasActive = agendasEnabled;
         if (n.LastPolicyReviewDay == c.ElapsedDays) return;
         n.LastPolicyReviewDay = c.ElapsedDays;
-        if (reformDay && !n.IsHuman && !c.Fallen.Contains(n.Id))
+        if (reformDay && Delegation.ComputerRuns(n, Delegation.Cabinet) && !c.Fallen.Contains(n.Id))
         {
             var warChecked = false;
             var inWar = false;

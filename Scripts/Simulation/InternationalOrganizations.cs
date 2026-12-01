@@ -646,7 +646,7 @@ public static class InternationalOrganizations
                 for (var ii = 0; ii < invCopy.Count; ii++)
                 {
                     var id = invCopy[ii];
-                    if (c.NationById(id) is { IsHuman: false } target)
+                    if (c.NationById(id) is { } target && Delegation.ComputerRuns(target, Delegation.Diplomacy))
                         new OrganizationCommand { IssuerId = id, OrganizationId = org.Id, Action = WouldJoin(c, org, target) ? "join" : "decline" }.Apply(c);
                 }
             }
@@ -677,7 +677,7 @@ public static class InternationalOrganizations
             for (var mi = 0; mi < org.Members.Count; mi++)
             {
                 var id = org.Members[mi];
-                if (!m.Votes.ContainsKey(id) && c.NationById(id) is { IsHuman: false } voter) m.Votes[id] = AiVote(c, org, voter, m);
+                if (!m.Votes.ContainsKey(id) && c.NationById(id) is { } voter && Delegation.ComputerRuns(voter, Delegation.Diplomacy)) m.Votes[id] = AiVote(c, org, voter, m);
             }
             if (c.ElapsedDays < m.EndsDay) continue;
             var yes = 0;

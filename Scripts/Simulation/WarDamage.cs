@@ -298,8 +298,9 @@ public static class WarDamage
                 if (worst is null || state.WarDamage > worst.WarDamage) worst = state;
             }
 
-            // A country nobody plays pays to rebuild its worst ruin once it can spare the money.
-            if (!nation.IsHuman && worst is not null && worst.WarDamage >= defines.WarDamageAiRebuildAbove &&
+            // A country nobody plays, or whose works ministry has the planning, pays to rebuild its
+            // worst ruin once it can spare the money.
+            if (Delegation.ComputerRuns(nation, Delegation.Construction) && worst is not null && worst.WarDamage >= defines.WarDamageAiRebuildAbove &&
                 RebuildRefusal(campaign, nation, worst).Length == 0 &&
                 nation.Treasury >= RebuildCost(campaign, nation, worst) * defines.WarDamageAiRebuildReserve)
                 new RebuildRegionCommand { IssuerId = nation.Id, StateMapIndex = worst.MapIndex }.Apply(campaign);

@@ -108,7 +108,7 @@ public static partial class DomesticCrises
 
     internal static void ConsiderConciliation(Campaign c, Nation n)
     {
-        if (n.IsHuman) return;
+        if (!Delegation.ComputerRuns(n, Delegation.Cabinet)) return;
         var memory = n.DomesticCrisis;
         if (memory is { ConciliationUntilDay: >= 0 } && memory.ConciliationUntilDay > c.ElapsedDays) return;
         var loud = PoliticalCohorts.Loudest(c, n);

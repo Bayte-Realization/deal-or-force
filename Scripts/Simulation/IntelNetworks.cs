@@ -154,7 +154,7 @@ public static class IntelNetworks
         foreach (var owner in c.Nations)
         {
             if (++scanned % 4 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (owner.IsHuman || owner.Movement is not null || owner.Population <= 0 || owner.Gdp < 10f) continue;
+            if (!Delegation.ComputerRuns(owner, Delegation.Intelligence) || owner.Movement is not null || owner.Population <= 0 || owner.Gdp < 10f) continue;
             // A service grows with the state that pays for it: one network for a small country,
             // the full complement only for the largest economies.
             var room = Math.Clamp(1 + (int)(owner.Gdp / 400f), 1, Math.Max(1, c.Defines.IntelNetworkLimit));

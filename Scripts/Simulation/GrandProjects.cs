@@ -811,7 +811,7 @@ public static class GrandProjects
         for (var i = 0; i < living.Count; i++)
         {
             var nation = living[i];
-            if (nation.IsHuman || nation.Movement is not null) continue;
+            if (!Delegation.ComputerRuns(nation, Delegation.Industry) || nation.Movement is not null) continue;
             if (nation.Id % 30 != bucket) continue;
             if (++checkedCount % 4 == 0 && Campaign.StageOverdue()) yield return 0;
             EvaluateAiNation(c, nation);

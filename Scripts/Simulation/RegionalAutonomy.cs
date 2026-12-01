@@ -148,12 +148,12 @@ public static class RegionalAutonomy
     /// <summary>
     /// The computer's use of the same lever, beside its paid settlements in the domestic-crisis
     /// review: a country that is overstretched or unsettled gives its angriest region it has no
-    /// title to the right to run itself, if it can pay for it. The player's government is never
-    /// touched, and a grant is never taken back.
+    /// title to the right to run itself, if it can pay for it. The player's government
+    /// is touched only with its cabinet handed over, and a grant is never taken back.
     /// </summary>
     internal static void ConsiderGrant(Campaign c, Nation nation)
     {
-        if (c is null || nation is null || nation.IsHuman || nation.Movement is not null) return;
+        if (c is null || !Delegation.ComputerRuns(nation, Delegation.Cabinet) || nation.Movement is not null) return;
         // A week's look is enough for a decision taken at most once a quarter.
         if ((c.ElapsedDays + nation.Id) % 7 != 0) return;
         var d = c.Defines;

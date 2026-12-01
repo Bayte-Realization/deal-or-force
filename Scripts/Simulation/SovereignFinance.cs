@@ -194,7 +194,7 @@ public static class SovereignFinance
         n.StabilityGovernance = M.Clamp(n.StabilityGovernance - distress, -.20f, .20f);
         n.Productivity = MathF.Max(.05f, n.Productivity * (1 - distress));
         // A conservative AI negotiates rather than spending a decade in an unresolvable crisis.
-        if (!c.IsHumanControlled(n) && n.DebtCondition == DebtCondition.Insolvent) StartRestructuring(c, n);
+        if ((!c.IsHumanControlled(n) || Delegation.Holds(n, Delegation.Budget)) && n.DebtCondition == DebtCondition.Insolvent) StartRestructuring(c, n);
     }
 
     public static bool StartRestructuring(Campaign c, Nation n)

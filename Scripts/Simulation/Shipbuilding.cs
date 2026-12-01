@@ -296,7 +296,7 @@ public static class Shipbuilding
         foreach (var nation in campaign.Nations)
         {
             if ((campaign.ElapsedDays + nation.Id * 11) % quarter != 0) continue;
-            if (nation.Movement is not null || nation.Population <= 0 || nation.IsHuman || nation.Gdp < defines.AiNavyFoundingGdp) continue;
+            if (nation.Movement is not null || nation.Population <= 0 || !Delegation.ComputerRuns(nation, Delegation.Navy) || nation.Gdp < defines.AiNavyFoundingGdp) continue;
             var ambition = Ambition(campaign, nation);
             var fleets = campaign.Fleets.Where(f => f.NationId == nation.Id).ToList();
             if (fleets.Count == 0)
