@@ -56,6 +56,6 @@
 
 - One long-standing red test: `FrontierField warfront diff uses incremental dirty-rect path (Rust SIMD)`.
 - The chronicle's chapters and a strike on a risen puppet have not been tried in the running game.
-- Handing over was measured on five countries for two years with one seed: Germany, Indonesia and Brazil kept their budgets better than before, while Ukraine at war ended with a GDP of 100 instead of 128. Why is not known.
+- Handing over was measured on five countries for two years with one seed: Germany, Indonesia and Brazil kept their budgets better than before. Ukraine at war was measured on five seeds: GDP averages 168 under the staff and 170 under the computer, with a wider spread under the staff (86–275 against 142–197).
 - The Google Play bundle was signed with a debug key and has not been uploaded anywhere.
 - Stutter on phones is not solved: the collector turned out to be in only one long frame out of six.
