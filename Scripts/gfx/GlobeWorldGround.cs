@@ -48,6 +48,7 @@ public sealed partial class GlobePresentation
     private ulong _worldBuiltMsec;
     // The tables are worked out again no sooner than this after the last time, whatever the world's speed.
     private const ulong WorldTablesEveryMsec = 3000;
+    private const ulong WorldTablesFastMsec = 8000;
     private string _nightChoice;
     // The verification probe's own choice (Tools/ExportVerification): never the player's, never saved.
     private static string _nightChoiceForced;
@@ -259,8 +260,37 @@ public sealed partial class GlobePresentation
         }
     }
 
+    // The lamps' tables being worked out, and the next of them to go to the card (-1: none waits).
+    private System.Threading.Tasks.Task _worldLights;
+    private int _worldUploadNext = -1;
+
+    /// <summary>
+    /// One of the new tables to the card, if its bytes have changed. Called once a visit, so no frame carries them all.
+    /// </summary>
+    private void UploadNextWorldTable()
+    {
+        while (_worldUploadNext < WorldGround.Cities)
+        {
+            var k = _worldUploadNext++;
+            if (_worldSent && _worldTables[k].AsSpan().SequenceEqual(_worldUploadedTables[k])) continue;
+            Buffer.BlockCopy(_worldTables[k], 0, _worldUploadedTables[k], 0, _worldTables[k].Length);
+            if (_worldImages[k] is null) _worldImages[k] = Image.CreateFromData(WorldGround.Side, WorldGround.Side, false, Image.Format.Rgba8, _worldTables[k]);
+            else _worldImages[k].SetData(WorldGround.Side, WorldGround.Side, false, Image.Format.Rgba8, _worldTables[k]);
+            UpdateMapImage(WorldGround.Uniforms[k], _worldImages[k], ref _worldTextures[k]);
+            if (_worldSent) break;
+        }
+        if (_worldUploadNext >= WorldGround.Cities) { _worldUploadNext = -1; _worldSent = true; }
+    }
+
     private void RefreshWorldTable()
     {
+        if (_worldLights is { } working)
+        {
+            if (!working.IsCompleted) return;
+            _worldLights = null;
+            _worldUploadNext = working.IsCompletedSuccessfully ? 0 : -1;
+        }
+        if (_worldUploadNext >= 0) { UploadNextWorldTable(); return; }
         if (_campaign.ProvinceMap is null) return;
         var week = _campaign.ElapsedDays / 7;
         // Until the cities have been stood on this map's provinces every one of them stands in
@@ -274,7 +304,7 @@ public sealed partial class GlobePresentation
         // lamps do not need to follow that closely, and the tables are a few milliseconds each time.
         var now = Time.GetTicksMsec();
         if (_worldSent && ReferenceEquals(_worldCampaign, _campaign) && cities == _worldCityCount && ReferenceEquals(_worldCityMap, _cityAnchorMap) &&
-            now - _worldBuiltMsec < WorldTablesEveryMsec)
+            now - _worldBuiltMsec < (_campaign is { IsPaused: false, Speed: >= 7 } ? WorldTablesFastMsec : WorldTablesEveryMsec))
             return;
         _worldBuiltMsec = now;
         // The provinces the cities were stood on, which are the ones the map draws.
@@ -310,16 +340,17 @@ public sealed partial class GlobePresentation
             _worldReachCities = cities;
         }
         _worldRegions = WorldGround.Regions(_stateByMapIndex.Values, _campaign.Nations, _campaign.ElapsedDays, _worldRegions);
-        WorldGround.Lights(_worldReach, map.ProvinceToState, _worldRegions, _worldTables);
-        for (var k = 0; k < WorldGround.Cities; k++)
+        // Read off the world here, under its lock; worked out on a worker: on a phone the sums were 21 ms of the frame
+        // and of the simulation, which stands still while the map holds the world. The first table of a campaign is
+        // made at once, so a night opens with its lamps.
+        var (reach, regions, provinceToState, tables) = (_worldReach, _worldRegions, map.ProvinceToState, _worldTables);
+        if (!_worldSent)
         {
-            // Only a table a byte of which has changed goes to the card.
-            if (_worldSent && _worldTables[k].AsSpan().SequenceEqual(_worldUploadedTables[k])) continue;
-            Buffer.BlockCopy(_worldTables[k], 0, _worldUploadedTables[k], 0, _worldTables[k].Length);
-            if (_worldImages[k] is null) _worldImages[k] = Image.CreateFromData(WorldGround.Side, WorldGround.Side, false, Image.Format.Rgba8, _worldTables[k]);
-            else _worldImages[k].SetData(WorldGround.Side, WorldGround.Side, false, Image.Format.Rgba8, _worldTables[k]);
-            UpdateMapImage(WorldGround.Uniforms[k], _worldImages[k], ref _worldTextures[k]);
+            WorldGround.Lights(reach, provinceToState, regions, tables);
+            _worldUploadNext = 0;
+            UploadNextWorldTable();
+            return;
         }
-        _worldSent = true;
+        _worldLights = System.Threading.Tasks.Task.Run(() => WorldGround.Lights(reach, provinceToState, regions, tables));
     }
 }

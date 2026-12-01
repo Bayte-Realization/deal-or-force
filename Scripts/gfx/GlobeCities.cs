@@ -649,6 +649,9 @@ public sealed partial class GlobePresentation
         var cityTier = CurrentShaderQualityTier();
         var movedInterval = cityTier >= 1.5f ? 0.080 : cityTier >= 0.5f ? 0.055 : 0.033;
         var idleInterval = cityTier >= 1.5f ? 1.00 : cityTier >= 0.5f ? 0.80 : 0.50;
+        // At the top speeds the counters move every frame and the names would be set out around them without end:
+        // on a phone that is ten milliseconds a time for a camera that has not moved.
+        if (snap is { IsPaused: false, Speed: >= 7 } && Platform.PlatformProfile.Current?.IsMobile == true) idleInterval = 2.0;
         if (!moved)
         {
             if (!_cityDirty || _cityClock < idleInterval) return;
