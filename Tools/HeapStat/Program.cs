@@ -1,5 +1,8 @@
-// HeapStat <trace.nettrace> [top types] [large object bytes]: the managed heap by type, and every large object with
-// who points at it, from the heap-walk events of one induced collection. No tool to install beyond dotnet-trace:
+// HeapStat <trace.nettrace> [top types] [large object bytes] [root type] [table.tsv] [type]: the managed heap by type, and every
+// large object with who points at it, from the heap-walk events of one induced collection. With a root type
+// (DealOrForce.Simulation.Campaign) also what is reached through each thing it holds; with a table, the same
+// numbers as tab-separated bytes, so that two walks can be subtracted. With a type, who points at every object of it
+// ("-" leaves the root type or the table out). No tool to install beyond dotnet-trace:
 //
 //   dotnet-trace collect -p <PID> --providers Microsoft-Windows-DotNETRuntime:0x1980001:5 --duration 00:00:15 -o heap.nettrace
 //   dotnet run --project Tools/HeapStat -c Release -- heap.nettrace 40 1000000
@@ -105,9 +108,10 @@ foreach (var pair in held.OrderByDescending(pair => pair.Value.Bytes).Take(top))
 
 
 // Every large object with the chain of who points at it: the edges of a node follow in the order the nodes came.
-var holder =new Dictionary<ulong, int>();
+var holder = new Dictionary<ulong, int>();
 var big = new HashSet<ulong>(all.Where(n => n.Size >= limit).Select(n => n.Address));
-var wanted = new HashSet<ulong>(big);
+var asked = new HashSet<ulong>(args.Length > 5 ? all.Where(n => Name(n.Type) == args[5]).Select(n => n.Address) : Array.Empty<ulong>());
+var wanted = new HashSet<ulong>(big.Concat(asked));
 for (var pass = 0; pass < 4; pass++)
 {
     var at = 0;
@@ -137,3 +141,63 @@ Console.WriteLine($"-- objects of {limit:N0} bytes and more: {big.Count}, {all.W
 foreach (var group in all.Where(n => big.Contains(n.Address)).GroupBy(n => (Type: Name(n.Type), Chain: Chain(n.Address)))
              .Select(g => (g.Key, Count: g.Count(), Bytes: g.Sum(n => n.Size), Each: g.Max(n => n.Size))).OrderByDescending(g => g.Bytes).Take(60))
     Console.WriteLine($"{group.Bytes / 1024000.0,7:0.0} MB x{group.Count,-3} max {group.Each / 1024000.0,5:0.0}  {Short(group.Key.Type)}  <- {group.Key.Chain}");
+if (asked.Count > 0)
+{
+    Console.WriteLine($"-- who points at {args[5]}");
+    foreach (var group in all.Where(n => asked.Contains(n.Address)).GroupBy(n => Chain(n.Address))
+                 .Select(g => (g.Key, Count: g.LongCount(), Bytes: g.Sum(n => n.Size))).OrderByDescending(g => g.Bytes).Take(12))
+        Console.WriteLine($"{group.Bytes / 1024000.0,8:0.0} MB {group.Count,10:N0}  <- {group.Key}");
+}
+
+// What each thing the root holds leads to. An object counts once, under the branch that reaches it by the fewest steps:
+// shared objects (a nation is reached from everywhere) go to the nearest branch, so read it as "where", not "whose fault".
+var table = args.Length > 4 && args[4] != "-" ? new List<string>() : null;
+foreach (var pair in held) table?.Add($"type	{Name(pair.Key)}	{pair.Value.Count}	{pair.Value.Bytes}");
+if (args.Length > 3 && args[3].Length > 1)
+{
+    var indexOf = new Dictionary<ulong, int>(all.Count);
+    for (var i = 0; i < all.Count; i++) indexOf[all[i].Address] = i;
+    var start = new int[all.Count + 1];
+    for (var i = 0; i < all.Count; i++) start[i + 1] = start[i] + all[i].Edges;
+    var branch = new int[all.Count];
+    Array.Fill(branch, -1);
+    var labels = new List<string>();
+    var labelOf = new Dictionary<string, int>();
+    int Label(string text) { if (!labelOf.TryGetValue(text, out var at)) { labelOf[text] = at = labels.Count; labels.Add(text); } return at; }
+    var queue = new Queue<int>();
+    var roots = Enumerable.Range(0, all.Count).Where(i => Name(all[i].Type) == args[3]).ToList();
+    foreach (var root in roots) branch[root] = Label("(the root itself)");
+    foreach (var root in roots)
+        for (var e = start[root]; e < start[root + 1] && e < edges.Count; e++)
+            if (indexOf.TryGetValue(edges[e], out var child) && branch[child] < 0) { branch[child] = Label(Name(all[child].Type)); queue.Enqueue(child); }
+    void Spread()
+    {
+        while (queue.Count > 0)
+        {
+            var at = queue.Dequeue();
+            for (var e = start[at]; e < start[at + 1] && e < edges.Count; e++)
+                if (indexOf.TryGetValue(edges[e], out var child) && branch[child] < 0) { branch[child] = branch[at]; queue.Enqueue(child); }
+        }
+    }
+    Spread();
+    // What the root does not lead to hangs on static fields (catalogues, caches): the same walk from those.
+    foreach (var root in statics)
+        if (indexOf.TryGetValue(root.Key, out var at) && branch[at] < 0)
+        {
+            var field = root.Value.Split('|')[1];
+            branch[at] = Label("static " + field + " : " + Short(Name(all[at].Type)));
+            queue.Enqueue(at);
+        }
+    Spread();
+    Console.WriteLine($"-- reached from {args[3]} ({roots.Count})");
+    foreach (var group in Enumerable.Range(0, all.Count).GroupBy(i => branch[i] < 0 ? "(not reached)" : labels[branch[i]])
+                 .Select(g => (g.Key, Count: g.LongCount(), Bytes: g.Sum(i => all[i].Size))).OrderByDescending(g => g.Bytes))
+    {
+        table?.Add($"branch	{group.Key}	{group.Count}	{group.Bytes}");
+        if (group.Bytes >= 200_000) Console.WriteLine($"{group.Bytes / 1024000.0,8:0.0} MB {group.Count,10:N0}  {group.Key}");
+    }
+    // Inside a branch, by type: what a branch that grew is made of.
+    foreach (var group in Enumerable.Range(0, all.Count).GroupBy(i => ((branch[i] < 0 ? "(not reached)" : labels[branch[i]]), all[i].Type)))
+        table?.Add($"inside	{group.Key.Item1} :: {Name(group.Key.Type)}	{group.LongCount()}	{group.Sum(i => all[i].Size)}");
+}
+if (table != null) System.IO.File.WriteAllLines(args[4], table);
