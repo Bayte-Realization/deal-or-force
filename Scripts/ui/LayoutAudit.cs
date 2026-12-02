@@ -192,6 +192,7 @@ public static class LayoutAudit
     /// </summary>
     public static void Watch(Node root, double delta)
     {
+        TouchAudit.Watch(root, delta);
         if (!OS.IsDebugBuild() || root is null) return;
         if (!EnvAuditEnabled && !VerifyAuditArg && _suppressWatch is not null && _suppressWatch())
             return;

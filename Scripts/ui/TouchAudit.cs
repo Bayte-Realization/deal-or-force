@@ -110,6 +110,46 @@ public static class TouchAudit
                (census.Small.Count > 10 ? $"\n  … and {census.Small.Count - 10:N0} more in the log ({Prefix})" : "");
     }
 
+    // ---- the watcher ----------------------------------------------------------------------
+    //
+    // The main menu has no console, and a phone run is easier to read back than to drive by
+    // hand. Started with `--touch-audit` (or DOF_TOUCH_AUDIT=1), the census is written to the log
+    // by itself each time the screen settles into something new: same counts for a second and a
+    // half, different counts from the last one written. Without the switch it costs one bool.
+
+    private static readonly bool WatchEnabled =
+        Array.Exists(OS.GetCmdlineArgs(), static arg => string.Equals(arg, "--touch-audit", StringComparison.OrdinalIgnoreCase)) ||
+        Array.Exists(OS.GetCmdlineUserArgs(), static arg => string.Equals(arg, "--touch-audit", StringComparison.OrdinalIgnoreCase)) ||
+        string.Equals(System.Environment.GetEnvironmentVariable("DOF_TOUCH_AUDIT"), "1", StringComparison.Ordinal);
+
+    private static double _sinceSample;
+    private static string _pending = "";
+    private static double _pendingFor;
+    private static string _written = "";
+    private static int _screens;
+
+    /// <summary>Called every frame next to <see cref="LayoutAudit.Watch"/>; does nothing unless switched on.</summary>
+    public static void Watch(Node root, double delta)
+    {
+        if (!WatchEnabled || root is null || !root.IsInsideTree()) return;
+        _sinceSample += delta;
+        if (_sinceSample < 0.5) return;
+        var step = _sinceSample;
+        _sinceSample = 0d;
+        var census = Run(root);
+        var signature = $"{census.Buttons}/{census.Labels}/{census.OuterPanels}/{census.Small.Count}/{census.Targets.Count}";
+        if (signature != _pending)
+        {
+            _pending = signature;
+            _pendingFor = 0d;
+            return;
+        }
+        _pendingFor += step;
+        if (_pendingFor < 1.5 || signature == _written) return;
+        _written = signature;
+        Report(root, "auto" + (++_screens).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     private static string Line(Target target) =>
         $"\"{target.Name}\" {target.WidthDp:0}x{target.HeightDp:0} dp at " +
         $"{target.Rect.Position.X:0},{target.Rect.Position.Y:0} {target.Rect.Size.X:0}x{target.Rect.Size.Y:0} px" +
