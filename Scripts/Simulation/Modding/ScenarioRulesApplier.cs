@@ -65,6 +65,8 @@ public static class ScenarioRulesApplier
         ApplyStartingAlliances(campaign, manifest.StartingAlliances, warnings);
         ApplyStartingTruces(campaign, manifest.StartingTruces, warnings);
         ApplyStartingWars(campaign, manifest.StartingWars, warnings);
+        if (manifest.StartingDiplomacyJson.Length > 0)
+            HistoryDataLoader.ApplyDiplomacy(campaign, manifest.StartingDiplomacyJson, warnings);
 
         // 6. Player seat if explicitly named and present.
         if (!string.IsNullOrWhiteSpace(manifest.PlayerCountry))

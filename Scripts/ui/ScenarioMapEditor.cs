@@ -74,6 +74,7 @@ public partial class ScenarioMapEditor : Control
         toolbar.AddChild(ActionButton("MapFit", "Fit world", () => _map.Fit()));
         toolbar.AddChild(ActionButton("MapFocus", "Focus target country", () => _map.FocusCountry(_owner)));
         toolbar.AddChild(ActionButton("MapSettings", "Scenario settings…", EditSettings));
+        toolbar.AddChild(ActionButton("MapRelations", "Relations at the start…", EditStartingRelations));
         toolbar.AddChild(ActionButton("MapHelp", "Controls & scope", ShowHelp));
         var closeBtn = new Button
         {

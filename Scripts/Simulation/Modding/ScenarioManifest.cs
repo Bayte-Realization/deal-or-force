@@ -265,6 +265,12 @@ public sealed class ScenarioManifest
     public List<StartingWarSpec> StartingWars { get; set; } = new();
     public List<StartingAllianceSpec> StartingAlliances { get; set; } = new();
     public List<StartingTruceSpec> StartingTruces { get; set; } = new();
+    /// <summary>
+    /// The rest of the first morning's diplomacy, in the words of <c>history/diplomacy</c>: <c>starting_subjects</c>
+    /// (<c>{"overlord", "subject", "type"}</c>), <c>starting_guarantees</c> (<c>{"by", "to": [...]}</c>) and
+    /// <c>starting_pacts</c> (<c>[["A", "B"]]</c>), gathered as one document for <see cref="HistoryDataLoader.ApplyDiplomacy"/>.
+    /// </summary>
+    public string StartingDiplomacyJson { get; set; } = "";
     public List<string> DisabledFeatures { get; set; } = new();
     public Dictionary<string, string> EraFeatures { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -284,6 +290,7 @@ public sealed class ScenarioManifest
         StartingWars.Count > 0 ||
         StartingAlliances.Count > 0 ||
         StartingTruces.Count > 0 ||
+        StartingDiplomacyJson.Length > 0 ||
         DisabledFeatures.Count > 0 ||
         EraFeatures.Count > 0 ||
         ReplacePaths.Count > 0 ||
@@ -437,6 +444,15 @@ public static class ScenarioManifestLoader
                 ParseStartingAlliances(alliancesEl, result.StartingAlliances, errors);
             if (root.TryGetProperty("starting_truces", out var trucesEl))
                 ParseStartingTruces(trucesEl, result.StartingTruces, errors);
+            // Subjects, guarantees and pacts are read by the history loader itself, in its own words.
+            var diplomacy = new System.Text.Json.Nodes.JsonObject();
+            foreach (var (key, history) in new[] { ("starting_subjects", "subjects"), ("starting_guarantees", "guarantees"), ("starting_pacts", "pacts") })
+                if (root.TryGetProperty(key, out var listEl))
+                {
+                    if (listEl.ValueKind != JsonValueKind.Array) errors.Add($"{key} must be an array.");
+                    else if (listEl.GetArrayLength() > 0) diplomacy[history] = System.Text.Json.Nodes.JsonNode.Parse(listEl.GetRawText());
+                }
+            if (diplomacy.Count > 0) result.StartingDiplomacyJson = diplomacy.ToJsonString();
 
             manifest = result;
             return !string.IsNullOrWhiteSpace(result.Id) && errors.Count == 0;

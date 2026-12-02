@@ -121,6 +121,114 @@ public sealed class ScenarioMapDraft
         if (_undo.Count > 128) _undo.RemoveAt(0);
         _revision = next; _redo.Clear();
     }
+    /// <summary>
+    /// One line of the first morning's diplomacy: <see cref="Kind"/> is war (A attacks B), alliance, truce,
+    /// pact (non-aggression), guarantee (A guarantees B) or subject (B answers to A, <see cref="Detail"/> its kind);
+    /// <see cref="Index"/> is its place in the manifest's list of that kind.
+    /// </summary>
+    public sealed record StartingRelation(string Kind, int Index, string A, string B, string Detail = "");
+
+    public static readonly string[] RelationKinds = { "war", "alliance", "truce", "pact", "guarantee", "subject" };
+    private static string ListOf(string kind) => kind switch
+    {
+        "war" => "starting_wars", "alliance" => "starting_alliances", "truce" => "starting_truces",
+        "pact" => "starting_pacts", "guarantee" => "starting_guarantees", "subject" => "starting_subjects",
+        _ => throw new InvalidDataException("Unknown kind of relation.")
+    };
+
+    /// <summary>The scenario's starting wars, alliances, truces, pacts, guarantees and subjects, as the manifest holds them.</summary>
+    public List<StartingRelation> StartingRelations()
+    {
+        var result = new List<StartingRelation>();
+        string Str(JsonNode node, string key) => node is JsonObject o && o[key] is JsonValue v && v.TryGetValue<string>(out var t) ? t : "";
+        foreach (var kind in RelationKinds)
+        {
+            if (_manifest[ListOf(kind)] is not JsonArray list) continue;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var item = list[i];
+                switch (kind)
+                {
+                    case "war": result.Add(new(kind, i, Str(item, "attacker"), Str(item, "defender"), Str(item, "name"))); break;
+                    case "alliance":
+                    {
+                        var members = (item?["members"] as JsonArray)?.Select(m => m?.GetValue<string>() ?? "").ToList() ?? new();
+                        result.Add(new(kind, i, members.FirstOrDefault() ?? "", string.Join(", ", members.Skip(1)), Str(item, "name")));
+                        break;
+                    }
+                    case "truce":
+                    {
+                        var pair = (item?["between"] as JsonArray)?.Select(m => m?.GetValue<string>() ?? "").ToList() ?? new();
+                        var days = item?["days"] is JsonValue d && d.TryGetValue<int>(out var n) ? n : 365;
+                        result.Add(new(kind, i, pair.ElementAtOrDefault(0) ?? "", pair.ElementAtOrDefault(1) ?? "", days.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                        break;
+                    }
+                    case "pact":
+                    {
+                        var pair = (item as JsonArray)?.Select(m => m?.GetValue<string>() ?? "").ToList() ?? new();
+                        result.Add(new(kind, i, pair.ElementAtOrDefault(0) ?? "", pair.ElementAtOrDefault(1) ?? ""));
+                        break;
+                    }
+                    case "guarantee":
+                        result.Add(new(kind, i, Str(item, "by"), string.Join(", ", (item?["to"] as JsonArray)?.Select(m => m?.GetValue<string>() ?? "") ?? Array.Empty<string>())));
+                        break;
+                    case "subject": result.Add(new(kind, i, Str(item, "overlord"), Str(item, "subject"), Str(item, "type"))); break;
+                }
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Adds a starting relation between two of the scenario's countries; undone like any other edit.</summary>
+    public void AddStartingRelation(string kind, string a, string b, string detail = "")
+    {
+        if (Countries.All(c => c.Tag != a) || Countries.All(c => c.Tag != b) || a == b)
+            throw new InvalidDataException("Choose two different countries of this scenario.");
+        if (StartingRelations().Any(r => r.Kind == kind && (r.A == a && r.B == b || kind is "alliance" or "truce" or "pact" && r.A == b && r.B == a)))
+            throw new InvalidDataException("These two countries already have that relation.");
+        JsonNode item = kind switch
+        {
+            "war" => new JsonObject { ["attacker"] = a, ["defender"] = b, ["name"] = detail.Trim() },
+            "alliance" => new JsonObject { ["name"] = detail.Trim(), ["members"] = new JsonArray(a, b) },
+            "truce" => new JsonObject { ["between"] = new JsonArray(a, b),
+                ["days"] = int.TryParse(detail, out var days) && days > 0 ? days : 365 },
+            "pact" => new JsonArray(a, b),
+            "guarantee" => new JsonObject { ["by"] = a, ["to"] = new JsonArray(b) },
+            "subject" => new JsonObject { ["overlord"] = a, ["subject"] = b,
+                ["type"] = SubjectCatalog.Knows(detail) ? detail : throw new InvalidDataException("Choose a kind of dependency.") },
+            _ => throw new InvalidDataException("Unknown kind of relation.")
+        };
+        ChangeManifest(manifest =>
+        {
+            var key = ListOf(kind);
+            if (manifest[key] is not JsonArray list) manifest[key] = list = new JsonArray();
+            list.Add(item);
+        });
+    }
+
+    public void RemoveStartingRelation(StartingRelation relation)
+    {
+        ChangeManifest(manifest =>
+        {
+            if (manifest[ListOf(relation.Kind)] is JsonArray list && relation.Index >= 0 && relation.Index < list.Count)
+                list.RemoveAt(relation.Index);
+        });
+    }
+
+    private void ChangeManifest(Action<JsonObject> change)
+    {
+        EndStroke();
+        var before = _manifest.DeepClone().AsObject();
+        var after = before.DeepClone().AsObject();
+        change(after);
+        if (JsonNode.DeepEquals(before, after)) return;
+        _manifest = after;
+        var next = ++_nextRevision;
+        _undo.Add(new(new(), new(), _revision, next, "$manifest", -1, before, after.DeepClone()));
+        if (_undo.Count > 128) _undo.RemoveAt(0);
+        _revision = next; _redo.Clear();
+    }
+
     public string ReadEntity(bool country, int mapIndex)
     {
         var list = _world[country ? "Nations" : "States"].AsArray();
@@ -178,6 +286,7 @@ public sealed class ScenarioMapDraft
         foreach (var p in e.Before) Put(p.Key, p.Value);
         if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataBefore.DeepClone(); RefreshCatalogs(); }
         else if (e.Collection == "$scenario") RestoreSettings(e.MetadataBefore.AsObject());
+        else if (e.Collection == "$manifest") _manifest = e.MetadataBefore.DeepClone().AsObject();
         _revision = e.BeforeRevision; _redo.Add(e);
     }
     public void Redo()
@@ -187,6 +296,7 @@ public sealed class ScenarioMapDraft
         foreach (var p in e.After) Put(p.Key, p.Value);
         if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataAfter.DeepClone(); RefreshCatalogs(); }
         else if (e.Collection == "$scenario") RestoreSettings(e.MetadataAfter.AsObject());
+        else if (e.Collection == "$manifest") _manifest = e.MetadataAfter.DeepClone().AsObject();
         _revision = e.AfterRevision; _undo.Add(e);
     }
     public string Export()
