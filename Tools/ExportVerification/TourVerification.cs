@@ -24,6 +24,23 @@ public partial class ExportVerification
         await Wait(.3);
         game.VerificationBeginObserving();
         await Wait(1.0);
+        // DOF_TOUR_EDITOR=relations: the map editor with three starting relations, and its relations window.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_EDITOR") is { Length: > 0 })
+        {
+            game.Call("OpenScenarioMapEditor");
+            await Wait(2.0);
+            var editor = game.FindChildren("*", "", true, false).OfType<ScenarioMapEditor>().FirstOrDefault();
+            Check(editor is not null, "the map editor opens");
+            if (editor is null) return;
+            await Capture("editor-map");
+            editor.Draft.AddStartingRelation("war", "RUS", "UKR", "Russo-Ukrainian War");
+            editor.Draft.AddStartingRelation("alliance", "USA", "GBR", "");
+            editor.Draft.AddStartingRelation("subject", "RUS", "BLR", "satellite");
+            editor.Call("EditStartingRelations");
+            await Wait(1.5);
+            await Capture("editor-relations");
+            return;
+        }
         // DOF_TOUR_SETTINGS=mods,video: those settings pages photographed, and nothing else.
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SETTINGS") is { Length: > 0 } pages)
         {
