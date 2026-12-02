@@ -69,6 +69,24 @@ internal static class AgingReport
                 $"{x.Name.Trim()} {x.Now.Item1:0.0} ({x.Then.Ms:0.0})")));
             Console.WriteLine("  collections grown since day 0: " + string.Join("; ", growers.Select(x => $"{x.Key} {x.Then:N0}->{x.Now:N0}")));
 
+            // DOF_AGING_CSV=<file>: every pass and every collection, every year, so a stage that
+            // grows slowly but is not among the ten fastest growers is still seen.
+            if (Environment.GetEnvironmentVariable("DOF_AGING_CSV") is { Length: > 0 } csv)
+            {
+                var fresh = !System.IO.File.Exists(csv);
+                using var writer = new System.IO.StreamWriter(csv, append: true);
+                if (fresh) writer.WriteLine("kind,day_from,day_to,name,ms_per_day,kb_per_day,runs_per_day,count");
+                var world = startedDay + day;
+                writer.WriteLine(FormattableString.Invariant(
+                    $"day,{startedDay + yearStart},{world},\"(whole day)\",{clock.Elapsed.TotalMilliseconds / span:0.###},{bytes / 1024.0 / span:0.#},0,0"));
+                foreach (var sample in SimProfiler.All.OrderByDescending(s => s.TotalMilliseconds))
+                    writer.WriteLine(FormattableString.Invariant(
+                        $"pass,{startedDay + yearStart},{world},\"{sample.Name.Replace("\"", "'")}\",{sample.TotalMilliseconds / span:0.###},{sample.AllocatedBytes / 1024.0 / span:0.#},{(double)sample.Runs / span:0.##},0"));
+                foreach (var size in sizes.OrderByDescending(p => p.Value))
+                    writer.WriteLine(FormattableString.Invariant(
+                        $"size,{startedDay + yearStart},{world},\"{size.Key}\",0,0,0,{size.Value}"));
+            }
+
             if (Environment.GetEnvironmentVariable("DOF_AGING_SAVES") is { Length: > 0 } folder)
             {
                 System.IO.Directory.CreateDirectory(folder);
