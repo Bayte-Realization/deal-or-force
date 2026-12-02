@@ -1524,18 +1524,6 @@ public static partial class AiStatecraft
             : Math.Max(21, cadence * 3);
     }
 
-    private static bool ThinksToday(Campaign campaign, Nation nation)
-    {
-        var day = campaign.ElapsedDays + nation.Id;
-        if (campaign.IsHumanControlled(nation)) return day % 30 == 0 || (day % 7 == 0 && Delegation.Holds(nation, Delegation.Diplomacy));
-        if (campaign.Defines.AiCalmCadenceDays > 1 && IsCalmAi(campaign, nation))
-        {
-            CalmCadences(campaign, nation, out var dipDays, out var warDays);
-            return day % dipDays == 0 || day % 30 == 0 || day % warDays == 0;
-        }
-        return day % 7 == 0 || day % 30 == 0 || day % 11 == 0;
-    }
-
     private static IEnumerable<int> ThinkTodayStages(Campaign campaign, DueEntry entry, DueSlot slot,
         HashSet<int> mutatedNations, HashSet<long> mutatedPairs, bool worldInvalidated,
         bool nationInWar, bool intelligenceOn, int standingMultiMask)
@@ -2191,7 +2179,6 @@ public static partial class AiStatecraft
         using (SimProfiler.Measure("    eco:cabinet")) Cabinet(campaign, nation, nationInWar);
     }
 
-
     /// <summary>
     /// One decision a month, if the country wants one enough.
     ///
@@ -2238,7 +2225,6 @@ public static partial class AiStatecraft
         if (best.Length == 0) return;
         new TakeDecisionCommand { IssuerId = nation.Id, DecisionId = best }.Apply(campaign);
     }
-
 
     // ------------------------------------------------------------- war and peace -------
 
@@ -2585,7 +2571,6 @@ public static partial class AiStatecraft
             Count(annexation is null ? "declared" : "annexation_declared");
         }
     }
-
 
     /// <summary>
     /// The demand before the war: one region of the target's on our border - our own people's

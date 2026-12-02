@@ -113,15 +113,6 @@ public static class AirReconnaissance
         return hidden;
     }
 
-    /// <summary>
-    /// What a day of flying costs: the sky over the nearest enemy ground in sight, charged to the
-    /// formation's account before the day's losses are counted.
-    /// </summary>
-    internal static void Expose(Campaign c)
-    {
-        foreach (var _ in ExposeStages(c)) { }
-    }
-
     internal static IEnumerable<int> ExposeStages(Campaign c)
     {
         if (c.ProvinceMap is null || c.SupportByNation.Count == 0) yield break;

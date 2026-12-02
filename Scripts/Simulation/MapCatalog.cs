@@ -192,23 +192,6 @@ public static class MapCatalog
         return true;
     }
 
-    /// <summary>Register an additional mod root or direct <c>maps/</c> directory and refresh the catalog.</summary>
-    public static void RegisterModMapRoot(string? modRootOrMapsRoot)
-    {
-        if (string.IsNullOrWhiteSpace(modRootOrMapsRoot)) return;
-        string fullPath;
-        try { fullPath = Path.GetFullPath(modRootOrMapsRoot); }
-        catch (Exception) { return; }
-
-        lock (Sync)
-        {
-            if (!RegisteredModRoots.Any(existing => string.Equals(existing, fullPath, StringComparison.OrdinalIgnoreCase)))
-                RegisteredModRoots.Add(fullPath);
-        }
-
-        RefreshCatalog();
-    }
-
     /// <summary>Replace the mod root list supplied by <c>ModLoader</c> and refresh the catalog.</summary>
     public static void SetModRoots(IEnumerable<string>? modDirectories)
     {
@@ -233,19 +216,6 @@ public static class MapCatalog
                     }
                 }
             }
-        }
-
-        RefreshCatalog();
-    }
-
-    /// <summary>Clear explicitly registered mod map roots (primarily for tests).</summary>
-    public static void ClearRegisteredModRoots()
-    {
-        lock (Sync)
-        {
-            _modLoaderRootsSet = false;
-            ModLoaderRoots.Clear();
-            RegisteredModRoots.Clear();
         }
 
         RefreshCatalog();

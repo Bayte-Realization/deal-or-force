@@ -242,13 +242,6 @@ public static partial class Corridors
         return copy;
     }
 
-    private static void FillPieces(Campaign c, Nation nation, List<HashSet<int>> pieces)
-    {
-        pieces.Clear();
-        var ordered = GetOrderedPieces(c, nation);
-        for (var i = 0; i < ordered.Count; i++) pieces.Add(ordered[i]);
-    }
-
     internal sealed class JoinStageResult
     {
         public bool Submitted;

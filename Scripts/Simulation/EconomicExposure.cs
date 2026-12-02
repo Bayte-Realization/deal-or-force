@@ -190,12 +190,6 @@ public static class EconomicExposure
     }
 
     internal static bool TryPickHedgeCandidate(Campaign campaign, Nation nation, float line, float shortAt,
-        Dictionary<string, int> decisionAvailableDay, int elapsedDays, Func<Commodity, string> keyOf,
-        out HedgeCandidate candidate) =>
-        TryPickHedgeCandidateCore(campaign, nation, line, shortAt, decisionAvailableDay, elapsedDays,
-            ReadOnlySpan<string>.Empty, keyOf, out candidate);
-
-    internal static bool TryPickHedgeCandidate(Campaign campaign, Nation nation, float line, float shortAt,
         Dictionary<string, int> decisionAvailableDay, int elapsedDays, ReadOnlySpan<string> keysByCommodity,
         out HedgeCandidate candidate) =>
         TryPickHedgeCandidateCore(campaign, nation, line, shortAt, decisionAvailableDay, elapsedDays,

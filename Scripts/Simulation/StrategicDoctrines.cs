@@ -150,7 +150,6 @@ public static partial class StrategicDoctrines
     };
 
     public static StrategicDoctrine Of(Nation nation) => StrategicDoctrineCatalog.Find(nation?.StrategicDoctrine.Id);
-    public static bool InForce(Nation nation) => Of(nation) is not null;
 
     /// <summary>The strategy's hand on learning. One when a country has chosen none.</summary>
     public static float TrainingSlots(Nation nation) => Of(nation)?.TrainingSlots ?? 1f;

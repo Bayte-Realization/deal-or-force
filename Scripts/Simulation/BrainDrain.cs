@@ -202,64 +202,7 @@ public static class BrainDrain
         return best;
     }
 
-    public static Nation BestDestination(Campaign c, Nation source, HashSet<int> atWarNations)
-    {
-        if (c is null || source is null) return null;
-        Nation best = null;
-        var bestScore = 0.12f; // Minimum pull threshold required to attract cross-border migrants.
-        var sourcePrimary = DemographyCatalog.PrimaryCulture(source.Tag);
-
-        var active = c.ActiveNations;
-        for (var i = 0; i < active.Count; i++)
-        {
-            var candidate = active[i];
-            if (candidate.Id == source.Id || candidate.Movement is not null || candidate.Population <= 0) continue;
-            if (candidate.Stability < 0.52f || candidate.StandardOfLiving <= source.StandardOfLiving + 0.05f) continue;
-            if (atWarNations.Contains(candidate.Id)) continue;
-            if (ModifierSystem.Has(candidate, "strict_border_controls")) continue;
-
-            var states = c.StatesOf(candidate);
-            if (states.Length == 0) continue;
-
-            var rel = CampaignDiplomacy.Peek(c, source.Id, candidate.Id);
-            if (rel is not null && (rel.EmbargoByA || rel.EmbargoByB || rel.Stance == DiplomaticStance.Rival)) continue;
-
-            var livingGap = candidate.StandardOfLiving - source.StandardOfLiving;
-            var stabilityBonus = (candidate.Stability - 0.50f) * 0.55f;
-            var tradeLink = source.TradePartners.GetValueOrDefault(candidate.Id) * 0.85f;
-            var sameContinent = string.Equals(candidate.Continent, source.Continent, StringComparison.OrdinalIgnoreCase) ? 0.18f : 0f;
-            var friendly = rel is not null && rel.Opinion > 15f ? 0.12f : 0f;
-            var productivityBonus = M.Clamp(candidate.Productivity - 1f, -0.2f, 0.5f) * 0.25f;
-            var kinship = StateIdentity.ShareDeclaredFaith(source, candidate) ||
-                          (!string.IsNullOrEmpty(sourcePrimary) && DemographyCatalog.IsPrimary(candidate.Tag, sourcePrimary))
-                ? 0.16f : 0f;
-            var openDoors = ModifierSystem.Has(candidate, "open_migration_doors") ? 0.35f : 0f;
-            // An aging destination experiencing workforce contraction exerts higher demand and pull for workers.
-            var laborShortagePull = MathF.Max(0f, 0.62f - candidate.WorkingShare) * 1.5f;
-
-            var score = livingGap * 1.35f + stabilityBonus + tradeLink + sameContinent + friendly + productivityBonus + kinship + openDoors + laborShortagePull;
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = candidate;
-            }
-        }
-
-        return best;
-    }
-
     [ThreadStatic] private static List<(ScenarioState State, float Score)> _receptionScoredScratch;
-
-    /// <summary>
-    /// The regions arrivals settle in, the most attractive first: cities, universities and the
-    /// capital pull, but people go to many places, not one.
-    /// </summary>
-    public static List<ScenarioState> ReceptionStates(Campaign c, Nation destination, int count)
-    {
-        var list = new List<ScenarioState>();
-        FillReceptionStates(c, destination, count, list);
-        return list;
-    }
 
     private static void FillReceptionStates(Campaign c, Nation destination, int count, List<ScenarioState> into)
     {
@@ -287,29 +230,6 @@ public static class BrainDrain
         var take = Math.Min(Math.Max(1, count), scored.Count);
         for (var i = 0; i < take; i++) into.Add(scored[i].State);
         scored.Clear();
-    }
-
-    public static ScenarioState ReceptionState(Campaign c, Nation destination)
-    {
-        var states = c.StatesOf(destination);
-        if (states.Length == 0) return null;
-        ScenarioState best = null;
-        var bestScore = float.MinValue;
-        for (var i = 0; i < states.Length; i++)
-        {
-            var s = states[i];
-            if (s.Unclaimed || s.Population <= 0) continue;
-            var isCap = s.MapIndex == destination.CapitalStateMapIndex ? 0.35f : 0f;
-            var research = s.Buildings.GetValueOrDefault(BuildingKind.University) * 0.05f +
-                           s.Buildings.GetValueOrDefault(BuildingKind.ResearchLab) * 0.08f;
-            var score = s.StandardOfLiving + isCap + research - s.WarDamage;
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = s;
-            }
-        }
-        return best ?? states[0];
     }
 
     public static void Tick(Campaign c)

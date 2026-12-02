@@ -68,7 +68,6 @@ public sealed partial class GlobePresentation
     private double _badgeStill;
     private double _badgeDataAge;
     private double _badgeMovingClock;
-    private double _badgeRedrawClock;
     private bool _badgePendingRedraw;
     private bool _badgeLayoutDue = true;
     private StrategicMapMode _badgeMode;

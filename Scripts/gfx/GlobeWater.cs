@@ -46,12 +46,6 @@ public sealed partial class GlobePresentation
         GD.Print($"[dof] inland water materials ready: inset {water.RiverInset:0.##} texels, {(isTouchPrimary ? Math.Clamp(water.TileResolution, 64, 128) : water.TileResolution)}px tiles");
     }
 
-    private static ImageTexture LoadWaterTile(string path, int resolution)
-    {
-        using var img = WaterTileImage(path, resolution);
-        return ImageTexture.CreateFromImage(img);
-    }
-
     private static Image WaterTileImageOrResource(string path, string relative, int resolution, bool isTouchPrimary)
     {
         var image = File.Exists(path) ? Image.LoadFromFile(path) : TryLoadResourceImageCopy(relative);

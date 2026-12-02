@@ -456,8 +456,6 @@ public static partial class CampaignIntel
     }
     public static bool PlayerCanSeeArmy(Campaign c, Army army) => c?.Player is not null &&
         (!c.Player.IsHuman || CanSeeArmy(c, c.Player.Id, army));
-    public static bool PlayerCanSeeProvince(Campaign c, int province) => c?.Player is not null &&
-        (!c.Player.IsHuman || CanSeeProvince(c, c.Player.Id, province));
     public static bool PlayerCanSeeBattle(Campaign c, LandBattle battle) => c?.Player is not null && battle is not null &&
         (!c.Player.IsHuman || battle.AttackerId == c.Player.Id || battle.DefenderId == c.Player.Id ||
          CanSeeProvince(c, c.Player.Id, battle.ProvinceId));

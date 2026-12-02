@@ -386,19 +386,6 @@ public static class CityCatalog
 
     private static List<CityDefinition> Load() => Parse(GameDataLoader.DataDocuments("map_data", "cities"));
 
-    /// <summary>The region a city stands in now, or null off the map.</summary>
-    public static ScenarioState RegionOf(Campaign campaign, int cityIndex)
-    {
-        var map = campaign?.ProvinceMap;
-        if (map is null) return null;
-        var provinces = ProvincesOf(map);
-        if (cityIndex < 0 || cityIndex >= provinces.Length || provinces[cityIndex] <= 0) return null;
-        var mapIndex = map.ProvinceToState[provinces[cityIndex]];
-        foreach (var state in campaign.States)
-            if (state.MapIndex == mapIndex) return state;
-        return null;
-    }
-
     /// <summary>The cities of a region, in the order of the list.</summary>
     public static List<CityDefinition> CitiesOf(Campaign campaign, ScenarioState region)
     {

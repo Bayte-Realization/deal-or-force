@@ -16,6 +16,14 @@ public partial class ScenarioMapCanvas : Control
     public bool PaintMode;
     public int SelectedProvince { get; private set; }
     private bool _painting, _pan, _dirty = true;
+    // Fingers on the canvas, by index: one paints or selects (or drags the map in select mode), two pan and pinch.
+    private readonly System.Collections.Generic.Dictionary<int, Vector2> _touches = new();
+    private float _pinchDistance;
+    private Vector2 _pinchMiddle;
+    // In select mode a press becomes a drag of the map once it has moved this far; a tap that stays put selects.
+    private const float DragThreshold = 10f;
+    private Vector2 _pressAt;
+    private bool _pressPending;
     private float _zoom = 1;
     private Vector2 _center = new(.5f, .5f), _last;
     private ImageTexture _texture;
@@ -82,23 +90,58 @@ public partial class ScenarioMapCanvas : Control
         {
             if (b.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && b.Pressed)
             {
-                FinishStroke(); var before = Source(b.Position);
-                _zoom = Math.Clamp(_zoom * (b.ButtonIndex == MouseButton.WheelUp ? 1.25f : .8f), 1, 40);
-                _center += (before - Source(b.Position)) / new Vector2(Topology.Width, Topology.Height); _dirty = true;
+                FinishStroke();
+                ZoomAt(b.Position, b.ButtonIndex == MouseButton.WheelUp ? 1.25f : .8f);
             }
             else if (b.ButtonIndex == MouseButton.Middle) { FinishStroke(); _pan = b.Pressed; }
             else if (b.ButtonIndex == MouseButton.Left)
             {
                 GrabFocus();
-                if (!b.Pressed) FinishStroke();
+                if (!b.Pressed)
+                {
+                    if (_pressPending) Select(b.Position);
+                    _pressPending = false;
+                    FinishStroke();
+                }
+                else if (_touches.Count >= 2) { }
                 else if (PaintMode) { _painting = true; Paint(b.Position); }
-                else { SelectedProvince = ProvinceAt(b.Position); _dirty = true; Picked?.Invoke(SelectedProvince); }
+                else { _pressPending = true; _pressAt = b.Position; }
                 _last = b.Position;
             }
             AcceptEvent();
         }
+        if (input is InputEventScreenTouch touch)
+        {
+            if (touch.Pressed) _touches[touch.Index] = touch.Position; else _touches.Remove(touch.Index);
+            if (_touches.Count >= 2)
+            {
+                // A second finger turns the gesture into a pan and pinch: the stroke the first finger began is not painted.
+                if (_painting) CancelGesture();
+                _pressPending = false;
+                StartPinch();
+            }
+            AcceptEvent();
+            return;
+        }
+        if (input is InputEventScreenDrag drag)
+        {
+            _touches[drag.Index] = drag.Position;
+            if (_touches.Count >= 2) { Pinch(); AcceptEvent(); }
+            return;
+        }
+        if (input is InputEventMagnifyGesture magnify) { ZoomAt(magnify.Position, magnify.Factor); AcceptEvent(); return; }
+        if (input is InputEventPanGesture panGesture)
+        {
+            _center += panGesture.Delta * 8f / MapScale / new Vector2(Topology.Width, Topology.Height); _dirty = true; AcceptEvent(); return;
+        }
         if (input is InputEventMouseMotion m)
         {
+            if (_touches.Count >= 2) { AcceptEvent(); return; }
+            if (_pressPending && (m.ButtonMask & MouseButtonMask.Left) != 0 && m.Position.DistanceTo(_pressAt) > DragThreshold)
+            {
+                _pressPending = false;
+                _pan = true;
+            }
             if (_pan) { _center -= m.Relative / MapScale / new Vector2(Topology.Width, Topology.Height); _dirty = true; }
             if (_painting)
             {
@@ -108,6 +151,39 @@ public partial class ScenarioMapCanvas : Control
             _last = m.Position; AcceptEvent();
         }
     }
+    private void Select(Vector2 at)
+    {
+        SelectedProvince = ProvinceAt(at); _dirty = true; Picked?.Invoke(SelectedProvince);
+    }
+
+    private void StartPinch()
+    {
+        var points = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Take(_touches.Values, 2));
+        _pinchDistance = Math.Max(1f, points[0].DistanceTo(points[1]));
+        _pinchMiddle = (points[0] + points[1]) / 2f;
+    }
+
+    private void Pinch()
+    {
+        var points = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Take(_touches.Values, 2));
+        var distance = Math.Max(1f, points[0].DistanceTo(points[1]));
+        var middle = (points[0] + points[1]) / 2f;
+        // The map under the fingers' middle follows the middle, and grows as the fingers part.
+        _center -= (middle - _pinchMiddle) / MapScale / new Vector2(Topology.Width, Topology.Height);
+        ZoomAt(middle, distance / _pinchDistance);
+        _pinchDistance = distance;
+        _pinchMiddle = middle;
+    }
+
+    private void ZoomAt(Vector2 at, float factor)
+    {
+        if (!float.IsFinite(factor) || factor <= 0f) return;
+        var before = Source(at);
+        _zoom = Math.Clamp(_zoom * factor, 1, 40);
+        _center += (before - Source(at)) / new Vector2(Topology.Width, Topology.Height);
+        _dirty = true;
+    }
+
     public override void _Process(double delta)
     {
         if (Draft is null || Topology is null || Size.X < 1 || Size.Y < 1) return;

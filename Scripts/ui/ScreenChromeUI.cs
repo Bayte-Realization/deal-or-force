@@ -226,14 +226,6 @@ public partial class DealOrForceGame
         return (row, edge, line, button);
     }
 
-    /// <summary>Repaint a row's status edge and its line of meta, without rebuilding the row.</summary>
-    private static void PaintRow(Panel edge, string statusToken)
-    {
-        if (edge is null || !GodotObject.IsInstanceValid(edge)) return;
-        if (edge.GetThemeStylebox("panel") is not StyleBoxFlat style) return;
-        style.BgColor = Ui.Colour(statusToken);
-    }
-
     /// <summary>
     /// A figure: its caption above in tracked caps, the number itself in tabular digits, and a
     /// delta under it. Digit columns that line up are half of what makes a screen look measured

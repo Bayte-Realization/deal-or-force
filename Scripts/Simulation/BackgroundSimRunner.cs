@@ -42,7 +42,6 @@ internal sealed class CampaignAccessGate
     public bool IsWriterHeldByCurrentThread => Volatile.Read(ref _writerThreadId) == Environment.CurrentManagedThreadId;
     public bool IsHeldByCurrentThread => IsWriterHeldByCurrentThread || GetDepth(this) > 0;
     public bool HasWriteWaiter => Volatile.Read(ref _writeWaiters) > 0;
-    public bool HasReaderRequest => Volatile.Read(ref _readerRequested);
     internal bool HasReaderRequested => Volatile.Read(ref _readerRequested);
     internal bool IsReaderStarving => Volatile.Read(ref _readerMissStreak) >= 2;
 

@@ -26,5 +26,6 @@
   "Choose two different countries of this scenario.": "Choose two different countries of this scenario.",
   "These two countries already have that relation.": "These two countries already have that relation.",
   "Choose a kind of dependency.": "Choose a kind of dependency.",
-  "Unknown kind of relation.": "Unknown kind of relation."
+  "Unknown kind of relation.": "Unknown kind of relation.",
+  "Touch: one finger paints, or moves the map when selecting; two fingers move and zoom.": "Touch: one finger paints, or moves the map when selecting; two fingers move and zoom."
 }

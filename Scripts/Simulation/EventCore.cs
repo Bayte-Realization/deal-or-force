@@ -64,9 +64,6 @@ public sealed class CampaignEventOption
     /// <summary>Saved recipient and explicit choice of the secession response. -1 is no response, so nation zero is valid.</summary>
     public int SecessionTargetId { get; init; } = -1;
     public string SecessionChoice { get; init; } = "";
-
-    /// <summary>Falls back to a generated summary when content shipped no prose.</summary>
-    public string ConsequenceText => string.IsNullOrWhiteSpace(Consequence) ? Effect.Describe() : Consequence;
 }
 
 public sealed class CampaignEventDefinition

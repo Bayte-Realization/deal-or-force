@@ -227,19 +227,6 @@ public static partial class Warfare
         routes[army.Id] = new HeldAdvanceRoute(army.ProvinceId, army.OrderProvinceId, war.Id, path, control);
     }
 
-    private static bool SameControl(HeldAdvanceRoute held, ushort[] controllers)
-    {
-        var path = held.Path;
-        var control = held.Control;
-        if (path is null || control is null || controllers is null || path.Length != control.Length) return false;
-        for (var i = 0; i < path.Length; i++)
-        {
-            var province = path[i];
-            if ((uint)province >= (uint)controllers.Length || controllers[province] != control[i]) return false;
-        }
-        return true;
-    }
-
     private static bool SameControlFrom(HeldAdvanceRoute held, ushort[] controllers, int start)
     {
         var path = held.Path;
@@ -252,14 +239,6 @@ public static partial class Warfare
             var province = path[i];
             if ((uint)province >= (uint)controllers.Length || controllers[province] != control[i]) return false;
         }
-        return true;
-    }
-
-    private static bool SameSteps(List<int> route, int[] path)
-    {
-        if (route is null || path is null || route.Count != path.Length) return false;
-        for (var i = 0; i < path.Length; i++)
-            if (route[i] != path[i]) return false;
         return true;
     }
 

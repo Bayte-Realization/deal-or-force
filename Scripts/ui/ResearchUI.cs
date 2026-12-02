@@ -88,15 +88,4 @@ public partial class DealOrForceGame
             Fmt.Percent(diffusion.World), Fmt.Percent(diffusion.Neighbours),
             Fmt.Percent(diffusion.Partners), Fmt.Percent(diffusion.Total));
     }
-
-    private static string EffectCaption(string effect) => effect switch
-    {
-        "output" => "Output",
-        "research_speed" => "Research",
-        "army_attack" => "Divisions' attack",
-        "army_defense" => "Divisions' defence",
-        "army_speed" => "March speed",
-        "supply" => "Supply",
-        _ => effect
-    };
 }

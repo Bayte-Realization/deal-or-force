@@ -1966,26 +1966,6 @@ public static partial class LongRangeMovement
         }
     }
 
-    /// <summary>
-    /// Where a formation leaving lost ground goes: the nearest province of its own that does not
-    /// touch the enemy, then any of its side's that does not, then any of its own at all - nearest
-    /// by road for what drives, by straight line within the ferry range for what flies, ties to
-    /// the lower province id. -1 when there is nowhere.
-    /// </summary>
-    private static int SafeProvince(Ground g, SupportFormation f, SupportTypeDefinition type, int at)
-    {
-        var near = NearbySafeProvince(g, type, at);
-        if (near > 0) return near;
-        // Nothing of its side within a road or one flight: a battery left on a far ally's ground
-        // when the alliance lapsed, an expedition across a sea when the access was withdrawn. It
-        // goes home - to the government's seat, by ship for what drives (Plan finds the ports)
-        // and in ferry hops for what flies - instead of standing there cut off for years while
-        // its own country is a sea away (55,000 cut-off formation-days in one five-year run
-        // before this).
-        var seat = CapitalCore.SupplyOriginProvinceId(g.Campaign, g.Nation);
-        return seat > 0 && seat != at && g.Enterable(seat) && !g.Battles.Contains(seat) ? seat : -1;
-    }
-
     private static int NearbySafeProvince(Ground g, SupportTypeDefinition type, int at)
     {
         if (type.Movement == SupportMoveMode.Air)
@@ -2123,7 +2103,6 @@ public static partial class LongRangeMovement
         public readonly RelocatePreview PreviewScratch = new();
         public readonly Dictionary<(int Comp, float Standoff, bool MayTouch), bool> CompSuitMemo = new();
         public readonly Dictionary<(float Standoff, bool MayTouch), (int Count, int FirstProv)> SuitSummaryMemo = new();
-        public readonly List<int> AirHopsScratch = new();
         public readonly Stack<List<int>> AirPool = new();
         public readonly Stack<CachedGroundPlan> PlanPool = new();
         public bool HasStrikeSides;
@@ -2162,7 +2141,6 @@ public static partial class LongRangeMovement
             return list;
         }
     }
-
 
     internal static float[] Rules(Defines d) => new[]
     {

@@ -65,8 +65,6 @@ public sealed class ReligionDefinition
     /// the population screen show; it is never stored on a population group.
     /// </summary>
     public string Family = "";
-
-    public string FamilyId => string.IsNullOrEmpty(Family) ? Id : Family;
     public bool IsDenomination => !string.IsNullOrEmpty(Family) &&
         !string.Equals(Family, Id, StringComparison.OrdinalIgnoreCase);
 }
@@ -213,7 +211,6 @@ public static class DemographyCatalog
     public static IReadOnlyDictionary<string, ReligionDefinition> Religions => ReligionById;
     public static IReadOnlyList<ProfessionDefinition> Professions => ProfessionList;
     public static int CountryCount => ByCountry.Count;
-    public static int RegionOverrideCount => ByRegion.Count;
 
     public static CultureDefinition Culture(string id) =>
         id is not null && CultureById.TryGetValue(id, out var found) ? found : null;
@@ -447,8 +444,6 @@ public static class DemographyCatalog
     public static IReadOnlyList<string> DenominationIdsIn(string familyId) =>
         familyId is not null && DenominationsByFamily.TryGetValue(familyId, out var list) ? list : Array.Empty<string>();
 
-    public static int DenominationCount => FamilyByDenomination.Count;
-
     private static readonly Dictionary<string, FaithSetting> FaithByCountry = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, FaithSetting> FaithByRegion = new(StringComparer.OrdinalIgnoreCase);
 
@@ -661,27 +656,6 @@ public static class DemographyCatalog
             .Where(entry => entry.Item2 > 0)
             .OrderByDescending(entry => entry.Item2).ThenBy(entry => entry.Key, StringComparer.Ordinal)
             .ToArray();
-    }
-
-    /// <summary>
-    /// How many of a region's people hold one particular denomination - for a mechanic that
-    /// cares about the denomination rather than the family. A family id counts the family.
-    /// </summary>
-    public static long DenominationSize(ScenarioState state, string countryTag, string denominationId)
-    {
-        if (state is null || string.IsNullOrEmpty(denominationId)) return 0;
-        var family = FamilyOf(denominationId);
-        var exact = !IsDenomination(denominationId);
-        double total = 0;
-        foreach (var group in state.PopulationGroups)
-        {
-            if (group.Size <= 0 || !string.Equals(FamilyOf(group.Religion), family, StringComparison.OrdinalIgnoreCase)) continue;
-            if (exact) { total += group.Size; continue; }
-            foreach (var (denomination, share) in DenominationsOf(group.Religion, state.Id, countryTag, group.Culture))
-                if (string.Equals(denomination, denominationId, StringComparison.OrdinalIgnoreCase))
-                    total += group.Size * (double)share;
-        }
-        return (long)Math.Round(total);
     }
 
     private static void MergeCultures(JsonElement root, List<string> errors)

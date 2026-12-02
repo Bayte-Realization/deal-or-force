@@ -15,10 +15,6 @@ namespace DealOrForce;
 /// </summary>
 public partial class DealOrForceGame
 {
-    // Compatibility entry points for source overlays that used the older helper. The HUD
-    // and picker share one registry now; this adapter does not add another row of buttons.
-    private Button WeatherToggle(string setting, string label, string tooltip, float width) =>
-        MapVisualToggle(setting, label, tooltip, width);
 
     private void RefreshWeatherToggles() => RefreshMapVisualToggles();
 }

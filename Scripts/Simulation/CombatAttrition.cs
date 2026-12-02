@@ -108,21 +108,6 @@ public static partial class Warfare
         return M.Lerp(defines.UnpiercedDamageFloor, 1f, M.Clamp01(piercing / armour));
     }
 
-    /// <summary>A division-weighted average of some per-division number.</summary>
-    private static float Weighted(List<Army> side, Func<Army, float> select)
-    {
-        var divisions = 0f;
-        for (var i = 0; i < side.Count; i++) divisions += M.Max(0.01f, side[i].Divisions);
-        if (divisions <= 0f) return 0f;
-        var sum = 0f;
-        for (var i = 0; i < side.Count; i++)
-        {
-            var army = side[i];
-            sum += select(army) * M.Max(0.01f, army.Divisions);
-        }
-        return sum / divisions;
-    }
-
     /// <summary>
     /// Spend a day of fighting on one side. Organisation goes first and men go slowly:
     /// a division that still has organisation is losing its willingness to press, not its

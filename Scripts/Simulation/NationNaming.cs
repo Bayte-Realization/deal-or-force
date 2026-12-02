@@ -284,54 +284,6 @@ public static partial class NationNaming
         return bestTag;
     }
 
-    /// <summary>
-    /// The country name of the largest culture living in these regions that has one. This
-    /// is what makes a direction name mean something: a region of Ukrainians rising from
-    /// Russia anchors on "Ukraine", a region of Arabs on the Arab country of their own.
-    /// </summary>
-    private static string MajorityCountry(Campaign campaign, int[] regions)
-    {
-        if (campaign is null || regions is null || regions.Length == 0) return "";
-        var totals = _cultureTallyScratch ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-        totals.Clear();
-        long total = 0;
-        foreach (var id in regions)
-        {
-            var state = campaign.StateByMapIndex(id);
-            if (state is null || state.Population <= 0) continue;
-            var groups = state.PopulationGroups;
-            for (var i = 0; i < groups.Count; i++)
-            {
-                var group = groups[i];
-                if (group.Size <= 0) continue;
-                var key = string.IsNullOrEmpty(group.Culture) ? "?" : group.Culture;
-                totals[key] = totals.GetValueOrDefault(key) + group.Size;
-                total += group.Size;
-            }
-        }
-        // Only cultures holding >= 50% can qualify; at most two exist, preserving exact tie behavior.
-        string firstCulture = null, secondCulture = null;
-        long firstSize = -1, secondSize = -1;
-        foreach (var (people, size) in totals)
-        {
-            if (size * 2 < total) continue;
-            if (size > firstSize)
-            {
-                secondCulture = firstCulture; secondSize = firstSize;
-                firstCulture = people; firstSize = size;
-            }
-            else if (size > secondSize)
-            {
-                secondCulture = people; secondSize = size;
-            }
-        }
-        if (firstCulture is not null && DemographyCatalog.Culture(firstCulture)?.Country is { Length: > 0 } c1 && !string.IsNullOrWhiteSpace(c1))
-            return c1;
-        if (secondCulture is not null && DemographyCatalog.Culture(secondCulture)?.Country is { Length: > 0 } c2 && !string.IsNullOrWhiteSpace(c2))
-            return c2;
-        return "";
-    }
-
     /// <summary>Which side of its parent's capital a region lies on, or nothing when it is the capital.</summary>
     private static string Direction(Campaign campaign, Nation parent, ScenarioState region)
     {

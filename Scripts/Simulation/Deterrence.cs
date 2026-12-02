@@ -156,13 +156,6 @@ public static class Deterrence
         _ => "nuc.doctrine.retaliatory_triad"
     };
 
-    public static string DoctrineDescKey(NuclearDoctrine doctrine) => doctrine switch
-    {
-        NuclearDoctrine.NoFirstUse => "nuc.doctrine.no_first_use.desc",
-        NuclearDoctrine.EscalationToDeescalate => "nuc.doctrine.escalation_to_deescalate.desc",
-        _ => "nuc.doctrine.retaliatory_triad.desc"
-    };
-
     /// <summary>
     /// What this country holds that makes attacking it directly unthinkable for another
     /// holder: the authored tier of the 2024 club, or what its research has earned it,

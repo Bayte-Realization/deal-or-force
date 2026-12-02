@@ -33,7 +33,6 @@ public sealed class ModValidationReport
 
     public IEnumerable<ModDiagnostic> Errors => Diagnostics.Where(d => d.Severity == ModDiagnosticSeverity.Error);
     public IEnumerable<ModDiagnostic> Warnings => Diagnostics.Where(d => d.Severity == ModDiagnosticSeverity.Warning);
-    public IEnumerable<ModDiagnostic> Infos => Diagnostics.Where(d => d.Severity == ModDiagnosticSeverity.Info);
 
     public int ErrorCount => Diagnostics.Count(d => d.Severity == ModDiagnosticSeverity.Error);
     public int WarningCount => Diagnostics.Count(d => d.Severity == ModDiagnosticSeverity.Warning);

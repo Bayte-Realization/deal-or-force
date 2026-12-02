@@ -241,9 +241,6 @@ public sealed partial class GlobePresentation
         return prepared;
     }
 
-    private static TerrainImages PrepareTerrainImages(IReadOnlyList<TerrainDefinition> definitions, bool isTouchPrimary) =>
-        PrepareTerrainImages(definitions, isTouchPrimary, "", "");
-
     /// <summary>The pictures started beside the map when they are still the right ones, else made here and now.</summary>
     private TerrainImages TakeTerrainImages(IReadOnlyList<TerrainDefinition> definitions, bool isTouchPrimary, PhoneGroundAsk phoneGround)
     {
@@ -629,12 +626,6 @@ public sealed partial class GlobePresentation
         ApplyMapVisualStyle();
         ApplyWaterPresentation(prepared);
         GD.Print($"[dof] terrain ready: {definitions.Count} types, {topology.ProvinceCount} provinces; {TerrainCatalog.TerrainPath}");
-    }
-
-    private static ImageTexture LoadRelief(string path, Color fallback)
-    {
-        using var img = ReliefImage(path, fallback);
-        return ImageTexture.CreateFromImage(img);
     }
 
     /// <summary>A world-sized ground picture, packed for the card as it loads. Null when it cannot be read.</summary>

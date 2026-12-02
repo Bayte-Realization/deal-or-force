@@ -658,18 +658,6 @@ public partial class DealOrForceGame
         _outlinerGroupRows = group;
     }
 
-    private void AddOutlinerHint(string text)
-    {
-        OpenOutlinerGroup();
-        var label = Title(text, 12, Ui.Colour("text.hint"));
-        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.ClipText = true;
-        label.MaxLinesVisible = 2;
-        label.CustomMinimumSize = new Vector2(0, 20);
-        _outlinerGroupRows.AddChild(label);
-    }
-
     private Button AddOutlinerButton(string text, Action action, string tooltip)
     {
         OpenOutlinerGroup();

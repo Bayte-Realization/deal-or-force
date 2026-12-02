@@ -92,6 +92,7 @@ static class CodeAuditRunner
         var root = AuditCompilation.FindRepoRoot(args);
         if (args.Contains("--partials")) { Partials.Run(root); return 0; }
         if (args.Contains("--verify-only")) { Verify.Run(root); return 0; }
+        if (args.Contains("--remove-dead")) return DeadRemoval.Run(root, args.Contains("--dry-run"));
 
         bool runVerify = args.Contains("--verify");
         bool runRatchet = args.Contains("--ratchet");

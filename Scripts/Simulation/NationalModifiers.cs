@@ -170,13 +170,6 @@ public static class NationalModifiers
 
     internal static float FactorSlot(Nation nation, int slot) => MathF.Max(0.1f, 1f + OfSlot(nation, slot));
 
-    private static void SyncSlots(Dictionary<string, float> totals, float[] slots)
-    {
-        Array.Clear(slots);
-        foreach (var (k, v) in totals)
-            if (SlotById.TryGetValue(k, out var slot)) slots[slot] = v;
-    }
-
     private static Dictionary<string, float> EnsureBuiltLocked(Nation nation)
     {
         if (nation.ModifierTotals is not null && nation.ModifierSlots is not null &&

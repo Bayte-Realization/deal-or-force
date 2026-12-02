@@ -43,10 +43,6 @@ public static partial class NationNaming
         return false;
     }
 
-    /// <summary>A base built on an adjective rather than a noun: "the Ukrainian Republic".</summary>
-    private static bool IsAdjectiveBase(Nation nation) =>
-        nation is not null && nation.FoundNameKind is "culture_adj" or "land";
-
     /// <summary>
     /// Take an administrative word off the end of a region's name.
     ///

@@ -633,27 +633,6 @@ public static class BudgetCore
     private static bool IsLevy(BudgetLine line) =>
         line.Side == BudgetSide.Revenue && line.Charge == BudgetBasis.Output;
 
-    /// <summary>
-    /// How much of what the taxes ask for actually arrives.
-    ///
-    /// The burden is what every levy together asks of one week's output; past what the
-    /// country tolerates, the base starts going missing. This is the one place the levies
-    /// know about each other, and it is the whole reason they are not six separate money
-    /// taps on the same economy.
-    ///
-    /// `overridden` lets a panel ask what a rate nobody has set yet would collect - and,
-    /// just as importantly, what it would do to the five lines already running, which is the
-    /// part a player needs to see before moving the slider rather than after.
-    /// </summary>
-    public static float Compliance(Nation nation, float weeklyOutput,
-        BudgetLine overridden = null, float overriddenRate = 0f)
-    {
-        if (nation is null || weeklyOutput <= 0f || TaxEvasion <= 0f) return 1f;
-        Span<float> slots = stackalloc float[SlotCount];
-        FillSlots(nation, false, slots);
-        return ComplianceCore(nation, weeklyOutput, slots, overridden, overriddenRate);
-    }
-
     private static float ComplianceCore(Nation nation, float weeklyOutput, ReadOnlySpan<float> slots,
         BudgetLine overridden = null, float overriddenRate = 0f)
     {

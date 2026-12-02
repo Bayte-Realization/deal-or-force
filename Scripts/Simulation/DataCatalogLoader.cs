@@ -64,13 +64,6 @@ public static class DataCatalogLoader
         onCompleted?.Invoke();
     }
 
-    /// <summary>Load the base game's own tree folder when present.</summary>
-    public static void LoadBaseTree(string category, Action<string, string> loadTree)
-    {
-        var root = GameDataLoader.DataFolder(category);
-        if (root is not null) loadTree(root, $"res://game/{category}");
-    }
-
     /// <summary>Merge keyed object entries (`id -> { ... }`), replacing or removing earlier definitions with the same id.</summary>
     public static void MergeNamedDefinitions<T>(
         JsonElement root,

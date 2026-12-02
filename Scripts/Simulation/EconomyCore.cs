@@ -470,7 +470,6 @@ public sealed class QueueConstructionCommand : ICampaignCommand
     }
 }
 
-
 /// <summary>
 /// Pull a building down.
 ///
@@ -845,35 +844,6 @@ public static class EconomySystem
         return cmp != 0 ? cmp : a.Index.CompareTo(b.Index);
     };
 
-    /// <summary>
-    /// Whole shares of a whole total, in proportion to exact ones: everybody gets the whole
-    /// part of theirs, and what is left goes one at a time to the largest fractions. Ties go to
-    /// the more populous region and then to the earlier one, so the answer is the same on every
-    /// machine.
-    /// </summary>
-    internal static int[] LargestRemainder(IReadOnlyList<double> exact, int total, IReadOnlyList<long> people)
-    {
-        var count = exact.Count;
-        var shares = new int[count];
-        if (count == 0) return shares;
-        if (exact is double[] arr)
-        {
-            FillLargestRemainder(arr.AsSpan(0, count), total, people, shares.AsSpan());
-            return shares;
-        }
-        var rented = ArrayPool<double>.Shared.Rent(count);
-        try
-        {
-            for (var i = 0; i < count; i++) rented[i] = exact[i];
-            FillLargestRemainder(rented.AsSpan(0, count), total, people, shares.AsSpan());
-            return shares;
-        }
-        finally
-        {
-            ArrayPool<double>.Shared.Return(rented);
-        }
-    }
-
     private static void FillLargestRemainder(ReadOnlySpan<double> exact, int total, IReadOnlyList<long> people, Span<int> shares)
     {
         var count = exact.Length;
@@ -966,11 +936,6 @@ public static class EconomySystem
     /// </summary>
     public static float WeeklyTaxAt(Nation nation, float rate, bool atWar = false) =>
         BudgetCore.AmountAtRate(nation, BudgetCore.Find("income_tax"), nation.Gdp / 52f, atWar, rate);
-
-    /// <summary>What a share of output spent on the armed forces costs in a week.</summary>
-    public static float WeeklyMilitaryAt(Nation nation, float share, bool atWar = false) =>
-        BudgetCore.AmountAtRate(nation, BudgetCore.Find("armed_forces"), nation.Gdp / 52f, atWar, share);
-
 
     /// <summary>
     /// Fill in the weekly figures and the explanations behind them, without moving money.

@@ -663,9 +663,6 @@ public static partial class AiStatecraft
         return sum >= nerve ? sum : -10f;
     }
 
-    internal static float JudgeWarForReadOnly(Campaign campaign, Nation nation, Nation other) =>
-        WarJudgement(campaign, nation, other, refreshAssessment: false);
-
     internal static float JudgeWarForReadOnly(Campaign campaign, Nation nation, Nation other, in WarNationContext ctx) =>
         WarJudgement(campaign, nation, other, refreshAssessment: false, ctx: in ctx);
 
@@ -837,17 +834,6 @@ public static partial class AiStatecraft
     }
 
     [ThreadStatic] private static List<int> _planProtectorIdsScratch;
-
-    private static bool OnlyCivilWars(Campaign campaign, Nation nation)
-    {
-        var live = Warfare.LiveWars(campaign);
-        for (var i = 0; i < live.Count; i++)
-        {
-            var war = live[i];
-            if (!war.Ended && war.Involves(nation.Id) && !war.CivilConflict) return false;
-        }
-        return true;
-    }
 
     private static bool AtWarWithAnybody(Campaign campaign, Nation nation)
     {

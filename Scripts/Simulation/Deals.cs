@@ -146,18 +146,6 @@ public static partial class Ultimatum
         return true;
     }
 
-    /// <summary>
-    /// How much the addressed country values this table, in diplomatic utility points.
-    ///
-    /// <paramref name="receive"/> is the package addressed to it - what the counterparty
-    /// hands over; <paramref name="give"/> is its own side of the table. Everything received
-    /// adds, everything given subtracts, and a promise made by a notorious country is worth
-    /// less than the paper it is written on.
-    /// </summary>
-    public static float DealValue(Campaign c, Nation recipient, Nation counterparty, Side receive, Side give,
-        TradeTerms trade = null)
-        => ValueDealSide(c, recipient, counterparty, receive, give, trade, false, false).Total;
-
     /// <summary>Deterministic sovereign credit / debt-relief transfer amount ($B) from giver to receiver.</summary>
     public static float SovereignCreditAmount(Nation giver, Nation receiver)
     {

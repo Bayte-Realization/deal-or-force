@@ -359,11 +359,6 @@ public static class PoliticalPlate
         return waiting;
     }
 
-    // One flat table rather than a dictionary probe per cell: the plate is 1.8 million cells.
-    // A country the palette has no colour for is painted the grey of unowned land, as it always was.
-    private static uint[] Palette(IReadOnlyDictionary<int, uint> colours) =>
-        FillPalette(colours, new uint[65536]);
-
     private static uint[] FillPalette(IReadOnlyDictionary<int, uint> colours, uint[] palette)
     {
         Array.Fill(palette, MapBorders.UnownedColour);

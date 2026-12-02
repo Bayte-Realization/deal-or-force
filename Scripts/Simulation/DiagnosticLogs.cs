@@ -32,7 +32,6 @@ public static class DiagnosticLogs
     public static double SlowScopeMilliseconds { get; private set; } = 40;
     public static long MaxFileBytes => _fileLimit;
     public static int QueueLimit => _queueLimit;
-    public static bool ConfigEnabled => _configEnabled;
     public static string DirectoryPath { get; private set; } = "";
     public static string LastFailure { get; private set; } = "";
     public static bool Enabled => _running;

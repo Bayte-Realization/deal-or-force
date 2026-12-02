@@ -283,14 +283,6 @@ public static class AiAdmiralty
         }.Apply(campaign);
     }
 
-    private static float OwnNavy(Campaign campaign, Nation nation)
-    {
-        var mine = 0f;
-        foreach (var other in campaign.Fleets)
-            if (other.NationId == nation.Id) mine += other.Presence;
-        return mine;
-    }
-
     /// <summary>Our navy plus co-belligerent allied fleets fighting on our side of this war.</summary>
     private static float AlliedNavy(Campaign campaign, Nation nation, StrategicWar war)
     {

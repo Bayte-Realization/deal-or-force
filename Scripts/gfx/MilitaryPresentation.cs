@@ -611,41 +611,6 @@ public sealed partial class GlobePresentation
         }
     }
 
-    private static void DrawEllipse(byte[] pixels, int width, int cx, int cy, int rx, int ry, Color color, int thickness)
-    {
-        for (var angle = 0; angle < 360; angle++)
-        {
-            var radians = Mathf.DegToRad(angle);
-            var x = cx + Mathf.RoundToInt(Mathf.Cos(radians) * rx);
-            var y = cy + Mathf.RoundToInt(Mathf.Sin(radians) * ry);
-            for (var t = -thickness; t <= thickness; t++)
-                WritePixel(pixels, width, x + t, y + t, color);
-        }
-    }
-
-    private static void DrawArc(byte[] pixels, int width, int cx, int cy, int radius, int degrees, int from, Color color, int thickness)
-    {
-        for (var angle = from; angle < from + degrees; angle++)
-        {
-            var radians = Mathf.DegToRad(angle);
-            var x = cx + Mathf.RoundToInt(Mathf.Cos(radians) * radius);
-            var y = cy + Mathf.RoundToInt(Mathf.Sin(radians) * radius);
-            for (var t = -thickness; t <= thickness; t++)
-                WritePixel(pixels, width, x + t, y, color);
-        }
-    }
-
-    private static void FillEllipse(byte[] pixels, int width, int cx, int cy, int rx, int ry, Color color)
-    {
-        for (var y = cy - ry; y <= cy + ry; y++)
-        {
-            var dy = (float)(y - cy) / ry;
-            var half = Mathf.RoundToInt(rx * MathF.Sqrt(MathF.Max(0f, 1f - dy * dy)));
-            for (var x = cx - half; x <= cx + half; x++)
-                WritePixel(pixels, width, x, y, color);
-        }
-    }
-
     private readonly Dictionary<(int, int, int), Texture2D> _selectionGlows = new();
 
     /// <summary>

@@ -166,23 +166,6 @@ public static class ProxyWars
     public static IEnumerable<Sponsorship> Backing(Campaign c, StrategicWar war, bool attackers) =>
         For(c, war).Where(s => war.IsAttacking(s.ClientId) == attackers);
 
-    /// <summary>Two sides each with a backer: a confrontation of the backers through the war.</summary>
-    public static bool IsConfrontation(Campaign c, StrategicWar war)
-    {
-        if (c is null || war is null || c.Sponsorships.Count == 0) return false;
-        bool hasAttacker = false, hasDefender = false;
-        var list = c.Sponsorships;
-        for (var i = 0; i < list.Count; i++)
-        {
-            var s = list[i];
-            if (s.Ended || s.WarId != war.Id) continue;
-            if (war.IsAttacking(s.ClientId)) hasAttacker = true;
-            else hasDefender = true;
-            if (hasAttacker && hasDefender) return true;
-        }
-        return false;
-    }
-
     /// <summary>
     /// How much these two countries are on opposite sides of other people's wars, 0 to 3: one
     /// arming a side the other is fighting on, or each arming one side of the same war.

@@ -539,14 +539,6 @@ public static class TradeDesk
         (buyer.TradeSettings.Count > 0 && ForPartner(buyer, seller.Tag, commodity, Forbid) >= 0.5f) ||
         (seller.TradeSettings.Count > 0 && ForPartner(seller, buyer.Tag, commodity, Forbid) >= 0.5f);
 
-    /// <summary>Both sides' preference for each other, as one multiplier.</summary>
-    public static float PreferenceBetween(Nation buyer, Nation seller, Commodity commodity)
-    {
-        if (buyer.TradeSettings.Count == 0 && seller.TradeSettings.Count == 0) return 1f;
-        return ForPartner(buyer, seller.Tag, commodity, Preference) *
-               ForPartner(seller, buyer.Tag, commodity, Preference);
-    }
-
     /// <summary>
     /// Whether a price is one the buyer will pay and the seller will accept, as multiples of
     /// the good's base price. A limit of nought is no limit, which is what every country

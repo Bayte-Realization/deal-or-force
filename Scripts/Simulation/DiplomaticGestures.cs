@@ -488,17 +488,6 @@ public static class DiplomaticGestures
         nation.TradeDependenceOn(other.Id) >= 0.02f;
 
     /// <summary>
-    /// The computer's governments make the same gestures, once a month each, on its own day:
-    /// a visit to the partner it values and does not yet love, a show of force at the rival it is
-    /// closest to a crisis with, mediation by a great power in a long war between two countries
-    /// it gets on with, and a loan from a rich treasury to a poor friend.
-    /// </summary>
-    public static void AiTick(Campaign c)
-    {
-        foreach (var _ in AiTickStages(c)) { }
-    }
-
-    /// <summary>
     /// The same monthly gesture pass, yielded between countries.
     ///
     /// Two things were wrong with its shape on a fifty-year world. Every country that thought

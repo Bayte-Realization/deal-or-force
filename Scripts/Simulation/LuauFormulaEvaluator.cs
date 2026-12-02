@@ -88,8 +88,6 @@ public static class LuauFormulaEvaluator
 {
     private static readonly Dictionary<string, Func<NationFormulaSnapshot, float>> Compiled = new(StringComparer.Ordinal);
 
-    public static void ClearCache() => Compiled.Clear();
-
     public static float Evaluate(string expression, in NationFormulaSnapshot snapshot, float fallback = 0f)
     {
         if (string.IsNullOrWhiteSpace(expression)) return fallback;

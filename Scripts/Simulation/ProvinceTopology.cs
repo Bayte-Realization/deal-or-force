@@ -30,10 +30,6 @@ public sealed record ProvinceBuildProfile(
 /// </summary>
 public sealed class ProvinceTopology
 {
-    // Roughly forty thousand tactical provinces at the shipped 5760x2880 source
-    // resolution. This stays below the 16-bit map-id contract while giving fronts,
-    // manoeuvre and occupations a Paradox-like operational scale.
-    public const int TargetProvinceCount = 40_000;
     public const int CellsPerProvince = 162;
     public const int DisputedCellsPerProvince = 54;
 
@@ -1169,9 +1165,6 @@ public sealed class ProvinceTopology
         route.Reverse();
         return true;
     }
-
-    public int[] FindRouteToAny(int startProvince, IReadOnlySet<int> targets, ushort nationMapIndex)
-        => FindRouteToAny(startProvince, targets, nationMapIndex, ProvinceToNation);
 
     public int[] FindRouteToAny(
         int startProvince,

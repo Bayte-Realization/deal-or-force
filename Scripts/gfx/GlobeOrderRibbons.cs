@@ -219,9 +219,6 @@ void fragment() {
         return GlobeLineSanity.IsValidEmittedVertex(ToNum(surfacePoint), false, _flatX);
     }
 
-    private Vector3 OnOrderSurface(Vector3 point) =>
-        TryOnOrderSurface(point, SurfaceLineRadius, FlatLineZ, out var projected) ? projected : point;
-
     private void CollectValidLineRuns(IReadOnlyList<Vector3> points, float maxSegmentLength, List<DateLineSeam.Run> runs)
     {
         _linePointNumScratch.Clear();

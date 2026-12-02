@@ -842,12 +842,6 @@ public static class SubjectInteractions
         }
     }
 
-    /// <summary>AI rivals and hostile powers periodically sponsor independence agitation inside their enemies' subjects.</summary>
-    public static void TickAiForeignAgitation(Campaign campaign)
-    {
-        foreach (var _ in TickAiForeignAgitationStages(campaign)) { }
-    }
-
     public static IEnumerable<int> TickAiForeignAgitationStages(Campaign campaign)
     {
         if (campaign is null || campaign.ElapsedDays <= 60 || !campaign.FeatureEnabled("subjects")) yield break;

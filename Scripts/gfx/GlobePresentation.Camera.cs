@@ -463,9 +463,6 @@ public sealed partial class GlobePresentation
     /// <summary>Whether the camera has come off its rig and is flying.</summary>
     public bool FreeCamera => _freeCamera;
 
-    /// <summary>Metres per second at the current setting, for a status line.</summary>
-    public float FreeCameraSpeed => _freeSpeed;
-
     public void SetFreeCamera(bool enabled)
     {
         if (_freeCamera == enabled || !IsInstanceValid(_camera)) return;
@@ -783,6 +780,5 @@ public sealed partial class GlobePresentation
         _camera.LookAt(Vector3.Zero, Vector3.Up);
         _camera.ForceUpdateTransform();
     }
-
 
 }

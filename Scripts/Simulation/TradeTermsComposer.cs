@@ -438,8 +438,4 @@ public static class TradeTermsText
         var line = Loc.Format("Trade agreement ({0})", string.Join("; ", parts));
         return t.Renewal ? Loc.Format("Renewal: {0}", line) : line;
     }
-
-    /// <summary>The preset's name, or "Custom terms".</summary>
-    public static string PresetName(string id) =>
-        TradeTermsCatalog.Find(id) is { } p ? Loc.Get(p.Name) : Loc.Get("Custom terms");
 }

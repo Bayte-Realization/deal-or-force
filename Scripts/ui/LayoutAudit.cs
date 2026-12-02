@@ -175,16 +175,6 @@ public static class LayoutAudit
     /// </summary>
     public static void SetWatchSuppressed(Func<bool> suppressPredicate) => _suppressWatch = suppressPredicate;
 
-    /// <summary>Findings recorded during live debug play so diagnostic reports stay crisp.</summary>
-    public static IReadOnlyList<string> Findings => WatchWarnings;
-
-    public static void ResetWatch()
-    {
-        Seen.Clear();
-        WatchWarnings.Clear();
-        _sinceLastSweep = 0d;
-    }
-
     /// <summary>
     /// Findings already announced, keyed by the caption's own text.
     ///

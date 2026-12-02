@@ -41,8 +41,6 @@ public static partial class AiStatecraft
 {
     [ThreadStatic] private static List<(Nation Friend, float Opinion)> _friendlyPairsScratch;
     [ThreadStatic] private static HashSet<int> _touchingRegionsScratch;
-
-    private static List<(Nation Friend, float Opinion)> FriendlyPairs => _friendlyPairsScratch ??= new();
     private static HashSet<int> TouchingRegions => _touchingRegionsScratch ??= new();
 
     private sealed class GeoCsr
@@ -542,13 +540,6 @@ public static partial class AiStatecraft
             if (v >= 0) keys[v] = "supply_hedge/" + v;
         }
         return keys;
-    }
-
-    private static bool HasId(IReadOnlyList<int> ids, int targetId)
-    {
-        for (var i = 0; i < ids.Count; i++)
-            if (ids[i] == targetId) return true;
-        return false;
     }
 
     private static string SupplyHedgeKey(Commodity good)

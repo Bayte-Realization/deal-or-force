@@ -895,32 +895,6 @@ public partial class DealOrForceGame
         SetObserverMode(true);
     }
 
-    private async void OpenLocalMultiplayer()
-    {
-        EnsureScreen("picker", BuildCountryPicker);
-        if (_isLoading) return;
-        if (_campaignInProgress && !await RebuildCampaignWithLoading()) return;
-        _pickerHotseatMode = true;
-        _campaign.IsPaused = true;
-        _menuLayer.Visible = false;
-        _hudLayer.Visible = false;
-        _pickerLayer.Visible = true;
-        _sidePanel.Visible = false;
-        _pickerSearch.Text = Tr("");
-        if (_pickerResultsScroll is not null) _pickerResultsScroll.ScrollVertical = 0;
-        _pickerHeading.Text = Tr("LOCAL MULTIPLAYER");
-        _pickerSubheading.Text = Tr("Choose two or more countries · one shared world");
-        _pickerSeats.Visible = true;
-        _pickerSeatToggle.Visible = true;
-        CollapsePickerMovements();
-        CollapsePickerWorldFormat();
-        CollapsePickerAdvanced();
-        SyncPickerMapSelection();
-        SyncPickerTempoSelection();
-        SetPickerNation(_pickerNation ?? _campaign.Player, true);
-        Ui.FocusInputIfDesktop(_pickerSearch);
-    }
-
     private void TogglePickerSeat()
     {
         if (!_pickerHotseatMode || _pickerNation is null) return;

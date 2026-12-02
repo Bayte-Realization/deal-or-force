@@ -90,7 +90,6 @@ public sealed partial class GlobePresentation
         public float LockFreeMarchProgress;
         public float LockFreeDivisions;
         public float LockFreePersonnel;
-        public int LockFreeStructureFingerprint;
         public byte LockFreeOrgBin;
         public byte LockFreeStrBin;
         public byte LockFreeConditionFlags;
@@ -132,7 +131,6 @@ public sealed partial class GlobePresentation
     }
 
     // Army marker pool cleanup called during presentation reset
-
 
     private readonly Dictionary<(int, int, int, int), ArmyStackMarker> _armyStacks = new();
     private readonly List<(int, int, int, int)> _vanishedStacks = new();

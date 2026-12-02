@@ -84,7 +84,6 @@ public static partial class ModJsonPatcher
     private static List<ModDiagnostic> _diagnostics = new();
 
     public static bool IsActive => _active;
-    public static IReadOnlyList<ModPatchFile> ActivePatches { get { lock (Sync) return _patches.ToArray(); } }
     public static IReadOnlyList<ModDiagnostic> Diagnostics { get { lock (Sync) return _diagnostics.ToArray(); } }
 
     /// <summary>Reset all active patches, snapshots, and diagnostics back to clean base-2024 state.</summary>

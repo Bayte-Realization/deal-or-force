@@ -56,19 +56,6 @@ public static partial class AiStatecraft
     }
 
     /// <summary>
-    /// Whether this pair's border, opinion and stance are the ones last walked, and the
-    /// walk would write nothing. A read: it does not open a relation, change a stance, or
-    /// record a chronicle line. A pair that has never been walked is not unchanged.
-    /// </summary>
-    internal static bool UnchangedWeeklyPair(Campaign campaign, Nation nation, Nation other, bool borders,
-        float myStrength, bool identityOn)
-    {
-        if (campaign is null || nation is null || other is null || nation.Id == other.Id) return false;
-        var peeked = CampaignDiplomacy.Peek(campaign, nation.Id, other.Id);
-        return UnchangedWeeklyPair(campaign, nation, other, peeked, borders, myStrength, identityOn);
-    }
-
-    /// <summary>
     /// The same question over a relation already in hand. The stamp is read once and passed
     /// down: the three remembered facts and the three standing terms sit in one entry, and
     /// the pass used to fetch the memory of the campaign and that entry twice for every pair

@@ -81,9 +81,6 @@ public static class GamePaths
 
     public static string Root => Folders?.Root ?? FallbackRoot;
 
-    /// <summary>Whether the one root is a real folder under Documents rather than the engine fallback.</summary>
-    public static bool Located => Folders is not null;
-
     public static string Saves => Folders?.Saves ?? Path.Combine(FallbackRoot, "save_games");
     public static string Settings => Folders?.Settings ?? FallbackRoot;
     public static string SettingsFile => Folders?.SettingsFile ?? Path.Combine(FallbackRoot, "settings.json");

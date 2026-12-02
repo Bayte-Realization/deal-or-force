@@ -139,9 +139,6 @@ public static partial class DeterministicParallel
     /// <summary>How many loops have actually been spread over workers this process.</summary>
     public static int ParallelRuns => Volatile.Read(ref _parallelRuns);
 
-    /// <summary>How many have run on the calling thread: too small, switched off, or leased out.</summary>
-    public static int SerialRuns => Volatile.Read(ref _serialRuns);
-
     /// <summary>How many items the parallel loops have carried, for a probe that wants scale.</summary>
     public static long ParallelItems => Volatile.Read(ref _parallelItems);
 

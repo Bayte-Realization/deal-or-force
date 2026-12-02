@@ -266,7 +266,6 @@ public sealed partial class GlobePresentation : SubViewportContainer
     /// </summary>
     private const float CounterPlatePixelSize = 0.00016f;
     private const float CounterTextPixelSize = 0.00025f;
-    private const int CounterOutlineSize = 6;
     private const float CounterCloseScale = 1.35f;
 
     /// <summary>Above this the counters are simply their normal size.</summary>
@@ -1942,7 +1941,6 @@ public sealed partial class GlobePresentation : SubViewportContainer
         return list;
     }
 
-
     /// <summary>
     /// What the map worker built, and what it lets go of on the way in.
     ///
@@ -2177,7 +2175,6 @@ public sealed partial class GlobePresentation : SubViewportContainer
         });
         return dst;
     }
-
 
     private static Dictionary<int, TerritoryLabelAnchor> BuildRegionAnchorsDownsampled(
         ushort[] states, int width, int height)

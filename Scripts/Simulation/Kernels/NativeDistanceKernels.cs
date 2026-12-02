@@ -113,26 +113,6 @@ public static partial class NativeDistanceKernels
             outKm[i] = GreatCircleKm(originLat, originLon, targetLats[i], targetLons[i]);
     }
 
-    public static bool WithinRangeBatch(
-        float originLat,
-        float originLon,
-        ReadOnlySpan<float> targetLats,
-        ReadOnlySpan<float> targetLons,
-        float reachKm,
-        Span<int> outIndices,
-        Span<float> outKm,
-        out int count)
-    {
-        if (NativeKernelsLoader.EnableDistanceDefault &&
-            TryNativeWithinRangeBatch(originLat, originLon, targetLats, targetLons, reachKm, outIndices, outKm, out count))
-        {
-            return true;
-        }
-
-        count = ManagedWithinRangeBatch(originLat, originLon, targetLats, targetLons, reachKm, outIndices, outKm);
-        return false;
-    }
-
     public static unsafe bool TryNativeWithinRangeBatch(
         float originLat,
         float originLon,
@@ -198,22 +178,6 @@ public static partial class NativeDistanceKernels
             }
         }
         return written;
-    }
-
-    public static bool PairwiseMatrix(
-        ReadOnlySpan<float> lats,
-        ReadOnlySpan<float> lons,
-        int stride,
-        Span<float> outKm)
-    {
-        if (NativeKernelsLoader.EnableDistanceDefault &&
-            TryNativePairwiseMatrix(lats, lons, stride, outKm))
-        {
-            return true;
-        }
-
-        ManagedPairwiseMatrix(lats, lons, stride, outKm);
-        return false;
     }
 
     public static unsafe bool TryNativePairwiseMatrix(

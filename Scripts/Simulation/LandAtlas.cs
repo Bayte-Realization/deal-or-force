@@ -276,8 +276,6 @@ public static class LandAtlas
         return tag.Length > 0 && land.Countries.Contains(tag);
     }
 
-    public static string Iso2ToTag(string iso2) => iso2 is null ? "" : Iso2ToTag(iso2.AsSpan());
-
     internal static string Iso2ToTag(ReadOnlySpan<char> iso2)
     {
         if (iso2.Length != 2) return "";

@@ -959,25 +959,6 @@ public static partial class FrontPlanner
             Active = army.Planning >= profile.ExecutePlanningThreshold }.Apply(c);
     }
 
-    /// <summary>
-    /// Which of a country's divisions serve which of its wars.
-    ///
-    /// Every war took the whole army. Each war's pass sorted all of the country's divisions and
-    /// handed them roles, and the order carrying them out sent every one to the first war in the
-    /// list - so a country fighting two wars fought one. Over two years, on four worlds, seven in
-    /// ten of the second fronts had none of the country's own army on them: South Korea's
-    /// thirty-seven divisions sat on an ally's front while the North Korean one was held by
-    /// nobody, and Nepal fought China with everything and India with nothing.
-    ///
-    /// Each war now gets a share of the army in proportion to what it needs - the country's own
-    /// stretch of that front and the enemy divisions put into it; a war where it holds no ground
-    /// of its own, an ally's, asks for little. A division stays with the war it serves while that
-    /// war is not over its share, so divisions change fronts when the need moves and not when the
-    /// list is rebuilt, and the war that is short takes the divisions nearest to its front.
-    /// </summary>
-    private static List<Army> ArmiesFor(Campaign campaign, StrategicWar war, int nationId) =>
-        ArmiesFor(campaign, war, nationId, out _);
-
     private static List<Army> ArmiesFor(Campaign campaign, StrategicWar war, int nationId, out SplitScratch rentedScratch)
     {
         var scratch = SplitBoards.GetOrCreateValue(campaign);

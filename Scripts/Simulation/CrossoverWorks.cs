@@ -130,11 +130,6 @@ public sealed partial class Campaign
             if(map.ProvinceToState[p]==state && !map.IsWater(p)) result+=_crossoverAreas[p];
         return result;
     }
-
-    public int CrossoverNearbyBlocks(CrossoverVoxel[] cells, double x, double y, double z, int province)
-    {
-        return EligibleCrossoverCells(cells,x,y,z,province).Count();
-    }
     private IEnumerable<CrossoverVoxel> EligibleCrossoverCells(CrossoverVoxel[] cells, double x, double y, double z, int province)
     {
         var reserved=CrossoverWorks.SelectMany(w=>w.Blocks).ToHashSet();

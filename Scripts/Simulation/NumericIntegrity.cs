@@ -634,15 +634,6 @@ public static class NumericIntegrity
             });
         return foundIssue;
     }
-
-    /// <summary>Fallback reflection scalar check for unknown types (used only outside core hot path).</summary>
-    private static string ScalarIssue(object value, string kind, object id)
-    {
-        if (value is null) return null;
-        var fields = FallbackScalarFieldsCache.GetOrAdd(value.GetType(), k => k.GetFields(BindingFlags.Public | BindingFlags.Instance)
-            .Where(f => f.FieldType == typeof(float) || f.FieldType == typeof(double)).ToArray());
-        return CheckFallbackFields(value, kind, id, fields);
-    }
 }
 
 public sealed class CampaignIntegrityException : InvalidOperationException

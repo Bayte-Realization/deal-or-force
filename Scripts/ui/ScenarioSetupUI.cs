@@ -84,6 +84,7 @@ public partial class ScenarioMapEditor
         var dialog = new AcceptDialog { Name = "MapEditorHelp", Title = Loc.Get("Controls & scope"), Exclusive = true,
             DialogText = Loc.Get("Select mode inspects a province. Selection does not change the paint target; use the explicit target button.") + "\n\n" +
                 Loc.Get("Left drag: paint whole provinces. Wheel: zoom. Middle drag: pan. Borders are visible when zoomed in.") + "\n\n" +
+                Loc.Get("Touch: one finger paints, or moves the map when selecting; two fingers move and zoom.") + "\n\n" +
                 Loc.Get("Ctrl+S: save to mod. Ctrl+Z / Ctrl+Y: undo / redo. Escape: cancel the current gesture.") + "\n\n" +
                 Loc.Get("This brush does not split provinces or recalculate population, armies or the economy. Review those data in the content editor.") };
         AddChild(dialog); dialog.Confirmed += () => dialog.QueueFree(); dialog.Canceled += () => dialog.QueueFree();

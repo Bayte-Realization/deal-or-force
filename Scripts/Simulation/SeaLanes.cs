@@ -750,21 +750,6 @@ public static class SeaLanes
         }
     }
 
-    /// <summary>Just whether two points share a body of water, for choosing between destinations.</summary>
-    public static bool Reachable(Campaign campaign, float fromLatitude, float fromLongitude,
-        float toLatitude, float toLongitude)
-    {
-        var map = campaign?.ProvinceMap;
-        if (map is null) return true;
-        lock (Gate)
-        {
-            Prepare(map, campaign);
-            var start = NodeNear(PixelAt(fromLatitude, fromLongitude), null, out _);
-            var goal = NodeNear(PixelAt(toLatitude, toLongitude), null, out _);
-            return start >= 0 && goal >= 0 && _nodeBasin[start] == _nodeBasin[goal];
-        }
-    }
-
     // --- building the sea ----------------------------------------------------------------
 
     private static void Prepare(ProvinceTopology map, Campaign campaign)
@@ -1469,36 +1454,6 @@ public static class SeaLanes
                 _fillStamp[neighbour] = _fillGeneration;
                 FillStack.Push(neighbour);
             }
-        }
-        return -1;
-    }
-
-    /// <summary>The nearest pixel of open water within a radius, or -1.</summary>
-    private static int NearestWaterPixel(int pixel, int radius, bool[] closed)
-    {
-        if (Passable(pixel, closed)) return pixel;
-        var x = pixel % _rasterWidth;
-        var y = pixel / _rasterWidth;
-        for (var ring = 1; ring <= radius; ring++)
-        {
-            var best = -1;
-            var bestDistance = int.MaxValue;
-            for (var dy = -ring; dy <= ring; dy++)
-            {
-                var ny = y + dy;
-                if (ny < 0 || ny >= _rasterHeight) continue;
-                var step = Math.Abs(dy) == ring ? 1 : ring * 2;
-                for (var dx = -ring; dx <= ring; dx += step)
-                {
-                    var candidate = ny * _rasterWidth + ((x + dx) % _rasterWidth + _rasterWidth) % _rasterWidth;
-                    if (!Passable(candidate, closed)) continue;
-                    var distance = dx * dx + dy * dy;
-                    if (distance >= bestDistance) continue;
-                    bestDistance = distance;
-                    best = candidate;
-                }
-            }
-            if (best >= 0) return best;
         }
         return -1;
     }

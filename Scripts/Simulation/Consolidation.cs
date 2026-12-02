@@ -370,11 +370,6 @@ public static class Consolidation
         return true;
     }
 
-    /// <summary>Checks if nation a shares a direct land border with nation b.</summary>
-    public static bool ShareBorder(Campaign c, Nation a, Nation b) =>
-        c?.ProvinceMap is not null && a is not null && b is not null && a.Id != b.Id &&
-        CampaignDiplomacy.SharesLandBorder(c, a.MapIndex, b.MapIndex);
-
     /// <summary>Willingness of a kindred shard to unify into a coherent state.</summary>
     public static float ShardWillingness(Campaign c, Nation founder, Nation partner)
     {

@@ -157,8 +157,6 @@ public sealed class ModStudioDocument
 
     public static IReadOnlyList<ModStudioTemplate> AllTemplates => TemplatesByCategory.Values.ToArray();
 
-    public static ModStudioTemplate TemplateOf(ModStudioCategory category) => TemplatesByCategory[category];
-
     public static IReadOnlyList<ModStudioPreset> GetPresets(ModStudioCategory category) =>
         PresetsByCategory.TryGetValue(category, out var list) ? list : Array.Empty<ModStudioPreset>();
 
@@ -2015,22 +2013,6 @@ public sealed record ModScaffoldResult(
 public static class ModStudioScaffolder
 {
     private static readonly JsonWriterOptions IndentedJson = new() { Indented = true };
-
-    public static bool TryParseKind(string raw, out ModScaffoldKind kind)
-    {
-        switch ((raw ?? "").Trim().ToLowerInvariant())
-        {
-            case "data": kind = ModScaffoldKind.Data; return true;
-            case "map" or "map_pack" or "mappack": kind = ModScaffoldKind.MapPack; return true;
-            case "scenario": kind = ModScaffoldKind.Scenario; return true;
-            case "formable" or "formable_nation": kind = ModScaffoldKind.Formable; return true;
-            case "gdscript" or "gd": kind = ModScaffoldKind.GdScript; return true;
-            case "csharp" or "cs": kind = ModScaffoldKind.CSharp; return true;
-            case "fsharp" or "fs": kind = ModScaffoldKind.FSharp; return true;
-            case "rust" or "rust_worker": kind = ModScaffoldKind.RustWorker; return true;
-            default: kind = ModScaffoldKind.Data; return false;
-        }
-    }
 
     public static ModScaffoldResult Scaffold(ModScaffoldRequest request)
     {

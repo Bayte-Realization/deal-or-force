@@ -445,16 +445,6 @@ public static class MovementDealings
         return total;
     }
 
-    private static bool CheckHoldsClaim(Campaign campaign, Nation country, Nation movement, ref bool known, ref bool cached)
-    {
-        if (!known)
-        {
-            cached = HoldsItsClaim(campaign, country, movement);
-            known = true;
-        }
-        return cached;
-    }
-
     private static bool TryDealingAction(Campaign campaign, Nation country, Nation movement, string action, ref bool acted)
     {
         if (Refusal(campaign, country, movement, action).Length > 0) return false;

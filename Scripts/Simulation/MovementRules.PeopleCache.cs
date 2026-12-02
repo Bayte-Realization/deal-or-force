@@ -21,14 +21,11 @@ public static partial class MovementRules
         public int IndexBuilds;
         public readonly Dictionary<MovementDefinition, Dictionary<ScenarioState, (long Own, long Faithful)>> PeopleToday = new();
         public readonly Dictionary<string, List<PopulationGroupAt>> ByCulture = new(StringComparer.OrdinalIgnoreCase);
-        public readonly Dictionary<string, List<PopulationGroupAt>> ByReligion = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, Dictionary<ScenarioState, long>> CultureTotals = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Stack<Dictionary<ScenarioState, (long Own, long Faithful)>> PeoplePool = new();
         internal readonly Stack<Dictionary<ScenarioState, long>> CultureTotalsPool = new();
         internal readonly Dictionary<string, List<CultureRegionBucket>> ByCultureRegions = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<string, List<ReligionCultureBucket>> ByReligionBuckets = new(StringComparer.OrdinalIgnoreCase);
-        internal readonly Dictionary<string, long> RegionCultures = new(StringComparer.OrdinalIgnoreCase);
-        internal readonly Dictionary<ReligionCultureKey, long> RegionRelCults = new();
         internal ScenarioState[] SortedStates;
         internal ScenarioState[] RawStatesSnapshot;
         internal Campaign SortedStatesCampaign;
@@ -70,7 +67,6 @@ public static partial class MovementRules
         internal int[] StateRelCounts = Array.Empty<int>();
         internal readonly List<int> DirtySlots = new();
         internal bool IncrementalReady;
-        internal int[] NewCultStamp = Array.Empty<int>();
         internal int[] PatchCultStamp = Array.Empty<int>();
         internal int[] PatchCultHead = Array.Empty<int>();
         internal int[] PatchCultTail = Array.Empty<int>();
@@ -85,9 +81,6 @@ public static partial class MovementRules
         internal readonly List<int> ScratchCultOpsNext = new();
         internal readonly List<(int MapIndex, ScenarioState Region, string RawCulture, long Size)> ScratchRelOps = new();
         internal readonly List<int> ScratchRelOpsNext = new();
-        internal readonly List<int[]> PendingStateCultIds = new();
-        internal readonly List<int[]> PendingStateRelIds = new();
-        internal readonly List<ulong> PendingStateSigs = new();
         internal readonly List<int> ScratchNewRelIds = new();
         internal readonly List<CultureRegionBucket> ScratchCultBuckets = new();
         internal readonly List<ReligionCultureBucket> ScratchRelBuckets = new();
@@ -289,13 +282,6 @@ public static partial class MovementRules
             if (word <= cur) break;
             if (System.Threading.Interlocked.CompareExchange(ref cache.DirtyMaxWord, word, cur) == cur) break;
         }
-    }
-
-    /// <summary>Forces a full people-cache verification sweep on the next read.</summary>
-    public static void MarkPeopleWorldDirty(Campaign campaign)
-    {
-        if (campaign is null) return;
-        campaign.MovementPeople.DirtyWorldReset = true;
     }
 
     private static bool IsDirtyStateBitSet(ulong[] words, int maxWord, int mapIndex)
@@ -632,24 +618,6 @@ public static partial class MovementRules
         }
         cache.ReligionIdMap[raw] = id;
         return id;
-    }
-
-    private static Dictionary<ScenarioState, long> CultureTotalsOf(Campaign campaign, string culture)
-    {
-        var cache = campaign.MovementPeople;
-        if (cache.CultureTotals.TryGetValue(culture, out var totals)) return totals;
-        totals = cache.CultureTotalsPool.Count > 0 ? cache.CultureTotalsPool.Pop() : new Dictionary<ScenarioState, long>();
-        if (cache.ByCulture.TryGetValue(culture, out var groups))
-        {
-            var span = CollectionsMarshal.AsSpan(groups);
-            for (var i = 0; i < span.Length; i++)
-            {
-                var (region, group) = span[i];
-                totals[region] = totals.GetValueOrDefault(region) + group.Size;
-            }
-        }
-        cache.CultureTotals[culture] = totals;
-        return totals;
     }
 
     private static Dictionary<ScenarioState, (long Own, long Faithful)> CountPeople(Campaign campaign, MovementDefinition definition)

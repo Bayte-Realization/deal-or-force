@@ -167,7 +167,6 @@ public static class TradeNetwork
 
     private sealed class TradeWorkspace
     {
-        internal readonly Dictionary<int, float> TransportReach = new();
         internal float[] TransportReachById = Array.Empty<float>();
         internal Nation[] NationByIdDense = Array.Empty<Nation>();
         internal readonly List<Nation> TradingNations = new();
@@ -1374,9 +1373,6 @@ public static class TradeNetwork
             : TradePolicyRules.ExportAccess(seller.TradePolicy);
         return score * imp * exp * PartnerPreferenceBetween(buyer, seller, commodity, work);
     }
-
-    private static float PartnerAffinity(Campaign campaign, Nation buyer, Nation seller, TradeWorkspace work) =>
-        MathF.Max(0f, PartnerAffinityOrBlocked(campaign, buyer, seller, work));
 
     private static float PartnerAffinityOrBlocked(Campaign campaign, Nation buyer, Nation seller, TradeWorkspace work)
     {

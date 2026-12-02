@@ -778,10 +778,7 @@ public sealed partial class Campaign
     public bool TryEnterRead(int timeoutMs = 0, bool requestWindowOnMiss = true) =>
         AccessGate.TryEnterRead(timeoutMs, requestWindowOnMiss);
 
-
     public void ExitRead() => AccessGate.ExitRead();
-
-    public bool IsSimBusy => AccessGate.IsWriterActive;
 
     internal void PublishRenderSnapshot(CampaignRenderSnapshot snapshot) =>
         System.Threading.Volatile.Write(ref _renderSnapshot, snapshot);

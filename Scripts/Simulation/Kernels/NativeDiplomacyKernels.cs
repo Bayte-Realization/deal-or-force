@@ -462,44 +462,6 @@ public static partial class NativeDiplomacyKernels
         }
     }
 
-    public static bool EvalPartners(
-        ReadOnlySpan<float> opinion,
-        ReadOnlySpan<byte> stance,
-        ReadOnlySpan<float> blocBias,
-        ReadOnlySpan<float> tradeDep,
-        ReadOnlySpan<byte> flags,
-        float reach,
-        float baseTradeTh,
-        float basePactTh,
-        float baseAllianceTh,
-        int eraMode,
-        float friendshipTh,
-        float rivalryTh,
-        float embargoReconcileOp,
-        bool canMissionBudget,
-        Span<byte> outActionMask,
-        Span<float> outTradeTh,
-        out int bestFriendIdx,
-        out int worstRivalIdx)
-    {
-        if (NativeKernelsLoader.EnableDiplomacyDefault &&
-            TryNativeEvalPartners(
-                opinion, stance, blocBias, tradeDep, flags,
-                reach, baseTradeTh, basePactTh, baseAllianceTh, eraMode,
-                friendshipTh, rivalryTh, embargoReconcileOp, canMissionBudget,
-                outActionMask, outTradeTh, out bestFriendIdx, out worstRivalIdx))
-        {
-            return true;
-        }
-
-        ManagedEvalPartners(
-            opinion, stance, blocBias, tradeDep, flags,
-            reach, baseTradeTh, basePactTh, baseAllianceTh, eraMode,
-            friendshipTh, rivalryTh, embargoReconcileOp, canMissionBudget,
-            outActionMask, outTradeTh, out bestFriendIdx, out worstRivalIdx);
-        return false;
-    }
-
     public static unsafe bool TryNativeEvalPartners(
         ReadOnlySpan<float> opinion,
         ReadOnlySpan<byte> stance,

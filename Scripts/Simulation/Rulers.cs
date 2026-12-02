@@ -449,8 +449,6 @@ public static class Rulers
             OfficeholderEffect.PortraitFor(nation, name, birthYear, portrait));
     }
 
-    public static LeaderProfile PrimaryLeader(Campaign campaign, Nation nation) => HeadOfState(campaign, nation);
-
     public static CabinetOptionDefinition ActiveMinister(Nation nation, string portfolioId)
     {
         EnsureLoaded();

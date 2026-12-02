@@ -147,9 +147,6 @@ public static partial class FlagCatalog
 
     public static IReadOnlyList<string> FallbackSources => Fallbacks;
 
-    /// <summary>Families that stand above a country's own flag. See <see cref="Identities"/>.</summary>
-    public static IReadOnlyList<string> IdentitySources => Identities;
-
     static FlagCatalog() => ResetCatalog();
 
     public static void ResetCatalog(List<string> errors = null)

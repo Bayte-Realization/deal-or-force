@@ -108,18 +108,6 @@ public static class MilitiaCore
         }
     }
 
-    /// <summary>
-    /// How much of a region is either held by somebody else or next door to ground that is.
-    /// Being surrounded is enough; the enemy does not have to have arrived.
-    /// </summary>
-    public static float Threat(Campaign campaign, ScenarioState state, Nation owner)
-    {
-        // The world tally already knows who is hostile to whom, so the enemy list this used
-        // to build for one country is redundant here.
-        if (campaign is null || state is null || owner is null) return 0f;
-        return Threat(ControlTally.World(campaign, owner.MapIndex, state.MapIndex));
-    }
-
     /// <summary>The same, against a tally already taken. Used inside the day.</summary>
     private static float Threat(RegionControl control)
     {
@@ -131,13 +119,6 @@ public static class MilitiaCore
         var near = control.Bordered > 0 ? weights.ThreatFloor : 0f;
         return M.Clamp01(control.OccupiedShare * (weights.ThreatFloor + weights.Threat) + near);
     }
-
-    /// <summary>
-    /// Every flag this country is at war with. Worked out once and handed down, because the
-    /// alternative is a list lookup per province per neighbour per day.
-    /// </summary>
-    private static void CollectEnemies(Campaign campaign, Nation nation, HashSet<ushort> into) =>
-        CollectEnemies(campaign, nation, into, FillWarMembers(campaign));
 
     /// <summary>
     /// Every flag this country is at war with, read off the day's member lists: the same

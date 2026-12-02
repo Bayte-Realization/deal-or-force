@@ -498,16 +498,6 @@ public static class Escalation
         OpinionSystem.Has(relation, "refused_our_ultimatum") ||
         OpinionSystem.Has(relation, "took_our_land");
 
-    /// <summary>Whether a relation already carries something worth weighing. Reads only; asked from workers.</summary>
-    private static bool Carries(Campaign c, DiplomaticRelation relation)
-    {
-        var a = c.NationById(relation.A);
-        var b = c.NationById(relation.B);
-        if (a is null || b is null || a.Movement is not null || b.Movement is not null ||
-            a.Population <= 0 || b.Population <= 0) return false;
-        return CarriesFields(relation);
-    }
-
     private static void Review(Campaign c, DiplomaticRelation relation, int days)
     {
         var a = c.NationById(relation.A);

@@ -26,5 +26,6 @@
   "Choose two different countries of this scenario.": "Выбери две разные страны этого сценария.",
   "These two countries already have that relation.": "У этих двух стран такое отношение уже есть.",
   "Choose a kind of dependency.": "Выбери вид зависимости.",
-  "Unknown kind of relation.": "Неизвестный вид отношения."
+  "Unknown kind of relation.": "Неизвестный вид отношения.",
+  "Touch: one finger paints, or moves the map when selecting; two fingers move and zoom.": "Касания: один палец рисует, а в режиме выбора двигает карту; двумя пальцами карту двигают и приближают."
 }

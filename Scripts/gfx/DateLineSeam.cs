@@ -71,7 +71,6 @@ public static class GlobeLineSanity
     public const float MinGlobeVertexRadius = 4.0f;
     public const float MaxGlobeVertexRadius = 6.25f;
     public const float FlatMapWidth = 20f;
-    public const float FlatMapHeight = 10f;
     public const float MaxFlatVertexXDelta = 28f;
     public const float MaxFlatVertexY = 6.0f;
     public const float MaxFlatVertexZ = 2.0f;

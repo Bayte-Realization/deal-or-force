@@ -260,21 +260,6 @@ public static partial class LongRangeMovement
         return byController;
     }
 
-    private static Dictionary<ushort, List<int>> BuildLandByController(ProvinceTopology map, ushort[] controls)
-    {
-        var byController = new Dictionary<ushort, List<int>>();
-        var limit = Math.Min(map.ProvinceCount, controls.Length - 1);
-        for (var p = 1; p <= limit; p++)
-        {
-            if (map.IsWater(p)) continue;
-            var code = controls[p];
-            if (code == 0) continue;
-            if (!byController.TryGetValue(code, out var list)) byController[code] = list = new List<int>();
-            list.Add(p);
-        }
-        return byController;
-    }
-
     private static IEnumerable<int> RepositionNationStages(Campaign c, Ground g, List<SupportFormation> own,
         IReadOnlyList<StrategicWar> wars, Dictionary<int, List<int>> battlesByWar,
         Dictionary<ushort, List<int>> landByController, Dictionary<int, Ground> grounds, BattleSet battles,

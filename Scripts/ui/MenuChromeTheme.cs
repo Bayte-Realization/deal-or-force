@@ -232,17 +232,6 @@ internal static class MenuChromeTheme
             borderThickness: 1,
             padLeft: padX, padTop: padY, padRight: padX, padBottom: padY);
 
-    internal static StyleBox RecessedBodyBox(int padX = 12, int padY = 10) =>
-        GradientPlateBox(
-            BodyTop,
-            BodyBottom,
-            BorderDark,
-            innerTopLine: new Color(Paper, 0.07f),
-            innerBottomLine: new Color(0f, 0f, 0f, 0.45f),
-            brassEdge: RuleLight,
-            borderThickness: 1,
-            padLeft: padX, padTop: padY, padRight: padX, padBottom: padY);
-
     internal static StyleBox ModalPlateBox(int padX = 0, int padY = 0) =>
         GradientPlateBox(
             PlateTop,

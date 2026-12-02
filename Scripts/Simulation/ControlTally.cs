@@ -20,9 +20,6 @@ public struct RegionControl
 
     /// <summary>How much of the region somebody else is standing on.</summary>
     public readonly float OccupiedShare => Provinces == 0 ? 0f : (Provinces - Held) / (float)Provinces;
-
-    /// <summary>How much of it is next to ground an enemy holds.</summary>
-    public readonly float BorderedShare => Provinces == 0 ? 0f : Bordered / (float)Provinces;
 }
 
 public static class ControlTally

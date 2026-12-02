@@ -80,9 +80,6 @@ public static partial class Warfare
         public readonly Dictionary<long, bool> LostGround = new();
         public long LostGroundStep = -1;
         public int LostGroundRevision = -1;
-        public readonly Dictionary<int, ScenarioState> RegionByIndex = new();
-        public int RegionsCount = -1;
-        public int RegionsRevision = -1;
         public readonly Dictionary<(int WarId, int ProvinceId), LandBattle> ActiveBattlesByKey = new();
         public int ActiveBattlesCount = -1;
         public bool ActiveBattlesDirty = true;
@@ -1187,11 +1184,6 @@ public static partial class Warfare
         return WarRhythm.Fortune(defines.CombatFortune, day0, day1,
             defines.CombatBattleFortune, b0, b1,
             defines.CombatDecisiveChance, b2, defines.CombatDecisiveSwing, b3);
-    }
-
-    private static void ResolveBattles(Campaign campaign)
-    {
-        foreach (var _ in ResolveBattlesStages(campaign)) { }
     }
 
     private static IEnumerable<int> ResolveBattlesStages(Campaign campaign)

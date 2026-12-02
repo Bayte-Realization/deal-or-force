@@ -217,12 +217,6 @@ public static class WorldWar
         c.MarkStrategicChange();
     }
 
-    /// <summary>Every country outside a world war is afraid while it lasts.</summary>
-    private static void Fear(Campaign c)
-    {
-        foreach (var _ in FearStages(c)) { }
-    }
-
     /// <summary>The same weekly fear pass, yielded between batches of countries.</summary>
     private static IEnumerable<int> FearStages(Campaign c)
     {

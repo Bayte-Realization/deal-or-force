@@ -63,9 +63,6 @@ public sealed partial class GlobePresentation
     private readonly List<Vector3> _supportRangeVerts = new();
     private readonly List<Color> _supportRangeColors = new();
     private readonly Godot.Collections.Array _supportRangeArrays = new();
-
-    public int SelectedSupportId => _selectedSupportId;
-    public IReadOnlyCollection<int> SelectedSupportIds => _selectedSupportIds;
     public bool SupportCommandMode { get; set; }
     /// <summary>A strike target is being named in the panel: the next left click on the map is its.</summary>
     public bool SupportRebaseArmed { get; set; }
@@ -149,22 +146,6 @@ public sealed partial class GlobePresentation
         BuildSupportRange();
         RefreshSupportMarkerSelection();
         InvalidateFlatCounterDensity();
-    }
-
-    public void FocusSupportFormation(int formationId)
-    {
-        if (!TryBeginActionRead(out var campaign)) return;
-        (float Latitude, float Longitude) center;
-        try
-        {
-            if (campaign.ProvinceMap is null) return;
-            var formation = campaign.SupportFormations.Find(f => f.Id == formationId && f.NationId == campaign.Player?.Id);
-            if (formation is null || LongRangeMovement.At(formation) <= 0) return;
-            center = LongRangeMovement.Position(campaign, formation);
-        }
-        finally { campaign.ExitRead(); }
-        SelectSupportFormation(formationId);
-        FocusOn(center.Latitude, center.Longitude, 7.8f);
     }
 
     private void UpdateSupportPresentation(double delta)

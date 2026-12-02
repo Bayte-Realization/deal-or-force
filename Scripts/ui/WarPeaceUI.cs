@@ -38,8 +38,6 @@ public partial class DealOrForceGame
         ? _campaign.Wars.FirstOrDefault(war => !war.Ended && war.Involves(player.Id))
         : null;
 
-    private void ProposePeace(PeaceTerms terms) => ProposePeace(PlayerWar(), terms);
-
     /// <summary>
     /// Settle one named war.
     ///
@@ -57,13 +55,5 @@ public partial class DealOrForceGame
         if (war.Ended) ShowWarLedgerList();
         Refresh();
         RefreshWarLedger();
-    }
-
-    private string PeaceHistory()
-    {
-        var ended = _campaign.Wars.Where(war => war.Ended).OrderByDescending(war => war.EndedDay).Take(4).ToArray();
-        if (ended.Length == 0) return "";
-        return "\n\nRECENT PEACE SETTLEMENTS\n\n" + string.Join("\n\n", ended.Select(war =>
-            $"{WarNames.Of(_campaign, war)} · day {war.EndedDay:N0}\n{war.PeaceSummary}"));
     }
 }

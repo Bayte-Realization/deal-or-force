@@ -95,7 +95,6 @@ public static class ScriptLibrary
 
     public static IEnumerable<string> TriggerNames => TriggerBlocks.Keys;
     public static IEnumerable<string> EffectNames => EffectBlocks.Keys;
-    public static IEnumerable<string> ScoreNames => ScoreBlocks.Keys;
 
     public static bool HasTrigger(string name) =>
         !string.IsNullOrEmpty(name) && TriggerBlocks.ContainsKey(name);

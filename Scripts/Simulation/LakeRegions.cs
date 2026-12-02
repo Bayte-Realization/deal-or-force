@@ -285,47 +285,6 @@ public static class LakeRegions
         return null;
     }
 
-    /// <summary>
-    /// Pre-bake or persist <c>lakes_boot_v1.bin</c> under <paramref name="cacheDirectory"/>.
-    /// Bypassed cleanly whenever <see cref="ModOverlayPolicy.IsActive"/> is true.
-    /// </summary>
-    public static bool TryWriteBootCache(string cacheDirectory, int width, int height, out string error)
-    {
-        error = "";
-        if (ModOverlayPolicy.IsActive)
-        {
-            error = "bypassed: mod overlay active";
-            return false;
-        }
-        if (string.IsNullOrWhiteSpace(cacheDirectory))
-        {
-            error = "no cache directory";
-            return false;
-        }
-        if (width <= 0 || height <= 0 || (long)width * height > int.MaxValue)
-        {
-            error = "invalid map dimensions";
-            return false;
-        }
-
-        lock (BootCacheGate)
-        {
-            var fingerprint = ResolveBootCacheFingerprint();
-            var minCells = MinimumCells;
-            var minWidth = MinimumWidthCells;
-            var key = (fingerprint, width, height, minCells, minWidth);
-            var bodies = _cachedBodies is not null && _cachedBodiesKey == key
-                ? _cachedBodies
-                : BuildBodiesUncached(width, height);
-            if (bodies is null)
-            {
-                error = "hydrology raster unavailable";
-                return false;
-            }
-            return TryWriteBootCacheToDirectory(cacheDirectory, fingerprint, width, height, minCells, minWidth, bodies, out error);
-        }
-    }
-
     private static string DefaultWritableCacheDirectory()
     {
         try

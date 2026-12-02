@@ -212,9 +212,6 @@ public static class DivisionRules
     public static float Defense(Army division) =>
         (0.74f + division.Equipment * 0.34f) * (0.82f + division.Experience * 0.32f) *
         (0.88f + division.Engineers * 0.24f) * (0.90f + division.Cohesion * 0.18f);
-
-    public static string PersonnelText(Army division) => division.Personnel >= 1000
-        ? $"{division.Personnel / 1000f:0.#}k" : division.Personnel.ToString("N0");
 }
 
 public sealed class AssignArmyGroupCommand : ICampaignCommand
@@ -1656,7 +1653,6 @@ public static class MilitaryBootstrap
 {
     public const float DivisionSize = 15_000f;
     public const float DivisionsPerArmy = 12f;
-    public const int MaxPerCountry = 14;
     // Kept as the fallback the defines start from, and as what any caller without a
     // campaign in its hand still gets. The live values are on Defines, where a mod can
     // reach them.

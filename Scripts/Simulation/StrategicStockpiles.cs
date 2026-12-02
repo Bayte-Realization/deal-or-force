@@ -251,12 +251,6 @@ public static class StrategicStockpiles
         };
     }
 
-    public static float FillRatio(Campaign campaign, Nation nation, string goodId)
-    {
-        var cap = MathF.Max(1f, Capacity(campaign, nation, goodId));
-        return M.Clamp01(Get(campaign, nation, goodId) / cap);
-    }
-
     /// <summary>
     /// Material cost per division of a template, by commodity ID.
     /// Raising divisions immediately draws down physical stockpiles; if depots are lower than the
@@ -742,12 +736,6 @@ public static class StrategicStockpiles
         }
         return shipped;
     }
-
-    /// <summary>The share of a good's demand the national market met this week, 0 to 1.</summary>
-    private static float MarketMet(Nation nation, string goodId) =>
-        CommodityCatalog.TryParse(goodId, out var comm) && nation.Market.TryGetValue(comm, out var quote)
-            ? M.Clamp01(quote.Satisfaction)
-            : 0f;
 
     private readonly record struct Plants(int Arms, int Refineries, int Smelters, int Farms, int Electronics);
 

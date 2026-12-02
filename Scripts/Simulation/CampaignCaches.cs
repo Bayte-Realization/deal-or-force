@@ -59,7 +59,6 @@ internal sealed partial class CampaignCaches
     public SecularFrontierCache SecularFrontier => LazyInitializer.EnsureInitialized(ref _secularFrontier)!;
     public ExclaveSurveyCache Exclaves => LazyInitializer.EnsureInitialized(ref _exclaves)!;
     public WaterfrontRegionCache WaterfrontRegions => LazyInitializer.EnsureInitialized(ref _waterfrontRegions)!;
-    public PeaceShapeNearCache PeaceShapeNear => LazyInitializer.EnsureInitialized(ref _peaceShapeNear)!;
     public ArmyDispositionCache ArmyDisposition => LazyInitializer.EnsureInitialized(ref _armyDisposition)!;
     public CorridorPoreCache CorridorPores => LazyInitializer.EnsureInitialized(ref _corridorPores)!;
     public CoupNationMapCache CoupNationMap => LazyInitializer.EnsureInitialized(ref _coupNationMap)!;
@@ -523,12 +522,9 @@ internal sealed partial class CampaignCaches
         public int CutOffMapRevision = int.MinValue;
         public int CutOffWarRevision = int.MinValue;
         public int CutOffAllianceRevision = int.MinValue;
-        public int CutOffStrategicRevision = int.MinValue;
         public int CutOffProtectorVersion = int.MinValue;
         public int CutOffTreatyVersion = int.MinValue;
         public int CutOffSeaPassageRevision = int.MinValue;
-        public int CutOffNationCount = -1;
-        public int CutOffRelationCount = -1;
         public int CutOffDestroyedCount = -1;
         public int CutOffPortDays;
         public float CutOffSeaKm;

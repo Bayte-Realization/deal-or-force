@@ -36,7 +36,6 @@ public static partial class NativeKernelsLoader
     public const uint CapMarket = 1u << 2;
     public const uint CapDistance = 1u << 3;
     public const uint CapAvx2 = 1u << 4;
-    public const uint CapNeon = 1u << 5;
     public const uint CapRenderPrep = 1u << 6;
     public const uint CapEconomyDemo = 1u << 7;
     public const uint CapIncrementalRaster = 1u << 8;
@@ -58,7 +57,6 @@ public static partial class NativeKernelsLoader
     /// </summary>
     public static bool EnableRasterDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_RASTER", defaultValue: true);
     public static bool EnableDistanceFieldDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_DISTANCE_FIELD", defaultValue: true);
-    public static bool EnableSupplyDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_SUPPLY", defaultValue: OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
     public static bool EnableTradeDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_TRADE", defaultValue: OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
     public static bool EnableDiplomacyDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_DIPLOMACY", defaultValue: true);
     public static bool EnableMarketDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_MARKET", defaultValue: true);

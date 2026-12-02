@@ -94,7 +94,6 @@ public static class LogisticsSystem
         public int CorridorGen;
         public int[] PatronStamp = Array.Empty<int>();
         public int PatronGen;
-        public bool HasPatrons;
         public int[] OpenBasinStamp = Array.Empty<int>();
         public int OpenBasinGen;
 
