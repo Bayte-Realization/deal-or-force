@@ -43,7 +43,7 @@
   "Country editor": "Редактор стран",
   "Edit a country as a whole. Saving writes common/countries, history/countries, history/provinces and localization files into your mod; the base game is never changed.": "Правка страны целиком. Сохранение записывает файлы common/countries, history/countries, history/provinces и localization в ваш мод; базовая игра не меняется.",
   "Tag": "Тег",
-  "No country with this tag exists in the current world: saving prepares the files a mod adding it needs.": "В текущем мире нет страны с таким тегом: сохранение подготовит файлы для мода, который её добавит.",
+  "This is a new country. Saving adds it to your mod: it appears in every new campaign with the regions you give it below.": "Это новая страна. При сохранении она добавляется в твой мод и появляется в каждой новой кампании с регионами, которые ты отдашь ей ниже.",
   "Adjective": "Прилагательное",
   "Capital latitude": "Широта столицы",
   "Capital longitude": "Долгота столицы",

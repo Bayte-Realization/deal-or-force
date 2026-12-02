@@ -918,7 +918,7 @@ public static class Factions
 
         var ground = Ground(campaign, parent, definition.Regions, definition.Areas, definition.Except);
         if (ground.Count == 0) { Log(definition, "no ground"); return null; }
-        var mapIndex = FreeMapIndex(campaign);
+        var mapIndex = SecessionEvents.FreeMapIndex(campaign);
         if (mapIndex <= 0) { Log(definition, "no map index"); return null; }
 
         var touched = new HashSet<int>();
@@ -1222,15 +1222,6 @@ public static class Factions
                 inside = !inside;
         }
         return inside;
-    }
-
-    private static int FreeMapIndex(Campaign campaign)
-    {
-        var taken = new HashSet<int>();
-        foreach (var nation in campaign.Nations) taken.Add(nation.MapIndex);
-        for (var index = SecessionEvents.FirstDynamicMapIndex; index < 65535; index++)
-            if (!taken.Contains(index)) return index;
-        return 0;
     }
 
     private static void Log(FactionDefinition definition, string why) =>

@@ -410,9 +410,13 @@ public sealed partial class Campaign
         // while keeping the default ScenarioId, and applying 2024's province IDs and lat/lon
         // point entries to a 1-province test grid overwrites the test's own province owner.
         ProvinceController = (ushort[])topology.ProvinceToNation.Clone();
+        // Who held what before a mod's new countries took their ground: what their economies are measured from.
+        var ownersBeforeNewCountries = NewCountries.HasPending(this) ? (ushort[])topology.ProvinceToNation.Clone() : null;
         var politicalOverrides = ScenarioId == "2024" && topology.ProvinceCount > 1000
             ? ProvinceOwnership.Apply(this, topology, ProvinceController) : 0;
         if (politicalOverrides > 0) PoliticalOverridesApplied = politicalOverrides;
+        // The regions a mod's new countries list for themselves, the more particular word than the political map.
+        NewCountries.LayOnGround(this, topology, ProvinceController);
         // Water is nobody's, which the file already says by naming none of it - but the raster
         // still painted an owner under sixty-seven sea provinces off the South Orkneys, and it
         // was Iran's.
@@ -503,6 +507,8 @@ public sealed partial class Campaign
         // the states they hold ground of, before stability is calibrated so their institutions
         // are measured from the world they open in. A new world only (Factions).
         Factions.Found(this);
+        // And the countries a mod added: their people, economy and homeland, once their regions exist.
+        NewCountries.Settle(this, ownersBeforeNewCountries);
         // Initial homeland must exist BEFORE calibrating imperial overstretch;
         // learning it afterwards would change a country's target on day zero.
         // Never re-baseline a restored or network-adopted world's territorial memory.

@@ -43,7 +43,7 @@
   "Country editor": "Country editor",
   "Edit a country as a whole. Saving writes common/countries, history/countries, history/provinces and localization files into your mod; the base game is never changed.": "Edit a country as a whole. Saving writes common/countries, history/countries, history/provinces and localization files into your mod; the base game is never changed.",
   "Tag": "Tag",
-  "No country with this tag exists in the current world: saving prepares the files a mod adding it needs.": "No country with this tag exists in the current world: saving prepares the files a mod adding it needs.",
+  "This is a new country. Saving adds it to your mod: it appears in every new campaign with the regions you give it below.": "This is a new country. Saving adds it to your mod: it appears in every new campaign with the regions you give it below.",
   "Adjective": "Adjective",
   "Capital latitude": "Capital latitude",
   "Capital longitude": "Capital longitude",

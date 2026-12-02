@@ -1461,7 +1461,7 @@ public static class SecessionEvents
     /// mods declared. The palette holds 65,535 of them and 261 are in use, so this is only
     /// ever about not standing on somebody.
     /// </summary>
-    private static int FreeMapIndex(Campaign campaign)
+    internal static int FreeMapIndex(Campaign campaign)
     {
         var taken = new HashSet<int>();
         foreach (var nation in campaign.Nations) taken.Add(nation.MapIndex);

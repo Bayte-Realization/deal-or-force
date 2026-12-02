@@ -223,7 +223,33 @@ Three older ways of writing a capital still work, and each means one thing:
   the capital is called if the map has no such city. Every row of the base game's file is
   written this way.
 
-`common/countries` changes the parameters of registered countries, while a full scenario
+### A new country
+
+A tag the world does not have is a country your mod adds. It is founded on the first morning of
+every new campaign, and it takes its ground in two ways, which can be used together:
+
+```json
+{
+  "RHEIN": {
+    "name": "Rhine Confederation",
+    "color": "#3A5F8F",
+    "capital_city": "cologne",
+    "regions": ["north_rhine_westphalia", "rhineland_palatinate"]
+  }
+}
+```
+
+- `regions`: region ids (the ids of `common/states`), taken whole from whoever holds them.
+- `history/provinces/*.csv`: rows `province;RHEIN;RHEIN` give it single provinces, so a border can
+  run through a region. The country editor's region tick boxes write this file.
+
+Its people are the people of its regions, and its economy, treasury and reserves are worked out
+at the rate per head of the country most of its provinces came from, which gives up the same
+share. History (`history/countries`), diplomacy, wars and the political map can name it like any
+other country. A tag must be 2 to 8 capital letters or digits; a country given no ground stays
+without land and the log says so (`NEW_COUNTRY_LANDLESS` in `logs/simulation.log`).
+
+`common/countries` also changes the parameters of registered countries, while a full scenario
 layer can add a country through the base country/history registry and a territorial rule with
 `source_nation`. That is how Transnistria (`PMR`) was added: a stable tag, a history, the
 capital Tiraspol, a colour, armed forces and an authoritative territory carved out of Moldova

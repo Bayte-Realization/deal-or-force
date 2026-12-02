@@ -84,7 +84,7 @@ public partial class DealOrForceGame
         tagRow.AddChild(tagEdit);
         tagRow.AddChild(ActionButton("Open", () => ConfirmAuthorExit(() => OpenCountryEditor(tagEdit.Text, back)), 100, 32));
         if (nation is null)
-            left.AddChild(Title("No country with this tag exists in the current world: saving prepares the files a mod adding it needs.", 12, Ui.Colour("text.caption")));
+            left.AddChild(Title("This is a new country. Saving adds it to your mod: it appears in every new campaign with the regions you give it below.", 12, Ui.Colour("text.caption")));
 
         var names = new Dictionary<string, (LineEdit Name, LineEdit Adjective)>();
         foreach (var language in document.Names.Keys.OrderBy(l => l == "english" ? "" : l, StringComparer.Ordinal))

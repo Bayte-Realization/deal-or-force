@@ -1010,12 +1010,14 @@ public sealed class ModLoader
                 using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/countries", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
                 foreach (var country in document.RootElement.EnumerateObject())
                 {
-                    var nation = campaign.NationByTag(country.Name);
-                    if (nation is null || country.Value.ValueKind != JsonValueKind.Object)
+                    if (country.Value.ValueKind != JsonValueKind.Object)
                     {
-                        package.Errors.Add($"Unknown country '{country.Name}' in {Path.GetFileName(path)}");
+                        package.Errors.Add($"Country '{country.Name}' in {Path.GetFileName(path)} is not an object");
                         continue;
                     }
+                    // A tag the world does not have is a country this mod adds (NewCountries).
+                    var nation = campaign.NationByTag(country.Name) ?? NewCountries.Declare(campaign, country.Name, country.Value, package.Errors);
+                    if (nation is null) continue;
                     foreach (var entry in country.Value.EnumerateObject())
                         if (!ApplyNationValue(nation, entry.Name, entry.Value))
                             package.Errors.Add($"Unknown or invalid country field '{country.Name}.{entry.Name}'");
@@ -1129,6 +1131,8 @@ public sealed class ModLoader
             case "name" when value.ValueKind == JsonValueKind.String: nation.Name = value.GetString() ?? nation.Name; return true;
             case "color" or "colour" when value.ValueKind == JsonValueKind.String: nation.Color = value.GetString() ?? nation.Color; return true;
             case "description" when value.ValueKind == JsonValueKind.String: return true;
+            // A new country's own ground, given it when the map is attached (NewCountries).
+            case "regions" when value.ValueKind == JsonValueKind.Array: return true;
             case "governmentform" or "government" when value.ValueKind == JsonValueKind.String:
             {
                 var gf = (value.GetString() ?? "").Trim();
