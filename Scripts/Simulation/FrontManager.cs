@@ -164,6 +164,25 @@ public static class FrontManager
         public readonly Queue<int> RouteFrontier = new();
         public readonly List<int> RouteScratch = new();
         public readonly HashSet<ushort> RouteAllowed = new();
+
+        // Whose RouteAllowed it is, and the world it was asked in. One arrangement asks it once:
+        // it used to be asked again for every re-posting and every refused donor, and a front
+        // with holes nobody can reach by land (a war across the sea) asked it for every hole
+        // on every look - 3 100 times a day, 38 of 238 ms, on a ten-year campaign.
+        public int RouteAllowedNation = -1;
+        public int RouteAllowedMapRevision, RouteAllowedWarRevision, RouteAllowedAllianceRevision,
+            RouteAllowedOwnershipRevision, RouteAllowedAccessVersion, RouteAllowedNations;
+        public ushort[] RouteAllowedControllers;
+
+        // The land a failed route search walked to its end under that same RouteAllowed: every
+        // province reachable from its start, labelled. A later search from inside a labelled
+        // piece of land to a province outside it fails without walking it again. Valid while
+        // RouteComponentStamp[province] == RouteEpoch; a new RouteAllowed is a new epoch.
+        public int[] RouteComponent = Array.Empty<int>();
+        public int[] RouteComponentStamp = Array.Empty<int>();
+        public int RouteEpoch;
+        public int RouteComponentCount;
+        public readonly List<int> RouteVisited = new();
     }
 
     private static readonly ConditionalWeakTable<Campaign, Scratch> Boards = new();
@@ -835,6 +854,8 @@ public static class FrontManager
         hasEmptyHoles = false;
         hasPocket = false;
         rebalanceRouteFailed = false;
+        // Each arrangement asks afresh who its country may march through (RouteAllowedFor).
+        Active.RouteAllowedNation = -1;
 
         PostSet.Clear();
         PostStates.Clear();
@@ -1186,9 +1207,7 @@ public static class FrontManager
     {
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
-        var allowed = Active.RouteAllowed;
-        allowed.Clear();
-        MilitaryAccess.FillControllers(campaign, nation.Id, allowed);
+        var allowed = RouteAllowedFor(campaign, nation);
         DonorFrontier.Clear();
         if (!DonorComponents.TryGetValue(hole, out var component) && !topology.IsWater(hole))
         {
@@ -1380,6 +1399,47 @@ public static class FrontManager
         return true;
     }
 
+    /// <summary>
+    /// The controllers <paramref name="nation"/> may march through (MilitaryAccess.FillControllers),
+    /// asked once per arrangement. Nothing an arrangement does - re-posting, refusing a donor,
+    /// detaching a division from a battle - changes wars, stances, access or who controls a
+    /// province; the revisions are checked anyway, so a future step that did would be asked
+    /// afresh rather than answered from before it.
+    /// </summary>
+    private static HashSet<ushort> RouteAllowedFor(Campaign campaign, Nation nation)
+    {
+        var board = Active;
+        var allowed = board.RouteAllowed;
+        if (board.RouteAllowedNation == nation.Id &&
+            board.RouteAllowedMapRevision == campaign.MapRevision &&
+            board.RouteAllowedWarRevision == campaign.WarRevision &&
+            board.RouteAllowedAllianceRevision == campaign.AllianceRevision &&
+            board.RouteAllowedOwnershipRevision == campaign.OwnershipRevision &&
+            board.RouteAllowedAccessVersion == DiplomaticRelation.RouteAccessMutationVersion &&
+            board.RouteAllowedNations == campaign.Nations.Count &&
+            ReferenceEquals(board.RouteAllowedControllers, campaign.ProvinceController))
+            return allowed;
+        allowed.Clear();
+        MilitaryAccess.FillControllers(campaign, nation.Id, allowed);
+        board.RouteAllowedNation = nation.Id;
+        board.RouteAllowedMapRevision = campaign.MapRevision;
+        board.RouteAllowedWarRevision = campaign.WarRevision;
+        board.RouteAllowedAllianceRevision = campaign.AllianceRevision;
+        board.RouteAllowedOwnershipRevision = campaign.OwnershipRevision;
+        board.RouteAllowedAccessVersion = DiplomaticRelation.RouteAccessMutationVersion;
+        board.RouteAllowedNations = campaign.Nations.Count;
+        board.RouteAllowedControllers = campaign.ProvinceController;
+        // The land walked under the old set says nothing under the new one.
+        if (board.RouteEpoch == int.MaxValue)
+        {
+            Array.Clear(board.RouteComponentStamp);
+            board.RouteEpoch = 0;
+        }
+        board.RouteEpoch++;
+        board.RouteComponentCount = 0;
+        return allowed;
+    }
+
     private static bool TryFindRoute(ProvinceTopology topology, int startProvince, int targetProvince,
         HashSet<ushort> allowed, ushort[] controllers, List<int> destination)
     {
@@ -1406,14 +1466,38 @@ public static class FrontManager
             Array.Clear(board.RouteStamp, 0, board.RouteStamp.Length);
             board.RouteGeneration = 0;
         }
+
+        // The land a failed search from here already walked whole: the target is in it or there
+        // is no way. Only under the set RouteAllowedFor gave this arrangement, against the
+        // controllers it was given with.
+        var labelled = ReferenceEquals(allowed, board.RouteAllowed) && board.RouteAllowedNation >= 0 &&
+                       ReferenceEquals(controllers, board.RouteAllowedControllers);
+        if (labelled)
+        {
+            if (board.RouteComponentStamp.Length < neighbors.Length)
+            {
+                board.RouteComponent = new int[neighbors.Length];
+                board.RouteComponentStamp = new int[neighbors.Length];
+            }
+            var epoch = board.RouteEpoch;
+            var components = board.RouteComponentStamp;
+            if (components[startProvince] == epoch &&
+                (components[targetProvince] != epoch ||
+                 board.RouteComponent[targetProvince] != board.RouteComponent[startProvince]))
+                return false;
+        }
+
         var generation = ++board.RouteGeneration;
         var previous = board.RoutePrevious;
         var stamp = board.RouteStamp;
         var queue = board.RouteFrontier;
+        var visited = board.RouteVisited;
+        visited.Clear();
         queue.Clear();
         stamp[startProvince] = generation;
         previous[startProvince] = startProvince;
         queue.Enqueue(startProvince);
+        visited.Add(startProvince);
 
         while (queue.Count > 0 && stamp[targetProvince] != generation)
         {
@@ -1426,10 +1510,28 @@ public static class FrontManager
                 stamp[next] = generation;
                 previous[next] = current;
                 queue.Enqueue(next);
+                visited.Add(next);
             }
         }
 
-        if (stamp[targetProvince] != generation) return false;
+        if (stamp[targetProvince] != generation)
+        {
+            // The queue ran dry: everything reachable from the start was walked. Label it.
+            if (labelled)
+            {
+                var label = ++board.RouteComponentCount;
+                var epoch = board.RouteEpoch;
+                var components = board.RouteComponentStamp;
+                var ids = board.RouteComponent;
+                for (var i = 0; i < visited.Count; i++)
+                {
+                    var province = visited[i];
+                    components[province] = epoch;
+                    ids[province] = label;
+                }
+            }
+            return false;
+        }
         for (var cursor = targetProvince; cursor != startProvince; cursor = previous[cursor])
             destination.Add(cursor);
         destination.Reverse();
@@ -1446,9 +1548,7 @@ public static class FrontManager
         if (army.InBattle) return false;
         if (army.ProvinceId != post)
         {
-            var allowed = Active.RouteAllowed;
-            allowed.Clear();
-            MilitaryAccess.FillControllers(campaign, nation.Id, allowed);
+            var allowed = RouteAllowedFor(campaign, nation);
             if (!TryFindRoute(topology, army.ProvinceId, post, allowed, controllers, route)) return false;
             if (route.Count == 0) return false;
             if (army.TemplateId == MilitiaCore.TemplateId && army.AssignedWarId < 0)
