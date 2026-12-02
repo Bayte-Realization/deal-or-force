@@ -70,8 +70,7 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));
 
         var tabs = TabStrip(headRows, "SettingsTabs");
-        var categories = DealOrForce.Modding.LauncherSelection.IsEditorRun
-            ? SettingsCatalog.Categories().Append("editor_mods") : SettingsCatalog.Categories();
+        var categories = SettingsCatalog.Categories().Append("mods");
         foreach (var category in categories.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var captured = category;
@@ -220,9 +219,9 @@ public partial class DealOrForceGame
             _settingsRows.RemoveChild(child);
             child.QueueFree();
         }
-        if (category == "editor_mods" && DealOrForce.Modding.LauncherSelection.IsEditorRun)
+        if (category == "mods")
         {
-            EditorModRows.Build(_settingsRows, true, () => { _settingsNeedRestart = true; RefreshRestartNotice(); });
+            ModManagerRows.Build(_settingsRows, true, () => { _settingsNeedRestart = true; RefreshRestartNotice(); });
             return;
         }
         BuildSettingsCategoryGuide(category);
@@ -296,7 +295,7 @@ public partial class DealOrForceGame
 
     private void ResetSettingsCategory()
     {
-        if (_settingsCategory == "editor_mods") EditorModRows.Reset();
+        if (_settingsCategory == "mods") ModManagerRows.Reset();
         else SettingsRows.ResetCategory(_settingsCategory, ApplySetting);
         ShowSettingsCategory(_settingsCategory);
     }

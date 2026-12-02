@@ -736,8 +736,7 @@ public partial class MainMenuScene : Control
         tabs.AddThemeConstantOverride("h_separation", 6);
         tabs.AddThemeConstantOverride("v_separation", 6);
         frame.AddChild(tabs);
-        var categories = DealOrForce.Modding.LauncherSelection.IsEditorRun
-            ? SettingsCatalog.Categories().Append("editor_mods") : SettingsCatalog.Categories();
+        var categories = SettingsCatalog.Categories().Append("mods");
         foreach (var category in categories.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var captured = category;
@@ -782,9 +781,9 @@ public partial class MainMenuScene : Control
         actions.AddChild(back);
         var reset = MenuAction("Reset this page", () =>
         {
-            if (_settingsCategory == "editor_mods")
+            if (_settingsCategory == "mods")
             {
-                EditorModRows.Reset();
+                ModManagerRows.Reset();
                 RefreshModFrontendMenu();
             }
             else SettingsRows.ResetCategory(_settingsCategory, ApplyMenuSetting);
@@ -818,9 +817,9 @@ public partial class MainMenuScene : Control
             MenuChromeTheme.StyleTabButton(tab, string.Equals(id, category, StringComparison.OrdinalIgnoreCase), 13);
 
         foreach (var child in _settingsRows.GetChildren()) child.QueueFree();
-        if (category == "editor_mods" && DealOrForce.Modding.LauncherSelection.IsEditorRun)
+        if (category == "mods")
         {
-            EditorModRows.Build(_settingsRows, false, RefreshModFrontendMenu);
+            ModManagerRows.Build(_settingsRows, false, RefreshModFrontendMenu);
             return;
         }
         foreach (var definition in SettingsCatalog.In(category))

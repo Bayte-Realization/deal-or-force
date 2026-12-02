@@ -159,7 +159,7 @@ static class MenuChromeTests
             "Scripts/ui/ModFrontendActionUI.cs",
             "Scripts/ui/SettingsUI.cs",
             "Scripts/ui/SettingsRows.cs",
-            "Scripts/ui/EditorModRows.cs",
+            "Scripts/ui/ModManagerRows.cs",
             "Scripts/ui/LoadingScreen.cs",
             "Scripts/ui/LoadingScreenUI.cs"
         };

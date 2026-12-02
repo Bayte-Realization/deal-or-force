@@ -1,0 +1,243 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.Json;
+
+namespace DealOrForce.Modding;
+
+/// <summary>Two or more enabled mods carrying the same data file; the last one in the order wins it.</summary>
+public sealed record ModFileConflict(string File, IReadOnlyList<string> Mods);
+
+/// <summary>What an imported mod file turned out to be.</summary>
+public sealed record ModImportResult(string Id, string Name, string Folder, bool Replaced);
+
+/// <summary>
+/// The mod manager's work that needs no engine: a mod as one file (<c>.dofmod</c>, a zip with the
+/// manifest at its root), the player's order, which game versions a mod says it fits, and which
+/// data files two mods both change. Shared by the game, the launcher and the tests, so all three
+/// read a mod the same way.
+/// </summary>
+public static class ModPackageTools
+{
+    public const string Extension = ".dofmod";
+    private const long MaxUnpackedBytes = 2L * 1024 * 1024 * 1024;
+    private const int MaxEntries = 50_000;
+    private static readonly string[] DataExtensions = { ".json", ".yaml", ".yml" };
+
+    /// <summary>
+    /// Packs a mod folder into <paramref name="destinationFolder"/> as <c>id-version.dofmod</c> and returns its path.
+    /// The archive holds the folder's contents, manifest at the root; dot-files and editor backups stay behind.
+    /// </summary>
+    public static string Export(string modFolder, string destinationFolder)
+    {
+        var manifest = ReadManifest(Path.Combine(modFolder, "manifest.json"));
+        Directory.CreateDirectory(destinationFolder);
+        var name = SafeFileName(manifest.Id) + "-" + SafeFileName(manifest.Version) + Extension;
+        var target = Path.Combine(destinationFolder, name);
+        var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var archive = ZipFile.Open(temporary, ZipArchiveMode.Create))
+                foreach (var file in Directory.EnumerateFiles(modFolder, "*", SearchOption.AllDirectories))
+                {
+                    var relative = Path.GetRelativePath(modFolder, file).Replace('\\', '/');
+                    if (relative.Split('/').Any(part => part.StartsWith('.')) || relative.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)) continue;
+                    archive.CreateEntryFromFile(file, relative, CompressionLevel.Optimal);
+                }
+            File.Move(temporary, target, true);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        return target;
+    }
+
+    /// <summary>
+    /// Unpacks a <c>.dofmod</c> (or a zip of a mod, manifest at the root or inside one top folder) into
+    /// <paramref name="modsRoot"/>/&lt;id&gt;. A mod already there is replaced only when <paramref name="replace"/>
+    /// is set, and then the old folder is kept beside it until the new one is in place. Nothing is written
+    /// outside the new folder, whatever the archive's paths say.
+    /// </summary>
+    public static ModImportResult Import(string archivePath, string modsRoot, bool replace)
+    {
+        using var stream = File.OpenRead(archivePath);
+        return Import(stream, modsRoot, replace);
+    }
+
+    public static ModImportResult Import(Stream archiveStream, string modsRoot, bool replace)
+    {
+        using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read);
+        var files = archive.Entries.Where(e => e.FullName.Length > 0 && !e.FullName.EndsWith('/')).ToList();
+        if (files.Count == 0) throw new InvalidDataException("The file is empty: it holds no mod.");
+        if (files.Count > MaxEntries) throw new InvalidDataException($"The file holds more than {MaxEntries} files.");
+        if (files.Sum(e => e.Length) > MaxUnpackedBytes) throw new InvalidDataException("The mod would take more than 2 GB unpacked.");
+
+        // The manifest at the root, or inside the one folder everything is in (a zip of the folder itself).
+        var manifestEntry = files.FirstOrDefault(e => Normalise(e.FullName) == "manifest.json");
+        var prefix = "";
+        if (manifestEntry is null)
+        {
+            var tops = files.Select(e => Normalise(e.FullName).Split('/')[0]).Distinct().ToList();
+            if (tops.Count == 1) manifestEntry = files.FirstOrDefault(e => Normalise(e.FullName) == tops[0] + "/manifest.json");
+            if (manifestEntry is null) throw new InvalidDataException("There is no manifest.json at the top of the file, so it is not a mod.");
+            prefix = tops[0] + "/";
+        }
+        ManifestHead manifest;
+        using (var reader = new StreamReader(manifestEntry.Open()))
+            manifest = ParseManifest(reader.ReadToEnd());
+        if (!IsSafeId(manifest.Id)) throw new InvalidDataException($"The mod's id \"{manifest.Id}\" cannot be a folder name.");
+
+        Directory.CreateDirectory(modsRoot);
+        var root = Path.GetFullPath(modsRoot);
+        var target = Path.GetFullPath(Path.Combine(root, manifest.Id));
+        if (!target.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The mod's id points outside the mods folder.");
+        var exists = Directory.Exists(target);
+        if (exists && !replace) throw new IOException($"A mod \"{manifest.Id}\" is already installed.");
+
+        var staging = Path.Combine(root, "." + manifest.Id + "." + Guid.NewGuid().ToString("N"));
+        var previous = staging + ".old";
+        try
+        {
+            Directory.CreateDirectory(staging);
+            var stagingRoot = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
+            foreach (var entry in files)
+            {
+                var name = Normalise(entry.FullName);
+                if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                var relative = name[prefix.Length..];
+                if (relative.Length == 0) continue;
+                var destination = Path.GetFullPath(Path.Combine(staging, relative));
+                if (!destination.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"The file \"{entry.FullName}\" points outside the mod's folder.");
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                entry.ExtractToFile(destination, false);
+            }
+            if (exists) Directory.Move(target, previous);
+            Directory.Move(staging, target);
+            if (exists) Directory.Delete(previous, true);
+        }
+        catch
+        {
+            if (exists && !Directory.Exists(target) && Directory.Exists(previous)) Directory.Move(previous, target);
+            throw;
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, true);
+        }
+        return new ModImportResult(manifest.Id, string.IsNullOrWhiteSpace(manifest.Name) ? manifest.Id : manifest.Name, target, exists);
+    }
+
+    /// <summary>The id a <c>.dofmod</c> would install as, without unpacking it.</summary>
+    public static string PeekId(Stream archiveStream)
+    {
+        using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read, true);
+        var entry = archive.Entries.FirstOrDefault(e => Normalise(e.FullName) == "manifest.json") ??
+                    archive.Entries.FirstOrDefault(e => Normalise(e.FullName).EndsWith("/manifest.json", StringComparison.Ordinal) &&
+                                                       Normalise(e.FullName).Count(c => c == '/') == 1);
+        if (entry is null) return "";
+        using var reader = new StreamReader(entry.Open());
+        return ParseManifest(reader.ReadToEnd()).Id;
+    }
+
+    /// <summary>
+    /// Whether a mod made for <paramref name="supported"/> says it fits <paramref name="gameVersion"/>:
+    /// <c>*</c> or empty fits all, <c>0.9.*</c> every 0.9, <c>0.9.3.3</c> that one; several may be listed with commas.
+    /// </summary>
+    public static bool Fits(string supported, string gameVersion)
+    {
+        if (string.IsNullOrWhiteSpace(supported)) return true;
+        foreach (var raw in supported.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (raw == "*") return true;
+            var pattern = raw.TrimStart('v', 'V');
+            if (pattern.EndsWith(".*", StringComparison.Ordinal))
+            {
+                var stem = pattern[..^2];
+                if (gameVersion == stem || gameVersion.StartsWith(stem + ".", StringComparison.Ordinal)) return true;
+            }
+            else if (gameVersion == pattern || gameVersion.StartsWith(pattern + ".", StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The order with <paramref name="id"/> moved by <paramref name="delta"/> places. <paramref name="current"/> is the
+    /// order the player sees now (every installed mod), so the saved order names them all afterwards.
+    /// </summary>
+    public static List<string> Move(IReadOnlyList<string> current, string id, int delta)
+    {
+        var order = current.ToList();
+        var index = order.FindIndex(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) return order;
+        var to = Math.Clamp(index + delta, 0, order.Count - 1);
+        if (to == index) return order;
+        order.RemoveAt(index);
+        order.Insert(to, current[index]);
+        return order;
+    }
+
+    /// <summary>
+    /// Data files two or more of the given mods carry, in load order. Where they set the same keys the later
+    /// one wins and the other's change is lost without a word; artwork and sound stay inside each mod's folder.
+    /// </summary>
+    public static List<ModFileConflict> Conflicts(IEnumerable<(string Id, string Folder)> loadOrder)
+    {
+        var owners = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, folder) in loadOrder)
+        {
+            if (!Directory.Exists(folder)) continue;
+            List<string> files;
+            try { files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).ToList(); }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            foreach (var file in files)
+            {
+                if (Array.IndexOf(DataExtensions, Path.GetExtension(file).ToLowerInvariant()) < 0) continue;
+                var relative = Path.GetRelativePath(folder, file).Replace('\\', '/');
+                if (!relative.Contains('/')) continue;
+                if (!owners.TryGetValue(relative, out var list)) owners[relative] = list = new List<string>();
+                if (!list.Contains(id, StringComparer.OrdinalIgnoreCase)) list.Add(id);
+            }
+        }
+        return owners.Where(o => o.Value.Count > 1).OrderBy(o => o.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(o => new ModFileConflict(o.Key, o.Value)).ToList();
+    }
+
+    public static bool IsSafeId(string id) =>
+        !string.IsNullOrWhiteSpace(id) && id.Length <= 64 && id[0] != '.' &&
+        id.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.') && !id.Contains("..", StringComparison.Ordinal);
+
+    /// <summary>The three things a mod file needs to be installed; the loader reads the rest.</summary>
+    private sealed class ManifestHead
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("id")] public string Id { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("name")] public string Name { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("version")] public string Version { get; set; } = "1.0.0";
+    }
+
+    private static ManifestHead ReadManifest(string path)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException("The mod folder has no manifest.json.", path);
+        return ParseManifest(File.ReadAllText(path));
+    }
+
+    private static ManifestHead ParseManifest(string json)
+    {
+        var manifest = JsonSerializer.Deserialize<ManifestHead>(json, new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true, AllowTrailingCommas = true, ReadCommentHandling = JsonCommentHandling.Skip
+        }) ?? throw new InvalidDataException("The manifest is empty.");
+        if (string.IsNullOrWhiteSpace(manifest.Id)) throw new InvalidDataException("The manifest names no id.");
+        return manifest;
+    }
+
+    private static string Normalise(string path) => path.Replace('\\', '/').TrimStart('/');
+
+    private static string SafeFileName(string text)
+    {
+        var clean = new string((text ?? "").Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' or '.' ? c : '_').ToArray()).Trim('.');
+        return clean.Length == 0 ? "mod" : clean;
+    }
+}

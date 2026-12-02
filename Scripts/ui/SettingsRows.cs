@@ -206,7 +206,7 @@ public static class SettingsRows
         "interface" => "Interface",
         "video" => "Display",
         "audio" => "Sound",
-        "editor_mods" => "Editor mods",
+        "mods" => "Mods",
         _ => category
     };
 

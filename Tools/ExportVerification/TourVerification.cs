@@ -24,6 +24,19 @@ public partial class ExportVerification
         await Wait(.3);
         game.VerificationBeginObserving();
         await Wait(1.0);
+        // DOF_TOUR_SETTINGS=mods,video: those settings pages photographed, and nothing else.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SETTINGS") is { Length: > 0 } pages)
+        {
+            game.Call("ShowSettings");
+            foreach (var page in pages.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                game.Call("ShowSettingsCategory", page);
+                await Wait(1.0);
+                await Capture("settings-" + page);
+            }
+            game.VerificationCloseSettings();
+            return;
+        }
         foreach (var (name, latitude, longitude, distance) in new[]
                  { ("world", 45f, 30f, 12.5f), ("europe", 50f, 22f, 9f), ("region", 54f, 32f, 7.2f), ("near", 52.5f, 24f, 6.2f), ("sea", 42f, 18f, 8f) })
         {

@@ -35,7 +35,7 @@ public static class ModWorkspace
             Directory.CreateDirectory(staging);
             File.WriteAllText(Path.Combine(staging, "manifest.json"), JsonSerializer.Serialize(new
             {
-                id, name = name.Trim(), version = "1.0.0", enabled = false, load_order = 10000,
+                id, name = name.Trim(), version = "1.0.0", enabled = true, load_order = 10000,
                 supported_game_version = GameBuildInfo.Version, description = "Created with the in-game workshop."
             }, new JsonSerializerOptions { WriteIndented = true }));
             foreach (var path in new[] { "common", "events", "gfx", "gui", "localization/english", "localization/russian" })
