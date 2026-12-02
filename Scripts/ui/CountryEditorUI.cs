@@ -283,6 +283,9 @@ public partial class DealOrForceGame
                 ContentWorkbench.EnsureMod(AuthorRoot);
                 _authorDirty = false;
                 status.Text = Simulation.Loc.Format("Saved {0} files to your mod. Enable it and start a new campaign to use the changes.", written.Count);
+                // Drawn on one map format, carried to the others (ProvinceCrosswalk): say so, it is not obvious.
+                var tables = written.Count(path => path.Replace('\\', '/').Contains("/history/provinces/", StringComparison.Ordinal));
+                if (tables > 1) status.Text += " " + Simulation.Loc.Format("Its provinces are written for all {0} map formats.", tables);
                 status.TooltipText = Ui.Tip(string.Join("\n", written));
             }
             catch (Exception e) { status.Text = e.Message; }

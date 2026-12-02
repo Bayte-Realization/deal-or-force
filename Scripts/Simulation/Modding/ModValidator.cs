@@ -424,6 +424,22 @@ public static class ModValidator
                     "Add \"base_world\": true to build on the Earth map, or provide \"world\": \"world.dofsave\".");
             }
 
+            // A world for another map format (ScenarioManifest.Worlds) must be there; a map without one opens 'world' carried over.
+            foreach (var (mapId, relative) in manifest.Worlds)
+            {
+                string versionPath = null;
+                try { versionPath = ScenarioLibrary.ResolveWorldPath(Path.GetDirectoryName(file)!, relative); }
+                catch (Exception) { }
+                if (versionPath is null || !File.Exists(versionPath))
+                    report.Add(ModDiagnosticSeverity.Error, "ERR_SCENARIO_MAP_WORLD_MISSING", rel, "worlds." + mapId,
+                        $"The world for map '{mapId}' ('{relative}') is not next to {rel}.",
+                        "Save the scenario on that map in the map editor, or remove the line: that map then gets 'world' carried over.");
+                else if (!MapCatalog.TryGet(mapId, out _))
+                    report.Add(ModDiagnosticSeverity.Warning, "WARN_SCENARIO_MAP_UNKNOWN", rel, "worlds." + mapId,
+                        $"No map '{mapId}' is installed; this world is used only where it is.",
+                        "Use a map id from the map catalogue: world_standard, world_tactical, world_compact or a mod's map.");
+            }
+
             // Start date validation.
             if (manifest.HasExplicitStartDate && !manifest.TryResolveStartDate(out _, out var dateErr))
             {

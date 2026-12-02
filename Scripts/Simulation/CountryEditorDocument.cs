@@ -76,7 +76,36 @@ public sealed class CountryEditorDocument
     /// </summary>
     public List<string> Regions = new();
 
-    private string ProvincesPath => MapId.Length > 0 ? $"history/provinces/{MapId}/{FileStem}.csv" : $"history/provinces/{FileStem}.csv";
+    /// <summary>
+    /// Whether the province table is carried to the other map formats as well (<see cref="ProvinceCrosswalk"/>):
+    /// each province of another map takes the owner given to the province of this map that covers most of it.
+    /// On by default, so a country drawn on one format stands on all of them. Only with <see cref="MapId"/> set.
+    /// </summary>
+    public bool AllMaps = true;
+
+    private string ProvincesPath => PathFor(MapId);
+
+    private string PathFor(string mapId) =>
+        mapId.Length > 0 ? $"history/provinces/{mapId}/{FileStem}.csv" : $"history/provinces/{FileStem}.csv";
+
+    private string ProvinceTable(IEnumerable<(int Province, string Owner)> rows, string carriedFrom)
+    {
+        var csv = new StringBuilder();
+        csv.AppendLine($"# Regions {Tag} holds or gives up on the bookmark, written by the country editor.");
+        if (carriedFrom.Length > 0)
+            csv.AppendLine($"# Carried from the table drawn on {carriedFrom}: each province takes the owner of the province there covering most of it.");
+        csv.AppendLine("# province;owner - layered over the base game's political map in load order.");
+        csv.AppendLine("province;owner;controller");
+        foreach (var (province, owner) in rows.OrderBy(o => o.Province))
+            csv.Append(province.ToString(CultureInfo.InvariantCulture)).Append(';').AppendLine(owner.Trim().ToUpperInvariant());
+        return csv.ToString();
+    }
+
+    /// <summary>The playable map formats other than <see cref="MapId"/>, when the table goes to all of them.</summary>
+    private IEnumerable<string> OtherMaps() =>
+        AllMaps && MapId.Length > 0
+            ? MapCatalog.AvailableMaps.Where(e => e.IsPlayable && !string.Equals(e.Id, MapId, StringComparison.Ordinal)).Select(e => e.Id)
+            : Enumerable.Empty<string>();
 
     /// <summary>The stem of every file this document writes: `90_editor_kor`.</summary>
     public string FileStem => "90_editor_" + Tag.ToLowerInvariant();
@@ -210,13 +239,20 @@ public sealed class CountryEditorDocument
 
         if (Ownership.Count > 0)
         {
-            var csv = new StringBuilder();
-            csv.AppendLine($"# Regions {Tag} holds or gives up on the bookmark, written by the country editor.");
-            csv.AppendLine("# province;owner - layered over the base game's political map in load order.");
-            csv.AppendLine("province;owner;controller");
-            foreach (var (province, owner) in Ownership.OrderBy(o => o.Province))
-                csv.Append(province.ToString(CultureInfo.InvariantCulture)).Append(';').AppendLine(owner.Trim().ToUpperInvariant());
-            files[ProvincesPath] = csv.ToString();
+            files[ProvincesPath] = ProvinceTable(Ownership, "");
+            var given = new Dictionary<int, string>();
+            foreach (var (province, owner) in Ownership) given[province] = owner;
+            foreach (var other in OtherMaps())
+            {
+                ProvinceCrosswalk walk;
+                // A map whose picture is not on this device (a mod's map left out) gets no table, not an error.
+                try { walk = ProvinceCrosswalk.Between(MapId, other); }
+                catch (Exception e) when (e is InvalidDataException or IOException) { continue; }
+                var rows = new List<(int Province, string Owner)>();
+                for (var target = 1; target <= walk.ToCount; target++)
+                    if (given.TryGetValue(walk.FromSource(target), out var owner)) rows.Add((target, owner));
+                if (rows.Count > 0) files[PathFor(other)] = ProvinceTable(rows, MapId);
+            }
         }
         return files;
     }
@@ -239,9 +275,13 @@ public sealed class CountryEditorDocument
             expected[relative] = File.Exists(path) ? File.ReadAllText(path) : null;
         }
         ContentWorkbench.WriteBatch(modRoot, files, expected);
-        // A region change that was taken back must not linger as a stale table from last time.
-        var stale = ScenarioLibrary.SafePath(modRoot, ProvincesPath);
-        if (Ownership.Count == 0 && File.Exists(stale)) File.Move(stale, stale + ".bak", true);
+        // A region change that was taken back must not linger as a stale table from last time, on any map.
+        foreach (var relative in new[] { ProvincesPath }.Concat(OtherMaps().Select(PathFor)))
+        {
+            if (files.ContainsKey(relative)) continue;
+            var stale = ScenarioLibrary.SafePath(modRoot, relative);
+            if (File.Exists(stale)) File.Move(stale, stale + ".bak", true);
+        }
         return files.Keys.Select(relative => ScenarioLibrary.SafePath(modRoot, relative)).ToList();
     }
 

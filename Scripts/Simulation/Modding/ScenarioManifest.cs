@@ -242,6 +242,11 @@ public sealed class ScenarioManifest
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public string World { get; set; } = "";
+    /// <summary>
+    /// A version of the world for another map format, by map id (<c>"worlds": {"world_compact": "world.world_compact.json"}</c>).
+    /// A map with none opens <see cref="World"/> carried over to it (<see cref="ScenarioMapConversion"/>).
+    /// </summary>
+    public Dictionary<string, string> Worlds { get; set; } = new(StringComparer.Ordinal);
     public bool BaseWorld { get; set; }
     public string PlayerCountry { get; set; } = "";
     public string Skin { get; set; } = "";
@@ -396,6 +401,20 @@ public static class ScenarioManifestLoader
             result.ReplacePaths = ReadStringList(root, "replace_paths", errors);
             result.ExcludePaths = ReadStringList(root, "exclude_paths", errors);
             result.DisabledFeatures = ReadStringList(root, "disabled_features", errors);
+
+            if (root.TryGetProperty("worlds", out var worldsEl))
+            {
+                if (worldsEl.ValueKind != JsonValueKind.Object)
+                    errors.Add("worlds must be an object mapping map ids to world files (e.g. \"world_compact\": \"world.world_compact.json\").");
+                else
+                    foreach (var prop in worldsEl.EnumerateObject())
+                    {
+                        if (prop.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(prop.Value.GetString()))
+                            result.Worlds[prop.Name] = prop.Value.GetString()!;
+                        else
+                            errors.Add($"worlds.{prop.Name} must name a world file.");
+                    }
+            }
 
             if (root.TryGetProperty("era_features", out var eraFeatEl))
             {

@@ -1260,6 +1260,31 @@ A mod that changes provinces must ship both `provinces.png` and `definition.csv`
 one of the pair is refused. `rivers.png` and `lakes.png` can be replaced independently. The full
 palette with RGB codes is in `game/map_data/RASTER_PALETTE.md`.
 
+### Map formats: one scenario, three maps
+
+The game ships three cuts of the same world: Standard (34,138 provinces), Tactical (18,493) and
+Compact (10,370). All three are cut from one region layer on the same 5760×2880 raster, so a
+province of one map can be laid over the other two cell by cell: each province of a map has the
+province of another map that covers most of it. The game computes this once per pair of maps and
+keeps it in its cache folder (`cache/crosswalks/`, a few hundred kilobytes).
+
+- **A scenario saved as a world file plays on every map.** Its world file says the map it was made
+  on (`MapId`, `ProvinceCount`). On another map it is carried over when it starts: owners, regions,
+  control and occupation per province, capitals, armies, fleets, war fronts and every province list
+  move to the provinces where the old ones mostly lie. Battles under way, armies' routes and
+  landings in progress are emptied; countries, regions, people, money, relations, the date and the
+  rules are not about places and stay as they were. The log says what was carried
+  (`SCENARIO_MAP_CONVERTED` in `logs/system.log`).
+- **A scenario can keep its own world for a map.** `"worlds": {"world_compact": "world.world_compact.json"}`
+  in `scenario.json` names it; that map opens it as saved, every other map gets `world` carried
+  over. The map editor writes these: its **Map format** switch shows the draft on another map
+  (its own world there, or the draft carried over), and saving writes that map's file and the line
+  in `worlds`. The validator reports a named file that is missing (`ERR_SCENARIO_MAP_WORLD_MISSING`).
+- **Province tables are per map.** Rows in `history/provinces/<map>/` are read on that map only,
+  rows in `history/provinces/` on every map. The country editor writes a country's table for the
+  map it was drawn on and carries it to the other two, so a country drawn on one format stands on
+  all three. Region ids (`regions` of a new country, `common/states`) are the same on every map.
+
 ### Cities
 
 `map_data/cities/*.json` are the cities on the map. A city is a name and a place and nothing

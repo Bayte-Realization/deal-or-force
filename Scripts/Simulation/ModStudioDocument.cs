@@ -1470,7 +1470,14 @@ public sealed class ModStudioDocument
     }
 
     /// <summary>Live pure-C# health check for a detached <see cref="ScenarioMapDraft"/>.</summary>
-    public static ScenarioDraftAudit AuditDraft(ScenarioMapDraft draft, ProvinceTopology topology)
+    public static ScenarioDraftAudit AuditDraft(ScenarioMapDraft draft, ProvinceTopology topology) =>
+        AuditDraft(draft, topology?.WaterByProvince);
+
+    /// <summary>The same check against the map the editor shows, which need not be the map the game is running.</summary>
+    public static ScenarioDraftAudit AuditDraft(ScenarioMapDraft draft, ScenarioMapSurface surface) =>
+        AuditDraft(draft, surface?.WaterByProvince);
+
+    private static ScenarioDraftAudit AuditDraft(ScenarioMapDraft draft, bool[] waterByProvince)
     {
         if (draft is null)
             return new ScenarioDraftAudit(false, 0, 0, 0, 0, 0, Array.Empty<string>(), Array.Empty<string>(),
@@ -1482,7 +1489,7 @@ public sealed class ModStudioDocument
         var regionProvs = new Dictionary<int, int>();
         for (var p = 1; p <= draft.ProvinceCount; p++)
         {
-            if (topology is not null && p < topology.WaterByProvince.Length && topology.WaterByProvince[p]) continue;
+            if (waterByProvince is not null && p < waterByProvince.Length && waterByProvince[p]) continue;
             totalLand++;
             var owner = draft.OwnerAt(p);
             var state = draft.StateAt(p);

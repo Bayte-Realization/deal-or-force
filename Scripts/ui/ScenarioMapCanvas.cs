@@ -9,7 +9,7 @@ namespace DealOrForce;
 public partial class ScenarioMapCanvas : Control
 {
     public ScenarioMapDraft Draft;
-    public ProvinceTopology Topology;
+    public ScenarioMapSurface Surface;
     public Action<int> Picked;
     public Action Changed;
     public int TargetOwner, TargetRegion;
@@ -42,12 +42,12 @@ public partial class ScenarioMapCanvas : Control
         _colors = new Color[(Draft?.Countries.Select(c => c.MapIndex).DefaultIfEmpty(0).Max() ?? 0) + 1];
         if (Draft is not null) foreach (var c in Draft.Countries) _colors[c.MapIndex] = Color.FromString(c.Color, Colors.Gray);
     }
-    private float MapScale => Math.Max(.001f, Math.Min(Size.X / Topology.Width, Size.Y / Topology.Height) * _zoom);
-    private Vector2 Source(Vector2 local) => (local - Size / 2) / MapScale + _center * new Vector2(Topology.Width, Topology.Height);
+    private float MapScale => Math.Max(.001f, Math.Min(Size.X / Surface.Width, Size.Y / Surface.Height) * _zoom);
+    private Vector2 Source(Vector2 local) => (local - Size / 2) / MapScale + _center * new Vector2(Surface.Width, Surface.Height);
     public int ProvinceAt(Vector2 local)
     {
         var s = Source(local); var x = (int)MathF.Floor(s.X); var y = (int)MathF.Floor(s.Y);
-        return x < 0 || y < 0 || x >= Topology.Width || y >= Topology.Height ? 0 : Topology.CellToProvince[y * Topology.Width + x];
+        return x < 0 || y < 0 || x >= Surface.Width || y >= Surface.Height ? 0 : Surface.CellToProvince[y * Surface.Width + x];
     }
     public void InvalidateMap() { RefreshColours(); _dirty = true; }
     public void Fit() { FinishStroke(); _zoom = 1; _center = new(.5f, .5f); _dirty = true; }
@@ -57,8 +57,8 @@ public partial class ScenarioMapCanvas : Control
         var provinces = Enumerable.Range(1, Draft.ProvinceCount).Where(p => Draft.OwnerAt(p) == owner).ToArray();
         if (provinces.Length == 0) return;
         // Select a real province, not an average that can land between distant overseas territories.
-        var cell = Topology.ProvinceCenterCell[provinces[provinces.Length / 2]];
-        _center = new((cell % Topology.Width + .5f) / Topology.Width, (cell / Topology.Width + .5f) / Topology.Height);
+        var cell = Surface.ProvinceCenterCell[provinces[provinces.Length / 2]];
+        _center = new((cell % Surface.Width + .5f) / Surface.Width, (cell / Surface.Width + .5f) / Surface.Height);
         _zoom = 5; _dirty = true;
     }
     public void FinishStroke()
@@ -75,12 +75,12 @@ public partial class ScenarioMapCanvas : Control
     private void Paint(Vector2 pos)
     {
         var p = ProvinceAt(pos);
-        if (p <= 0 || Topology.WaterByProvince[p] || TargetRegion == 0) return;
+        if (p <= 0 || Surface.WaterByProvince[p] || TargetRegion == 0) return;
         if (Draft.Paint(p, TargetOwner, TargetRegion)) _dirty = true;
     }
     public override void _GuiInput(InputEvent input)
     {
-        if (Draft is null || Topology is null) return;
+        if (Draft is null || Surface is null) return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
             if (key.Keycode == Key.Escape && CancelGesture()) AcceptEvent();
@@ -132,7 +132,7 @@ public partial class ScenarioMapCanvas : Control
         if (input is InputEventMagnifyGesture magnify) { ZoomAt(magnify.Position, magnify.Factor); AcceptEvent(); return; }
         if (input is InputEventPanGesture panGesture)
         {
-            _center += panGesture.Delta * 8f / MapScale / new Vector2(Topology.Width, Topology.Height); _dirty = true; AcceptEvent(); return;
+            _center += panGesture.Delta * 8f / MapScale / new Vector2(Surface.Width, Surface.Height); _dirty = true; AcceptEvent(); return;
         }
         if (input is InputEventMouseMotion m)
         {
@@ -142,7 +142,7 @@ public partial class ScenarioMapCanvas : Control
                 _pressPending = false;
                 _pan = true;
             }
-            if (_pan) { _center -= m.Relative / MapScale / new Vector2(Topology.Width, Topology.Height); _dirty = true; }
+            if (_pan) { _center -= m.Relative / MapScale / new Vector2(Surface.Width, Surface.Height); _dirty = true; }
             if (_painting)
             {
                 var steps = Math.Clamp((int)MathF.Ceiling(_last.DistanceTo(m.Position) / 3), 1, 512);
@@ -169,7 +169,7 @@ public partial class ScenarioMapCanvas : Control
         var distance = Math.Max(1f, points[0].DistanceTo(points[1]));
         var middle = (points[0] + points[1]) / 2f;
         // The map under the fingers' middle follows the middle, and grows as the fingers part.
-        _center -= (middle - _pinchMiddle) / MapScale / new Vector2(Topology.Width, Topology.Height);
+        _center -= (middle - _pinchMiddle) / MapScale / new Vector2(Surface.Width, Surface.Height);
         ZoomAt(middle, distance / _pinchDistance);
         _pinchDistance = distance;
         _pinchMiddle = middle;
@@ -180,13 +180,13 @@ public partial class ScenarioMapCanvas : Control
         if (!float.IsFinite(factor) || factor <= 0f) return;
         var before = Source(at);
         _zoom = Math.Clamp(_zoom * factor, 1, 40);
-        _center += (before - Source(at)) / new Vector2(Topology.Width, Topology.Height);
+        _center += (before - Source(at)) / new Vector2(Surface.Width, Surface.Height);
         _dirty = true;
     }
 
     public override void _Process(double delta)
     {
-        if (Draft is null || Topology is null || Size.X < 1 || Size.Y < 1) return;
+        if (Draft is null || Surface is null || Size.X < 1 || Size.Y < 1) return;
         if (!_dirty && _renderedSize == Size) return;
         _dirty = false; _renderedSize = Size;
         var w = Math.Clamp((int)Size.X, 1, 1400); var h = Math.Clamp((int)Size.Y, 1, 900);
@@ -196,16 +196,16 @@ public partial class ScenarioMapCanvas : Control
         {
             var sx = (int)MathF.Floor(start.X + x * dx); var sy = (int)MathF.Floor(start.Y + y * dy);
             var color = new Color(.055f, .105f, .15f);
-            if (sx >= 0 && sy >= 0 && sx < Topology.Width && sy < Topology.Height)
+            if (sx >= 0 && sy >= 0 && sx < Surface.Width && sy < Surface.Height)
             {
-                var p = Topology.CellToProvince[sy * Topology.Width + sx]; var owner = Draft.OwnerAt(p);
-                if (p > 0 && !Topology.WaterByProvince[p])
+                var p = Surface.CellToProvince[sy * Surface.Width + sx]; var owner = Draft.OwnerAt(p);
+                if (p > 0 && !Surface.WaterByProvince[p])
                 {
                     color = owner > 0 && owner < _colors.Length ? _colors[owner] : new Color(.3f, .33f, .35f);
-                    var nx = Math.Min(Topology.Width - 1, sx + Math.Max(1, (int)dx));
-                    var ny = Math.Min(Topology.Height - 1, sy + Math.Max(1, (int)dy));
-                    var right = Topology.CellToProvince[sy * Topology.Width + nx];
-                    var down = Topology.CellToProvince[ny * Topology.Width + sx];
+                    var nx = Math.Min(Surface.Width - 1, sx + Math.Max(1, (int)dx));
+                    var ny = Math.Min(Surface.Height - 1, sy + Math.Max(1, (int)dy));
+                    var right = Surface.CellToProvince[sy * Surface.Width + nx];
+                    var down = Surface.CellToProvince[ny * Surface.Width + sx];
                     if (owner != Draft.OwnerAt(right) || owner != Draft.OwnerAt(down)) color = new Color(.86f, .86f, .75f);
                     else if (_zoom >= 3 && (p != right || p != down)) color = color.Darkened(.65f);
                     if (TargetRegion > 0 && Draft.StateAt(p) == TargetRegion)

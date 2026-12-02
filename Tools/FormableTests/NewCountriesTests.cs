@@ -101,7 +101,7 @@ static class NewCountriesTests
         var root = Path.Combine(Path.GetTempPath(), "dof-mapformats-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var document = new CountryEditorDocument { Tag = "RHEIN", Colour = "#3A5F8F", MapId = MapCatalog.CompactId };
+            var document = new CountryEditorDocument { Tag = "RHEIN", Colour = "#3A5F8F", MapId = MapCatalog.CompactId, AllMaps = false };
             document.Names["english"] = ("Rhine Confederation", "Rhenish");
             document.Ownership.Add((12, "RHEIN"));
             document.Regions = new() { "b_region", "a_region" };

@@ -261,6 +261,7 @@ internal static class SuiteRegistry
         Register("--application-exit-only", () => { ApplicationExitTests.Run(); }, includeInDefaultRun: false);
         Register("--mod-scalars-only", () => { ModScalarAccessTests.Run(); }, includeInDefaultRun: false);
         Register("--modder-examples-only", () => { ModderExamplesTests.Run(); }, includeInDefaultRun: false);
+        Register("--scenario-map-draft-only", () => { ScenarioMapDraftTests.Run(); }, includeInDefaultRun: false);
         Register("--music-transport-only", () => { MusicTransportTests.Run(); }, includeInDefaultRun: false);
         Register("--morale-terms-only", () => { MoraleTermsTests.Run(); }, includeInDefaultRun: false);
         Register("--religion-only", () => { ReligionDenominationTests.Run(); }, includeInDefaultRun: false);

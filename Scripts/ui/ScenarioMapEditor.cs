@@ -17,7 +17,7 @@ namespace DealOrForce;
 public partial class ScenarioMapEditor : Control
 {
     public ScenarioMapDraft Draft;
-    public ProvinceTopology Topology;
+    public ScenarioMapSurface Surface;
     public string ModRoot;
     public Action ExitRequested;
     /// <summary>
@@ -56,7 +56,7 @@ public partial class ScenarioMapEditor : Control
     {
         GameCursorService.Ensure(this);
         Theme = ScenarioEditorTheme.Create();
-        if (Draft is null || Topology is null)
+        if (Draft is null || Surface is null)
         {
             AddChild(Caption("Open this editor from Scenarios & workshop after the map loads.")); return;
         }
@@ -88,6 +88,7 @@ public partial class ScenarioMapEditor : Control
         DealOrForceGame.StyleButton(closeBtn, false);
         closeBtn.Pressed += RequestClose;
         toolbar.AddChild(closeBtn);
+        rows.AddChild(BuildMapFormatRow());
 
         // Zero-confusion mode banner + live cursor hover readout
         _modeBanner = new PanelContainer { Name = "MapModeBanner", ClipContents = true };
@@ -155,7 +156,7 @@ public partial class ScenarioMapEditor : Control
         _auditSummary.AddThemeFontOverride("font", PresentationFonts.Tabular());
         _auditCard.AddChild(_auditSummary);
 
-        _map = new ScenarioMapCanvas { Name = "PoliticalMapCanvas", Draft = Draft, Topology = Topology,
+        _map = new ScenarioMapCanvas { Name = "PoliticalMapCanvas", Draft = Draft, Surface = Surface,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(240, 200) };
         _map.Picked = Inspect; _map.Changed = RefreshStatus;
         _map.GuiInput += OnMapCanvasHover;
@@ -177,7 +178,7 @@ public partial class ScenarioMapEditor : Control
 
     private void OnMapCanvasHover(InputEvent ev)
     {
-        if (ev is not InputEventMouseMotion mm || _map is null || Draft is null || Topology is null || _hoverReadout is null) return;
+        if (ev is not InputEventMouseMotion mm || _map is null || Draft is null || Surface is null || _hoverReadout is null) return;
         var prov = _map.ProvinceAt(mm.Position);
         if (prov == _lastHoveredProvince) return;
         _lastHoveredProvince = prov;
@@ -186,7 +187,7 @@ public partial class ScenarioMapEditor : Control
             _hoverReadout.Text = "";
             return;
         }
-        if (prov < Topology.WaterByProvince.Length && Topology.WaterByProvince[prov])
+        if (prov < Surface.WaterByProvince.Length && Surface.WaterByProvince[prov])
         {
             _hoverReadout.Text = Loc.Format("map_editor.live.hover_water_fmt", prov);
             return;
@@ -368,7 +369,7 @@ public partial class ScenarioMapEditor : Control
         _inspectedProvince = p;
         var owner = Draft.Countries.FirstOrDefault(c => c.MapIndex == Draft.OwnerAt(p));
         var region = Draft.Regions.FirstOrDefault(r => r.MapIndex == Draft.StateAt(p));
-        var land = p > 0 && p <= Draft.ProvinceCount && !Topology.WaterByProvince[p];
+        var land = p > 0 && p <= Draft.ProvinceCount && !Surface.WaterByProvince[p];
         _selection.Text = p <= 0 ? Loc.Get("Select a province on the map to inspect it.") :
             $"{Loc.Get("Province")} #{p}\n{Loc.Get(owner?.Name ?? "Land that belongs to nobody")}\n{Loc.Get(region?.Name ?? "Unknown")}";
         _sample.Disabled = !land || owner is null || region is null || region.Owner != owner.MapIndex;
@@ -417,7 +418,7 @@ public partial class ScenarioMapEditor : Control
                 : Loc.Get("map_editor.live.mode_inspect");
         }
 
-        var audit = ModStudioDocument.AuditDraft(Draft, Topology);
+        var audit = ModStudioDocument.AuditDraft(Draft, Surface);
         var auditTok = !audit.Valid ? "state.negative" : (audit.UnassignedLandProvinces > 0 || audit.LandlessCountries.Count > 0) ? "state.warning" : "state.positive";
         _auditCard?.AddThemeStyleboxOverride("panel",
             Ui.ChromeBox("surface.inset", 0.90f, auditTok, 0.78f, cornerRadius: 3, borderWidth: 1, padX: 8, padY: 6, leftBorderWidth: 3));
@@ -442,7 +443,7 @@ public partial class ScenarioMapEditor : Control
         _map.FinishStroke();
         try
         {
-            var path = Draft.Save(ModRoot); RefreshStatus(); _status.Text += "\n" + path;
+            var path = Draft.Save(ModRoot); RefreshStatus(); RefreshMapNote(); _status.Text += "\n" + path;
             (GetNode("EditorRows/MapSaveRow/ScenarioSaveDestination") as Label).Text = Loc.Get("Editing a saved workspace scenario. Saving updates this scenario with backups.");
         }
         catch (Exception e) { _status.Text = Loc.Get("Could not save scenario") + ": " + e.Message; }

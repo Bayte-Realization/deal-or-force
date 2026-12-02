@@ -21,6 +21,12 @@ public partial class ExportVerification
             throw new InvalidOperationException("The tour stores settings: it requires an isolated documents profile.");
         SettingsCatalog.Store("ui_shell", "new");
         game.Call("ApplySetting", "ui_shell");
+        // DOF_TOUR_LANGUAGE=russian: the photographs in that language.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is { Length: > 0 } language)
+        {
+            SettingsCatalog.Store("language", language);
+            game.Call("ApplySetting", "language");
+        }
         await Wait(.3);
         game.VerificationBeginObserving();
         await Wait(1.0);
@@ -33,6 +39,33 @@ public partial class ExportVerification
             Check(editor is not null, "the map editor opens");
             if (editor is null) return;
             await Capture("editor-map");
+            // DOF_TOUR_EDITOR=maps: the same draft on the other two map formats, as the editor's switch carries it.
+            if (System.Environment.GetEnvironmentVariable("DOF_TOUR_EDITOR") == "maps")
+            {
+                foreach (var mapId in new[] { MapCatalog.CompactId, MapCatalog.TacticalId, MapCatalog.StandardId })
+                {
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    editor.Call("RequestMapSwitch", mapId);
+                    ScenarioMapEditor switched = null;
+                    while (clock.Elapsed.TotalSeconds < 60)
+                    {
+                        await Wait(.25);
+                        switched = game.FindChildren("*", "", true, false).OfType<ScenarioMapEditor>()
+                            .FirstOrDefault(e => e.Draft?.MapId == mapId && GodotObject.IsInstanceValid(e));
+                        if (switched is not null) break;
+                    }
+                    Check(switched is not null, $"the editor's switch carries the draft to {mapId} ({clock.ElapsedMilliseconds} ms)");
+                    if (switched is null) return;
+                    editor = switched;
+                    await Wait(1.5);
+                    var note = (editor.FindChild("MapFormatNote", true, false) as Label)?.Text ?? "";
+                    GD.Print($"TOUR_EDITOR_MAP {mapId} ms={clock.ElapsedMilliseconds} provinces={editor.Draft.ProvinceCount} note={note}");
+                    Check(editor.Draft.ProvinceCount == editor.Surface.ProvinceCount && note.Length > 0,
+                        $"on {mapId} the draft and the map drawn agree ({editor.Draft.ProvinceCount:N0} provinces) and the note says what happened");
+                    await Capture("editor-map-" + mapId);
+                }
+                return;
+            }
             editor.Draft.AddStartingRelation("war", "RUS", "UKR", "Russo-Ukrainian War");
             editor.Draft.AddStartingRelation("alliance", "USA", "GBR", "");
             editor.Draft.AddStartingRelation("subject", "RUS", "BLR", "satellite");

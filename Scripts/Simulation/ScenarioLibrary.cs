@@ -67,7 +67,31 @@ public static class ScenarioLibrary
         Discover(packageRoots ?? Array.Empty<string>(), localRoot)
             .FirstOrDefault(entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase))?.Skin ?? "";
 
-    public static Campaign Create(ScenarioEntry entry, int seed, int expectedProvinceCount = 0)
+    /// <summary>
+    /// The world file a scenario opens with on map <paramref name="mapId"/>: its own version for that map when
+    /// the manifest names one (<see cref="ScenarioManifest.Worlds"/>) and it exists, otherwise the one it was made with.
+    /// </summary>
+    public static string WorldFileFor(ScenarioEntry entry, string mapId)
+    {
+        if (entry?.Manifest?.Worlds is { Count: > 0 } worlds && !string.IsNullOrWhiteSpace(mapId) &&
+            worlds.TryGetValue(mapId, out var relative) && !string.IsNullOrWhiteSpace(entry.ManifestFile))
+        {
+            try
+            {
+                var path = ResolveWorldPath(Path.GetDirectoryName(entry.ManifestFile), relative);
+                if (File.Exists(path)) return path;
+            }
+            catch (InvalidDataException) { }
+        }
+        return entry?.WorldFile ?? "";
+    }
+
+    /// <summary>What the last <see cref="Create"/> carried from one map to another, or null when it opened as made.</summary>
+    public static ScenarioMapConversion.Report LastConversion { get; private set; }
+
+    /// <param name="expectedProvinceCount">Used only when the running map does not know its own count.</param>
+    /// <param name="running">The running map's grid, when it is in memory, to spare reading its picture again.</param>
+    public static Campaign Create(ScenarioEntry entry, int seed, int expectedProvinceCount = 0, MapProvinceGrid running = null)
     {
         var manifest = entry.Manifest;
         if (manifest is null && !string.IsNullOrWhiteSpace(entry.ManifestFile) && File.Exists(entry.ManifestFile))
@@ -76,9 +100,21 @@ public static class ScenarioLibrary
         var buildFromBase = entry.WorldFile.Length == 0 &&
             (entry.Id == "2024" || (manifest?.BaseWorld ?? false));
 
-        var campaign = buildFromBase
-            ? ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile)
-            : SaveSystem.ImportScenarioJson(File.ReadAllText(entry.WorldFile), entry.Id, expectedProvinceCount, seed);
+        LastConversion = null;
+        Campaign campaign;
+        if (buildFromBase) campaign = ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile);
+        else
+        {
+            // A world made on another map is carried to this one, so a scenario plays on every map format.
+            // The count is the running map's own: after a switch of map the old campaign still holds the old one.
+            var mapId = MapCatalog.ActiveMapId;
+            var count = MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0;
+            var json = ScenarioMapConversion.ForMap(File.ReadAllText(WorldFileFor(entry, mapId)), mapId, running, out var report);
+            LastConversion = report;
+            // A world of this map is held to this map's count; a world of its own size to what the caller expects.
+            var worldCount = report?.ToCount ?? ScenarioMapConversion.ReadMap(json).ProvinceCount;
+            campaign = SaveSystem.ImportScenarioJson(json, entry.Id, count > 0 && worldCount == count ? count : expectedProvinceCount, seed);
+        }
 
         // The look the scenario asks for travels with the campaign and its saves (SkinOverlays).
         campaign.SkinOverlay = entry.Skin ?? "";

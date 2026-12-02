@@ -280,7 +280,7 @@ public partial class DealOrForceGame
             detailsEdit.Text = chosen is null ? "" : detailsId.Text + " · " + detailsSource.Text + "\n" + (
                 generated ? Tr("Map editing: this scenario has no world file of its own. Use \"Edit current world on map\" to make a copy.")
                 : noMap ? Tr("Map editing: waiting for the world to finish loading.")
-                : Tr("Map editing: this scenario opens on the map and saves in place."));
+                : Tr("Map editing: this scenario opens on the map and saves in place.")) + ScenarioMapLine(chosen);
         }
 
         foreach (var entry in entries)
@@ -367,6 +367,28 @@ public partial class DealOrForceGame
         rows.AddChild(Title("A copy keeps the current world's figures; changing the date alone does not create a historical scenario.", 13, Ui.Colour("text.caption")));
     }
 
+    /// <summary>
+    /// Which map format a scenario's world is for, and how it opens on the running one: as made, with its own
+    /// world for that map, or carried over (ScenarioMapConversion). Empty for scenarios built from the base world.
+    /// </summary>
+    private static string ScenarioMapLine(ScenarioEntry entry)
+    {
+        if (entry is null || string.IsNullOrEmpty(entry.WorldFile) || !File.Exists(entry.WorldFile)) return "";
+        try
+        {
+            var (count, home) = ScenarioMapConversion.ReadMapOfFile(entry.WorldFile);
+            if (!MapCatalog.TryGet(home, out var made) || made.CompiledProvinceCount != count)
+                return "\n" + Loc.Format("This world is a map of its own ({0:N0} provinces): it has no other formats.", count);
+            var running = MapCatalog.ActiveMapId;
+            string Name(string id) => MapCatalog.TryGet(id, out var map) ? map.LocalizedName(Loc.Language) : id;
+            var own = home == running || (entry.Manifest?.Worlds?.ContainsKey(running) ?? false);
+            return "\n" + (own
+                ? Loc.Format("Map format: {0}, its own world.", Name(running))
+                : Loc.Format("Map format: made on {0}; on {1} it opens carried over.", Name(home), Name(running)));
+        }
+        catch (Exception) { return ""; }
+    }
+
     private async void LoadAuthoredScenario(ScenarioEntry entry)
     {
         if (_isLoading || _networkConnected) return;
@@ -380,7 +402,9 @@ public partial class DealOrForceGame
         RunLoadingOperation("Loading scenario", async () =>
         {
             await LoadingPhase("Reading scenario", 15);
-            var next = ScenarioLibrary.Create(entry, _campaignSeed, _campaign.ProvinceMap?.ProvinceCount ?? 0);
+            // The map in memory (after a switch of map, still the old one) spares reading its picture for a carry.
+            var running = _campaign.ProvinceMap is { } map ? MapProvinceGrid.FromTopology(RunningMapId(), map) : null;
+            var next = ScenarioLibrary.Create(entry, _campaignSeed, _campaign.ProvinceMap?.ProvinceCount ?? 0, running);
             // Only the legacy contemporary bootstrap receives contemporary mod history.
             // A full world snapshot is already complete: never seed it with 2024 defaults.
             if (entry.Id == "2024" && entry.WorldFile.Length == 0) _modLoader.ApplyCampaignData(next);

@@ -110,7 +110,7 @@ public partial class ExportVerification
         var draft = new ScenarioMapDraft(SaveSystem.ExportScenarioJson(world, "bce_ui_probe"),
             world.ProvinceMap.ProvinceCount, "bce_ui_probe");
         var editor = new ScenarioMapEditor { Name = "VerificationBceEditor", Draft = draft,
-            Topology = world.ProvinceMap, ModRoot = _captureDirectory };
+            Surface = ScenarioMapSurface.FromTopology(world.MapId, world.ProvinceMap), ModRoot = _captureDirectory };
         GetTree().Root.AddChild(editor); editor.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         await Wait(.3);
         (editor.FindChild("MapSettings", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
