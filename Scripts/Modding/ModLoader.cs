@@ -741,7 +741,7 @@ public sealed class ModLoader
     /// </summary>
     private void ApplyProvinceOwnership(ModPackage package)
     {
-        try { ProvinceOwnership.LoadDirectory(Path.Combine(package.PhysicalRoot, "history", "provinces"), package.Errors); }
+        try { ProvinceOwnership.LoadDirectory(Path.Combine(package.PhysicalRoot, "history", "provinces"), package.Errors, MapCatalog.ActiveMapId); }
         catch (Exception exception) { package.Errors.Add($"history/provinces: {exception.Message}"); }
     }
 

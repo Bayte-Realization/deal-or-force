@@ -273,6 +273,12 @@ public partial class DealOrForceGame
                     if (chosen.Contains(state) && !owned.Contains(state)) edited.Ownership.Add((province, edited.Tag));
                     else if (released.Contains(state)) edited.Ownership.Add((province, recipient));
                 }
+                // Province numbers are this map's; region ids are every map's. A new country carries its regions
+                // by id, so it stands on all three formats, and the province table is written for this map.
+                edited.MapId = string.IsNullOrWhiteSpace(_campaign.MapId) ? Simulation.MapCatalog.ActiveMapId : _campaign.MapId;
+                edited.Regions = nation is null
+                    ? _campaign.States.Where(s => chosen.Contains(s.MapIndex)).Select(s => s.Id).Where(id => id.Length > 0).ToList()
+                    : new List<string>();
                 var written = edited.Write(AuthorRoot);
                 ContentWorkbench.EnsureMod(AuthorRoot);
                 _authorDirty = false;

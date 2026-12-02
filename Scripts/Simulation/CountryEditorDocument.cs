@@ -63,6 +63,21 @@ public sealed class CountryEditorDocument
     /// </summary>
     public List<(int Province, string Owner)> Ownership = new();
 
+    /// <summary>
+    /// The map the province numbers of <see cref="Ownership"/> belong to: each map format cuts the world into
+    /// its own provinces, so the table is written for this map alone (<c>history/provinces/&lt;map&gt;/</c>).
+    /// Empty writes it where every map reads it, as before.
+    /// </summary>
+    public string MapId = "";
+
+    /// <summary>
+    /// The regions a country the world does not have takes whole, by id. Regions are the same on every map,
+    /// so a new country written this way stands on all three formats (<see cref="NewCountries"/>).
+    /// </summary>
+    public List<string> Regions = new();
+
+    private string ProvincesPath => MapId.Length > 0 ? $"history/provinces/{MapId}/{FileStem}.csv" : $"history/provinces/{FileStem}.csv";
+
     /// <summary>The stem of every file this document writes: `90_editor_kor`.</summary>
     public string FileStem => "90_editor_" + Tag.ToLowerInvariant();
 
@@ -139,6 +154,13 @@ public sealed class CountryEditorDocument
                 if (CapitalName.Trim().Length > 0) writer.WriteString("capital_name", CapitalName.Trim());
                 if (CapitalLatitude is { } lat) writer.WriteNumber("capital_latitude", lat);
                 if (CapitalLongitude is { } lon) writer.WriteNumber("capital_longitude", lon);
+                if (Regions.Count > 0)
+                {
+                    writer.WritePropertyName("regions");
+                    writer.WriteStartArray();
+                    foreach (var region in Regions.Distinct(StringComparer.Ordinal).OrderBy(r => r, StringComparer.Ordinal)) writer.WriteStringValue(region);
+                    writer.WriteEndArray();
+                }
             });
 
         files[$"history/countries/{FileStem}.json"] = Json(
@@ -194,7 +216,7 @@ public sealed class CountryEditorDocument
             csv.AppendLine("province;owner;controller");
             foreach (var (province, owner) in Ownership.OrderBy(o => o.Province))
                 csv.Append(province.ToString(CultureInfo.InvariantCulture)).Append(';').AppendLine(owner.Trim().ToUpperInvariant());
-            files[$"history/provinces/{FileStem}.csv"] = csv.ToString();
+            files[ProvincesPath] = csv.ToString();
         }
         return files;
     }
@@ -218,7 +240,7 @@ public sealed class CountryEditorDocument
         }
         ContentWorkbench.WriteBatch(modRoot, files, expected);
         // A region change that was taken back must not linger as a stale table from last time.
-        var stale = ScenarioLibrary.SafePath(modRoot, $"history/provinces/{FileStem}.csv");
+        var stale = ScenarioLibrary.SafePath(modRoot, ProvincesPath);
         if (Ownership.Count == 0 && File.Exists(stale)) File.Move(stale, stale + ".bak", true);
         return files.Keys.Select(relative => ScenarioLibrary.SafePath(modRoot, relative)).ToList();
     }
@@ -253,6 +275,8 @@ public sealed class CountryEditorDocument
             document.CapitalName = Text(definition, "capital_name");
             document.CapitalLatitude = Number(definition, "capital_latitude");
             document.CapitalLongitude = Number(definition, "capital_longitude");
+            if (definition.TryGetProperty("regions", out var regionIds) && regionIds.ValueKind == JsonValueKind.Array)
+                document.Regions = regionIds.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()).ToList();
         }
         common?.Dispose();
         if (Entry(Path.Combine("history", "countries", stem + ".json"), out var history) is { } had)
@@ -291,8 +315,10 @@ public sealed class CountryEditorDocument
                     Text(table.RootElement, $"country.{document.Tag}.adjective"));
                 found = true;
             }
-        var provinces = Path.Combine(modRoot, "history", "provinces", stem + ".csv");
-        if (File.Exists(provinces))
+        // The table written for the map being edited, or the one every map reads.
+        var provinces = new[] { Path.Combine(modRoot, "history", "provinces", MapCatalog.ActiveMapId, stem + ".csv"), Path.Combine(modRoot, "history", "provinces", stem + ".csv") }
+            .FirstOrDefault(File.Exists);
+        if (provinces is not null)
         {
             found = true;
             foreach (var raw in File.ReadAllLines(provinces))

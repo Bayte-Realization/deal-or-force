@@ -127,16 +127,34 @@ public static class ProvinceOwnership
     }
 
     /// <summary>Layer every `*.csv` in one `history/provinces` directory over what is loaded.</summary>
-    public static void LoadDirectory(string directory, List<string> errors)
+    public static void LoadDirectory(string directory, List<string> errors) => LoadDirectory(directory, errors, null);
+
+    /// <summary>
+    /// A province number means one province of one map, and each map format cuts the world into its own
+    /// provinces. Rows written for one format live in a folder named after its map (<c>world_compact/</c>,
+    /// <c>world_tactical/</c>, <c>world_standard/</c>) and are read only on that map, after the rows at the
+    /// top, which every map reads as before. Regions, by contrast, are the same on every format: a country
+    /// that takes whole regions says so by their ids (<see cref="NewCountries"/>) and takes them on any map.
+    /// </summary>
+    public static void LoadDirectory(string directory, List<string> errors, string mapId)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
-        GameDataLoader.WarnNestedFilesWithExtension(directory, "*.csv", "history/provinces", errors);
-        foreach (var file in Directory.EnumerateFiles(directory, "*.csv", SearchOption.TopDirectoryOnly)
-                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+        var mapFolders = new HashSet<string>(MapCatalog.AvailableMaps.Select(map => map.Id), StringComparer.OrdinalIgnoreCase);
+        foreach (var subfolder in Directory.EnumerateDirectories(directory).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+            if (!mapFolders.Contains(Path.GetFileName(subfolder)))
+                GameDataLoader.WarnNestedFilesWithExtension(subfolder, "*.csv", "history/provinces", errors);
+        void Read(string folder, string label)
         {
-            try { Merge(File.ReadAllText(file), $"history/provinces/{Path.GetFileName(file)}", errors); }
-            catch (Exception exception) { errors?.Add($"history/provinces/{Path.GetFileName(file)}: {exception.Message}"); }
+            foreach (var file in Directory.EnumerateFiles(folder, "*.csv", SearchOption.TopDirectoryOnly)
+                         .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+            {
+                try { Merge(File.ReadAllText(file), $"{label}/{Path.GetFileName(file)}", errors); }
+                catch (Exception exception) { errors?.Add($"{label}/{Path.GetFileName(file)}: {exception.Message}"); }
+            }
         }
+        Read(directory, "history/provinces");
+        if (!string.IsNullOrWhiteSpace(mapId) && Directory.Exists(Path.Combine(directory, mapId)))
+            Read(Path.Combine(directory, mapId), $"history/provinces/{mapId}");
     }
 
     /// <summary>
@@ -157,6 +175,8 @@ public static class ProvinceOwnership
             if (row.Length == 0 || row[0] == '#') continue;
 
             var parts = row.Split(';');
+            // The header row, wherever the comments above it put it: the country editor writes two lines first.
+            if (parts[0].Trim().Equals("province", StringComparison.OrdinalIgnoreCase)) continue;
             if (parts.Length < 2)
             {
                 errors?.Add($"{context}:{line}: expected province;owner[;controller]");

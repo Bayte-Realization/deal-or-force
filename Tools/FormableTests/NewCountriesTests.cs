@@ -92,5 +92,47 @@ static class NewCountriesTests
             if (Directory.Exists(root)) Directory.Delete(root, true);
             ProvinceOwnership.ResetCatalog();
         }
+        MapFormats();
+    }
+
+    /// <summary>Province rows belong to one map format; region ids to all of them.</summary>
+    static void MapFormats()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dof-mapformats-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var document = new CountryEditorDocument { Tag = "RHEIN", Colour = "#3A5F8F", MapId = MapCatalog.CompactId };
+            document.Names["english"] = ("Rhine Confederation", "Rhenish");
+            document.Ownership.Add((12, "RHEIN"));
+            document.Regions = new() { "b_region", "a_region" };
+            var files = document.Files();
+            Check(files.ContainsKey($"history/provinces/{MapCatalog.CompactId}/90_editor_rhein.csv") && !files.ContainsKey("history/provinces/90_editor_rhein.csv"),
+                "the country editor writes its province table for the map it was drawn on");
+            Check(files["common/countries/90_editor_rhein.json"].Contains("\"regions\"") &&
+                  files["common/countries/90_editor_rhein.json"].IndexOf("a_region", StringComparison.Ordinal) < files["common/countries/90_editor_rhein.json"].IndexOf("b_region", StringComparison.Ordinal),
+                "and a new country's regions by id, which every map shares");
+            document.Write(root);
+            var back = CountryEditorDocument.Read(root, "RHEIN");
+            Check(back is not null && back.Regions.SequenceEqual(new[] { "a_region", "b_region" }), "the regions read back");
+
+            var provinces = Path.Combine(root, "history", "provinces");
+            Directory.CreateDirectory(Path.Combine(provinces, MapCatalog.TacticalId));
+            File.WriteAllText(Path.Combine(provinces, "90_all.csv"), "province;owner;controller\n5;JPN;JPN\n");
+            File.WriteAllText(Path.Combine(provinces, MapCatalog.TacticalId, "90_tactical.csv"), "province;owner;controller\n7;KOR;KOR\n");
+            ProvinceOwnership.ResetCatalog();
+            var errors = new List<string>();
+            ProvinceOwnership.LoadDirectory(provinces, errors, MapCatalog.CompactId);
+            Check(ProvinceOwnership.ProvincesOf("RHEIN").Contains(12) && ProvinceOwnership.ProvincesOf("JPN").Contains(5) &&
+                  !ProvinceOwnership.ProvincesOf("KOR").Contains(7), "on the compact map: its own rows and the shared ones, not the tactical map's");
+            Check(errors.Count == 0, "map folders are not reported as stray files: " + string.Join("; ", errors));
+            ProvinceOwnership.ResetCatalog();
+            ProvinceOwnership.LoadDirectory(provinces, errors, MapCatalog.TacticalId);
+            Check(ProvinceOwnership.ProvincesOf("KOR").Contains(7) && !ProvinceOwnership.ProvincesOf("RHEIN").Contains(12), "and on the tactical map, the other way round");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+            ProvinceOwnership.ResetCatalog();
+        }
     }
 }

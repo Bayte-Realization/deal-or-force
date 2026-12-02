@@ -18,7 +18,7 @@ public static class ModManagerRows
 {
     private const int TouchHeight = 48;
 
-    public static void Build(VBoxContainer parent, bool campaignRunning, Action saved = null)
+    public static void Build(VBoxContainer parent, bool campaignRunning, Action saved = null, string message = null)
     {
         var loader = new ModLoader();
         loader.Discover();
@@ -31,23 +31,24 @@ public static class ModManagerRows
         parent.AddChild(heading);
         var notice = Caption(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART_IDLE" : "MOD_MANAGER_APPLY_NEXT"), MenuChromeTheme.BrassHi);
         parent.AddChild(notice);
+        if (!string.IsNullOrEmpty(message)) notice.Text = message;
 
         void Changed(string text)
         {
             notice.Text = text;
             saved?.Invoke();
         }
-        void Rebuild()
+        void Rebuild(string message = null)
         {
             foreach (var child in parent.GetChildren()) { parent.RemoveChild(child); child.QueueFree(); }
-            Build(parent, campaignRunning, saved);
+            Build(parent, campaignRunning, saved, message);
         }
 
         var actions = new HFlowContainer();
         actions.AddThemeConstantOverride("h_separation", 8);
         actions.AddThemeConstantOverride("v_separation", 8);
         parent.AddChild(actions);
-        actions.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL"), () => PickModFile(parent, file => Install(file, Changed, Rebuild))));
+        actions.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL"), () => PickModFile(parent, file => Install(file, Changed, Rebuild, saved))));
         if (!OS.HasFeature("mobile"))
             actions.AddChild(Action(Loc.Get("MOD_MANAGER_OPEN_FOLDER"), () =>
             {
@@ -69,7 +70,7 @@ public static class ModManagerRows
             parent.AddChild(row);
             var label = Caption(string.Format(Loc.Get("MOD_MANAGER_FOUND_FILE"), Path.GetFileName(file)), MenuChromeTheme.Paper);
             row.AddChild(label);
-            row.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL_THIS"), () => Install(file, Changed, Rebuild, removeFile: true)));
+            row.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL_THIS"), () => Install(file, Changed, Rebuild, saved, removeFile: true)));
         }
 
         var folder = Caption(string.Format(Loc.Get("MOD_MANAGER_WHERE"), WhereToPutMods()), MenuChromeTheme.PaperFaint);
@@ -100,11 +101,11 @@ public static class ModManagerRows
             var toggle = Toggle(string.IsNullOrWhiteSpace(package.Manifest.Name) ? id : package.Manifest.Name, requested);
             toggle.SetMeta("mod_id", id);
             top.AddChild(toggle);
-            var up = Action("▲", () => { SaveOrder(ModPackageTools.Move(order, id, -1)); Changed(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED")); Rebuild(); }, square: true);
+            var up = Action("▲", () => { SaveOrder(ModPackageTools.Move(order, id, -1)); Rebuild(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED")); saved?.Invoke(); }, square: true);
             up.Disabled = index == 0;
             up.TooltipText = Ui.Tip(Loc.Get("MOD_MANAGER_EARLIER"));
             top.AddChild(up);
-            var down = Action("▼", () => { SaveOrder(ModPackageTools.Move(order, id, 1)); Changed(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED")); Rebuild(); }, square: true);
+            var down = Action("▼", () => { SaveOrder(ModPackageTools.Move(order, id, 1)); Rebuild(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED")); saved?.Invoke(); }, square: true);
             down.Disabled = index == mods.Count - 1;
             down.TooltipText = Ui.Tip(Loc.Get("MOD_MANAGER_LATER"));
             top.AddChild(down);
@@ -224,7 +225,7 @@ public static class ModManagerRows
         }
     }
 
-    private static void Install(string file, Action<string> changed, Action rebuild, bool removeFile = false)
+    private static void Install(string file, Action<string> changed, Action<string> rebuild, Action saved, bool removeFile = false)
     {
         try
         {
@@ -238,8 +239,8 @@ public static class ModManagerRows
             current.Mods[result.Id] = true;
             current.Save(LauncherSelection.WritePath);
             if (removeFile) try { File.Delete(file); } catch { /* left for the player */ }
-            rebuild();
-            changed(string.Format(Loc.Get(result.Replaced ? "MOD_MANAGER_UPDATED" : "MOD_MANAGER_INSTALLED"), result.Name));
+            saved?.Invoke();
+            rebuild(string.Format(Loc.Get(result.Replaced ? "MOD_MANAGER_UPDATED" : "MOD_MANAGER_INSTALLED"), result.Name));
         }
         catch (Exception error) { changed(Loc.Get("MOD_MANAGER_FAILED") + " " + error.Message); }
     }
