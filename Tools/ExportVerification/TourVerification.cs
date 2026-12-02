@@ -36,6 +36,8 @@ public partial class ExportVerification
             await TourPlayedAlerts(game, played);
             return;
         }
+        // DOF_TOUR_EDITOR=mechanics: the World mechanics window, before any campaign begins (WorldMechanicsTour).
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_EDITOR") == "mechanics") { await TourWorldMechanics(game); return; }
         game.VerificationBeginObserving();
         await Wait(1.0);
         // DOF_TOUR_EDITOR=relations: the map editor with three starting relations, and its relations window.

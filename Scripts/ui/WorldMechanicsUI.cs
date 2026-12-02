@@ -1,0 +1,503 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using DealOrForce.Simulation;
+using Godot;
+
+namespace DealOrForce;
+
+/// <summary>
+/// World mechanics: every switch of the world about to be played, by group, with what it adds and what switching it
+/// off leaves behind, and the ready sets (common/mechanic_presets). Opened from the picker's world drawer; the choice
+/// is a <see cref="MechanicPlan"/> held beside the picker's world and put into it when the campaign begins
+/// (<see cref="ApplyPickerMechanics"/>). A switch that decides how the world is built makes the picker build the world
+/// again, with the same seed, when this window closes.
+///
+/// The frame and the rows are the settings screen's: the same plate, header, tabs, well, rows of a name, an On/Off
+/// plate and the lines under it, and the ready sets drawn as the sets themselves (SettingsUI, SettingsRows, PresetRows).
+/// </summary>
+public partial class DealOrForceGame
+{
+    private const string MechanicsSetsTab = "__sets";
+
+    private Control _mechanicsLayer;
+    private VBoxContainer _mechanicsRows;
+    private HFlowContainer _mechanicsTabStrip;
+    private Label _mechanicsNotice;
+    private readonly Dictionary<string, Button> _mechanicsTabs = new(StringComparer.OrdinalIgnoreCase);
+    private string _mechanicsTab = MechanicsSetsTab;
+    private bool _mechanicsLanguageHooked;
+    private OptionButton _pickerMechanicsSelect;
+
+    /// <summary>The mechanics chosen for the next campaign; kept for the session, so the next new game starts from them.</summary>
+    private readonly MechanicPlan _pickerMechanics = new();
+
+    private void BuildWorldMechanicsInterface()
+    {
+        _mechanicsLayer = FullLayer("WorldMechanics");
+        _mechanicsLayer.Visible = false;
+        _mechanicsLayer.MouseFilter = MouseFilterEnum.Stop;
+        AddChild(_mechanicsLayer);
+
+        var veil = new ColorRect { Color = MenuChromeTheme.VeilColor, MouseFilter = MouseFilterEnum.Stop };
+        veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _mechanicsLayer.AddChild(veil);
+
+        var panel = TexturedPanel(_mechanicsLayer);
+        panel.Name = "WorldMechanicsPanel";
+        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true);
+        Ui.Place(panel, "modal.mechanics");
+
+        var frame = new VBoxContainer();
+        frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        frame.AddThemeConstantOverride("separation", 10);
+        panel.AddChild(frame);
+
+        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var head = new MarginContainer();
+        head.AddThemeConstantOverride("margin_left", 28);
+        head.AddThemeConstantOverride("margin_right", 28);
+        head.AddThemeConstantOverride("margin_top", 20);
+        frame.AddChild(head);
+        var headRows = new VBoxContainer();
+        headRows.AddThemeConstantOverride("separation", 10);
+        head.AddChild(headRows);
+        var close = ActionButton("×", HideWorldMechanics, touch ? 44 : 38, touch ? 42 : 32);
+        close.Name = "CloseWorldMechanics";
+        close.TooltipText = Ui.Tip(Tr("Close"));
+        MenuChromeTheme.StyleWellButton(close, false, 15);
+        ScreenHeader(headRows, "WORLD MECHANICS",
+            "What this world runs. Your choice applies to the campaign you start from here; the scenario itself does not change.",
+            false, close);
+        MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));
+        _mechanicsTabStrip = TabStrip(headRows, "MechanicsTabs");
+
+        var bodyWrap = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        bodyWrap.AddThemeConstantOverride("margin_left", 28);
+        bodyWrap.AddThemeConstantOverride("margin_right", 28);
+        frame.AddChild(bodyWrap);
+        var body = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
+        body.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(0, 0));
+        bodyWrap.AddChild(body);
+        _mechanicsRows = ScrollablePanelRows(body, 20, 14, 12);
+        _mechanicsRows.Name = "WorldMechanicsRows";
+
+        var foot = new MarginContainer();
+        foot.AddThemeConstantOverride("margin_left", 28);
+        foot.AddThemeConstantOverride("margin_right", 28);
+        foot.AddThemeConstantOverride("margin_bottom", 18);
+        frame.AddChild(foot);
+        var footRows = new VBoxContainer();
+        footRows.AddThemeConstantOverride("separation", 8);
+        foot.AddChild(footRows);
+        _mechanicsNotice = RowLabel("", 12, MenuChromeTheme.BrassHi);
+        _mechanicsNotice.Name = "WorldMechanicsNotice";
+        _mechanicsNotice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        footRows.AddChild(_mechanicsNotice);
+
+        var actionH = touch ? 46 : 40;
+        var actions = new HBoxContainer();
+        actions.AddThemeConstantOverride("separation", 8);
+        footRows.AddChild(actions);
+        var done = ActionButton("Done", HideWorldMechanics, 180, actionH, true);
+        done.Name = "WorldMechanicsDone";
+        MenuChromeTheme.StylePrimaryCta(done, 14, serif: false);
+        actions.AddChild(done);
+        var reset = ActionButton("Back to the scenario's own", () =>
+        {
+            _pickerMechanics.Clear();
+            ShowMechanicsTab(_mechanicsTab);
+        }, 200, actionH);
+        reset.Name = "WorldMechanicsReset";
+        MenuChromeTheme.StyleWellButton(reset, false, 13);
+        reset.TooltipText = Ui.Tip(Tr("Undo every change: each mechanic as the scenario made it."));
+        actions.AddChild(reset);
+
+        if (!_mechanicsLanguageHooked)
+        {
+            _mechanicsLanguageHooked = true;
+            Loc.LanguageChanged += () => Callable.From(() =>
+            {
+                if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.Visible) return;
+                RebuildMechanicsTabs();
+                ShowMechanicsTab(_mechanicsTab);
+            }).CallDeferred();
+        }
+    }
+
+    private void ShowWorldMechanics()
+    {
+        if (_campaign is null) return;
+        EnsureScreen("world_mechanics", BuildWorldMechanicsInterface);
+        RebuildMechanicsTabs();
+        _mechanicsLayer.Visible = true;
+        _mechanicsLayer.MoveToFront();
+        ShowMechanicsTab(_mechanicsTab);
+    }
+
+    /// <summary>Close the window and, when a switch that decides how the world is built changed, build the world again.</summary>
+    private async void HideWorldMechanics()
+    {
+        if (_mechanicsLayer is not null) _mechanicsLayer.Visible = false;
+        SyncPickerMechanicsRow();
+        RefreshPickerWorldFormatSummary();
+        await RebuildPickerWorldForMechanics();
+    }
+
+    /// <summary>Group of a switch as the tabs know it: a group no file names is "other".</summary>
+    private static string MechanicGroupOf(MechanicEntry entry) =>
+        MechanicCatalogue.GroupOf(entry.Group) is null ? MechanicCatalogue.OtherGroup : entry.Group;
+
+    private void RebuildMechanicsTabs()
+    {
+        foreach (var child in _mechanicsTabStrip.GetChildren())
+        {
+            _mechanicsTabStrip.RemoveChild(child);
+            child.QueueFree();
+        }
+        _mechanicsTabs.Clear();
+        var sets = TabButton(_mechanicsTabStrip, "Ready sets", () => ShowMechanicsTab(MechanicsSetsTab), 150);
+        sets.Name = "MechanicsTab_sets";
+        _mechanicsTabs[MechanicsSetsTab] = sets;
+        var present = MechanicCatalogue.Known(_campaign).Select(MechanicGroupOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in MechanicCatalogue.Groups.Where(g => present.Contains(g.Id)))
+        {
+            var id = group.Id;
+            var button = TabButton(_mechanicsTabStrip, group.Name, () => ShowMechanicsTab(id), 150);
+            button.Name = "MechanicsTab_" + id;
+            _mechanicsTabs[id] = button;
+        }
+        if (!_mechanicsTabs.ContainsKey(_mechanicsTab)) _mechanicsTab = MechanicsSetsTab;
+    }
+
+    /// <param name="focus">The name of the control just pressed, given focus again in the rebuilt tab, so a keyboard
+    /// or a pad stays where it was.</param>
+    private void ShowMechanicsTab(string tab, string focus = null)
+    {
+        if (_mechanicsRows is null || _campaign is null) return;
+        _mechanicsTab = _mechanicsTabs.ContainsKey(tab) ? tab : MechanicsSetsTab;
+        foreach (var (id, button) in _mechanicsTabs)
+            MenuChromeTheme.StyleTabButton(button, string.Equals(id, _mechanicsTab, StringComparison.OrdinalIgnoreCase), 13);
+
+        // Switching one mechanic rebuilds its tab: the lines under the others can change with it (what they need).
+        var scroll = _mechanicsRows.GetParent()?.GetParent() as ScrollContainer ?? _mechanicsRows.GetParent() as ScrollContainer;
+        var at = scroll?.ScrollVertical ?? 0;
+        foreach (var child in _mechanicsRows.GetChildren())
+        {
+            _mechanicsRows.RemoveChild(child);
+            child.QueueFree();
+        }
+        if (_mechanicsTab == MechanicsSetsTab) BuildMechanicSets();
+        else
+            foreach (var entry in MechanicCatalogue.Known(_campaign).Where(e => MechanicGroupOf(e) == _mechanicsTab))
+                BuildMechanicRow(entry);
+        Callable.From(() =>
+        {
+            if (scroll is not null && IsInstanceValid(scroll)) scroll.ScrollVertical = at;
+            if (focus is not null && _mechanicsRows.FindChild(focus, true, false) is Control again) again.GrabFocus();
+        }).CallDeferred();
+        RefreshMechanicsNotice();
+        SyncPickerMechanicsRow();
+        RefreshPickerWorldFormatSummary();
+    }
+
+    private void BuildMechanicSets()
+    {
+        var block = new VBoxContainer { Name = "MechanicSets", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        block.AddThemeConstantOverride("separation", 6);
+        _mechanicsRows.AddChild(block);
+        var name = RowLabel("A setting in one press", 16, MenuChromeTheme.BrassHi);
+        MenuChromeTheme.StyleExistingLabel(name, 16, MenuChromeTheme.BrassHi);
+        block.AddChild(name);
+        var note = RowLabel("A set changes only the mechanics it names; the rest stay as the scenario has them. A set changes the rules, not the map: for another age, pair it with a scenario of that age.",
+            12, MenuChromeTheme.PaperFaint);
+        note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        block.AddChild(note);
+
+        var flow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        flow.AddThemeConstantOverride("h_separation", 6);
+        flow.AddThemeConstantOverride("v_separation", 6);
+        block.AddChild(flow);
+        var about = RowLabel("", 13, MenuChromeTheme.Paper);
+        about.Name = "MechanicSetAbout";
+        about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        block.AddChild(about);
+
+        var touch = SettingsCatalog.TouchDevice;
+        var lit = _pickerMechanics.Matching(_campaign);
+        void ShowAbout() => about.Text = lit is null
+            ? Tr("Your own set") + ". " + Tr("The mechanics do not make up any of these sets: they are your own.")
+            : Tr(lit.Description);
+        foreach (var preset in MechanicPresets.All)
+        {
+            var chosen = preset;
+            var button = new Button
+            {
+                Name = "MechanicSet_" + preset.Id,
+                Text = Tr(preset.Name),
+                CustomMinimumSize = new Vector2(touch ? 190 : 170, touch ? 44 : 34),
+                TooltipText = Ui.Tip(Tr(preset.Description))
+            };
+            MenuChromeTheme.StylePlateButton(button, ReferenceEquals(preset, lit), 13);
+            button.Pressed += () =>
+            {
+                _pickerMechanics.Choose(_campaign, chosen);
+                ShowMechanicsTab(MechanicsSetsTab, "MechanicSet_" + chosen.Id);
+            };
+            button.MouseEntered += () => about.Text = Tr(chosen.Description);
+            button.MouseExited += ShowAbout;
+            flow.AddChild(button);
+        }
+        ShowAbout();
+        _mechanicsRows.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
+
+        // What the choice is, in one list: the scenario's own is the zero of this screen.
+        var changes = new VBoxContainer { Name = "MechanicChanges", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        changes.AddThemeConstantOverride("separation", 3);
+        _mechanicsRows.AddChild(changes);
+        var heading = RowLabel("Changed from the scenario", 16, MenuChromeTheme.BrassHi);
+        MenuChromeTheme.StyleExistingLabel(heading, 16, MenuChromeTheme.BrassHi);
+        changes.AddChild(heading);
+        var changed = MechanicCatalogue.Known(_campaign)
+            .Where(e => _pickerMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id)).ToList();
+        if (changed.Count == 0)
+        {
+            var none = RowLabel("Nothing is changed: every mechanic is as the scenario has it.", 12, MenuChromeTheme.PaperFaint);
+            none.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            changes.AddChild(none);
+        }
+        foreach (var entry in changed)
+            changes.AddChild(RowLabel(Loc.Format(_pickerMechanics.IsOn(_campaign, entry.Id) ? "{0}: on" : "{0}: off", entry.Name),
+                12, MenuChromeTheme.PaperDim));
+        foreach (var problem in _pickerMechanics.Problems(_campaign))
+        {
+            var line = RowLabel(ProblemText(problem), 12, MenuChromeTheme.Warning);
+            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            changes.AddChild(line);
+        }
+        _mechanicsRows.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
+    }
+
+    private static string ProblemText(MechanicProblem problem) =>
+        Loc.Format("{0} needs {1}, which is off.", ScriptVocabulary.FeatureName(problem.Id), ScriptVocabulary.FeatureName(problem.Needs));
+
+    private void BuildMechanicRow(MechanicEntry entry)
+    {
+        var id = entry.Id;
+        var block = new VBoxContainer { Name = "Mechanic_" + id, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        block.AddThemeConstantOverride("separation", 3);
+        block.SetMeta("mechanic", id);
+        _mechanicsRows.AddChild(block);
+        var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 10);
+        block.AddChild(row);
+        var name = RowLabel(entry.Name, 14, MenuChromeTheme.Paper, 300);
+        MenuChromeTheme.StyleExistingLabel(name, 14, MenuChromeTheme.Paper);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(name);
+        var toggle = new Button { Name = "MechanicToggle_" + id, CustomMinimumSize = new Vector2(150, 32) };
+        // The plate flips in place, as a settings row's does: the button keeps its focus and the list its scroll.
+        // The lines under every row of the tab are written again, because what one mechanic needs can change with it.
+        toggle.Pressed += () =>
+        {
+            _pickerMechanics.Set(_campaign, id, !_pickerMechanics.IsOn(_campaign, id));
+            foreach (var other in _mechanicsRows.GetChildren().OfType<VBoxContainer>())
+                if (other.HasMeta("mechanic") && MechanicCatalogue.Find(other.GetMeta("mechanic").AsString()) is { } known)
+                    FillMechanicRow(other, known);
+            RefreshMechanicsNotice();
+            SyncPickerMechanicsRow();
+            RefreshPickerWorldFormatSummary();
+        };
+        row.AddChild(toggle);
+        FillMechanicRow(block, entry);
+        _mechanicsRows.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
+    }
+
+    /// <summary>A mechanic row's plate and the lines under it, as the choice stands now.</summary>
+    private void FillMechanicRow(VBoxContainer block, MechanicEntry entry)
+    {
+        var id = entry.Id;
+        var on = _pickerMechanics.IsOn(_campaign, id);
+        var baseline = MechanicPlan.Baseline(_campaign, id);
+        if (block.FindChild("MechanicToggle_" + id, true, false) is Button toggle)
+        {
+            toggle.Text = Tr(on ? "On" : "Off");
+            MenuChromeTheme.StylePlateButton(toggle, on, 13);
+        }
+        foreach (var old in block.GetChildren().Skip(1))
+        {
+            block.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        void Line(string text, int size, Color colour)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var line = RowLabel(text, size, colour);
+            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            block.AddChild(line);
+        }
+        Line(entry.Description, 12, MenuChromeTheme.PaperFaint);
+        if (!on && Loc.Has("feature." + id + ".off")) Line(Loc.Get("feature." + id + ".off"), 11, MenuChromeTheme.BrassHi);
+        if (on != baseline) Line(baseline ? "Changed: the scenario has it on." : "Changed: the scenario has it off.", 11, MenuChromeTheme.BrassHi);
+        if (entry.AtStart) Line("Decides how the world is built: changing it builds the world again with the same seed when you close this window.", 11, MenuChromeTheme.BrassHi);
+        if (on)
+            foreach (var need in entry.Requires.Where(need => !_pickerMechanics.IsOn(_campaign, need)))
+                Line(ProblemText(new MechanicProblem(id, need)), 12, MenuChromeTheme.Warning);
+    }
+
+    private void RefreshMechanicsNotice()
+    {
+        if (_mechanicsNotice is null || _campaign is null) return;
+        var parts = new List<string>();
+        var changed = MechanicCatalogue.Known(_campaign).Count(e => _pickerMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
+        if (changed > 0) parts.Add(Loc.Format("{0} mechanics changed from the scenario.", changed));
+        var problems = _pickerMechanics.Problems(_campaign).Select(p => p.Id).Distinct().Count();
+        if (problems > 0) parts.Add(Loc.Format("{0} mechanics are on while one they need is off.", problems));
+        if (_pickerMechanics.NeedsRebuild(_campaign)) parts.Add(Tr("The world will be built again with your choice when you close this window."));
+        _mechanicsNotice.Text = string.Join(" ", parts);
+    }
+
+    /// <summary>The picker drawer's mechanics row: the ready sets, and the set of the player's own when the choice is none of them.
+    /// Returns its caption, for the drawer to give it the same width as the tempo row's.</summary>
+    private Label BuildPickerMechanicsRow(VBoxContainer drawer, bool touchBtn)
+    {
+        var row = new HBoxContainer { Name = "PickerMechanicsRow", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 6);
+        drawer.AddChild(row);
+        var caption = Title("MECHANICS", 11, MenuChromeTheme.PaperFaint);
+        caption.AutowrapMode = TextServer.AutowrapMode.Off;
+        caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(caption);
+        _pickerMechanicsSelect = new OptionButton
+        {
+            Name = "PickerMechanicsSelector",
+            CustomMinimumSize = new Vector2(touchBtn ? 240 : 220, touchBtn ? 36 : 30),
+            FitToLongestItem = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter
+        };
+        _pickerMechanicsSelect.TooltipText = Ui.Tip(Tr("Choose a ready set of mechanics for the campaign you are about to start."));
+        MenuChromeTheme.StyleOptionButton(_pickerMechanicsSelect);
+        _pickerMechanicsSelect.ItemSelected += index => OnPickerMechanicsSelected((int)index);
+        row.AddChild(_pickerMechanicsSelect);
+        var all = ActionButton("All mechanics…", ShowWorldMechanics, touchBtn ? 148 : 138, touchBtn ? 36 : 30);
+        all.Name = "PickerMechanicsAll";
+        all.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        all.TooltipText = Ui.Tip(Tr("See every mechanic of this world and switch them one by one."));
+        MenuChromeTheme.StylePlateButton(all, false, 12);
+        row.AddChild(all);
+        SyncPickerMechanicsRow();
+        return caption;
+    }
+
+    private void SyncPickerMechanicsRow()
+    {
+        if (_pickerMechanicsSelect is null || !IsInstanceValid(_pickerMechanicsSelect) || _campaign is null) return;
+        _pickerMechanicsSelect.Clear();
+        var lit = _pickerMechanics.Matching(_campaign);
+        var selected = -1;
+        foreach (var preset in MechanicPresets.All)
+        {
+            var at = _pickerMechanicsSelect.ItemCount;
+            _pickerMechanicsSelect.AddItem(Tr(preset.Name), at);
+            _pickerMechanicsSelect.SetItemMetadata(at, preset.Id);
+            if (ReferenceEquals(preset, lit)) selected = at;
+        }
+        if (lit is null)
+        {
+            selected = _pickerMechanicsSelect.ItemCount;
+            _pickerMechanicsSelect.AddItem(Tr("Your own set"), selected);
+            _pickerMechanicsSelect.SetItemMetadata(selected, "");
+            _pickerMechanicsSelect.SetItemDisabled(selected, true);
+        }
+        if (selected >= 0) _pickerMechanicsSelect.Selected = selected;
+    }
+
+    private async void OnPickerMechanicsSelected(int index)
+    {
+        if (_pickerMechanicsSelect is null || index < 0 || index >= _pickerMechanicsSelect.ItemCount) return;
+        var preset = MechanicPresets.Find(_pickerMechanicsSelect.GetItemMetadata(index).AsString());
+        if (preset is null) return;
+        _pickerMechanics.Choose(_campaign, preset);
+        SyncPickerMechanicsRow();
+        RefreshPickerWorldFormatSummary();
+        await RebuildPickerWorldForMechanics();
+    }
+
+    /// <summary>The mechanics part of the picker's one-line world summary: empty while the scenario's own.</summary>
+    private string PickerMechanicsSummary()
+    {
+        if (_campaign is null || _pickerMechanics.IsEmpty) return "";
+        if (_pickerMechanics.Matching(_campaign) is { Features.Count: > 0 } preset) return Tr(preset.Name);
+        var changed = MechanicCatalogue.Known(_campaign).Count(e => _pickerMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
+        return changed == 0 ? "" : Loc.Format("{0} mechanics changed", changed);
+    }
+
+    /// <summary>
+    /// A switch that decides how the world is built cannot be switched in the world the picker shows: build it again,
+    /// with the same seed and the choice in it from the start, and keep the country the player was looking at.
+    /// </summary>
+    private async Task RebuildPickerWorldForMechanics()
+    {
+        if (_isLoading || _campaign is null || _campaignInProgress || !PickerWorldTakesStartSwitches() ||
+            !_pickerMechanics.NeedsRebuild(_campaign)) return;
+        var tag = _pickerNation?.Tag;
+        // What the player set for this campaign only survives the new world, as a change of map keeps it.
+        var keptSettings = _campaign.Settings is not null ? new Dictionary<string, string>(_campaign.Settings, StringComparer.Ordinal) : null;
+        _campaignSeed = _campaign.Seed;
+        _campaignSeedChosen = true;
+        var rebuilt = _pickerScenarioEntry is null
+            ? await RebuildCampaignWithLoading()
+            : await RebuildAuthoredScenarioWithLoading(_pickerScenarioEntry);
+        if (!rebuilt) return;
+        if (keptSettings is not null && _campaign is not null)
+        {
+            foreach (var pair in keptSettings) _campaign.Settings[pair.Key] = pair.Value;
+            ApplyAllSettings();
+        }
+        _pickerNation = null;
+        SetPickerNation((string.IsNullOrEmpty(tag) ? null : _campaign.NationByTag(tag)) ?? _campaign.Player, true);
+        RebuildPickerResults();
+        RefreshPickerSeedNote();
+        SyncPickerMechanicsRow();
+        RefreshPickerWorldFormatSummary();
+    }
+
+    /// <summary>
+    /// Whether the picker's world can take start switches by being built again: a world built from the base map can,
+    /// a world read from a scenario's file has its history already (its start switches go in as ordinary switches).
+    /// </summary>
+    private bool PickerWorldTakesStartSwitches() =>
+        _pickerScenarioEntry is null || string.IsNullOrEmpty(_pickerScenarioEntry.WorldFile);
+
+    private bool _mechanicsRebuildAsked;
+
+    /// <summary>
+    /// Asked by the picker's begin buttons: true when the world must first be built again with the chosen start
+    /// switches (a rebuild the window's close skipped or that failed). The rebuild is started and the campaign does not
+    /// begin; the next press begins it. Asked once per press, so a rebuild that cannot take never locks the button.
+    /// </summary>
+    private bool PickerMechanicsHoldBegin()
+    {
+        if (_campaign is null || _campaignInProgress || !PickerWorldTakesStartSwitches() ||
+            !_pickerMechanics.NeedsRebuild(_campaign) || _mechanicsRebuildAsked)
+        {
+            _mechanicsRebuildAsked = false;
+            return false;
+        }
+        _mechanicsRebuildAsked = true;
+        _ = RebuildPickerWorldForMechanics();
+        return true;
+    }
+
+    /// <summary>Put the chosen mechanics into the world as its campaign begins, before the first day.</summary>
+    private void ApplyPickerMechanics()
+    {
+        if (_campaign is null) return;
+        var changed = _pickerMechanics.Apply(_campaign);
+        if (changed > 0)
+            DiagnosticLogs.Write("simulation", $"MECHANICS_APPLIED changed={changed} choices={string.Join(",", _pickerMechanics.Choices.Select(p => p.Key + "=" + (p.Value ? "on" : "off")))}");
+    }
+}

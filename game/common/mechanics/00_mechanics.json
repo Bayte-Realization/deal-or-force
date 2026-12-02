@@ -1,0 +1,117 @@
+// Deal or Force - the campaign's switches as the World mechanics screen shows them
+// (Scripts/Simulation/MechanicCatalogue.cs). The switches themselves are common/defines Features and the
+// tables beside it (MechanicFeatures.cs); this file only says where each one stands and what it needs.
+//
+// "groups": the screen's tabs, in "order". "mechanics": one entry per switch id -
+//   "group"     the tab it is listed under ("other" when absent);
+//   "order"     its place in the tab;
+//   "requires"  switches it does nothing without: on while one of these is off, the screen says so;
+//   "at_start"  it decides how the world is built (starting blocs, factions, leases), so choosing it builds
+//               the world again before the campaign begins;
+//   "hidden"    not a mechanic a player chooses (a switch for music, tests or code mods).
+// Names and descriptions are in the translation tables: feature.<id>.name, feature.<id>.desc, and
+// feature.<id>.off for what switching it off leaves behind. A mod adds its own switch here the same way;
+// a switch no file describes is still listed, under "Other", by its id.
+{
+  "groups": {
+    "armed_forces": { "order": 10, "name": "Armed forces" },
+    "war": { "order": 20, "name": "War and its cost" },
+    "nuclear": { "order": 30, "name": "The nuclear age" },
+    "diplomacy": { "order": 40, "name": "Diplomacy and crises" },
+    "government": { "order": 50, "name": "Government and politics" },
+    "society": { "order": 60, "name": "Society and unrest" },
+    "countries": { "order": 70, "name": "Countries and borders" },
+    "economy": { "order": 80, "name": "Economy and people" },
+    "world": { "order": 90, "name": "Events and the world" },
+    "other": { "order": 1000, "name": "Other" }
+  },
+  "mechanics": {
+    "recruitment": { "group": "armed_forces", "order": 10 },
+    "militia": { "group": "armed_forces", "order": 20 },
+    "long_range_forces": { "group": "armed_forces", "order": 30 },
+    "artillery": { "group": "armed_forces", "order": 40, "requires": ["long_range_forces"] },
+    "aviation": { "group": "armed_forces", "order": 50, "requires": ["long_range_forces"] },
+    "drones": { "group": "armed_forces", "order": 60, "requires": ["long_range_forces"] },
+    "air_defence": { "group": "armed_forces", "order": 70, "requires": ["long_range_forces"] },
+    "navy": { "group": "armed_forces", "order": 80 },
+    "tactical_doctrines": { "group": "armed_forces", "order": 90 },
+    "strategic_doctrines": { "group": "armed_forces", "order": 100 },
+    "combat_tactics": { "group": "armed_forces", "order": 110 },
+
+    "war_weariness": { "group": "war", "order": 10 },
+    "war_damage": { "group": "war", "order": 20 },
+    "strategic_stockpiles": { "group": "war", "order": 30 },
+    "war_emergency": { "group": "war", "order": 40 },
+    "occupation_resistance": { "group": "war", "order": 50 },
+    "warfare": { "group": "war", "order": 60 },
+    "land_arrangements": { "group": "war", "order": 70, "at_start": true },
+
+    "mutual_deterrence": { "group": "nuclear", "order": 10 },
+    "defcon": { "group": "nuclear", "order": 20, "requires": ["mutual_deterrence"] },
+    "nuclear_posture": { "group": "nuclear", "order": 30, "requires": ["defcon", "mutual_deterrence"] },
+    "nuclear_strikes": { "group": "nuclear", "order": 40, "requires": ["nuclear_posture"] },
+
+    "deals": { "group": "diplomacy", "order": 10 },
+    "diplomacy": { "group": "diplomacy", "order": 20 },
+    "foreign_assistance": { "group": "diplomacy", "order": 30, "requires": ["diplomacy"] },
+    "diplomatic_missions": { "group": "diplomacy", "order": 40 },
+    "organizations": { "group": "diplomacy", "order": 50, "at_start": true },
+    "intelligence": { "group": "diplomacy", "order": 60 },
+    "escalation": { "group": "diplomacy", "order": 70 },
+    "crisis_ladder": { "group": "diplomacy", "order": 80, "requires": ["escalation"] },
+    "proxy_wars": { "group": "diplomacy", "order": 90 },
+    "world_order_emergency": { "group": "diplomacy", "order": 100, "hidden": true },
+
+    "politics": { "group": "government", "order": 10 },
+    "laws": { "group": "government", "order": 20 },
+    "political_agendas": { "group": "government", "order": 30, "requires": ["laws"] },
+    "national_courses": { "group": "government", "order": 40 },
+    "rulers": { "group": "government", "order": 50 },
+    "elections": { "group": "government", "order": 60, "requires": ["rulers"] },
+    "parliament": { "group": "government", "order": 70 },
+    "dynastic_claims": { "group": "government", "order": 80 },
+    "state_identity": { "group": "government", "order": 90, "requires": ["politics"] },
+    "government_promises": { "group": "government", "order": 100, "requires": ["decisions"] },
+    "strategic_goals": { "group": "government", "order": 110, "requires": ["decisions"] },
+    "public_reputation": { "group": "government", "order": 120 },
+    "historical_norms": { "group": "government", "order": 130 },
+
+    "political_cohorts": { "group": "society", "order": 10 },
+    "resident_awareness": { "group": "society", "order": 20 },
+    "domestic_crises": { "group": "society", "order": 30, "requires": ["politics", "laws"] },
+    "coups": { "group": "society", "order": 40, "requires": ["politics"] },
+    "de_facto_factions": { "group": "society", "order": 50, "at_start": true },
+    "movements": { "group": "society", "order": 60 },
+    "movement_lifecycle": { "group": "society", "order": 70, "requires": ["movements"] },
+    "secession": { "group": "society", "order": 80 },
+    "federal_fracture": { "group": "society", "order": 90, "requires": ["political_cohorts", "secession"] },
+
+    "colonisation": { "group": "countries", "order": 10 },
+    "subjects": { "group": "countries", "order": 20 },
+    "regional_administration": { "group": "countries", "order": 30, "requires": ["subjects"] },
+    "formable_nations": { "group": "countries", "order": 40, "requires": ["decisions"] },
+    "union_cohesion": { "group": "countries", "order": 50, "requires": ["formable_nations"] },
+    "culture_union": { "group": "countries", "order": 60 },
+
+    "research": { "group": "economy", "order": 10 },
+    "construction": { "group": "economy", "order": 20 },
+    "public_debt": { "group": "economy", "order": 30 },
+    "grand_projects": { "group": "economy", "order": 40 },
+    "secular_cycle": { "group": "economy", "order": 50 },
+    "household_dynamics": { "group": "economy", "order": 60 },
+    "internal_migration": { "group": "economy", "order": 70, "requires": ["household_dynamics"] },
+    "brain_drain": { "group": "economy", "order": 80, "requires": ["household_dynamics"] },
+    "belief_conversion": { "group": "economy", "order": 90, "requires": ["household_dynamics", "state_identity"] },
+    "demographic_cycle": { "group": "economy", "order": 100, "requires": ["household_dynamics"] },
+    "demographic_extinction": { "group": "economy", "order": 110 },
+
+    "events": { "group": "world", "order": 10 },
+    "decisions": { "group": "world", "order": 20 },
+    "world_situations": { "group": "world", "order": 30, "requires": ["decisions"] },
+    "diseases_and_disasters": { "group": "world", "order": 40, "requires": ["decisions"] },
+    "seasons": { "group": "world", "order": 50 },
+    "seasonal_water": { "group": "world", "order": 60, "requires": ["seasons"] },
+    "seasonal_roads": { "group": "world", "order": 70, "requires": ["seasons"] },
+    "weather": { "group": "world", "order": 80 }
+  }
+}

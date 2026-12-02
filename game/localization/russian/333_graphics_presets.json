@@ -69,7 +69,7 @@
   "What this machine is asked to draw. A set writes the settings below it; each can still be changed, and then this reads as your own set.": "Что рисует это устройство. Набор записывает настройки ниже; каждую можно поменять, тогда здесь будет Ваш собственный набор.",
   "Look of the map": "Вид карты",
   "What the map looks like, whatever the machine. Chosen apart from the graphics preset.": "Как выглядит карта на любом устройстве. Выбирается отдельно от набора графики.",
-  "Your own set": "Ваш набор",
-  "The settings do not make up any of these sets: they are your own.": "Настройки не складываются ни в один из этих наборов: они Ваши собственные.",
+  "Your own set": "Твой набор",
+  "The settings do not make up any of these sets: they are your own.": "Настройки не складываются ни в один из этих наборов: они твои собственные.",
   "Suggested for this device: {0}": "Для этого устройства советуем: {0}"
 }

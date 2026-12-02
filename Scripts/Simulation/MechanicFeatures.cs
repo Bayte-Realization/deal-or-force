@@ -89,6 +89,13 @@ public sealed partial class Campaign
     private int _featureEvaluationDay = -1;
 
     /// <summary>
+    /// Switches a player chose before this world was built (<see cref="MechanicPlan.ApplyAtCreation"/>), so the
+    /// picker can tell them from the scenario's own. Not saved and not in the fingerprint: once the campaign begins,
+    /// they are overrides like any other.
+    /// </summary>
+    public HashSet<string> StartChoices;
+
+    /// <summary>
     /// Campaign-wide switch. An override set this session wins, then the define table, then
     /// <see cref="MechanicFeatures.BuiltIns"/> so a save from before the switch still has the old mechanic.
     /// A custom id that was never turned on is off. This does not look at one country.
@@ -261,6 +268,19 @@ public static class MechanicFeatures
 
     public static bool IsBoolDefine(string name) => name is not null && BoolDefines.ContainsKey(name);
 
+    /// <summary>
+    /// The true/false define a switch is bound to (<c>FeatureDefines</c>), as the campaign holds it now. A bound
+    /// switch nobody declared is not asked of <see cref="Campaign.FeatureEnabled"/> by its system: the define is.
+    /// </summary>
+    public static bool TryBoundDefine(Campaign c, string id, out bool value)
+    {
+        value = false;
+        if (c?.Defines.FeatureDefines is null || id is null || !c.Defines.FeatureDefines.TryGetValue(id, out var name) ||
+            string.IsNullOrWhiteSpace(name) || !BoolDefines.TryGetValue(name, out var property)) return false;
+        value = (bool)property.GetValue(c.Defines)!;
+        return true;
+    }
+
     public static void SyncDefines(Campaign c)
     {
         if (c?.Defines.FeatureDefines is not { Count: > 0 } bindings) return;
@@ -283,6 +303,15 @@ public static class MechanicFeatures
     /// <summary>False only when this screen name is bound to a switch that is off. An unbound screen stays visible.</summary>
     public static bool ScreenEnabled(Campaign c, string screen) => c is not null &&
         (!c.Defines.FeatureScreens.TryGetValue(screen, out var id) || string.IsNullOrWhiteSpace(id) || c.FeatureEnabled(id));
+
+    /// <summary>
+    /// A switch that runs unless something declared it off: an override this session, then the Features table, then
+    /// on. For a system that asks its own switch beside its <see cref="SystemEnabled"/> binding, so a save whose
+    /// table predates the switch keeps the system running. Adds nothing to the fingerprint: it only reads.
+    /// </summary>
+    public static bool OnUnlessOff(Campaign c, string id) => c is not null &&
+        (c.FeatureOverrides.TryGetValue(id, out var changed) ? changed
+            : c.Defines.Features is null || !c.Defines.Features.TryGetValue(id, out var initial) || initial);
 
     /// <summary>False only when this tick class is bound to a switch that is off. An unbound system still ticks.</summary>
     public static bool SystemEnabled(Campaign c, string system) => c is not null &&

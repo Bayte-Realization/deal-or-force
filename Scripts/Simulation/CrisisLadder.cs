@@ -107,7 +107,7 @@ public static class CrisisLadder
     /// <summary>The same weekly pass, yielded between batches of relationships.</summary>
     public static IEnumerable<int> TickStages(Campaign c)
     {
-        if (c is null || !MechanicFeatures.SystemEnabled(c, nameof(CrisisLadder)) ||
+        if (c is null || !MechanicFeatures.SystemEnabled(c, nameof(CrisisLadder)) || !MechanicFeatures.OnUnlessOff(c, "crisis_ladder") ||
             !c.Defines.CrisisLadderEnabled || c.ElapsedDays <= 0) yield break;
         if (c.ElapsedDays % 7 != 3) yield break;
         var powers = AllianceSystem.GreatPowers(c);

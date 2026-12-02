@@ -214,7 +214,8 @@ public static class DemographicCycle
     /// </summary>
     public static IEnumerable<int> Stages(Campaign campaign)
     {
-        if (!MechanicFeatures.SystemEnabled(campaign, nameof(DemographicCycle))) yield break;
+        if (!MechanicFeatures.SystemEnabled(campaign, nameof(DemographicCycle)) ||
+            !MechanicFeatures.OnUnlessOff(campaign, "demographic_cycle")) yield break;
         var defines = campaign.Defines;
         if (!defines.DemographyAgeStructureEnabled) yield break;
         var interval = Math.Clamp(defines.EconomyTickDays, 1, 365) / 365f;

@@ -582,6 +582,7 @@ public partial class DealOrForceGame
         CollapsePickerAdvanced();
         SyncPickerMapSelection();
         SyncPickerTempoSelection();
+        SyncPickerMechanicsRow();
         SetPickerNation(_pickerNation ?? _campaign.Player, true);
         RefreshPickerSeedNote();
         Ui.FocusInputIfDesktop(_pickerSearch);
@@ -861,6 +862,8 @@ public partial class DealOrForceGame
     private void BeginPickedCampaign()
     {
         if (_pickerNation is null) return;
+        // A mechanic that decides how the world is built goes into a world built again for it, never into this one.
+        if (PickerMechanicsHoldBegin()) return;
         if (_pickerHotseatMode)
         {
             if (_campaign.HumanSeats.Count < 2) return;
@@ -870,6 +873,7 @@ public partial class DealOrForceGame
         {
             _campaign.ConfigureSinglePlayer(_pickerNation.Id);
         }
+        ApplyPickerMechanics();
         _campaignInProgress = true;
         BeginSession();
     }
@@ -882,6 +886,7 @@ public partial class DealOrForceGame
     private void BeginObserving()
     {
         if (_campaign is null) return;
+        if (PickerMechanicsHoldBegin()) return;
         foreach (var nation in _campaign.Nations) nation.IsHuman = false;
         _campaign.HumanSeats.Clear();
         _campaign.SetPlayer(-1);
@@ -889,6 +894,7 @@ public partial class DealOrForceGame
         _observerWatched = null;
         _observerReturnNationId = -1;
         Simulation.FrontPlanner.AssignAi(_campaign);
+        ApplyPickerMechanics();
         _campaignInProgress = true;
         BeginSession();
         _identityTag.Text = Tr("Observer mode");

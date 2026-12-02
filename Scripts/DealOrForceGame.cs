@@ -1129,7 +1129,9 @@ public partial class DealOrForceGame : Control
         // The top window first, and back to whatever opened it: the save list and the settings
         // reached from the pause menu return to it. Neither was in this chain, so Escape went
         // past them to the pause menu underneath and left the save list standing on screen.
-        if (_settingsLayer is { Visible: true })
+        if (_mechanicsLayer is { Visible: true })
+            HideWorldMechanics();
+        else if (_settingsLayer is { Visible: true })
             HideSettings();
         else if (_saveLoadLayer is { Visible: true })
             HideSaveLoadInterface();
@@ -1220,7 +1222,8 @@ public partial class DealOrForceGame : Control
         _pickerScenarioEntry = null;
         var seed = _campaignSeed;
         var roots = ScenarioRoots.ToArray();
-        var built = await System.Threading.Tasks.Task.Run(() => Campaign.CreateBootstrap(seed, roots));
+        var startSwitches = _pickerMechanics.StartSwitches();
+        var built = await System.Threading.Tasks.Task.Run(() => Campaign.CreateBootstrap(seed, roots, startSwitches));
         if (!IsInstanceValid(this) || !IsInsideTree()) return;
         FinishStartCampaign(built);
     }
@@ -1237,7 +1240,8 @@ public partial class DealOrForceGame : Control
         _campaignSeedChosen = false;
         if (_pickerSeed is not null) _pickerSeed.Text = _campaignSeed.ToString();
         _pickerScenarioEntry = null;
-        var built = Campaign.CreateBootstrap(_campaignSeed, ScenarioRoots);
+        // Mechanics that decide how the world is built go in before its history (WorldMechanicsUI).
+        var built = Campaign.CreateBootstrap(_campaignSeed, ScenarioRoots, _pickerMechanics.StartSwitches());
         FinishStartCampaign(built);
     }
 

@@ -6,6 +6,10 @@
 
 Scenario mechanic switches (`Features` / `FeatureUnlocks`), scripted activation,
 and custom flags: [mechanic features reference, Russian](MECHANIC_FEATURES_RU.md).
+Players choose them before a campaign on the **World mechanics** screen (picker → world format →
+Mechanics). A mod places its own switch there with `common/mechanics/*.json` (`group`, `order`,
+`requires`, `at_start`, `hidden`; words in `feature.<id>.name`, `.desc`, `.off`) and adds ready sets of
+switches with `common/mechanic_presets/*.json` (`name`, `description`, `features`); see the reference.
 
 ## Philosophy and folders
 

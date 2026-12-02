@@ -91,7 +91,9 @@ public static class ScenarioLibrary
 
     /// <param name="expectedProvinceCount">Used only when the running map does not know its own count.</param>
     /// <param name="running">The running map's grid, when it is in memory, to spare reading its picture again.</param>
-    public static Campaign Create(ScenarioEntry entry, int seed, int expectedProvinceCount = 0, MapProvinceGrid running = null)
+    /// <param name="startSwitches">Mechanics chosen before the world is built; a world read from a file has its history already.</param>
+    public static Campaign Create(ScenarioEntry entry, int seed, int expectedProvinceCount = 0, MapProvinceGrid running = null,
+        IReadOnlyDictionary<string, bool> startSwitches = null)
     {
         var manifest = entry.Manifest;
         if (manifest is null && !string.IsNullOrWhiteSpace(entry.ManifestFile) && File.Exists(entry.ManifestFile))
@@ -102,7 +104,7 @@ public static class ScenarioLibrary
 
         LastConversion = null;
         Campaign campaign;
-        if (buildFromBase) campaign = ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile);
+        if (buildFromBase) campaign = ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile, startSwitches);
         else
         {
             // A world made on another map is carried to this one, so a scenario plays on every map format.

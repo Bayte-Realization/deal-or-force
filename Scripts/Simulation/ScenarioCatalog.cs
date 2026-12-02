@@ -143,12 +143,15 @@ public static class ScenarioCatalog
     /// <summary>
     /// Build the base world, taking the seat the player opens on from the scenario's manifest.
     /// </summary>
-    public static Campaign CreateBaseCampaign(int seed, string manifestPath = "")
+    /// <param name="startSwitches">Mechanics a player chose before the world exists (<see cref="MechanicPlan"/>):
+    /// set before history is laid, so a switch such as organizations decides how the starting blocs are made.</param>
+    public static Campaign CreateBaseCampaign(int seed, string manifestPath = "", IReadOnlyDictionary<string, bool> startSwitches = null)
     {
         if (WorldMapTables.CountryRows.Length == 0 || WorldMapTables.StateRows.Length == 0)
             WorldMapTables.ResetCatalog();
 
         var campaign = new Campaign(seed);
+        if (startSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, startSwitches);
         var playerTag = ScenarioPlayerTag(manifestPath);
         if (playerTag.Length == 0) playerTag = DefaultPlayerTag;
 

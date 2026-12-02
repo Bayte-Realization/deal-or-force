@@ -1,0 +1,60 @@
+// Deal or Force - ready sets of campaign switches for the World mechanics screen
+// (Scripts/Simulation/MechanicPresets.cs). A set names the switches it turns on or off; every switch it does
+// not name stays as the scenario made it. A set with no "features" is the scenario's own mechanics.
+// A set changes the rules, not the map: for another age, pair it with a scenario of that age.
+// A mod can add a set, change one, or take one away with "remove": true.
+{
+  "scenario": {
+    "order": 0,
+    "name": "As the scenario has it",
+    "description": "Every mechanic as the scenario made it.",
+    "features": {}
+  },
+  "no_bomb": {
+    "order": 10,
+    "name": "A world without the bomb",
+    "description": "Nobody holds nuclear weapons: no alert ladder, no nuclear posture or strikes, and great powers are not held back from fighting each other directly.",
+    "features": { "mutual_deterrence": false, "defcon": false, "nuclear_posture": false, "nuclear_strikes": false }
+  },
+  "bomb_unused": {
+    "order": 20,
+    "name": "The bomb is never used",
+    "description": "Nuclear powers still deter each other, raise their alert and test their weapons, but nobody can order a strike.",
+    "features": { "nuclear_strikes": false }
+  },
+  "steady_states": {
+    "order": 30,
+    "name": "Steady states",
+    "description": "Countries hold together: no coups, breakaways, civil wars or state collapse, no domestic crises, and no armed factions holding land at the start. For a calmer game about diplomacy, war and the economy.",
+    "features": { "coups": false, "secession": false, "federal_fracture": false, "domestic_crises": false, "de_facto_factions": false, "demographic_extinction": false }
+  },
+  "fragile_world": {
+    "order": 40,
+    "name": "A fragile world",
+    "description": "Occupied land slips back to its owner unless a garrison holds it, and a country whose people die out loses its land and disappears.",
+    "features": { "occupation_resistance": true, "demographic_extinction": true }
+  },
+  "age_of_sail": {
+    "order": 50,
+    "name": "The age of sail",
+    "description": "Rules from before the twentieth century: no aircraft, drones, missiles or air defence, no nuclear weapons, no spy networks or international bodies, no mass politics or public relations. Armies and fleets fight on their own.",
+    "features": {
+      "long_range_forces": false, "artillery": false, "aviation": false, "drones": false, "air_defence": false,
+      "mutual_deterrence": false, "defcon": false, "nuclear_posture": false, "nuclear_strikes": false,
+      "intelligence": false, "organizations": false, "foreign_assistance": false,
+      "resident_awareness": false, "public_reputation": false, "brain_drain": false
+    }
+  },
+  "ancient_world": {
+    "order": 60,
+    "name": "The ancient world",
+    "description": "Kingdoms, cities and empires before money markets and parliaments: everything the age of sail leaves out, and no public debt, elections or parliaments either. Thrones, faiths, tribute and colonies stay.",
+    "features": {
+      "long_range_forces": false, "artillery": false, "aviation": false, "drones": false, "air_defence": false,
+      "mutual_deterrence": false, "defcon": false, "nuclear_posture": false, "nuclear_strikes": false,
+      "intelligence": false, "organizations": false, "foreign_assistance": false,
+      "resident_awareness": false, "public_reputation": false, "brain_drain": false,
+      "public_debt": false, "elections": false, "parliament": false
+    }
+  }
+}

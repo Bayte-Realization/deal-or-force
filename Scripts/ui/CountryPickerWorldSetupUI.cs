@@ -146,8 +146,25 @@ public partial class DealOrForceGame
         _pickerTempoSelect.ItemSelected += idx => OnPickerTempoSelected((int)idx);
         tempoRow.AddChild(_pickerTempoSelect);
 
+        _pickerMechanicsCaption = BuildPickerMechanicsRow(_pickerWorldFormatDrawer, touchBtn);
+        _pickerTempoCaption = tempoCaption;
+        // The two lists start at the same place: both captions as wide as the wider, in whatever language.
+        Callable.From(AlignPickerDrawerCaptions).CallDeferred();
+
         SyncPickerMapSelection();
         SyncPickerTempoSelection();
+    }
+
+    private Label _pickerTempoCaption;
+    private Label _pickerMechanicsCaption;
+
+    private void AlignPickerDrawerCaptions()
+    {
+        if (_pickerTempoCaption is null || _pickerMechanicsCaption is null ||
+            !IsInstanceValid(_pickerTempoCaption) || !IsInstanceValid(_pickerMechanicsCaption)) return;
+        _pickerTempoCaption.CustomMinimumSize = _pickerMechanicsCaption.CustomMinimumSize = Vector2.Zero;
+        var width = Mathf.Max(_pickerTempoCaption.GetCombinedMinimumSize().X, _pickerMechanicsCaption.GetCombinedMinimumSize().X);
+        _pickerTempoCaption.CustomMinimumSize = _pickerMechanicsCaption.CustomMinimumSize = new Vector2(width, 0);
     }
 
     private void TogglePickerWorldFormatDrawer()
@@ -193,6 +210,9 @@ public partial class DealOrForceGame
         _pickerWorldFormatSummary.Text = string.IsNullOrEmpty(tempoShort)
             ? $"· {mapShort}"
             : $"· {mapShort} · {tempoShort}";
+        // The mechanics are named only when they are not the scenario's own: the line says what was chosen.
+        var mechanicsShort = PickerMechanicsSummary();
+        if (mechanicsShort.Length > 0) _pickerWorldFormatSummary.Text += $" · {mechanicsShort}";
         SyncPickerWorldFormatToggle();
     }
 

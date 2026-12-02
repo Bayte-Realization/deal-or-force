@@ -349,6 +349,8 @@ public sealed class ModLoader
         OpinionCatalog.ResetCatalog();
         DemographyCatalog.ResetCatalog();
         AiStrategyCatalog.ResetCatalog();
+        MechanicCatalogue.ResetCatalog();
+        MechanicPresets.ResetCatalog();
         MilitaryBootstrap.ResetPersonnel();
         var reseed = false;
         foreach (var package in _packages)

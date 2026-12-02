@@ -136,7 +136,8 @@ public static class UnionCohesion
     /// review every proclamation in one frame.</summary>
     public static System.Collections.Generic.IEnumerable<int> TickStages(Campaign campaign)
     {
-        if (!MechanicFeatures.SystemEnabled(campaign, nameof(UnionCohesion))) yield break;
+        if (!MechanicFeatures.SystemEnabled(campaign, nameof(UnionCohesion)) ||
+            !MechanicFeatures.OnUnlessOff(campaign, "union_cohesion")) yield break;
         var defines = campaign.Defines;
         // SecessionEvents.Force appends a new country. ActiveNations is a snapshot array,
         // so walking [0..active.Count) safely skips retired nations without mutating under iteration.

@@ -804,9 +804,9 @@ public sealed partial class Campaign
     /// names - a mod's override of the manifest included, found in <paramref name="scenarioRoots"/>
     /// the way the scenario picker finds it - and not the base look by omission.
     /// </summary>
-    public static Campaign CreateBootstrap(int seed, IEnumerable<string> scenarioRoots = null)
+    public static Campaign CreateBootstrap(int seed, IEnumerable<string> scenarioRoots = null, IReadOnlyDictionary<string, bool> startSwitches = null)
     {
-        var campaign = ScenarioCatalog.CreateBaseCampaign(seed);
+        var campaign = ScenarioCatalog.CreateBaseCampaign(seed, "", startSwitches);
         campaign.MapId = MapCatalog.ActiveMapId;
         campaign.SkinOverlay = ScenarioLibrary.SkinOf(campaign.ScenarioId, scenarioRoots);
         return campaign;
