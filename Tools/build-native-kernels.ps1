@@ -100,7 +100,9 @@ if ($wantWin64) {
     $prevRustFlags = $env:RUSTFLAGS
     try {
         # Baseline x86-64 SSE2 with runtime AVX2 feature dispatch avoids illegal instructions on older CPUs.
-        $env:RUSTFLAGS = ''
+        # The C runtime is linked in: Godot and .NET ship without VCRUNTIME140.dll, so a library that
+        # imports it loads on a developer's machine and silently not on a player's.
+        $env:RUSTFLAGS = '-C target-feature=+crt-static'
         & cargo build --release --manifest-path $manifestPath --target x86_64-pc-windows-msvc
         if ($LASTEXITCODE -ne 0) { throw "Win64 cargo build failed (exit $LASTEXITCODE)." }
     }

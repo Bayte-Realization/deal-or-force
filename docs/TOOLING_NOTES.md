@@ -218,6 +218,18 @@ in-game `ExportVerification` probe inside the exported executable. That probe is
 lives in `Tools/ExportVerification/`, compiled into the assembly on purpose — see the comment in
 `DealOrForce.csproj`.
 
+A Windows build always carries `dof_kernels.dll` (the Rust SIMD kernels) or stops. Until
+2 December 2026 `build.ps1` copied the library only when a tree already had one in
+`tmp_logs/native_kernels/win-x64`, and said nothing otherwise: the `dof-rc1` builds of that day
+shipped without it, because only the Android libraries had ever been built there, and every
+kernel ran as C#. The library also imported `VCRUNTIME140.dll`, which neither Godot nor .NET
+ship, so it would not have loaded on a player's PC without the VC++ redistributable. Now the
+build runs `Tools/build-native-kernels.ps1 -Targets win64 -NoDeploy` (about 25 s with the Rust
+tests) when the library is missing or older than `native/dof_kernels` or its build script, links
+the C runtime statically, and loads the copy that ships to check its ABI and capability bits
+against `NativeKernelsLoader.cs`. Without a Rust toolchain it stops; `-ShipWithoutNativeKernels`
+lets it go on and says so at the end.
+
 ## Agent skills
 
 Local shared skills live in `.agents/skills/` (Antigravity), `.cursor/skills/` (Cursor/Devin) and

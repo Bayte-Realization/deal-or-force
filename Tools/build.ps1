@@ -34,13 +34,17 @@ param(
     # already exist; packaging, content checks and executable verification still run.
     [switch]$FinalizeExistingExport,
     [string]$OutputDirectory,
-    [switch]$ReplaceExistingOutput
+    [switch]$ReplaceExistingOutput,
+    # The build makes dof_kernels.dll when the tree has none or a stale one and stops when it
+    # cannot. This lets it continue without the library; every native kernel then runs as C#.
+    [switch]$ShipWithoutNativeKernels
 )
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'PlayerModPackaging.ps1')
 . (Join-Path $PSScriptRoot 'PackInspection.ps1')
 . (Join-Path $PSScriptRoot 'PlayerNotices.ps1')
+. (Join-Path $PSScriptRoot 'NativeKernelsForBuild.ps1')
 $project = Split-Path -Parent $PSScriptRoot
 & (Join-Path $PSScriptRoot 'Test-ReleaseVersion.ps1') -ProjectRoot $project
 # The folder that ships, named the way it should look on somebody else's desktop. It is also
@@ -108,6 +112,10 @@ if (-not (Test-Path $solution)) {
 # usually resolves the real one through hostfxr anyway, but making it certain costs a line.
 $sdk = "C:\Program Files\dotnet"
 if (Test-Path (Join-Path $sdk "dotnet.exe")) { $env:PATH = "$sdk;$env:PATH" }
+
+# Settled before the export, so a tree without a usable Rust toolchain fails in seconds rather
+# than after it. See NativeKernelsForBuild.ps1 for why a missing library has to be loud.
+$nativeKernel = Resolve-WindowsNativeKernel -ProjectRoot $project -AllowMissing:$ShipWithoutNativeKernels
 
 if (-not $FinalizeExistingExport) {
 Write-Host '== checking source compilation before copying/exporting ==' -ForegroundColor Cyan
@@ -341,13 +349,9 @@ if ($dataDirectory) {
         Remove-Item -LiteralPath $dataMods -Recurse -Force
         Write-Host "  the second copy of mods removed" -ForegroundColor DarkGray
     }
-    $nativeKernelDll = @(
-        (Join-Path $project 'tmp_logs\native_kernels\win-x64\dof_kernels.dll'),
-        (Join-Path $project 'tmp_logs\rust_target\x86_64-pc-windows-msvc\release\dof_kernels.dll')
-    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-    if ($nativeKernelDll) {
-        Copy-Item -LiteralPath $nativeKernelDll -Destination (Join-Path $dataDirectory.FullName 'dof_kernels.dll') -Force
-        Write-Host "  native SIMD kernel bundled: dof_kernels.dll" -ForegroundColor DarkGray
+    if ($nativeKernel) {
+        Copy-Item -LiteralPath $nativeKernel.Path -Destination (Join-Path $dataDirectory.FullName 'dof_kernels.dll') -Force
+        Write-Host "  native SIMD kernels bundled: dof_kernels.dll" -ForegroundColor DarkGray
     }
 }
 
@@ -404,6 +408,20 @@ if (-not $assemblies) {
     throw "Build has no C#."
 }
 Write-Host "  managed assembly present: $($assemblies.Directory.Name)" -ForegroundColor Green
+
+# NativeKernelsLoader looks beside the assembly. Ask the copy that ships, not the one in tmp_logs.
+$shippedKernel = Join-Path $assemblies.Directory.FullName 'dof_kernels.dll'
+if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) {
+    $shippedCheck = Test-WindowsNativeKernel $shippedKernel (Get-NativeKernelExpectation $project)
+    if ($shippedCheck.Problems.Count -gt 0) { throw "The dof_kernels.dll in the build is unfit: $($shippedCheck.Problems -join '; ')." }
+    Write-NativeKernelSummary $shippedCheck 'native kernels beside the assembly'
+}
+elseif ($nativeKernel) {
+    throw "dof_kernels.dll was resolved but is not beside $($assemblies.FullName); the game would run every native kernel as C#."
+}
+else {
+    Write-Host "  NO native kernels in this build (-ShipWithoutNativeKernels): every kernel runs as C#" -ForegroundColor Yellow
+}
 
 $missing = @()
 foreach ($item in $needed) {
@@ -520,3 +538,6 @@ if ($NoZip) {
     Write-Host "Done. The archive unpacks to a single folder called 'Deal or Force'." -ForegroundColor Cyan
 }
 Write-Host 'Run the .exe inside that folder; keep the data folders beside it.' -ForegroundColor Cyan
+if (-not (Test-Path -LiteralPath $shippedKernel -PathType Leaf)) {
+    Write-Warning 'This build has no dof_kernels.dll (-ShipWithoutNativeKernels): every native kernel runs as C#.'
+}
