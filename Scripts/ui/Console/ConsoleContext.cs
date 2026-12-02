@@ -55,6 +55,7 @@ internal sealed class ConsoleContext
     public required Action<string> SetObserverIdentityBadge { get; init; }
     public required Action UpdateLanguageButton { get; init; }
     public required Func<string> MeasureLayout { get; init; }
+    public required Func<string, string> MeasureTouch { get; init; }
     public required Func<string, string> ToggleCountryTags { get; init; }
     public required Func<string> CastSnowgrave { get; init; }
     public required Func<string> CastWeirdRoute { get; init; }

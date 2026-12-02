@@ -75,6 +75,7 @@ public partial class DealOrForceGame
         SetObserverIdentityBadge = text => _identityTag.Text = text,
         UpdateLanguageButton = UpdateConsoleLanguageButton,
         MeasureLayout = () => LayoutAudit.Report(this),
+        MeasureTouch = label => TouchAudit.Report(this, label),
         ToggleCountryTags = ConsoleCountryTags,
         CastSnowgrave = ConsoleSnowgrave,
         CastWeirdRoute = ConsoleWeirdRoute,

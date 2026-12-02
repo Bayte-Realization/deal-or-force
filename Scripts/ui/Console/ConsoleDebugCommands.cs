@@ -139,6 +139,11 @@ internal static class ConsoleDebugCommands
             "Look at the interface on screen and name every caption that has been squeezed to " +
             "nothing. The bug that hid four headings in this project, findable in one command.",
             _ => ctx.MeasureLayout(), "captions");
+        add("touch", "DEBUG", "touch [label]",
+            "Count the buttons, captions and panels on screen and name every control a finger " +
+            "cannot hit: under 44 dp, on top of another, or in the screen's cut-out. Every line " +
+            "also goes to the log behind " + TouchAudit.Prefix + ", for a phone read with adb.",
+            a => ctx.MeasureTouch(a), "census");
         add("cadence", "DEBUG", "cadence [filter]",
             "How often each pass has run, per step - the quickest way to see a system that " +
             "thinks in days running on every step instead.", a => Cadence(ctx, a));
