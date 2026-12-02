@@ -464,7 +464,7 @@ internal static class ShellRegionVisualsView
         if (expand) lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (clip) lbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         lbl.AddThemeFontOverride("font", ctx.Font(fontKey, tabular));
-        lbl.AddThemeFontSizeOverride("font_size", size);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }

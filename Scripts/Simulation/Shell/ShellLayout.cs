@@ -185,7 +185,9 @@ public static class ShellLayout
 
             var minimapReserve = (compact ? 98f : 130f) + 14f;
             var alertY = date.Bottom + DockGap;
-            alert = alert with { Y = alertY, H = Math.Max(160f, mapBar.Y - minimapReserve - alertY) };
+            // Wider on a phone: its rows are set in the phone's larger type (Ui.Text) and were cut to a few words.
+            const float touchAlertW = 340f;
+            alert = alert with { X = alert.Right - touchAlertW, W = touchAlertW, Y = alertY, H = Math.Max(160f, mapBar.Y - minimapReserve - alertY) };
         }
 
         var topRightLimit = touchMode ? touchModeBar.X - DockGap : date.X - DockGap;

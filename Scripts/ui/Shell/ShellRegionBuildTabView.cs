@@ -51,7 +51,7 @@ internal static class ShellRegionBuildTabView
             };
             b.AddThemeStyleboxOverride("normal", on ? chipOn : chipNorm);
             b.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-            b.AddThemeFontSizeOverride("font_size", 10);
+            b.AddThemeFontSizeOverride("font_size", Ui.Text(10));
             b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
             b.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.RegionBuildCategory = captured; onQueued?.Invoke(); };
             bar.AddChild(b);
@@ -66,7 +66,7 @@ internal static class ShellRegionBuildTabView
         };
         fullBtn.AddThemeStyleboxOverride("normal", ctx.NineSlice("button_brass_cta_9s", 8, 6, 2, 6, 2, "shell.plate_top", "shell.brass_hi", 2));
         fullBtn.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        fullBtn.AddThemeFontSizeOverride("font_size", 10);
+        fullBtn.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         fullBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         fullBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenConstruction?.Invoke(); };
         bar.AddChild(fullBtn);
@@ -112,13 +112,13 @@ internal static class ShellRegionBuildTabView
 
         var nm = new Label { Text = Loc.Get(def.Name), VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         nm.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        nm.AddThemeFontSizeOverride("font_size", 12);
+        nm.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         nm.AddThemeColorOverride("font_color", Ui.Colour(disabled ? "shell.paper_faint" : "shell.paper"));
         infoCol.AddChild(nm);
 
         var meta = new Label { Text = Loc.Format("shell.ws.reg.build_meta_fmt", builtLv, Fmt.Money(cost), days), VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         meta.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        meta.AddThemeFontSizeOverride("font_size", 10);
+        meta.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         meta.AddThemeColorOverride("font_color", Ui.Colour(lowFunds ? "shell.state.warning_text" : "shell.paper_faint"));
         infoCol.AddChild(meta);
 
@@ -155,7 +155,7 @@ internal static class ShellRegionBuildTabView
         chip.AddThemeStyleboxOverride("hover", hov);
         chip.AddThemeStyleboxOverride("disabled", dis);
         chip.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        chip.AddThemeFontSizeOverride("font_size", 10);
+        chip.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         chip.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         chip.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_ghost"));
         return chip;

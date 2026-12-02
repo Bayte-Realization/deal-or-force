@@ -123,7 +123,7 @@ public partial class DealOrForceGame
         _datePlateDeals.ClipText = true;
         _datePlateDeals.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _datePlateDeals.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _datePlateDeals.AddThemeFontSizeOverride("font_size", 12);
+        _datePlateDeals.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         StyleHudButton(_datePlateDeals, false);
         controls.AddChild(_datePlateDeals);
 

@@ -305,7 +305,7 @@ internal sealed class ShellStripView
         btn.AddThemeStyleboxOverride("normal", _ctx.BorderedBox("shell.plate_top", "shell.engrave", 1, 2, 4, 2, 4, 2));
         btn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 4, 2, 4, 2));
         btn.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        btn.AddThemeFontSizeOverride("font_size", smallVp ? 11 : 13);
+        btn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(smallVp ? 11 : 13));
         btn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         btn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _ctx.OpenScreen?.Invoke("Military"); };
         _stripRow.AddChild(btn);
@@ -382,7 +382,7 @@ internal sealed class ShellStripView
             }
             var cl = new Label { Text = compactCount, VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
             cl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-            cl.AddThemeFontSizeOverride("font_size", smallVp ? 11 : 13);
+            cl.AddThemeFontSizeOverride("font_size", Ui.ChromeText(smallVp ? 11 : 13));
             cl.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
             crow.AddChild(cl);
         }
@@ -414,13 +414,13 @@ internal sealed class ShellStripView
 
             var nm = new Label { Text = title, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.Off, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore };
             nm.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            nm.AddThemeFontSizeOverride("font_size", smallVp ? 11 : 14);
+            nm.AddThemeFontSizeOverride("font_size", Ui.ChromeText(smallVp ? 11 : 14));
             nm.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
             r1.AddChild(nm);
 
             var dv = new Label { Text = divsText, HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.Off, MouseFilter = Control.MouseFilterEnum.Ignore };
             dv.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-            dv.AddThemeFontSizeOverride("font_size", smallVp ? 10 : 11);
+            dv.AddThemeFontSizeOverride("font_size", Ui.ChromeText(smallVp ? 10 : 11));
             dv.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_muted"));
             r1.AddChild(dv);
 
@@ -438,7 +438,7 @@ internal sealed class ShellStripView
 
             var st = new Label { Text = statusText, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.Off, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore };
             st.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-            st.AddThemeFontSizeOverride("font_size", smallVp ? 10 : 11);
+            st.AddThemeFontSizeOverride("font_size", Ui.ChromeText(smallVp ? 10 : 11));
             st.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_muted"));
             r2.AddChild(st);
 
@@ -446,7 +446,7 @@ internal sealed class ShellStripView
             {
                 var gr = new Label { Text = groupText, HorizontalAlignment = HorizontalAlignment.Right, MouseFilter = Control.MouseFilterEnum.Ignore };
                 gr.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-                gr.AddThemeFontSizeOverride("font_size", 10);
+                gr.AddThemeFontSizeOverride("font_size", Ui.ChromeText(10));
                 gr.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_faint"));
                 r2.AddChild(gr);
             }
@@ -478,7 +478,7 @@ internal sealed class ShellStripView
 
         var lbl = new Label { Text = summary, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         lbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        lbl.AddThemeFontSizeOverride("font_size", 11);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
         lbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(lbl);
 
@@ -491,7 +491,7 @@ internal sealed class ShellStripView
         undoBtn.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_umber_9s", 8, 7, 2, 7, 2));
         undoBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 7, 2, 7, 2));
         undoBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        undoBtn.AddThemeFontSizeOverride("font_size", 11);
+        undoBtn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
         undoBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         undoBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _ctx.PerformBatchUndo?.Invoke(); };
         row.AddChild(undoBtn);

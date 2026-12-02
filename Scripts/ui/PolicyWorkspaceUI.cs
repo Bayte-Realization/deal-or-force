@@ -74,7 +74,7 @@ public partial class DealOrForceGame
             button.Name = "PolicyTab_" + id;
             button.SetMeta("atlas_tab_button", true);
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+            button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
             button.ClipText = true; button.TooltipText = Ui.Tip(Tr(tab.Label));
             StyleButton(button, id == _policyTab);
             tabs.AddChild(button); _policyTabs[id] = button;

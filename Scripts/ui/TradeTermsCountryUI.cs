@@ -37,7 +37,7 @@ public partial class DealOrForceGame
             Name = "TradeTermsLine", AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false
         };
-        line.AddThemeFontSizeOverride("font_size", 12);
+        line.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         line.AddThemeColorOverride("font_color", Ui.Colour("text.muted"));
         box.AddChild(line);
         var siblingHeight = tradeButton.CustomMinimumSize.Y >= 26f

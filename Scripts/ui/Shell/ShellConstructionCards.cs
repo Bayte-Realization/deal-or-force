@@ -145,7 +145,7 @@ internal static class ShellConstructionCards
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         nameLbl.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        nameLbl.AddThemeFontSizeOverride("font_size", 14);
+        nameLbl.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         nameLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         top.AddChild(nameLbl);
 
@@ -158,7 +158,7 @@ internal static class ShellConstructionCards
                 standingHere, targetState?.DisplayName ?? "—", standingNation))
         };
         badge.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        badge.AddThemeFontSizeOverride("font_size", 11);
+        badge.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         badge.AddThemeColorOverride("font_color", Ui.Colour(standingHere > 0 ? "shell.brass_hi" : "shell.paper_faint"));
         top.AddChild(badge);
 
@@ -171,7 +171,7 @@ internal static class ShellConstructionCards
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         costLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        costLbl.AddThemeFontSizeOverride("font_size", 11);
+        costLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         costLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         col.AddChild(costLbl);
 
@@ -183,7 +183,7 @@ internal static class ShellConstructionCards
             MouseFilter = Control.MouseFilterEnum.Pass, TooltipText = Ui.Tip(fullTip)
         };
         effectLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        effectLbl.AddThemeFontSizeOverride("font_size", 11);
+        effectLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         effectLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(effectLbl);
         card.TooltipText = Ui.Tip(fullTip);
@@ -224,7 +224,7 @@ internal static class ShellConstructionCards
         placeBtn.AddThemeStyleboxOverride("normal", ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_top", "shell.brass_hi", 3));
         placeBtn.AddThemeStyleboxOverride("hover", ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_hover", "shell.paper", 3));
         placeBtn.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        placeBtn.AddThemeFontSizeOverride("font_size", 12);
+        placeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         placeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         placeBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); actions.PlaceOnMap(kind); };
         row.AddChild(placeBtn);
@@ -290,7 +290,7 @@ internal static class ShellConstructionCards
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         bName.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        bName.AddThemeFontSizeOverride("font_size", 13);
+        bName.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         bName.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         top.AddChild(bName);
 
@@ -304,7 +304,7 @@ internal static class ShellConstructionCards
             MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
         };
         regBtn.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        regBtn.AddThemeFontSizeOverride("font_size", 11);
+        regBtn.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         regBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         regBtn.Pressed += () => { if (region is not null) { ctx.PlayCue?.Invoke("ui_select"); onFocusRegion(region); } };
         top.AddChild(regBtn);
@@ -335,7 +335,7 @@ internal static class ShellConstructionCards
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         paidLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        paidLbl.AddThemeFontSizeOverride("font_size", 10);
+        paidLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         paidLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(paidLbl);
 
@@ -345,7 +345,7 @@ internal static class ShellConstructionCards
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         statusLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        statusLbl.AddThemeFontSizeOverride("font_size", 11);
+        statusLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         statusLbl.AddThemeColorOverride("font_color", Ui.Colour(unfunded ? "shell.state.negative_text" : "shell.paper_muted"));
         col.AddChild(statusLbl);
 
@@ -362,7 +362,7 @@ internal static class ShellConstructionCards
 
         var title = new Label { Text = Loc.Get("shell.ws.build.queue_empty_title") };
         title.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        title.AddThemeFontSizeOverride("font_size", 13);
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         title.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(title);
 
@@ -372,7 +372,7 @@ internal static class ShellConstructionCards
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         hint.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        hint.AddThemeFontSizeOverride("font_size", 11);
+        hint.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         hint.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(hint);
         return card;
@@ -391,7 +391,7 @@ internal static class ShellConstructionCards
         b.AddThemeStyleboxOverride("normal", ctx.NineSlice("button_umber_9s", 8, 6, 3, 6, 3, "shell.plate_bottom", "shell.engrave", 2));
         b.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 6, 3, 6, 3));
         b.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        b.AddThemeFontSizeOverride("font_size", 12);
+        b.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         b.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         b.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); onClick(); };
         return b;
@@ -409,7 +409,7 @@ internal static class ShellConstructionCards
 
         var cap = new Label { Text = caption, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         cap.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        cap.AddThemeFontSizeOverride("font_size", 10);
+        cap.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         cap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(cap);
 
@@ -419,7 +419,7 @@ internal static class ShellConstructionCards
 
         valLbl = new Label { Text = "—" };
         valLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        valLbl.AddThemeFontSizeOverride("font_size", 16);
+        valLbl.AddThemeFontSizeOverride("font_size", Ui.Text(16));
         valLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(valLbl);
 
@@ -430,7 +430,7 @@ internal static class ShellConstructionCards
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         subLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        subLbl.AddThemeFontSizeOverride("font_size", 10);
+        subLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         subLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         row.AddChild(subLbl);
     }

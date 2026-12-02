@@ -39,7 +39,7 @@ public partial class DealOrForceGame
             AccessibilityName = Tr("Navigation search")
         }, "Search");
         Tip(_campaignNavigationSearch, "Type to filter the navigation rail. Enter searches every screen and place in the campaign for the same words (Ctrl+K).");
-        _campaignNavigationSearch.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.body", 12));
+        _campaignNavigationSearch.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.body", 12)));
         _campaignNavigationSearch.TextChanged += text =>
         { _campaignNavigationFilter = text.Trim(); LayoutCampaignNavigation(); };
         // Find left the top bar with step 3 of the interface plan; its way in is here now, where a
@@ -97,7 +97,7 @@ public partial class DealOrForceGame
             button.SetMeta("navigation_short", item.Short); button.SetMeta("icon_above", true);
             button.SetMeta("atlas_nav_tile", true); button.SetMeta(LocUpperMeta, true);
             button.Text = button.Text.ToUpperInvariant(); button.SetMeta(LocAppliedMeta, button.Text);
-            button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.navigation", 11));
+            button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.navigation", 11)));
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.RemoveMeta("icon_caption_minimum");
             StyleCampaignNavigationButton(button, false);

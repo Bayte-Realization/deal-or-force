@@ -222,7 +222,7 @@ public partial class DealOrForceGame
             var button = ActionButton(caption, () => ReviewFinanceAction(captured), 0, 36);
             button.Name = "FinanceAction_" + id;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.body", 13));
+            button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.body", 13)));
             actions.AddChild(button); _financeActions[id] = button;
         }
         _financePreview = WrappedUltimatumText("", 12); _financePreview.Name = "FinanceActionPreview"; actions.AddChild(_financePreview);

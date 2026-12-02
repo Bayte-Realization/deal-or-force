@@ -128,7 +128,7 @@ internal sealed class ShellMessageModalView
         if (_closeBtn is not null)
         {
             _closeBtn.CustomMinimumSize = touch ? new Vector2(42, 42) : new Vector2(32, 32);
-            _closeBtn.AddThemeFontSizeOverride("font_size", touch ? 20 : 17);
+            _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 20 : 17));
         }
         var w = compact ? 372f : 464f;
         var y = profile.DatePlate.Bottom + 4f;
@@ -240,7 +240,7 @@ internal sealed class ShellMessageModalView
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         _headerTitle.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _headerTitle.AddThemeFontSizeOverride("font_size", 15);
+        _headerTitle.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         _headerTitle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(_headerTitle);
 
@@ -256,7 +256,7 @@ internal sealed class ShellMessageModalView
 
         _countBadgeLabel = new Label { Text = "0", HorizontalAlignment = HorizontalAlignment.Center };
         _countBadgeLabel.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _countBadgeLabel.AddThemeFontSizeOverride("font_size", 11);
+        _countBadgeLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _countBadgeLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         badge.AddChild(_countBadgeLabel);
 
@@ -271,7 +271,7 @@ internal sealed class ShellMessageModalView
             TooltipText = Ui.Tip(Loc.Get("shell.ws.modal.close_tip"))
         };
         _closeBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _closeBtn.AddThemeFontSizeOverride("font_size", touchInit ? 20 : 17);
+        _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(touchInit ? 20 : 17));
         _closeBtn.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_umber_9s", 8, 6, 2, 6, 2));
         _closeBtn.AddThemeStyleboxOverride("hover", _closeHover);
         _closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
@@ -299,7 +299,7 @@ internal sealed class ShellMessageModalView
                 FocusMode = Control.FocusModeEnum.None
             };
             b.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            b.AddThemeFontSizeOverride("font_size", 13);
+            b.AddThemeFontSizeOverride("font_size", Ui.Text(13));
             b.Pressed += () =>
             {
                 _ctx.PlayCue?.Invoke("ui_select");
@@ -328,7 +328,7 @@ internal sealed class ShellMessageModalView
             ClipText = true
         };
         cap.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        cap.AddThemeFontSizeOverride("font_size", 11);
+        cap.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         cap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         parent.AddChild(cap);
 
@@ -379,7 +379,7 @@ internal sealed class ShellMessageModalView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         title.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        title.AddThemeFontSizeOverride("font_size", 12);
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         title.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(title);
 
@@ -398,7 +398,7 @@ internal sealed class ShellMessageModalView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         pillLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        pillLbl.AddThemeFontSizeOverride("font_size", 10);
+        pillLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         pillLbl.AddThemeColorOverride("font_color", Ui.Colour(accentTok));
         pillBox.AddChild(pillLbl);
 
@@ -501,7 +501,7 @@ internal sealed class ShellMessageModalView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         empty.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-        empty.AddThemeFontSizeOverride("font_size", 13);
+        empty.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         empty.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         emptyCard.AddChild(empty);
         _newsRows.AddChild(emptyCard);
@@ -595,7 +595,7 @@ internal sealed class ShellMessageModalView
             Ui.ChromeBox(accentTok, 0.20f, accentTok, 0.75f, cornerRadius: 2, borderWidth: 1, padX: 5, padY: 0));
         var pillLbl = new Label { Text = Loc.Format("shell.ws.modal.chapter_pill_fmt", chapter.Number) };
         pillLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        pillLbl.AddThemeFontSizeOverride("font_size", 10);
+        pillLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         pillLbl.AddThemeColorOverride("font_color", Ui.Colour(accentTok));
         pill.AddChild(pillLbl);
         metaRow.AddChild(pill);
@@ -608,7 +608,7 @@ internal sealed class ShellMessageModalView
             ClipText = true
         };
         years.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        years.AddThemeFontSizeOverride("font_size", 11);
+        years.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         years.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         metaRow.AddChild(years);
 
@@ -627,7 +627,7 @@ internal sealed class ShellMessageModalView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         label.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         label.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(label);
     }
@@ -658,7 +658,7 @@ internal sealed class ShellMessageModalView
             Ui.ChromeBox(accentTok, 0.20f, accentTok, 0.75f, cornerRadius: 2, borderWidth: 1, padX: 5, padY: 0));
         var catLbl = new Label { Text = Loc.Get(catKey) };
         catLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        catLbl.AddThemeFontSizeOverride("font_size", 10);
+        catLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         catLbl.AddThemeColorOverride("font_color", Ui.Colour(accentTok));
         catPill.AddChild(catLbl);
         metaRow.AddChild(catPill);
@@ -671,7 +671,7 @@ internal sealed class ShellMessageModalView
             ClipText = true
         };
         dt.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        dt.AddThemeFontSizeOverride("font_size", 11);
+        dt.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         dt.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         metaRow.AddChild(dt);
 
@@ -714,7 +714,7 @@ internal sealed class ShellMessageModalView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         txt.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-        txt.AddThemeFontSizeOverride("font_size", 13);
+        txt.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         txt.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(txt);
 

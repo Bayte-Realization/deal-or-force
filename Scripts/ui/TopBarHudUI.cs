@@ -258,7 +258,7 @@ public partial class DealOrForceGame
         var identitySize = 18;
         while (identitySize > 12 && identityFont.GetStringSize(_identity.Text, HorizontalAlignment.Left, -1, identitySize).X >
                System.Math.Max(154, _identity.Size.X)) identitySize--;
-        _identity.AddThemeFontSizeOverride("font_size", identitySize);
+        _identity.AddThemeFontSizeOverride("font_size", Ui.Text(identitySize));
         // No tag for nobody: "OBS" read in Russian as "НАБ", a word nobody could place.
         var leader = Rulers.HeadOfState(_campaign, player);
         _identityTag.Text = WatchingWorld
@@ -709,6 +709,8 @@ public partial class DealOrForceGame
 
     private static void FitHudLine(Label label, string full, string shorter, float width, int preferred, int minimum)
     {
+        preferred = Ui.Text(preferred);
+        minimum = Ui.Text(minimum);
         var font = label.GetThemeFont("font");
         var shown = font.GetStringSize(full, HorizontalAlignment.Left, -1, preferred).X <= width ? full : shorter;
         var size = preferred;

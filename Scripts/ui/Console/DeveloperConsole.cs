@@ -126,7 +126,7 @@ internal sealed class DeveloperConsole
                    (isTouch ? "" : " · Tab completes · Up and Down are the history") +
                    "\nCommands are local and deterministic."
         };
-        _output.AddThemeFontSizeOverride("normal_font_size", (int)Ui.Metric("ui.font.console", isTouch ? 15 : 14));
+        _output.AddThemeFontSizeOverride("normal_font_size", Ui.Text((int)Ui.Metric("ui.font.console", isTouch ? 15 : 14)));
         rows.AddChild(_output);
 
         // Through Placeholder rather than straight into the field, so the hint follows a change

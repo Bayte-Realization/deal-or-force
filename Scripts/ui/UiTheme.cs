@@ -113,6 +113,65 @@ internal static class Ui
     internal const int DisplayThreshold = 16;
 
     /// <summary>
+    /// The size a caption is set in on this device. Every font size the interface sets passes here.
+    ///
+    /// The interface was drawn for a monitor. On a phone held sideways one canvas pixel is half a
+    /// dp, so the scale's smallest step (10) came out at 5 sp and body text (12-13) at 6-6.5 sp,
+    /// against the 12 sp Android treats as a floor. The setting "Text size on a phone" lifts the
+    /// smallest step to a floor and stretches the steps above it towards the headings, which keep
+    /// their size: the order of the scale stays and its small end grows. Off a phone, and with the
+    /// setting at "As on a PC", the size is the one asked for.
+    /// </summary>
+    internal static int Text(int px)
+    {
+        var floor = PhoneTextFloor;
+        if (floor <= 0 || px <= 0 || px >= PhoneTextTop) return px;
+        var smallest = TypeSteps[0];
+        if (floor <= smallest) return px;
+        if (px <= smallest) return Math.Max(px, (int)MathF.Round(floor * px / (float)smallest));
+        var along = (px - smallest) / (float)(PhoneTextTop - smallest);
+        return (int)MathF.Round(floor + along * (PhoneTextTop - floor));
+    }
+
+    /// <summary>
+    /// The size of a caption in the campaign HUD's fixed chrome (the corner's figures, the army
+    /// strip, the touch-mode switches), which keeps it on a phone too. Those cells have the width
+    /// the PC gives them, and larger words there are cut to their first letters; they grow with the
+    /// phone's own HUD layout (docs/ANDROID_UI_PASS_2026_12_03_RU.md, item 2), not with the scale.
+    /// </summary>
+    internal static int ChromeText(int px) => px;
+
+    /// <summary>Headings at this size and above keep it on a phone.</summary>
+    internal const int PhoneTextTop = 26;
+
+    /// <summary>The setting that picks the floor; its values are canvas pixels, "0" meaning as on a PC.</summary>
+    internal const string PhoneTextSetting = "phone_text_size";
+
+    /// <summary>The floor when the setting is missing from the data (an older skin or a mod).</summary>
+    private const int PhoneTextDefault = 16;
+
+    private static int _phoneTextFloor;
+    private static ulong _phoneTextFrame = ulong.MaxValue;
+
+    /// <summary>The canvas size of the smallest step on this device, or 0 for the size asked for. Read once a frame.</summary>
+    internal static int PhoneTextFloor
+    {
+        get
+        {
+            if (PlatformProfile.Current?.IsTouchPrimary != true) return 0;
+            var frame = Engine.GetProcessFrames();
+            if (frame == _phoneTextFrame) return _phoneTextFloor;
+            _phoneTextFrame = frame;
+            var chosen = SettingsCatalog.Chosen(PhoneTextSetting);
+            _phoneTextFloor = int.TryParse(chosen, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out var floor)
+                ? Math.Clamp(floor, 0, 24)
+                : PhoneTextDefault;
+            return _phoneTextFloor;
+        }
+    }
+
+    /// <summary>
     /// How tightly the interface packs its rows: 1 is comfortable, below is compact.
     ///
     /// Read from `hud.density` in the skin so one number retunes every list in the game, and so

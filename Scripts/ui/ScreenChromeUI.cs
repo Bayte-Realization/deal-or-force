@@ -131,7 +131,7 @@ public partial class DealOrForceGame
         var button = ActionButton(label, action, width, height, selected);
         ApplySculptedButtonVolume(button, selected, padLeft: 10, padTop: 4, padRight: 10, padBottom: 4);
         button.AddThemeFontSizeOverride("font_size",
-            touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : (int)Ui.Metric("ui.font.tab", 13));
+            Ui.Text(touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : (int)Ui.Metric("ui.font.tab", 13)));
         strip.AddChild(button);
         return button;
     }

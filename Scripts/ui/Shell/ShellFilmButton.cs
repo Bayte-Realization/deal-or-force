@@ -25,7 +25,7 @@ internal static class ShellFilmButton
         button.AddThemeStyleboxOverride("hover", hover);
         button.AddThemeStyleboxOverride("pressed", hover);
         button.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        button.AddThemeFontSizeOverride("font_size", touch ? 14 : 13);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 14 : 13));
         button.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         button.Pressed += () =>
         {

@@ -376,6 +376,14 @@
     "description": "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one.",
     "minimum": 0.75, "maximum": 1.75, "step": 0.05, "default": 1.0, "unit": "percent"
   },
+  "phone_text_size": {
+    "category": "video", "order": 331, "kind": "choice", "touch_only": true, "needs_restart": true,
+    "name": "Text size on a phone",
+    "description": "Phones and tablets only. The interface was drawn for a monitor, and on a phone its small captions come out about a millimetre tall. A larger size lifts the small text and leaves the headings alone; where the bigger words have no room, they are shortened. Takes effect after the game restarts.",
+    "values": ["0", "14", "16", "18"],
+    "labels": ["phone_text.pc", "phone_text.larger", "phone_text.large", "phone_text.largest"],
+    "default": "16"
+  },
 
   // ---------------------------------------------------------------- sound ----------------
   "volume_master": {

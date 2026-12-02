@@ -88,7 +88,7 @@ public partial class DealOrForceGame
         header.AddChild(_countryCardFlagEdit);
         var countryClose = ActionButton("×", CloseMapSelection, isTouch ? 42 : 34, isTouch ? 42 : 32);
         countryClose.Name = "CloseCountryCard";
-        countryClose.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+        countryClose.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         countryClose.TooltipText = Ui.Tip(Tr("Close"));
         header.AddChild(countryClose);
 
@@ -191,7 +191,7 @@ public partial class DealOrForceGame
         regionHeader.AddChild(regionDetailsBtn);
         var regionClose = ActionButton("×", CloseRegionCard, isTouch ? 42 : 32, isTouch ? 42 : 32);
         regionClose.Name = "CloseRegionCard";
-        regionClose.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+        regionClose.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         regionClose.TooltipText = Ui.Tip(Tr("Close"));
         regionHeader.AddChild(regionClose);
 
@@ -914,7 +914,7 @@ public partial class DealOrForceGame
                 : TextServer.OverrunBehavior.NoTrimming,
             TooltipText = value ?? ""
         };
-        figure.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.body", 13));
+        figure.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.body", 13)));
         figure.AddThemeColorOverride("font_color", Ui.Colour(valueToken));
         figure.MouseFilter = Control.MouseFilterEnum.Ignore;
         row.AddChild(figure);

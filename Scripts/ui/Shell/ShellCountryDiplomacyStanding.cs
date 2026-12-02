@@ -292,7 +292,7 @@ internal static class ShellCountryDiplomacyStanding
         btn.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.paper", 1, 2, 7, 2, 7, 2));
         btn.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 7, padY: 2));
         btn.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        btn.AddThemeFontSizeOverride("font_size", 11);
+        btn.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         btn.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         btn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); onClick?.Invoke(); };
         return btn;

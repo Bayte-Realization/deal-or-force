@@ -85,7 +85,7 @@ public partial class DealOrForceGame
         var isTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var close = ActionButton("×", CloseMovementPanel, isTouch ? 42 : 32, isTouch ? 42 : 32);
         close.Name = "CloseMovementPanel";
-        close.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+        close.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         close.TooltipText = Ui.Tip(Tr("Close"));
         return close;
     }

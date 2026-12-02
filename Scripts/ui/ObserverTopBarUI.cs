@@ -122,7 +122,7 @@ public partial class DealOrForceGame
         var worldSize = 18;
         while (worldSize > 12 && worldFont.GetStringSize(_identity.Text, HorizontalAlignment.Left, -1, worldSize).X >
                System.Math.Max(154, _identity.Size.X)) worldSize--;
-        _identity.AddThemeFontSizeOverride("font_size", worldSize);
+        _identity.AddThemeFontSizeOverride("font_size", Ui.Text(worldSize));
         _identityTag.Text = Tr("Observer mode");
         _identityTag.TooltipText = Ui.Tip(Tr("shell.obs.badge_world"));
         _identity.TooltipText = Ui.Tip(Tr("The world") + "\n" + Tr("Observer mode"));

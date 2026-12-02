@@ -13,7 +13,7 @@ internal sealed partial class ShellMapBarView
     {
         var caption = new Label { Text = Loc.Get("shell.night_lights") };
         caption.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        caption.AddThemeFontSizeOverride("font_size", 12);
+        caption.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         caption.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         parent.AddChild(caption);
 

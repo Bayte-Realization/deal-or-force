@@ -65,7 +65,7 @@ public partial class StartupIntro : CanvasLayer
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore,
             AutowrapMode = TextServer.AutowrapMode.WordSmart };
         label.AddThemeColorOverride("font_color", Ui.Colour("text.muted"));
-        label.AddThemeFontSizeOverride("font_size", 15);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         _cover.AddChild(label); return label;
     }
 

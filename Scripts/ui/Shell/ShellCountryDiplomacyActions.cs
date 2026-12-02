@@ -53,7 +53,7 @@ internal static class ShellCountryDiplomacyActions
         }
         var hLbl = new Label { Text = Loc.Get("shell.dip.actions_header"), ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         hLbl.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        hLbl.AddThemeFontSizeOverride("font_size", 12);
+        hLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         hLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         head.AddChild(hLbl);
         col.AddChild(ShellContext.CreateRuledLine(91, "shell.rule", 1.0f, 3f));
@@ -323,7 +323,7 @@ internal static class ShellCountryDiplomacyActions
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         lbl.AddThemeFontOverride("font", ctx.Font(primary ? "shell.serif_semibold" : "shell.sans"));
-        lbl.AddThemeFontSizeOverride("font_size", 11);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(disabled ? "shell.paper_ghost" : "shell.paper"));
         row.AddChild(lbl);
 
@@ -335,7 +335,7 @@ internal static class ShellCountryDiplomacyActions
                 VerticalAlignment = VerticalAlignment.Center,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            pip.AddThemeFontSizeOverride("font_size", 9);
+            pip.AddThemeFontSizeOverride("font_size", Ui.Text(9));
             pip.AddThemeColorOverride("font_color", Ui.Colour(willingHint.Value ? "shell.state.positive" : "shell.state.negative_text"));
             row.AddChild(pip);
         }

@@ -312,8 +312,8 @@ internal sealed class ShellXpStripView
         {
             var c = _cells[i];
             c.Icon.CustomMinimumSize = new Vector2(iconSz, iconSz);
-            c.Value.AddThemeFontSizeOverride("font_size", valFont);
-            c.Rate.AddThemeFontSizeOverride("font_size", rateFont);
+            c.Value.AddThemeFontSizeOverride("font_size", Ui.ChromeText(valFont));
+            c.Rate.AddThemeFontSizeOverride("font_size", Ui.ChromeText(rateFont));
             c.Rate.Visible = !compact;
             c.ProgressBar.QueueRedraw();
             c.SepGroove?.QueueRedraw();
@@ -330,7 +330,7 @@ internal sealed class ShellXpStripView
         ShellContext.PlaceRect(_observerBadge, new ShellRect(obsX, rect.Y, obsW, rect.H));
         if (!_observerFitsInStrip) _observerBadge.Visible = false;
         _observerIcon.CustomMinimumSize = new Vector2(compact ? 12 : 15, compact ? 12 : 15);
-        _observerLabel.AddThemeFontSizeOverride("font_size", compact ? 10 : 12);
+        _observerLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(compact ? 10 : 12));
         _hasObsSig = false;
     }
 

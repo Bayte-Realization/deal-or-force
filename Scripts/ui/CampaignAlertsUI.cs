@@ -64,7 +64,7 @@ public partial class DealOrForceGame
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, FocusMode = FocusModeEnum.None,
             CustomMinimumSize = new Vector2(0, AlertRowHeight), MouseDefaultCursorShape = CursorShape.PointingHand
         };
-        row.AddThemeFontSizeOverride("font_size", 13);
+        row.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         return row;
     }
 
@@ -101,7 +101,7 @@ public partial class DealOrForceGame
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         StyleHudButton(_alertMore, false, true);
-        _alertMore.AddThemeFontSizeOverride("font_size", 12);
+        _alertMore.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _alertMore.AddThemeColorOverride("font_color", Ui.Colour("text.body_soft"));
         _alertMore.Pressed += ToggleCampaignAlertList;
         _alertListRows.AddChild(_alertMore);

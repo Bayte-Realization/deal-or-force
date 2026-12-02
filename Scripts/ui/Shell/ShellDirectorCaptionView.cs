@@ -95,8 +95,8 @@ internal sealed class ShellDirectorCaptionView
     private void Place(ShellLayoutProfile profile)
     {
         var small = profile.Compact && !profile.TouchMode;
-        _kicker.AddThemeFontSizeOverride("font_size", small ? 11 : 12);
-        _title.AddThemeFontSizeOverride("font_size", small ? 13 : 15);
+        _kicker.AddThemeFontSizeOverride("font_size", Ui.Text(small ? 11 : 12));
+        _title.AddThemeFontSizeOverride("font_size", Ui.Text(small ? 13 : 15));
         _icon.CustomMinimumSize = small ? new Vector2(20, 20) : new Vector2(26, 26);
         var rect = ShellLayout.DirectorCaptionRect(profile);
         _plate.CustomMinimumSize = new Vector2(rect.W, 0f);

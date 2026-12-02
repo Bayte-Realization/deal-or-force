@@ -256,7 +256,7 @@ internal sealed class CountryPickerDossier
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         caption.AddThemeFontOverride("font", MenuChromeTheme.TrackedCaps());
-        caption.AddThemeFontSizeOverride("font_size", 10);
+        caption.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         caption.AddThemeColorOverride("font_color", MenuChromeTheme.PaperFaint);
         stack.AddChild(caption);
 

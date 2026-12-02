@@ -331,7 +331,7 @@ public partial class DealOrForceGame
     {
         Text = Loc.Get(text), AutowrapMode = TextServer.AutowrapMode.WordSmart,
         SizeFlagsHorizontal = SizeFlags.ExpandFill,
-        LabelSettings = new LabelSettings { FontSize = size, FontColor = Ui.Colour("text.body") }
+        LabelSettings = new LabelSettings { FontSize = Ui.Text(size), FontColor = Ui.Colour("text.body") }
     };
 
     private void RefreshUltimatumComposer()

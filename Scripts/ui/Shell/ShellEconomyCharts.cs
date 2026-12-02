@@ -185,19 +185,19 @@ internal static class ShellEconomyCharts
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         capLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        capLbl.AddThemeFontSizeOverride("font_size", 10);
+        capLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         capLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         row.AddChild(capLbl);
 
         valueLbl = new Label { Text = "—", VerticalAlignment = VerticalAlignment.Center };
         valueLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        valueLbl.AddThemeFontSizeOverride("font_size", 13);
+        valueLbl.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         valueLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(valueLbl);
 
         subLbl = new Label { Text = "", VerticalAlignment = VerticalAlignment.Center };
         subLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        subLbl.AddThemeFontSizeOverride("font_size", 10);
+        subLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         subLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         row.AddChild(subLbl);
         return card;
@@ -228,13 +228,13 @@ internal static class ShellEconomyCharts
 
         var hdr = new Label { Text = Loc.Get("shell.ws.eco.gp_cta_title"), ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         hdr.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        hdr.AddThemeFontSizeOverride("font_size", 13);
+        hdr.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         hdr.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         top.AddChild(hdr);
 
         var statusLbl = new Label { Text = Loc.Get("shell.ws.eco.gp_cta_none"), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         statusLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        statusLbl.AddThemeFontSizeOverride("font_size", 11);
+        statusLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         statusLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         col.AddChild(statusLbl);
 
@@ -249,7 +249,7 @@ internal static class ShellEconomyCharts
         openBtn.AddThemeStyleboxOverride("normal", ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_top", "shell.brass_hi", 3));
         openBtn.AddThemeStyleboxOverride("hover", ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_hover", "shell.paper", 3));
         openBtn.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        openBtn.AddThemeFontSizeOverride("font_size", 12);
+        openBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         openBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         openBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenGrandProjects?.Invoke(); };
         col.AddChild(openBtn);
@@ -268,7 +268,7 @@ internal static class ShellEconomyCharts
 
         var cap = new Label { Text = caption, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         cap.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        cap.AddThemeFontSizeOverride("font_size", 10);
+        cap.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         cap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(cap);
 
@@ -278,7 +278,7 @@ internal static class ShellEconomyCharts
 
         valueLbl = new Label { Text = "—" };
         valueLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        valueLbl.AddThemeFontSizeOverride("font_size", 16);
+        valueLbl.AddThemeFontSizeOverride("font_size", Ui.Text(16));
         valueLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(valueLbl);
 
@@ -289,7 +289,7 @@ internal static class ShellEconomyCharts
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         subLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        subLbl.AddThemeFontSizeOverride("font_size", 10);
+        subLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         subLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         row.AddChild(subLbl);
         return col;
@@ -328,7 +328,7 @@ internal static class ShellEconomyCharts
             {
                 var sl1 = new Label { Text = nm, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore };
                 sl1.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-                sl1.AddThemeFontSizeOverride("font_size", 10);
+                sl1.AddThemeFontSizeOverride("font_size", Ui.Text(10));
                 sl1.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
                 sv.AddChild(sl1);
             }
@@ -336,7 +336,7 @@ internal static class ShellEconomyCharts
             {
                 var sl2 = new Label { Text = $"{pct}%", ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
                 sl2.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-                sl2.AddThemeFontSizeOverride("font_size", 11);
+                sl2.AddThemeFontSizeOverride("font_size", Ui.Text(11));
                 sl2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
                 sv.AddChild(sl2);
             }
@@ -468,7 +468,7 @@ internal static class ShellEconomyCharts
             okCard.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 2, 7, 4, 7, 4));
             var okLbl = new Label { Text = Loc.Get("shell.ws.eco.shortages_none"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             okLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-            okLbl.AddThemeFontSizeOverride("font_size", 11);
+            okLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             okLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.state.positive"));
             okCard.AddChild(okLbl);
             host.AddChild(okCard);
@@ -504,13 +504,13 @@ internal static class ShellEconomyCharts
 
             var nmLbl = new Label { Text = goodName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore };
             nmLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-            nmLbl.AddThemeFontSizeOverride("font_size", 11);
+            nmLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             nmLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
             row.AddChild(nmLbl);
 
             var satLbl = new Label { Text = Loc.Format("shell.ws.eco.shortage_sat_fmt", satPct), VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
             satLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-            satLbl.AddThemeFontSizeOverride("font_size", 11);
+            satLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             satLbl.AddThemeColorOverride("font_color", Ui.Colour(severe ? "shell.state.negative_text" : "shell.state.warning_text"));
             row.AddChild(satLbl);
             host.AddChild(btn);
@@ -560,13 +560,13 @@ internal static class ShellEconomyCharts
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         nodes.TitleLabel.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        nodes.TitleLabel.AddThemeFontSizeOverride("font_size", 12);
+        nodes.TitleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         nodes.TitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.state.warning_text"));
         top.AddChild(nodes.TitleLabel);
 
         nodes.PercentLabel = new Label { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         nodes.PercentLabel.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-        nodes.PercentLabel.AddThemeFontSizeOverride("font_size", 12);
+        nodes.PercentLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         nodes.PercentLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.state.warning_text"));
         top.AddChild(nodes.PercentLabel);
 
@@ -578,7 +578,7 @@ internal static class ShellEconomyCharts
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         nodes.BodyLabel.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        nodes.BodyLabel.AddThemeFontSizeOverride("font_size", 11);
+        nodes.BodyLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         nodes.BodyLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         col.AddChild(nodes.BodyLabel);
 

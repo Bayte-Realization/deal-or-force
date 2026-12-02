@@ -522,7 +522,7 @@ internal static class ShellRegionActionsCardView
         btn.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 8, padY: 3));
         btn.AddThemeStyleboxOverride("disabled", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 2, 8, 3, 8, 3));
         btn.AddThemeFontOverride("font", ctx.Font(primary && !disabled ? "shell.serif_semibold" : "shell.sans"));
-        btn.AddThemeFontSizeOverride("font_size", 11);
+        btn.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         btn.AddThemeColorOverride("font_color", Ui.Colour(armed ? "shell.state.warning_text" : "shell.paper"));
         btn.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
         btn.Pressed += () =>
@@ -563,7 +563,7 @@ internal static class ShellRegionActionsCardView
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         lbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        lbl.AddThemeFontSizeOverride("font_size", 11);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }

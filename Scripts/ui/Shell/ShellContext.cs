@@ -401,7 +401,7 @@ internal sealed class ShellContext
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         lbl.AddThemeFontOverride("font", Font("shell.sans", tabular: true));
-        lbl.AddThemeFontSizeOverride("font_size", compact ? 10 : 11);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 10 : 11));
         lbl.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
         cap.AddChild(lbl);
         return cap;

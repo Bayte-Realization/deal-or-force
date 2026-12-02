@@ -109,7 +109,7 @@ public partial class DealOrForceGame
         }, 0, 34);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         button.ClipText = true;
-        button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+        button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
         button.AddThemeFontOverride("font", PresentationFonts.Tabular());
         Tip(button, tip);
         _economyDesk.AddChild(button);

@@ -369,7 +369,7 @@ public partial class MainMenuScene : Control
                 way.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 way.ClipText = true;
                 way.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                way.AddThemeFontSizeOverride("font_size", 16);
+                way.AddThemeFontSizeOverride("font_size", Ui.Text(14));
             }
         }
 
@@ -394,7 +394,7 @@ public partial class MainMenuScene : Control
         foreach (var button in new[] { btnSettings, _language, btnCredits, btnQuit })
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.AddThemeFontSizeOverride("font_size", touch ? 14 : 12);
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 14 : 12));
             button.ClipText = true;
             quiet.AddChild(button);
         }
@@ -1344,7 +1344,7 @@ public partial class MainMenuScene : Control
             {
                 // A phone held sideways has 720 lines: the column takes all of them and is wider,
                 // so its buttons can be finger-sized two by two.
-                width = Mathf.Clamp(view.X * 0.36f, 440f, 560f);
+                width = Mathf.Clamp(view.X * 0.38f, 440f, 600f);
                 top = 12f;
                 height = view.Y - 24f;
             }
@@ -1369,8 +1369,9 @@ public partial class MainMenuScene : Control
 
         if (_settingsPanel is not null)
         {
-            var halfW = Mathf.Min(470f, (view.X - 48f) * 0.5f);
-            var halfH = Mathf.Min(330f, (view.Y - 48f) * 0.5f);
+            // A phone's settings take most of the screen: their descriptions are set in the larger type there.
+            var halfW = Mathf.Min(IsMobileOrTouchPlatform ? 680f : 470f, (view.X - 48f) * 0.5f);
+            var halfH = Mathf.Min(IsMobileOrTouchPlatform ? 348f : 330f, (view.Y - (IsMobileOrTouchPlatform ? 24f : 48f)) * 0.5f);
             _settingsPanel.OffsetLeft = -halfW;
             _settingsPanel.OffsetRight = halfW;
             _settingsPanel.OffsetTop = -halfH;

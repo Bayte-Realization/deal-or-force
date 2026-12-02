@@ -253,8 +253,8 @@ public partial class DealOrForceGame
     }
 
     // Finger sizes of the pause menu on a phone, in canvas pixels; one is half a dp on the S22, so
-    // the resume button is 40 dp and the rest 30 dp - what eleven actions fit into 720 lines.
-    private const float PauseTouchPrimaryHeight = 80f, PauseTouchActionHeight = 60f;
+    // the resume button is 40 dp and the rest 28 dp - what eleven actions fit into 720 lines.
+    private const float PauseTouchPrimaryHeight = 80f, PauseTouchActionHeight = 56f;
 
     private static bool PauseTouch => Platform.PlatformProfile.Current?.IsTouchPrimary == true;
 

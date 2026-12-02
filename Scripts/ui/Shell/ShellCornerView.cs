@@ -201,13 +201,13 @@ internal sealed class ShellCornerView
 
         _rankNumLabel = new Label { Name = "ShellRankBadge", Text = "№ 1", VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         _rankNumLabel.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _rankNumLabel.AddThemeFontSizeOverride("font_size", 14);
+        _rankNumLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(14));
         _rankNumLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         rankRow.AddChild(_rankNumLabel);
 
         _rankSubLabel = new Label { Text = Loc.Get("shell.overall_rank"), VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         _rankSubLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _rankSubLabel.AddThemeFontSizeOverride("font_size", 11);
+        _rankSubLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
         _rankSubLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         rankRow.AddChild(_rankSubLabel);
 
@@ -391,7 +391,7 @@ internal sealed class ShellCornerView
 
         ShellContext.PlaceRect(_flagButton, flagRect);
         ShellContext.PlaceRect(_rankHost, rankRect);
-        _rankNumLabel.AddThemeFontSizeOverride("font_size", compact ? 11 : 14);
+        _rankNumLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(compact ? 11 : 14));
         _rankSubLabel.Visible = !compact;
         _rankSubLabel.Text = Loc.Get("shell.overall_rank");
         _flagKbd.Position = new Vector2(flagRect.Right - 18f, flagRect.Bottom - 16f);
@@ -424,8 +424,8 @@ internal sealed class ShellCornerView
             c.TopLine.Position = new Vector2(vx, vy);
             c.TopLine.Size = new Vector2(MathF.Max(16f, cellW - vx - (narrow ? 2f : 4f)), compact ? 20f : 26f);
             c.TopLine.AddThemeConstantOverride("separation", tight ? 1 : (narrow ? 2 : 3));
-            c.Figure.AddThemeFontSizeOverride("font_size", tight ? 11 : (narrow ? 13 : (compact ? 15 : 19)));
-            c.Unit.AddThemeFontSizeOverride("font_size", tight ? 8 : (narrow ? 9 : (compact ? 10 : 12)));
+            c.Figure.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 11 : (narrow ? 13 : (compact ? 15 : 19))));
+            c.Unit.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 12))));
 
             c.BotLine.Position = new Vector2(ix, cy);
             c.BotLine.Size = new Vector2(MathF.Max(16f, cellW - ix - (narrow ? 3f : 5f)), compact ? 15f : 16f);
@@ -434,8 +434,8 @@ internal sealed class ShellCornerView
             // back on every layout, from before the corner could show the world: over a world
             // view it put "Treasury" above the number of countries, and the readout cache then
             // saw nothing to redraw. RefreshResources and RefreshWorldResources own the words.
-            c.Caption.AddThemeFontSizeOverride("font_size", tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
-            c.Delta.AddThemeFontSizeOverride("font_size", tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
+            c.Caption.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11))));
+            c.Delta.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11))));
 
             var isLast = (!atWar && c.Id == "Capital") || (atWar && c.Id == "War");
             c.SepGroove.Visible = !isLast;

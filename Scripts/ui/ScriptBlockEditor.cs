@@ -56,7 +56,7 @@ public partial class ScriptBlockEditor : VBoxContainer
     {
         var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         label.AddThemeColorOverride("font_color", Ui.Colour(colour));
-        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         return label;
     }
 

@@ -726,7 +726,7 @@ public partial class DealOrForceGame
             button.Icon = FlagTexture(nation.Tag) ?? (ResourceLoader.Exists(flagPath) ? GD.Load<Texture2D>(flagPath) : null);
             button.ExpandIcon = false;
             button.AddThemeConstantOverride("icon_max_width", 20);
-            button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+            button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
             button.TooltipText = Ui.Tip(Simulation.Loc.Get(Movements.DefinitionOf(nation)?.Description ?? "") + "\n" +
                 Simulation.Loc.Format("Local following: {0} of all residents. Recognition is not political support.",
                     Fmt.Percent(MovementReach.ResidentSupport(_campaign, nation, region))));
@@ -792,7 +792,7 @@ public partial class DealOrForceGame
         heading.SetMeta(LocSourceMeta, source);
         heading.SetMeta(LocAppliedMeta, heading.Text);
         heading.AddThemeColorOverride("font_color", Ui.Colour("text.accent_dim"));
-        heading.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.heading_small", 12));
+        heading.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.heading_small", 12)));
         return heading;
     }
 

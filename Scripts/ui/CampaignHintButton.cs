@@ -67,14 +67,14 @@ public partial class CampaignHintButton : Button
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = MouseFilterEnum.Ignore });
         var category = new Label { Text = lines[0], CustomMinimumSize = new(290,0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        category.AddThemeColorOverride("font_color", Accent); category.AddThemeFontSizeOverride("font_size", 14); head.AddChild(category);
+        category.AddThemeColorOverride("font_color", Accent); category.AddThemeFontSizeOverride("font_size", Ui.Text(14)); head.AddChild(category);
         stack.AddChild(new HSeparator());
         var label = new Label
         {
             Text = lines.Length > 1 ? string.Join("\n", lines[1..]).Trim() : forText,
             CustomMinimumSize = new(340, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
-        label.AddThemeFontSizeOverride("font_size", 14);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         label.AddThemeColorOverride("font_color", Ui.Colour("text.bright"));
         stack.AddChild(label); return panel;
     }

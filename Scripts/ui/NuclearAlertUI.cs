@@ -165,7 +165,7 @@ public partial class DealOrForceGame
         _nuclearAlertReflowFrames--;
         void Font(Label label, int authored, float floor)
         {
-            var size = DecisionReadability.FontSize(authored, scale, preference, floor);
+            var size = Ui.Text(DecisionReadability.FontSize(authored, scale, preference, floor));
             if (label.LabelSettings is not null) { if (label.LabelSettings.FontSize != size) label.LabelSettings.FontSize = size; }
             else if (label.GetThemeFontSize("font_size") != size) label.AddThemeFontSizeOverride("font_size", size);
         }

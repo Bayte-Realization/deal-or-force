@@ -200,7 +200,7 @@ public partial class LoadingScreen : Control
         var label = new Label { Text = Loc.Get(text), AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseFilter = MouseFilterEnum.Ignore };
         label.AddThemeFontOverride("font", display ? MenuChromeTheme.SerifDisplay() : serif ? MenuChromeTheme.SerifBody() : MenuChromeTheme.SansBody());
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         label.AddThemeColorOverride("font_color", color);
         return label;
     }

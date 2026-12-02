@@ -45,8 +45,10 @@ public partial class DealOrForceGame
             var captured = page;
             var button = ActionButton(page, () => SelectDiplomacyDossierPage(captured), 0, 34);
             button.Name = "DiplomacyPage" + page; button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            // Shares the dossier's width; a word too long for it is cut rather than widening the window.
+            button.ClipText = true; button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             button.SetMeta("atlas_tab_button", true);
-            button.AddThemeFontSizeOverride("font_size", 12); button.ClipText = true;
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(12)); button.ClipText = true;
             StyleButton(button, page == _diplomacyDossierPage);
             tabs.AddChild(button); _diplomacyDossierTabs.Add(page, button);
         }

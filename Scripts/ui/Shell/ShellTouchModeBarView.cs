@@ -104,7 +104,7 @@ internal sealed class ShellTouchModeBarView
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand
             };
             btn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            btn.AddThemeFontSizeOverride("font_size", 10);
+            btn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(10));
             btn.Pressed += () =>
             {
                 _ctx.PlayCue?.Invoke("ui_select");
@@ -138,7 +138,7 @@ internal sealed class ShellTouchModeBarView
             CustomMinimumSize = new Vector2(260, 0)
         };
         _toastLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _toastLabel.AddThemeFontSizeOverride("font_size", 11);
+        _toastLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
         _toastLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         _toastPanel.AddChild(_toastLabel);
         _ctx.Root.AddChild(_toastPanel);

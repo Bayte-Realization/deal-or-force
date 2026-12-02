@@ -328,7 +328,7 @@ internal static class ShellCountryDossierView
                 openBtn.AddThemeStyleboxOverride("normal", ctx.NineSlice("button_brass_cta_9s", 10, 8, 4, 8, 4, "shell.plate_top", "shell.brass_hi", 3));
                 openBtn.AddThemeStyleboxOverride("hover", ctx.NineSlice("button_brass_cta_9s", 10, 8, 4, 8, 4, "shell.plate_hover", "shell.paper", 3));
                 openBtn.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-                openBtn.AddThemeFontSizeOverride("font_size", 12);
+                openBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
                 openBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
                 openBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenScreen?.Invoke("Decisions"); };
                 root.AddChild(openBtn);
@@ -390,7 +390,7 @@ internal static class ShellCountryDossierView
         master.AddThemeStyleboxOverride("hover", masterStyle);
         master.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 10, padY: 4));
         master.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        master.AddThemeFontSizeOverride("font_size", 13);
+        master.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         master.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         master.Pressed += () =>
         {
@@ -425,7 +425,7 @@ internal static class ShellCountryDossierView
             };
             toggle.SetPressedNoSignal(held);
             toggle.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-            toggle.AddThemeFontSizeOverride("font_size", 12);
+            toggle.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             toggle.AddThemeColorOverride("font_color", Ui.Colour(held ? "shell.paper" : "shell.paper_muted"));
             var captured = portfolio;
             toggle.Toggled += delegated =>
@@ -699,7 +699,7 @@ internal static class ShellCountryDossierView
         if (expand) lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (clip) lbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         lbl.AddThemeFontOverride("font", ctx.Font(fontKey, tabular));
-        lbl.AddThemeFontSizeOverride("font_size", size);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }

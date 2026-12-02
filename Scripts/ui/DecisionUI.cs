@@ -120,7 +120,7 @@ public partial class DealOrForceGame
         var detail = WorkbenchCard(_agendaHost);
         detail.Name = "AgendaSelectedDetail";
         _agendaTitle = CardLine("", "text.accent"); _agendaTitle.Name = "AgendaTitle";
-        _agendaTitle.AddThemeFontSizeOverride("font_size", 17);
+        _agendaTitle.AddThemeFontSizeOverride("font_size", Ui.Text(17));
         _agendaDescription = CardLine("", "text.body_soft");
         _agendaCost = CardLine("", "text.accent_dim");
         _agendaCost.Name = "AgendaCost";

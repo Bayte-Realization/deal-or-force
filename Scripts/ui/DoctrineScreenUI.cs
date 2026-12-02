@@ -319,7 +319,7 @@ public partial class DealOrForceGame
                 : "";
             button.Text = Tr(branch.Name) + statusTag + "\n" +
                 Loc.Format("{0} · {1}/{2} articles", Tr(DoctrineSlots.Name(branch.Slot)), written, branch.Nodes.Count);
-            if (!button.HasMeta("doctrine_base_font")) button.AddThemeFontSizeOverride("font_size", 14);
+            if (!button.HasMeta("doctrine_base_font")) button.AddThemeFontSizeOverride("font_size", Ui.Text(14));
             button.TooltipText = Ui.Tip(Tr(branch.Name) + "\n" + Tr(branch.Description) + "\n" +
                 Loc.Format("Paid for in {0}.", Loc.Get(TacticalDoctrines.ServiceName(branch.Experience))));
             StyleButton(button, branch.Id == _doctrineBook);

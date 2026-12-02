@@ -235,7 +235,7 @@ public partial class DealOrForceGame
         }
 
         _mapDiplomacyFeedback = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _mapDiplomacyFeedback.AddThemeFontSizeOverride("font_size", 11);
+        _mapDiplomacyFeedback.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _mapDiplomacyFeedback.SetMeta(LocAppliedMeta, "");
         rows.AddChild(_mapDiplomacyFeedback);
 

@@ -66,7 +66,7 @@ public partial class DealOrForceGame
         button.Alignment = HorizontalAlignment.Left;
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        button.AddThemeFontSizeOverride("font_size", 12);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         StyleHudButton(button, false);
         _worldStrip.AddChild(button);
         return button;

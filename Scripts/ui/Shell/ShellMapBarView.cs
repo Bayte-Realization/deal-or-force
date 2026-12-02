@@ -252,7 +252,7 @@ internal sealed partial class ShellMapBarView
             TooltipText = Ui.Tip(Loc.Get("Close"))
         };
         closeBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        closeBtn.AddThemeFontSizeOverride("font_size", touchInit ? 20 : 17);
+        closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(touchInit ? 20 : 17));
         closeBtn.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_umber_9s", 8, 4, 2, 4, 2));
         closeBtn.AddThemeStyleboxOverride("hover", _chipHoverBox);
         closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
@@ -359,7 +359,7 @@ internal sealed partial class ShellMapBarView
     {
         var lookCap = new Label { Text = Loc.Get("shell.map_look_row") };
         lookCap.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        lookCap.AddThemeFontSizeOverride("font_size", 12);
+        lookCap.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         lookCap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         parent.AddChild(lookCap);
 
@@ -386,7 +386,7 @@ internal sealed partial class ShellMapBarView
 
         var fillCap = new Label { Text = Loc.Get("shell.political_fill_row") };
         fillCap.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        fillCap.AddThemeFontSizeOverride("font_size", 12);
+        fillCap.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         fillCap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         parent.AddChild(fillCap);
 
@@ -490,7 +490,7 @@ internal sealed partial class ShellMapBarView
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         lbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        lbl.AddThemeFontSizeOverride("font_size", 12);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         lbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(lbl);
 
@@ -522,7 +522,7 @@ internal sealed partial class ShellMapBarView
             FocusMode = Control.FocusModeEnum.None
         };
         b.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        b.AddThemeFontSizeOverride("font_size", 14);
+        b.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         b.Pressed += () =>
         {
             _ctx.PlayCue?.Invoke("ui_select");
@@ -542,7 +542,7 @@ internal sealed partial class ShellMapBarView
             FocusMode = Control.FocusModeEnum.None
         };
         b.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        b.AddThemeFontSizeOverride("font_size", 12);
+        b.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         b.Pressed += () =>
         {
             _ctx.PlayCue?.Invoke("ui_select");
@@ -596,7 +596,7 @@ internal sealed partial class ShellMapBarView
         if (_popoverCloseBtn is not null)
         {
             _popoverCloseBtn.CustomMinimumSize = touch ? new Vector2(42, 42) : new Vector2(32, 32);
-            _popoverCloseBtn.AddThemeFontSizeOverride("font_size", touch ? 20 : 17);
+            _popoverCloseBtn.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 20 : 17));
         }
 
         var sep = touch || compact ? 3 : 5;

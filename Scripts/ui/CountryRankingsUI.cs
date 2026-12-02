@@ -112,7 +112,7 @@ public partial class DealOrForceGame
             OpenCountryRankings(targetId);
         }, 48, 24);
         badge.Name = name; badge.ClipText = false;
-        badge.AddThemeFontSizeOverride("font_size", 16);
+        badge.AddThemeFontSizeOverride("font_size", Ui.Text(16));
         column.AddChild(badge); _countryRankBadges.Add((badge, nation));
         return column;
     }
@@ -129,7 +129,7 @@ public partial class DealOrForceGame
                 var n = nation();
                 var row = n is null ? null : _countryRankingSnapshot.FirstOrDefault(r => r.NationId == n.Id);
                 button.Text = row is null ? "—" : "#" + row.OverallRank;
-                button.AddThemeFontSizeOverride("font_size", row is { OverallRank: >= 100 } ? 13 : 16);
+                button.AddThemeFontSizeOverride("font_size", Ui.Text(row is { OverallRank: >= 100 } ? 13 : 16));
                 button.TooltipText = row is null ? Tr("Country rankings · no visible territorial statistics")
                     : n.DisplayName + "\n" + Loc.Format("Overall rank #{0} · index {1}/100", row.OverallRank, row.Overall.ToString("0.0")) +
                         "\n" + Tr("Open the full country rankings");
@@ -148,7 +148,7 @@ public partial class DealOrForceGame
         var rows = PanelRows(_countryRankingsPanel, 20, 14, 8);
         var isTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var close = ActionButton("×", CloseCountryRankings, isTouch ? 42 : 44, isTouch ? 40 : 34); close.Name = "CloseCountryRankings";
-        close.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 18);
+        close.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 18));
         ScreenHeader(rows, "Country rankings", "Compare all territorial countries. National ranking statistics are public; unit positions and orders remain hidden.", false, close);
         var tools = new HBoxContainer(); tools.AddThemeConstantOverride("separation", 8); rows.AddChild(tools);
         _countryRankingSearch = Placeholder(new LineEdit { Name = "CountryRankingSearch", ClearButtonEnabled = true, SizeFlagsHorizontal = SizeFlags.ExpandFill }, "Find a country or tag...");

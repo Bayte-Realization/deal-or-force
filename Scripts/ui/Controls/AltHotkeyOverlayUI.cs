@@ -124,7 +124,7 @@ public sealed partial class AltHotkeyOverlay : Control
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                lbl.AddThemeFontSizeOverride("font_size", 10);
+                lbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
                 lbl.AddThemeColorOverride("font_color", Ui.Colour("controls.keycap_ink"));
                 card.AddChild(lbl);
                 AddChild(card);

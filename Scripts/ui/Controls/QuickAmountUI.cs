@@ -124,7 +124,7 @@ public sealed partial class QuickAmountWidget : PanelContainer
             AutowrapMode = TextServer.AutowrapMode.Off,
             ClipText = true
         };
-        _titleLabel.AddThemeFontSizeOverride("font_size", 14);
+        _titleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         _titleLabel.AddThemeColorOverride("font_color", Ui.Colour("text.accent"));
         head.AddChild(_titleLabel);
 
@@ -135,14 +135,14 @@ public sealed partial class QuickAmountWidget : PanelContainer
             AutowrapMode = TextServer.AutowrapMode.Off
         };
         _valueLabel.AddThemeFontOverride("font", Ui.NumberFont);
-        _valueLabel.AddThemeFontSizeOverride("font_size", 15);
+        _valueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         _valueLabel.AddThemeColorOverride("font_color", Ui.Colour("text.bright"));
         head.AddChild(_valueLabel);
 
         var isTouch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         _closeButton = CreateStyledButton("×", () => RequestClose(), isTouch ? 42 : 32, isTouch ? 42 : 30);
         _closeButton.Name = "CloseQuickAmount";
-        _closeButton.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+        _closeButton.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         _closeButton.TooltipText = Ui.Tip(Loc.Get("Close"));
         _closeButton.Visible = showCloseButton;
         head.AddChild(_closeButton);
@@ -227,7 +227,7 @@ public sealed partial class QuickAmountWidget : PanelContainer
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
-        _previewLabel.AddThemeFontSizeOverride("font_size", 12);
+        _previewLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _previewLabel.AddThemeColorOverride("font_color", Ui.Colour("text.body_soft"));
         root.AddChild(_previewLabel);
 
@@ -254,7 +254,7 @@ public sealed partial class QuickAmountWidget : PanelContainer
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
-        _hintLabel.AddThemeFontSizeOverride("font_size", 10);
+        _hintLabel.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         _hintLabel.AddThemeColorOverride("font_color", Ui.Colour("text.caption"));
         root.AddChild(_hintLabel);
 
@@ -521,7 +521,7 @@ public sealed partial class QuickAmountWidget : PanelContainer
             ClipText = true,
             FocusMode = FocusModeEnum.None
         };
-        btn.AddThemeFontSizeOverride("font_size", 12);
+        btn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         var normal = new StyleBoxFlat
         {
             BgColor = everywhereTint

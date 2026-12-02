@@ -34,7 +34,7 @@ public partial class DealOrForceGame
         }, 0, 32);
         grant.Name = prefix + "GrantMilitaryAccess"; box.AddChild(grant);
         var status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        status.AddThemeFontSizeOverride("font_size", 11); box.AddChild(status);
+        status.AddThemeFontSizeOverride("font_size", Ui.Text(11)); box.AddChild(status);
         _militaryAccessControls.Add(new(box, ask, grant, status, target));
         RefreshMilitaryAccessControls();
     }

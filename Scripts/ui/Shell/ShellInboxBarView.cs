@@ -106,7 +106,7 @@ internal sealed class ShellInboxBarView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _titleLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _titleLabel.AddThemeFontSizeOverride("font_size", 14);
+        _titleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         _titleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(_titleLabel);
 
@@ -130,7 +130,7 @@ internal sealed class ShellInboxBarView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _badgeLabel.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _badgeLabel.AddThemeFontSizeOverride("font_size", 11);
+        _badgeLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _badgeLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         _badge.AddChild(_badgeLabel);
 
@@ -146,7 +146,7 @@ internal sealed class ShellInboxBarView
         if (_lastCompact == compact && _button is not null) return;
         _lastCompact = compact;
         if (_button is not null) _button.CustomMinimumSize = new Vector2(0, compact ? 30 : 36);
-        _titleLabel?.AddThemeFontSizeOverride("font_size", compact ? 12 : 14);
+        _titleLabel?.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 14));
         if (_icon is not null)
         {
             var dim = compact ? 15f : 18f;

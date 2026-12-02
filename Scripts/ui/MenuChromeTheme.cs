@@ -342,7 +342,7 @@ internal static class MenuChromeTheme
         button.AddThemeStyleboxOverride("hover_pressed", pressed);
         button.AddThemeStyleboxOverride("disabled", disabled);
         button.AddThemeFontOverride("font", serif ? SerifDisplay() : SansBody());
-        button.AddThemeFontSizeOverride("font_size", fontSize);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(fontSize));
         button.AddThemeColorOverride("font_color", Paper);
         button.AddThemeColorOverride("font_hover_color", Highlight);
         button.AddThemeColorOverride("font_pressed_color", Paper);
@@ -379,7 +379,7 @@ internal static class MenuChromeTheme
         button.AddThemeStyleboxOverride("hover_pressed", pressed);
         button.AddThemeStyleboxOverride("disabled", disabled);
         button.AddThemeFontOverride("font", SansBody());
-        button.AddThemeFontSizeOverride("font_size", fontSize);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(fontSize));
         button.AddThemeColorOverride("font_color", selected ? Paper : PaperDim);
         button.AddThemeColorOverride("font_hover_color", Paper);
         button.AddThemeColorOverride("font_pressed_color", Highlight);
@@ -413,7 +413,7 @@ internal static class MenuChromeTheme
         button.AddThemeStyleboxOverride("hover_pressed", pressed);
         button.AddThemeStyleboxOverride("disabled", normal);
         button.AddThemeFontOverride("font", SansBody());
-        button.AddThemeFontSizeOverride("font_size", fontSize);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(fontSize));
         button.AddThemeColorOverride("font_color", active ? Paper : PaperDim);
         button.AddThemeColorOverride("font_hover_color", Highlight);
         button.AddThemeColorOverride("font_pressed_color", Paper);
@@ -442,7 +442,7 @@ internal static class MenuChromeTheme
         button.AddThemeStyleboxOverride("pressed", normal);
         button.AddThemeStyleboxOverride("hover_pressed", normal);
         button.AddThemeFontOverride("font", active ? SerifDisplay() : SansBody());
-        button.AddThemeFontSizeOverride("font_size", fontSize);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(fontSize));
         button.AddThemeColorOverride("font_color", active ? Paper : PaperFaint);
         button.AddThemeColorOverride("font_hover_color", Paper);
         button.AddThemeColorOverride("font_pressed_color", Paper);
@@ -528,7 +528,7 @@ internal static class MenuChromeTheme
         if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
         {
             popup.AddThemeConstantOverride("v_separation", TouchPopupRowGap);
-            popup.AddThemeFontSizeOverride("font_size", TouchPopupFont);
+            popup.AddThemeFontSizeOverride("font_size", Ui.Text(TouchPopupFont));
         }
     }
 
@@ -570,7 +570,7 @@ internal static class MenuChromeTheme
     {
         if (label is null) return;
         label.AddThemeFontOverride("font", serif ? SerifDisplay(bold) : (tabular ? SansTabular() : SansBody()));
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         label.AddThemeColorOverride("font_color", color);
     }
 

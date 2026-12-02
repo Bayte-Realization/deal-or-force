@@ -115,13 +115,13 @@ internal sealed class GrandProjectsView
 
         _titleLabel = new Label { Text = Loc.Get("gp.ui.title") };
         _titleLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _titleLabel.AddThemeFontSizeOverride("font_size", 22);
+        _titleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(22));
         _titleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         titleCol.AddChild(_titleLabel);
 
         _subtitleLabel = new Label { Text = Loc.Get("gp.ui.subtitle") };
         _subtitleLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _subtitleLabel.AddThemeFontSizeOverride("font_size", 12);
+        _subtitleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         titleCol.AddChild(_subtitleLabel);
 
@@ -146,7 +146,7 @@ internal sealed class GrandProjectsView
                 FocusMode = Control.FocusModeEnum.None
             };
             btn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            btn.AddThemeFontSizeOverride("font_size", 14);
+            btn.AddThemeFontSizeOverride("font_size", Ui.Text(14));
             btn.Pressed += () =>
             {
                 _ctx.PlayCue?.Invoke("ui_select");
@@ -168,14 +168,14 @@ internal sealed class GrandProjectsView
             FocusMode = Control.FocusModeEnum.None
         };
         closeBtn.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        closeBtn.AddThemeFontSizeOverride("font_size", 18);
+        closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(18));
         closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         closeBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); Close(); };
         head.AddChild(closeBtn);
 
         _summaryLabel = new Label();
         _summaryLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        _summaryLabel.AddThemeFontSizeOverride("font_size", 12);
+        _summaryLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _summaryLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         parent.AddChild(_summaryLabel);
 
@@ -185,7 +185,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         _bannerLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _bannerLabel.AddThemeFontSizeOverride("font_size", 12);
+        _bannerLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _bannerLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         parent.AddChild(_bannerLabel);
     }
@@ -429,7 +429,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         lbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        lbl.AddThemeFontSizeOverride("font_size", 12);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         lbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(lbl);
 
@@ -439,7 +439,7 @@ internal sealed class GrandProjectsView
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
         badge.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        badge.AddThemeFontSizeOverride("font_size", 12);
+        badge.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         badge.AddThemeColorOverride("font_color", Ui.Colour(colorToken));
         row.AddChild(badge);
     }
@@ -460,7 +460,7 @@ internal sealed class GrandProjectsView
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
         regionLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        regionLabel.AddThemeFontSizeOverride("font_size", 14);
+        regionLabel.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         regionLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         pickerRow.AddChild(regionLabel);
 
@@ -471,7 +471,7 @@ internal sealed class GrandProjectsView
             FocusMode = Control.FocusModeEnum.None
         };
         regionPicker.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        regionPicker.AddThemeFontSizeOverride("font_size", 13);
+        regionPicker.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         var selectedIdx = 0;
         for (var i = 0; i < states.Length; i++)
         {
@@ -532,7 +532,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         title.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        title.AddThemeFontSizeOverride("font_size", 15);
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         title.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         top.AddChild(title);
 
@@ -542,7 +542,7 @@ internal sealed class GrandProjectsView
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
         statusBadge.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        statusBadge.AddThemeFontSizeOverride("font_size", 12);
+        statusBadge.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         statusBadge.AddThemeColorOverride("font_color",
             Ui.Colour(inst.Status == GrandProjectStatus.Completed ? "shell.state.positive" : "shell.brass_hi"));
         top.AddChild(statusBadge);
@@ -572,7 +572,7 @@ internal sealed class GrandProjectsView
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
             stageLine.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-            stageLine.AddThemeFontSizeOverride("font_size", 12);
+            stageLine.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             stageLine.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
             col.AddChild(stageLine);
 
@@ -584,7 +584,7 @@ internal sealed class GrandProjectsView
                     AutowrapMode = TextServer.AutowrapMode.WordSmart
                 };
                 warn.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-                warn.AddThemeFontSizeOverride("font_size", 12);
+                warn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
                 warn.AddThemeColorOverride("font_color", Ui.Colour("shell.state.negative"));
                 col.AddChild(warn);
             }
@@ -599,7 +599,7 @@ internal sealed class GrandProjectsView
                 : Loc.Format("gp.ui.partner_fractured_fmt", partner.DisplayName);
         var partnerLbl = new Label { Text = partnerText, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         partnerLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        partnerLbl.AddThemeFontSizeOverride("font_size", 12);
+        partnerLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         partnerLbl.AddThemeColorOverride("font_color", Ui.Colour(inst.PartnerActive ? "shell.state.positive" : "shell.paper_faint"));
         col.AddChild(partnerLbl);
 
@@ -664,7 +664,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         name.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        name.AddThemeFontSizeOverride("font_size", 15);
+        name.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         name.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         head.AddChild(name);
 
@@ -674,7 +674,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         desc.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        desc.AddThemeFontSizeOverride("font_size", 12);
+        desc.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         desc.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(desc);
 
@@ -689,7 +689,7 @@ internal sealed class GrandProjectsView
 
         var meta = new Label { Text = $"{costText}  ·  {durText}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         meta.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        meta.AddThemeFontSizeOverride("font_size", 12);
+        meta.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         meta.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         col.AddChild(meta);
 
@@ -724,7 +724,7 @@ internal sealed class GrandProjectsView
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
             refLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-            refLbl.AddThemeFontSizeOverride("font_size", 12);
+            refLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             refLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.state.negative"));
             foot.AddChild(refLbl);
         }
@@ -749,7 +749,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         title.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        title.AddThemeFontSizeOverride("font_size", 14);
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         title.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(title);
 
@@ -797,7 +797,7 @@ internal sealed class GrandProjectsView
         row.AddThemeConstantOverride("separation", 8);
         var label = new Label { Text = text };
         label.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        label.AddThemeFontSizeOverride("font_size", 14);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(14));
         label.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         row.AddChild(label);
 
@@ -816,7 +816,7 @@ internal sealed class GrandProjectsView
     {
         var label = new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         label.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         label.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         _content.AddChild(label);
     }
@@ -832,7 +832,7 @@ internal sealed class GrandProjectsView
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         label.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        label.AddThemeFontSizeOverride("font_size", 12);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         label.AddThemeColorOverride("font_color", Ui.Colour("shell.state.positive"));
         parent.AddChild(label);
     }
@@ -876,7 +876,7 @@ internal sealed class GrandProjectsView
         b.AddThemeStyleboxOverride("normal", style);
         b.AddThemeStyleboxOverride("hover", style);
         b.AddThemeFontOverride("font", _ctx.Font(primary ? "shell.serif_semibold" : "shell.sans", tabular: true));
-        b.AddThemeFontSizeOverride("font_size", 13);
+        b.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         b.AddThemeColorOverride("font_color", Ui.Colour(enabled ? "shell.paper" : "shell.paper_faint"));
         b.Pressed += () =>
         {

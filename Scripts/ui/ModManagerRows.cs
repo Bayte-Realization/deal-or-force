@@ -323,7 +323,7 @@ public static class ModManagerRows
             CustomMinimumSize = new Vector2(0, TouchHeight)
         };
         toggle.AddThemeFontOverride("font", MenuChromeTheme.SerifBody());
-        toggle.AddThemeFontSizeOverride("font_size", 16);
+        toggle.AddThemeFontSizeOverride("font_size", Ui.Text(16));
         toggle.AddThemeColorOverride("font_color", MenuChromeTheme.Paper);
         toggle.AddThemeColorOverride("font_hover_color", MenuChromeTheme.Highlight);
         toggle.AddThemeColorOverride("font_pressed_color", MenuChromeTheme.Paper);

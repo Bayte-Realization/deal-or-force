@@ -215,7 +215,7 @@ public partial class DealOrForceGame
             ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
-        _drawFeedback.AddThemeFontSizeOverride("font_size", Ui.TypeStep((int)Ui.Metric("planning_bar.hint_font", 11)));
+        _drawFeedback.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep((int)Ui.Metric("planning_bar.hint_font", 11))));
         _drawFeedback.AddThemeColorOverride("font_color", Ui.Colour("text.muted"));
         column.AddChild(_drawFeedback);
     }

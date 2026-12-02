@@ -270,7 +270,7 @@ public partial class DealOrForceGame
             {
                 news.Name = "WorldNews_" + line.Sequence;
                 news.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                news.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.body", 12));
+                news.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.body", 12)));
                 news.CustomMinimumSize = new Vector2(0, 48);
             }
         }
@@ -647,7 +647,7 @@ public partial class DealOrForceGame
         button.Alignment = HorizontalAlignment.Left;
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.caption", 11));
+        button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.caption", 11)));
         StyleOutlinerGroupButton(button);
         _outlinerRows.AddChild(button);
         _outlinerRows.AddChild(group);

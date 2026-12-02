@@ -54,7 +54,7 @@ public partial class DealOrForceGame
             Name = "CurseCaption", MouseFilter = MouseFilterEnum.Ignore,
             HorizontalAlignment = HorizontalAlignment.Center
         };
-        _curseCaption.AddThemeFontSizeOverride("font_size", 17);
+        _curseCaption.AddThemeFontSizeOverride("font_size", Ui.Text(17));
         _curseCaption.AddThemeColorOverride("font_color", new Color("d9e2e8"));
         _curseCaption.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, .85f));
         _curseCaption.AddThemeConstantOverride("outline_size", 6);

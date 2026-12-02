@@ -118,7 +118,7 @@ internal static class ShellRegionAuditCardsView
                 TooltipText = Ui.Tip(Loc.Get("shell.audit.movements_section_tip"))
             };
             lbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            lbl.AddThemeFontSizeOverride("font_size", 11);
+            lbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             lbl.AddThemeColorOverride("font_color",
                 Ui.Colour(top.HighRisingRisk ? "state.negative" : top.IsHeadquarters ? "state.warning" : "shell.state.info"));
             rows.AddChild(lbl);
@@ -142,7 +142,7 @@ internal static class ShellRegionAuditCardsView
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
             statusLbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            statusLbl.AddThemeFontSizeOverride("font_size", 11);
+            statusLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             statusLbl.AddThemeColorOverride("font_color",
                 Ui.Colour(state.SecessionPressure >= 0.55f || state.WarDamage >= 0.35f ? "state.negative" : "state.warning"));
             rows.AddChild(statusLbl);

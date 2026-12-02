@@ -47,7 +47,7 @@ public partial class DealOrForceGame
             { _situationFilter = captured; RefreshSituationList(); }, 0, 32);
             button.Name = "SituationFilter_" + key;
             button.SetMeta("atlas_tab_button", true);
-            button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+            button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
             StyleButton(button, key == _situationFilter);
             filters.AddChild(button); _situationFilters[key] = button;
         }

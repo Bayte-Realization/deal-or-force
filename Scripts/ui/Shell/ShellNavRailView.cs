@@ -136,7 +136,7 @@ internal sealed class ShellNavRailView
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
             badgeLbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            badgeLbl.AddThemeFontSizeOverride("font_size", 11);
+            badgeLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             badgeLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
             badge.AddChild(badgeLbl);
             btn.AddChild(badge);
@@ -229,7 +229,7 @@ internal sealed class ShellNavRailView
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         _hoverTitle.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _hoverTitle.AddThemeFontSizeOverride("font_size", 15);
+        _hoverTitle.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         _hoverTitle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         head.AddChild(_hoverTitle);
 
@@ -245,7 +245,7 @@ internal sealed class ShellNavRailView
 
         _hoverKey = new Label();
         _hoverKey.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _hoverKey.AddThemeFontSizeOverride("font_size", 11);
+        _hoverKey.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _hoverKey.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
         keyBox.AddChild(_hoverKey);
 
@@ -255,7 +255,7 @@ internal sealed class ShellNavRailView
             CustomMinimumSize = new Vector2(220, 0)
         };
         _hoverSubtitle.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _hoverSubtitle.AddThemeFontSizeOverride("font_size", 12);
+        _hoverSubtitle.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _hoverSubtitle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         col.AddChild(_hoverSubtitle);
     }

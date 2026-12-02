@@ -186,7 +186,7 @@ internal static class ShellCountryOutlookView
         toggle.AddThemeStyleboxOverride("hover", hoverStyle);
         toggle.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(underlineBottom: true));
         toggle.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        toggle.AddThemeFontSizeOverride("font_size", 11);
+        toggle.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         toggle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         toggle.AddThemeColorOverride("font_hover_color", Ui.Colour("shell.brass_hi"));
 
@@ -259,7 +259,7 @@ internal static class ShellCountryOutlookView
         };
         if (!string.IsNullOrEmpty(name)) lbl.Name = name;
         lbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        lbl.AddThemeFontSizeOverride("font_size", size);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }

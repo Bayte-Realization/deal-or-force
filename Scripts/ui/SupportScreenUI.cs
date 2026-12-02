@@ -665,7 +665,7 @@ public partial class DealOrForceGame
             FocusMode = FocusModeEnum.None,
             ClipText = true
         };
-        section.Caption.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+        section.Caption.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
         section.Caption.Pressed += () => FocusSupportBase(stateMapIndex);
         section.Caption.TooltipText = Ui.Tip("Show this base on the map.");
         header.AddChild(section.Caption);
@@ -1221,7 +1221,7 @@ public partial class DealOrForceGame
                 button.ToggleMode = true;
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 button.ClipText = true;
-                button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button_small", 11));
+                button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button_small", 11)));
                 button.ExpandIcon = false;
                 button.AddThemeConstantOverride("icon_max_width", 22);
                 _supportTypeGrid.AddChild(button);
@@ -1375,7 +1375,7 @@ public partial class DealOrForceGame
             chip.SetMeta("target", id);
             chip.ToggleMode = true;
             chip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            chip.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button_small", 11));
+            chip.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button_small", 11)));
             chip.TooltipText = Ui.Tip(Tr(help));
             _supportTargetKinds.AddChild(chip);
         }

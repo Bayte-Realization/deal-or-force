@@ -101,13 +101,13 @@ internal sealed class ShellConstructionWorkspaceView
 
         var h2 = new Label { Text = Loc.Get("shell.tab_build"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         h2.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        h2.AddThemeFontSizeOverride("font_size", 22);
+        h2.AddThemeFontSizeOverride("font_size", Ui.Text(22));
         h2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         titleCol.AddChild(h2);
 
         _subtitleLabel = new Label { Text = "", ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         _subtitleLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _subtitleLabel.AddThemeFontSizeOverride("font_size", 11);
+        _subtitleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         titleCol.AddChild(_subtitleLabel);
 
@@ -143,7 +143,7 @@ internal sealed class ShellConstructionWorkspaceView
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
             };
             b.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            b.AddThemeFontSizeOverride("font_size", 13);
+            b.AddThemeFontSizeOverride("font_size", Ui.Text(13));
             var norm = on
                 ? _ctx.NineSlice("tab_folder_9s", 10, 8, 5, 8, 5, "shell.body_bottom", "shell.brass_hi", 2)
                 : _ctx.PressedWellStyle(padX: 8, padY: 5);
@@ -165,7 +165,7 @@ internal sealed class ShellConstructionWorkspaceView
             TooltipText = Ui.Tip(Loc.Get("gp.ui.subtitle"))
         };
         gpBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        gpBtn.AddThemeFontSizeOverride("font_size", 12);
+        gpBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         gpBtn.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_top", "shell.brass_hi", 3));
         gpBtn.AddThemeStyleboxOverride("hover", _ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_hover", "shell.paper", 3));
         gpBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
@@ -182,7 +182,7 @@ internal sealed class ShellConstructionWorkspaceView
             TooltipText = Ui.Tip(Loc.Get("Close"))
         };
         _closeBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _closeBtn.AddThemeFontSizeOverride("font_size", isTouch ? 22 : 18);
+        _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 22 : 18));
         _closeBtn.AddThemeStyleboxOverride("normal", _ctx.BorderedBox("shell.well", "shell.engrave", 1, 2, 0, 0, 0, 0));
         _closeBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 0, 0, 0, 0));
         _closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
@@ -232,7 +232,7 @@ internal sealed class ShellConstructionWorkspaceView
 
         var regCap = new Label { Text = Loc.Get("shell.ws.build.region_label"), VerticalAlignment = VerticalAlignment.Center };
         regCap.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        regCap.AddThemeFontSizeOverride("font_size", 12);
+        regCap.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         regCap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         controls.AddChild(regCap);
 
@@ -275,7 +275,7 @@ internal sealed class ShellConstructionWorkspaceView
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
             };
             btn.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-            btn.AddThemeFontSizeOverride("font_size", 12);
+            btn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             btn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _activeCategory = captured; _localRev++; Refresh(); };
             chips.AddChild(btn);
             _categoryBtns[cat] = btn;
@@ -315,13 +315,13 @@ internal sealed class ShellConstructionWorkspaceView
 
         _queueHeaderLabel = new Label { Text = Loc.Format("shell.ws.build.queue_title_fmt", 0) };
         _queueHeaderLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _queueHeaderLabel.AddThemeFontSizeOverride("font_size", 13);
+        _queueHeaderLabel.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         _queueHeaderLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         rightWrap.AddChild(_queueHeaderLabel);
 
         _queueSummaryLabel = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _queueSummaryLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _queueSummaryLabel.AddThemeFontSizeOverride("font_size", 11);
+        _queueSummaryLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _queueSummaryLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         rightWrap.AddChild(_queueSummaryLabel);
 
@@ -369,7 +369,7 @@ internal sealed class ShellConstructionWorkspaceView
         if (_closeBtn is not null)
         {
             _closeBtn.CustomMinimumSize = isTouch ? new Vector2(44, 44) : new Vector2(34, 34);
-            _closeBtn.AddThemeFontSizeOverride("font_size", isTouch ? 22 : 18);
+            _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 22 : 18));
         }
         if (_kpi?.Root is not null)
             _kpi.Root.Columns = profile.Compact && profile.ViewportWidth < 1000f ? 2 : 4;
@@ -514,7 +514,7 @@ internal sealed class ShellConstructionWorkspaceView
         {
             var empty = new Label { Text = Loc.Get("shell.ws.build.no_matches") };
             empty.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-            empty.AddThemeFontSizeOverride("font_size", 12);
+            empty.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             empty.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
             _catalogGrid.AddChild(empty);
         }

@@ -425,6 +425,10 @@ public partial class DealOrForceGame
         var button = ActionButton(caption, () => SetDiplomacyFilter(filter), 0, 28, filter == _diplomacyFilter);
         button.SetMeta("atlas_tab_button", true);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        // Five filters share the list's width: in a phone's larger type their words asked for more
+        // than the column and pushed the whole window past the screen's edge, its cross with it.
+        button.ClipText = true;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         StyleButton(button, filter == _diplomacyFilter);
         parent.AddChild(button);
         _diplomacyFilterButtons[filter] = button;
@@ -845,7 +849,7 @@ public partial class DealOrForceGame
         };
         chip.AddThemeConstantOverride("icon_max_width", 22);
         chip.AddThemeConstantOverride("h_separation", 6);
-        chip.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button_small", 12));
+        chip.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button_small", 12)));
         chip.AddThemeColorOverride("font_color", Ui.Colour("text.body_soft"));
         chip.AddThemeColorOverride("font_hover_color", Ui.Colour("text.bright"));
         StyleBoxFlat Style(bool hover)

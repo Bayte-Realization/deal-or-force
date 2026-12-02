@@ -182,7 +182,7 @@ internal sealed partial class ShellAlertColumnView
             CustomMinimumSize = new Vector2(12, 0), HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        mark.AddThemeFontSizeOverride("font_size", compact ? 10 : 11);
+        mark.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 10 : 11));
         mark.AddThemeColorOverride("font_color", SeverityTint(item.Severity, iconTint: false));
         head.AddChild(mark);
 

@@ -429,7 +429,7 @@ public partial class DealOrForceGame
             CustomMinimumSize = new Vector2(140, 0),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
-        title.AddThemeFontSizeOverride("font_size", 16);
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(16));
         title.AddThemeColorOverride("font_color", Ui.Colour("text.bright"));
         title.SetMeta(LocSourceMeta, node.Name);
         title.SetMeta(LocAppliedMeta, title.Text);

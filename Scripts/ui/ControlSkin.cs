@@ -16,6 +16,7 @@ namespace DealOrForce;
 internal static class ControlSkin
 {
     private const int Size = 20;
+    private const int EngineDefaultFontSize = 16;
     private static bool _applied;
     static ControlSkin() => Simulation.InterfaceSkin.Changed += () => { _applied = false; Apply(); };
 
@@ -30,6 +31,8 @@ internal static class ControlSkin
     private static void Build(Theme theme)
     {
         if (theme is null) return;
+        // A caption nobody sized is drawn at the engine's 16; on a phone it follows the phone's scale too.
+        theme.DefaultFontSize = Ui.Text(EngineDefaultFontSize);
         var edge = Ui.Colour("text.muted");
         var accent = Ui.Colour("text.accent");
         var selected = Ui.Colour("text.accent_dim");

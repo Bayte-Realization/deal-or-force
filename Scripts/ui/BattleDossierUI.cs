@@ -256,7 +256,7 @@ public partial class DealOrForceGame
                 var fontSize = DecisionReadability.FontSize(12, Ui.PixelScale(_battleDetailControls),
                     Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f),
                     Ui.Metric("decision.minimum_font_pixels", 14));
-                combatNote.AddThemeFontSizeOverride("font_size", fontSize);
+                combatNote.AddThemeFontSizeOverride("font_size", Ui.Text(fontSize));
             }
             body.AddChild(combatNote);
             var history = string.Join("\n", battle.Rounds.TakeLast(3).Reverse().Select(round =>
@@ -678,7 +678,7 @@ internal static class BattleLabelStyle
 {
     internal static Label WithBattleStyle(this Label label, int size, Color color)
     {
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         label.AddThemeColorOverride("font_color", color);
         return label;
     }

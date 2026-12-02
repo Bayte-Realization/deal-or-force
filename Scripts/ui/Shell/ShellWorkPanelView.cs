@@ -130,7 +130,7 @@ internal sealed class ShellWorkPanelView
 
         _feedbackLabel = new Label { Text = "", Visible = false, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _feedbackLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _feedbackLabel.AddThemeFontSizeOverride("font_size", 11);
+        _feedbackLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _feedbackLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.state.warning_text"));
         rootCol.AddChild(_feedbackLabel);
 
@@ -179,13 +179,13 @@ internal sealed class ShellWorkPanelView
 
         _titleLabel = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.Off, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         _titleLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _titleLabel.AddThemeFontSizeOverride("font_size", 21);
+        _titleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(21));
         _titleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         titles.AddChild(_titleLabel);
 
         _subtitleLabel = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 2, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         _subtitleLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _subtitleLabel.AddThemeFontSizeOverride("font_size", 11);
+        _subtitleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         titles.AddChild(_subtitleLabel);
 
@@ -239,14 +239,14 @@ internal sealed class ShellWorkPanelView
 
             var mainLbl = new Label { VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             mainLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-            mainLbl.AddThemeFontSizeOverride("font_size", i == 0 ? 16 : 14);
+            mainLbl.AddThemeFontSizeOverride("font_size", Ui.Text(i == 0 ? 16 : 14));
             mainLbl.AddThemeColorOverride("font_color", Ui.Colour(i == 0 ? "shell.paper" : "shell.paper_muted"));
             stack.AddChild(mainLbl);
             _figMainLabels[i] = mainLbl;
 
             var subLbl = new Label { VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             subLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-            subLbl.AddThemeFontSizeOverride("font_size", 10);
+            subLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
             subLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
             stack.AddChild(subLbl);
             _figSubLabels[i] = subLbl;
@@ -310,10 +310,10 @@ internal sealed class ShellWorkPanelView
 
         var compact = profile.Compact;
         var touch = profile.TouchMode || (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
-        _titleLabel.AddThemeFontSizeOverride("font_size", compact ? 17 : 21);
-        _figMainLabels[0].AddThemeFontSizeOverride("font_size", compact ? 14 : 16);
-        _figMainLabels[1].AddThemeFontSizeOverride("font_size", compact ? 13 : 14);
-        _figMainLabels[2].AddThemeFontSizeOverride("font_size", compact ? 13 : 14);
+        _titleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 17 : 21));
+        _figMainLabels[0].AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 14 : 16));
+        _figMainLabels[1].AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
+        _figMainLabels[2].AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
 
         var btnSize = touch ? new Vector2(42, 42) : new Vector2(32, 32);
         var inset = touch ? 9f : 7f;
@@ -619,7 +619,7 @@ internal sealed class ShellWorkPanelView
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
             };
             b.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            b.AddThemeFontSizeOverride("font_size", compact ? 12 : 13);
+            b.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
             b.AddThemeStyleboxOverride("normal", on ? onStyle : offStyle);
             b.AddThemeStyleboxOverride("hover", on ? onStyle : offHover);
             b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
@@ -658,7 +658,7 @@ internal sealed class ShellWorkPanelView
 
         var nm = new Label { Text = nation.DisplayName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         nm.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        nm.AddThemeFontSizeOverride("font_size", 12);
+        nm.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         nm.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(nm);
 
@@ -666,14 +666,14 @@ internal sealed class ShellWorkPanelView
         {
             var m = new Label { Text = midStat, HorizontalAlignment = HorizontalAlignment.Right, CustomMinimumSize = new Vector2(52, 0) };
             m.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-            m.AddThemeFontSizeOverride("font_size", 11);
+            m.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             m.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
             row.AddChild(m);
         }
 
         var r = new Label { Text = rightStat, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         r.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        r.AddThemeFontSizeOverride("font_size", 11);
+        r.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         r.AddThemeColorOverride("font_color", Ui.Colour(rightColorTok));
         row.AddChild(r);
         _bodyRows.AddChild(btn);
@@ -732,7 +732,7 @@ internal sealed class ShellWorkPanelView
             : _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 3, 6, 3, 6, 3));
         btn.AddThemeStyleboxOverride("pressed", _ctx.PressedWellStyle(padX: 8, padY: 4));
         btn.AddThemeFontOverride("font", _ctx.Font(primary ? "shell.serif_semibold" : "shell.sans"));
-        btn.AddThemeFontSizeOverride("font_size", primary ? (compact ? 13 : 14) : (compact ? 11 : 12));
+        btn.AddThemeFontSizeOverride("font_size", Ui.Text(primary ? (compact ? 13 : 14) : (compact ? 11 : 12)));
         btn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         btn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); onClick(); };
         return btn;

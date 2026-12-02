@@ -49,7 +49,7 @@ public sealed partial class UndoToastControl : PanelContainer
             AutowrapMode = TextServer.AutowrapMode.Off,
             VerticalAlignment = VerticalAlignment.Center
         };
-        _label.AddThemeFontSizeOverride("font_size", 13);
+        _label.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         _label.AddThemeColorOverride("font_color", Ui.Colour("text.bright"));
         row.AddChild(_label);
 
@@ -105,7 +105,7 @@ public sealed partial class UndoToastControl : PanelContainer
             CustomMinimumSize = new Vector2(primary ? 130 : 28, 26),
             FocusMode = FocusModeEnum.None
         };
-        btn.AddThemeFontSizeOverride("font_size", 12);
+        btn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         var box = new StyleBoxFlat
         {
             BgColor = primary ? Ui.Colour("button.primary_fill") : Ui.Colour("button.fill"),

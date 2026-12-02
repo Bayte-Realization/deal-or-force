@@ -462,7 +462,8 @@ public partial class DealOrForceGame
                         if (Math.Abs(_pickerResultsFrame.CustomMinimumSize.Y - targetResultsH) > 0.5f)
                             _pickerResultsFrame.CustomMinimumSize = new Vector2(0, targetResultsH);
                     }
-                    var panelWidth = Mathf.Clamp(view.X * 0.28f, 396f, 444f);
+                    // Wider on a phone, where the country's card is set in the larger type.
+                    var panelWidth = touchBtn ? Mathf.Clamp(view.X * 0.33f, 420f, 520f) : Mathf.Clamp(view.X * 0.28f, 396f, 444f);
                     var panelHeight = Mathf.Clamp(view.Y - 36f, 520f, 920f);
                     var right = view.X - 18f;
                     var leftCountry = right - panelWidth;
@@ -473,7 +474,8 @@ public partial class DealOrForceGame
                 if (_pickerHeadingPanel is not null)
                 {
                     var headingMaxRight = _pickerCountryPanel is not null ? _pickerCountryPanel.OffsetLeft - 18f : view.X - 440f;
-                    var headingWidth = Mathf.Clamp(437f, 320f, Mathf.Max(320f, headingMaxRight - 18f));
+                    var headingWidth = Mathf.Clamp(DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 520f : 437f,
+                        320f, Mathf.Max(320f, headingMaxRight - 18f));
                     PlaceHudBounds(_pickerHeadingPanel, new(18f, 18f, headingWidth, 88f));
                 }
 

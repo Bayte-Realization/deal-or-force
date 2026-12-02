@@ -193,13 +193,13 @@ public partial class DealOrForceGame
             stat.Caption.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             stat.Caption.TooltipText = Ui.Tip(fullCaption);
             stat.Caption.MouseFilter = MouseFilterEnum.Stop;
-            stat.Caption.AddThemeFontSizeOverride("font_size", 10);
+            stat.Caption.AddThemeFontSizeOverride("font_size", Ui.Text(10));
             if (stat.Value is not null)
             {
                 stat.Value.AutowrapMode = TextServer.AutowrapMode.Off;
                 stat.Value.ClipText = true;
                 stat.Value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                stat.Value.AddThemeFontSizeOverride("font_size", 13);
+                stat.Value.AddThemeFontSizeOverride("font_size", Ui.Text(13));
             }
             var sentence = fullCaption;
             if (stat.Exact.Length > 0) sentence += "\n" + stat.Exact;

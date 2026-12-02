@@ -189,7 +189,7 @@ public static class BreakdownPanel
     private static Label Caption(string text, int size, Color color)
     {
         var label = new Label { Text = text };
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         label.AddThemeColorOverride("font_color", color);
         return label;
     }

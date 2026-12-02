@@ -40,9 +40,9 @@ public partial class DealOrForceGame
 
     private void FitRecruitmentDepotReading()
     {
-        var font = DecisionReadability.FontSize(14, Ui.PixelScale(_recruitmentStockpileHost),
+        var font = Ui.Text(DecisionReadability.FontSize(14, Ui.PixelScale(_recruitmentStockpileHost),
             Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f),
-            Math.Clamp(Ui.Metric("recruitment.minimum_font_pixels", 14), 8, 36));
+            Math.Clamp(Ui.Metric("recruitment.minimum_font_pixels", 14), 8, 36)));
         if (_recruitmentDepotLabels.Count > 0 && _recruitmentDepotLabels.Values.First().Caption.GetThemeFontSize("font_size") == font) return;
         foreach (var (caption, value) in _recruitmentDepotLabels.Values)
         {

@@ -105,7 +105,7 @@ public partial class DealOrForceGame
         header.AddChild(HandbookButton("orders"));
         var armyClose = ActionButton("×", ClearArmySelectionAndClose, isTouch ? 42 : 32, isTouch ? 42 : 32);
         armyClose.Name = "CloseArmyPanel";
-        armyClose.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+        armyClose.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         armyClose.TooltipText = Ui.Tip(Tr("Close"));
         header.AddChild(armyClose);
 
@@ -176,7 +176,7 @@ public partial class DealOrForceGame
             ClipTabs = true,
             ClipContents = true
         };
-        commandTabs.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+        commandTabs.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
         shell.AddChild(commandTabs);
 
         var plansPage = CommandPage(commandTabs, "ORDERS");

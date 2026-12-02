@@ -335,7 +335,7 @@ internal sealed class ShellDatePlateView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         defconCap.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        defconCap.AddThemeFontSizeOverride("font_size", 11);
+        defconCap.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         defconCap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         row.AddChild(defconCap);
         _defconCap = defconCap;
@@ -349,7 +349,7 @@ internal sealed class ShellDatePlateView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _defconNumLabel.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _defconNumLabel.AddThemeFontSizeOverride("font_size", 16);
+        _defconNumLabel.AddThemeFontSizeOverride("font_size", Ui.Text(16));
         _defconNumLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(_defconNumLabel);
 
@@ -504,10 +504,10 @@ internal sealed class ShellDatePlateView
             _dateRow.OffsetLeft = touch ? 10 : 7;
             _dateRow.OffsetRight = touch ? -10 : -7;
         }
-        _dateLabel.AddThemeFontSizeOverride("font_size", touch ? 16 : (compact ? 12 : 16));
-        _weekdayLabel.AddThemeFontSizeOverride("font_size", touch ? 11 : (compact ? 10 : 12));
+        _dateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 16 : (compact ? 12 : 16)));
+        _weekdayLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 11 : (compact ? 10 : 12)));
         _weekdayLabel.Visible = !compact && !touch;
-        _stateNoteLabel.AddThemeFontSizeOverride("font_size", touch ? 12 : (compact ? 10 : 12));
+        _stateNoteLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 12 : (compact ? 10 : 12)));
         _stateNoteLabel.CustomMinimumSize = new Vector2(touch ? 78f : (compact ? 54f : 86f), 0f);
 
         ShellContext.PlaceRect(_ruledStroke, new ShellRect(d1X + (compact && !touch ? 22f : 28f), d1Y + d1H - 1f, d1W - (compact && !touch ? 26f : 32f), 5f));
@@ -540,8 +540,8 @@ internal sealed class ShellDatePlateView
         if (_defconCap is not null) _defconCap.Text = touch ? "DEF" : "DEFCON";
         if (_lampsRow is not null) _lampsRow.Visible = !touch || worldW >= 230f;
         _tensionBar.CustomMinimumSize = new Vector2(touch ? 34f : 40f, 12f);
-        _defconNumLabel.AddThemeFontSizeOverride("font_size", touch ? 15 : (compact ? 13 : 16));
-        _tensionNumLabel.AddThemeFontSizeOverride("font_size", touch ? 13 : (compact ? 12 : 14));
+        _defconNumLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 15 : (compact ? 13 : 16)));
+        _tensionNumLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 13 : (compact ? 12 : 14)));
         var lampSz = touch ? 8 : (compact ? 6 : 8);
         foreach (var l in _defconLamps) l.CustomMinimumSize = new Vector2(lampSz, lampSz);
 

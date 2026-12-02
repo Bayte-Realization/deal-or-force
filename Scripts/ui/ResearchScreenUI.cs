@@ -429,7 +429,7 @@ public partial class DealOrForceGame
                 card.Name = "Technology_" + technology.Id;
                 card.ClipText = true; card.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 card.Alignment = HorizontalAlignment.Left;
-                card.AddThemeFontSizeOverride("font_size", (int)Math.Clamp(InterfaceSkin.Metric("research.card_font_size", 14), 11, 20));
+                card.AddThemeFontSizeOverride("font_size", Ui.Text((int)Math.Clamp(InterfaceSkin.Metric("research.card_font_size", 14), 11, 20)));
                 card.Icon = Art(technology.Icon, "res://game/gfx/interface/icons/icon_research.png");
                 card.ExpandIcon = true; card.AddThemeConstantOverride("icon_max_width", 24);
                 var bar = ResearchProgressBar("ResearchInvestment", 3);

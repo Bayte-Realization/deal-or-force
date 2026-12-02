@@ -107,7 +107,7 @@ internal static class ShellCountryDiplomacyView
             inboxBtn.AddThemeStyleboxOverride("hover", ctaStyle);
             inboxBtn.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 10, padY: 4));
             inboxBtn.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-            inboxBtn.AddThemeFontSizeOverride("font_size", 13);
+            inboxBtn.AddThemeFontSizeOverride("font_size", Ui.Text(13));
             inboxBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
             inboxBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenDealInbox?.Invoke(); };
             card.AddChild(inboxBtn);
@@ -438,7 +438,7 @@ internal static class ShellCountryDiplomacyView
         if (expand) lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (clip) lbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         lbl.AddThemeFontOverride("font", ctx.Font(fontKey, tabular));
-        lbl.AddThemeFontSizeOverride("font_size", size);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }

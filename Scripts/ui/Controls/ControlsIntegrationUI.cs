@@ -324,7 +324,7 @@ public partial class DealOrForceGame
 
         _compactProvinceCloseBtn = ActionButton("×", CloseCompactProvincePopover, isTouch ? 42 : 32, isTouch ? 42 : 30);
         _compactProvinceCloseBtn.Name = "CloseCompactProvinceInfo";
-        _compactProvinceCloseBtn.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+        _compactProvinceCloseBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         _compactProvinceCloseBtn.TooltipText = Ui.Tip(Tr("Close"));
         head.AddChild(_compactProvinceCloseBtn);
 
@@ -412,7 +412,7 @@ public partial class DealOrForceGame
         if (_compactProvinceCloseBtn is not null)
         {
             _compactProvinceCloseBtn.CustomMinimumSize = isTouch ? new Vector2(42, 42) : new Vector2(32, 30);
-            _compactProvinceCloseBtn.AddThemeFontSizeOverride("font_size", isTouch ? 20 : 16);
+            _compactProvinceCloseBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         }
 
         // Row 1: Owner Flag + Name
@@ -1066,7 +1066,7 @@ public partial class DealOrForceGame
                 Text = categoryTitle.ToUpperInvariant(),
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
-            cat.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.handbook.caption", 12));
+            cat.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.caption", 12)));
             cat.AddThemeColorOverride("font_color", Ui.Colour("text.accent"));
             page.AddChild(cat);
 
@@ -1092,7 +1092,7 @@ public partial class DealOrForceGame
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                keyLbl.AddThemeFontSizeOverride("font_size", 11);
+                keyLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
                 keyLbl.AddThemeColorOverride("font_color", Ui.Colour("controls.keycap_ink"));
                 badge.AddChild(keyLbl);
                 row.AddChild(badge);
@@ -1103,7 +1103,7 @@ public partial class DealOrForceGame
                     CustomMinimumSize = new Vector2(170, 0),
                     AutowrapMode = TextServer.AutowrapMode.WordSmart
                 };
-                titleLbl.AddThemeFontSizeOverride("font_size", 13);
+                titleLbl.AddThemeFontSizeOverride("font_size", Ui.Text(13));
                 titleLbl.AddThemeColorOverride("font_color", Ui.Colour("text.bright"));
                 row.AddChild(titleLbl);
 
@@ -1113,7 +1113,7 @@ public partial class DealOrForceGame
                     SizeFlagsHorizontal = SizeFlags.ExpandFill,
                     AutowrapMode = TextServer.AutowrapMode.WordSmart
                 };
-                descLbl.AddThemeFontSizeOverride("font_size", 12);
+                descLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
                 descLbl.AddThemeColorOverride("font_color", Ui.Colour("text.body_soft"));
                 row.AddChild(descLbl);
             }

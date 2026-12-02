@@ -285,7 +285,7 @@ public partial class DealOrForceGame
             Text = text, AutowrapMode = TextServer.AutowrapMode.Off, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        label.AddThemeFontSizeOverride("font_size", Ui.TypeStep((int)size));
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep((int)size)));
         label.AddThemeColorOverride("font_color", colour);
         return label;
     }

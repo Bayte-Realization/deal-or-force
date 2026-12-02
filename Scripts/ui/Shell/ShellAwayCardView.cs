@@ -105,7 +105,7 @@ internal sealed class ShellAwayCardView
     {
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeFontOverride("font", _ctx.Font(font));
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         label.AddThemeColorOverride("font_color", Ui.Colour(colour));
         return label;
     }
@@ -119,10 +119,10 @@ internal sealed class ShellAwayCardView
         _close.CustomMinimumSize = touch ? new Vector2(44, 44) : new Vector2(28, 28);
         var inset = touch ? 11f : 6f;
         _closeIcon.OffsetLeft = inset; _closeIcon.OffsetRight = -inset; _closeIcon.OffsetTop = inset; _closeIcon.OffsetBottom = -inset;
-        _title.AddThemeFontSizeOverride("font_size", profile.Compact ? 15 : 17);
-        _span.AddThemeFontSizeOverride("font_size", touch ? 13 : 11);
+        _title.AddThemeFontSizeOverride("font_size", Ui.Text(profile.Compact ? 15 : 17));
+        _span.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 13 : 11));
         foreach (var child in _rows.GetChildren())
-            if (child is Label line) line.AddThemeFontSizeOverride("font_size", LineSize(line));
+            if (child is Label line) line.AddThemeFontSizeOverride("font_size", Ui.Text(LineSize(line)));
         Place();
         _settleFrames = 4;
     }

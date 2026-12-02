@@ -119,7 +119,7 @@ public partial class DealOrForceGame
             chip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             chip.ClipText = false;
             chip.TooltipText = Ui.Tip(Tr(DeskLensName(lens)) + ": " + Tr(DeskLensPurpose(lens)));
-            chip.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.micro", 10));
+            chip.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.micro", 10)));
             StyleButton(chip, lens == _deskLens);
             lenses.AddChild(chip);
             _deskLenses[lens] = chip;

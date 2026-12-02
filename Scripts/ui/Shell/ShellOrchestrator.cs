@@ -498,7 +498,7 @@ internal sealed class ShellOrchestrator
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         rankLbl.AddThemeFontOverride("font", Context.Font("shell.sans", tabular: true));
-        rankLbl.AddThemeFontSizeOverride("font_size", 10);
+        rankLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         rankLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         col.AddChild(rankLbl);
         return frame;

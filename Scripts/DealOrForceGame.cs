@@ -2517,7 +2517,7 @@ public partial class DealOrForceGame : Control
         label.SetMeta(LocSourceMeta, text);
         if (caps) label.SetMeta(LocUpperMeta, true);
         label.SetMeta(LocAppliedMeta, label.Text);
-        label.AddThemeFontSizeOverride("font_size", step);
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(step));
         if (caps) label.AddThemeFontOverride("font", Ui.Tracked());
         else if (step >= Ui.DisplayThreshold)
             // A big heading is set in the serif, and a big figure is not: digits in a serif
@@ -2651,7 +2651,7 @@ public partial class DealOrForceGame : Control
         button.SetMeta(LocSourceMeta, text);
         button.SetMeta(LocAppliedMeta, button.Text);
         StyleButton(button, primary);
-        button.AddThemeFontSizeOverride("font_size", Ui.TypeStep(height >= 42 ? 15 : 13));
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(height >= 42 ? 15 : 13)));
         if (width <= 0 && button.Icon is not null && button.Text.Length > 0)
         {
             button.SetMeta("icon_caption_minimum", true);

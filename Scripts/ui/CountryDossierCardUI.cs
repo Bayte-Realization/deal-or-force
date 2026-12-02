@@ -83,7 +83,7 @@ public partial class DealOrForceGame
             button.Name = "CountryPage" + page;
             button.SetMeta("atlas_tab_button", true);
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.AddThemeFontSizeOverride("font_size", 12);
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             button.ClipText = true;
             button.TooltipText = Tr(page);
             StyleButton(button, page == _countryDossierTab);

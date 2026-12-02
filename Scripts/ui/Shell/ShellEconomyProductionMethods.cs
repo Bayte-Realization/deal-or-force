@@ -18,13 +18,13 @@ internal static class ShellEconomyProductionMethods
         head.AddThemeConstantOverride("separation", 8);
         var title = new Label { Text = Loc.Get("wave6.ui.pm.heading"), VerticalAlignment = VerticalAlignment.Center };
         title.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        title.AddThemeFontSizeOverride("font_size", 11);
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         title.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         head.AddChild(title);
         head.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         var sub = new Label { Text = Loc.Get("wave6.ui.pm.subtitle"), VerticalAlignment = VerticalAlignment.Center };
         sub.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        sub.AddThemeFontSizeOverride("font_size", 10);
+        sub.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         sub.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         head.AddChild(sub);
         leftCol.AddChild(head);
@@ -93,7 +93,7 @@ internal static class ShellEconomyProductionMethods
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
             };
             bLbl.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-            bLbl.AddThemeFontSizeOverride("font_size", 12);
+            bLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             bLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
             top.AddChild(bLbl);
 
@@ -103,7 +103,7 @@ internal static class ShellEconomyProductionMethods
                 VerticalAlignment = VerticalAlignment.Center
             };
             deltaLbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            deltaLbl.AddThemeFontSizeOverride("font_size", 11);
+            deltaLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             deltaLbl.AddThemeColorOverride("font_color", Ui.Colour(active.IsDefault ? "shell.paper_muted" : "shell.state.positive"));
             top.AddChild(deltaLbl);
 
@@ -140,7 +140,7 @@ internal static class ShellEconomyProductionMethods
                     TooltipText = Ui.Tip(tip)
                 };
                 btn.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-                btn.AddThemeFontSizeOverride("font_size", 11);
+                btn.AddThemeFontSizeOverride("font_size", Ui.Text(11));
                 btn.AddThemeStyleboxOverride("normal", isCurrent ? chipActive : chipNorm);
                 btn.AddThemeStyleboxOverride("hover", isCurrent ? chipActive : chipHover);
                 btn.AddThemeStyleboxOverride("pressed", chipActive);
@@ -173,7 +173,7 @@ internal static class ShellEconomyProductionMethods
         {
             var empty = new Label { Text = Loc.Get("wave6.ui.pm.none") };
             empty.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-            empty.AddThemeFontSizeOverride("font_size", 11);
+            empty.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             empty.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
             rowsBox.AddChild(empty);
         }

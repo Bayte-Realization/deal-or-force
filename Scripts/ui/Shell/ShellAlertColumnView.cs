@@ -135,7 +135,7 @@ internal sealed partial class ShellAlertColumnView
         if (expand) lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (clip) lbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         lbl.AddThemeFontOverride("font", _ctx.Font(fontKey, tabular));
-        lbl.AddThemeFontSizeOverride("font_size", size);
+        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(size));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorKey));
         return lbl;
     }
@@ -306,13 +306,13 @@ internal sealed partial class ShellAlertColumnView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _newsHeadlineLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_bold"));
-        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", 20);
+        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(20));
         _newsHeadlineLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
         col.AddChild(_newsHeadlineLabel);
 
         _newsLeadLabel = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 2, MouseFilter = Control.MouseFilterEnum.Ignore };
         _newsLeadLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-        _newsLeadLabel.AddThemeFontSizeOverride("font_size", 12);
+        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _newsLeadLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_muted"));
         col.AddChild(_newsLeadLabel);
     }
@@ -375,8 +375,8 @@ internal sealed partial class ShellAlertColumnView
         ShellContext.PlaceRect(_newsCard, profile.NewsCard);
         var compact = profile.Compact;
         var touch = profile.TouchMode;
-        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", compact ? 14 : 16);
-        _newsLeadLabel.AddThemeFontSizeOverride("font_size", compact ? 11 : 12);
+        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 14 : 16));
+        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 11 : 12));
         if (_newsCloseBtn is not null)
         {
             _newsCloseBtn.CustomMinimumSize = touch ? new Vector2(34, 34) : new Vector2(26, 26);
@@ -386,7 +386,7 @@ internal sealed partial class ShellAlertColumnView
                 ico.OffsetLeft = inset; ico.OffsetRight = -inset; ico.OffsetTop = inset; ico.OffsetBottom = -inset;
             }
         }
-        if (_newsQueueLabel is not null) _newsQueueLabel.AddThemeFontSizeOverride("font_size", touch ? 13 : 11);
+        if (_newsQueueLabel is not null) _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 13 : 11));
         if (_newsPinIcon is not null) _newsPinIcon.CustomMinimumSize = touch ? new Vector2(16, 16) : new Vector2(13, 13);
         _newsCard.ResetSize();
         var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f, compact ? 124f : 148f);
@@ -499,7 +499,7 @@ internal sealed partial class ShellAlertColumnView
             gHead.AddThemeConstantOverride("separation", 6);
             var gLbl = new Label { Text = grp.Title };
             gLbl.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            gLbl.AddThemeFontSizeOverride("font_size", compact ? 11 : 12);
+            gLbl.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 11 : 12));
             gLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
             gHead.AddChild(gLbl);
             var gLine = new ColorRect

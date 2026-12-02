@@ -233,7 +233,7 @@ public partial class DealOrForceGame
         heading.SetMeta(LocSourceMeta, source);
         heading.SetMeta(LocAppliedMeta, heading.Text);
         heading.AddThemeColorOverride("font_color", Ui.Colour("text.accent_dim"));
-        heading.AddThemeFontSizeOverride("font_size", 12);
+        heading.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         heading.SetMeta("dossier_field", "#" + text);
         heading.SetMeta("dossier_group", text);
         heading.CustomMinimumSize = new Vector2(0, 32);

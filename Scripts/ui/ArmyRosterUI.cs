@@ -165,7 +165,7 @@ public partial class DealOrForceGame
             row.AddThemeStyleboxOverride("hover", rowHover);
             row.AddThemeColorOverride("font_color", Ui.Colour(isLead ? "text.accent" : "text.body"));
             row.AddThemeColorOverride("font_hover_color", Ui.Colour("button.text_hover"));
-            row.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.button", 12));
+            row.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
             var captured = army;
             row.Pressed += () => OnRosterRowPressed(captured);
             line.AddChild(row);
@@ -254,7 +254,7 @@ public partial class DealOrForceGame
                 TooltipText = Ui.Tip(help, Mathf.Min(Ui.TooltipMeasure, 72))
             };
             btn.AddThemeColorOverride("font_color", Ui.Colour(token));
-            btn.AddThemeFontSizeOverride("font_size", 12);
+            btn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             btn.Pressed += () =>
             {
                 var b = _campaign?.Battles.FirstOrDefault(x => x.Id == battleId);
