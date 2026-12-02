@@ -1275,6 +1275,9 @@ public static partial class SaveSystem
         /// <summary>What code mods keep in the world (ModCampaignState); absent when empty, so a world without them saves as before.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, Dictionary<string, string>> ModState;
+        /// <summary>Chapters of event chains still to come (EventChains); absent when there are none.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<ScheduledCampaignEvent> ScheduledEvents;
         public bool NoHumanAuthority;
         public Dictionary<string, string> Settings = new();
         public bool IsPaused;
@@ -1392,6 +1395,7 @@ public static partial class SaveSystem
             CurseDay = campaign.CurseDay,
             CurseDrowned = campaign.CurseDrowned,
             ModState = campaign.ModState.Export(),
+            ScheduledEvents = campaign.ScheduledEvents.Count > 0 ? campaign.ScheduledEvents.ToList() : null,
             NoHumanAuthority = campaign.HumanSeats.Count == 0 && HasNoHumanNation(campaign.Nations),
             Settings = new Dictionary<string, string>(campaign.Settings),
             FeatureDefaults = new Dictionary<string, bool>(campaign.Defines.Features),
@@ -1728,6 +1732,8 @@ public static partial class SaveSystem
             campaign.CurseDay = CurseDay;
             campaign.CurseDrowned = CurseDrowned;
             campaign.ModState.Import(ModState);
+            campaign.ScheduledEvents.Clear();
+            if (ScheduledEvents is not null) campaign.ScheduledEvents.AddRange(ScheduledEvents.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.EventId)));
             foreach (var (id, value) in Settings) campaign.Settings[id] = value;
             if (DestroyedProvinces is not null) campaign.DestroyedProvinces.UnionWith(DestroyedProvinces);
             if (CrossoverScars is not null) campaign.CrossoverScars.UnionWith(CrossoverScars);

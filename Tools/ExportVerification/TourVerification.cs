@@ -31,6 +31,7 @@ public partial class ExportVerification
         game.VerificationBeginObserving();
         await Wait(1.0);
         // DOF_TOUR_EDITOR=relations: the map editor with three starting relations, and its relations window.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_EDITOR") == "events") { await TourEventEditor(game); return; }
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_EDITOR") is { Length: > 0 })
         {
             game.Call("OpenScenarioMapEditor");

@@ -358,6 +358,9 @@ public partial class DealOrForceGame
         var editedTag = (_selectedNation ?? _campaign.Player)?.Tag ?? "";
         actions.AddChild(ActionButton("Country editor", () => OpenCountryEditor(editedTag), 220, 42));
         actions.AddChild(ActionButton("Flag editor", () => OpenFlagEditor(editedTag), 200, 42));
+        var eventEditor = ActionButton("Event editor", () => OpenEventEditor(), 200, 42);
+        eventEditor.Name = "OpenEventEditor";
+        actions.AddChild(eventEditor);
         var snapshot = ActionButton("Create scenario from this world", CreateScenarioCopy, 320, 42);
         snapshot.Disabled = _campaign.ProvinceMap is null;
         actions.AddChild(snapshot);

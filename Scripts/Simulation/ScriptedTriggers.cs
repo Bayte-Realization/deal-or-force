@@ -393,6 +393,9 @@ public static class ScriptedValues
         "mainland_reclamation_pending", "mainland_reclamation_war", "facing_mainland_reclamation"
     };
 
+    /// <summary>The numbers a condition can read that no effect writes: wars, allies, DEFCON and the like.</summary>
+    public static IReadOnlyCollection<string> ReadOnlyKeys => ReadOnly;
+
     public static IEnumerable<string> AllReadableKeys() =>
         ReadOnly.Concat(ScriptedEffects.Vocabulary.Select(v => v.Key)).Concat(new[] { "year" });
 

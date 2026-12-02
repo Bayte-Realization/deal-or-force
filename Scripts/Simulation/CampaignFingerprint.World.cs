@@ -59,6 +59,13 @@ public static partial class CampaignFingerprint
 
     private static void MixBtaBridgeAndScenarioFeatures(Campaign campaign, ref ulong hash)
     {
+        // Chapters of event chains still to come: a world without any hashes as before chains existed.
+        if (campaign.ScheduledEvents.Count > 0)
+        {
+            MixText(ref hash, "event_chains");
+            foreach (var item in campaign.ScheduledEvents)
+            { Mix(ref hash, item.NationId); MixText(ref hash, item.EventId); Mix(ref hash, item.Day); }
+        }
         // What code mods keep: a world without any hashes as it did before the store existed.
         if (!campaign.ModState.IsEmpty)
         {

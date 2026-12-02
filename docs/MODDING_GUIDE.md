@@ -1419,6 +1419,22 @@ pairs, and that is how events, decisions and modifiers are all written:
 }
 ```
 
+**Chains.** An option can lead to another event: `"next": "the_reply"` names it and `"next_days": 3`
+says how many days later it comes (0 or absent: the same day). The next event's own `trigger` is
+asked when it comes due, so a chain branches on what happened in between; an event meant only to
+follow another sets `"weight": 0`, so it never comes by the ordinary draw. A country nobody plays
+answers a chapter itself (its `ai_option`) on the day it comes. Chapters still to come are saved with
+the world. An option leading to an event no file has ends the chain and is logged as
+`EVENT_CHAIN_MISSING`.
+
+**The event editor.** Scenarios & workshop → *Event editor* edits a file of `events/` in your mod
+without writing JSON: conditions and effects are picked from the whole catalogue of the scripted
+language, grouped and searchable, with a help line for each and the block read out in words under
+it; each answer picks the event it leads to and the days; the file's chains are drawn as a graph;
+the editor names an answer that leads nowhere and a loop that comes back the same day. *Try it in
+the game* puts the selected event in front of your country now. Fields the editor does not show
+(`date`, `declare_war_on`, `chronicle`…) are kept as they are in the file.
+
 The rules of the effects language:
 
 - a bare number is **added**: `"stability": 0.02`;

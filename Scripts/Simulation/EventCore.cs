@@ -16,6 +16,13 @@ public sealed class CampaignEventOption
 {
     public string Title { get; init; } = "Option";
     public string Consequence { get; init; } = "";
+    /// <summary>
+    /// The event that follows this answer (<c>"next"</c>), for the same country, <see cref="NextDays"/> later;
+    /// its own conditions are asked when it comes due. Empty: the story ends here.
+    /// </summary>
+    public string Next { get; init; } = "";
+    /// <summary>Days until <see cref="Next"/> comes (<c>"next_days"</c>); 0 asks it the same day.</summary>
+    public int NextDays { get; init; }
     public ScriptedEffects.Effect Effect { get; init; } = new();
 
     /// <summary>Modifier ids this option attaches to the country, with optional durations.</summary>
@@ -382,6 +389,29 @@ public static class EventCatalog
 
     public static bool Load(string json, List<string> errors)
     {
+        foreach (var (id, definition, removed) in ReadEntries(json, errors))
+        {
+            if (removed)
+            {
+                Definitions.RemoveAll(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
+                continue;
+            }
+            var index = Definitions.FindIndex(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0) Definitions[index] = definition;
+            else Definitions.Add(definition);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The events of one file as the game would load them, with its complaints, registering nothing: the
+    /// event editor checks and tries a draft this way while the world reads the catalogue on its own thread.
+    /// </summary>
+    public static IReadOnlyList<CampaignEventDefinition> Read(string json, List<string> errors) =>
+        ReadEntries(json, errors).Where(entry => !entry.Removed).Select(entry => entry.Definition).ToList();
+
+    private static IEnumerable<(string Id, CampaignEventDefinition Definition, bool Removed)> ReadEntries(string json, List<string> errors)
+    {
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions
         {
             AllowTrailingCommas = true,
@@ -393,7 +423,7 @@ public static class EventCatalog
             var value = entry.Value;
             if (GameDataLoader.IsRemoved(value, $"events:{entry.Name}"))
             {
-                Definitions.RemoveAll(e => string.Equals(e.Id, entry.Name, StringComparison.OrdinalIgnoreCase));
+                yield return (entry.Name, null, true);
                 continue;
             }
             if (!value.TryGetProperty("title", out var title) || !value.TryGetProperty("description", out var description))
@@ -466,7 +496,10 @@ public static class EventCatalog
                     Modifiers = ParseModifiers(option, context, errors),
                     DeclareWarOnTag = option.TryGetProperty("declare_war_on", out var warOn) ? warOn.GetString() ?? "" : "",
                     WarGoalRegion = option.TryGetProperty("war_goal", out var goal) ? goal.GetString() ?? "" : "",
-                    RenouncesClaimRegion = option.TryGetProperty("renounce_claim", out var renounce) ? renounce.GetString() ?? "" : ""
+                    RenouncesClaimRegion = option.TryGetProperty("renounce_claim", out var renounce) ? renounce.GetString() ?? "" : "",
+                    Next = option.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String ? (next.GetString() ?? "").Trim() : "",
+                    NextDays = option.TryGetProperty("next_days", out var nextDays) && nextDays.TryGetInt32(out var waited)
+                        ? Math.Clamp(waited, 0, 3650) : 0
                 });
             }
 
@@ -522,11 +555,8 @@ public static class EventCatalog
                 continue;
             }
 
-            var index = Definitions.FindIndex(item => string.Equals(item.Id, entry.Name, StringComparison.OrdinalIgnoreCase));
-            if (index >= 0) Definitions[index] = definition;
-            else Definitions.Add(definition);
+            yield return (entry.Name, definition, false);
         }
-        return true;
     }
 }
 
@@ -562,6 +592,8 @@ public static class EventSystem
     public static System.Collections.Generic.IEnumerable<int> TickStages(Campaign campaign)
     {
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(EventSystem))) yield break;
+        // Chapters of a chain that have come due go first, so the day's ordinary draw sees the desk as it is.
+        if (campaign.ScheduledEvents.Count > 0) EventChains.RaiseDue(campaign);
         // Nobody is asked anything in observer mode. It is the whole of what the mode is
         // for: a timelapse is a campaign at speed five with nobody at the wheel, and one
         // modal window waiting for an answer ends it.
@@ -716,7 +748,36 @@ public static class EventSystem
             Movements.StateById(campaign, option.RenouncesClaimRegion) is { } given)
             LostLands.Renounce(campaign, nation, given.MapIndex);
         campaign.PendingEvents.Remove(item);
+        // The answer's next chapter, for the same country, once this one has left its desk (EventChains).
+        if (!string.IsNullOrEmpty(option.Next) && nation is not null) EventChains.FollowUp(campaign, nation, option.Next, option.NextDays);
         campaign.MarkStrategicChange();
+    }
+
+    /// <summary>
+    /// Put this event in front of the country now, whatever its weight: a chain's next chapter, or the event
+    /// editor's "try it now". Not added when the country already has one waiting; null then.
+    /// </summary>
+    public static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition)
+    {
+        if (campaign is null || definition is null || definition.Options.Length == 0) return null;
+        var nation = campaign.NationById(nationId);
+        if (nation is null || HasPendingForNation(campaign.PendingEvents, nationId)) return null;
+        nation.EventMemory[definition.Id] = campaign.ElapsedDays;
+        var id = campaign.ElapsedDays * 1000 + nationId;
+        while (campaign.PendingEvents.Exists(item => item.Id == id)) id += 1 << 20;
+        var created = new PendingCampaignEvent
+        {
+            Id = id,
+            NationId = nationId,
+            Title = definition.Title,
+            Description = definition.Description,
+            CreatedDay = campaign.ElapsedDays,
+            ExpiresDay = campaign.ElapsedDays + campaign.Defines.EventExpiryDays,
+            Options = definition.Options
+        };
+        campaign.PendingEvents.Add(created);
+        campaign.MarkStrategicChange();
+        return created;
     }
 
     /// <summary>
