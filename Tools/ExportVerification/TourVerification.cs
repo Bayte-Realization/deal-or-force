@@ -414,6 +414,24 @@ public partial class ExportVerification
         world.ConfigureSinglePlayer(nation.Id);
         game.VerificationPause();
         GD.Print($"TOUR_ALERTS language={Loc.Language} country={nation.Tag}");
+        await Wait(1.0);
+        CheckMapNamesInLanguage(game, "before");
+
+        // The names across the map after a change of language, paused. On 2 December a Russian tour
+        // photographed English country names: a placement started before the change landed after it,
+        // with the names of a snapshot taken in English, and nothing asked again while time stood.
+        // The same landing, made on purpose: names read in another language put on the map now.
+        var globe = game.VerificationMapControl;
+        var language = Loc.Language;
+        var other = language == "english" ? "russian" : "english";
+        Loc.Language = other;
+        var stale = world.Nations.Select(n => (n.MapIndex, n.Tag, n.MapName)).ToArray();
+        Loc.Language = language;
+        var landed = globe.VerificationLandCountryNames(stale);
+        GD.Print($"TOUR_MAPNAMES stale names in {other} landed on {landed} countries");
+        await Wait(1.5);
+        CheckMapNamesInLanguage(game, "after a late landing");
+
         foreach (var (shell, switched, label) in new[] { ("new", false, "new"), ("classic", true, "classic"), ("new", true, "new-again") })
         {
             if (switched)
@@ -422,6 +440,7 @@ public partial class ExportVerification
                 game.Call("ApplySetting", "ui_shell");
             }
             await Wait(1.5);
+            CheckMapNamesInLanguage(game, label);
             var classicList = game.FindChild("CampaignAlerts", true, false) as Control;
             if (shell == "new")
                 Check(classicList is null || !classicList.IsVisibleInTree(), $"the classic alert list is not left over the new shell ({label})");
@@ -448,5 +467,35 @@ public partial class ExportVerification
         }
 
         static bool LooksEnglish(string text) => !string.IsNullOrWhiteSpace(text) && Regex.IsMatch(text, "[A-Za-z][a-z]{2,}");
+    }
+
+    /// <summary>Every name written across the map is the name its country reads by in the current language.</summary>
+    private void CheckMapNamesInLanguage(DealOrForceGame game, string label)
+    {
+        var world = game.VerificationWorld;
+        var shown = game.VerificationMapControl.VerificationCountryLabelNames;
+        var byMap = world.Nations.GroupBy(n => n.MapIndex).ToDictionary(g => g.Key, g => g.First());
+        var wrong = shown.Where(p => byMap.TryGetValue(p.Key, out var n) && n.MapName != p.Value)
+            .Select(p => $"{byMap[p.Key].Tag} '{p.Value}' not '{byMap[p.Key].MapName}'").ToArray();
+        GD.Print($"TOUR_MAPNAMES {label} language={Loc.Language} names={shown.Count} wrong={wrong.Length}" +
+                 (wrong.Length == 0 ? "" : ": " + string.Join(" | ", wrong.Take(6))));
+        Check(shown.Count > 0, $"the map has country names to read ({label})");
+        Check(wrong.Length == 0, $"the map's country names are in {Loc.Language} ({label})");
+    }
+}
+
+public sealed partial class GlobePresentation
+{
+    internal System.Collections.Generic.IReadOnlyDictionary<int, string> VerificationCountryLabelNames => _lastLabelNames;
+
+    /// <summary>
+    /// Puts these names on the map where the names stand now, as a placement that finished late does
+    /// (BuildCountryLabels with the names it carried). Returns how many countries got a name.
+    /// </summary>
+    internal int VerificationLandCountryNames((int MapIndex, string Tag, string Name)[] names)
+    {
+        if (_lastLabelAnchors is null) return 0;
+        BuildCountryLabels(_lastLabelAnchors, names.Select(n => new NationLabelSnapshot(n.MapIndex, n.Tag, n.Name)).ToArray());
+        return _lastLabelNames.Count;
     }
 }

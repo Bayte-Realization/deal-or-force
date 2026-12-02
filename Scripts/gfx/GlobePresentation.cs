@@ -606,6 +606,8 @@ public sealed partial class GlobePresentation : SubViewportContainer
         }
 
         FrameSeams.MapPart("trade");
+        // The names across the map follow a change of language, however many frames that takes.
+        KeepCountryNamesInSpelling();
         // Accumulate wall time outside the read fence so frames skipped while DoF-Sim is mid-tick
         // catch up cleanly on the very next step-boundary read window without stalling 60 FPS.
         AccumulateFencedSyncTimers(delta);

@@ -235,7 +235,7 @@ public sealed partial class GlobePresentation
 
         var drainGuard = 0;
         while (_deferredLabelAnchors is { } deferred && drainGuard++ < 256)
-            BuildCountryLabels(deferred, _deferredLabelNations);
+            BuildCountryLabels(deferred, _deferredLabelNations, _deferredLabelNamesStamp);
         if (_flatMap) UpdateFlatWorldPositions();
 
         _cityLastProcessFrame = ulong.MaxValue;

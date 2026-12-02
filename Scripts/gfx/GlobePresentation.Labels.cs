@@ -20,9 +20,13 @@ public sealed partial class GlobePresentation
     private Node3D _countryLabelRoot = null!;
     private Dictionary<int, TerritoryLabelAnchor> _lastLabelAnchors;
     private readonly Dictionary<int, string> _lastLabelNames = new();
-    private string _lastLabelLanguage = "";
-    private int _lastLabelLocRevision = -1;
-    private IReadOnlyDictionary<string, string> _lastLabelVariants;
+
+    /// <summary>
+    /// The <see cref="Simulation.CountryNames.SpellingStamp"/> the names on the map were read in, or -1
+    /// when not known. While it differs from the current stamp, <see cref="KeepCountryNamesInSpelling"/>
+    /// asks for the names again on every frame until it gets them.
+    /// </summary>
+    private long _labelNamesStamp = -1;
 
     /// <summary>
     /// Who owned what when the names were last placed, and the campaign revision that scan
@@ -61,11 +65,9 @@ public sealed partial class GlobePresentation
     public void RefreshCountryNames()
     {
         if (_lastLabelAnchors is null) return;
+        var stamp = Simulation.CountryNames.SpellingStamp;
         var snap = _campaign?.RenderSnapshot;
-        if (snap is { Version: > 0 } && snap.Nations.Length > 0 &&
-            _lastLabelLocRevision == Simulation.Loc.Revision &&
-            string.Equals(_lastLabelLanguage, Simulation.Loc.Language, StringComparison.Ordinal) &&
-            ReferenceEquals(_lastLabelVariants, Simulation.CountryNames.Variants))
+        if (snap is { Version: > 0 } && snap.Nations.Length > 0 && _labelNamesStamp == stamp)
         {
             var changed = false;
             for (var i = 0; i < snap.Nations.Length; i++)
@@ -79,17 +81,33 @@ public sealed partial class GlobePresentation
             }
             if (!changed) return;
         }
+        // A busy world refuses the read; KeepCountryNamesInSpelling asks again next frame while
+        // the stamp is behind. On 2 December this was the one attempt after a change of language,
+        // and a world in the middle of a step left the map in the old language until a day passed.
         if (_campaign is not null && !TryBeginActionRead(out var campaign, 0)) return;
         try
         {
             foreach (var (id, name) in _lastLabelNames)
                 if (_nationByMapIndex.TryGetValue(id, out var nation) && nation.MapName != name)
                 { BuildCountryLabels(_lastLabelAnchors); return; }
-            _lastLabelLanguage = Simulation.Loc.Language;
-            _lastLabelLocRevision = Simulation.Loc.Revision;
-            _lastLabelVariants = Simulation.CountryNames.Variants;
+            _labelNamesStamp = stamp;
         }
         finally { _campaign?.ExitRead(); }
+    }
+
+    /// <summary>
+    /// Every frame: the names on the map are in the language being read, or are asked for again.
+    ///
+    /// A change of language used to ask once. That one ask could be refused by a world in mid-step,
+    /// or a placement already under way could land afterwards with the names of a snapshot taken
+    /// before the change; either way a paused campaign kept the old names. Costs one comparison of
+    /// two numbers while nothing changed.
+    /// </summary>
+    private void KeepCountryNamesInSpelling()
+    {
+        if (_lastLabelAnchors is null || _labelTask is not null || _deferredLabelAnchors is not null) return;
+        if (_labelNamesStamp == Simulation.CountryNames.SpellingStamp || !IsInstanceValid(_countryLabelRoot)) return;
+        RefreshCountryNames();
     }
 
     public void RefreshCountryTagDisplay()
@@ -112,12 +130,14 @@ public sealed partial class GlobePresentation
     private const double Label3dFrameBudgetMs = 1.5;
     private Dictionary<int, TerritoryLabelAnchor> _deferredLabelAnchors;
     private NationLabelSnapshot[] _deferredLabelNations;
+    private long _deferredLabelNamesStamp = -1;
+    private long _labelTaskNamesStamp = -1;
 
     private void RefreshCountryLabelPlacement()
     {
         if (_deferredLabelAnchors is { } deferredAnchors && _labelTask is null)
         {
-            BuildCountryLabels(deferredAnchors, _deferredLabelNations);
+            BuildCountryLabels(deferredAnchors, _deferredLabelNations, _deferredLabelNamesStamp);
             return;
         }
         var campaign = _campaign;
@@ -128,7 +148,7 @@ public sealed partial class GlobePresentation
             {
                 if (!_labelTask.IsCompleted) return;
                 if (_labelTask.IsCompletedSuccessfully)
-                    BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations);
+                    BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations, _labelTaskNamesStamp);
                 else if (_labelTask.IsFaulted)
                     GD.PushWarning("[dof] country names could not be re-placed: " +
                                    _labelTask.Exception?.GetBaseException().Message);
@@ -156,8 +176,10 @@ public sealed partial class GlobePresentation
                 ? renderSnap.ProvinceOwner
                 : (ushort[])owners.Clone();
             NationLabelSnapshot[] nationSnap;
+            long namesStamp;
             if (renderSnap.Version > 0 && renderSnap.Nations.Length > 0)
             {
+                namesStamp = renderSnap.NamesStamp;
                 nationSnap = new NationLabelSnapshot[renderSnap.Nations.Length];
                 for (var i = 0; i < renderSnap.Nations.Length; i++)
                 {
@@ -167,6 +189,7 @@ public sealed partial class GlobePresentation
             }
             else
             {
+                namesStamp = Simulation.CountryNames.SpellingStamp;
                 nationSnap = new NationLabelSnapshot[campaign.Nations.Count];
                 for (var i = 0; i < campaign.Nations.Count; i++)
                 {
@@ -182,6 +205,7 @@ public sealed partial class GlobePresentation
             var cells = _provinceTopology.CellToProvince;
             var width = _provinceTopology.Width;
             var height = _provinceTopology.Height;
+            _labelTaskNamesStamp = namesStamp;
             _labelTask = Task.Run(() => (BuildCountryLabelAnchorsWorker(snapshot, cells, width, height), nationSnap));
         }
         finally
@@ -257,7 +281,9 @@ public sealed partial class GlobePresentation
         MathF.Abs(cached.Anchor.AxisY - anchor.AxisY) <= 0.005f &&
         Math.Abs(cached.Anchor.Cells - anchor.Cells) <= Math.Max(4, cached.Anchor.Cells / 100);
 
-    private void BuildCountryLabels(Dictionary<int, TerritoryLabelAnchor> anchors, NationLabelSnapshot[] nations = null)
+    /// <param name="namesStamp">With <paramref name="nations"/>, the spelling stamp their names were read in.</param>
+    private void BuildCountryLabels(Dictionary<int, TerritoryLabelAnchor> anchors, NationLabelSnapshot[] nations = null,
+        long namesStamp = -1)
     {
         if (!IsInstanceValid(_countryLabelRoot)) return;
         var initialBuild = _lastLabelAnchors is null;
@@ -274,15 +300,13 @@ public sealed partial class GlobePresentation
         {
             _labelNationSnapshot.Clear();
             foreach (var entry in nations) _labelNationSnapshot[entry.MapIndex] = entry;
-            _lastLabelLanguage = "";
-            _lastLabelLocRevision = -1;
-            _lastLabelVariants = null;
+            // A snapshot's names are in the language it was taken in. If that is not the language
+            // now, KeepCountryNamesInSpelling reads the live names on the next frames.
+            _labelNamesStamp = namesStamp;
         }
         else
         {
-            _lastLabelLanguage = Simulation.Loc.Language;
-            _lastLabelLocRevision = Simulation.Loc.Revision;
-            _lastLabelVariants = Simulation.CountryNames.Variants;
+            _labelNamesStamp = Simulation.CountryNames.SpellingStamp;
         }
 
         var countryFont = PresentationFonts.For("map.countries");
@@ -580,6 +604,7 @@ public sealed partial class GlobePresentation
         {
             _deferredLabelAnchors = anchors;
             _deferredLabelNations = nations;
+            _deferredLabelNamesStamp = namesStamp;
             RequestMapRedraw();
         }
         else

@@ -493,6 +493,13 @@ public sealed class CampaignRenderSnapshot
     public readonly double PlayerOverallScore;
     public readonly IReadOnlyDictionary<int, int> NationRanksById; public readonly IReadOnlyList<CountryRankings.Row> RankingRows;
 
+    /// <summary>
+    /// The <see cref="CountryNames.SpellingStamp"/> the names in <see cref="Nations"/> were read in; -1 when
+    /// unknown. A snapshot taken before a change of language still carries the old names until time
+    /// moves, and the map must not put them back over the new ones.
+    /// </summary>
+    public readonly long NamesStamp;
+
     internal readonly int RankWeek;
     internal readonly int RankMapRev;
     internal readonly int RankWarRev;
@@ -510,7 +517,8 @@ public sealed class CampaignRenderSnapshot
         NationSnapshot[] nations, int[] slotById, int[] slotByMapIndex,
         int playerOverallRank, double playerOverallScore,
         int rankWeek, int rankMapRev, int rankWarRev, int rankPlayerId,
-        IReadOnlyDictionary<int, int> nationRanksById, IReadOnlyList<CountryRankings.Row> rankingRows = null)
+        IReadOnlyDictionary<int, int> nationRanksById, IReadOnlyList<CountryRankings.Row> rankingRows = null,
+        long namesStamp = -1)
     {
         Version = version;
         ElapsedDays = elapsedDays;
@@ -547,6 +555,7 @@ public sealed class CampaignRenderSnapshot
         RankWarRev = rankWarRev;
         RankPlayerId = rankPlayerId;
         NationRanksById = nationRanksById; RankingRows = rankingRows ?? Array.Empty<CountryRankings.Row>();
+        NamesStamp = namesStamp;
     }
 
     public bool TryGetNation(int nationId, out NationSnapshot summary)
@@ -666,6 +675,7 @@ public sealed class CampaignRenderSnapshot
         var summaries = reuseSummaries ? previous.Nations : new NationSnapshot[count];
         var playerId = campaign.Player?.Id ?? -1;
         var names = campaign.Caches.SnapshotNames;
+        var namesStamp = CountryNames.SpellingStamp;
         names.Prepare(count);
         for (var i = 0; i < count; i++)
         {
@@ -766,7 +776,7 @@ public sealed class CampaignRenderSnapshot
             rankMapRev,
             rankWarRev,
             rankPlayerId,
-            ranksById, rankingRows);
+            ranksById, rankingRows, namesStamp);
     }
 
     private static ushort[] ReuseProvinceRow(ushort[] previous, int previousRevision, ushort[] source, int revision)
@@ -812,7 +822,7 @@ public sealed class CampaignRenderSnapshot
             RankMapRev,
             RankWarRev,
             RankPlayerId,
-            NationRanksById, RankingRows);
+            NationRanksById, RankingRows, NamesStamp);
 }
 
 /// <summary>

@@ -55,6 +55,14 @@ public static class CountryNames
 
     internal static void InvalidateDisplayNames() => System.Threading.Interlocked.Increment(ref _catalogVersion);
 
+    /// <summary>
+    /// The language and the naming choices every country name is read in, as one number: when it
+    /// changes, any name read before may read differently now. Read it BEFORE reading names, so a
+    /// change in between leaves an older stamp on newer names rather than the other way round.
+    /// </summary>
+    internal static long SpellingStamp =>
+        ((long)Loc.Revision << 32) | (uint)System.Threading.Volatile.Read(ref _catalogVersion);
+
     /// <summary>Reuses resolved names between render snapshots of the same campaign.</summary>
     internal sealed class DisplayNameCache
     {

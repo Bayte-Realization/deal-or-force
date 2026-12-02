@@ -1123,6 +1123,13 @@ static class AndroidPlatformTests
             var russian = Capture();
             Check(russian.Nations[0].DisplayName == japan.DisplayName && english.Nations[0].DisplayName != japan.DisplayName,
                 "cached country names switch language on the next snapshot");
+            // The map tells names of a snapshot taken before a change of language by this stamp
+            // (2 December: a paused Russian campaign kept English names across the map).
+            var clocked = russian.WithClock(russian.Version + 1, c);
+            Check(english.NamesStamp >= 0 && english.NamesStamp != russian.NamesStamp &&
+                  russian.NamesStamp == CountryNames.SpellingStamp && clocked.NamesStamp == russian.NamesStamp &&
+                  CampaignRenderSnapshot.Empty.NamesStamp == -1,
+                "a snapshot carries the language its country names were read in, the clock-only copy too");
 
             Loc.TextAdapter = (key, text) => key == japan.CustomName ? text + " · mobile" : text;
             var adapted = Capture();
@@ -1146,8 +1153,9 @@ static class AndroidPlatformTests
             var afterMod = Capture();
             Check(afterMod.Nations[1].DisplayName == founded.DisplayName &&
                   afterMod.Nations[1].DisplayName.Contains("New Coast", StringComparison.Ordinal) &&
-                  beforeMod.Nations[1].DisplayName.Contains("Old Coast", StringComparison.Ordinal),
-                "a naming catalogue merge changes the snapshot without changing the country's recipe");
+                  beforeMod.Nations[1].DisplayName.Contains("Old Coast", StringComparison.Ordinal) &&
+                  afterMod.NamesStamp != beforeMod.NamesStamp,
+                "a naming catalogue merge changes the snapshot and its names stamp without changing the country's recipe");
         }
         finally
         {

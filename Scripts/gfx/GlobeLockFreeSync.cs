@@ -1212,14 +1212,14 @@ public sealed partial class GlobePresentation
     {
         if (_deferredLabelAnchors is { } deferredAnchors && _labelTask is null)
         {
-            BuildCountryLabels(deferredAnchors, _deferredLabelNations);
+            BuildCountryLabels(deferredAnchors, _deferredLabelNations, _deferredLabelNamesStamp);
             return;
         }
         if (_labelTask is not null)
         {
             if (!_labelTask.IsCompleted) return;
             if (_labelTask.IsCompletedSuccessfully)
-                BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations);
+                BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations, _labelTaskNamesStamp);
             else if (_labelTask.IsFaulted)
                 GD.PushWarning("[dof] country names could not be re-placed: " +
                                _labelTask.Exception?.GetBaseException().Message);
@@ -1254,6 +1254,7 @@ public sealed partial class GlobePresentation
         var cells = _provinceTopology.CellToProvince;
         var width = _provinceTopology.Width;
         var height = _provinceTopology.Height;
+        _labelTaskNamesStamp = snap.NamesStamp;
         _labelTask = Task.Run(() => (BuildCountryLabelAnchorsWorker(owners, cells, width, height), nationSnap));
     }
 }
