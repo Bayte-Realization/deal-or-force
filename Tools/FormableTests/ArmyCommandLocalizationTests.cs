@@ -29,9 +29,22 @@ static class ArmyCommandLocalizationTests
                 }
             }
             Console.WriteLine($"PASS army localization: {count} commands, tabs and help texts resolve in Russian");
+
+            // Army groups are named by the game in English and saved that way ("KOR Army 1", "Army
+            // Group 2"); the bar under the map showed "KOR Army 1" to a Russian player on 2 Dec 2026.
+            var opening = ArmyGroupNames.Display("KOR Army 12");
+            var made = ArmyGroupNames.Display(new ArmyGroup { Name = "Army Group 3" });
+            if (opening != "12-я армия KOR" || made != "Группа армий 3")
+                throw new Exception($"Army group names are not read in Russian: '{opening}', '{made}'");
+            if (ArmyGroupNames.Display("Северный фронт") != "Северный фронт" || ArmyGroupNames.Display("Korean Army 1") != "Korean Army 1")
+                throw new Exception("A name the player typed is changed by the army group name reader");
+            Console.WriteLine("PASS army localization: the game's own army group names read in Russian, a typed name as typed");
+
             Loc.Language = "english";
             if (Loc.Get("ORDERS") != "ORDERS" || Loc.Get("Eraser") != "Eraser")
                 throw new Exception("English fallback changed");
+            if (ArmyGroupNames.Display("KOR Army 12") != "KOR Army 12" || ArmyGroupNames.Display("Army Group 3") != "Army Group 3")
+                throw new Exception("English army group names changed");
             Console.WriteLine("PASS army localization: English fallback preserved");
         }
         finally { Loc.Language = previous; }

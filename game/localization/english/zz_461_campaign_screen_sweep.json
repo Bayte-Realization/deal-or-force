@@ -1,0 +1,14 @@
+// Campaign-screen strings that had no Russian entry (Tools/audit-untranslated.py, 2 December 2026).
+{
+  "Grand project progress: {0} days": "Grand project progress: {0} days",
+  "Stockpile ({0})": "Stockpile ({0})",
+  "Observer mode cannot issue orders.": "Observer mode cannot issue orders.",
+  "Open the diplomacy dossier for this country.": "Open the diplomacy dossier for this country.",
+  "Peacetime force limit reached: {0} divisions.": "Peacetime force limit reached: {0} divisions.",
+  "State visit: {0:0.##} political credit and {1}.": "State visit: {0:0.##} political credit and {1}.",
+  "Unresolved territorial claims": "Unresolved territorial claims",
+  "Workshop": "Workshop",
+  // Army group names the game gives (ArmyGroupNames); stored in English in a save.
+  "{0} Army {1}": "{0} Army {1}",
+  "Army Group {0}": "Army Group {0}"
+}

@@ -229,7 +229,7 @@ internal sealed class ShellStripView
                 var lead = _groupArmiesScratch[0];
                 var capturedGroupArmies = _groupArmiesScratch.ToArray();
                 var (glyph, orderTxt, stripe) = DescribeArmyOrder(world, lead);
-                var nm = string.IsNullOrWhiteSpace(grp.Name) ? $"{Loc.Get("Army Group")} {grp.Id}" : grp.Name;
+                var nm = string.IsNullOrWhiteSpace(grp.Name) ? $"{Loc.Get("Army Group")} {grp.Id}" : ArmyGroupNames.Display(grp);
 
                 AddWovenPaperTag(
                     isFront: false, flagTag: player.Tag, title: nm,

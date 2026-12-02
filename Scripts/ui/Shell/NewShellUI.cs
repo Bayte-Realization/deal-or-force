@@ -430,7 +430,11 @@ public partial class DealOrForceGame
         _lastModalSyncFrame = ulong.MaxValue;
         if (!_newShellBuilt) BuildNewShell();
         var isNew = IsNewShellActive;
-        if (!isNew) _classicChromeCached = false;
+        // Read again on every switch, not only into the classic shell. The alert list and its whole
+        // list are built on their first refresh, after the cache: a campaign opened in the classic
+        // shell and then switched to the new one kept its list over the new shell, never refreshed
+        // again - with the rows of the country played first, in the language of the first frames.
+        _classicChromeCached = false;
         SetClassicChromeVisible(!isNew);
         if (_newShellRoot is not null && IsInstanceValid(_newShellRoot))
         {

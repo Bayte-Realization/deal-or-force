@@ -83,6 +83,32 @@ public sealed class ArmyGroup
 }
 
 /// <summary>
+/// An army group's name as a player reads it. The names the game gives are stored in English -
+/// "KOR Army 1" at the start (MilitaryCore), "Army Group 2" for a group made in play - so a save
+/// reads the same in every language; they are put into the reader's language here. A name a player
+/// typed is shown as typed.
+/// </summary>
+public static class ArmyGroupNames
+{
+    private static readonly System.Text.RegularExpressions.Regex Opening =
+        new(@"^([A-Z][A-Z0-9_]{1,5}) Army (\d+)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex Made =
+        new(@"^Army Group (\d+)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public static string Display(ArmyGroup group) => group is null ? "" : Display(group.Name);
+
+    public static string Display(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return name ?? "";
+        if (Opening.Match(name) is { Success: true } opening)
+            return Loc.Format("{0} Army {1}", opening.Groups[1].Value, opening.Groups[2].Value);
+        if (Made.Match(name) is { Success: true } made)
+            return Loc.Format("Army Group {0}", made.Groups[1].Value);
+        return name;
+    }
+}
+
+/// <summary>
 /// Engine-neutral operational formation ported from the s&box Army model.
 /// Rendering and input are Godot concerns; these values are save/replay state.
 /// </summary>

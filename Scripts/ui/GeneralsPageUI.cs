@@ -61,7 +61,7 @@ public partial class DealOrForceGame
             head.AddChild(name);
             body.AddChild(head);
             body.AddChild(Title(Loc.Format("{0} · {1:N0} formations · {2:N0} men",
-                group.Name, members.Length, members.Sum(army => army.Personnel)), 12, Ui.Colour("text.caption")));
+                ArmyGroupNames.Display(group), members.Length, members.Sum(army => army.Personnel)), 12, Ui.Colour("text.caption")));
             body.AddChild(Title(Loc.Format("{0} · skill {1:0}% · {2} won / {3} lost · in command since {4}",
                 Tr(trait.Name), group.StaffSkill * 100f, group.Victories, group.Defeats,
                 group.CommanderSinceDay >= 0 ? LandArrangementSystem.DateOfDay(_campaign, group.CommanderSinceDay) : "—"),

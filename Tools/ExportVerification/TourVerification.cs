@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using DealOrForce.Simulation;
 using Godot;
@@ -28,6 +29,13 @@ public partial class ExportVerification
             game.Call("ApplySetting", "language");
         }
         await Wait(.3);
+        // DOF_TOUR_PLAY=KOR (or 1 for the country the probe starts with): that country played on the
+        // opening day, its alert list photographed in both shells and every row's words logged.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_PLAY") is { Length: > 0 } played)
+        {
+            await TourPlayedAlerts(game, played);
+            return;
+        }
         game.VerificationBeginObserving();
         await Wait(1.0);
         // DOF_TOUR_EDITOR=relations: the map editor with three starting relations, and its relations window.
@@ -383,5 +391,62 @@ public sealed partial class GlobePresentation
         }
         Walk(_viewport, 1);
         return found;
+    }
+}
+
+public partial class ExportVerification
+{
+    /// <summary>
+    /// A country played on the opening day, paused, its alert list photographed first in the new shell
+    /// exactly as the tour left it, then in the classic shell, then in the new one again. Each row's
+    /// words go to the log as TOUR_ALERT. On 2 December the classic list stood over the new shell in a
+    /// Russian tour, in English: built in the first frames, then never hidden by the switch nor
+    /// refreshed again. So on the new shell it must not be on the screen at all, and in Russian a row
+    /// with an English word in it fails. Nothing here refreshes the alerts by hand: a refresh hides a
+    /// stale list and would hide the fault with it.
+    /// </summary>
+    private async Task TourPlayedAlerts(DealOrForceGame game, string tag)
+    {
+        var world = game.VerificationWorld;
+        var nation = tag == "1" ? world.Player : world.NationByTag(tag.Trim().ToUpperInvariant());
+        Check(nation is not null, $"the tour can play {tag}");
+        if (nation is null) return;
+        world.ConfigureSinglePlayer(nation.Id);
+        game.VerificationPause();
+        GD.Print($"TOUR_ALERTS language={Loc.Language} country={nation.Tag}");
+        foreach (var (shell, switched, label) in new[] { ("new", false, "new"), ("classic", true, "classic"), ("new", true, "new-again") })
+        {
+            if (switched)
+            {
+                SettingsCatalog.Store("ui_shell", shell);
+                game.Call("ApplySetting", "ui_shell");
+            }
+            await Wait(1.5);
+            var classicList = game.FindChild("CampaignAlerts", true, false) as Control;
+            if (shell == "new")
+                Check(classicList is null || !classicList.IsVisibleInTree(), $"the classic alert list is not left over the new shell ({label})");
+            var lines = new[] { classicList, game.FindChild("ShellAlertColumn", true, false) as Control }
+                .Where(column => column is not null && column.IsVisibleInTree())
+                .SelectMany(column => column.FindChildren("*", "", true, false))
+                .Where(n => n is Label or Button && ((CanvasItem)n).IsVisibleInTree())
+                .Select(n => n is Label text ? text.Text : ((Button)n).Text)
+                .Where(text => !string.IsNullOrWhiteSpace(text)).ToList();
+            foreach (var line in lines) GD.Print($"TOUR_ALERT {label} {line}");
+            Check(lines.Count > 0, $"the alert list has rows to read ({label})");
+            if (Loc.Language == "russian")
+            {
+                var english = lines.Where(LooksEnglish).ToArray();
+                Check(english.Length == 0, $"the alert list reads in Russian ({label})" + (english.Length == 0 ? "" : ": " + string.Join(" | ", english)));
+                // The rest of the screen is logged, not judged: a sweep for the same leak elsewhere.
+                foreach (var node in game.FindChildren("*", "", true, false).OfType<Control>().Where(c => c.IsVisibleInTree()))
+                {
+                    var text = node switch { Label l => l.Text, Button b => b.Text, RichTextLabel r => r.GetParsedText(), _ => "" };
+                    if (LooksEnglish(text)) GD.Print($"TOUR_ENGLISH {label} {node.Name}: {text.ReplaceLineEndings(" / ")}");
+                }
+            }
+            await Capture($"tour-alerts-{label}");
+        }
+
+        static bool LooksEnglish(string text) => !string.IsNullOrWhiteSpace(text) && Regex.IsMatch(text, "[A-Za-z][a-z]{2,}");
     }
 }

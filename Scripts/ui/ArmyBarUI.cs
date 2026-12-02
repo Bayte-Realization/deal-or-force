@@ -242,7 +242,7 @@ public partial class DealOrForceGame
         column.AddThemeConstantOverride("separation", 2);
         row.AddChild(column);
 
-        var name = id == ReserveArmyId ? Loc.Get("Reserve") : group?.Name ?? "?";
+        var name = id == ReserveArmyId ? Loc.Get("Reserve") : group is null ? "?" : ArmyGroupNames.Display(group);
         var head = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         var title = BarLabel(name, Ui.Metric("army_bar.title_font", 13), Ui.Colour("army_bar.title"));
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

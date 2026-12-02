@@ -1,0 +1,14 @@
+// Строки экрана кампании без русской записи (Tools/audit-untranslated.py, 2 декабря 2026).
+{
+  "Grand project progress: {0} days": "Продвижение большого проекта: {0} дн.",
+  "Stockpile ({0})": "Запас ({0})",
+  "Observer mode cannot issue orders.": "В режиме наблюдателя нельзя отдавать приказы.",
+  "Open the diplomacy dossier for this country.": "Открыть дипломатическое досье этой страны.",
+  "Peacetime force limit reached: {0} divisions.": "Предел армии мирного времени достигнут: {0} див.",
+  "State visit: {0:0.##} political credit and {1}.": "Государственный визит: {0:0.##} политического кредита и {1}.",
+  "Unresolved territorial claims": "Неразрешённые территориальные претензии",
+  "Workshop": "Мастерская",
+  // Имена групп армий, которые даёт игра (ArmyGroupNames): в сохранении они английские.
+  "{0} Army {1}": "{1}-я армия {0}",
+  "Army Group {0}": "Группа армий {0}"
+}

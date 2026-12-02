@@ -493,7 +493,7 @@ public partial class DealOrForceGame
         foreach (var button in _armyCaptionIconButtons) ReserveArmyIconSpace(button);
 
         var group = _campaign.ArmyGroups.FirstOrDefault(candidate => candidate.Id == divisions[0].ArmyGroupId);
-        _armyPanelTitle.Text = divisions.Count == 1 ? divisions[0].Name : group?.Name ?? Simulation.Loc.Format("{0} field forces", owner?.Tag ?? "?");
+        _armyPanelTitle.Text = divisions.Count == 1 ? divisions[0].Name : group is not null ? Simulation.ArmyGroupNames.Display(group) : Simulation.Loc.Format("{0} field forces", owner?.Tag ?? "?");
         _armyPanelSubtitle.Text = divisions.Count == 1
             ? OneLineSummary(divisions[0])
             : Simulation.Loc.Format("{0} · {1:N0} men · {2:N0} headquarters",
