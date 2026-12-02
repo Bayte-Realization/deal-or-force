@@ -62,11 +62,11 @@ public partial class DealOrForceGame
         header.AddChild(_pickerWorldFormatSummary);
 
         _pickerWorldFormatToggle = ActionButton("picker.format.change", TogglePickerWorldFormatDrawer,
-            touchBtn ? 96 : 88, touchBtn ? 28 : 24);
+            touchBtn ? 128 : 88, touchBtn ? PickerTouchRowHeight : 24);
         _pickerWorldFormatToggle.Name = "PickerWorldFormatToggle";
         _pickerWorldFormatToggle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _pickerWorldFormatToggle.TooltipText = Ui.Tip(Tr("picker.format.toggle_tip"));
-        MenuChromeTheme.StylePlateButton(_pickerWorldFormatToggle, false, 11);
+        MenuChromeTheme.StylePlateButton(_pickerWorldFormatToggle, false, touchBtn ? PickerTouchFont : 11);
         header.AddChild(_pickerWorldFormatToggle);
 
         _pickerWorldFormatDrawer = new VBoxContainer
@@ -86,7 +86,7 @@ public partial class DealOrForceGame
         _pickerWorldFormatDrawer.AddChild(_pickerMapButtonsRow);
 
         _pickerMapButtons.Clear();
-        var btnH = touchBtn ? 36 : 30;
+        var btnH = touchBtn ? PickerTouchRowHeight : 30;
         var btnMinW = touchBtn ? 148 : 138;
         foreach (var mapId in new[] { MapCatalog.StandardId, MapCatalog.TacticalId, MapCatalog.CompactId })
         {
@@ -136,7 +136,7 @@ public partial class DealOrForceGame
         _pickerTempoSelect = new OptionButton
         {
             Name = "PickerTempoSelector",
-            CustomMinimumSize = new Vector2(touchBtn ? 240 : 220, touchBtn ? 36 : 30),
+            CustomMinimumSize = new Vector2(touchBtn ? 240 : 220, touchBtn ? PickerTouchRowHeight : 30),
             FitToLongestItem = false,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ShrinkCenter

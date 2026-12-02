@@ -124,9 +124,14 @@ public partial class DealOrForceGame
     /// <summary>One tab in a <see cref="TabStrip"/>: same height, same type step, caller's width.</summary>
     private Button TabButton(Container strip, string label, System.Action action, int width, bool selected = false)
     {
-        var button = ActionButton(label, action, width, (int)Ui.Metric("tab.height", 32), selected);
+        // A phone has its own two numbers (`tab.height.touch`, `ui.font.tab.touch`): 32 canvas pixels
+        // there are 16 dp, and the tabs are what a player presses most on every screen.
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var height = touch ? (int)Ui.Metric("tab.height.touch", 56) : (int)Ui.Metric("tab.height", 32);
+        var button = ActionButton(label, action, width, height, selected);
         ApplySculptedButtonVolume(button, selected, padLeft: 10, padTop: 4, padRight: 10, padBottom: 4);
-        button.AddThemeFontSizeOverride("font_size", (int)Ui.Metric("ui.font.tab", 13));
+        button.AddThemeFontSizeOverride("font_size",
+            touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : (int)Ui.Metric("ui.font.tab", 13));
         strip.AddChild(button);
         return button;
     }

@@ -2621,6 +2621,16 @@ public partial class DealOrForceGame : Control
             if (role.Length > 0)
                 iconPath = SpriteCatalog.TextureOf("icon_" + role, $"res://game/gfx/interface/icons/icon_{role}.png");
         }
+        // A window's close cross is the one button every screen has, and on a phone the 38x32 it is
+        // drawn at elsewhere is a third of a fingertip. One rule here instead of seventy edits. Only
+        // a window's own cross (asked for at least 30x28): the small crosses inside a list row or a
+        // tight header, 22-26 pixels, would turn every row they sit in into a 64-pixel one.
+        if (text == "×" && width >= 30f && height >= 28f && Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+        {
+            var side = Platform.PlatformProfile.Current.RecommendedCloseButtonPx;
+            width = MathF.Max(width, side);
+            height = MathF.Max(height, side);
+        }
         var button = new Button
         {
             Text = Tr(text),

@@ -833,7 +833,8 @@ static class UiClarityTests
               mapBarSrc.Contains("ToggleShowcasePan", StringComparison.Ordinal) &&
               mapBarSrc.Contains("IsShowcasePan", StringComparison.Ordinal) &&
               mapBarSrc.Contains("\"shell.brass_hi\"", StringComparison.Ordinal) &&
-              mapBarSrc.Contains("MathF.Max(44f, medW)", StringComparison.Ordinal) &&
+              mapBarSrc.Contains("MathF.Max(ShellLayout.TouchMapButton, medW)", StringComparison.Ordinal) &&
+              DealOrForce.Simulation.Shell.ShellLayout.TouchMapButton >= 44f &&
               !mapBarSrc.Contains("new Color(", StringComparison.Ordinal) &&
               !mapBarSrc.Contains("Colors.Black", StringComparison.Ordinal),
             "ShellMapBarView wires ShellShowcasePanBtn + More chip, Ui.Colour only, and >=44px touch hit target");
@@ -845,10 +846,10 @@ static class UiClarityTests
             var p = ShellLayout.ForViewport(w, h, atWar: false, touchMode: touch);
             var padX = p.Compact || touch ? 6f : 8f;
             var sep = touch || p.Compact ? 3f : 5f;
-            var baseMed = touch ? 42f : (p.Compact ? 26f : 38f);
+            var baseMed = touch ? 56f : (p.Compact ? 26f : 38f);
             var availW = MathF.Max(140f, p.MapBar.W - padX * 2f);
             var medW = MathF.Min(baseMed, MathF.Floor((availW - 7f * sep) / 8f));
-            var medH = touch ? MathF.Max(44f, medW) : medW;
+            var medH = touch ? MathF.Max(56f, medW) : medW;
             var rowW = 8f * medW + 7f * sep;
             Check(rowW <= availW + 0.01f && medW >= 26f && (!touch || (medW >= 42f && medH >= 42f)),
                 $"ShellMapBar 8-medallion row ({rowW:0} <= {availW:0}, {medW:0}x{medH:0}) fits cleanly at {w:0}x{h:0} touch={touch}");
@@ -953,7 +954,7 @@ static class UiClarityTests
               pickerSrc.Contains("HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled", StringComparison.Ordinal) &&
               pickerSrc.Contains("margin_right\", 14", StringComparison.Ordinal) &&
               pickerSrc.Contains("query.Length == 0 ? 16 : 24", StringComparison.Ordinal) &&
-              pickerSrc.Contains("touchBtn ? 42 : 30", StringComparison.Ordinal) &&
+              pickerSrc.Contains("touchBtn ? PickerTouchRowHeight : 30", StringComparison.Ordinal) &&
               pickerSrc.Contains("HorizontalAlignment.Left", StringComparison.Ordinal) &&
               pickerSrc.Contains("ListFlag(button, nation, 24)", StringComparison.Ordinal) &&
               pickerSrc.Contains("MenuChromeTheme.SansTabular()", StringComparison.Ordinal) &&

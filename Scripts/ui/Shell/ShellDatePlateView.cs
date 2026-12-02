@@ -199,6 +199,7 @@ internal sealed class ShellDatePlateView
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         row.AddThemeConstantOverride("separation", 2);
         _speedWell.AddChild(row);
+        _speedWell.GuiInput += OnSpeedWellInput;
 
         var empty = new StyleBoxEmpty();
         for (var i = 0; i < _speedChevrons.Length; i++)
@@ -225,6 +226,33 @@ internal sealed class ShellDatePlateView
             row.AddChild(btn);
             _speedChevrons[i] = btn;
         }
+    }
+
+    /// <summary>
+    /// On a phone the whole well is one control: a touch anywhere in it picks the speed under the
+    /// finger, and sliding along it moves the speed with the finger. Eight chevrons share about 200
+    /// canvas pixels there, 12 dp each, and a tap aimed at one landed on its neighbour; a strip a
+    /// finger can slide along forgives that. The chevrons let the touch through to the well.
+    /// </summary>
+    private void OnSpeedWellInput(InputEvent ev)
+    {
+        if (_profile?.TouchMode != true || _speedWell is null) return;
+        var held = ev switch
+        {
+            InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } => true,
+            InputEventMouseMotion motion => (motion.ButtonMask & MouseButtonMask.Left) != 0,
+            _ => false
+        };
+        if (!held) return;
+        var x = ev is InputEventMouse mouse ? mouse.Position.X : 0f;
+        var width = _speedWell.Size.X;
+        if (width <= 1f) return;
+        var speed = Math.Clamp((int)MathF.Floor(x / width * _speedChevrons.Length) + 1, 1, _speedChevrons.Length);
+        _speedWell.AcceptEvent();
+        if (speed == (_ctx.GetSpeed?.Invoke() ?? 0)) return;
+        _ctx.PlayCue?.Invoke("ui_select");
+        _ctx.SetSpeed?.Invoke(speed);
+        Refresh();
     }
 
     private void DrawChevronMark(Button btn, int speedVal)
@@ -492,9 +520,13 @@ internal sealed class ShellDatePlateView
         var touchPipW = Math.Clamp(MathF.Floor((speedW - 22f) / 8f), 21f, 25f);
         var touchPipH = Math.Max(24f, botH - 6f);
         for (var i = 0; i < _speedChevrons.Length; i++)
+        {
             _speedChevrons[i].CustomMinimumSize = touch
                 ? new Vector2(touchPipW, touchPipH)
                 : new Vector2(compact ? 11 : 14, compact ? 15 : 21);
+            // A phone reads the well as one strip (OnSpeedWellInput); the chevrons only draw.
+            _speedChevrons[i].MouseFilter = touch ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        }
 
         var worldX = d1X + speedW + (touch ? 6f : (compact ? 6f : 8f));
         var worldW = Math.Max(touch ? 136f : 100f, divX - worldX - (touch ? 8f : (compact ? 6f : 8f)));

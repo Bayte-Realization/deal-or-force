@@ -419,7 +419,7 @@ internal sealed class ShellOrchestrator
             if (!key.StartsWith("modal.", StringComparison.Ordinal) &&
                 key is not ("hud.support_panel" or "hud.peace_panel" or "workspace.situation")) continue;
 
-            var authored = InterfaceSkin.Layout(key);
+            var authored = InterfaceSkin.Layout(Ui.ForDevice(key));
             var vw = profile.ViewportWidth;
             var vh = profile.ViewportHeight;
             var ax0 = authored.AnchorLeft * vw + authored.OffsetLeft;

@@ -32,8 +32,8 @@ public static class TouchAudit
     private const float OverlapShare = 0.2f;
 
     /// <summary>One control a player can press.</summary>
-    public readonly record struct Target(string Name, string Path, string FullPath, Rect2 Rect, float WidthDp,
-        float HeightDp, bool Disabled, bool OutsideSafeArea);
+    public readonly record struct Target(string Name, string Path, string FullPath, Rect2 Rect, Rect2 Seen,
+        float WidthDp, float HeightDp, bool Disabled, bool OutsideSafeArea);
 
     /// <summary>What is on screen, counted.</summary>
     public sealed record Census(
@@ -58,8 +58,14 @@ public static class TouchAudit
             safe.Size.X / physicalPerLogical, safe.Size.Y / physicalPerLogical);
         if (safeRect.Size.X < 1f || safeRect.Size.Y < 1f) safeRect = new Rect2(Vector2.Zero, canvas);
 
-        var walk = new Walker(new Rect2(Vector2.Zero, canvas), safeRect, dpPerPixel);
-        walk.Visit(root, new Rect2(Vector2.Zero, canvas), panelDepth: 0);
+        // Twice: the first walk finds the last full-screen veil (a modal's dimming sheet), the second
+        // counts only what is drawn after it. Under a modal the HUD is still on screen, dimmed, but
+        // no finger reaches it, and counting it made a window "overlap" the panel behind it.
+        var screen = new Rect2(Vector2.Zero, canvas);
+        var probe = new Walker(screen, safeRect, dpPerPixel, skipBefore: 0);
+        probe.Visit(root, screen, panelDepth: 0);
+        var walk = new Walker(screen, safeRect, dpPerPixel, skipBefore: probe.LastVeil);
+        walk.Visit(root, screen, panelDepth: 0);
 
         var small = walk.Targets
             .Where(t => MathF.Min(t.WidthDp, t.HeightDp) < SmallDp)
@@ -73,9 +79,10 @@ public static class TouchAudit
             var b = walk.Targets[j];
             if (a.FullPath.StartsWith(b.FullPath + "/", StringComparison.Ordinal) ||
                 b.FullPath.StartsWith(a.FullPath + "/", StringComparison.Ordinal)) continue;
-            var shared = a.Rect.Intersection(b.Rect);
+            // What a finger can reach: a row half scrolled out of its list is clipped there.
+            var shared = a.Seen.Intersection(b.Seen);
             if (shared.Size.X <= 0f || shared.Size.Y <= 0f) continue;
-            var smaller = MathF.Min(a.Rect.Size.X * a.Rect.Size.Y, b.Rect.Size.X * b.Rect.Size.Y);
+            var smaller = MathF.Min(a.Seen.Size.X * a.Seen.Size.Y, b.Seen.Size.X * b.Seen.Size.Y);
             if (smaller > 0f && shared.Size.X * shared.Size.Y / smaller >= OverlapShare) overlaps.Add((a, b));
         }
 
@@ -160,14 +167,19 @@ public static class TouchAudit
         private readonly Rect2 _screen;
         private readonly Rect2 _safe;
         private readonly float _dpPerPixel;
+        private readonly int _skipBefore;
+        private int _order;
         public readonly List<Target> Targets = new();
         public int Buttons, Labels, Characters, Panels, OuterPanels;
+        /// <summary>The walk order of the last visible sheet that covers the screen and stops the pointer.</summary>
+        public int LastVeil;
 
-        public Walker(Rect2 screen, Rect2 safe, float dpPerPixel)
+        public Walker(Rect2 screen, Rect2 safe, float dpPerPixel, int skipBefore)
         {
             _screen = screen;
             _safe = safe;
             _dpPerPixel = dpPerPixel;
+            _skipBefore = skipBefore;
         }
 
         public void Visit(Node node, Rect2 clip, int panelDepth)
@@ -182,14 +194,16 @@ public static class TouchAudit
                 var rect = control.GetGlobalRect();
                 var seen = rect.Intersection(clip);
                 var onScreen = seen.Size.X >= 1f && seen.Size.Y >= 1f;
-                if (onScreen && control.Modulate.A > 0.05f && control.SelfModulate.A > 0.05f)
-                {
-                    Count(control, rect, panelDepth);
-                    if (control is PanelContainer or Panel) panelDepth++;
-                }
-                else if (control.ClipContents || control is ScrollContainer)
-                {
+                var order = _order++;
+                if (onScreen && control is ColorRect or Panel && control.MouseFilter == Control.MouseFilterEnum.Stop &&
+                    rect.Size.X >= _screen.Size.X * 0.95f && rect.Size.Y >= _screen.Size.Y * 0.95f)
+                    LastVeil = order;
+                if (!onScreen && (control.ClipContents || control is ScrollContainer))
                     return; // a clipping box off screen hides everything inside it
+                if (onScreen && order >= _skipBefore && control.Modulate.A > 0.05f && control.SelfModulate.A > 0.05f)
+                {
+                    Count(control, rect, seen, panelDepth);
+                    if (control is PanelContainer or Panel) panelDepth++;
                 }
 
                 if (control.ClipContents || control is ScrollContainer) clip = rect.Intersection(clip);
@@ -199,7 +213,7 @@ public static class TouchAudit
             for (var i = 0; i < count; i++) Visit(node.GetChild(i), clip, panelDepth);
         }
 
-        private void Count(Control control, Rect2 rect, int panelDepth)
+        private void Count(Control control, Rect2 rect, Rect2 seen, int panelDepth)
         {
             switch (control)
             {
@@ -217,14 +231,17 @@ public static class TouchAudit
                     break;
             }
 
+            // A control that lets the pointer through is drawing, not a target (the speed chevrons on a
+            // phone, read by the well around them).
+            if (control.MouseFilter == Control.MouseFilterEnum.Ignore) return;
             if (control is BaseButton button)
             {
                 Buttons++;
-                Add(control, rect, Name(control), button.Disabled);
+                Add(control, rect, seen, Name(control), button.Disabled);
             }
             else if (control is LineEdit or SpinBox or Slider)
             {
-                Add(control, rect, Name(control), control is LineEdit { Editable: false });
+                Add(control, rect, seen, Name(control), control is LineEdit { Editable: false });
             }
             else if (control is TabBar tabs)
             {
@@ -232,17 +249,17 @@ public static class TouchAudit
                 {
                     if (tabs.IsTabHidden(i)) continue;
                     var tab = tabs.GetTabRect(i);
-                    Add(control, new Rect2(rect.Position + tab.Position, tab.Size),
-                        tabs.GetTabTitle(i), tabs.IsTabDisabled(i));
+                    var tabRect = new Rect2(rect.Position + tab.Position, tab.Size);
+                    Add(control, tabRect, tabRect.Intersection(seen), tabs.GetTabTitle(i), tabs.IsTabDisabled(i));
                 }
             }
         }
 
-        private void Add(Control control, Rect2 rect, string name, bool disabled)
+        private void Add(Control control, Rect2 rect, Rect2 seen, string name, bool disabled)
         {
             if (!_screen.Intersects(rect)) return;
             var outside = !_safe.Encloses(rect) && _safe.Size != _screen.Size;
-            Targets.Add(new Target(name, ShortPath(control), control.GetPath().ToString(), rect,
+            Targets.Add(new Target(name, ShortPath(control), control.GetPath().ToString(), rect, seen,
                 rect.Size.X * _dpPerPixel, rect.Size.Y * _dpPerPixel, disabled, outside));
         }
 

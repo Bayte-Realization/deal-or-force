@@ -96,6 +96,16 @@ public partial class MainMenuScene : Control
         OS.HasFeature("mobile") || OS.HasFeature("android") || OS.HasFeature("ios") ||
         OS.GetName() is "Android" or "iOS";
 
+    // Finger sizes of the menu on a phone, in canvas pixels. On the S22 one canvas pixel is half a
+    // dp (a 1560x720 canvas on a 2340x1080 xxhdpi screen), so 88 is 44 dp, the size a fingertip
+    // needs; the four ways in are 40 dp and the quiet row 30 dp, which is what fits in 720 lines.
+    private const float TouchPrimaryHeight = 88f, TouchMainHeight = 80f, TouchQuietHeight = 60f, TouchLogoHeight = 104f;
+    // The menu's own settings screen on a phone: tabs 28 dp and its two footer buttons 30 dp. The tabs
+    // read the campaign's own tab numbers (`tab.height.touch`, `ui.font.tab.touch`), so both screens move together.
+    private static float TouchTabHeight => Ui.Metric("tab.height.touch", 56);
+    private static int TouchTabFont => (int)Ui.Metric("ui.font.tab.touch", 15);
+    private const float TouchFooterHeight = 60f;
+
     private static void LogBootMilestone(string stage, string detail = "")
     {
         BootCrashDiagnostics.Step(stage, detail);
@@ -229,7 +239,9 @@ public partial class MainMenuScene : Control
         };
         rows.AddChild(_logoRect);
 
-        var headerBox = new PanelContainer { Name = "MenuHeaderBox" };
+        // A phone gives the line under the logo to the logo itself: 720 lines hold the four ways in at
+        // finger size, a readable plaque, or a tagline as well, and not all three.
+        var headerBox = new PanelContainer { Name = "MenuHeaderBox", Visible = !IsMobileOrTouchPlatform };
         headerBox.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         rows.AddChild(headerBox);
         ChromePlateArt.AttachHeaderFiligree(headerBox, 0.40f);
@@ -305,7 +317,8 @@ public partial class MainMenuScene : Control
                 MenuChromeTheme.StyleExistingLabel(heroDesc, 13, MenuChromeTheme.Paper, serif: true);
                 heroCol.AddChild(heroDesc);
 
-                var continueBtn = MenuAction("Continue", () => Enter(MenuIntent.LoadLatest), 44, true);
+                var continueBtn = MenuAction("Continue", () => Enter(MenuIntent.LoadLatest),
+                    IsMobileOrTouchPlatform ? TouchPrimaryHeight : 44, true);
                 ChromePlateArt.ApplyMenuButtonIcon(continueBtn, "icon_menu_continue");
                 heroCol.AddChild(continueBtn);
                 rows.AddChild(heroCard);
@@ -318,43 +331,70 @@ public partial class MainMenuScene : Control
             GD.PushWarning($"[menu] Save scan failed: {ex.Message}");
         }
 
-        var btnNew = MenuAction("New campaign", () => Enter(MenuIntent.NewCampaign), hasSaves ? 38 : 48, !hasSaves);
+        // On a phone the four ways in stand two by two: a column of four finger-sized buttons
+        // does not fit beside the logo in 720 lines, and a column of four thin ones is what a
+        // thumb misses (they were 19 dp tall there, under half of the 44 dp a finger needs).
+        var touch = IsMobileOrTouchPlatform;
+        var mainHeight = touch ? TouchMainHeight : 38f;
+        Container ways = rows;
+        if (touch)
+        {
+            var grid = new GridContainer { Name = "MenuWaysGrid", Columns = 2 };
+            grid.AddThemeConstantOverride("h_separation", 8);
+            grid.AddThemeConstantOverride("v_separation", 8);
+            rows.AddChild(grid);
+            ways = grid;
+        }
+
+        var btnNew = MenuAction("New campaign", () => Enter(MenuIntent.NewCampaign),
+            touch ? mainHeight : (hasSaves ? 38 : 48), !hasSaves);
         ChromePlateArt.ApplyMenuButtonIcon(btnNew, "icon_menu_new");
-        rows.AddChild(btnNew);
+        ways.AddChild(btnNew);
 
-        var btnLoad = MenuAction("Load campaign", ShowArchive, 38);
+        var btnLoad = MenuAction("Load campaign", ShowArchive, mainHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnLoad, "icon_menu_load");
-        rows.AddChild(btnLoad);
+        ways.AddChild(btnLoad);
 
-        var btnScen = MenuAction("Scenarios / editor", () => Enter(MenuIntent.Scenarios), 38);
+        var btnScen = MenuAction("Scenarios / editor", () => Enter(MenuIntent.Scenarios), mainHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnScen, "icon_menu_scenarios");
-        rows.AddChild(btnScen);
+        ways.AddChild(btnScen);
 
-        var btnMulti = MenuAction("Multiplayer · LAN / IP", () => Enter(MenuIntent.Multiplayer), 38);
+        var btnMulti = MenuAction("Multiplayer · LAN / IP", () => Enter(MenuIntent.Multiplayer), mainHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnMulti, "icon_menu_multiplayer");
-        rows.AddChild(btnMulti);
+        ways.AddChild(btnMulti);
+        if (touch)
+        {
+            foreach (var way in new[] { btnNew, btnLoad, btnScen, btnMulti })
+            {
+                way.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                way.ClipText = true;
+                way.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                way.AddThemeFontSizeOverride("font_size", 16);
+            }
+        }
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("CommandUtilityRule", 2f, 14f));
         var quiet = new GridContainer { Columns = 2 };
         quiet.AddThemeConstantOverride("h_separation", 8);
         quiet.AddThemeConstantOverride("v_separation", 8);
         rows.AddChild(quiet);
-        _language = MenuAction(LanguageLabel(), CycleLanguage, 34);
+        var quietHeight = touch ? TouchQuietHeight : 34f;
+        _language = MenuAction(LanguageLabel(), CycleLanguage, quietHeight);
         ChromePlateArt.ApplyMenuButtonIcon(_language, "icon_menu_language");
 
-        var btnSettings = MenuAction("Settings", ShowSettings, 34);
+        var btnSettings = MenuAction("Settings", ShowSettings, quietHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnSettings, "icon_menu_settings");
 
-        var btnCredits = MenuAction("Credits", ShowCredits, 34);
+        var btnCredits = MenuAction("Credits", ShowCredits, quietHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnCredits, "icon_menu_credits");
 
-        var btnQuit = MenuAction("Quit to desktop", () => LeaveConfirmation.QuitToDesktop(this, inCampaign: false), 34);
+        var btnQuit = MenuAction("Quit to desktop", () => LeaveConfirmation.QuitToDesktop(this, inCampaign: false), quietHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnQuit, "icon_menu_quit");
 
         foreach (var button in new[] { btnSettings, _language, btnCredits, btnQuit })
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.AddThemeFontSizeOverride("font_size", 12);
+            button.AddThemeFontSizeOverride("font_size", touch ? 14 : 12);
             button.ClipText = true;
             quiet.AddChild(button);
         }
@@ -369,9 +409,19 @@ public partial class MainMenuScene : Control
         }
         _modActions = ModFrontendMenu.Create(_menuMods.FrontendActions, id =>
         { WantedModAction = id; Enter(MenuIntent.ModAction); });
-        _modActions.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
-        _modActions.OffsetLeft = 24; _modActions.OffsetRight = 214;
-        _modActions.OffsetTop = -74; _modActions.OffsetBottom = -42;
+        if (touch)
+        {
+            // The column takes the phone's whole height, so the corner under it is not free.
+            _modActions.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight);
+            _modActions.OffsetLeft = -214; _modActions.OffsetRight = -24;
+            _modActions.OffsetTop = -104; _modActions.OffsetBottom = -72;
+        }
+        else
+        {
+            _modActions.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomLeft);
+            _modActions.OffsetLeft = 24; _modActions.OffsetRight = 214;
+            _modActions.OffsetTop = -74; _modActions.OffsetBottom = -42;
+        }
         AddChild(_modActions);
 
         BuildCopyright();
@@ -558,13 +608,29 @@ public partial class MainMenuScene : Control
             MouseFilter = MouseFilterEnum.Ignore
         };
         MenuChromeTheme.StyleExistingLabel(mark, 12, MenuChromeTheme.PaperFaint, tabular: true);
-        mark.SetAnchorsPreset(LayoutPreset.BottomLeft);
-        mark.GrowHorizontal = GrowDirection.End;
-        mark.GrowVertical = GrowDirection.Begin;
-        mark.OffsetLeft = 24;
-        mark.OffsetRight = 360;
-        mark.OffsetTop = -34;
-        mark.OffsetBottom = -12;
+        if (IsMobileOrTouchPlatform)
+        {
+            // On a phone the command column runs to the bottom edge and the mark sat across its
+            // frame; it stands over the version in the right corner instead.
+            mark.HorizontalAlignment = HorizontalAlignment.Right;
+            mark.SetAnchorsPreset(LayoutPreset.BottomRight);
+            mark.GrowHorizontal = GrowDirection.Begin;
+            mark.GrowVertical = GrowDirection.Begin;
+            mark.OffsetLeft = -360;
+            mark.OffsetRight = -24;
+            mark.OffsetTop = -58;
+            mark.OffsetBottom = -36;
+        }
+        else
+        {
+            mark.SetAnchorsPreset(LayoutPreset.BottomLeft);
+            mark.GrowHorizontal = GrowDirection.End;
+            mark.GrowVertical = GrowDirection.Begin;
+            mark.OffsetLeft = 24;
+            mark.OffsetRight = 360;
+            mark.OffsetTop = -34;
+            mark.OffsetBottom = -12;
+        }
         AddChild(mark);
         var version = MenuCaption(GameBuildInfo.VersionLabel, 12, MenuChromeTheme.PaperFaint);
         MenuChromeTheme.StyleExistingLabel(version, 12, MenuChromeTheme.PaperFaint, tabular: true);
@@ -743,14 +809,14 @@ public partial class MainMenuScene : Control
             var tab = new Button
             {
                 Text = SettingsRows.CategoryName(category),
-                CustomMinimumSize = new Vector2(138, 32)
+                CustomMinimumSize = new Vector2(138, IsMobileOrTouchPlatform ? TouchTabHeight : 32)
             };
             // Marked like every other caption on this screen, so switching language from the
             // menu button relabels the tabs too. Without it they kept whichever language the
             // screen was built in while everything around them changed.
             tab.SetMeta(SourceMeta, SettingsRows.CategorySource(category));
             tab.Pressed += () => ShowSettingsCategory(captured);
-            MenuChromeTheme.StyleTabButton(tab, active: false, fontSize: 13);
+            MenuChromeTheme.StyleTabButton(tab, active: false, fontSize: IsMobileOrTouchPlatform ? TouchTabFont : 13);
             tabs.AddChild(tab);
             _settingsTabs[category] = tab;
         }
@@ -777,7 +843,7 @@ public partial class MainMenuScene : Control
         actions.AddThemeConstantOverride("separation", 10);
         frame.AddChild(actions);
         var back = MenuAction("Back", HideSettings, 40, primary: true);
-        back.CustomMinimumSize = new Vector2(140, 40);
+        back.CustomMinimumSize = new Vector2(140, IsMobileOrTouchPlatform ? TouchFooterHeight : 40);
         actions.AddChild(back);
         var reset = MenuAction("Reset this page", () =>
         {
@@ -789,7 +855,7 @@ public partial class MainMenuScene : Control
             else SettingsRows.ResetCategory(_settingsCategory, ApplyMenuSetting);
             ShowSettingsCategory(_settingsCategory);
         }, 40);
-        reset.CustomMinimumSize = new Vector2(180, 40);
+        reset.CustomMinimumSize = new Vector2(180, IsMobileOrTouchPlatform ? TouchFooterHeight : 40);
         actions.AddChild(reset);
     }
 
@@ -814,7 +880,8 @@ public partial class MainMenuScene : Control
     {
         _settingsCategory = category;
         foreach (var (id, tab) in _settingsTabs)
-            MenuChromeTheme.StyleTabButton(tab, string.Equals(id, category, StringComparison.OrdinalIgnoreCase), 13);
+            MenuChromeTheme.StyleTabButton(tab, string.Equals(id, category, StringComparison.OrdinalIgnoreCase),
+                IsMobileOrTouchPlatform ? TouchTabFont : 13);
 
         foreach (var child in _settingsRows.GetChildren()) child.QueueFree();
         if (category == "mods")
@@ -1273,12 +1340,21 @@ public partial class MainMenuScene : Control
             var width = Mathf.Clamp(view.X * 0.30f, 360f, 428f);
             var height = Mathf.Clamp(view.Y - 116f, 480f, 624f);
             var top = Mathf.Max(22f, (view.Y - 64f - height) * 0.5f);
+            if (IsMobileOrTouchPlatform)
+            {
+                // A phone held sideways has 720 lines: the column takes all of them and is wider,
+                // so its buttons can be finger-sized two by two.
+                width = Mathf.Clamp(view.X * 0.36f, 440f, 560f);
+                top = 12f;
+                height = view.Y - 24f;
+            }
             _menu.OffsetLeft = left;
             _menu.OffsetRight = left + width;
             _menu.OffsetTop = top;
             _menu.OffsetBottom = top + height;
             if (_logoRect is not null)
-                _logoRect.CustomMinimumSize = new Vector2(0, view.Y <= 780f ? 164f : 204f);
+                _logoRect.CustomMinimumSize = new Vector2(0,
+                    IsMobileOrTouchPlatform ? TouchLogoHeight : view.Y <= 780f ? 164f : 204f);
         }
 
         if (_archivePanel is not null)

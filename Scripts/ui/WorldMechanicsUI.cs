@@ -55,6 +55,10 @@ public partial class DealOrForceGame
     /// <summary>The set of changes the window shows and edits: the author's over the workshop, the player's over the picker.</summary>
     private MechanicPlan WindowMechanics => _mechanicsFromWorkshop ? _workshopMechanics : _pickerMechanics;
 
+    // Finger sizes of the mechanics window on a phone, in canvas pixels (half a dp each on the S22):
+    // a switch 26 dp tall instead of 16, the window's own actions 30 dp.
+    private const float MechanicsTouchRowHeight = 52f, MechanicsTouchActionHeight = 60f;
+
     private void BuildWorldMechanicsInterface()
     {
         _mechanicsLayer = FullLayer("WorldMechanics");
@@ -88,7 +92,7 @@ public partial class DealOrForceGame
         var headRows = new VBoxContainer();
         headRows.AddThemeConstantOverride("separation", 10);
         head.AddChild(headRows);
-        var close = ActionButton("×", HideWorldMechanics, touch ? 44 : 38, touch ? 42 : 32);
+        var close = ActionButton("×", HideWorldMechanics, 38, 32);
         close.Name = "CloseWorldMechanics";
         close.TooltipText = Ui.Tip(Tr("Close"));
         MenuChromeTheme.StyleWellButton(close, false, 15);
@@ -127,7 +131,7 @@ public partial class DealOrForceGame
         _mechanicsSaveLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         footRows.AddChild(_mechanicsSaveLine);
 
-        var actionH = touch ? 46 : 40;
+        var actionH = touch ? MechanicsTouchActionHeight : 40;
         // Four buttons over the workshop: a flow, so a narrow screen puts the last ones on a second line.
         var actions = new HFlowContainer();
         actions.AddThemeConstantOverride("h_separation", 8);
@@ -293,7 +297,7 @@ public partial class DealOrForceGame
             {
                 Name = "MechanicSet_" + preset.Id,
                 Text = Tr(preset.Name),
-                CustomMinimumSize = new Vector2(touch ? 190 : 170, touch ? 44 : 34),
+                CustomMinimumSize = new Vector2(touch ? 190 : 170, touch ? MechanicsTouchRowHeight : 34),
                 TooltipText = Ui.Tip(Tr(preset.Description))
             };
             MenuChromeTheme.StylePlateButton(button, ReferenceEquals(preset, lit), 13);
@@ -354,7 +358,12 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleExistingLabel(name, 14, MenuChromeTheme.Paper);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(name);
-        var toggle = new Button { Name = "MechanicToggle_" + id, CustomMinimumSize = new Vector2(150, 32) };
+        var toggle = new Button
+        {
+            Name = "MechanicToggle_" + id,
+            CustomMinimumSize = new Vector2(SettingsCatalog.TouchDevice ? 170 : 150,
+                SettingsCatalog.TouchDevice ? MechanicsTouchRowHeight : 32)
+        };
         // The plate flips in place, as a settings row's does: the button keeps its focus and the list its scroll.
         // The lines under every row of the tab are written again, because what one mechanic needs can change with it.
         toggle.Pressed += () =>
@@ -462,7 +471,7 @@ public partial class DealOrForceGame
         _pickerMechanicsSelect = new OptionButton
         {
             Name = "PickerMechanicsSelector",
-            CustomMinimumSize = new Vector2(touchBtn ? 240 : 220, touchBtn ? 36 : 30),
+            CustomMinimumSize = new Vector2(touchBtn ? 240 : 220, touchBtn ? PickerTouchRowHeight : 30),
             FitToLongestItem = false,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ShrinkCenter
@@ -471,11 +480,11 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleOptionButton(_pickerMechanicsSelect);
         _pickerMechanicsSelect.ItemSelected += index => OnPickerMechanicsSelected((int)index);
         row.AddChild(_pickerMechanicsSelect);
-        var all = ActionButton("All mechanics…", ShowWorldMechanics, touchBtn ? 148 : 138, touchBtn ? 36 : 30);
+        var all = ActionButton("All mechanics…", ShowWorldMechanics, touchBtn ? 148 : 138, touchBtn ? PickerTouchRowHeight : 30);
         all.Name = "PickerMechanicsAll";
         all.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         all.TooltipText = Ui.Tip(Tr("See every mechanic of this world and switch them one by one."));
-        MenuChromeTheme.StylePlateButton(all, false, 12);
+        MenuChromeTheme.StylePlateButton(all, false, touchBtn ? PickerTouchFont : 12);
         row.AddChild(all);
         SyncPickerMechanicsRow();
         return caption;

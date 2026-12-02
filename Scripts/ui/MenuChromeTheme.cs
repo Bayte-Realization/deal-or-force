@@ -523,7 +523,17 @@ internal static class MenuChromeTheme
         popup.AddThemeColorOverride("font_color", Paper);
         popup.AddThemeColorOverride("font_hover_color", Highlight);
         popup.AddThemeColorOverride("font_disabled_color", PaperGhost);
+        // A list that drops from a choice: on a phone its rows were 11 dp, the smallest target in
+        // the game. Taller rows and a larger type there; a long list scrolls as it did.
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+        {
+            popup.AddThemeConstantOverride("v_separation", TouchPopupRowGap);
+            popup.AddThemeFontSizeOverride("font_size", TouchPopupFont);
+        }
     }
+
+    // A phone's drop-down rows: 18-pixel type with 34 between rows is about 52 canvas pixels, 26 dp.
+    private const int TouchPopupRowGap = 34, TouchPopupFont = 18;
 
     internal static void StyleSlider(HSlider slider)
     {

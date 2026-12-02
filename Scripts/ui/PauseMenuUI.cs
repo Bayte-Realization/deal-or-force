@@ -60,13 +60,14 @@ public partial class DealOrForceGame
         ChromePlateArt.ApplyMenuButtonIcon(btnResume, "icon_menu_resume");
         rows.AddChild(btnResume);
 
-        var btnQuickSave = PauseWellAction("Quick save  [F5]", QuickSave);
-        rows.AddChild(btnQuickSave);
+        var saveRow = PauseTouch ? PauseMenuPair(rows) : null;
+        var btnQuickSave = PauseWellAction("Quick save  [F5]", QuickSave, PauseTouch ? 0 : 330);
+        AddPauseAction(rows, saveRow, btnQuickSave);
 
-        var btnSaveLoad = PauseWellAction("Save / load campaign", ShowSaveLoadInterface);
+        var btnSaveLoad = PauseWellAction("Save / load campaign", ShowSaveLoadInterface, PauseTouch ? 0 : 330);
         btnSaveLoad.Name = "PauseOpenSaveArchive";
         ChromePlateArt.ApplyMenuButtonIcon(btnSaveLoad, "icon_menu_load");
-        rows.AddChild(btnSaveLoad);
+        AddPauseAction(rows, saveRow, btnSaveLoad);
 
         var settingsRow = PauseMenuPair(rows);
         var settings = PauseWellAction("Settings", ShowSettings, 0);
@@ -75,8 +76,8 @@ public partial class DealOrForceGame
         ChromePlateArt.ApplyMenuButtonIcon(settings, "icon_menu_settings");
         settingsRow.AddChild(settings);
 
-        _mediaButton = MusicShortcut(0, 38);
-        MenuChromeTheme.StyleWellButton(_mediaButton, false, 12);
+        _mediaButton = MusicShortcut(0, PauseTouch ? PauseTouchActionHeight : 38);
+        MenuChromeTheme.StyleWellButton(_mediaButton, false, PauseTouch ? 15 : 12);
         _mediaButton.ClipText = true;
         _mediaButton.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _mediaButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -89,52 +90,70 @@ public partial class DealOrForceGame
         });
         _pauseObserverButton.Name = "PauseToggleObserver";
         _pauseObserverButton.TooltipText = Ui.Tip(Loc.Get("shell.obs.pause_world_tip"));
-        rows.AddChild(_pauseObserverButton);
-
-        var helpRow = PauseMenuPair(rows);
+        HBoxContainer helpRow;
+        if (PauseTouch)
+        {
+            // Two by two on a phone: the observer switch shares its row with the handbook.
+            helpRow = PauseMenuPair(rows);
+            _pauseObserverButton.CustomMinimumSize = new Vector2(0, PauseTouchActionHeight);
+            _pauseObserverButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            helpRow.AddChild(_pauseObserverButton);
+        }
+        else
+        {
+            rows.AddChild(_pauseObserverButton);
+            helpRow = PauseMenuPair(rows);
+        }
         var handbook = PauseWellAction("Handbook  [F1]", () => { HidePauseMenu(); OpenHandbook(); }, 0);
         handbook.Name = "PauseOpenHandbook";
         handbook.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         ChromePlateArt.ApplyMenuButtonIcon(handbook, "icon_menu_handbook");
         Tip(handbook, "What every screen is for and what its figures mean (F1).");
-        helpRow.AddChild(handbook);
 
         var find = PauseWellAction("Find  [Ctrl+K]", () => { HidePauseMenu(); OpenNavigator(); }, 0);
         find.Name = "PauseOpenNavigator";
         find.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         ChromePlateArt.ApplyMenuButtonIcon(find, "icon_search");
         Tip(find, "Every screen in the campaign, searchable (Ctrl+K).");
-        helpRow.AddChild(find);
-
-        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+        if (PauseTouch)
         {
+            // The handbook moved up beside the observer switch; find shares a row with the
+            // map-only view, and the console (a tool, not a game screen) with nothing.
+            helpRow.AddChild(handbook);
             var touchRow = PauseMenuPair(rows);
+            touchRow.AddChild(find);
             var bare = PauseWellAction("pause.hide_interface", () => { HidePauseMenu(); ToggleInterfaceHidden(); }, 0);
             bare.Name = "PauseHideInterface";
             bare.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             touchRow.AddChild(bare);
+            var consoleRow = PauseMenuPair(rows);
             var console = PauseWellAction("Developer console", () =>
             {
                 HidePauseMenu();
                 EnsureScreen("console", BuildDeveloperConsole);
                 ToggleDeveloperConsole();
-            });
+            }, 0);
             console.Name = "PauseOpenConsole";
-            console.CustomMinimumSize = new Vector2(0, 40);
             console.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             Tip(console, "Open the command console.");
-            touchRow.AddChild(console);
+            consoleRow.AddChild(console);
+        }
+        else
+        {
+            helpRow.AddChild(handbook);
+            helpRow.AddChild(find);
         }
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));
 
-        _leaveButton = PauseWellAction("Return to main menu", () => LeaveConfirmation.ReturnToMainMenu(this, ReturnToMainMenu));
+        var leaveRow = PauseTouch ? PauseMenuPair(rows) : null;
+        _leaveButton = PauseWellAction("Return to main menu", () => LeaveConfirmation.ReturnToMainMenu(this, ReturnToMainMenu), PauseTouch ? 0 : 330);
         _leaveButton.TooltipText = Ui.Tip(Tr("Leave the campaign and go back to the title screen. Nothing is saved on the way out - quick-save first if this campaign is worth keeping."));
-        rows.AddChild(_leaveButton);
+        AddPauseAction(rows, leaveRow, _leaveButton);
 
-        var btnQuit = PauseWellAction("Quit to desktop", () => LeaveConfirmation.QuitToDesktop(this, inCampaign: true));
+        var btnQuit = PauseWellAction("Quit to desktop", () => LeaveConfirmation.QuitToDesktop(this, inCampaign: true), PauseTouch ? 0 : 330);
         ChromePlateArt.ApplyMenuButtonIcon(btnQuit, "icon_menu_quit");
-        rows.AddChild(btnQuit);
+        AddPauseAction(rows, leaveRow, btnQuit);
     }
 
     private void BuildPauseLiveCard(VBoxContainer rows)
@@ -204,6 +223,9 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleExistingLabel(title, 22, MenuChromeTheme.Paper, serif: true);
         title.ClipText = true;
         title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        // One line: `Title` wraps words, and a wrapping label that also clips asks for no height at
+        // all, so the heading was laid out 1 pixel tall and the menu opened without its name.
+        title.AutowrapMode = TextServer.AutowrapMode.Off;
         headBox.AddChild(title);
 
         var sub = Title("The simulation is stopped. Your campaign remains in memory.", 12, MenuChromeTheme.PaperDim);
@@ -214,7 +236,7 @@ public partial class DealOrForceGame
 
     private Button PausePrimaryAction(string text, System.Action onPressed)
     {
-        var button = ActionButton(text, onPressed, 330, 44, true);
+        var button = ActionButton(text, onPressed, 330, PauseTouch ? PauseTouchPrimaryHeight : 44, true);
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         MenuChromeTheme.StylePrimaryCta(button, 16, serif: true);
@@ -223,11 +245,29 @@ public partial class DealOrForceGame
 
     private Button PauseWellAction(string text, System.Action onPressed, float width = 330)
     {
-        var button = ActionButton(text, onPressed, width, 40);
+        var button = ActionButton(text, onPressed, width, PauseTouch ? PauseTouchActionHeight : 40);
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        MenuChromeTheme.StyleWellButton(button, false, 13);
+        MenuChromeTheme.StyleWellButton(button, false, PauseTouch ? 15 : 13);
         return button;
+    }
+
+    // Finger sizes of the pause menu on a phone, in canvas pixels; one is half a dp on the S22, so
+    // the resume button is 40 dp and the rest 30 dp - what eleven actions fit into 720 lines.
+    private const float PauseTouchPrimaryHeight = 80f, PauseTouchActionHeight = 60f;
+
+    private static bool PauseTouch => Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+
+    /// <summary>Into the row of two on a phone, on a line of its own elsewhere.</summary>
+    private static void AddPauseAction(VBoxContainer rows, HBoxContainer pair, Button button)
+    {
+        if (pair is null)
+        {
+            rows.AddChild(button);
+            return;
+        }
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        pair.AddChild(button);
     }
 
     private Button _leaveButton = null!;
@@ -260,8 +300,9 @@ public partial class DealOrForceGame
         if (_pausePanel is not null)
         {
             var view = Size.X > 100 && Size.Y > 100 ? Size : GetViewportRect().Size;
-            var halfW = Mathf.Min(240f, (view.X - 48f) * 0.5f);
-            var halfH = Mathf.Min(310f, (view.Y - 40f) * 0.5f);
+            // A phone: as tall as the screen and wide enough for its actions two by two.
+            var halfW = Mathf.Min(PauseTouch ? 330f : 240f, (view.X - 48f) * 0.5f);
+            var halfH = PauseTouch ? (view.Y - 24f) * 0.5f : Mathf.Min(310f, (view.Y - 40f) * 0.5f);
             _pausePanel.OffsetLeft = -halfW;
             _pausePanel.OffsetRight = halfW;
             _pausePanel.OffsetTop = -halfH;

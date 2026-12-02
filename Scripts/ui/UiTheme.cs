@@ -205,6 +205,17 @@ internal static class Ui
     }
 
     /// <summary>
+    /// The key a panel is placed by on this device: the key with ".touch" added on a touch-first
+    /// device when the panel data has one, the key itself everywhere else. A phone shows the PC's
+    /// panels on a 720-line canvas where a pixel is half a dp; a few of them need another rectangle
+    /// there, and a rectangle is data, so the phone's one is a second key beside the first.
+    /// </summary>
+    internal static string ForDevice(string key) =>
+        key is not null && PlatformProfile.Current?.IsTouchPrimary == true && InterfaceSkin.HasLayout(key + ".touch")
+            ? key + ".touch"
+            : key;
+
+    /// <summary>
     /// Put a panel where the layout says it goes. Sixty-four anchor and offset assignments
     /// used to be spread across a dozen files; a panel is a name now, and the rectangle
     /// behind the name is data a mod can move.
@@ -212,7 +223,7 @@ internal static class Ui
     internal static T Place<T>(T control, string key) where T : Control
     {
         control.SetMeta("skin_layout", key);
-        var rect = InterfaceSkin.Layout(key);
+        var rect = InterfaceSkin.Layout(ForDevice(key));
         control.AnchorLeft = rect.AnchorLeft;
         control.AnchorTop = rect.AnchorTop;
         control.AnchorRight = rect.AnchorRight;

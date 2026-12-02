@@ -163,7 +163,7 @@ public partial class DealOrForceGame
             MenuChromeTheme.StylePlateButton(_pickerMovementsFold, _pickerMovementsWell.Visible, 12);
             if (_pickerMovementsWell.Visible)
                 SyncPickerMovements();
-        }, 330, 32);
+        }, 330, DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true ? PickerTouchRowHeight : 32);
         _pickerMovementsFold.Name = "PickerMovementsFold";
         _pickerMovementsFold.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _pickerMovementsFold.ClipText = true;
@@ -229,7 +229,7 @@ public partial class DealOrForceGame
         MenuChromeTheme.StylePlateButton(_pickerSeatToggle, false, 13);
         rows.AddChild(_pickerSeatToggle);
 
-        _pickerBegin = ActionButton("BEGIN CAMPAIGN", BeginPickedCampaign, 330, touchBtn ? 50 : 44, true);
+        _pickerBegin = ActionButton("BEGIN CAMPAIGN", BeginPickedCampaign, 330, touchBtn ? PickerTouchBeginHeight : 44, true);
         _pickerBegin.Name = "PickerBeginButton";
         MenuChromeTheme.StylePrimaryCta(_pickerBegin, touchBtn ? 17 : 16, serif: true);
         rows.AddChild(_pickerBegin);
@@ -265,12 +265,12 @@ public partial class DealOrForceGame
         actionRow.AddChild(PickerActionChip("Settings", ShowSettings, touchBtn ? 112 : 104));
         _pickerAdvanced = new VBoxContainer { Name = "PickerAdvanced", Visible = false };
         _pickerAdvanced.AddThemeConstantOverride("separation", 6);
-        _pickerAdvancedFold = ActionButton("picker.action.more", TogglePickerAdvanced, touchBtn ? 78 : 72, touchBtn ? 36 : 32);
+        _pickerAdvancedFold = ActionButton("picker.action.more", TogglePickerAdvanced, touchBtn ? 78 : 72, touchBtn ? PickerTouchChipHeight : 32);
         _pickerAdvancedFold.Name = "PickerAdvancedFold";
         _pickerAdvancedFold.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _pickerAdvancedFold.ClipText = true;
         _pickerAdvancedFold.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        MenuChromeTheme.StylePlateButton(_pickerAdvancedFold, false, touchBtn ? 13 : 12);
+        MenuChromeTheme.StylePlateButton(_pickerAdvancedFold, false, touchBtn ? PickerTouchFont : 12);
         _pickerAdvancedFold.TooltipText = Ui.Tip(Tr("picker.action.more_tip"));
         actionRow.AddChild(_pickerAdvancedFold);
         BuildPickerWorldFormatCard(actionStack, touchBtn);
@@ -344,7 +344,7 @@ public partial class DealOrForceGame
             _pickerAdvancedFold.Text = caption;
             _pickerAdvancedFold.SetMeta(LocSourceMeta, key);
             _pickerAdvancedFold.SetMeta(LocAppliedMeta, caption);
-            MenuChromeTheme.StylePlateButton(_pickerAdvancedFold, expanded, touch ? 13 : 12);
+            MenuChromeTheme.StylePlateButton(_pickerAdvancedFold, expanded, touch ? PickerTouchFont : 12);
         }
         QueuePickerActionsLayout();
     }
@@ -352,13 +352,19 @@ public partial class DealOrForceGame
     private Button PickerActionChip(string text, Action onPressed, float width)
     {
         var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var button = ActionButton(text, onPressed, width, touch ? 36 : 32);
+        var button = ActionButton(text, onPressed, width, touch ? PickerTouchChipHeight : 32);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        MenuChromeTheme.StyleWellButton(button, selected: false, fontSize: touch ? 13 : 12);
+        MenuChromeTheme.StyleWellButton(button, selected: false, fontSize: touch ? PickerTouchFont : 12);
         return button;
     }
+
+    // Finger sizes of the country picker on a phone, in canvas pixels. One is half a dp on the S22
+    // (a 1560x720 canvas on an xxhdpi screen): the bar's buttons were 18 dp and "Change" 14 dp, now
+    // 30 and 26 dp, and a country row 26 dp; the panels grow upward to hold them.
+    private const float PickerTouchChipHeight = 60f, PickerTouchRowHeight = 52f, PickerTouchBeginHeight = 72f;
+    private const int PickerTouchFont = 15;
 
     /// <summary>The night and its lights, off and back: a choice of three, so not one of the flag switches beside it.</summary>
     private Button PickerNightToggle()
@@ -450,7 +456,9 @@ public partial class DealOrForceGame
                     var touchBtn = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
                     if (_pickerResultsFrame is not null)
                     {
-                        var targetResultsH = touchBtn ? 150f : (view.Y >= 900f ? 142f : 110f);
+                        // A phone's rows are taller (PickerTouchRowHeight): the list keeps three in view and
+                        // leaves the country's own card the rest of the panel.
+                        var targetResultsH = touchBtn ? PickerTouchRowHeight * 3f + 12f : (view.Y >= 900f ? 142f : 110f);
                         if (Math.Abs(_pickerResultsFrame.CustomMinimumSize.Y - targetResultsH) > 0.5f)
                             _pickerResultsFrame.CustomMinimumSize = new Vector2(0, targetResultsH);
                     }
@@ -469,7 +477,7 @@ public partial class DealOrForceGame
                     PlaceHudBounds(_pickerHeadingPanel, new(18f, 18f, headingWidth, 88f));
                 }
 
-                var authored = InterfaceSkin.Layout("picker.actions");
+                var authored = InterfaceSkin.Layout(Ui.ForDevice("picker.actions"));
                 var left = authored.AnchorLeft * view.X + authored.OffsetLeft;
                 var rightEdge = authored.AnchorRight * view.X + authored.OffsetRight;
                 if (_pickerCountryPanel is not null)
@@ -749,8 +757,8 @@ public partial class DealOrForceGame
         }
 
         var touchBtn = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var rowHeight = touchBtn ? 42 : 30;
-        var rowFont = touchBtn ? 14 : 13;
+        var rowHeight = touchBtn ? PickerTouchRowHeight : 30;
+        var rowFont = touchBtn ? PickerTouchFont : 13;
         foreach (var nation in matches)
         {
             var captured = nation;

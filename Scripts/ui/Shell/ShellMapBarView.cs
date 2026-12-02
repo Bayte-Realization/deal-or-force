@@ -600,10 +600,10 @@ internal sealed partial class ShellMapBarView
         }
 
         var sep = touch || compact ? 3 : 5;
-        var baseMed = touch ? 42f : (compact ? 26f : 38f);
+        var baseMed = touch ? ShellLayout.TouchMapButton : (compact ? 26f : 38f);
         var availW = MathF.Max(140f, profile.MapBar.W - padX * 2f);
         var medW = MathF.Min(baseMed, MathF.Floor((availW - 7f * sep) / 8f));
-        var medH = touch ? MathF.Max(44f, medW) : medW;
+        var medH = touch ? MathF.Max(ShellLayout.TouchMapButton, medW) : medW;
         _medallionRow.AddThemeConstantOverride("separation", sep);
         foreach (var (_, med) in _quickButtons) LayoutSingleMedallion(med, medW, medH, compact);
         LayoutSingleMedallion(_showcasePanMedallion, medW, medH, compact); LayoutDirector(medW, medH, compact, touch);

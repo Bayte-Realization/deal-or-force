@@ -166,12 +166,12 @@ static class AndroidPlatformTests
 
         // RecommendedCloseButtonPx scaling across Desktop, Phone, and Tablet
         Check(Approx(desktop.RecommendedCloseButtonPx, 32f), "Desktop RecommendedCloseButtonPx is 32f");
-        Check(phone.RecommendedCloseButtonPx >= 42f && phone.RecommendedCloseButtonPx <= 52f &&
-              Approx(phone.RecommendedCloseButtonPx, Math.Clamp(phone.MinimumTouchTargetPx * 0.92f, 42f, 52f)),
-            "AndroidPhone RecommendedCloseButtonPx scales cleanly within [42, 52]");
-        Check(tablet.RecommendedCloseButtonPx >= 42f && tablet.RecommendedCloseButtonPx <= 52f &&
-              Approx(tablet.RecommendedCloseButtonPx, Math.Clamp(tablet.MinimumTouchTargetPx * 0.92f, 42f, 52f)),
-            "AndroidTablet RecommendedCloseButtonPx scales cleanly within [42, 52]");
+        Check(phone.RecommendedCloseButtonPx >= 42f && phone.RecommendedCloseButtonPx <= 64f &&
+              Approx(phone.RecommendedCloseButtonPx, Math.Clamp(phone.MinimumTouchTargetPx * 0.92f, 42f, 64f)),
+            "AndroidPhone RecommendedCloseButtonPx scales cleanly within [42, 64]");
+        Check(tablet.RecommendedCloseButtonPx >= 42f && tablet.RecommendedCloseButtonPx <= 64f &&
+              Approx(tablet.RecommendedCloseButtonPx, Math.Clamp(tablet.MinimumTouchTargetPx * 0.92f, 42f, 64f)),
+            "AndroidTablet RecommendedCloseButtonPx scales cleanly within [42, 64]");
 
         // Emulator (BlueStacks / Android SDK / VM) adapter detection -> MobileLow + ShouldUseCompactTextureBudget
         foreach (var emuAdapter in new[]

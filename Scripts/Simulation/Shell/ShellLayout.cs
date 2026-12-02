@@ -70,6 +70,8 @@ public static class ShellLayout
     private const float CompactNewsX = 460f, CompactNewsY = 56f, CompactNewsW = 370f, CompactNewsH = 76f;
     private const float FullNewsX = 700f, FullNewsY = 82f, FullNewsW = 540f, FullNewsH = 114f;
     private const float DefaultButtonBudget = 41f, DefaultPanelBudget = 6f, DefaultSignBudget = 20f;
+    /// <summary>A map-mode button on a phone, in canvas pixels: 28 dp on the S22.</summary>
+    public const float TouchMapButton = 56f;
 
     public static int MaxRestButtons => (int)InterfaceSkin.Metric("shell.max_rest_buttons", DefaultButtonBudget);
     public static int MaxRestPanels => (int)InterfaceSkin.Metric("shell.max_rest_panels", DefaultPanelBudget);
@@ -177,7 +179,8 @@ public static class ShellLayout
 
             var touchRailW = Math.Max(rail.W, 60f);
             rail = rail with { W = touchRailW, H = Math.Max(rail.H, h - top.Bottom - DockGap) };
-            const float touchMapW = 372f, touchMapH = 60f;
+            // Eight map-mode buttons of 56 canvas pixels: 28 dp on a phone, where they were 21 dp at 372 wide.
+            const float touchMapW = 484f, touchMapH = 68f;
             mapBar = AnchorBottomRight(new ShellRect(w - touchMapW - rightMargin, h - touchMapH - rightMargin, touchMapW, touchMapH), w, h, rightMargin);
 
             var minimapReserve = (compact ? 98f : 130f) + 14f;
@@ -206,7 +209,7 @@ public static class ShellLayout
         const float compactFlagW = 62f, fullFlagW = 92f, compactFlagH = 44f, fullFlagH = 66f;
         const float compactCellH = 40f, fullCellH = 58f, compactRailBtn = 40f, fullRailBtn = 56f, compactMapBtn = 30f, fullMapBtn = 40f;
         var railBtnSz = touchMode ? 48f : (compact ? compactRailBtn : fullRailBtn);
-        var mapBtnSz = touchMode ? 46f : (compact ? compactMapBtn : fullMapBtn);
+        var mapBtnSz = touchMode ? TouchMapButton : (compact ? compactMapBtn : fullMapBtn);
         return new ShellLayoutProfile(
             compact, fullW, fullH, top, rail, corner, date, alert, mapBar, strip, news, leftPanel, fullWorkspace,
             FlagWellWidth: compact ? compactFlagW : fullFlagW, FlagWellHeight: compact ? compactFlagH : fullFlagH,

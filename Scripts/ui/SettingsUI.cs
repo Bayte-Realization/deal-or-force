@@ -78,7 +78,7 @@ public partial class DealOrForceGame
             // given and remembers the original, and a tab that remembered the Russian
             // had nothing to translate when the language changed back.
             var button = TabButton(tabs, SettingsRows.CategorySource(category), () => ShowSettingsCategory(captured), 150);
-            MenuChromeTheme.StyleTabButton(button, active: false, fontSize: 13);
+            MenuChromeTheme.StyleTabButton(button, active: false, fontSize: touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : 13);
             _settingsTabs[category] = button;
         }
 
@@ -104,8 +104,10 @@ public partial class DealOrForceGame
         _settingsRestartNotice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         footRows.AddChild(_settingsRestartNotice);
 
-        var actionH = touch ? 46 : 40;
-        var utilH = touch ? 42 : 36;
+        // A phone has one footer row of 28 dp: the game folder there is the app's private storage, which
+        // no file manager opens, so its button and path stay on the PC and the list gets their row.
+        var actionH = touch ? SettingsTouchFooterHeight : 40;
+        var utilH = touch ? SettingsTouchFooterHeight : 36;
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 8);
         footRows.AddChild(actions);
@@ -124,10 +126,14 @@ public partial class DealOrForceGame
         // "Where does this game keep my files?" is a question the interface should answer
         // itself, in the place where a player looks for it, with a button that opens the folder
         // rather than a path they have to copy by hand.
-        var folderRow = new HBoxContainer();
-        folderRow.AddThemeConstantOverride("separation", 10);
-        footRows.AddChild(folderRow);
+        var folderRow = touch ? actions : new HBoxContainer();
+        if (!touch)
+        {
+            folderRow.AddThemeConstantOverride("separation", 10);
+            footRows.AddChild(folderRow);
+        }
         var folderButton = ActionButton("Game folder", OpenGameFolder, 160, utilH);
+        folderButton.Visible = !touch;
         folderButton.Name = "OpenGameFolderSettings";
         MenuChromeTheme.StyleWellButton(folderButton, false, 13);
         folderButton.TooltipText = Ui.Tip(Tr("Open the folder that holds saves, settings, logs and mods."));
@@ -154,6 +160,7 @@ public partial class DealOrForceGame
         folderLine.ClipText = true;
         folderLine.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         folderLine.TooltipText = Ui.Tip(GamePaths.Root);
+        folderLine.Visible = !touch;
         folderRow.AddChild(folderLine);
 
         if (!_settingsLanguageHooked)
@@ -162,6 +169,9 @@ public partial class DealOrForceGame
             Simulation.Loc.LanguageChanged += OnSettingsLanguageChanged;
         }
     }
+    // The phone's single footer row of the settings screen, in canvas pixels: 28 dp on the S22.
+    private const float SettingsTouchFooterHeight = 56f;
+
 
     private void OnSettingsLanguageChanged()
     {
@@ -212,7 +222,8 @@ public partial class DealOrForceGame
     {
         _settingsCategory = category;
         foreach (var (id, button) in _settingsTabs)
-            MenuChromeTheme.StyleTabButton(button, string.Equals(id, category, StringComparison.OrdinalIgnoreCase), 13);
+            MenuChromeTheme.StyleTabButton(button, string.Equals(id, category, StringComparison.OrdinalIgnoreCase),
+                DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true ? (int)Ui.Metric("ui.font.tab.touch", 15) : 13);
 
         foreach (var child in _settingsRows.GetChildren())
         {

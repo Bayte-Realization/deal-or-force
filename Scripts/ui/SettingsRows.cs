@@ -83,6 +83,11 @@ public static class SettingsRows
         parent.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
     }
 
+    // A phone's settings: 32 canvas pixels are 16 dp there (half a dp each on the S22), so a switch,
+    // a list and a slider are 52 pixels tall, 26 dp - the most that leaves a page of rows visible.
+    private const float TouchControlHeight = 52f;
+    private static float ControlHeight => SettingsCatalog.TouchDevice ? TouchControlHeight : 32f;
+
     private static void Toggle(SettingDefinition definition, Container row, Action<string> applied)
     {
         var id = definition.Id;
@@ -90,7 +95,7 @@ public static class SettingsRows
         var button = new Button
         {
             Text = DealOrForceGame.Tr(initial ? "On" : "Off"),
-            CustomMinimumSize = new Vector2(150, 32)
+            CustomMinimumSize = new Vector2(150, ControlHeight)
         };
         button.Pressed += () =>
         {
@@ -108,7 +113,7 @@ public static class SettingsRows
     private static void Choice(SettingDefinition definition, Container row, Action<string> applied)
     {
         var id = definition.Id;
-        var option = new OptionButton { CustomMinimumSize = new Vector2(220, 32), FitToLongestItem = false };
+        var option = new OptionButton { CustomMinimumSize = new Vector2(220, ControlHeight), FitToLongestItem = false };
         for (var index = 0; index < definition.Values.Count; index++)
         {
             var label = index < definition.Labels.Count && definition.Labels[index].Length > 0
@@ -145,7 +150,7 @@ public static class SettingsRows
             MaxValue = definition.Maximum,
             Step = definition.Step,
             Value = SettingsCatalog.Number(id),
-            CustomMinimumSize = new Vector2(220, 26),
+            CustomMinimumSize = new Vector2(220, SettingsCatalog.TouchDevice ? TouchControlHeight : 26),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             // The wheel scrolls the page. The same reason it does on the budget: a player
             // reading down a list of options should not change one on the way past.

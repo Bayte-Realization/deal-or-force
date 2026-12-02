@@ -189,7 +189,9 @@ public sealed class PlatformProfile
     public bool ShouldUseCompactTextureBudget { get; }
     public int RecommendedIdleFpsCap { get; }
     public int RecommendedActiveFpsCap { get; }
-    public float RecommendedCloseButtonPx => IsTouchPrimary ? Math.Clamp(MinimumTouchTargetPx * 0.92f, 42f, 52f) : 32f;
+    // Up to 64 canvas pixels on a phone: 32 dp on the S22, where a pixel is half a dp. It was 52 (26 dp),
+    // and most windows drew their cross at 38x32 regardless - 16 dp, a third of a fingertip.
+    public float RecommendedCloseButtonPx => IsTouchPrimary ? Math.Clamp(MinimumTouchTargetPx * 0.92f, 42f, 64f) : 32f;
 
     private PlatformProfile(
         PlatformFormFactor formFactor,
