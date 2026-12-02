@@ -364,13 +364,30 @@ public static class VisualSyncAndKernelTests
         nextOwners[56] = 2;
         nextOwners[57] = 1;
 
+        // FrontierField has no managed dirty-rect bake: the incremental path is the Rust one, so it can
+        // only be expected when the library is actually loaded. `dotnet run` does not put dof_kernels.dll
+        // next to the stand, so by default this round is C# too (as in --native-kernel-parity-only);
+        // DOF_KERNELS_PATH points it at a built library, DOF_REQUIRE_NATIVE_KERNELS=1 makes its absence a failure.
+        var requireNative = string.Equals(Environment.GetEnvironmentVariable("DOF_REQUIRE_NATIVE_KERNELS"), "1", StringComparison.Ordinal);
         foreach (var simulateNoNative in new[] { false, true })
         {
             var prevSim = NativeKernelsLoader.SimulateUnavailableForTests;
             NativeKernelsLoader.SimulateUnavailableForTests = simulateNoNative;
             try
             {
-                var mode = simulateNoNative ? "C# fallback" : "Rust SIMD";
+                var nativeRect = !simulateNoNative &&
+                                 NativeKernelsLoader.EnableRasterDefault &&
+                                 NativeKernelsLoader.EnableIncrementalRasterDefault &&
+                                 NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapIncrementalRaster);
+                if (!simulateNoNative && !nativeRect)
+                {
+                    if (requireNative)
+                        throw new Exception("visual sync & kernel: DOF_REQUIRE_NATIVE_KERNELS=1 set, but the native incremental raster is unavailable: " +
+                                            NativeKernelsLoader.Diagnostic);
+                    Console.WriteLine("NOTE visual sync & kernel: dof_kernels incremental raster absent (" + NativeKernelsLoader.Diagnostic +
+                                      "); FrontierField Rust dirty-rect round runs as C# fallback.");
+                }
+                var mode = simulateNoNative ? "C# fallback" : nativeRect ? "Rust SIMD" : "C# fallback, native library absent";
                 byte[] mipScratch = null;
                 var init = FrontierField.BuildDirtyMipmappedInto(
                     authoredRaster, provincesRaster, w, h, null, prevOwners, authored,
@@ -380,7 +397,7 @@ public static class VisualSyncAndKernelTests
                 var inc = FrontierField.BuildDirtyMipmappedInto(
                     authoredRaster, provincesRaster, w, h, prevOwners, nextOwners, authored,
                     forceFull: false, ref mipScratch, out var usedInc1);
-                if (!simulateNoNative)
+                if (nativeRect)
                     Check(usedInc1, $"FrontierField warfront diff uses incremental dirty-rect path ({mode})");
                 else
                     Check(!usedInc1, $"FrontierField cleanly falls back to full mipmapped bake when native unavailable ({mode})");
