@@ -16,6 +16,17 @@ public partial class DealOrForceGame
         _modApi = new ModApi(message => GD.Print($"[mod-api] {message}"));
     }
 
+    /// <summary>
+    /// Compiled mods, scripts and workers belong to one world. Every place that swaps the campaign
+    /// calls this: left on the world before, a mod's pass replacements stay there and the new world
+    /// runs the built-in passes without a word, and a network client would desync from its host.
+    /// </summary>
+    private void RebindCodeMods(bool fromSave)
+    {
+        _modApi.Bind(_campaign);
+        _modLoader.StartCode(_modApi, _campaign, fromSave);
+    }
+
     private void BindCampaignMods()
     {
         if (_modLoader.Packages.Count > 0 || ModOverlayPolicy.IsActive)
@@ -26,8 +37,7 @@ public partial class DealOrForceGame
             _campaign.History.Capture(_campaign, true);
         }
         ApplySkinOverlay();
-        _modApi.Bind(_campaign);
-        _modLoader.StartCode(_modApi, _campaign);
+        RebindCodeMods(fromSave: false);
         if (_modStatus is null) return;
         _modStatus.Text = _modLoader.StatusLine;
         // What is actually loaded, and what is present but locked. The menu line has room

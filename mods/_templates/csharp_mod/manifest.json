@@ -2,7 +2,7 @@
   "id": "example_csharp_mod",
   "name": "Example: compiled C# mod",
   "version": "1.0.0",
-  "supported_game_version": "0.5.*",
+  "supported_game_version": "*",
   "enabled": false,
   "load_order": 200,
   "dependencies": [],

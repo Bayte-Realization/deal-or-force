@@ -20,16 +20,21 @@ internal sealed class ModScriptHost : IModScriptRuntime
 
     public bool HasActiveScripts => _gdscript.Count > 0 || _engineScripts.Count > 0;
 
-    public void Start(IReadOnlyList<ModPackage> packages, object api, Campaign campaign, Action<string, Action> guard, Action<string> log)
+    public void Start(IReadOnlyList<ModPackage> packages, object api, Campaign campaign, Action<string, Action> guard, Action<string> log, bool fromSave)
     {
         Stop();
         _api = api as ModApi;
+        // A new world gets on_campaign_created; a loaded or joined one on_campaign_loaded, which a
+        // script may leave out: what it set up at the start is in the save already.
+        _campaignHook = fromSave ? "on_campaign_loaded" : "on_campaign_created";
         foreach (var package in packages)
         {
             LoadGdscript(package, guard, log);
             LoadEngineScript(package, campaign, guard, log);
         }
     }
+
+    private string _campaignHook = "on_campaign_created";
 
     public void OnDayAdvanced(Action<string, Action> guard)
     {
@@ -87,7 +92,7 @@ internal sealed class ModScriptHost : IModScriptRuntime
             if (instance is null) throw new InvalidOperationException($"{resourcePath} returned no instance");
             _gdscript.Add((instance, package.Manifest.Id));
             if (instance.HasMethod("on_load")) instance.Call("on_load", _api);
-            if (instance.HasMethod("on_campaign_created")) instance.Call("on_campaign_created", _api);
+            if (instance.HasMethod(_campaignHook)) instance.Call(_campaignHook, _api);
             log?.Invoke($"[{package.Manifest.Id}] GDScript active: {Path.GetFileName(resourcePath)}");
         });
     }
@@ -110,7 +115,7 @@ internal sealed class ModScriptHost : IModScriptRuntime
             {
                 bridge = EngineScriptMod.CreateApi(_api);
                 EngineScriptMod.Invoke(instance, "on_load", bridge);
-                EngineScriptMod.Invoke(instance, "on_campaign_created", bridge);
+                EngineScriptMod.Invoke(instance, _campaignHook, bridge);
                 _engineScripts.Add((instance, package.Manifest.Id, bridge));
                 retained = true;
             }

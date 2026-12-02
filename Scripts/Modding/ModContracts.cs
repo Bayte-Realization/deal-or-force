@@ -26,11 +26,21 @@ public interface IGlobalityMod
     // Историческое имя — часть публичного контракта скомпилированных модов.
     // Переименование интерфейса ради косметики сломает уже собранные сборки.
 
-    /// <summary>Once, when the assembly is accepted. The campaign may already be bound. Do not tick the world from here.</summary>
+    /// <summary>
+    /// Once for every world the mod is bound to: a new game, a loaded save, a campaign joined over the
+    /// network. <see cref="ModContext.Campaign"/> is that world. Register simulation-pass replacements
+    /// here: they belong to one world and are made again for the next. Do not tick the world from here.
+    /// </summary>
     void OnLoad(ModContext context) { }
 
-    /// <summary>Once per campaign, after data overlays have been applied and the world exists. Queue setup here, do not invent a parallel start-of-game.</summary>
+    /// <summary>A new world, after data overlays have been applied. Queue one-time setup here, do not invent a parallel start-of-game.</summary>
     void OnCampaignCreated(ModContext context) { }
+
+    /// <summary>
+    /// A world that already ran: a loaded save, or the host's campaign joined over the network.
+    /// What <see cref="OnCampaignCreated"/> set up is in it already; doing it again would do it twice.
+    /// </summary>
+    void OnCampaignLoaded(ModContext context) { }
 
     /// <summary>After each advanced campaign day, on the simulation thread. Queue commands; do not apply them yourself a second time.</summary>
     void OnDayAdvanced(ModContext context) { }
@@ -69,6 +79,8 @@ public sealed class ModContext
     // Optional main-thread presentation hook; mod load/disposal owns its graphics layers.
     public Action<bool> SetCrossoverPresentation { get; internal set; }
     public int Day => Campaign?.ElapsedDays ?? 0;
+    /// <summary>True when the bound world came from a save or from a network host, not from a new game.</summary>
+    public bool FromSave { get; internal set; }
     public string Date => Campaign?.Date.ToString() ?? "No campaign";
 
     internal ModContext(string modId, Action<string> logger)
@@ -90,14 +102,14 @@ public sealed class ModContext
 
     /// <summary>
     /// Replace a supported built-in simulation pass for this campaign. Register only
-    /// in OnLoad/OnCampaignCreated. Call original synchronously, at most once, to decorate
+    /// in OnLoad, OnCampaignCreated or OnCampaignLoaded; OnLoad covers every world. Call original synchronously, at most once, to decorate
     /// instead of suppressing the built-in logic. The loader also disposes the returned
     /// lease on failure/unload. Conflicting owners throw, never silently win by load order.
     /// </summary>
     public IDisposable ReplaceSimulationPass(SimulationPass pass, SimulationPassReplacement replacement)
     {
         if (!_simulationRegistrationOpen)
-            throw new InvalidOperationException("Register simulation replacements in OnLoad or OnCampaignCreated.");
+            throw new InvalidOperationException("Register simulation replacements in OnLoad, OnCampaignCreated or OnCampaignLoaded.");
         var lease = ModSimulationPasses.Register(Campaign, pass, ModId, replacement);
         _simulationPasses.Add(lease);
         return lease;
@@ -138,4 +150,32 @@ public sealed class ModContext
 
     /// <summary>Mod log line. Does not change the campaign.</summary>
     public void Log(string message) => _logger?.Invoke(message);
+
+    // Set by the loader around OnFrame: a frame reads the world, it does not write it.
+    internal bool InFrame { get; set; }
+
+    /// <summary>
+    /// A value this mod stored in the campaign, or null. The store is saved with the world and comes back
+    /// with a loaded save; it belongs to this package alone (see <see cref="ModCampaignState"/>).
+    /// </summary>
+    public string GetState(string key) => Campaign?.ModState.Get(ModId, key);
+
+    /// <summary>Store a value in the campaign under this mod's id; null removes it. Not from <see cref="IGlobalityMod.OnFrame"/>.</summary>
+    public void SetState(string key, string value)
+    {
+        if (InFrame) throw new InvalidOperationException("OnFrame reads the world; store state from a day hook or a pass replacement.");
+        if (Campaign is null) throw new InvalidOperationException("There is no campaign to store state in.");
+        Campaign.ModState.Set(ModId, key, value);
+    }
+
+    /// <summary>A number this mod stored, or the fallback.</summary>
+    public double GetNumber(string key, double fallback = 0) => Campaign?.ModState.GetNumber(ModId, key, fallback) ?? fallback;
+
+    /// <summary>Store a finite number in the campaign under this mod's id. Not from <see cref="IGlobalityMod.OnFrame"/>.</summary>
+    public void SetNumber(string key, double value)
+    {
+        if (InFrame) throw new InvalidOperationException("OnFrame reads the world; store state from a day hook or a pass replacement.");
+        if (Campaign is null) throw new InvalidOperationException("There is no campaign to store state in.");
+        Campaign.ModState.SetNumber(ModId, key, value);
+    }
 }

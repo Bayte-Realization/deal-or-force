@@ -75,6 +75,9 @@ public static class EngineScriptMod
             throw new InvalidOperationException($"Luau hook {hook} failed or did not return true; engine-script mod disabled.");
     }
 
+    /// <summary>Whether a Luau mod can run here: the class is registered, or its extension ships with this build. Phone builds have none yet.</summary>
+    public static bool Available => ClassDB.ClassExists("LuauScript") || Godot.FileAccess.FileExists(LuauExtension);
+
     /// <summary>
     /// Instantiate the package entry. Loads the Luau extension on demand when the class is missing.
     /// A scene Node is refused: an engine-script mod is not a second copy of the campaign UI.

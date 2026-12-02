@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- run-corecode-load.ps1 moves obj elsewhere; an old obj/ or bin/ beside this file must not be compiled twice. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
   </PropertyGroup>
   <!-- Source checkout: builds the game project and the F# template beside this test. -->
   <ItemGroup Condition="'$(GameAssembly)' == ''">

@@ -1272,6 +1272,9 @@ public static partial class SaveSystem
         public string Curse;
         public int CurseDay = -1;
         public int CurseDrowned;
+        /// <summary>What code mods keep in the world (ModCampaignState); absent when empty, so a world without them saves as before.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, Dictionary<string, string>> ModState;
         public bool NoHumanAuthority;
         public Dictionary<string, string> Settings = new();
         public bool IsPaused;
@@ -1388,6 +1391,7 @@ public static partial class SaveSystem
             Curse = campaign.Curse.Length > 0 ? campaign.Curse : null,
             CurseDay = campaign.CurseDay,
             CurseDrowned = campaign.CurseDrowned,
+            ModState = campaign.ModState.Export(),
             NoHumanAuthority = campaign.HumanSeats.Count == 0 && HasNoHumanNation(campaign.Nations),
             Settings = new Dictionary<string, string>(campaign.Settings),
             FeatureDefaults = new Dictionary<string, bool>(campaign.Defines.Features),
@@ -1723,6 +1727,7 @@ public static partial class SaveSystem
             campaign.Curse = Curse ?? "";
             campaign.CurseDay = CurseDay;
             campaign.CurseDrowned = CurseDrowned;
+            campaign.ModState.Import(ModState);
             foreach (var (id, value) in Settings) campaign.Settings[id] = value;
             if (DestroyedProvinces is not null) campaign.DestroyedProvinces.UnionWith(DestroyedProvinces);
             if (CrossoverScars is not null) campaign.CrossoverScars.UnionWith(CrossoverScars);

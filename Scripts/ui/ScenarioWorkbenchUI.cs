@@ -396,7 +396,7 @@ public partial class DealOrForceGame
             _lastAutosaveDay = -1;
             _selectedNation = _pickerNation = next.Player;
             _selectedState = next.States.FirstOrDefault(s => s.NationMapIndex == next.Player.MapIndex);
-            _modApi.Bind(next);
+            RebindCodeMods(fromSave: false);
             BindFlags(next);
             _globe.BindCampaign(next);
             ResetTrends();

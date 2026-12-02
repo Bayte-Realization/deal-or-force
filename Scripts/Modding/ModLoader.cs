@@ -107,11 +107,21 @@ public sealed class ModLoader
     public DlcLoader Dlc { get; } = new();
 
     public IReadOnlyList<ModPackage> Packages => _packages;
+    /// <summary>
+    /// GDScript and Luau mods are engine objects: their day stays on the main thread, and so does the
+    /// world while they run. Compiled mods and workers do not need it.
+    /// </summary>
+    public bool NeedsMainThreadSimulation => _scriptRuntime is not null && _scriptRuntime.HasActiveScripts;
+
+    // Code starts and stops on the main thread; its day hook may come from the simulation thread.
+    private readonly object _codeLock = new();
+
     public bool HasRuntimeCode => _csharp.Count > 0 || _workers.Count > 0 || (_scriptRuntime is not null && _scriptRuntime.HasActiveScripts);
     public IReadOnlyList<ModFrontendActionDescriptor> FrontendActions() => _frontendActions.Actions;
     public bool TryRunFrontendAction(string fullActionId, out string note) => _frontendActions.TryRun(fullActionId, out note);
     public IReadOnlyList<ModPackage> AvailableMods => _availableMods;
-    public IReadOnlyList<string> Log => _log;
+    /// <summary>A copy: a compiled mod's day may write here from the simulation thread.</summary>
+    public IReadOnlyList<string> Log { get { lock (_log) return _log.ToArray(); } }
     public int EnabledCount => _packages.Count(package => !package.IsContentPack);
     public int ContentPackCount => _packages.Count(package => package.IsContentPack);
     public int ErrorCount => _packages.Sum(package => package.Errors.Count);
@@ -155,7 +165,7 @@ public sealed class ModLoader
         _frontendActions.ResetDeclarations(Array.Empty<(string, IEnumerable<ModFrontendActionDeclaration>)>());
         _packages.Clear();
         _availableMods.Clear();
-        _log.Clear();
+        lock (_log) _log.Clear();
 
         var candidates = new Dictionary<string, ModPackage>(StringComparer.OrdinalIgnoreCase);
         if (modRoots is not null)
@@ -824,6 +834,11 @@ public sealed class ModLoader
     /// <summary>Drop compiled mods, scripts, and workers before the next campaign. Safe to call when nothing was started.</summary>
     public void StopCode()
     {
+        lock (_codeLock) StopCodeLocked();
+    }
+
+    private void StopCodeLocked()
+    {
         _frontendActions.StopRuntime();
         // A managed mod may own a local bridge or worker; release it before unloading its assembly.
         foreach (var plugin in _csharp)
@@ -841,22 +856,31 @@ public sealed class ModLoader
     }
 
     /// <summary>
-    /// Construct code mods after <see cref="ApplyCampaignData"/>. Each package may load all four kinds.
+    /// Construct code mods for one world: after <see cref="ApplyCampaignData"/> for a new game, and again
+    /// whenever the campaign is swapped (a loaded save, a joined network game, a rebuilt scenario).
+    /// Code bound to the world that was left would keep its pass replacements there, and the new world
+    /// would run without them. <paramref name="fromSave"/> sends <c>OnCampaignLoaded</c> instead of
+    /// <c>OnCampaignCreated</c>, so one-time setup is not done twice. Each package may load all four kinds.
     /// A throw inside one package is recorded on that package and does not cancel the next package.
     /// </summary>
-    public void StartCode(object api, Campaign campaign)
+    public void StartCode(object api, Campaign campaign, bool fromSave = false)
     {
-        StopCode();
+        lock (_codeLock) StartCodeLocked(api, campaign, fromSave);
+    }
+
+    private void StartCodeLocked(object api, Campaign campaign, bool fromSave)
+    {
+        StopCodeLocked();
         _api = api;
         ModPlatform.BindApi(_api, campaign);
         _frontendActions.BeginRuntime();
         foreach (var package in _packages)
         {
-            LoadCsharp(package, campaign);
-            LoadWorker(package, campaign);
+            LoadCsharp(package, campaign, fromSave);
+            LoadWorker(package, campaign, fromSave);
         }
         _scriptRuntime ??= ModPlatform.CreateScriptRuntime();
-        _scriptRuntime?.Start(_packages, _api, campaign, Try, Write);
+        _scriptRuntime?.Start(_packages, _api, campaign, Try, Write, fromSave);
     }
 
     public Func<byte[]> CaptureCrossoverSurface { get; set; }
@@ -868,6 +892,11 @@ public sealed class ModLoader
     /// <summary>UI-thread heartbeat for compiled mods only. Must not be used to re-read data files. A frame is not a campaign day.</summary>
     public void OnFrame(Campaign campaign, double delta)
     {
+        lock (_codeLock) OnFrameLocked(campaign, delta);
+    }
+
+    private void OnFrameLocked(Campaign campaign, double delta)
+    {
         foreach (var plugin in _csharp)
         {
             plugin.Context.Campaign = campaign;
@@ -875,7 +904,9 @@ public sealed class ModLoader
             plugin.Context.CaptureHydrology = CaptureCrossoverHydrology;
             plugin.Context.PresentVoxels = PresentCrossoverVoxels;
             plugin.Context.PresentWorks = PresentCrossoverWorks;
-            Try(plugin.Context.ModId, () => plugin.Instance.OnFrame(plugin.Context, delta));
+            plugin.Context.InFrame = true;
+            try { Try(plugin.Context.ModId, () => plugin.Instance.OnFrame(plugin.Context, delta)); }
+            finally { plugin.Context.InFrame = false; }
         }
     }
 
@@ -884,6 +915,11 @@ public sealed class ModLoader
     /// A Luau hook that fails is removed so it cannot throw again every day. The others stay loaded and log the error.
     /// </summary>
     public void OnDayAdvanced(Campaign campaign)
+    {
+        lock (_codeLock) OnDayAdvancedLocked(campaign);
+    }
+
+    private void OnDayAdvancedLocked(Campaign campaign)
     {
         foreach (var worker in _workers) worker.Hook(campaign, "day_advanced");
         foreach (var plugin in _csharp)
@@ -1183,7 +1219,7 @@ public sealed class ModLoader
     /// A type that throws is disposed and not kept. The load context is collectible.
     /// Compiled mods are not refused in multiplayer; a mod that is not deterministic will desync.
     /// </summary>
-    private void LoadCsharp(ModPackage package, Campaign campaign)
+    private void LoadCsharp(ModPackage package, Campaign campaign, bool fromSave)
     {
         string relative;
         try { relative = ModCodePaths.AssemblyPath(package.Manifest.CorecodeAssembly, package.Manifest.CsharpAssembly); }
@@ -1211,6 +1247,7 @@ public sealed class ModLoader
                 var context = new ModContext(package.Manifest.Id, message => Write($"[{package.Manifest.Id}] {message}"))
                 {
                     Campaign = campaign,
+                    FromSave = fromSave,
                     FrontendActions = _frontendActions.RegisterFor(package.Manifest.Id),
                     SetCrossoverPresentation = SetCrossoverPresentation
                 };
@@ -1218,7 +1255,8 @@ public sealed class ModLoader
                 try
                 {
                     instance.OnLoad(context);
-                    instance.OnCampaignCreated(context);
+                    if (fromSave) instance.OnCampaignLoaded(context);
+                    else instance.OnCampaignCreated(context);
                     context.SealSimulationPasses();
                     _csharp.Add((instance, context));
                     retained = true;
@@ -1241,7 +1279,7 @@ public sealed class ModLoader
     /// The executable and the optional script must both sit inside the package.
     /// The worker is not a lockstep peer: the first multiplayer seat disables it.
     /// </summary>
-    private void LoadWorker(ModPackage package, Campaign campaign)
+    private void LoadWorker(ModPackage package, Campaign campaign, bool fromSave)
     {
         if (string.IsNullOrWhiteSpace(package.Manifest.WorkerExecutable)) return;
         var path = SafePath(package, package.Manifest.WorkerExecutable);
@@ -1253,7 +1291,8 @@ public sealed class ModLoader
             message => { Write($"[{package.Manifest.Id}] {message}"); if (message.StartsWith("Worker disabled:")) package.Errors.Add(message); });
         _workers.Add(worker);
         worker.Hook(campaign, "load");
-        worker.Hook(campaign, "campaign_created");
+        // A loaded world was set up when it was created; a worker is told so only when it is new.
+        if (!fromSave) worker.Hook(campaign, "campaign_created");
     }
 
     /// <summary>
@@ -1368,7 +1407,7 @@ public sealed class ModLoader
 
     private void Write(string line)
     {
-        _log.Add(line);
+        lock (_log) _log.Add(line);
         ModPlatform.Print($"[mods] {line}");
     }
 

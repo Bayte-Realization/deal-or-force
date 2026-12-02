@@ -2054,7 +2054,8 @@ public static class ModStudioScaffolder
             ["id"] = id,
             ["name"] = displayName,
             ["version"] = "1.0.0",
-            ["supported_game_version"] = "0.8.*",
+            // The version the mod was made in, as major.minor.*: a later game still loads it, the Mods page notes the gap.
+            ["supported_game_version"] = string.Join('.', GameBuildInfo.Version.Split('.').Take(2)) + ".*",
             ["author"] = author,
             ["enabled"] = true,
             ["load_order"] = 150,
@@ -2062,8 +2063,14 @@ public static class ModStudioScaffolder
             ["gdscript_entry"] = request.Kind == ModScaffoldKind.GdScript ? "scripts/mod_main.gd" : "",
             ["csharp_assembly"] = ""
         };
+        // The manifest names what the build will produce. Before 2 December it named nothing, and a
+        // C#, F# or Rust mod made here never ran, built or not.
+        var assemblyName = ToPascal(id);
+        if (request.Kind is ModScaffoldKind.CSharp or ModScaffoldKind.FSharp)
+            manifest["corecode_assembly"] = $"corecode/bin/Debug/net10.0/{assemblyName}.dll";
         if (request.Kind == ModScaffoldKind.RustWorker)
         {
+            manifest["worker_executable"] = $"corecode/target/release/{id.Replace('_', '-')}" + (OperatingSystem.IsWindows() ? ".exe" : "");
             manifest["worker_interval_days"] = 7;
             manifest["worker_timeout_ms"] = 500;
         }
@@ -2156,7 +2163,7 @@ public static class ModStudioScaffolder
             }
             case ModScaffoldKind.CSharp:
             {
-                var asm = ToPascal(id);
+                var asm = assemblyName;
                 WriteRel($"corecode/{asm}.csproj",
                     "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
                     "  <PropertyGroup>\n" +
@@ -2164,39 +2171,38 @@ public static class ModStudioScaffolder
                     "    <ImplicitUsings>enable</ImplicitUsings>\n" +
                     "    <Nullable>disable</Nullable>\n" +
                     $"    <AssemblyName>{asm}</AssemblyName>\n" +
-                    "  </PropertyGroup>\n" +
-                    "  <ItemGroup Condition=\"'$(GameAssembly)' == ''\">\n" +
-                    "    <ProjectReference Include=\"../../../../DealOrForce.csproj\" />\n" +
-                    "  </ItemGroup>\n" +
+                    GameReference(Path.Combine(modRoot, "corecode")) +
                     "</Project>\n");
                 WriteRel("corecode/ModEntry.cs",
                     "using DealOrForce.Modding;\nusing DealOrForce.Simulation;\n\n" +
                     $"namespace {asm};\n\n" +
                     "public sealed class ModEntry : IGlobalityMod\n{\n" +
+                    "    // Every world: a new game, a loaded save, a joined network game. Register pass replacements here.\n" +
                     $"    public void OnLoad(ModContext context) => context.Log(\"{displayName} C# module loaded\");\n" +
+                    "    // A new world only: one-time setup.\n" +
                     "    public void OnCampaignCreated(ModContext context) { }\n" +
+                    "    // A loaded save: its setup is in the save already.\n" +
+                    "    public void OnCampaignLoaded(ModContext context) { }\n" +
+                    "    // Once a day, on the simulation thread.\n" +
                     "    public void OnDayAdvanced(ModContext context) { }\n}\n");
                 break;
             }
             case ModScaffoldKind.FSharp:
             {
-                var asm = ToPascal(id);
+                var asm = assemblyName;
                 WriteRel($"corecode/{asm}.fsproj",
                     "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
                     "  <PropertyGroup>\n" +
                     "    <TargetFramework>net10.0</TargetFramework>\n" +
                     $"    <AssemblyName>{asm}</AssemblyName>\n" +
                     "    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>\n" +
-                    "  </PropertyGroup>\n" +
+                    GameReference(Path.Combine(modRoot, "corecode")) +
                     "  <ItemGroup>\n    <Compile Include=\"ModEntry.fs\" />\n  </ItemGroup>\n" +
-                    "  <ItemGroup Condition=\"'$(GameAssembly)' == ''\">\n" +
-                    "    <ProjectReference Include=\"../../../../DealOrForce.csproj\" />\n" +
-                    "  </ItemGroup>\n" +
                     "</Project>\n");
                 WriteRel("corecode/ModEntry.fs",
                     $"namespace {asm}\n\nopen DealOrForce.Modding\n\ntype ModEntry() =\n" +
                     $"    interface IGlobalityMod with\n        member _.OnLoad(context) = context.Log(\"{displayName} F# module loaded\")\n" +
-                    "        member _.OnCampaignCreated(_) = ()\n        member _.OnDayAdvanced(_) = ()\n");
+                    "        member _.OnCampaignCreated(_) = ()\n        member _.OnCampaignLoaded(_) = ()\n        member _.OnDayAdvanced(_) = ()\n");
                 break;
             }
             case ModScaffoldKind.RustWorker:
@@ -2224,7 +2230,14 @@ public static class ModStudioScaffolder
         WriteRel("README.md",
             $"# {displayName}\n\n" +
             $"- **ID:** `{id}`\n- **Kind:** `{request.Kind}`\n- **Author:** {author}\n\n" +
-            $"Validate with `Tools/validate-mod.ps1 -ModPath \"{modRoot}\" -Strict` or in the Mod Content Studio.\n");
+            $"Validate with `Tools/validate-mod.ps1 -ModPath \"{modRoot}\" -Strict` or in the Mod Content Studio.\n" +
+            (request.Kind switch
+            {
+                ModScaffoldKind.CSharp => $"\nBuild the code with the .NET 10 SDK: `dotnet build corecode/{assemblyName}.csproj`. The manifest already names the DLL it makes.\n",
+                ModScaffoldKind.FSharp => $"\nBuild the code with the .NET 10 SDK: `dotnet build corecode/{assemblyName}.fsproj`. The manifest already names the DLL it makes.\n",
+                ModScaffoldKind.RustWorker => "\nBuild the worker with Rust: `cargo build --release` in `corecode/`. The manifest already names the program it makes. Workers run on a computer only.\n",
+                _ => ""
+            }));
 
         return new ModScaffoldResult(modRoot, manifestPath, created);
 
@@ -2233,6 +2246,36 @@ public static class ModStudioScaffolder
             var buf = new ArrayBufferWriter<byte>(256);
             using (var w = new Utf8JsonWriter(buf, IndentedJson)) node.WriteTo(w);
             return Encoding.UTF8.GetString(buf.WrittenSpan) + "\n";
+        }
+        // What a compiled mod is built against. Inside the game's source tree: the game project, by a path
+        // found on disk (the old fixed "../../../../" was one folder off for a mod in mods/). Anywhere
+        // else: the assembly of the game running this studio, which a player can build against with
+        // nothing but the .NET SDK. Either way -p:GameAssembly=... names another game, and the game's
+        // own files are never copied into the mod.
+        static string GameReference(string corecodeFolder)
+        {
+            var text = new StringBuilder();
+            string project = null;
+            for (var folder = new DirectoryInfo(corecodeFolder); folder is not null && project is null; folder = folder.Parent)
+                if (File.Exists(Path.Combine(folder.FullName, "DealOrForce.csproj"))) project = Path.Combine(folder.FullName, "DealOrForce.csproj");
+            var host = typeof(GameBuildInfo).Assembly.Location;
+            if (project is null && !string.IsNullOrEmpty(host) && File.Exists(host) &&
+                Path.GetFileName(host).Equals("DealOrForce.dll", StringComparison.OrdinalIgnoreCase))
+                text.Append("    <!-- The game this mod was made in; for another install: dotnet build -p:GameAssembly=\".../DealOrForce.dll\" -->\n")
+                    .Append("    <GameAssembly Condition=\"'$(GameAssembly)' == ''\">").Append(host.Replace('\\', '/')).Append("</GameAssembly>\n");
+            text.Append("  </PropertyGroup>\n");
+            if (project is not null)
+                text.Append("  <ItemGroup Condition=\"'$(GameAssembly)' == ''\">\n")
+                    .Append("    <ProjectReference Include=\"").Append(Path.GetRelativePath(corecodeFolder, project).Replace('\\', '/')).Append("\" Private=\"false\" />\n")
+                    .Append("  </ItemGroup>\n");
+            else
+                text.Append("  <Target Name=\"NeedGameAssembly\" BeforeTargets=\"ResolveReferences\" Condition=\"'$(GameAssembly)' == ''\">\n")
+                    .Append("    <Error Text=\"Name the game to build against: dotnet build -p:GameAssembly=&quot;.../data_DealOrForce_windows_x86_64/DealOrForce.dll&quot;\" />\n")
+                    .Append("  </Target>\n");
+            text.Append("  <ItemGroup Condition=\"'$(GameAssembly)' != ''\">\n")
+                .Append("    <Reference Include=\"DealOrForce\">\n      <HintPath>$(GameAssembly)</HintPath>\n      <Private>false</Private>\n    </Reference>\n")
+                .Append("  </ItemGroup>\n");
+            return text.ToString();
         }
         static string ToTitle(string snake) => string.Join(' ',
             snake.Split('_', StringSplitOptions.RemoveEmptyEntries)

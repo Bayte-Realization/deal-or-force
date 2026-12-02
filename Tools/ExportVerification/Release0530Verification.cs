@@ -146,6 +146,18 @@ public partial class ExportVerification
                 "compiled replacement can be installed again without a leaked owner");
             loader.OnDayAdvanced(world);
             Check(Math.Abs(korea.Stability - .504f) < .00001f, "reloading a compiled package does not duplicate its daily hook");
+
+            // A save loaded into the running game is a world the mod has not seen. Before
+            // 2 December the game kept the mod on the world it left: the replacement stayed
+            // there and the loaded campaign ran the built-in pass without a word.
+            var loaded = Campaign.CreateBootstrap(20261106);
+            var readyBefore = loader.Log.Count(s => s.Contains("Campaign ready:"));
+            loader.StartCode(api, loaded, fromSave: true);
+            Check(package.Errors.Count == 0 && ModSimulationPasses.Owner(loaded, SimulationPass.Construction) == manifest.Id &&
+                  ModSimulationPasses.Owner(world, SimulationPass.Construction) == "",
+                "a loaded save gets the replacement, and the world left behind lets it go");
+            Check(loader.Log.Any(s => s.Contains("Campaign loaded on")) && loader.Log.Count(s => s.Contains("Campaign ready:")) == readyBefore,
+                "a loaded save hears OnCampaignLoaded, and one-time setup does not run twice");
         }
         finally { loader.StopCode(); }
     }
@@ -153,6 +165,9 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal bool VerificationBackgroundSimulation => ReferenceEquals(_simRunner.Campaign, _campaign) && _simRunner.IsActive;
+    internal bool VerificationModCode => _modLoader.HasRuntimeCode;
+    internal System.Collections.Generic.IReadOnlyList<string> VerificationModLog => _modLoader.Log;
     internal string VerificationSelectedAuthorRoot => AuthorRoot;
     internal float VerificationDiplomacyStandardHeight => _diplomacyImproveButton.CustomMinimumSize.Y;
     internal void VerificationPrimeMapHover()

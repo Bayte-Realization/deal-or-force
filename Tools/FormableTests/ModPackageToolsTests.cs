@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using DealOrForce.Modding;
+using DealOrForce.Simulation;
 
 /// <summary>A mod as one file, the player's order, the version a mod fits and two mods on one file.</summary>
 static class ModPackageToolsTests
@@ -99,6 +100,64 @@ static class ModPackageToolsTests
                 "two mods on one data file are named in load order, the winner last");
             Check(!ModPackageTools.IsSafeId("..") && !ModPackageTools.IsSafeId(".hidden") && !ModPackageTools.IsSafeId("a/b") && ModPackageTools.IsSafeId("tno_2.0"),
                 "ids are folder names and nothing else");
+
+            // A compiled mod as a build leaves it: intermediates, a copy of the game, a Rust target folder.
+            var code = Path.Combine(work, "source", "code_mod");
+            void Put(string relative, string text = "x")
+            {
+                var full = Path.Combine(code, relative.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(full));
+                File.WriteAllText(full, text);
+            }
+            Put("manifest.json", "{ \"id\": \"code_mod\", \"version\": \"1\", \"corecode_assembly\": \"corecode/bin/Debug/net10.0/CodeMod.dll\", \"worker_executable\": \"corecode/target/release/code-mod.exe\" }");
+            Put("corecode/CodeMod.csproj"); Put("corecode/ModEntry.cs");
+            Put("corecode/bin/Debug/net10.0/CodeMod.dll"); Put("corecode/bin/Debug/net10.0/CodeMod.deps.json"); Put("corecode/bin/Debug/net10.0/FSharp.Core.dll");
+            Put("corecode/bin/Debug/net10.0/DealOrForce.dll"); Put("corecode/bin/Debug/net10.0/GodotSharp.dll");
+            Put("corecode/obj/Debug/net10.0/CodeMod.AssemblyInfo.cs"); Put("corecode/obj/project.assets.json");
+            Put("corecode/target/release/code-mod.exe"); Put("corecode/target/release/deps/libserde.rlib"); Put("corecode/target/debug/code-mod.exe");
+            Put("assets/obj/model.txt");
+            var codeFile = ModPackageTools.Export(code, Path.Combine(work, "exports"));
+            string[] packed;
+            using (var zip = ZipFile.OpenRead(codeFile)) packed = zip.Entries.Select(e => e.FullName).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            Check(packed.Contains("corecode/bin/Debug/net10.0/CodeMod.dll") && packed.Contains("corecode/bin/Debug/net10.0/FSharp.Core.dll") &&
+                  packed.Contains("corecode/ModEntry.cs") && packed.Contains("corecode/target/release/code-mod.exe"),
+                "a compiled mod keeps its DLL, its dependencies, its sources and the worker its manifest names");
+            Check(!packed.Any(e => e.Contains("/obj/", StringComparison.Ordinal) && e.StartsWith("corecode/", StringComparison.Ordinal)) &&
+                  !packed.Contains("corecode/target/release/deps/libserde.rlib") && !packed.Contains("corecode/target/debug/code-mod.exe"),
+                "and leaves the build's intermediates behind: " + string.Join(", ", packed));
+            Check(!packed.Any(e => e.EndsWith("/DealOrForce.dll", StringComparison.Ordinal) || e.EndsWith("/GodotSharp.dll", StringComparison.Ordinal)),
+                "a copy of the game is not packed: the game hands the mod its own");
+            Check(packed.Contains("assets/obj/model.txt"), "a folder called obj outside corecode/ is the mod's own and stays");
+
+            // What the studio makes for a compiled mod names what its build will produce.
+            var studio = Path.Combine(work, "studio");
+            foreach (var kind in new[] { ModScaffoldKind.CSharp, ModScaffoldKind.FSharp, ModScaffoldKind.RustWorker })
+            {
+                var id = "studio_" + kind.ToString().ToLowerInvariant();
+                var made = ModStudioScaffolder.Scaffold(new ModScaffoldRequest(studio, id, "Studio " + kind, "QA", kind));
+                using var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllText(made.ManifestPath));
+                var root = manifest.RootElement;
+                string Field(string name) => root.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
+                if (kind == ModScaffoldKind.RustWorker)
+                    Check(Field("worker_executable").StartsWith("corecode/target/release/studio-rustworker", StringComparison.Ordinal),
+                        "the studio's worker names the program cargo builds: " + Field("worker_executable"));
+                else
+                {
+                    var assembly = Field("corecode_assembly");
+                    Check(assembly.StartsWith("corecode/bin/Debug/net10.0/", StringComparison.Ordinal) && assembly.EndsWith(".dll", StringComparison.Ordinal) &&
+                          ModCodePaths.AssemblyPath(assembly, "") == assembly,
+                        $"the studio's {kind} mod names the DLL its build makes: {assembly}");
+                    var project = Directory.GetFiles(Path.Combine(made.ModRoot, "corecode"), kind == ModScaffoldKind.CSharp ? "*.csproj" : "*.fsproj").Single();
+                    var xml = System.Xml.Linq.XDocument.Load(project);
+                    Check(xml.Root.Elements("PropertyGroup").Count() == 1 &&
+                          xml.Descendants("Reference").Any(r => (string)r.Attribute("Include") == "DealOrForce" && r.Element("Private")?.Value == "false"),
+                        $"its {kind} project is well formed and references the game without copying it");
+                    Check(!File.ReadAllText(project).Contains("../../../../DealOrForce.csproj", StringComparison.Ordinal),
+                        "without the fixed path that was one folder off");
+                }
+                Check(Field("supported_game_version") == string.Join('.', GameBuildInfo.Version.Split('.').Take(2)) + ".*",
+                    "and says the game it was made in: " + Field("supported_game_version"));
+            }
         }
         finally
         {

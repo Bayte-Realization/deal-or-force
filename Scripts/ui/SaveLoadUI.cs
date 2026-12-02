@@ -610,7 +610,7 @@ public partial class DealOrForceGame
         // world rather than carry this one into it.
         _campaignInProgress = true;
 
-        _modApi.Bind(_campaign);
+        RebindCodeMods(fromSave: true);
         // Flags are chosen against the world they fly in; left on the last one, a country born
         // in this one - a secession, a rising - has no flag, only an empty frame.
         BindFlags(_campaign);

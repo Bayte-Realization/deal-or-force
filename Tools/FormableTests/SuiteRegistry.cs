@@ -238,7 +238,7 @@ internal static class SuiteRegistry
         Register("--border-rank-only", () => { BorderRankTests.Run(); }, includeInDefaultRun: false);
         Register("--frontier-field-only", () => { FrontierFieldTests.Run(); }, includeInDefaultRun: false);
         Register("--audit-formable-opening", args => { FormableOpeningAudit.Run(args); }, includeInDefaultRun: false);
-        Register("--mod-simulation-passes-only", () => { ModSimulationPassTests.Run(); }, includeInDefaultRun: false);
+        Register("--mod-simulation-passes-only", () => { ModSimulationPassTests.Run(); }, includeInDefaultRun: true);
         Register("--gpu-atlas-contract-only", () => { GpuAtlasContractTests.Run(); }, includeInDefaultRun: false);
         Register("--map-look-only", () => { MapLookTests.Run(); }, includeInDefaultRun: false);
         Register("--map-labels-only", () => { MapLabelPriorityTests.Run(); }, includeInDefaultRun: false);

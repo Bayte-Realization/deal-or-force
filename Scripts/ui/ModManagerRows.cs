@@ -112,6 +112,8 @@ public static class ModManagerRows
 
             var status = Caption(StatusLine(package, requested, loaded.Contains(id)), MenuChromeTheme.PaperFaint);
             rows.AddChild(status);
+            var code = CodeLine(package);
+            if (code.Length > 0) rows.AddChild(Caption(code, MenuChromeTheme.PaperFaint));
             var description = ReadDescription(package.PhysicalRoot);
             if (description.Length > 0) rows.AddChild(Caption(description, MenuChromeTheme.PaperDim));
 
@@ -191,6 +193,35 @@ public static class ModManagerRows
             parts.Add(string.Format(Loc.Get("MOD_MANAGER_MADE_FOR"), package.Manifest.SupportedGameVersion));
         if (package.Errors.Count > 0) parts.Add(package.Errors[0]);
         return string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// What code a mod runs, said before it is switched on: code is trusted, not sandboxed. A kind this
+    /// device cannot run is named, so a phone player is not left wondering why half a mod is missing.
+    /// </summary>
+    private static string CodeLine(ModPackage package)
+    {
+        var manifest = package.Manifest;
+        var kinds = new List<string>();
+        var notHere = new List<string>();
+        if (!string.IsNullOrWhiteSpace(manifest.CorecodeAssembly) || !string.IsNullOrWhiteSpace(manifest.CsharpAssembly)) kinds.Add("C#/F#");
+        if (!string.IsNullOrWhiteSpace(manifest.GdscriptEntry)) kinds.Add("GDScript");
+        if (!string.IsNullOrWhiteSpace(manifest.EngineScriptEntry))
+        {
+            kinds.Add("Luau");
+            if (!EngineScriptMod.Available) notHere.Add("Luau");
+        }
+        if (!string.IsNullOrWhiteSpace(manifest.WorkerExecutable))
+        {
+            var worker = Loc.Get("MOD_MANAGER_CODE_WORKER");
+            kinds.Add(worker);
+            // A worker is a program of its own; a phone does not start one.
+            if (OS.HasFeature("mobile")) notHere.Add(worker);
+        }
+        if (kinds.Count == 0) return "";
+        var line = string.Format(Loc.Get("MOD_MANAGER_CODE"), string.Join(", ", kinds));
+        if (notHere.Count > 0) line += " " + string.Format(Loc.Get("MOD_MANAGER_CODE_NOT_HERE"), string.Join(", ", notHere));
+        return line;
     }
 
     private static string ReadDescription(string root)

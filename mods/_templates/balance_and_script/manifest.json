@@ -2,7 +2,7 @@
   "id": "example_balance_and_script",
   "name": "Example: Korean rebalance",
   "version": "1.0.0",
-  "supported_game_version": "0.1.*",
+  "supported_game_version": "*",
   "enabled": false,
   "load_order": 100,
   "dependencies": [],

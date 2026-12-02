@@ -41,6 +41,8 @@ public partial class ExportVerification
             await Capture("editor-relations");
             return;
         }
+        // DOF_TOUR_MODS=1: the world at the top speed with the enabled mods, where it ran and what they wrote.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_MODS") == "1") { await TourWithMods(game); return; }
         // DOF_TOUR_SETTINGS=mods,video: those settings pages photographed, and nothing else.
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SETTINGS") is { Length: > 0 } pages)
         {
@@ -106,6 +108,33 @@ public partial class ExportVerification
 
 public partial class ExportVerification
 {
+    /// <summary>
+    /// The world at speed 8 for DOF_TOUR_SECONDS with whatever mods the isolated profile enabled. Until
+    /// 2 December a compiled mod kept the world off the background thread; this run says where it went,
+    /// how many days a second it made, and what the mods wrote.
+    /// </summary>
+    private async Task TourWithMods(DealOrForceGame game)
+    {
+        game.VerificationSetSpeed(8);
+        var seconds = float.TryParse(System.Environment.GetEnvironmentVariable("DOF_TOUR_SECONDS"), NumberStyles.Float, CultureInfo.InvariantCulture, out var asked) ? asked : 60f;
+        var day = game.VerificationWorld.ElapsedDays;
+        var started = Time.GetTicksMsec();
+        var frames = Engine.GetProcessFrames();
+        await Wait(seconds / 2);
+        var background = game.VerificationBackgroundSimulation;
+        await Wait(seconds / 2);
+        var took = (Time.GetTicksMsec() - started) / 1000.0;
+        var days = game.VerificationWorld.ElapsedDays - day;
+        GD.Print($"TOUR_MODS days={days} seconds={took:0.0} days_per_second={days / took:0.00} fps={(Engine.GetProcessFrames() - frames) / took:0.0} background={background} code={game.VerificationModCode}");
+        game.VerificationPause();
+        await Wait(1.0);
+        var log = game.VerificationModLog;
+        foreach (var line in log) GD.Print("TOUR_MODS_LOG " + line);
+        Check(days > 0, "time runs with the mods on");
+        Check(!game.VerificationModCode || background, "a compiled mod leaves the world on the background thread");
+        Check(!log.Any(line => line.Contains("Exception", StringComparison.Ordinal)), "no mod threw");
+    }
+
     /// <summary>The store's pictures (DOF_TOUR_SHOTS=1): the map alone from several places and heights, then with the interface.</summary>
     private async Task StoreShots(DealOrForceGame game)
     {

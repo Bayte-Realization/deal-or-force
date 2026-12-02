@@ -2,7 +2,7 @@
   "id": "example_interface_reskin",
   "name": "Example: parchment interface",
   "version": "1.0.0",
-  "supported_game_version": "0.1.*",
+  "supported_game_version": "*",
   "enabled": false,
   "load_order": 200,
   "dependencies": [],

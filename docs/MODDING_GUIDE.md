@@ -309,6 +309,9 @@ func on_day_advanced(api) -> void:
 		api.set_nation_number("KOR", "stability", 0.8)
 ```
 
+A loaded save calls `on_campaign_loaded(api)` instead of `on_campaign_created`, when the script has it:
+what the start set up is in the save already.
+
 The available methods are `get_day()`, `get_date()`, `get_nation(tag)`,
 `set_nation_number(tag, key, value)`, `get_define(name, fallback)`, `set_define(name, value)`
 and `log(text)`.
@@ -914,39 +917,75 @@ To change an outcome, use commands (`SetTaxRateCommand`, `SetTradePolicyCommand`
 `ICampaignCommand`), not the Ledger's visual controls. Safe read-only access to the history
 from the GDScript API will be added once the save format has stabilised.
 
-## C# mods
+## C# and F# mods (corecode)
 
-C# is for new systems, complex AI or large libraries. Copy `mods/_templates/csharp_mod`,
-rename the folder and build the nested project:
+C# and F# are for new systems, complex AI or large libraries. Copy `mods/_templates/csharp_mod`
+(or `fsharp_mod`), give the folder and the manifest `id` a name of your own, and build the nested
+project. Inside the source checkout it references the game project; against an installed game,
+name that game's assembly:
 
 ```powershell
 dotnet build .\mods\my_csharp_mod\corecode\ExampleCSharpMod.csproj
+dotnet build .\corecode\ExampleCSharpMod.csproj -p:GameAssembly="D:/Games/Deal or Force/data_DealOrForce_windows_x86_64/DealOrForce.dll"
 ```
 
-The manifest uses `"corecode_assembly": "corecode/bin/Debug/net8.0/ExampleCSharpMod.dll"`. It takes precedence over legacy `csharp_assembly`; invalid modern paths are rejected rather than falling back.
+The manifest names the DLL under `corecode/`:
+`"corecode_assembly": "corecode/bin/Debug/net10.0/ExampleCSharpMod.dll"`. It takes precedence over
+the legacy `csharp_assembly`; a path outside the package, or one that is not a `.dll`, is refused.
+Never ship a copy of `DealOrForce.dll` with the mod: the game hands its own to the mod, which is
+what keeps `IGlobalityMod` one type.
 
-The mod implements `DealOrForce.Modding.IGlobalityMod`:
+The mod implements `DealOrForce.Modding.IGlobalityMod`. Every method is optional:
 
 ```csharp
 public sealed class MyMod : IGlobalityMod
 {
-    public void OnCampaignCreated(ModContext context)
-    {
-        var country = context.Nation("KOR");
-        context.Log($"Loaded for {country?.Name}");
-    }
+    // Every world the mod is bound to: a new game, a loaded save, a joined network game.
+    // Register pass replacements here; they belong to one world and are made again for the next.
+    public void OnLoad(ModContext context) { }
 
+    // A new world only: one-time setup.
+    public void OnCampaignCreated(ModContext context) =>
+        context.Log($"Loaded for {context.Nation("KOR")?.Name}");
+
+    // A loaded save or a joined game: what OnCampaignCreated set up is in it already.
+    public void OnCampaignLoaded(ModContext context) { }
+
+    // Once for every day that opens, on the simulation thread.
     public void OnDayAdvanced(ModContext context)
     {
         // For game actions, prefer putting an ICampaignCommand in the Queue.
     }
+
+    // The interface thread, every frame, including a paused game. Read only: a frame is not a turn.
+    public void OnFrame(ModContext context, double delta) { }
 }
 ```
 
-A C# DLL is loaded only in a desktop/.NET build with JIT. Such a mod is executable code with
-the privileges of the game process: install a DLL only from a source you trust. For a Workshop,
-data and GDScript mods should be the default recommendation, with the presence of a DLL flagged
-explicitly.
+**State that outlives a save.** `context.SetState(key, text)` and `context.SetNumber(key, number)` keep
+values in the campaign under the mod's id; `GetState` and `GetNumber` read them back. They are saved
+with the world, come back with a loaded save, and count in the world's fingerprint only when there is
+something in them. Write them from a day hook or a pass replacement, not from `OnFrame`. Limits: 4,096
+keys per mod, 128 characters per key, 65,536 per value. Fields of your own class are not saved: a value
+kept only there is gone when a save is loaded.
+
+`context.FromSave` says whether the world came from a save. Replacing a built-in simulation pass
+(diplomatic acts, logistics, warfare, construction) is described in `docs/CORECODE_REPLACEMENTS.md`.
+
+**Threads.** The world runs on a background thread, and compiled mods run with it: `OnDayAdvanced`
+and pass replacements are called there, inside the simulation's write window, once per day, in
+order. Do not start threads of your own that touch the campaign, and do not call Godot's scene
+tree from a day hook. `OnFrame` runs on the interface thread; with the world in the background it
+is called only inside a read window, so a frame may pass without it. GDScript and Luau mods are
+engine objects and keep the world on the interface thread while they run.
+
+**Where it runs.** A compiled mod loads on a computer and on Android (a PC-built C# mod ran on a
+Galaxy S22). On a phone its dependencies must lie beside its DLL: there is no deps-file resolver
+there. Luau mods and worker programs do not run on phones yet; the Mods page says so on the mod's row.
+
+**Trust.** A DLL is executable code with the privileges of the game: it is not sandboxed. The Mods
+page marks every mod that runs code; install one only from a source you trust. For a catalogue,
+data and GDScript mods should be the default recommendation.
 
 ## Determinism and compatibility
 

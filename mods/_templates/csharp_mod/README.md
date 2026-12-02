@@ -1,7 +1,7 @@
 # Compiled C# mod / Мод на C#
 
 Requires the .NET 10 SDK. Copy this package out of `_templates`, choose a unique
-manifest ID, build the DLL, then explicitly enable the package in the launcher.
+manifest ID, build the DLL, then explicitly enable the package in the launcher or on the game's Mods page.
 
 From the source project, the template references the game's project automatically:
 
@@ -19,8 +19,9 @@ Do not distribute a private copy of `DealOrForce.dll` with your mod. The host ow
 the shared `IGlobalityMod`/`ModContext` types. The DLL path in the manifest is
 `corecode/bin/Debug/net10.0/ExampleCSharpMod.dll`.
 
-`OnLoad` runs when accepted, `OnCampaignCreated` binds a campaign, `OnDayAdvanced`
-runs once per advanced day. A paused frame is not a day. `OnFrame` must not change
+`OnLoad` runs for every world the mod is bound to (a new game, a loaded save, a joined
+network game), `OnCampaignCreated` for a new world only, `OnCampaignLoaded` for a loaded one,
+`OnDayAdvanced` once per advanced day, on the simulation thread. A paused frame is not a day. `OnFrame` must not change
 the simulation. Implement `IDisposable` for subscriptions/native resources you own.
 The example's small monthly Korean stability change is demonstrative balance, not
 a recommended production rule.

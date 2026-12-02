@@ -536,7 +536,8 @@ public partial class DealOrForceGame
         _selectedNation = local;
         _selectedState = _campaign.States.FirstOrDefault(state => state.NationMapIndex == local.MapIndex);
         _pickerNation = local;
-        _modApi.Bind(_campaign);
+        // The host's world, already set up: the same mods must run here, or the passes they replace desync.
+        RebindCodeMods(fromSave: true);
         // Flags are chosen against the world they fly in; left on the last one, a country born
         // in this one - a secession, a rising - has no flag, only an empty frame.
         BindFlags(_campaign);

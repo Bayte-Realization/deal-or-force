@@ -11,12 +11,16 @@ compiled game. Data overlays replace declared data; a DLL implementing
 | `Warfare` | `Warfare.Tick` | After movement, before attrition |
 | `Construction` | `ConstructionSystem.Tick` | After doctrine advancement |
 
-Each runs once per **simulation step**, which is not necessarily a whole day.
+Each runs once per **simulation step**, which is not necessarily a whole day, on the simulation
+thread: with the world in the background (the usual case, mods included since 2 December) that is
+the background thread.
 Preserve `campaign.TickScale`, `TickHours` and the built-in system's own daily gates
 when implementing rates. No callback runs on a paused paint. There is no new clock,
 second economy or parallel battle resolver running beside the original.
 
-Register from `OnLoad` or `OnCampaignCreated`:
+Register from `OnLoad`: it runs for every world the mod is bound to, a new game, a loaded save or a
+joined network game, and a replacement belongs to one world. (`OnCampaignCreated` runs for a new
+world only, `OnCampaignLoaded` for a loaded one; registering there is allowed but covers half the cases.)
 
 ```csharp
 context.ReplaceSimulationPass(SimulationPass.Construction, (campaign, original) =>
@@ -42,14 +46,19 @@ the continuation, not arbitrary calls made by trusted .NET code.
 - A callback fault propagates into the normal campaign diagnostic path. There is
   **no automatic fallback after partial writes**, because it could execute costs,
   movement or production twice. Load the last good save after a simulation fault.
-- Runtime registrations are not campaign state. Save/load requires the same enabled
-  packages to reinstall them. Custom persistent state still needs an explicit save
-  and fingerprint contract; this API does not persist arbitrary plugin objects.
+- Runtime registrations are not campaign state. Loading a save restarts the enabled code
+  mods for the loaded world (before 2 December it did not, and the loaded world ran the
+  built-in pass without a word); the same packages must be enabled to reinstall them. A mod's own values go in `context.SetState`/`SetNumber`:
+  saved with the world and fingerprinted when present. Fields of the mod's class are not saved.
 - Code mods are trusted, not sandboxed. Same packages/assemblies and deterministic
   code are required on every network peer. Network compatibility of this new API
   has **not** been certified; start with single-player copies of saves.
 
 ## По-русски
+
+Регистрируйте подмену в `OnLoad`: он вызывается для каждого мира — новой игры, загруженного
+сохранения, сетевой игры. С 2 декабря моды с кодом не выключают фоновую симуляцию, и проход
+выполняется в фоновом треде.
 
 Это реальные точки замены существующих вызовов, а не подмена любого класса C# или
 любого GDScript. Пока поддержаны четыре прохода из таблицы. Оверлеи `game/` по-прежнему

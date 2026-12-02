@@ -288,6 +288,16 @@ internal static class Ui
             DisplayServer.VirtualKeyboardHide();
             return;
         }
+        // A panel built before it is added (the content editor opened from a package picker) asks for
+        // focus while still outside the tree; Godot refuses that with an error. Focus it once it enters.
+        if (!input.IsInsideTree())
+        {
+            input.Connect(Node.SignalName.TreeEntered, Callable.From(() =>
+            {
+                if (GodotObject.IsInstanceValid(input) && input.IsInsideTree()) input.GrabFocus();
+            }), (uint)GodotObject.ConnectFlags.OneShot);
+            return;
+        }
         input.GrabFocus();
     }
 

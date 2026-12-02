@@ -21,8 +21,13 @@ type ExampleMod() =
         member _.OnLoad(context: ModContext) =
             context.Log("F# corecode loaded")
 
+        // A new world only: one-time setup goes here.
         member _.OnCampaignCreated(context: ModContext) =
             context.Log("F# campaign ready: " + context.Date)
+
+        // A loaded save or a joined network game: its setup is in the save already.
+        member _.OnCampaignLoaded(context: ModContext) =
+            context.Log("F# campaign loaded: " + context.Date)
 
         member _.OnDayAdvanced(context: ModContext) =
             // Observation-only example: does not silently rebalance a player's campaign.

@@ -25,5 +25,8 @@
   "MOD_MANAGER_CONFLICTS": "Mods that change the same files (the last one in the list wins):",
   "MOD_MANAGER_CONFLICT_LINE": "{0}: {1}; {2} wins",
   "MOD_MANAGER_CONFLICT_MORE": "…and {0} more files",
-  "MOD_MANAGER_APPLY_RESTART_IDLE": "The campaign that is open keeps its mods; changes apply after the game restarts."
+  "MOD_MANAGER_APPLY_RESTART_IDLE": "The campaign that is open keeps its mods; changes apply after the game restarts.",
+  "MOD_MANAGER_CODE": "Runs its own code ({0}). Code is not sandboxed: install such mods only from people you trust.",
+  "MOD_MANAGER_CODE_NOT_HERE": "Not on this device: {0}.",
+  "MOD_MANAGER_CODE_WORKER": "a separate program"
 }

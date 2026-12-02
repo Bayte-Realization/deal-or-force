@@ -372,7 +372,16 @@ public partial class DealOrForceGame : Control
             if (_modLoader.HasRuntimeCode)
             {
                 var modSw = System.Diagnostics.Stopwatch.GetTimestamp();
-                _modLoader.OnFrame(_campaign, delta);
+                // A frame hook reads the world. With the world in the background it reads in a read
+                // window, or not at all this frame: a heartbeat missed is better than a list read
+                // while the simulation writes it.
+                var background = ReferenceEquals(_simRunner.Campaign, _campaign) && _simRunner.IsActive && !_campaign.AccessGate.IsHeldByCurrentThread;
+                if (!background) _modLoader.OnFrame(_campaign, delta);
+                else if (_campaign.TryEnterRead(0, requestWindowOnMiss: false))
+                {
+                    try { _modLoader.OnFrame(_campaign, delta); }
+                    finally { _campaign.ExitRead(); }
+                }
                 modMs = System.Diagnostics.Stopwatch.GetElapsedTime(modSw).TotalMilliseconds;
             }
         }
@@ -462,7 +471,9 @@ public partial class DealOrForceGame : Control
         _campaign is not null &&
         !IsNetworkClient &&
         !_networkConnected &&
-        !_modLoader.HasRuntimeCode &&
+        // Compiled mods and workers run beside the background world (their day comes through
+        // Campaign.SimulationStepHook); GDScript and Luau are engine objects and keep it on this thread.
+        !_modLoader.NeedsMainThreadSimulation &&
         _campaign.ProvinceMap is not null;
 
     private void EnsureBackgroundSimSynced()
@@ -514,7 +525,9 @@ public partial class DealOrForceGame : Control
             // Normal single-player SP runs without mods/MP have no CampaignStepCompleted side effects,
             // so we avoid blocking the Godot main thread with RunWrite on every midnight tick and let
             // the non-blocking _Process read window refresh the HUD smoothly without micro-freezes.
-            if (_modLoader.HasRuntimeCode || _networkConnected || IsNetworkClient)
+            // Mods had their day on the simulation thread already (SimulationStepHook); running
+            // CampaignStepCompleted here as well would give them every day twice.
+            if (_networkConnected || IsNetworkClient)
             {
                 _simRunner.RunWrite(campaign =>
                 {
@@ -541,9 +554,27 @@ public partial class DealOrForceGame : Control
         // held network items must see that stable boundary exactly once, not an RPC loop.
         var campaign = _campaign;
         if (ReferenceEquals(campaign, _stepCompletionCampaign)) return;
-        if (_stepCompletionCampaign is not null) _stepCompletionCampaign.StepCompleted -= CampaignStepCompleted;
+        if (_stepCompletionCampaign is not null)
+        {
+            _stepCompletionCampaign.StepCompleted -= CampaignStepCompleted;
+            _stepCompletionCampaign.SimulationStepHook = null;
+        }
         _stepCompletionCampaign = campaign;
-        if (campaign is not null) campaign.StepCompleted += CampaignStepCompleted;
+        if (campaign is null) return;
+        campaign.StepCompleted += CampaignStepCompleted;
+        campaign.SimulationStepHook = ModDayOnSimulationThread;
+    }
+
+    /// <summary>
+    /// The compiled mods' day while the world runs in the background: on the simulation thread, inside
+    /// its write window, once for every day that opens, the same boundary <see cref="CampaignStepCompleted"/>
+    /// gives them when the main thread steps the world. A throw stops the world through the runner's fault
+    /// path, as it does there.
+    /// </summary>
+    private void ModDayOnSimulationThread(Campaign campaign)
+    {
+        if (!ReferenceEquals(campaign, _campaign) || !campaign.StepOpensNewDay) return;
+        _modLoader.OnDayAdvanced(campaign);
     }
 
     private void CampaignStepCompleted(Campaign campaign)

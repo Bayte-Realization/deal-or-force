@@ -28,7 +28,8 @@ public static class ModPackageTools
 
     /// <summary>
     /// Packs a mod folder into <paramref name="destinationFolder"/> as <c>id-version.dofmod</c> and returns its path.
-    /// The archive holds the folder's contents, manifest at the root; dot-files and editor backups stay behind.
+    /// The archive holds the folder's contents, manifest at the root; dot-files, editor backups and build
+    /// leftovers stay behind (see <see cref="IsBuildLeftover"/>).
     /// </summary>
     public static string Export(string modFolder, string destinationFolder)
     {
@@ -44,6 +45,7 @@ public static class ModPackageTools
                 {
                     var relative = Path.GetRelativePath(modFolder, file).Replace('\\', '/');
                     if (relative.Split('/').Any(part => part.StartsWith('.')) || relative.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (IsBuildLeftover(relative, manifest)) continue;
                     archive.CreateEntryFromFile(file, relative, CompressionLevel.Optimal);
                 }
             File.Move(temporary, target, true);
@@ -215,6 +217,34 @@ public static class ModPackageTools
         [System.Text.Json.Serialization.JsonPropertyName("id")] public string Id { get; set; } = "";
         [System.Text.Json.Serialization.JsonPropertyName("name")] public string Name { get; set; } = "";
         [System.Text.Json.Serialization.JsonPropertyName("version")] public string Version { get; set; } = "1.0.0";
+        [System.Text.Json.Serialization.JsonPropertyName("corecode_assembly")] public string CorecodeAssembly { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("csharp_assembly")] public string CsharpAssembly { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("worker_executable")] public string WorkerExecutable { get; set; } = "";
+    }
+
+    // The game's own assemblies. A mod that carries a copy is carrying a second game: the loader never
+    // uses it, and the file only makes the mod tens of megabytes heavier.
+    private static readonly HashSet<string> HostFiles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DealOrForce.dll", "DealOrForce.pdb", "DealOrForce.xml", "DealOrForce.Rules.dll", "DealOrForce.Rules.pdb",
+        "GodotSharp.dll", "GodotSharp.pdb", "GodotSharp.xml", "GodotSharpEditor.dll"
+    };
+
+    /// <summary>
+    /// What a build leaves inside <c>corecode/</c> that a player does not need: <c>obj/</c>, a Rust
+    /// <c>target/</c> folder (gigabytes of intermediate files) except the worker the manifest names, and
+    /// copies of the game's own assemblies. The mod's own DLL, its dependencies and its sources stay.
+    /// </summary>
+    private static bool IsBuildLeftover(string relative, ManifestHead manifest)
+    {
+        var parts = relative.Split('/');
+        if (parts.Length < 2 || !parts[0].Equals("corecode", StringComparison.OrdinalIgnoreCase)) return false;
+        static string Clean(string path) => (path ?? "").Replace('\\', '/').TrimStart('/');
+        if (relative.Equals(Clean(manifest.CorecodeAssembly), StringComparison.OrdinalIgnoreCase) ||
+            relative.Equals(Clean(manifest.CsharpAssembly), StringComparison.OrdinalIgnoreCase) ||
+            relative.Equals(Clean(manifest.WorkerExecutable), StringComparison.OrdinalIgnoreCase)) return false;
+        if (parts.Any(part => part.Equals("obj", StringComparison.OrdinalIgnoreCase) || part.Equals("target", StringComparison.OrdinalIgnoreCase))) return true;
+        return HostFiles.Contains(parts[^1]);
     }
 
     private static ManifestHead ReadManifest(string path)

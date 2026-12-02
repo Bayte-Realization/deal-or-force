@@ -59,6 +59,17 @@ public static partial class CampaignFingerprint
 
     private static void MixBtaBridgeAndScenarioFeatures(Campaign campaign, ref ulong hash)
     {
+        // What code mods keep: a world without any hashes as it did before the store existed.
+        if (!campaign.ModState.IsEmpty)
+        {
+            MixText(ref hash, "mod_state");
+            foreach (var (mod, table) in campaign.ModState.Tables)
+            {
+                MixText(ref hash, mod);
+                Mix(ref hash, table.Count);
+                foreach (var (key, value) in table) { MixText(ref hash, key); MixText(ref hash, value); }
+            }
+        }
         // Empty extension state must not alter the original game's deterministic fingerprint.
         if (campaign.CrossoverScars.Count > 0 || campaign.CrossoverWorks.Count > 0 ||
             campaign.CrossoverImpacts.Count > 0 || campaign.DestroyedProvinces.Count > 0)

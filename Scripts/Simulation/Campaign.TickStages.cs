@@ -121,6 +121,15 @@ public sealed partial class Campaign
     public event Action<Campaign> StepCompleted;
 
     /// <summary>
+    /// The same boundary while the world runs in the background (<see cref="DeferMainThreadNotifications"/>),
+    /// on the simulation thread, inside its write window, once per step. <see cref="StepCompleted"/> waits
+    /// for the main thread there and a fast clock folds several steps into one; a compiled mod's day hook
+    /// must see every day, so it rides here. Until 2 December any mod with code kept the world off the
+    /// background thread for this reason alone.
+    /// </summary>
+    public Action<Campaign> SimulationStepHook { get; set; }
+
+    /// <summary>
     /// Begin a step, or carry on with the one begun, for at most this many milliseconds of
     /// work; true once it is finished. This is the smoothing: the day's passes and the week's
     /// economy are spread over as many frames as they need, in the order they always run, and
@@ -234,7 +243,11 @@ public sealed partial class Campaign
         }
         // Notify only after clearing the iterator. A hook may issue commands or save;
         // neither should recurse into the day whose last stage just returned.
-        if (finished && ElapsedHours != startedHours && !DeferMainThreadNotifications) StepCompleted?.Invoke(this);
+        if (finished && ElapsedHours != startedHours)
+        {
+            if (!DeferMainThreadNotifications) StepCompleted?.Invoke(this);
+            else SimulationStepHook?.Invoke(this);
+        }
         // A step that crossed midnight closes a simulation day on Tracy's timeline. Marked
         // here, once the step is whole, rather than inside the day loop: a frame that ended
         // halfway through a bounded StepFor would cut a day in two.
