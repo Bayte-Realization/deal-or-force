@@ -30,6 +30,71 @@ static class WorldMechanicsTests
         Sets();
         Plan();
         StartSwitches();
+        Defaults();
+    }
+
+    /// <summary>A choice made a mod's or a scenario's own: written where the game reads it, merged into what is there.</summary>
+    private static void Defaults()
+    {
+        var defines = MechanicDefaults.MergeIntoDefines(null, new Dictionary<string, bool> { ["aviation"] = false, ["Elections"] = true });
+        using (var doc = System.Text.Json.JsonDocument.Parse(defines))
+        {
+            var features = doc.RootElement.GetProperty("Features");
+            Check(!features.GetProperty("aviation").GetBoolean() && features.GetProperty("elections").GetBoolean(),
+                "a mod's mechanics file is a defines file whose Features name each switch true or false");
+            var read = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, bool>>(features.GetRawText())!;
+            var probe = new Campaign(20261202);
+            MechanicFeatures.Merge(probe.Defines.Features, read);
+            Check(!probe.FeatureEnabled("aviation") && MechanicCatalogue.IsOn(probe, "elections"),
+                "the game reads it as the mod's starting switches");
+        }
+        var merged = MechanicDefaults.MergeIntoDefines("// the author's note\n{ \"WarWearinessMonthly\": 0.5, \"Features\": { \"navy\": false } }",
+            new Dictionary<string, bool> { ["aviation"] = false });
+        Check(merged.Contains("\"WarWearinessMonthly\": 0.5") && merged.Contains("\"navy\": false") && merged.Contains("\"aviation\": false"),
+            "writing again keeps the file's other defines and the switches it named before");
+
+        var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dof-mechanics-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = MechanicDefaults.SaveToMod(root, new Dictionary<string, bool> { ["aviation"] = false });
+            MechanicDefaults.SaveToMod(root, new Dictionary<string, bool> { ["navy"] = false });
+            var text = System.IO.File.ReadAllText(path);
+            Check(path.Replace('\\', '/').EndsWith(MechanicDefaults.ModFile) && text.Contains("\"aviation\": false") && text.Contains("\"navy\": false") &&
+                  System.IO.File.Exists(path + ".bak"),
+                "saving to a mod writes common/defines/90_world_mechanics.json, merges a second save and keeps a backup");
+
+            var scenarioDir = System.IO.Path.Combine(root, "scenarios", "my_age");
+            System.IO.Directory.CreateDirectory(scenarioDir);
+            var manifestPath = System.IO.Path.Combine(scenarioDir, "scenario.json");
+            System.IO.File.WriteAllText(manifestPath,
+                "{ \"id\": \"my_age\", \"name\": \"My age\", \"disabled_features\": [\"aviation\", \"drones\"], \"era_features\": { \"nukes\": \"unavailable\" } }");
+            MechanicDefaults.SaveToScenario(root, manifestPath, new Dictionary<string, bool> { ["aviation"] = true, ["organizations"] = false });
+            Check(ScenarioManifestLoader.TryParseFile(manifestPath, out var manifest, out var errors) && errors.Count == 0,
+                "the scenario manifest still reads after its mechanics are written: " + string.Join("; ", errors ?? new List<string>()));
+            var states = EraFeatureRegistry.Resolve(manifest.DisabledFeatures, manifest.EraFeatures, new List<string>());
+            Check(states["aviation"] == EraFeatureState.Available && states["organizations"] == EraFeatureState.Unavailable &&
+                  states["drones"] == EraFeatureState.Unavailable && states["nuclear_strikes"] == EraFeatureState.Unavailable &&
+                  !manifest.DisabledFeatures.Contains("aviation"),
+                "saving to a scenario writes its era features, keeps what it said of the rest, and takes the switch out of disabled_features");
+            var start = MechanicDefaults.ScenarioStartSwitches(manifest);
+            Check(start is { Count: 1 } && start.TryGetValue("organizations", out var orgs) && !orgs,
+                "of a scenario's era features, the ones that decide how the world is built are its start switches");
+            var outside = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dof-not-mine-" + Guid.NewGuid().ToString("N") + ".json");
+            System.IO.File.WriteAllText(outside, "{}");
+            var refused = false;
+            try { MechanicDefaults.SaveToScenario(root, outside, new Dictionary<string, bool> { ["navy"] = false }); }
+            catch (System.IO.InvalidDataException) { refused = true; }
+            finally { System.IO.File.Delete(outside); }
+            Check(refused, "a scenario outside the mod being edited is not written from the mechanics window");
+
+            var world = ScenarioCatalog.CreateBaseCampaign(20261202, "", null, start);
+            Check(world.Organizations.Count == 0 && world.StartChoices is null && !MechanicPlan.Baseline(world, "organizations"),
+                "a scenario that does without organizations lays its history without them, and that is the scenario's own, not a player's");
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(root)) System.IO.Directory.Delete(root, true);
+        }
     }
 
     /// <summary>The switches the code knows besides the tables: they too must be on the screen.</summary>

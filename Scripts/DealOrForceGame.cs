@@ -689,6 +689,16 @@ public partial class DealOrForceGame : Control
         if (HandleRecruitmentPlacementInput(inputEvent)) return;
         if (IsInstanceValid(_authorCanvas))
         {
+            // The World mechanics window opened over the workshop is the top one: Escape closes it, not the workshop.
+            if (_mechanicsLayer is { Visible: true })
+            {
+                if (inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+                {
+                    GetViewport().SetInputAsHandled();
+                    HideWorldMechanics();
+                }
+                return;
+            }
             // Child inspectors and confirmation dialogs own their Escape key.
             if (_authorCanvas.FindChildren("*", "Window", true, false).OfType<Window>().Any(w => w.Visible)) return;
             if (inputEvent is InputEventKey { Pressed: true, Echo: false } authorKey &&

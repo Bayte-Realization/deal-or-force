@@ -152,7 +152,6 @@
   "The ancient world": "Древний мир",
   "Kingdoms, cities and empires before money markets and parliaments: everything the age of sail leaves out, and no public debt, elections or parliaments either. Thrones, faiths, tribute and colonies stay.": "Царства, города и империи до денежных рынков и парламентов: всё, чего нет в эпохе парусов, и вдобавок ни государственного долга, ни выборов, ни парламентов. Троны, веры, дань и колонии остаются.",
   "WORLD MECHANICS": "МЕХАНИКИ МИРА",
-  "What this world runs. Your choice applies to the campaign you start from here; the scenario itself does not change.": "Что работает в этом мире. Твой выбор действует на кампанию, которую ты отсюда начнёшь; сам сценарий не меняется.",
   "Ready sets": "Готовые наборы",
   "A set changes only the mechanics it names; the rest stay as the scenario has them. A set changes the rules, not the map: for another age, pair it with a scenario of that age.": "Набор меняет только названные в нём механики, остальные остаются как в сценарии. Набор меняет правила, а не карту: для другой эпохи сочетай его со сценарием этой эпохи.",
   "The mechanics do not make up any of these sets: they are your own.": "Механики не складываются ни в один из этих наборов: это твой собственный.",
@@ -175,5 +174,18 @@
   "Choose a ready set of mechanics for the campaign you are about to start.": "Выбери готовый набор механик для кампании, которую собираешься начать.",
   "{0} mechanics changed": "изменено механик: {0}",
   "Done": "Готово",
-  "A setting in one press": "Сеттинг одним нажатием"
+  "A setting in one press": "Сеттинг одним нажатием",
+  "Save to my mod": "Сохранить в мой мод",
+  "Not written: {0}": "Не записано: {0}",
+  "World mechanics": "Механики мира",
+  "What this world runs. Your choice applies to the campaign you start from here; the scenario itself does not change.": "Что работает в этом мире. Твой выбор действует на кампанию, которую ты отсюда начнёшь; сам сценарий не меняется.",
+  "What this world runs. Save your choice into your mod or scenario, and its players start with it.": "Что работает в этом мире. Сохрани выбор в свой мод или сценарий, и его игроки будут начинать с ним.",
+  "Save to the scenario {0}": "Сохранить в сценарий «{0}»",
+  "Write the changes made in this window into the mod you edit in the workshop ({0}), so its players start with them.": "Записать изменения, сделанные в этом окне, в мод, который ты правишь в мастерской ({0}), чтобы его игроки начинали с ними.",
+  "Write the changes made in this window into the scenario {0} in your mod, so it starts with them.": "Записать изменения, сделанные в этом окне, в сценарий «{0}» твоего мода, чтобы он начинался с ними.",
+  "Written to {0}: {1} changes. Its players now start with them.": "Записано в «{0}», изменений: {1}. Теперь его игроки начинают с ними.",
+  "Some mechanics are on while one they need is off: settle that before saving.": "Некоторые механики включены без нужной им выключенной механики: сначала поправь это, потом сохраняй.",
+  "There is nothing to write.": "Записывать нечего.",
+  "This scenario is not in the mod you edit, so it cannot be written from here.": "Этот сценарий не в том моде, который ты правишь, поэтому отсюда его записать нельзя.",
+  "The file is not a JSON object.": "Файл не является объектом JSON."
 }

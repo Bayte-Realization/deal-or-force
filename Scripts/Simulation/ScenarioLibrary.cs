@@ -104,7 +104,10 @@ public static class ScenarioLibrary
 
         LastConversion = null;
         Campaign campaign;
-        if (buildFromBase) campaign = ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile, startSwitches);
+        // A scenario's era features that decide how the world is built (organizations, factions, leases) go in before
+        // its history, as a player's start choice does; the rules applier below sets the rest after.
+        if (buildFromBase) campaign = ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile, startSwitches,
+            MechanicDefaults.ScenarioStartSwitches(manifest));
         else
         {
             // A world made on another map is carried to this one, so a scenario plays on every map format.

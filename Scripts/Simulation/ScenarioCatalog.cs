@@ -145,12 +145,16 @@ public static class ScenarioCatalog
     /// </summary>
     /// <param name="startSwitches">Mechanics a player chose before the world exists (<see cref="MechanicPlan"/>):
     /// set before history is laid, so a switch such as organizations decides how the starting blocs are made.</param>
-    public static Campaign CreateBaseCampaign(int seed, string manifestPath = "", IReadOnlyDictionary<string, bool> startSwitches = null)
+    /// <param name="scenarioSwitches">The scenario's own start switches (<see cref="MechanicDefaults.ScenarioStartSwitches"/>),
+    /// laid before the player's.</param>
+    public static Campaign CreateBaseCampaign(int seed, string manifestPath = "", IReadOnlyDictionary<string, bool> startSwitches = null,
+        IReadOnlyDictionary<string, bool> scenarioSwitches = null)
     {
         if (WorldMapTables.CountryRows.Length == 0 || WorldMapTables.StateRows.Length == 0)
             WorldMapTables.ResetCatalog();
 
         var campaign = new Campaign(seed);
+        if (scenarioSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, scenarioSwitches, players: false);
         if (startSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, startSwitches);
         var playerTag = ScenarioPlayerTag(manifestPath);
         if (playerTag.Length == 0) playerTag = DefaultPlayerTag;

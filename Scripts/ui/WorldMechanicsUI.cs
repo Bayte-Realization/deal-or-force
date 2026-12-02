@@ -29,16 +29,41 @@ public partial class DealOrForceGame
     private string _mechanicsTab = MechanicsSetsTab;
     private bool _mechanicsLanguageHooked;
     private OptionButton _pickerMechanicsSelect;
+    private Button _mechanicsSaveMod, _mechanicsSaveScenario, _mechanicsDone;
+    private Label _mechanicsSubtitle, _mechanicsSaveLine;
+    private Control _mechanicsFocusBack;
+    /// <summary>
+    /// Opened from the workshop: the author's side. It edits the author's own set of changes (not the player's choice
+    /// for the next campaign), offers to save them into the mod or the loaded scenario, and closing it builds no world.
+    /// </summary>
+    private bool _mechanicsFromWorkshop;
+    /// <summary>What the last save wrote, or why it failed, written again in the running language; null when nothing was saved since the last change.</summary>
+    private Func<string> _mechanicsSaved;
+    private bool _mechanicsSaveFailed;
+
+    private const string MechanicsPlayerSubtitle =
+        "What this world runs. Your choice applies to the campaign you start from here; the scenario itself does not change.";
+    private const string MechanicsAuthorSubtitle =
+        "What this world runs. Save your choice into your mod or scenario, and its players start with it.";
 
     /// <summary>The mechanics chosen for the next campaign; kept for the session, so the next new game starts from them.</summary>
     private readonly MechanicPlan _pickerMechanics = new();
+
+    /// <summary>The author's changes in the workshop, kept apart from the player's choice so neither leaks into the other.</summary>
+    private readonly MechanicPlan _workshopMechanics = new();
+
+    /// <summary>The set of changes the window shows and edits: the author's over the workshop, the player's over the picker.</summary>
+    private MechanicPlan WindowMechanics => _mechanicsFromWorkshop ? _workshopMechanics : _pickerMechanics;
 
     private void BuildWorldMechanicsInterface()
     {
         _mechanicsLayer = FullLayer("WorldMechanics");
         _mechanicsLayer.Visible = false;
         _mechanicsLayer.MouseFilter = MouseFilterEnum.Stop;
-        AddChild(_mechanicsLayer);
+        // Its own canvas above the workshop's (layer 60), so authors open it from there as players do from the picker.
+        var canvas = new CanvasLayer { Name = "WorldMechanicsCanvas", Layer = 61 };
+        AddChild(canvas);
+        canvas.AddChild(_mechanicsLayer);
 
         var veil = new ColorRect { Color = MenuChromeTheme.VeilColor, MouseFilter = MouseFilterEnum.Stop };
         veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -67,10 +92,11 @@ public partial class DealOrForceGame
         close.Name = "CloseWorldMechanics";
         close.TooltipText = Ui.Tip(Tr("Close"));
         MenuChromeTheme.StyleWellButton(close, false, 15);
-        ScreenHeader(headRows, "WORLD MECHANICS",
-            "What this world runs. Your choice applies to the campaign you start from here; the scenario itself does not change.",
-            false, close);
+        ScreenHeader(headRows, "WORLD MECHANICS", MechanicsPlayerSubtitle, false, close);
         MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));
+        // The subtitle says whose window this is: a player's choice for a campaign, or an author's for a mod.
+        _mechanicsSubtitle = headRows.FindChildren("*", "Label", true, false).OfType<Label>()
+            .FirstOrDefault(label => label.Text == Tr(MechanicsPlayerSubtitle));
         _mechanicsTabStrip = TabStrip(headRows, "MechanicsTabs");
 
         var bodyWrap = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -95,24 +121,41 @@ public partial class DealOrForceGame
         _mechanicsNotice.Name = "WorldMechanicsNotice";
         _mechanicsNotice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         footRows.AddChild(_mechanicsNotice);
+        // What a save wrote, or why it did not: a line of its own, so a failure is not read into the counts above.
+        _mechanicsSaveLine = RowLabel("", 12, MenuChromeTheme.BrassHi);
+        _mechanicsSaveLine.Name = "WorldMechanicsSaveLine";
+        _mechanicsSaveLine.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        footRows.AddChild(_mechanicsSaveLine);
 
         var actionH = touch ? 46 : 40;
-        var actions = new HBoxContainer();
-        actions.AddThemeConstantOverride("separation", 8);
+        // Four buttons over the workshop: a flow, so a narrow screen puts the last ones on a second line.
+        var actions = new HFlowContainer();
+        actions.AddThemeConstantOverride("h_separation", 8);
+        actions.AddThemeConstantOverride("v_separation", 8);
         footRows.AddChild(actions);
-        var done = ActionButton("Done", HideWorldMechanics, 180, actionH, true);
-        done.Name = "WorldMechanicsDone";
-        MenuChromeTheme.StylePrimaryCta(done, 14, serif: false);
-        actions.AddChild(done);
+        _mechanicsDone = ActionButton("Done", HideWorldMechanics, 180, actionH, true);
+        _mechanicsDone.Name = "WorldMechanicsDone";
+        MenuChromeTheme.StylePrimaryCta(_mechanicsDone, 14, serif: false);
+        actions.AddChild(_mechanicsDone);
         var reset = ActionButton("Back to the scenario's own", () =>
         {
-            _pickerMechanics.Clear();
+            WindowMechanics.Clear();
+            _mechanicsSaved = null;
             ShowMechanicsTab(_mechanicsTab);
         }, 200, actionH);
         reset.Name = "WorldMechanicsReset";
         MenuChromeTheme.StyleWellButton(reset, false, 13);
         reset.TooltipText = Ui.Tip(Tr("Undo every change: each mechanic as the scenario made it."));
         actions.AddChild(reset);
+        // A mod's or scenario's own mechanics: its players start with them and nobody has to say what to switch.
+        _mechanicsSaveMod = ActionButton("Save to my mod", SaveMechanicsToMod, 200, actionH);
+        _mechanicsSaveMod.Name = "WorldMechanicsSaveMod";
+        MenuChromeTheme.StyleWellButton(_mechanicsSaveMod, false, 13);
+        actions.AddChild(_mechanicsSaveMod);
+        _mechanicsSaveScenario = ActionButton("", SaveMechanicsToScenario, 200, actionH);
+        _mechanicsSaveScenario.Name = "WorldMechanicsSaveScenario";
+        MenuChromeTheme.StyleWellButton(_mechanicsSaveScenario, false, 13);
+        actions.AddChild(_mechanicsSaveScenario);
 
         if (!_mechanicsLanguageHooked)
         {
@@ -120,29 +163,43 @@ public partial class DealOrForceGame
             Loc.LanguageChanged += () => Callable.From(() =>
             {
                 if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.Visible) return;
+                if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(_mechanicsFromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
                 RebuildMechanicsTabs();
                 ShowMechanicsTab(_mechanicsTab);
             }).CallDeferred();
         }
     }
 
-    private void ShowWorldMechanics()
+    private void ShowWorldMechanics() => ShowWorldMechanics(fromWorkshop: false);
+
+    private void ShowWorldMechanics(bool fromWorkshop)
     {
         if (_campaign is null) return;
+        _mechanicsFromWorkshop = fromWorkshop;
+        _mechanicsSaved = null;
         EnsureScreen("world_mechanics", BuildWorldMechanicsInterface);
+        if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(fromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
+        _mechanicsSaveMod.Visible = fromWorkshop;
         RebuildMechanicsTabs();
         _mechanicsLayer.Visible = true;
         _mechanicsLayer.MoveToFront();
         ShowMechanicsTab(_mechanicsTab);
+        // The keyboard goes with the window, not to the screen under it, and comes back where it was on closing.
+        _mechanicsFocusBack = GetViewport()?.GuiGetFocusOwner();
+        Callable.From(() => { if (IsInstanceValid(_mechanicsDone) && _mechanicsDone.IsVisibleInTree()) _mechanicsDone.GrabFocus(); }).CallDeferred();
     }
 
     /// <summary>Close the window and, when a switch that decides how the world is built changed, build the world again.</summary>
     private async void HideWorldMechanics()
     {
         if (_mechanicsLayer is not null) _mechanicsLayer.Visible = false;
+        if (_mechanicsFocusBack is not null && IsInstanceValid(_mechanicsFocusBack) && _mechanicsFocusBack.IsVisibleInTree())
+            _mechanicsFocusBack.GrabFocus();
+        _mechanicsFocusBack = null;
         SyncPickerMechanicsRow();
         RefreshPickerWorldFormatSummary();
-        await RebuildPickerWorldForMechanics();
+        // Over the workshop the world stays as it is; the picker builds it again before a campaign begins.
+        if (!_mechanicsFromWorkshop) await RebuildPickerWorldForMechanics();
     }
 
     /// <summary>Group of a switch as the tabs know it: a group no file names is "other".</summary>
@@ -225,7 +282,7 @@ public partial class DealOrForceGame
         block.AddChild(about);
 
         var touch = SettingsCatalog.TouchDevice;
-        var lit = _pickerMechanics.Matching(_campaign);
+        var lit = WindowMechanics.Matching(_campaign);
         void ShowAbout() => about.Text = lit is null
             ? Tr("Your own set") + ". " + Tr("The mechanics do not make up any of these sets: they are your own.")
             : Tr(lit.Description);
@@ -242,7 +299,8 @@ public partial class DealOrForceGame
             MenuChromeTheme.StylePlateButton(button, ReferenceEquals(preset, lit), 13);
             button.Pressed += () =>
             {
-                _pickerMechanics.Choose(_campaign, chosen);
+                WindowMechanics.Choose(_campaign, chosen);
+                _mechanicsSaved = null;
                 ShowMechanicsTab(MechanicsSetsTab, "MechanicSet_" + chosen.Id);
             };
             button.MouseEntered += () => about.Text = Tr(chosen.Description);
@@ -260,7 +318,7 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleExistingLabel(heading, 16, MenuChromeTheme.BrassHi);
         changes.AddChild(heading);
         var changed = MechanicCatalogue.Known(_campaign)
-            .Where(e => _pickerMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id)).ToList();
+            .Where(e => WindowMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id)).ToList();
         if (changed.Count == 0)
         {
             var none = RowLabel("Nothing is changed: every mechanic is as the scenario has it.", 12, MenuChromeTheme.PaperFaint);
@@ -268,9 +326,9 @@ public partial class DealOrForceGame
             changes.AddChild(none);
         }
         foreach (var entry in changed)
-            changes.AddChild(RowLabel(Loc.Format(_pickerMechanics.IsOn(_campaign, entry.Id) ? "{0}: on" : "{0}: off", entry.Name),
+            changes.AddChild(RowLabel(Loc.Format(WindowMechanics.IsOn(_campaign, entry.Id) ? "{0}: on" : "{0}: off", entry.Name),
                 12, MenuChromeTheme.PaperDim));
-        foreach (var problem in _pickerMechanics.Problems(_campaign))
+        foreach (var problem in WindowMechanics.Problems(_campaign))
         {
             var line = RowLabel(ProblemText(problem), 12, MenuChromeTheme.Warning);
             line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -301,7 +359,8 @@ public partial class DealOrForceGame
         // The lines under every row of the tab are written again, because what one mechanic needs can change with it.
         toggle.Pressed += () =>
         {
-            _pickerMechanics.Set(_campaign, id, !_pickerMechanics.IsOn(_campaign, id));
+            WindowMechanics.Set(_campaign, id, !WindowMechanics.IsOn(_campaign, id));
+            _mechanicsSaved = null;
             foreach (var other in _mechanicsRows.GetChildren().OfType<VBoxContainer>())
                 if (other.HasMeta("mechanic") && MechanicCatalogue.Find(other.GetMeta("mechanic").AsString()) is { } known)
                     FillMechanicRow(other, known);
@@ -318,7 +377,7 @@ public partial class DealOrForceGame
     private void FillMechanicRow(VBoxContainer block, MechanicEntry entry)
     {
         var id = entry.Id;
-        var on = _pickerMechanics.IsOn(_campaign, id);
+        var on = WindowMechanics.IsOn(_campaign, id);
         var baseline = MechanicPlan.Baseline(_campaign, id);
         if (block.FindChild("MechanicToggle_" + id, true, false) is Button toggle)
         {
@@ -343,7 +402,7 @@ public partial class DealOrForceGame
         if (on != baseline) Line(baseline ? "Changed: the scenario has it on." : "Changed: the scenario has it off.", 11, MenuChromeTheme.BrassHi);
         if (entry.AtStart) Line("Decides how the world is built: changing it builds the world again with the same seed when you close this window.", 11, MenuChromeTheme.BrassHi);
         if (on)
-            foreach (var need in entry.Requires.Where(need => !_pickerMechanics.IsOn(_campaign, need)))
+            foreach (var need in entry.Requires.Where(need => !WindowMechanics.IsOn(_campaign, need)))
                 Line(ProblemText(new MechanicProblem(id, need)), 12, MenuChromeTheme.Warning);
     }
 
@@ -351,12 +410,42 @@ public partial class DealOrForceGame
     {
         if (_mechanicsNotice is null || _campaign is null) return;
         var parts = new List<string>();
-        var changed = MechanicCatalogue.Known(_campaign).Count(e => _pickerMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
+        var changed = MechanicCatalogue.Known(_campaign).Count(e => WindowMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
         if (changed > 0) parts.Add(Loc.Format("{0} mechanics changed from the scenario.", changed));
-        var problems = _pickerMechanics.Problems(_campaign).Select(p => p.Id).Distinct().Count();
+        var problems = WindowMechanics.Problems(_campaign).Select(p => p.Id).Distinct().Count();
         if (problems > 0) parts.Add(Loc.Format("{0} mechanics are on while one they need is off.", problems));
-        if (_pickerMechanics.NeedsRebuild(_campaign)) parts.Add(Tr("The world will be built again with your choice when you close this window."));
+        if (WindowMechanics.NeedsRebuild(_campaign) && !_mechanicsFromWorkshop)
+            parts.Add(Tr("The world will be built again with your choice when you close this window."));
         _mechanicsNotice.Text = string.Join(" ", parts);
+        if (_mechanicsSaveLine is not null)
+        {
+            _mechanicsSaveLine.Text = _mechanicsSaved?.Invoke() ?? "";
+            _mechanicsSaveLine.Visible = _mechanicsSaveLine.Text.Length > 0;
+            _mechanicsSaveLine.AddThemeColorOverride("font_color", _mechanicsSaveFailed ? MenuChromeTheme.Warning : MenuChromeTheme.BrassHi);
+        }
+
+        // Only the author's side saves, and never a set that leaves a mechanic without one it needs.
+        var mod = System.IO.Path.GetFileName(AuthorRoot);
+        var blockedBy = problems > 0 ? Tr("Some mechanics are on while one they need is off: settle that before saving.") : null;
+        if (_mechanicsSaveMod is not null)
+        {
+            _mechanicsSaveMod.Visible = _mechanicsFromWorkshop;
+            _mechanicsSaveMod.Disabled = WindowMechanics.IsEmpty || problems > 0;
+            _mechanicsSaveMod.TooltipText = Ui.Tip(blockedBy ??
+                Loc.Format("Write the changes made in this window into the mod you edit in the workshop ({0}), so its players start with them.", mod));
+        }
+        if (_mechanicsSaveScenario is not null)
+        {
+            var scenario = _mechanicsFromWorkshop ? MechanicsScenarioToWrite() : null;
+            _mechanicsSaveScenario.Visible = scenario is not null;
+            _mechanicsSaveScenario.Disabled = WindowMechanics.IsEmpty || problems > 0;
+            if (scenario is not null)
+            {
+                _mechanicsSaveScenario.Text = Loc.Format("Save to the scenario {0}", scenario.Name);
+                _mechanicsSaveScenario.TooltipText = Ui.Tip(blockedBy ??
+                    Loc.Format("Write the changes made in this window into the scenario {0} in your mod, so it starts with them.", scenario.Name));
+            }
+        }
     }
 
     /// <summary>The picker drawer's mechanics row: the ready sets, and the set of the player's own when the choice is none of them.
@@ -463,6 +552,43 @@ public partial class DealOrForceGame
         RefreshPickerSeedNote();
         SyncPickerMechanicsRow();
         RefreshPickerWorldFormatSummary();
+    }
+
+    /// <summary>The scenario the picker holds, when it lies in the mod the workshop edits and so can be written.</summary>
+    private ScenarioEntry MechanicsScenarioToWrite() =>
+        _pickerScenarioEntry is { } entry && MechanicDefaults.Within(AuthorRoot, entry.ManifestFile) &&
+        System.IO.File.Exists(entry.ManifestFile) ? entry : null;
+
+    private void SaveMechanicsToMod() =>
+        SaveMechanics(() => MechanicDefaults.SaveToMod(AuthorRoot, WindowMechanics.Choices), System.IO.Path.GetFileName(AuthorRoot));
+
+    private void SaveMechanicsToScenario()
+    {
+        if (MechanicsScenarioToWrite() is not { } scenario) return;
+        SaveMechanics(() => MechanicDefaults.SaveToScenario(AuthorRoot, scenario.ManifestFile, WindowMechanics.Choices), scenario.Name);
+    }
+
+    private void SaveMechanics(Func<string> write, string where)
+    {
+        var plan = WindowMechanics;
+        if (plan.IsEmpty || plan.Problems(_campaign).Count > 0) return;
+        try
+        {
+            var path = write();
+            var count = plan.Choices.Count;
+            _mechanicsSaveFailed = false;
+            _mechanicsSaved = () => Loc.Format("Written to {0}: {1} changes. Its players now start with them.", where, count);
+            DiagnosticLogs.Write("simulation", $"MECHANICS_SAVED path={path} count={count}");
+        }
+        catch (Exception failure)
+        {
+            // Every failure is said: a file that will not parse, a path, a disk; the game's own messages are translated.
+            var reason = failure.Message;
+            _mechanicsSaveFailed = true;
+            _mechanicsSaved = () => Loc.Format("Not written: {0}", Tr(reason));
+            DiagnosticLogs.Write("errors", $"MECHANICS_SAVE_FAILED {failure.GetType().Name}: {reason}");
+        }
+        RefreshMechanicsNotice();
     }
 
     /// <summary>

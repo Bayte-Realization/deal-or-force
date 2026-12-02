@@ -192,7 +192,9 @@ public sealed class MechanicPlan
     /// overrides, with the define each one drives, and remembered as the player's (<see cref="Campaign.StartChoices"/>).
     /// A switch the scenario already sets that way is left alone.
     /// </summary>
-    public static void ApplyAtCreation(Campaign c, IReadOnlyDictionary<string, bool> switches)
+    /// <param name="players">False for a scenario's own start switches (its manifest's era features): they are the
+    /// scenario's, so they are not remembered as the player's choice.</param>
+    public static void ApplyAtCreation(Campaign c, IReadOnlyDictionary<string, bool> switches, bool players = true)
     {
         if (c is null || switches is null) return;
         foreach (var (id, on) in switches.OrderBy(p => p.Key, StringComparer.Ordinal))
@@ -200,7 +202,7 @@ public sealed class MechanicPlan
             if (!MechanicFeatures.ValidId(id) || MechanicCatalogue.IsOn(c, id) == on) continue;
             c.FeatureOverrides[id.ToLowerInvariant()] = on;
             MechanicFeatures.SyncDefine(c, id);
-            (c.StartChoices ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(id);
+            if (players) (c.StartChoices ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(id);
         }
     }
 

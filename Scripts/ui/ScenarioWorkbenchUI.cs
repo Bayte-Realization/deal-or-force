@@ -361,6 +361,10 @@ public partial class DealOrForceGame
         var eventEditor = ActionButton("Event editor", () => OpenEventEditor(), 200, 42);
         eventEditor.Name = "OpenEventEditor";
         actions.AddChild(eventEditor);
+        // Which mechanics the mod or its scenario starts with, saved into it from the same window players choose in.
+        var mechanics = ActionButton("World mechanics", () => ShowWorldMechanics(fromWorkshop: true), 220, 42);
+        mechanics.Name = "OpenWorldMechanics";
+        actions.AddChild(mechanics);
         var snapshot = ActionButton("Create scenario from this world", CreateScenarioCopy, 320, 42);
         snapshot.Disabled = _campaign.ProvinceMap is null;
         actions.AddChild(snapshot);

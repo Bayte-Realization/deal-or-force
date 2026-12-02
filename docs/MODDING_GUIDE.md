@@ -9,7 +9,9 @@ and custom flags: [mechanic features reference, Russian](MECHANIC_FEATURES_RU.md
 Players choose them before a campaign on the **World mechanics** screen (picker → world format →
 Mechanics). A mod places its own switch there with `common/mechanics/*.json` (`group`, `order`,
 `requires`, `at_start`, `hidden`; words in `feature.<id>.name`, `.desc`, `.off`) and adds ready sets of
-switches with `common/mechanic_presets/*.json` (`name`, `description`, `features`); see the reference.
+switches with `common/mechanic_presets/*.json` (`name`, `description`, `features`); see the reference. The same
+window, opened from the workshop, saves a choice into your mod (`common/defines/90_world_mechanics.json`) or your
+scenario (`era_features`), so its players start with those mechanics and nobody has to say what to switch.
 
 ## Philosophy and folders
 
