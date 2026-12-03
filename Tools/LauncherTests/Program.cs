@@ -182,17 +182,19 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.9.3.3", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.9.3.3", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("30 ноября 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("30 November 2026", StringComparison.Ordinal) &&
+    Check(ruMarkdown.Contains("PortAlpha 0.9.3.6", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.9.3.6", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("3 декабря 2026", StringComparison.Ordinal) &&
+          enMarkdown.Contains("3 December 2026", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
           enMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("CoreCLR", StringComparison.Ordinal) &&
-          enMarkdown.Contains("CoreCLR", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("FRAME_STALL", StringComparison.Ordinal) &&
-          enMarkdown.Contains("FRAME_STALL", StringComparison.Ordinal),
-        "Both PortAlpha 0.9.3.3 changelogs carry the 30 November 2026 date and technical sections");
+          ruMarkdown.Contains("`versionCode` 24", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 24", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("common/mechanic_presets", StringComparison.Ordinal) &&
+          enMarkdown.Contains("common/mechanic_presets", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("--touch-audit", StringComparison.Ordinal) &&
+          enMarkdown.Contains("--touch-audit", StringComparison.Ordinal),
+        "Both PortAlpha 0.9.3.6 changelogs carry the 3 December 2026 date, the Android version code and the modding and phone sections");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
