@@ -57,4 +57,4 @@
 - The network lobby has no choice of mechanics: the window works in single player, hotseat and observer games.
 - The new shell is still crowded on a phone: 45 buttons at rest. The diplomacy, economy and army workspaces are still PC layouts.
 - A ready set of mechanics cannot yet be saved from the window into a mod's `common/mechanic_presets`, and a mechanic can be taken out of a mod's file only in the content editor.
-- No Windows build or APK of 0.9.3.6 was made for this version number, and nothing was published to the stores.
+- Windows and Android builds of 0.9.3.6 were made on 3 December but are not published yet: they are not on itch.io or in any store.
