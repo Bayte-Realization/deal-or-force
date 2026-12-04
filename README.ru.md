@@ -5,9 +5,9 @@
 **Глобальная стратегия про весь мир — с утра 1 января 2024 года.**
 Играть можно за любую страну на карте. Остальными управляет компьютер, и в большинстве действий
 он отдаёт те же команды, что и игрок; [оставшиеся различия](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
-убираются по одному, и первыми — те, что касаются мира. Версия **PortAlpha 0.9.3.6**.
+убираются по одному, и первыми — те, что касаются мира. Версия **PortAlpha 0.9.3.7**.
 
-[![PortAlpha 0.9.3.6](https://img.shields.io/badge/PortAlpha-0.9.3.6-2f6fb3)](docs/CHANGELOG_0.9.3.6_RU.md)
+[![PortAlpha 0.9.3.7](https://img.shields.io/badge/PortAlpha-0.9.3.7-2f6fb3)](docs/CHANGELOG_0.9.3.7_RU.md)
 [![Движок](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -33,7 +33,8 @@
 - **Android**: сборки в магазинах пока нет. Проект сборки для телефона —
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); на телефоне
   игра работает на CoreCLR.
-- Что изменилось: [список изменений PortAlpha 0.9.3.6](docs/CHANGELOG_0.9.3.6_RU.md),
+- Что изменилось: [список изменений PortAlpha 0.9.3.7](docs/CHANGELOG_0.9.3.7_RU.md) (починен интерфейс на телефоне),
+  [список изменений PortAlpha 0.9.3.6](docs/CHANGELOG_0.9.3.6_RU.md),
   [список изменений 0.9.3.3](docs/CHANGELOG_0.9.3.3_RU.md) и [девлог 0.9.3.3](docs/DEVLOG_0.9.3.3_RU.md)
   с графиками «до и после».
 - Игру делает один человек — открыто, с помощью ИИ.

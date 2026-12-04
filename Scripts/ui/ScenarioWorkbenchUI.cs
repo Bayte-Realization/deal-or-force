@@ -157,6 +157,9 @@ public partial class DealOrForceGame
         // world that does not exist yet.
         var rows = AuthorWindow("Scenarios & workshop",
             () => { CloseAuthorWindow(); ShowMainMenu(); }, "Back to the main menu", scenarioLibrary: true);
+        // On a phone the library scrolls instead of running past the bottom of the screen, as it did in 0.9.3.6
+        // and cut off the whole workshop row; on a computer it stays as it was.
+        if (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true) rows = ScrollingRowsIn(rows);
         rows.AddChild(Title("Each scenario owns its date, countries, armies, wars and province ownership.", 14, Ui.Colour("text.muted")));
         // Two columns: the scenarios, and what the chosen one actually is.
         //
@@ -372,6 +375,26 @@ public partial class DealOrForceGame
         mapEditor.Disabled = _campaign.ProvinceMap is null;
         actions.AddChild(mapEditor);
         rows.AddChild(Title("A copy keeps the current world's figures; changing the date alone does not create a historical scenario.", 13, Ui.Colour("text.caption")));
+    }
+
+    /// <summary>
+    /// A column that scrolls inside a window's rows: it fills the window while its content is shorter, and scrolls
+    /// once it is longer, so nothing is cut off at the bottom of a small screen.
+    /// </summary>
+    private static VBoxContainer ScrollingRowsIn(VBoxContainer rows)
+    {
+        var scroll = new ScrollContainer
+        {
+            Name = "WorkshopScroll",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        rows.AddChild(scroll);
+        var content = new VBoxContainer { Name = "WorkshopScrollRows", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        content.AddThemeConstantOverride("separation", rows.GetThemeConstant("separation"));
+        scroll.AddChild(content);
+        return content;
     }
 
     /// <summary>

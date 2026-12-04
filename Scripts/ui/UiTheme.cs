@@ -147,8 +147,12 @@ internal static class Ui
     /// <summary>The setting that picks the floor; its values are canvas pixels, "0" meaning as on a PC.</summary>
     internal const string PhoneTextSetting = "phone_text_size";
 
-    /// <summary>The floor when the setting is missing from the data (an older skin or a mod).</summary>
-    private const int PhoneTextDefault = 16;
+    /// <summary>
+    /// The floor when the setting is missing from the data (an older skin or a mod): as on a PC. A floor of 16 by
+    /// default (0.9.3.6) overflowed every window still laid out for a monitor; a larger size is the player's choice
+    /// until those windows have phone layouts.
+    /// </summary>
+    private const int PhoneTextDefault = 0;
 
     private static int _phoneTextFloor;
     private static ulong _phoneTextFrame = ulong.MaxValue;
