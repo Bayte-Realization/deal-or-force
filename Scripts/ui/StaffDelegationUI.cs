@@ -25,15 +25,18 @@ public partial class DealOrForceGame
         (Delegation.Subjects, "The colonial office manages the subjects", "Let the colonial office manage the subjects",
             "Once a month it does what every other overlord's administration does: grants land to a fitting existing subject rather than founding micro-vassals, and releases an unruly, culturally foreign periphery as an autonomous satellite when the empire is overstretched. It never annexes, founds or dissolves a subject by choice, and never acts in wartime; those stay yours."),
         (Delegation.Budget, "The treasury is running itself", "Let the treasury run itself",
-            "Hand tax and spending to your own civil service - the same staff that governs every " +
-            "other country in the world. Once a month it taxes what a thinning treasury needs, " +
-            "spends on the army when there is a war or a threat, buys quiet when the country is " +
-            "unhappy and can afford it, and builds with the rest. It closes a lasting deficit while there are " +
-            "still reserves and gives a lasting surplus back. It does not take decisions and " +
-            "it does not touch the central bank; those stay yours. Take it back whenever you like."),
+            "Hand tax and spending to the finance ministry. Once a month it sets every tax and every " +
+            "spending line: the army by war, threat or peace; health, schools, roads and research towards " +
+            "their norms while the month still closes; when money is short, the tax that costs least first, " +
+            "and when there is money to give back, the most damaging tax first. It saves while the reserves " +
+            "are thin and spends them down when they are past comfort. Every line it moves is listed under " +
+            "the switch on the budget screen. It does not take decisions and does not touch the central bank. " +
+            "Take it back whenever you like."),
         (Delegation.Industry, "The industry ministry runs production", "Let the industry ministry run production",
-            "Chooses the production method of every kind of works on the same review as other countries, and begins, " +
-            "pays for and joins national projects when reserves allow. Methods and projects already chosen stay when you take it back."),
+            "Hand the production screen to the industry ministry. Once a month it moves the conversion of civilian " +
+            "industry to arms by war, threat or peace, and opens one priority line per pool for the good the country " +
+            "is most short of, with only the units the other goods can spare. It also chooses production methods and " +
+            "begins, pays for and joins national projects when reserves allow. What it leaves stays when you take it back."),
         (Delegation.Intelligence, "The secret service acts on its own", "Let the secret service act on its own",
             "Founds networks where the country most needs to know and runs operations through them, inside the same share of income " +
             "other services are held to. An operation that is found out is held against you."),
@@ -71,6 +74,10 @@ public partial class DealOrForceGame
             "and founds and grows the navy to what the military budget and the economy pay for. " +
             "Your own orders still go through, and it takes them over again on its next look. Take it back whenever you like.")
     };
+
+    /// <summary>One portfolio's switch words and description, for a screen that shows that one switch alone.</summary>
+    internal static (string Portfolio, string On, string Off, string Tooltip) StaffPortfolio(string portfolio) =>
+        System.Array.Find(StaffPortfolios, entry => entry.Portfolio == portfolio);
 
     /// <summary>The staff block of one's own country card: one switch per portfolio.</summary>
     private void AddStaffRows(VBoxContainer rows)
@@ -112,6 +119,7 @@ public partial class DealOrForceGame
         if (MapSelectionShowing) ShowMapSelectionContent();
         if (_selectedFleet is not null) ShowSelectedFleet();
         if (_stateAffairsLayer is { Visible: true }) RefreshStateAffairs();
+        if (_productionLayer is { Visible: true }) RefreshProductionScreen();
         if (IsNewShellActive) RefreshNewShell(force: true);
     }
 }

@@ -182,17 +182,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.9.3.7", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.9.3.7", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("4 декабря 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("4 December 2026", StringComparison.Ordinal) &&
+    Check(ruMarkdown.Contains("PortAlpha 0.9.3.8", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.9.3.8", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("5 декабря 2026", StringComparison.Ordinal) &&
+          enMarkdown.Contains("5 December 2026", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
           enMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 24 → 25", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 24 → 25", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Размер текста на телефоне", StringComparison.Ordinal) &&
-          enMarkdown.Contains("Text size on a phone", StringComparison.Ordinal),
-        "Both PortAlpha 0.9.3.7 changelogs carry the 4 December 2026 date, the Android version code and the phone text fix");
+          ruMarkdown.Contains("`versionCode` 25 → 26", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 25 → 26", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("Министерство финансов", StringComparison.Ordinal) &&
+          enMarkdown.Contains("finance ministry", StringComparison.Ordinal),
+        "Both PortAlpha 0.9.3.8 changelogs carry the 5 December 2026 date, the Android version code and the finance ministry");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>

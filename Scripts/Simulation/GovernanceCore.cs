@@ -87,6 +87,10 @@ public sealed partial class Campaign
         var nation = NationById(nationId);
         var line = BudgetCore.Find(lineId);
         if (nation is null || line is null || !line.PlayerSet) return;
+        // The key rate is the central bank's while the bank is independent: it moves the rate
+        // itself every week, so a government that has not taken the bank cannot set it here
+        // either (SetKeyRateCommand is the door for one that has).
+        if (BudgetCore.IsKeyRate(line) && !nation.GovernmentSetsKeyRate) return;
         BudgetCore.SetRate(nation, line, value);
         NotifyInterface();
     }

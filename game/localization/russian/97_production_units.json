@@ -4,7 +4,6 @@
   "MILITARY INDUSTRY": "ВОЕННАЯ ПРОМЫШЛЕННОСТЬ",
   "CIVILIAN": "ГРАЖДАНСКОЕ",
   "MILITARY": "ВОЕННОЕ",
-  "Allocate factories to production lines. Earlier lines receive capacity first.": "Распределяйте заводы по производственным линиям. Более ранние линии получают мощность первыми.",
   "{0} free": "Свободно: {0}",
   "{0} factories · {1} units each": "Заводов: {0} · юнитов на каждом: {1}",
   "1 cell = 1 unit": "1 клетка = 1 юнит",

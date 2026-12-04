@@ -21,4 +21,3 @@
 
 - On phones the diplomacy, economy and army workspaces are still laid out for a computer, and the captions on the campaign's top bar are cut short with an ellipsis.
 - With larger text ("Larger", "Large", "Largest") windows laid out for a monitor can still overflow.
-- Windows and Android builds of 0.9.3.7 were made on 4 December but are not published yet: they are not on itch.io or in any store.

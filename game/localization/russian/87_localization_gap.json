@@ -9,7 +9,6 @@
   "1 cell = 1 unit": "1 клетка = 1 юнит",
   "Active construction: {0}. Each project can be cancelled separately.": "Строек: {0}. Каждый проект можно отменить отдельно.",
   "All production lines are open": "Все производственные линии открыты",
-  "Allocate factories to production lines. Earlier lines receive capacity first.": "Распределяйте заводы по производственным линиям. Более ранние линии получают мощность первыми.",
   "Assign {0} units to this line.": "Назначить этой линии {0} юнитов.",
   "Awaiting calculation": "Ожидает расчёта",
   "Cancel only this project. Spent: {0} (not refunded). Remaining: {1} (will not be charged).": "Отменить только этот проект. Потрачено: {0} (не возвращается). Осталось: {1} (не будет списано).",

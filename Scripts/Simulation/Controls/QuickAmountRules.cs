@@ -449,7 +449,7 @@ public static class QuickAmountRules
 
         var atWar = Warfare.LiveWars(campaign).Any(w => w.Involves(nation.Id));
         var weeklyOutput = nation.Gdp / 52f;
-        var allAdjustable = BudgetCore.PlayerLines
+        var allAdjustable = BudgetCore.FiscalLines
             .Where(l => adjustTaxes
                 ? l.Side == BudgetSide.Revenue && l.Charge == BudgetBasis.Output
                 : l.Side == BudgetSide.Expense)

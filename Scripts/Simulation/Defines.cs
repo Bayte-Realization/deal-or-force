@@ -1302,16 +1302,8 @@ public sealed partial class Defines
 	public float AiTreasuryFloor { get; set; } = 0.012f;
 	public float AiTreasuryComfort { get; set; } = 0.12f;
 	public float AiTaxStep { get; set; } = 0.012f;
-	/// <summary>A player's delegated treasury: the deficit, as a share of spending, it starts to close...</summary>
-	public float StaffDeficitShare { get; set; } = 0.02f;
-	/// <summary>...when the reserves would not carry it for this many weeks...</summary>
-	public float StaffRunwayWeeks { get; set; } = 182f;
-	/// <summary>...and the country is not too unsettled to be taxed more.</summary>
+	/// <summary>Below this stability a player's delegated treasury that can still pay its way cuts spending rather than raise taxes (RunTheTreasury).</summary>
 	public float StaffTaxStabilityFloor { get; set; } = 0.50f;
-	/// <summary>The surplus, as a share of spending, it begins to give back.</summary>
-	public float StaffSurplusShare { get; set; } = 0.05f;
-	/// <summary>Below this stability a surplus goes to welfare first.</summary>
-	public float StaffContentStability { get; set; } = 0.70f;
 	/// <summary>How far a computer government takes the consumption tax and the tax on firms when it needs money, before it raises the income tax further.</summary>
 	public float AiConsumptionTaxCeiling { get; set; } = 0.12f;
 	public float AiCorporateTaxCeiling { get; set; } = 0.15f;

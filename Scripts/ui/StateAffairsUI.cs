@@ -112,21 +112,25 @@ public partial class DealOrForceGame
             "What the country raised, what it spent, and every lever that decides both.");
 
         // Who is running it. Above the levers rather than below them, because it is the
-        // question of whether a player is going to touch the levers at all.
-        _budgetDelegated = new CheckButton { Text = Tr("Let the treasury run itself") };
-        _budgetDelegated.TooltipText = Ui.Tip(Tr(
-            "Hand tax and spending to your own civil service - the same staff that governs every " +
-            "other country in the world. Once a month it taxes what a thinning treasury needs, " +
-            "spends on the army when there is a war or a threat, buys quiet when the country is " +
-            "unhappy and can afford it, and builds with the rest. It does not take decisions and " +
-            "it does not touch the central bank; those stay yours. Take it back whenever you like."));
+        // question of whether a player is going to touch the levers at all. The words are the
+        // staff panel's own entry: one switch, one description, wherever it is shown.
+        var treasury = StaffPortfolio(Delegation.Budget);
+        _budgetDelegated = new CheckButton { Text = Tr(treasury.Off) };
+        _budgetDelegated.TooltipText = Ui.Tip(Tr(treasury.Tooltip));
         _budgetDelegated.Toggled += OnBudgetDelegationToggled;
         rows.AddChild(_budgetDelegated);
+        // And what it did with them, beside the levers it moved.
+        _treasuryReport = Title("", 12, Ui.Colour("text.accent_dim"));
+        _treasuryReport.Name = "TreasuryReport";
+        _treasuryReport.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _treasuryReport.Visible = false;
+        rows.AddChild(_treasuryReport);
 
         BuildStateControls(rows);
     }
 
     private CheckButton _budgetDelegated;
+    private Label _treasuryReport;
     private Button _stateStaffHeaderButton = null!;
     private VBoxContainer _stateStaffRows = null!;
     private bool _stateStaffExpanded = true;
@@ -194,15 +198,8 @@ public partial class DealOrForceGame
 
     private void OnBudgetDelegationToggled(bool delegated)
     {
-        if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-        _campaign.Commands.Enqueue(new SetDelegationCommand
-        {
-            IssuerId = _campaign.Player.Id,
-            Portfolio = Delegation.Budget,
-            Delegated = delegated
-        });
-        _campaign.Commands.ApplyAll(_campaign);
-        RefreshStateAffairs();
+        if (ObserverUiRules.IsObserving(_campaign, _observerMode)) return;
+        DelegatePortfolio(Delegation.Budget, delegated);
     }
 
     /// <summary>A heading and a sentence saying what the controls under it are for.</summary>
@@ -281,10 +278,15 @@ public partial class DealOrForceGame
             _budgetDelegated.Disabled = observing || _campaign?.Player is null;
             if (_campaign?.Player is { } governing)
             {
-                _budgetDelegated.SetPressedNoSignal(Delegation.Holds(governing, Delegation.Budget));
-                _budgetDelegated.Text = Tr(Delegation.Holds(governing, Delegation.Budget)
-                    ? "The treasury is running itself"
-                    : "Let the treasury run itself");
+                var held = Delegation.Holds(governing, Delegation.Budget);
+                var treasury = StaffPortfolio(Delegation.Budget);
+                _budgetDelegated.SetPressedNoSignal(held);
+                _budgetDelegated.Text = Tr(held ? treasury.On : treasury.Off);
+                if (_treasuryReport is not null)
+                {
+                    _treasuryReport.Text = MinistryReports.Treasury(governing);
+                    _treasuryReport.Visible = _treasuryReport.Text.Length > 0;
+                }
             }
         }
 
@@ -490,7 +492,7 @@ public partial class DealOrForceGame
         _policyFeedback = RowLabel("", 11, Ui.Colour("text.accent_dim"));
         rows.AddChild(_policyFeedback);
 
-        foreach (var line in Simulation.BudgetCore.PlayerLines)
+        foreach (var line in Simulation.BudgetCore.FiscalLines)
             AddPolicySlider(line);
     }
 
@@ -549,7 +551,7 @@ public partial class DealOrForceGame
                     _campaign.Wars.Any(war => !war.Ended && war.Involves(nation.Id));
         var weeklyOutput = nation.Gdp / 52f;
 
-        foreach (var line in Simulation.BudgetCore.PlayerLines)
+        foreach (var line in Simulation.BudgetCore.FiscalLines)
         {
             if (!_policySliders.TryGetValue(line.Id, out var slider)) continue;
             var rate = Simulation.BudgetCore.RateOf(nation, line);

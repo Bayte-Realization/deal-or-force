@@ -40,6 +40,7 @@ internal sealed class ShellEconomyWorkspaceView
     private Label _balanceBigLabel;
     private Control _balanceMeter;
     private Label _forecastNoteLabel;
+    private Label _treasuryReportLabel;
     private Label _gpCardStatusLabel;
     private VBoxContainer _shortagesBox;
 
@@ -262,7 +263,7 @@ internal sealed class ShellEconomyWorkspaceView
         expCol.AddChild(_expRows);
         _budgetGrid.AddChild(expCol);
 
-        foreach (var line in BudgetCore.PlayerLines) BuildBudgetSliderRow(line);
+        foreach (var line in BudgetCore.FiscalLines) BuildBudgetSliderRow(line);
 
         leftCol.AddChild(BuildSectionRule(Loc.Get("shell.where_money_goes"), out var shareRight));
         shareRight.Text = Loc.Get("shell.share_of_spending");
@@ -427,6 +428,13 @@ internal sealed class ShellEconomyWorkspaceView
         _forecastNoteLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _forecastNoteLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         rightCol.AddChild(_forecastNoteLabel);
+
+        // A delegated treasury's last month: its aim and every line it moved (MinistryReports).
+        _treasuryReportLabel = new Label { Name = "ShellTreasuryReport", AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _treasuryReportLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
+        _treasuryReportLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        _treasuryReportLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        rightCol.AddChild(_treasuryReportLabel);
 
         _gpCardStatusLabel = ShellEconomyCharts.BuildGrandProjectsCtaCard(_ctx, rightCol);
 
@@ -691,6 +699,8 @@ internal sealed class ShellEconomyWorkspaceView
 
         var yrCash = n.Treasury + bal * 52f;
         _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), $"{debtPct:0.1}%", $"{inflPct:0.1}%");
+        _treasuryReportLabel.Text = MinistryReports.Treasury(n);
+        _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 
         _gpCardStatusLabel.Text = gpActive + gpDone > 0
             ? Loc.Format("shell.ws.eco.gp_cta_active_fmt", gpActive, gpDone)

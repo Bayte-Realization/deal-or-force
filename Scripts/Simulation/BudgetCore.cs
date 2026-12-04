@@ -229,6 +229,29 @@ public static class BudgetCore
         }
     }
 
+    /// <summary>
+    /// The taxes and the spending: every line a government sets, less the central bank's key rate.
+    ///
+    /// The rate is stored on a budget line (`debt_interest`) for old saves and for mods, but it is
+    /// the bank's lever, not the treasury's: the central bank card shows it as a rate per annum,
+    /// and an independent bank moves it every week. Listed again among the spending sliders it
+    /// read "Policy interest rate 91.3%" - a multiplier of a neutral rate nobody was told - and a
+    /// player who set it watched the bank put it back. Budget screens, "balance to zero" and the
+    /// delegated treasury all work on these lines.
+    /// </summary>
+    public static IEnumerable<BudgetLine> FiscalLines
+    {
+        get
+        {
+            foreach (var line in Lines)
+                if (line.PlayerSet && !IsKeyRate(line)) yield return line;
+        }
+    }
+
+    /// <summary>Whether this line is the central bank's key rate rather than a tax or a spending line.</summary>
+    public static bool IsKeyRate(BudgetLine line) =>
+        line is not null && string.Equals(line.Id, InflationCore.PolicyLineId, StringComparison.OrdinalIgnoreCase);
+
     public static BudgetLine Find(string id)
     {
         foreach (var line in Lines)

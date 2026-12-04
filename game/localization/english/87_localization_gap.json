@@ -9,7 +9,6 @@
   "1 cell = 1 unit": "1 cell = 1 unit",
   "Active construction: {0}. Each project can be cancelled separately.": "Active construction: {0}. Each project can be cancelled separately.",
   "All production lines are open": "All production lines are open",
-  "Allocate factories to production lines. Earlier lines receive capacity first.": "Allocate factories to production lines. Earlier lines receive capacity first.",
   "Assign {0} units to this line.": "Assign {0} units to this line.",
   "Awaiting calculation": "Awaiting calculation",
   "Cancel only this project. Spent: {0} (not refunded). Remaining: {1} (will not be charged).": "Cancel only this project. Spent: {0} (not refunded). Remaining: {1} (will not be charged).",

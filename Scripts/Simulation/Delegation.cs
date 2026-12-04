@@ -152,21 +152,31 @@ public static class Delegation
     /// A month of whatever the player has handed over.
     ///
     /// Only the player's country passes through here. Everybody else is governed by
-    /// <see cref="AiStatecraft"/> in the ordinary way, and the budget half of this IS that
-    /// code - the same reasoning, reached through a different door, so a delegated budget is
-    /// exactly as good as the one every other country gets and gets better when that does.
+    /// <see cref="AiStatecraft"/> in the ordinary way. The treasury and the industry ministry are
+    /// the two the player sees on a screen of levers, and both run that screen whole: every tax
+    /// and spending line (AiStatecraft.RunTheTreasury), the conversion and the production lines
+    /// (AiStatecraft.RunTheIndustry). The computer's own month only waited for the money to run
+    /// out, and a player who handed the treasury over saw nothing move (4 December 2026).
     /// </summary>
     public static void Tick(Campaign campaign, Nation nation)
     {
         if (campaign is null || nation is null || nation.Delegated.Count == 0) return;
-        if (Holds(nation, Budget))
-        {
-            AiStatecraft.GovernTheBudget(campaign, nation);
-            AiStatecraft.StewardTheTreasury(campaign, nation);
-        }
-        else if (Holds(nation, Construction)) AiStatecraft.PlanConstruction(campaign, nation);
+        if (Holds(nation, Budget)) AiStatecraft.RunTheTreasury(campaign, nation);
+        if (Holds(nation, Construction)) AiStatecraft.PlanConstruction(campaign, nation);
+        if (Holds(nation, Industry)) AiStatecraft.RunTheIndustry(campaign, nation);
         if (Holds(nation, Trade)) RunTheTradeDesk(campaign, nation);
         if (Holds(nation, Cabinet)) AiStatecraft.RunTheCabinet(campaign, nation);
+    }
+
+    /// <summary>
+    /// The first month of a portfolio, run the moment it is handed over: a treasury or an industry
+    /// ministry the player hands a screen to answers on that screen at once, not up to a month later.
+    /// </summary>
+    internal static void Begin(Campaign campaign, Nation nation, string portfolio)
+    {
+        if (campaign is null || nation is null || !Holds(nation, portfolio)) return;
+        if (portfolio == Budget) AiStatecraft.RunTheTreasury(campaign, nation);
+        else if (portfolio == Industry) AiStatecraft.RunTheIndustry(campaign, nation);
     }
 
     /// <summary>
@@ -277,6 +287,7 @@ public sealed class SetDelegationCommand : ICampaignCommand
         var nation = campaign?.NationById(IssuerId);
         if (nation is null) return;
         Delegation.Set(nation, Portfolio, Delegated);
+        if (Delegated && nation.IsHuman) Delegation.Begin(campaign, nation, Portfolio);
         DiagnosticLogs.Write("orders",
             $"DELEGATE nation={nation.Tag} portfolio={Portfolio} on={Delegated}");
     }

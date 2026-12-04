@@ -10,6 +10,8 @@ public partial class DealOrForceGame
 {
     private Control _productionLayer;
     private Label _productionSummary, _productionFocusReadout, _productionCapacityLabel, _productionEmpty;
+    private CheckButton _productionDelegated;
+    private Label _productionMinistryNote;
     private readonly Dictionary<ProductionPool, ProductionPoolCard> _productionPoolCards = new();
     private readonly Dictionary<string, StyleBoxFlat> _productionStyles = new();
     private readonly Dictionary<string, Texture2D> _productionFactoryIcons = new();
@@ -67,8 +69,23 @@ public partial class DealOrForceGame
             false, toEconomy, toTrade, HandbookButton("production"), ActionButton("×", CloseProductionScreen, 38, 32));
         _productionSummary = ProductionLabel("", 12, "text.caption");
         _productionSummary.Name = "ProductionPools";
-        _productionSummary.ClipText = true;
+        _productionSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_productionSummary);
+
+        // The industry ministry, on the screen it runs: the staff panel's own switch and words.
+        var ministry = StaffPortfolio(Delegation.Industry);
+        _productionDelegated = new CheckButton { Name = "IndustryMinistry", Text = Tr(ministry.Off) };
+        _productionDelegated.TooltipText = Ui.Tip(Tr(ministry.Tooltip));
+        _productionDelegated.Toggled += delegated =>
+        {
+            if (!ObserverUiRules.IsObserving(_campaign, _observerMode)) DelegatePortfolio(Delegation.Industry, delegated);
+        };
+        rows.AddChild(_productionDelegated);
+        _productionMinistryNote = ProductionLabel("", 12, "text.accent_dim");
+        _productionMinistryNote.Name = "IndustryMinistryNote";
+        _productionMinistryNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _productionMinistryNote.Visible = false;
+        rows.AddChild(_productionMinistryNote);
 
         var pools = new HBoxContainer();
         pools.AddThemeConstantOverride("separation", 10);
@@ -248,7 +265,16 @@ public partial class DealOrForceGame
         var a = _productionAllocation;
         foreach (var (step, button) in _productionConversionButtons)
             button.Disabled = observing || (step < 0 ? a.Converted == 0 : a.Converted >= a.RawCivilian);
-        _productionSummary.Text = Tr("Allocate factories to production lines. Earlier lines receive capacity first.");
+        // Free units are not idle: without a line, every unit works for every good of its pool.
+        // A player reading "32 free" as 32 idle factories was the most common misreading of the screen.
+        _productionSummary.Text = Tr("Units without a line work for every good of their pool. A line puts one good first and takes its units from the pool's other goods; earlier lines keep theirs first when factories are lost.");
+        var held = Delegation.Holds(player, Delegation.Industry);
+        var ministry = StaffPortfolio(Delegation.Industry);
+        _productionDelegated.Disabled = observing || !ReferenceEquals(player, _campaign.Player);
+        _productionDelegated.SetPressedNoSignal(held);
+        _productionDelegated.Text = Tr(held ? ministry.On : ministry.Off);
+        _productionMinistryNote.Text = MinistryReports.Industry(player);
+        _productionMinistryNote.Visible = _productionMinistryNote.Text.Length > 0;
         foreach (var (pool, card) in _productionPoolCards)
         {
             var used = pool == ProductionPool.Civilian ? a.CivilianUsed : a.MilitaryUsed;
@@ -402,7 +428,9 @@ public partial class DealOrForceGame
     }
     private void RefreshProductionLines()
     {
-        var player = _campaign.Player;
+        // The country the rest of the screen shows: an observer reading another country's pools
+        // used to see the player's lines under them.
+        if (InspectedProductionNation() is not { } player) return;
         var a = _productionAllocation = ProductionProgramme.Allocate(_campaign, player);
         var lines = player.ProductionLines;
         _productionEmpty.Visible = lines.Count == 0;
