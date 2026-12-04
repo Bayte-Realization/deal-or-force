@@ -20,7 +20,7 @@
 
 ## The industry ministry
 
-- **Delegated production runs the Production screen.** Once a month the ministry:
+- **Delegated production is run by the industry ministry, on the Production screen.** Once a month it:
   - converts civilian industry to arms by the situation: towards 40 % at war, 20 % under threat, 4 % at peace;
   - opens one priority line per pool for the good the country is most short of (military goods first at war or under threat), with only the units the pool's other goods can spare: their demand and exports with a tenth to spare, and never more than three fifths of the pool.
 - **Why one line.** A unit without a line already works for every good of its pool, and a line takes units away from the other goods. Two lines in one pool would cut each other, so the ministry does not open them, and with nothing short it leaves every unit free.
