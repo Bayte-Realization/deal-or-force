@@ -64,15 +64,27 @@ public partial class DealOrForceGame
             iconPath: "res://game/gfx/interface/icons/icon_economy.png");
         var toTrade = ActionButton("Trade", () => { CloseProductionScreen(); OpenTradeScreen(); }, 0, 32,
             iconPath: "res://game/gfx/interface/icons/icon_trade.png");
+        // The subtitle says what the screen is for in one sentence: units without a line are not idle.
+        // A player reading "32 free" as 32 idle factories was the commonest misreading of the screen.
         ScreenHeader(rows, "Production",
-            "Two pools, what each is building, and how much of the civilian pool feeds the army.",
+            "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.",
             false, toEconomy, toTrade, HandbookButton("production"), ActionButton("×", CloseProductionScreen, 38, 32));
+        // On a phone the body is taller than the screen: it scrolls under the header, and the lines -
+        // the point of the screen - get room for three of themselves instead of what was left over.
+        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var body = touch ? ScrollingRowsIn(rows, "Production") : rows;
+        // Only when there is something to say (an empty pool a line cannot be opened in).
         _productionSummary = ProductionLabel("", 12, "text.caption");
         _productionSummary.Name = "ProductionPools";
         _productionSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_productionSummary);
+        _productionSummary.Visible = false;
+        body.AddChild(_productionSummary);
 
-        // The industry ministry, on the screen it runs: the staff panel's own switch and words.
+        // The industry ministry, on the screen it runs: the staff panel's own switch and words, and
+        // beside it, on the same row, what it found in each pool.
+        var ministryRow = new HBoxContainer { Name = "IndustryMinistryRow" };
+        ministryRow.AddThemeConstantOverride("separation", 12);
+        body.AddChild(ministryRow);
         var ministry = StaffPortfolio(Delegation.Industry);
         _productionDelegated = new CheckButton { Name = "IndustryMinistry", Text = Tr(ministry.Off) };
         _productionDelegated.TooltipText = Ui.Tip(Tr(ministry.Tooltip));
@@ -80,21 +92,23 @@ public partial class DealOrForceGame
         {
             if (!ObserverUiRules.IsObserving(_campaign, _observerMode)) DelegatePortfolio(Delegation.Industry, delegated);
         };
-        rows.AddChild(_productionDelegated);
+        ministryRow.AddChild(_productionDelegated);
         _productionMinistryNote = ProductionLabel("", 12, "text.accent_dim");
         _productionMinistryNote.Name = "IndustryMinistryNote";
         _productionMinistryNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _productionMinistryNote.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _productionMinistryNote.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _productionMinistryNote.Visible = false;
-        rows.AddChild(_productionMinistryNote);
+        ministryRow.AddChild(_productionMinistryNote);
 
         var pools = new HBoxContainer();
         pools.AddThemeConstantOverride("separation", 10);
-        rows.AddChild(pools);
+        body.AddChild(pools);
         BuildProductionPool(pools, ProductionPool.Civilian);
         BuildProductionPool(pools, ProductionPool.Military);
 
         var conversion = new HBoxContainer();
-        rows.AddChild(conversion);
+        body.AddChild(conversion);
         _productionFocusReadout = ProductionLabel("", 12, "text.body_soft");
         _productionFocusReadout.Name = "ProductionConversion";
         _productionFocusReadout.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -112,7 +126,7 @@ public partial class DealOrForceGame
         _productionCapacityLabel.ClipText = true;
 
         var add = new HBoxContainer();
-        rows.AddChild(add);
+        body.AddChild(add);
         _productionLinePicker = new OptionButton { Name = "ProductionGoodPicker", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34) };
         add.AddChild(_productionLinePicker);
         _productionAddLineButton = ActionButton("Open a line", OnProductionAddLine, 140, 34, true);
@@ -121,7 +135,7 @@ public partial class DealOrForceGame
         add.AddChild(_productionAddLineButton);
         var legend = new HBoxContainer();
         legend.AddThemeConstantOverride("separation", 16);
-        rows.AddChild(legend);
+        body.AddChild(legend);
         foreach (var (word, token) in new[] { ("Assigned", "production.civilian"), ("Available", "production.empty_border"), ("Reserved", "production.blocked") })
         {
             var key = new HBoxContainer();
@@ -136,9 +150,9 @@ public partial class DealOrForceGame
         var scroll = new ScrollContainer
         {
             Name = "ProductionLinesScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 160)
+            SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, touch ? 480 : 160)
         };
-        rows.AddChild(scroll);
+        body.AddChild(scroll);
         _productionLineRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _productionLineRows.AddThemeConstantOverride("separation", (int)Math.Clamp(InterfaceSkin.Metric("production.line_gap", 8), 2, 20));
         scroll.AddChild(_productionLineRows);
@@ -148,9 +162,9 @@ public partial class DealOrForceGame
         var marketNote = ProductionLabel("National output from the last economic tick; changes apply on the next tick.", 11, "text.caption");
         marketNote.ClipText = true;
         marketNote.TooltipText = Ui.Tip("Output below includes the whole economy, not just assigned factories. Changes appear after the next economic tick.");
-        rows.AddChild(marketNote);
+        body.AddChild(marketNote);
         _productionShortageRows = new VBoxContainer();
-        rows.AddChild(_productionShortageRows);
+        body.AddChild(_productionShortageRows);
     }
 
     private Label ProductionLabel(string text, int size, string colour)
@@ -265,9 +279,8 @@ public partial class DealOrForceGame
         var a = _productionAllocation;
         foreach (var (step, button) in _productionConversionButtons)
             button.Disabled = observing || (step < 0 ? a.Converted == 0 : a.Converted >= a.RawCivilian);
-        // Free units are not idle: without a line, every unit works for every good of its pool.
-        // A player reading "32 free" as 32 idle factories was the most common misreading of the screen.
-        _productionSummary.Text = Tr("Units without a line work for every good of their pool. A line puts one good first and takes its units from the pool's other goods; earlier lines keep theirs first when factories are lost.");
+        _productionSummary.Text = "";
+        _productionSummary.Visible = false;
         var held = Delegation.Holds(player, Delegation.Industry);
         var ministry = StaffPortfolio(Delegation.Industry);
         _productionDelegated.Disabled = observing || !ReferenceEquals(player, _campaign.Player);
@@ -538,7 +551,12 @@ public partial class DealOrForceGame
         var pool = ProductionProgramme.PoolOf(good);
         // An empty pool: a line now would hold nothing, and says nothing about why the pool is
         // empty. Say that instead.
-        if (a.Capacity(pool) <= 0) { _productionSummary.Text = ProductionEmptyPool(a, pool); return; }
+        if (a.Capacity(pool) <= 0)
+        {
+            _productionSummary.Text = ProductionEmptyPool(a, pool);
+            _productionSummary.Visible = true;
+            return;
+        }
         lines.Add(new ProductionLine { Good = good, Units = Math.Min(1, a.Free(pool)) });
         CommitProductionProgramme(a.Converted, lines);
     }

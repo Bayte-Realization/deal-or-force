@@ -33,12 +33,16 @@ internal static class MinistryReports
         return aim + " " + Loc.Format("On its last month it moved: {0}.", string.Join(", ", moves));
     }
 
-    /// <summary>What the industry ministry found in each pool; empty while production is the player's.</summary>
+    /// <summary>
+    /// What the industry ministry found in each pool, short enough for the row beside its switch on
+    /// the production screen (the switch's own tooltip says how it decides); empty while production
+    /// is the player's.
+    /// </summary>
     public static string Industry(Nation nation)
     {
         if (nation is null || !Delegation.Holds(nation, Delegation.Industry)) return "";
         if (nation.IndustryMonthDay < 0) return Loc.Get("The industry ministry lays out the programme on its first month.");
-        return Loc.Format("The industry ministry. Civilian: {0}. Military: {1}.",
+        return Loc.Format("Civilian pool: {0} · military pool: {1}.",
             Pool(nation, nation.IndustryCivilianNote, ProductionPool.Civilian),
             Pool(nation, nation.IndustryMilitaryNote, ProductionPool.Military));
     }
@@ -48,12 +52,12 @@ internal static class MinistryReports
         if (note == "line")
             foreach (var line in nation.ProductionLines)
                 if (line is not null && ProductionProgramme.PoolOf(line.Good) == pool)
-                    return Loc.Format("{0} first, with the units the other goods can spare",
+                    return Loc.Format("{0} first",
                         Loc.Get(CommodityCatalog.Get(line.Good).Name));
         return Loc.Get(note switch
         {
-            "no_shortage" => "nothing is short, so every free unit works for every good",
-            "no_room" => "the other goods need every unit, so a line would only cost",
+            "no_shortage" => "nothing is short",
+            "no_room" => "a line would only cost",
             _ => "no factories"
         });
     }

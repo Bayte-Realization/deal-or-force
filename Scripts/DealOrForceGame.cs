@@ -2424,6 +2424,28 @@ public partial class DealOrForceGame : Control
         return rows;
     }
 
+    /// <summary>
+    /// A column that scrolls inside a window's rows: it fills the window while its content is shorter,
+    /// and scrolls once it is longer, so nothing is cut off at the bottom of a small screen. For a
+    /// window whose header stays put and whose body is taller than a phone (the scenario workshop,
+    /// production): everything added to the returned column scrolls, the header above it does not.
+    /// </summary>
+    private static VBoxContainer ScrollingRowsIn(VBoxContainer rows, string name)
+    {
+        var scroll = new ScrollContainer
+        {
+            Name = name + "Scroll",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        rows.AddChild(scroll);
+        var content = new VBoxContainer { Name = name + "ScrollRows", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        content.AddThemeConstantOverride("separation", rows.GetThemeConstant("separation"));
+        scroll.AddChild(content);
+        return content;
+    }
+
     private VBoxContainer ScrollablePanelRows(PanelContainer panel, int horizontal, int vertical, int separation)
     {
         var scroll = new ScrollContainer

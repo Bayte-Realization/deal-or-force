@@ -1,7 +1,7 @@
 // Deal or Force - the delegated finance and industry ministries (PortAlpha 0.9.3.8):
 // the production screen's summary and what each ministry did on its last month.
 {
-  "Units without a line work for every good of their pool. A line puts one good first and takes its units from the pool's other goods; earlier lines keep theirs first when factories are lost.": "Единицы без линии работают на все товары своего пула. Линия ставит один товар первым и забирает его единицы у остальных товаров пула; когда заводы теряются, верхние линии сохраняют свои единицы первыми.",
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Единицы без линии работают на все товары своего пула; линия ставит один товар первым и забирает единицы у остальных.",
   "The treasury sets the budget on its first month.": "Министерство финансов выставит бюджет в свой первый месяц.",
   "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Есть неоплаченные счета или долг в беде, поэтому министерство финансов копит профицит.",
   "Reserves are under comfort, so the treasury aims for a small surplus.": "Резервы ниже запаса прочности, поэтому министерство финансов держит небольшой профицит.",
@@ -11,9 +11,9 @@
   "On its last month every line was already where it aims.": "За последний месяц менять ничего не пришлось: каждая статья уже там, где нужно.",
   "On its last month it moved: {0}.": "За последний месяц оно изменило: {0}.",
   "The industry ministry lays out the programme on its first month.": "Министерство промышленности составит программу в свой первый месяц.",
-  "The industry ministry. Civilian: {0}. Military: {1}.": "Министерство промышленности. Гражданский пул: {0}. Военный пул: {1}.",
-  "{0} first, with the units the other goods can spare": "первым идёт товар «{0}» — с единицами, без которых обойдутся другие товары",
-  "nothing is short, so every free unit works for every good": "дефицита нет, поэтому все свободные единицы работают на все товары",
-  "the other goods need every unit, so a line would only cost": "другим товарам нужна каждая единица, так что линия только навредила бы",
+  "Civilian pool: {0} · military pool: {1}.": "Гражданский пул: {0} · военный пул: {1}.",
+  "{0} first": "первым идёт товар «{0}»",
+  "nothing is short": "дефицита нет",
+  "a line would only cost": "линия только навредила бы",
   "no factories": "заводов нет"
 }

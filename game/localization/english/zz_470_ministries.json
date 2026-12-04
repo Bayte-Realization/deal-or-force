@@ -1,7 +1,7 @@
 // Deal or Force - the delegated finance and industry ministries (PortAlpha 0.9.3.8):
 // the production screen's summary and what each ministry did on its last month.
 {
-  "Units without a line work for every good of their pool. A line puts one good first and takes its units from the pool's other goods; earlier lines keep theirs first when factories are lost.": "Units without a line work for every good of their pool. A line puts one good first and takes its units from the pool's other goods; earlier lines keep theirs first when factories are lost.",
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.",
   "The treasury sets the budget on its first month.": "The treasury sets the budget on its first month.",
   "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.",
   "Reserves are under comfort, so the treasury aims for a small surplus.": "Reserves are under comfort, so the treasury aims for a small surplus.",
@@ -11,9 +11,9 @@
   "On its last month every line was already where it aims.": "On its last month every line was already where it aims.",
   "On its last month it moved: {0}.": "On its last month it moved: {0}.",
   "The industry ministry lays out the programme on its first month.": "The industry ministry lays out the programme on its first month.",
-  "The industry ministry. Civilian: {0}. Military: {1}.": "The industry ministry. Civilian: {0}. Military: {1}.",
-  "{0} first, with the units the other goods can spare": "{0} first, with the units the other goods can spare",
-  "nothing is short, so every free unit works for every good": "nothing is short, so every free unit works for every good",
-  "the other goods need every unit, so a line would only cost": "the other goods need every unit, so a line would only cost",
+  "Civilian pool: {0} · military pool: {1}.": "Civilian pool: {0} · military pool: {1}.",
+  "{0} first": "{0} first",
+  "nothing is short": "nothing is short",
+  "a line would only cost": "a line would only cost",
   "no factories": "no factories"
 }

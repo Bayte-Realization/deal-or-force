@@ -24,8 +24,9 @@
   - converts civilian industry to arms by the situation: towards 40 % at war, 20 % under threat, 4 % at peace;
   - opens one priority line per pool for the good the country is most short of (military goods first at war or under threat), with only the units the pool's other goods can spare: their demand and exports with a tenth to spare, and never more than three fifths of the pool.
 - **Why one line.** A unit without a line already works for every good of its pool, and a line takes units away from the other goods. Two lines in one pool would cut each other, so the ministry does not open them, and with nothing short it leaves every unit free.
-- **The ministry's switch is now on the Production screen itself**, with what it found in each pool under it.
-- The screen's caption explains that "free" units are not idle: they work for every good.
+- **The ministry's switch is now on the Production screen itself**, with what it found in each pool beside it.
+- The screen's subtitle says that "free" units are not idle: they work for every good.
+- **On a phone the Production screen scrolls under its header**, and the lines get room for three of themselves. The screen used to run past the bottom of a phone and leave the lines a sliver, with the shortages below out of reach.
 - An observer sees the lines of the country being watched, not their own.
 
 ## The key rate
