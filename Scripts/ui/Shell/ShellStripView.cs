@@ -154,6 +154,8 @@ internal sealed class ShellStripView
         liveHash.Add(_profile.Compact);
         liveHash.Add(_profile.TouchMode);
         liveHash.Add(StripSlotsThatFit());
+        // The tags fly the country's flag: a proclamation keeps the tag and changes the flag.
+        liveHash.Add(ShellCornerTelemetry.FlagStamp(player));
         liveHash.Add(Loc.Language);
         liveHash.Add(undoRec?.SummaryText);
         liveHash.Add(_openWarsScratch.Count);

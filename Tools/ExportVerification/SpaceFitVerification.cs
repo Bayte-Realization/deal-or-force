@@ -212,6 +212,11 @@ public partial class ExportVerification
         GD.Print($"TOUR_PROCLAIM {nation.Tag} formed={formable} corner={(corner?.Texture?.ResourcePath ?? corner?.Texture?.ToString())} expected={(expected?.ResourcePath ?? expected?.ToString())}");
         Check(corner is not null && expected is not null && corner.Texture == expected && corner.Texture != before,
             $"the corner flies the proclaimed flag of {formable} (not the flag of {nation.Tag} before it)");
+        // And the army strip's tags, which rebuilt only when the armies changed.
+        var stripFlags = (game.FindChild("ShellBottomStripRow", true, false) as Node)?.FindChildren("*", "TextureRect", true, false)
+            .OfType<TextureRect>().Count(t => t.Texture == expected) ?? 0;
+        GD.Print($"TOUR_PROCLAIM strip tags with the new flag: {stripFlags}");
+        Check(stripFlags > 0, $"the army strip flies the proclaimed flag of {formable} too");
         await Capture("proclaim-after");
     }
 }
