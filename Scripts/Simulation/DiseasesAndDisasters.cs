@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using System.IO;
 using System.Text.Json;
 
 namespace DealOrForce.Simulation;
@@ -289,25 +288,12 @@ public static class DiseaseCatalog
             _loaded = true;
             _cachedAll = Array.Empty<DiseaseDefinition>();
             _frozenById = FrozenDictionary<string, DiseaseDefinition>.Empty;
-            var root = GameDataLoader.DataFolder();
-            if (string.IsNullOrWhiteSpace(root)) return;
-            var folder = Path.Combine(root, "common", "diseases");
-            if (!Directory.Exists(folder)) return;
-            var files = new List<string>(StructuredData.Files(folder, SearchOption.TopDirectoryOnly));
-            files.Sort(StringComparer.OrdinalIgnoreCase);
-            for (var i = 0; i < files.Count; i++)
-            {
-                var file = files[i];
-                try
-                {
-                    using var doc = StructuredData.ReadDocument(file);
-                    Merge(doc.RootElement, errors);
-                }
-                catch (Exception ex)
-                {
-                    errors?.Add($"common/diseases/{Path.GetFileName(file)}: {ex.Message}");
-                }
-            }
+            // Through the shared loader, not a folder of its own: that is what honours a total
+            // conversion's replace_paths/exclude_paths and its JSON patches. Mods layer on top
+            // in ModLoader.
+            foreach (var document in GameDataLoader.DataDocuments("common", "diseases"))
+                using (document)
+                    Merge(document.RootElement, errors);
         }
     }
 
@@ -408,25 +394,10 @@ public static class DisasterCatalog
             _loaded = true;
             _cachedAll = Array.Empty<DisasterDefinition>();
             _frozenById = FrozenDictionary<string, DisasterDefinition>.Empty;
-            var root = GameDataLoader.DataFolder();
-            if (string.IsNullOrWhiteSpace(root)) return;
-            var folder = Path.Combine(root, "common", "disasters");
-            if (!Directory.Exists(folder)) return;
-            var files = new List<string>(StructuredData.Files(folder, SearchOption.TopDirectoryOnly));
-            files.Sort(StringComparer.OrdinalIgnoreCase);
-            for (var i = 0; i < files.Count; i++)
-            {
-                var file = files[i];
-                try
-                {
-                    using var doc = StructuredData.ReadDocument(file);
-                    Merge(doc.RootElement, errors);
-                }
-                catch (Exception ex)
-                {
-                    errors?.Add($"common/disasters/{Path.GetFileName(file)}: {ex.Message}");
-                }
-            }
+            // The shared loader, for the same reason as the diseases above.
+            foreach (var document in GameDataLoader.DataDocuments("common", "disasters"))
+                using (document)
+                    Merge(document.RootElement, errors);
         }
     }
 

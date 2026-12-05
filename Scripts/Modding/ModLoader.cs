@@ -339,8 +339,10 @@ public sealed class ModLoader
         BudgetCore.ResetCatalog();
         GovernmentFocusCatalog.ResetCatalog();
         TradePolicyCatalog.ResetCatalog();
-        foreach (var (_, reset, _) in Tunables) reset();
+        // The library before the tables: a world situation parses its effects when it is read,
+        // and an effect may name a scripted one, which must not be the last campaign's mod's.
         ScriptLibrary.ResetCatalog();
+        foreach (var (_, reset, _) in Tunables) reset();
         DecisionCatalog.ResetCatalog();
         PromiseCatalog.ResetCatalog();
         GoalCatalog.ResetCatalog();
@@ -349,8 +351,6 @@ public sealed class ModLoader
         OpinionCatalog.ResetCatalog();
         DemographyCatalog.ResetCatalog();
         AiStrategyCatalog.ResetCatalog();
-        MechanicCatalogue.ResetCatalog();
-        MechanicPresets.ResetCatalog();
         MilitaryBootstrap.ResetPersonnel();
         var reseed = false;
         foreach (var package in _packages)
@@ -404,7 +404,7 @@ public sealed class ModLoader
             {
                 if (entry.Value.ValueKind != JsonValueKind.Object)
                 {
-                    package.Errors.Add($"Building '{entry.Name}' in {Path.GetFileName(path)} is not an object");
+                    package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' is not an object");
                     continue;
                 }
                 var value = entry.Value;
@@ -414,19 +414,19 @@ public sealed class ModLoader
                     continue;
                 }
                 string Text(string key) => value.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
-                float? Number(string key) => value.TryGetProperty(key, out var e) && e.TryGetSingle(out var n) ? n : null;
-                int? Integer(string key) => value.TryGetProperty(key, out var e) && e.TryGetInt32(out var n) ? n : null;
+                float? Number(string key) => NumberField(value, key, package, path, entry.Name);
+                int? Integer(string key) => WholeField(value, key, package, path, entry.Name);
                 // Declare rather than override: a name this catalog has not seen is a new
                 // building, provided it says what it costs and how long it takes. Without
                 // those it is a typo, and refusing typos is most of what a catalog is for.
                 if (!BuildingCatalog.Declare(entry.Name, Text("name"), Number("cost"), Integer("days"),
                         Number("capacity_gain"), Text("description"), jobs: Number("jobs")))
-                    package.Errors.Add($"Building '{entry.Name}' in {Path.GetFileName(path)} is neither a " +
+                    package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' is neither a " +
                                        "valid change to an existing one nor a complete new one " +
                                        "(a new building needs name, cost and days)");
             }
         }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+        catch (Exception exception) { package.Errors.Add($"{Where(package, path)}: {exception.Message}"); }
     }
 
     /// <summary>
@@ -443,7 +443,7 @@ public sealed class ModLoader
     private void ApplyDecisions(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "decisions"))
-        try
+        ReadFile(package, path, errors =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/decisions", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             foreach (var entry in document.RootElement.EnumerateObject())
@@ -451,41 +451,37 @@ public sealed class ModLoader
                 // The same reader the base game's own folder goes through. It used to be
                 // a second, narrower copy here that required a compiled `kind` - so a mod
                 // could rename the five decisions the game shipped and write no others.
-                DecisionCatalog.Apply(entry.Name, entry.Value, package.Errors);
+                DecisionCatalog.Apply(entry.Name, entry.Value, errors);
             }
-        }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+        });
     }
 
     private void ApplyEvents(ModPackage package)
     {
         foreach (var path in DataFiles(package, "events"))
-        try { EventCatalog.Load(ReadPatchedModJson(package, "events", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => EventCatalog.Load(ReadPatchedModJson(package, "events", path), errors));
     }
 
     private void ApplyPromises(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "promises"))
-        try
+        ReadFile(package, path, errors =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/promises", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             foreach (var entry in document.RootElement.EnumerateObject())
-                PromiseCatalog.Apply(entry.Name, entry.Value, package.Errors);
-        }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+                PromiseCatalog.Apply(entry.Name, entry.Value, errors);
+        });
     }
 
     private void ApplyGoals(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "goals"))
-        try
+        ReadFile(package, path, errors =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/goals", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             foreach (var entry in document.RootElement.EnumerateObject())
-                GoalCatalog.Apply(entry.Name, entry.Value, package.Errors);
-        }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+                GoalCatalog.Apply(entry.Name, entry.Value, errors);
+        });
     }
 
     /// <summary>
@@ -566,7 +562,16 @@ public sealed class ModLoader
         ("deterrence", () => Deterrence.ResetCatalog(), Deterrence.Merge),
         ("diagnostics", () => DiagnosticLogs.ResetCatalog(), DiagnosticLogs.Merge),
         ("performance", () => QualityProfiles.ResetCatalog(), QualityProfiles.Merge),
-        ("graphics_presets", () => GraphicsPresets.ResetCatalog(), GraphicsPresets.Merge)
+        ("graphics_presets", () => GraphicsPresets.ResetCatalog(), GraphicsPresets.Merge),
+        // These six read the base game's folder and nothing else, so a mod's file in any of them
+        // loaded without a word and changed nothing. Here they also start again from the base
+        // game every campaign, like the rest, so a mod switched off leaves nothing behind.
+        ("mechanics", () => MechanicCatalogue.ResetCatalog(), MechanicCatalogue.Merge),
+        ("mechanic_presets", () => MechanicPresets.ResetCatalog(), MechanicPresets.Merge),
+        ("diseases", () => DiseaseCatalog.ResetCatalog(), DiseaseCatalog.Merge),
+        ("disasters", () => DisasterCatalog.ResetCatalog(), DisasterCatalog.Merge),
+        ("situations", () => WorldSituationCatalog.ResetCatalog(), WorldSituationCatalog.Merge),
+        ("ambitions", () => NationalAmbitions.ResetCatalog(), NationalAmbitions.Merge)
     };
 
     /// <summary>One mod's copy of each of those folders, layered over what is loaded.</summary>
@@ -574,32 +579,30 @@ public sealed class ModLoader
     {
         foreach (var (folder, _, merge) in Tunables)
         foreach (var path in DataFiles(package, "common", folder))
-        try
+        ReadFile(package, path, errors =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, $"common/{folder}", path), new JsonDocumentOptions
             {
                 AllowTrailingCommas = true,
                 CommentHandling = JsonCommentHandling.Skip
             });
-            merge(document.RootElement, package.Errors);
-        }
-        catch (Exception exception) { package.Errors.Add($"{folder}/{Path.GetFileName(path)}: {exception.Message}"); }
+            merge(document.RootElement, errors);
+        });
     }
 
     /// <summary>A mod's own reasons for one country to think ill of another.</summary>
     private void ApplyOpinionModifiers(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "opinion_modifiers"))
-        try
+        ReadFile(package, path, errors =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/opinion_modifiers", path), new JsonDocumentOptions
             {
                 AllowTrailingCommas = true,
                 CommentHandling = JsonCommentHandling.Skip
             });
-            OpinionCatalog.Merge(document.RootElement, package.Errors);
-        }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            OpinionCatalog.Merge(document.RootElement, errors);
+        });
     }
 
     /// <summary>
@@ -614,35 +617,28 @@ public sealed class ModLoader
     {
         var read = false;
         foreach (var path in DataFiles(package, "common", "religions"))
-        try { DemographyCatalog.LoadReligions(StructuredData.ReadJson(path), package.Errors); read = true; }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => { DemographyCatalog.LoadReligions(StructuredData.ReadJson(path), errors); read = true; });
         foreach (var path in DataFiles(package, "common", "cultures"))
-        try { DemographyCatalog.LoadCultures(StructuredData.ReadJson(path), package.Errors); read = true; }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => { DemographyCatalog.LoadCultures(StructuredData.ReadJson(path), errors); read = true; });
         foreach (var path in DataFiles(package, "common", "professions"))
-        try { DemographyCatalog.LoadProfessions(StructuredData.ReadJson(path), package.Errors); read = true; }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => { DemographyCatalog.LoadProfessions(StructuredData.ReadJson(path), errors); read = true; });
         foreach (var path in DataFiles(package, "history", "pops"))
-        try { DemographyCatalog.LoadPops(StructuredData.ReadJson(path), package.Errors); read = true; }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => { DemographyCatalog.LoadPops(StructuredData.ReadJson(path), errors); read = true; });
         foreach (var path in DataFiles(package, "history", "faiths"))
-        try { DemographyCatalog.LoadFaithSettings(StructuredData.ReadJson(path), package.Errors); read = true; }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => { DemographyCatalog.LoadFaithSettings(StructuredData.ReadJson(path), errors); read = true; });
         return read;
     }
 
     private void ApplyModifiers(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "modifiers"))
-        try { ModifierCatalog.Load(ReadPatchedModJson(package, "common/modifiers", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => ModifierCatalog.Load(ReadPatchedModJson(package, "common/modifiers", path), errors));
     }
 
     private void ApplyAiStrategies(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "ai_strategy"))
-        try { AiStrategyCatalog.Load(ReadPatchedModJson(package, "common/ai_strategy", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => AiStrategyCatalog.Load(ReadPatchedModJson(package, "common/ai_strategy", path), errors));
     }
 
     private void ApplyMapData(ModPackage package)
@@ -652,32 +648,31 @@ public sealed class ModLoader
         MapRasterCatalog.ApplyDirectory(mapRoot, package.Errors);
         foreach (var path in GameDataLoader.TopLevelDataFiles(mapRoot, "map_data", package.Errors,
                      "cities", "townspeople", "state_regions", "crossings", "lakes", "hydrography", "water_settings"))
-        try
+        ReadFile(package, path, errors =>
         {
             var folder = Path.GetFileName(Path.GetDirectoryName(path)) ?? "";
-            if (folder.Equals("water_settings", StringComparison.OrdinalIgnoreCase)) continue;
+            if (folder.Equals("water_settings", StringComparison.OrdinalIgnoreCase)) return;
             if (folder.Equals("map_data", StringComparison.OrdinalIgnoreCase) &&
                 (Path.GetFileNameWithoutExtension(path).Equals("terrain_settings", StringComparison.OrdinalIgnoreCase) ||
                  Path.GetFileNameWithoutExtension(path).Equals("water_settings", StringComparison.OrdinalIgnoreCase)))
-                continue;
+                return;
             var json = StructuredData.ReadJson(path);
-            if (folder.Equals("cities", StringComparison.OrdinalIgnoreCase)) CityCatalog.Merge(json, package.Errors);
-            else if (folder.Equals("townspeople", StringComparison.OrdinalIgnoreCase)) StatePartition.MergeTownspeople(json, package.Errors);
+            if (folder.Equals("cities", StringComparison.OrdinalIgnoreCase)) CityCatalog.Merge(json, errors);
+            else if (folder.Equals("townspeople", StringComparison.OrdinalIgnoreCase)) StatePartition.MergeTownspeople(json, errors);
             else if (folder.Equals("crossings", StringComparison.OrdinalIgnoreCase))
             {
                 using var doc = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
-                LandCrossingCatalog.Merge(doc.RootElement, package.Errors);
+                LandCrossingCatalog.Merge(doc.RootElement, errors);
             }
             else if (folder.Equals("lakes", StringComparison.OrdinalIgnoreCase))
             {
                 using var doc = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
-                LakeRegions.Merge(doc.RootElement, package.Errors);
+                LakeRegions.Merge(doc.RootElement, errors);
             }
             else if (folder.Equals("hydrography", StringComparison.OrdinalIgnoreCase) || HydrologyCatalog.LooksLikeGeoJson(json))
-                HydrologyCatalog.LoadGeoJson(json, package.Errors);
-            else TerritorialTopology.LoadOverrides(json, package.Errors);
-        }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+                HydrologyCatalog.LoadGeoJson(json, errors);
+            else TerritorialTopology.LoadOverrides(json, errors);
+        });
     }
 
     /// <summary>
@@ -760,35 +755,29 @@ public sealed class ModLoader
     private void ApplyHistory(ModPackage package, Campaign campaign)
     {
         foreach (var path in DataFiles(package, "common", "states"))
-        try
+        ReadFile(package, path, _ =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/states", path), GameDataLoader.ForgivingJson);
             StateDefinitions.Apply(campaign, document.RootElement);
-        }
-        catch (Exception exception) { package.Errors.Add($"states/{Path.GetFileName(path)}: {exception.Message}"); }
+        });
 
         foreach (var path in BookmarkDataFiles(package, "countries", campaign))
-        try { HistoryDataLoader.ApplyCountries(campaign, ReadPatchedModJson(package, "history/countries", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => HistoryDataLoader.ApplyCountries(campaign, ReadPatchedModJson(package, "history/countries", path), errors));
         foreach (var path in BookmarkDataFiles(package, "states", campaign))
-        try { HistoryDataLoader.ApplyStates(campaign, ReadPatchedModJson(package, "history/states", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => HistoryDataLoader.ApplyStates(campaign, ReadPatchedModJson(package, "history/states", path), errors));
         foreach (var path in BookmarkDataFiles(package, "diplomacy", campaign))
-        try { HistoryDataLoader.ApplyDiplomacy(campaign, ReadPatchedModJson(package, "history/diplomacy", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"diplomacy/{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => HistoryDataLoader.ApplyDiplomacy(campaign, ReadPatchedModJson(package, "history/diplomacy", path), errors));
         foreach (var path in BookmarkDataFiles(package, "conflicts", campaign))
-        try { ConflictHistory.Apply(campaign, ReadPatchedModJson(package, "history/conflicts", path), package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"conflicts/{Path.GetFileName(path)}: {exception.Message}"); }
+            ReadFile(package, path, errors => ConflictHistory.Apply(campaign, ReadPatchedModJson(package, "history/conflicts", path), errors));
 
         var mergedFactions = false;
         foreach (var path in BookmarkDataFiles(package, "factions", campaign))
-        try
+        ReadFile(package, path, errors =>
         {
             using var document = JsonDocument.Parse(ReadPatchedModJson(package, "history/factions", path), GameDataLoader.ForgivingJson);
-            Factions.Merge(document.RootElement, package.Errors);
+            Factions.Merge(document.RootElement, errors);
             mergedFactions = true;
-        }
-        catch (Exception exception) { package.Errors.Add($"factions/{Path.GetFileName(path)}: {exception.Message}"); }
+        });
         if (mergedFactions) Factions.Found(campaign);
 
         // The order of battle: how many soldiers a country keeps, and the ships it starts
@@ -817,18 +806,18 @@ public sealed class ModLoader
                 {
                     if (unit.Value.ValueKind != JsonValueKind.Object)
                     {
-                        package.Errors.Add($"Invalid unit type '{unit.Name}' in {Path.GetFileName(path)}");
+                        package.Errors.Add($"{Where(package, path)}: unit type '{unit.Name}' is not an object");
                         continue;
                     }
                     // The whole object is handed over, so a mod can set any stat a template
                     // has - including the ones added after this loader was written.
                     if (!UnitTypeCatalog.Override(unit.Name, unit.Value))
-                        package.Errors.Add($"Invalid values for unit type '{unit.Name}' in {Path.GetFileName(path)}");
+                        package.Errors.Add($"{Where(package, path)}: invalid values for unit type '{unit.Name}'");
                 }
             }
             catch (Exception exception)
             {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
+                package.Errors.Add($"{Where(package, path)}: {exception.Message}");
             }
         }
     }
@@ -1014,7 +1003,8 @@ public sealed class ModLoader
                         .FirstOrDefault(candidate => Normalize(candidate.Name) == Normalize(entry.Name));
                     if (property is null || !property.CanWrite || !TryConvert(entry.Value, property.PropertyType, out var value))
                     {
-                        package.Errors.Add($"Unknown or invalid define '{entry.Name}' in {Path.GetFileName(path)}");
+                        package.Errors.Add($"{Where(package, path)}: unknown or invalid define '{entry.Name}'" +
+                                           (property is { CanWrite: true } ? $" ({Shown(entry.Value)} is not a {property.PropertyType.Name})" : ""));
                         continue;
                     }
                     if (value is Dictionary<string, bool> flags) MechanicFeatures.Merge(defines.Features, flags);
@@ -1028,7 +1018,7 @@ public sealed class ModLoader
             }
             catch (Exception exception)
             {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
+                package.Errors.Add($"{Where(package, path)}: {exception.Message}");
             }
         }
     }
@@ -1050,7 +1040,7 @@ public sealed class ModLoader
                 {
                     if (country.Value.ValueKind != JsonValueKind.Object)
                     {
-                        package.Errors.Add($"Country '{country.Name}' in {Path.GetFileName(path)} is not an object");
+                        package.Errors.Add($"{Where(package, path)}: country '{country.Name}' is not an object");
                         continue;
                     }
                     // A tag the world does not have is a country this mod adds (NewCountries).
@@ -1058,12 +1048,13 @@ public sealed class ModLoader
                     if (nation is null) continue;
                     foreach (var entry in country.Value.EnumerateObject())
                         if (!ApplyNationValue(nation, entry.Name, entry.Value))
-                            package.Errors.Add($"Unknown or invalid country field '{country.Name}.{entry.Name}'");
+                            package.Errors.Add($"{Where(package, path)}: unknown or invalid country field " +
+                                               $"'{country.Name}.{entry.Name}' ({Shown(entry.Value)})");
                 }
             }
             catch (Exception exception)
             {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
+                package.Errors.Add($"{Where(package, path)}: {exception.Message}");
             }
         }
     }
@@ -1079,20 +1070,20 @@ public sealed class ModLoader
                 {
                     if (good.Value.ValueKind != JsonValueKind.Object)
                     {
-                        package.Errors.Add($"Invalid good '{good.Name}' in {Path.GetFileName(path)}");
+                        package.Errors.Add($"{Where(package, path)}: good '{good.Name}' is not an object");
                         continue;
                     }
                     var value = good.Value;
                     string Text(string key) => value.TryGetProperty(key, out var element) && element.ValueKind == JsonValueKind.String ? element.GetString() : null;
-                    float? Number(string key) => value.TryGetProperty(key, out var element) && element.TryGetSingle(out var number) ? number : null;
+                    float? Number(string key) => NumberField(value, key, package, path, good.Name);
                     if (!CommodityCatalog.Override(good.Name, Text("name"), Text("icon"), Number("base_price"), Number("essential_weight"), Text("description")))
-                        package.Errors.Add($"Unknown good '{good.Name}' in {Path.GetFileName(path)}");
+                        package.Errors.Add($"{Where(package, path)}: unknown good '{good.Name}'");
                     else { CommodityCatalog.ReadLeverage(good.Name, value); CommodityCatalog.ReadWorldPrice(good.Name, value); }
                 }
             }
             catch (Exception exception)
             {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
+                package.Errors.Add($"{Where(package, path)}: {exception.Message}");
             }
         }
     }
@@ -1107,13 +1098,7 @@ public sealed class ModLoader
     private void ApplyProduction(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "production"))
-        {
-            try { ProductionChains.Merge(ReadPatchedModJson(package, "common/production", path), package.Errors); }
-            catch (Exception exception)
-            {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
-            }
-        }
+            ReadFile(package, path, errors => ProductionChains.Merge(ReadPatchedModJson(package, "common/production", path), errors));
     }
 
     /// <summary>
@@ -1133,33 +1118,15 @@ public sealed class ModLoader
     private void ApplyPolicies(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "government_focus"))
-        {
-            try { GovernmentFocusCatalog.Merge(ReadPatchedModJson(package, "common/government_focus", path), package.Errors); }
-            catch (Exception exception)
-            {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
-            }
-        }
+            ReadFile(package, path, errors => GovernmentFocusCatalog.Merge(ReadPatchedModJson(package, "common/government_focus", path), errors));
         foreach (var path in DataFiles(package, "common", "trade_policies"))
-        {
-            try { TradePolicyCatalog.Merge(ReadPatchedModJson(package, "common/trade_policies", path), package.Errors); }
-            catch (Exception exception)
-            {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
-            }
-        }
+            ReadFile(package, path, errors => TradePolicyCatalog.Merge(ReadPatchedModJson(package, "common/trade_policies", path), errors));
     }
 
     private void ApplyBudget(ModPackage package)
     {
         foreach (var path in DataFiles(package, "common", "budget"))
-        {
-            try { BudgetCore.Merge(ReadPatchedModJson(package, "common/budget", path), package.Errors); }
-            catch (Exception exception)
-            {
-                package.Errors.Add($"{Path.GetFileName(path)}: {exception.Message}");
-            }
-        }
+            ReadFile(package, path, errors => BudgetCore.Merge(ReadPatchedModJson(package, "common/budget", path), errors));
     }
 
     private static bool ApplyNationValue(Nation nation, string key, JsonElement value)
@@ -1188,29 +1155,30 @@ public sealed class ModLoader
                 return true;
             }
             case "capitalregion" when value.ValueKind == JsonValueKind.String: return true;
-            case "startingtreasury" when value.TryGetSingle(out var startingTreasury) && float.IsFinite(startingTreasury):
+            // Numbers through TryNumber: a quoted "500" is then an invalid field, not the end of the file.
+            case "startingtreasury" when TryNumber(value, out var startingTreasury):
                 nation.Treasury = startingTreasury; return true;
             case "capitalcity" when value.ValueKind == JsonValueKind.String: CapitalCore.Author(nation, value.GetString()); return true;
             case "capitalname" when value.ValueKind == JsonValueKind.String: nation.CapitalName = value.GetString() ?? nation.CapitalName; return true;
             // The base game's common/countries reads these two (CountryDefinitions); a mod's copy
             // of the same folder reported them as unknown fields and dropped them, so a mod could
             // rename a capital but never move one.
-            case "capitallatitude" when value.TryGetSingle(out var latitude) && float.IsFinite(latitude):
+            case "capitallatitude" when TryNumber(value, out var latitude):
                 nation.CapitalLatitude = Math.Clamp(latitude, -90f, 90f); return true;
-            case "capitallongitude" when value.TryGetSingle(out var longitude) && float.IsFinite(longitude):
+            case "capitallongitude" when TryNumber(value, out var longitude):
                 nation.CapitalLongitude = Math.Clamp(longitude, -180f, 180f); return true;
-            case "population" when value.TryGetInt64(out var population): nation.Population = Math.Max(0, population); return true;
-            case "treasury" when value.TryGetSingle(out var treasury): nation.Treasury = treasury; return true;
-            case "publicdebt" when value.TryGetSingle(out var debt) && float.IsFinite(debt): nation.PublicDebt = Math.Max(0, debt); return true;
-            case "debtarrears" when value.TryGetSingle(out var arrears) && float.IsFinite(arrears): nation.DebtArrears = Math.Max(0, arrears); return true;
-            case "paymentarrears" when value.TryGetSingle(out var primary) && float.IsFinite(primary): nation.PaymentArrears = Math.Max(0, primary); return true;
-            case "creditconfidence" when value.TryGetSingle(out var confidence) && float.IsFinite(confidence): nation.CreditConfidence = Math.Clamp(confidence, 0, 1); return true;
-            case "gdp" when value.TryGetSingle(out var gdp): nation.Gdp = Math.Max(0, gdp); return true;
-            case "militaryspending" when value.TryGetSingle(out var spending): nation.MilitarySpending = Math.Clamp(spending, 0f, 1f); return true;
-            case "taxrate" when value.TryGetSingle(out var tax): nation.TaxRate = Math.Clamp(tax, 0f, 1f); return true;
-            case "stability" when value.TryGetSingle(out var stability): nation.Stability = Math.Clamp(stability, 0f, 1f); return true;
-            case "warsupport" when value.TryGetSingle(out var support): nation.WarSupport = Math.Clamp(support, 0f, 1f); return true;
-            case "manpower" when value.TryGetSingle(out var manpower): nation.ManpowerReserve = Math.Max(0f, manpower); return true;
+            case "population" when value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var population): nation.Population = Math.Max(0, population); return true;
+            case "treasury" when TryNumber(value, out var treasury): nation.Treasury = treasury; return true;
+            case "publicdebt" when TryNumber(value, out var debt): nation.PublicDebt = Math.Max(0, debt); return true;
+            case "debtarrears" when TryNumber(value, out var arrears): nation.DebtArrears = Math.Max(0, arrears); return true;
+            case "paymentarrears" when TryNumber(value, out var primary): nation.PaymentArrears = Math.Max(0, primary); return true;
+            case "creditconfidence" when TryNumber(value, out var confidence): nation.CreditConfidence = Math.Clamp(confidence, 0, 1); return true;
+            case "gdp" when TryNumber(value, out var gdp): nation.Gdp = Math.Max(0, gdp); return true;
+            case "militaryspending" when TryNumber(value, out var spending): nation.MilitarySpending = Math.Clamp(spending, 0f, 1f); return true;
+            case "taxrate" when TryNumber(value, out var tax): nation.TaxRate = Math.Clamp(tax, 0f, 1f); return true;
+            case "stability" when TryNumber(value, out var stability): nation.Stability = Math.Clamp(stability, 0f, 1f); return true;
+            case "warsupport" when TryNumber(value, out var support): nation.WarSupport = Math.Clamp(support, 0f, 1f); return true;
+            case "manpower" when TryNumber(value, out var manpower): nation.ManpowerReserve = Math.Max(0f, manpower); return true;
             default: return false;
         }
     }
@@ -1306,6 +1274,66 @@ public sealed class ModLoader
     {
         var directory = parts.Aggregate(package.PhysicalRoot, Path.Combine);
         return GameDataLoader.TopLevelDataFiles(directory, string.Join("/", parts), package.Errors);
+    }
+
+    /// <summary>
+    /// Which file a problem is in, as the modder would go looking for it: the mod's id and the
+    /// path inside the mod, "my_mod/common/buildings/90_works.json". A bare file name was not
+    /// enough - most mods have a 00_*.json in a dozen folders.
+    /// </summary>
+    private static string Where(ModPackage package, string path) =>
+        $"{package.Manifest?.Id ?? "mod"}/{Path.GetRelativePath(package.PhysicalRoot, path).Replace('\\', '/')}";
+
+    /// <summary>
+    /// Read one of a mod's files with every complaint about it filed under its name: the
+    /// catalogue's own ("'x' is not a field") as much as an exception that ends the file. The
+    /// catalogues report by entry and do not know which file they are reading.
+    /// </summary>
+    private static void ReadFile(ModPackage package, string path, Action<List<string>> read)
+    {
+        var errors = new List<string>();
+        try { read(errors); }
+        catch (Exception exception) { errors.Add(exception.Message); }
+        foreach (var error in errors) package.Errors.Add($"{Where(package, path)}: {error}");
+    }
+
+    /// <summary>
+    /// A number from a field that may hold anything. JsonElement's own TryGetSingle throws on a
+    /// string rather than answering false, so <c>"cost": "500"</c> used to end the whole file at
+    /// that entry; asked this way it is one field-level error and the file reads on.
+    /// </summary>
+    private static bool TryNumber(JsonElement value, out float number)
+    {
+        number = 0f;
+        return value.ValueKind == JsonValueKind.Number && value.TryGetSingle(out number) && float.IsFinite(number);
+    }
+
+    /// <summary>
+    /// A numeric field of an entry: absent is null and says nothing, present but not a number is
+    /// null and says which file, entry and field.
+    /// </summary>
+    private static float? NumberField(JsonElement entry, string key, ModPackage package, string path, string what)
+    {
+        if (!entry.TryGetProperty(key, out var value)) return null;
+        if (TryNumber(value, out var number)) return number;
+        package.Errors.Add($"{Where(package, path)}: '{what}.{key}' must be a number, not {Shown(value)}");
+        return null;
+    }
+
+    /// <summary>The same for a count of something, such as days.</summary>
+    private static int? WholeField(JsonElement entry, string key, ModPackage package, string path, string what)
+    {
+        if (!entry.TryGetProperty(key, out var value)) return null;
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole)) return whole;
+        package.Errors.Add($"{Where(package, path)}: '{what}.{key}' must be a whole number, not {Shown(value)}");
+        return null;
+    }
+
+    /// <summary>A value as the modder typed it, short, for an error message.</summary>
+    private static string Shown(JsonElement value)
+    {
+        var raw = value.GetRawText();
+        return raw.Length <= 40 ? raw : raw[..40] + "…";
     }
 
     private static void ApplyManifestScenarioRules(ModPackage package, Campaign campaign)

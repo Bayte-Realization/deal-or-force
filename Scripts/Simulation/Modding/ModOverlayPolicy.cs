@@ -68,6 +68,15 @@ public static class ModOverlayPolicy
         "common/support",
         "common/tactical_doctrines",
         "common/strategic_doctrines",
+        // Read through GameDataLoader and ModLoader like the rest since they became moddable, so
+        // a total conversion set in another age may empty them too: its own diseases, disasters,
+        // world situations, ambitions and campaign switches, and none of 2024's.
+        "common/mechanics",
+        "common/mechanic_presets",
+        "common/diseases",
+        "common/disasters",
+        "common/situations",
+        "common/ambitions",
         "events",
         "history/countries",
         "history/states",

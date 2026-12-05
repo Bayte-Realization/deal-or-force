@@ -8,9 +8,11 @@
 {
   "revenues": {
 
-    // Naming a line the base game already has replaces that line and leaves the other
-    // sixteen alone. Here income tax raises half again as much and is resented sooner,
-    // which is a different country to govern without being a different game.
+    // Naming a line the base game already has changes that line and leaves the other
+    // sixteen alone. Only the fields written change, so `"income_tax": { "yield": 0.36 }`
+    // would be enough for the yield; a `scale` or `effects` block replaces that block whole.
+    // Here income tax raises half again as much and is resented sooner, which is a
+    // different country to govern without being a different game.
     "income_tax": {
       "name": "Income tax",
       "description": "A direct levy on incomes, collected by a state that is good at collecting.",

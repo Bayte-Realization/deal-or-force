@@ -155,7 +155,10 @@ static class ModReachTests
         return (loader, package);
     }
 
-    [TestSuite("--mod-reach-only", IncludeInDefaultRun = false, Description = "Verifies ModLoader overrides across all 91 GameDataLoader categories, remove semantics, and standalone presentation.")]
+    // In the default run, and last in it: about half a minute, every file in a temporary folder,
+    // and the catalogues it overlays are put back by an empty ModLoader at the end. While it was
+    // opt-in, six folders a mod could fill and the game silently ignored went unnoticed.
+    [TestSuite("--mod-reach-only", Order = 20000, IncludeInDefaultRun = true, Description = "Verifies ModLoader overrides across every GameDataLoader category, remove semantics, replace/exclude paths, field-level budget merges, file-named errors and standalone presentation.")]
     public static void Run()
     {
         var temp = Path.Combine(Path.GetTempPath(), "dof-mod-reach-" + Guid.NewGuid().ToString("N"));
@@ -198,13 +201,26 @@ static class ModReachTests
             }
 
             // Fail if ANY folder requested through GameDataLoader.Asked lacks an explicit reach test.
-            var unverified = asked.Where(k => !tested.Contains(k)).OrderBy(k => k, StringComparer.Ordinal).ToList();
+            // In the default run Asked holds what every earlier suite read, not only what the warm-up
+            // above reads, so two kinds of entry are set aside by name rather than by accident:
+            //  - "common" and "history" hold categories and are not one; tests ask for them to build paths;
+            //  - map_data/unclaimed_regions is real debt: ColonisationCore reads only the base game's
+            //    copy (a legacy folder the base game no longer ships), and ModLoader has no reader for a
+            //    mod's. It is named here so the next folder like it still fails this check.
+            var notCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "common", "history" };
+            var knownDebt = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "map_data/unclaimed_regions" };
+            var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k))
+                .OrderBy(k => k, StringComparer.Ordinal).ToList();
             Check(unverified.Count == 0,
-                $"every folder in GameDataLoader.Asked is covered with zero debt (missing: {string.Join(", ", unverified)})");
+                $"every folder in GameDataLoader.Asked is covered, known debt aside: {string.Join(", ", knownDebt)} (missing: {string.Join(", ", unverified)})");
 
             VerifyRemoveSemantics(Path.Combine(temp, "remove"));
             VerifyTopLevelDepthRule(Path.Combine(temp, "depth"));
             VerifyApplyPresentationStandalone(Path.Combine(temp, "presentation"));
+            VerifySwitchedOffModLeavesNothing(Path.Combine(temp, "switched_off"));
+            VerifyReplaceAndExcludeReachTheSix(Path.Combine(temp, "replace"));
+            VerifyBudgetLineFieldMerge(Path.Combine(temp, "budget"));
+            VerifyTypoNamesTheFile(Path.Combine(temp, "typo"));
         }
         finally
         {
@@ -382,6 +398,25 @@ static class ModReachTests
         new("common/terrain", "common/terrain/90_reach.json", "{\"reach_terrain\":{\"name\":\"Reach Terrain\",\"color\":\"#13579B\",\"movement_speed\":1.25}}",
             (_, _, _) => TerrainCatalog.All.Any(t => t.Id == "reach_terrain")),
 
+        new("common/grand_projects", "common/grand_projects/90_reach.json", "{\"transcontinental_hsr\":{\"order\":77}}",
+            (_, _, _) => GrandProjectCatalog.Find("transcontinental_hsr")?.Order == 77),
+        new("common/graphics_presets", "common/graphics_presets/90_reach.json", "{\"reach_look\":{\"setting\":\"graphics_preset\",\"name\":\"Reach Look\",\"order\":999}}",
+            (_, _, _) => GraphicsPresets.Find("reach_look")?.Name == "Reach Look"),
+
+        // --- The six folders that used to read only the base game's files ---
+        new("common/mechanics", "common/mechanics/90_reach.json", "{\"mechanics\":{\"reach_switch\":{\"group\":\"other\",\"order\":7}}}",
+            (_, _, _) => MechanicCatalogue.Find("reach_switch")?.Order == 7),
+        new("common/mechanic_presets", "common/mechanic_presets/90_reach.json", "{\"reach_preset\":{\"name\":\"Reach Preset\",\"features\":{\"elections\":false}}}",
+            (_, _, _) => MechanicPresets.Find("reach_preset")?.Name == "Reach Preset"),
+        new("common/diseases", "common/diseases/90_reach.json", "{\"reach_fever\":{\"name\":\"Reach Fever\",\"annual_chance\":0.01}}",
+            (_, _, _) => DiseaseCatalog.Find("reach_fever")?.NameKey == "Reach Fever"),
+        new("common/disasters", "common/disasters/90_reach.json", "{\"reach_quake\":{\"name\":\"Reach Quake\",\"annual_chance\":0.01}}",
+            (_, _, _) => DisasterCatalog.Find("reach_quake")?.NameKey == "Reach Quake"),
+        new("common/situations", "common/situations/90_reach.json", "{\"reach_crisis\":{\"name\":\"Reach Crisis\",\"category\":\"economic\"}}",
+            (_, _, _) => WorldSituationCatalog.Find("reach_crisis")?.NameKey == "Reach Crisis"),
+        new("common/ambitions", "common/ambitions/90_reach.json", "{\"reach_ambition\":{\"name\":\"Reach Ambition\",\"metric\":\"gdp_growth\"}}",
+            (_, _, _) => NationalAmbitions.FindAmbition("reach_ambition")?.Name == "Reach Ambition"),
+
         // --- History & Map Data & Presentation & Localization ---
         new("history/countries/2024", "history/countries/2024/90_reach.json", "{\"KOR\":{\"population\":55555555}}",
             (c, _, _) => c.NationByTag("KOR")?.Population == 55555555),
@@ -452,6 +487,116 @@ static class ModReachTests
             pixels[i + 2] = 0x68;
         }
         return new RgbDataMap(width, height, pixels);
+    }
+
+    /// <summary>One mod in a folder of its own, files given by path inside the mod, applied to a fresh small world.</summary>
+    private static (ModPackage Package, Campaign World) ApplyMod(string root, string manifest, params (string Path, string Json)[] files)
+    {
+        Directory.CreateDirectory(root);
+        using var parsed = System.Text.Json.JsonDocument.Parse(manifest);
+        var mod = Path.Combine(root, parsed.RootElement.GetProperty("id").GetString()!);
+        Directory.CreateDirectory(mod);
+        File.WriteAllText(Path.Combine(mod, "manifest.json"), manifest);
+        foreach (var (rel, json) in files)
+        {
+            var full = Path.Combine(mod, rel.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllText(full, json);
+        }
+        var loader = new ModLoader();
+        loader.Discover(new[] { root }, new ContentSelection(), includeDlc: false);
+        var world = MiniWorld();
+        loader.ApplyCampaignData(world);
+        return (loader.Packages.Single(), world);
+    }
+
+    /// <summary>The campaign after a mod is switched off starts from the base game in all six folders.</summary>
+    private static void VerifySwitchedOffModLeavesNothing(string root)
+    {
+        var (pkg, _) = ApplyMod(root, "{\"id\":\"six\",\"enabled\":true}",
+            ("common/mechanics/90_six.json", "{\"mechanics\":{\"six_switch\":{\"group\":\"other\"}}}"),
+            ("common/mechanic_presets/90_six.json", "{\"six_preset\":{\"name\":\"Six\"}}"),
+            ("common/diseases/90_six.json", "{\"six_fever\":{\"name\":\"Six Fever\"}}"),
+            ("common/disasters/90_six.json", "{\"six_quake\":{\"name\":\"Six Quake\"}}"),
+            ("common/situations/90_six.json", "{\"six_crisis\":{\"name\":\"Six Crisis\"}}"),
+            ("common/ambitions/90_six.json", "{\"six_ambition\":{\"name\":\"Six Ambition\"}}"));
+        Check(pkg.Errors.Count == 0 && MechanicCatalogue.Find("six_switch") is not null && MechanicPresets.Find("six_preset") is not null &&
+              DiseaseCatalog.Find("six_fever") is not null && DisasterCatalog.Find("six_quake") is not null &&
+              WorldSituationCatalog.Find("six_crisis") is not null && NationalAmbitions.FindAmbition("six_ambition") is not null,
+            "one mod reaches mechanics, presets, diseases, disasters, situations and ambitions at once");
+
+        new ModLoader().ApplyCampaignData(MiniWorld());
+        Check(MechanicCatalogue.Find("six_switch") is null && MechanicPresets.Find("six_preset") is null &&
+              DiseaseCatalog.Find("six_fever") is null && DisasterCatalog.Find("six_quake") is null &&
+              WorldSituationCatalog.Find("six_crisis") is null && NationalAmbitions.FindAmbition("six_ambition") is null,
+            "the next campaign without the mod keeps none of its entries in the six folders");
+        Check(DiseaseCatalog.All.Count > 0 && DisasterCatalog.All.Count > 0 && WorldSituationCatalog.All.Count > 0 &&
+              NationalAmbitions.All.Count > 0 && MechanicPresets.All.Count > 0,
+            "and still has the base game's own");
+    }
+
+    /// <summary>replace_paths and exclude_paths reach the folders that used to read the disk themselves.</summary>
+    private static void VerifyReplaceAndExcludeReachTheSix(string root)
+    {
+        try
+        {
+            var (pkg, _) = ApplyMod(root,
+                "{\"id\":\"only_mine\",\"enabled\":true,\"replace_paths\":[\"common/diseases\",\"common/ambitions\"]," +
+                "\"exclude_paths\":[\"common/disasters/00_disasters.json\"]}",
+                ("common/diseases/90_only.json", "{\"only_fever\":{\"name\":\"Only Fever\"}}"),
+                ("common/ambitions/90_only.json", "{\"only_ambition\":{\"name\":\"Only Ambition\"}}"));
+            Check(pkg.Errors.Count == 0 && DiseaseCatalog.All.Count == 1 && DiseaseCatalog.All[0].Id == "only_fever",
+                $"replace_paths common/diseases leaves only the mod's diseases ({string.Join(", ", DiseaseCatalog.All.Select(d => d.Id))}" +
+                $"{(pkg.Errors.Count > 0 ? "; " + string.Join(" | ", pkg.Errors) : "")})");
+            Check(NationalAmbitions.All.Count == 1 && NationalAmbitions.Directives.Count == 0,
+                "replace_paths common/ambitions leaves only the mod's ambitions");
+            Check(DisasterCatalog.All.Count == 0, "exclude_paths drops the base game's disaster file");
+        }
+        finally { new ModLoader().ApplyCampaignData(MiniWorld()); }
+        Check(DiseaseCatalog.All.Count > 1 && DisasterCatalog.All.Count > 0, "the base game's diseases and disasters come back without the mod");
+    }
+
+    /// <summary>A budget line named by a mod changes only the fields the mod writes.</summary>
+    private static void VerifyBudgetLineFieldMerge(string root)
+    {
+        var (pkg, _) = ApplyMod(root, "{\"id\":\"lean_tax\",\"enabled\":true}",
+            ("common/budget/90_yield.json", "{\"revenues\":{\"income_tax\":{\"yield\":0.2}}}"),
+            ("common/budget/91_blocks.json", "{\"expenses\":{\"welfare\":{\"effects\":{\"radicalism\":-0.001}}}}"));
+        var income = BudgetCore.Find("income_tax");
+        Check(pkg.Errors.Count == 0 && income is { PlayerSet: true } && Math.Abs(income.Yield - 0.2f) < 1e-6f &&
+              Math.Abs(income.Neutral - 0.22f) < 1e-6f && Math.Abs(income.Growth + 0.03f) < 1e-6f,
+            $"{{\"income_tax\":{{\"yield\":0.2}}}} keeps the slider, neutral 0.22 and growth -0.03 " +
+            $"(player={income?.PlayerSet}, neutral={income?.Neutral}, growth={income?.Growth}, yield={income?.Yield})");
+        Check(income.Factors.Length == 1 && income.ResentedAbove > 0f && Math.Abs(income.Maximum - 0.6f) < 1e-6f,
+            "and its scale, its limits and its resentment");
+        var welfare = BudgetCore.Find("welfare");
+        Check(welfare is { PlayerSet: true } && Math.Abs(welfare.Radicalism + 0.001f) < 1e-6f &&
+              welfare.Living == 0f && welfare.Growth == 0f,
+            "an effects block written by a mod replaces the line's effects whole");
+        new ModLoader().ApplyCampaignData(MiniWorld());
+        Check(Math.Abs(BudgetCore.Find("income_tax").Yield - 0.24f) < 1e-6f, "the base income tax comes back without the mod");
+    }
+
+    /// <summary>A quoted number is one error that names its file, and the rest of the file loads.</summary>
+    private static void VerifyTypoNamesTheFile(string root)
+    {
+        var (pkg, world) = ApplyMod(root, "{\"id\":\"typo\",\"enabled\":true}",
+            ("common/buildings/90_typo.json",
+                "{\"Port\":{\"cost\":\"500\"},\"typo_works\":{\"name\":\"Typo Works\",\"cost\":12,\"days\":30,\"capacity_gain\":1}}"),
+            ("common/countries/90_typo.json", "{\"KOR\":{\"treasury\":\"500\",\"name\":\"Typo Korea\"}}"),
+            ("common/mechanics/90_typo.json", "{\"mechanics\":{\"typo_switch\":{\"colour\":\"red\"}}}"));
+        var errors = string.Join(" | ", pkg.Errors);
+        Check(pkg.Errors.Any(e => e.StartsWith("typo/common/buildings/90_typo.json: ", StringComparison.Ordinal) &&
+                                  e.Contains("'Port.cost' must be a number", StringComparison.Ordinal)),
+            $"\"cost\": \"500\" is reported against typo/common/buildings/90_typo.json ({errors})");
+        Check(BuildingCatalog.TryParse("typo_works", out _), "the building after the typo still loads");
+        Check(pkg.Errors.Any(e => e.StartsWith("typo/common/countries/90_typo.json: ", StringComparison.Ordinal) && e.Contains("KOR.treasury", StringComparison.Ordinal)),
+            "a quoted country number names its file and field");
+        Check(world.NationByTag("KOR")?.Name == "Typo Korea", "the country's next field still loads");
+        Check(pkg.Errors.Any(e => e.StartsWith("typo/common/mechanics/90_typo.json: ", StringComparison.Ordinal)),
+            "a catalogue's own complaint is filed under the mod's file too");
+        Check(pkg.Errors.Count == 3, $"one error per mistake, no more ({pkg.Errors.Count}: {errors})");
+        new ModLoader().ApplyCampaignData(MiniWorld());
     }
 
     private static void VerifyRemoveSemantics(string root)

@@ -191,7 +191,10 @@ public static class ModManagerRows
         parts.Add(Loc.Get(!enabled ? "MOD_MANAGER_OFF" : willLoad ? "MOD_MANAGER_ON" : "MOD_MANAGER_BLOCKED"));
         if (!ModPackageTools.Fits(package.Manifest.SupportedGameVersion, GameBuildInfo.Version))
             parts.Add(string.Format(Loc.Get("MOD_MANAGER_MADE_FOR"), package.Manifest.SupportedGameVersion));
-        if (package.Errors.Count > 0) parts.Add(package.Errors[0]);
+        // The count as well as the first: a mod with one typo and a mod with forty looked alike.
+        if (package.Errors.Count == 1) parts.Add(package.Errors[0]);
+        else if (package.Errors.Count > 1)
+            parts.Add(string.Format(Loc.Get("MOD_MANAGER_ERRORS"), package.Errors.Count, package.Errors[0]));
         return string.Join(" · ", parts);
     }
 

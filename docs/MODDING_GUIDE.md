@@ -120,8 +120,13 @@ Every JSON in `common/defines` is an object. Names are insensitive to case, `_` 
 }
 ```
 
-The full current list is in `Scripts/Simulation/Defines.cs`. An unknown name does not break
-startup: the loader raises a warning and keeps the base value.
+The list is not in one file. `Defines` is a single class split across about two hundred
+source files: `Scripts/Simulation/Defines.cs` holds the oldest numbers, and most systems
+declare theirs beside their own code as `public sealed partial class Defines` (the finance
+ministry's `Staff*` numbers, for instance, are in `Scripts/Simulation/AiTreasuryMinister.cs`).
+To see them all, search `Scripts/` for `partial class Defines`; the shipped values a mod is
+most likely to change are also written out in `game/common/defines/*.json`. An unknown name
+does not break startup: the loader raises a warning and keeps the base value.
 
 The game's own base military values are in `game/common/defines/military.json`. The file
 really is loaded before a campaign is created and is copied into the desktop build. It
@@ -603,6 +608,80 @@ deposit is richest and anything else in its biggest region. So a chain a mod add
 the AI as soon as some country is short of what it makes. The thresholds are in
 `common/defines/15_ai_building.json`.
 
+## Budget lines
+
+Everything a government raises and spends is a line in `common/budget`, and every line is the
+same arithmetic: `amount = basis · rate · yield · (constant + Σ weight · factor)`. The
+vocabulary (`basis`, `yield`, `scale`, `rate`, `effects`, `resented_above`) is documented at
+the top of `game/common/budget/00_budget.json`, and `mods/_templates/budget_and_taxes` is a
+working example.
+
+**Changing one field.** Naming a line the game already has changes only the fields you write;
+everything else stays as the base game (or an earlier mod) left it:
+
+```json
+{ "revenues": { "income_tax": { "yield": 0.2 } } }
+```
+
+Income tax now yields 0.2 and keeps its slider (`"player": true`), its limits, its neutral rate
+of 0.22, its growth effect of -0.03 and its resentment above 0.32. `rate` and `resented_above`
+merge field by field too. Two blocks are replaced whole when you write them, because each is
+one sum: `scale` (the constant goes back to 1 and only the factors you list are weighted) and
+`effects` (an effect you leave out becomes 0). Earlier builds rebuilt a named line from
+nothing, so the example above silently lost the slider and every effect.
+
+**Where a country keeps its rate.** Four lines are stored on the country itself, because the
+sliders, the AI cabinet, scripted effects, campaign commands and every old save call them by
+these names:
+
+| line | country field |
+|---|---|
+| `income_tax` | `TaxRate` |
+| `armed_forces` | `MilitarySpending` |
+| `welfare` | `WelfareSpending` |
+| `education` | `EducationSpending` |
+
+Every other line, including any line a mod adds, keeps its rate in the country's
+`PolicyRates` table under the line's id, starting from the line's `rate.default`. A line with
+`"player": false` has no slider and a fixed rate of 1.
+
+**`debt_interest` is the key rate.** It is stored as a budget line, but it belongs to the
+central bank: the budget screen, "balance to zero" and the delegated finance ministry leave it
+alone, and an independent bank moves it every week. What its rate means is set in
+`common/inflation` (see "The key rate" below).
+
+**The delegated finance ministry.** When a player hands the treasury over
+(`Scripts/Simulation/AiTreasuryMinister.cs`), once a month it moves:
+
+- `armed_forces`, towards `AiWartimeMilitarySpending`, `AiTenseMilitarySpending` or
+  `AiPeacetimeMilitarySpending` (at war, under threat, at peace), 35% of the way each month;
+- the taxes: every line with `"player": true` on the revenue side charged against `output`.
+  In the base game that is `income_tax`, `value_added_tax`, `corporate_tax`, `payroll_levy`,
+  `resource_royalties` and `state_enterprise`; a tax a mod adds is managed the same way, with
+  its `resented_above` threshold (or a quarter of the way from neutral to maximum) as its
+  comfortable ceiling;
+- five spending lines towards their norms: `welfare`, `health_care`, `education`,
+  `infrastructure` and `research`.
+
+It never touches `debt_interest`, the lines without a slider (`tariffs`, `trade`,
+`administration`, `policing`), or a spending line a mod adds: such a line stays where the player
+set it. Its numbers are defines:
+
+| define | default | meaning |
+|---|---|---|
+| `StaffHealthTarget` | 0.030 | `health_care` norm |
+| `StaffEducationTarget` | 0.045 | `education` norm |
+| `StaffEducationCatchUp` | 0.060 | `education` norm while literacy is under 0.72 |
+| `StaffInfrastructureTarget` | 0.025 | `infrastructure` norm |
+| `StaffResearchTarget` | 0.015 | `research` norm |
+| `StaffResearchMatureTarget` | 0.025 | `research` norm at literacy 0.85 and above |
+| `StaffWelfareUnrestTopUp` | 0.025 | added to `welfare`'s neutral rate while the country is unsettled |
+| `StaffSpendingFloorShare` | 0.5 | share of each norm a squeezed treasury still keeps (`welfare` keeps 0.8 of neutral) |
+| `StaffRateStep` | 0.005 | one move: this much of one line's rate |
+| `StaffMonthlyMoves` | 10 | moves a month, all lines together |
+| `StaffMovesPerLine` | 3 | moves one line may take in a month |
+| `StaffTaxStabilityFloor` | 0.50 | below this stability a treasury that can still pay its way cuts spending instead of raising taxes |
+
 ## Money: inflation and the central bank
 
 The whole monetary model is `common/inflation`, about two dozen numbers, and not one of them
@@ -1012,6 +1091,11 @@ data and GDScript mods should be the default recommendation.
 4. Run at least a month at speeds 1 and 5.
 5. Save, and confirm the mod set is the same after a restart.
 6. For C#, build the mod and the game separately with zero warnings.
+
+Every data error names the mod and the file, as in
+`my_mod/common/buildings/90_works.json: 'Port.cost' must be a number, not "500"`. A value of
+the wrong kind costs that field only; the rest of the file still loads. The mod manager shows
+how many errors a mod has and the first of them.
 
 ## A familiar content structure
 

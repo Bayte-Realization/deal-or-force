@@ -28,8 +28,9 @@
 // `resented_above` is for a rate people tolerate up to a point and then do not: nothing
 // below the threshold, and `living` / `radicalism` per point above it.
 //
-// To retune one line, a mod names that line and inherits every other. To add a tax the game
-// never had, give it an id nothing else uses. Nothing here is compiled in.
+// To retune one line, a mod names that line and inherits every other. Within the line it writes
+// only the fields it changes; a `scale` or `effects` block it writes replaces that block whole.
+// To add a tax the game never had, give it an id nothing else uses. Nothing here is compiled in.
 //
 // The eight lines the game shipped with are marked "shipped"; they reproduce the budget
 // exactly as it was before any of this was data, and the bench proves it. The new lines all
