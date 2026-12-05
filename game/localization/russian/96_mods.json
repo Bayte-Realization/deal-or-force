@@ -22,6 +22,7 @@
   "MOD_MANAGER_OFF": "Выключен",
   "MOD_MANAGER_BLOCKED": "Включён, но нужный ему мод отсутствует или выключен",
   "MOD_MANAGER_MADE_FOR": "сделан для версии игры {0}",
+  "MOD_MANAGER_ERRORS": "ошибок: {0}, первая: {1}",
   "MOD_MANAGER_CONFLICTS": "Моды, которые меняют одни и те же файлы (побеждает последний в списке):",
   "MOD_MANAGER_CONFLICT_LINE": "{0}: {1}; побеждает {2}",
   "MOD_MANAGER_CONFLICT_MORE": "…и ещё {0} файлов",

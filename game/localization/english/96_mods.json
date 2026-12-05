@@ -22,6 +22,7 @@
   "MOD_MANAGER_OFF": "Off",
   "MOD_MANAGER_BLOCKED": "On, but a mod it needs is missing or off",
   "MOD_MANAGER_MADE_FOR": "made for game version {0}",
+  "MOD_MANAGER_ERRORS": "{0} problems, the first: {1}",
   "MOD_MANAGER_CONFLICTS": "Mods that change the same files (the last one in the list wins):",
   "MOD_MANAGER_CONFLICT_LINE": "{0}: {1}; {2} wins",
   "MOD_MANAGER_CONFLICT_MORE": "…and {0} more files",

@@ -131,6 +131,9 @@ public sealed class BudgetLine
     public float ResentedRadicalism;
 
     internal bool IsDebtInterest;
+
+    /// <summary>A copy to change field by field; its arrays are replaced when it is read, never written into.</summary>
+    internal BudgetLine Copy() => (BudgetLine)MemberwiseClone();
 }
 
 /// <summary>What a week of budget did, without any of it being written down as prose.</summary>
@@ -280,8 +283,10 @@ public static class BudgetCore
     }
 
     /// <summary>
-    /// Add or replace lines from one file. Later wins by id, so a mod that only wants
-    /// income tax to yield less names `income_tax` and inherits the other sixteen.
+    /// Add lines from one file, or change the ones already there. Later wins by id, field by
+    /// field: a mod that only wants income tax to yield less writes `"income_tax": {"yield": 0.2}`
+    /// and keeps its slider, its neutral rate, its effects and its resentment. A `scale` or
+    /// `effects` block it does write replaces that block whole, since half of a sum is not one.
     /// </summary>
     public static void Merge(JsonElement root, List<string> errors = null)
     {
@@ -303,7 +308,9 @@ public static class BudgetCore
             foreach (var entry in group.Value.EnumerateObject())
             {
                 if (entry.Value.ValueKind != JsonValueKind.Object) continue;
-                var line = Read(entry.Name, side.Value, entry.Value, errors);
+                // Read over a copy, not the line itself: a line the file gets wrong is refused
+                // whole and the one already loaded stays as it was.
+                var line = Read(entry.Name, side.Value, entry.Value, errors, Find(entry.Name.Trim()));
                 if (line is null) continue;
                 Lines.RemoveAll(existing => string.Equals(existing.Id, line.Id, StringComparison.OrdinalIgnoreCase));
                 Lines.Add(line);
@@ -380,7 +387,9 @@ public static class BudgetCore
         LevyLines = levies.ToArray();
     }
 
-    private static BudgetLine Read(string id, BudgetSide side, JsonElement element, List<string> errors)
+    /// <param name="existing">The line already loaded under this id, if any: the result starts as a copy of it.</param>
+    private static BudgetLine Read(string id, BudgetSide side, JsonElement element, List<string> errors,
+        BudgetLine existing = null)
     {
         if (string.IsNullOrWhiteSpace(id))
         {
@@ -388,9 +397,10 @@ public static class BudgetCore
             return null;
         }
 
-        var line = new BudgetLine { Id = id.Trim(), Side = side, Name = id.Trim() };
-        var factors = new List<int>();
-        var weights = new List<float>();
+        var line = existing?.Copy() ?? new BudgetLine { Id = id.Trim(), Name = id.Trim() };
+        line.Side = side;
+        var factors = new List<int>(line.Factors);
+        var weights = new List<float>(line.Weights);
 
         foreach (var field in element.EnumerateObject())
         {
@@ -417,12 +427,19 @@ public static class BudgetCore
                     line.Order = (int)Number(field.Value, line.Order);
                     break;
                 case "scale" when field.Value.ValueKind == JsonValueKind.Object:
+                    // The bracket is one sum: a factor kept from the line underneath would be
+                    // weighted into a formula its author never wrote.
+                    factors.Clear();
+                    weights.Clear();
+                    line.Constant = 1f;
                     ReadScale(id, field.Value, line, factors, weights, errors);
                     break;
                 case "rate" when field.Value.ValueKind == JsonValueKind.Object:
                     ReadRate(field.Value, line);
                     break;
                 case "effects" when field.Value.ValueKind == JsonValueKind.Object:
+                    // Likewise the effects: writing only `growth` means the line does nothing else.
+                    line.Growth = line.Living = line.Literacy = line.Radicalism = line.Stability = 0f;
                     ReadEffects(id, field.Value, line, errors);
                     break;
                 case "resented_above" when field.Value.ValueKind == JsonValueKind.Object:

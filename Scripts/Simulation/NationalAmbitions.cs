@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 
@@ -125,25 +124,11 @@ public static class NationalAmbitions
             DirectiveById.Clear();
             DirectiveList.Clear();
 
-            var gameRoot = GameDataLoader.DataFolder();
-            if (string.IsNullOrWhiteSpace(gameRoot)) return;
-            var folder = Path.Combine(gameRoot, "common", "ambitions");
-            if (!Directory.Exists(folder)) return;
-
-            var files = StructuredData.Files(folder, SearchOption.TopDirectoryOnly)
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase);
-            foreach (var file in files)
-            {
-                try
-                {
-                    using var doc = StructuredData.ReadDocument(file);
-                    Merge(doc.RootElement, errors);
-                }
-                catch (Exception ex)
-                {
-                    errors?.Add($"common/ambitions/{Path.GetFileName(file)}: {ex.Message}");
-                }
-            }
+            // Through the shared loader, so a total conversion's replace_paths/exclude_paths and
+            // JSON patches apply here too. Mods layer on top in ModLoader.
+            foreach (var document in GameDataLoader.DataDocuments("common", "ambitions"))
+                using (document)
+                    Merge(document.RootElement, errors);
         }
     }
 
