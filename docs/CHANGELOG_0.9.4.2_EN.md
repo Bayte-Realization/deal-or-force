@@ -12,6 +12,7 @@
   - No interface size leaves less than 600 canvas pixels of height or 1080 of width now. A monitor keeps 75–175%; the S22 stops at 120%, a 16:9 phone at about 118%.
   - The slider shows the range this screen has and says why it stops there. A size saved on a larger screen is kept and used up to that limit.
 - **The interface size changes when you let go of the slider.** At every step of a drag the whole screen was redrawn at another size, and the slider ran away from the finger that was moving it. The number follows your finger; the screen changes once you let go. Keys still change it at once.
+- **The main menu draws at the chosen size from the start.** It stayed at 100% after every start until a campaign applied the size.
 - **The last guard.** A window whose content cannot shrink to its room is drawn smaller as a whole (down to 70%) instead of running past the screen. The game log names it (`WINDOW_FIT`).
 
 ## More room for the page

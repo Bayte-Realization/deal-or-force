@@ -200,6 +200,9 @@ public partial class MainMenuScene : Control
         // changed or the window lost focus, so a menu opened fresh ran uncapped - harmless over
         // a still picture, a hot graphics card over a turning planet.
         ApplyMenuMaxFps();
+        // The interface size too: the menu was drawn at 100% after every start whatever the player had
+        // chosen, until a campaign applied it (the S22, 5 December 2026).
+        InterfaceScale.Apply(GetWindow());
 
         // The world itself, behind everything: a live planet wearing the game's own map as it
         // stands on the first day - no badges, no stars, no names, so it reads the same in
