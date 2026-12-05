@@ -182,17 +182,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.9.3.8", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.9.3.8", StringComparison.Ordinal) &&
+    Check(ruMarkdown.Contains("PortAlpha 0.9.4.1", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.9.4.1", StringComparison.Ordinal) &&
           ruMarkdown.Contains("5 декабря 2026", StringComparison.Ordinal) &&
           enMarkdown.Contains("5 December 2026", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
           enMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 25 → 26", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 25 → 26", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Министерство финансов", StringComparison.Ordinal) &&
-          enMarkdown.Contains("finance ministry", StringComparison.Ordinal),
-        "Both PortAlpha 0.9.3.8 changelogs carry the 5 December 2026 date, the Android version code and the finance ministry");
+          ruMarkdown.Contains("`versionCode` 26 → 27", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 26 → 27", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("Один стиль для всех окон", StringComparison.Ordinal) &&
+          enMarkdown.Contains("One style for every window", StringComparison.Ordinal),
+        "Both PortAlpha 0.9.4.1 changelogs carry the 5 December 2026 date, the Android version code and the one style");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
