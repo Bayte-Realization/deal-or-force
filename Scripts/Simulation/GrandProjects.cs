@@ -36,6 +36,12 @@ public sealed class GrandProjectInstance
     public int CompletedDay = -1;
     public int LastSabotageDay = -9999;
     public float TotalInvestedBillions;
+    /// <summary>
+    /// The partner's share of <see cref="TotalInvestedBillions"/>. Kept apart so a cancelled
+    /// project gives each side back its own salvage: the host used to be refunded a share of the
+    /// partner's money too. A save from before this has 0 here, which is the old reckoning.
+    /// </summary>
+    public float PartnerInvestedBillions;
 
     [System.Text.Json.Serialization.JsonIgnore]
     internal bool LastOperationalCached;
@@ -57,7 +63,8 @@ public sealed class GrandProjectInstance
         StartedDay = StartedDay,
         CompletedDay = CompletedDay,
         LastSabotageDay = LastSabotageDay,
-        TotalInvestedBillions = TotalInvestedBillions
+        TotalInvestedBillions = TotalInvestedBillions,
+        PartnerInvestedBillions = PartnerInvestedBillions
     };
 }
 
@@ -567,13 +574,21 @@ public static class GrandProjects
     {
         var inst = FindById(c, instanceId);
         if (!CanCancel(c, nation, inst, out _)) return false;
-        var salvage = MathF.Max(0f, inst.TotalInvestedBillions * M.Clamp01(c.Defines.GrandProjectCancelSalvageShare));
+        // Each side gets back the salvage of what it paid in, not of what the other did.
+        var share = M.Clamp01(c.Defines.GrandProjectCancelSalvageShare);
+        var partnerPaid = M.Clamp(inst.PartnerInvestedBillions, 0f, MathF.Max(0f, inst.TotalInvestedBillions));
+        var salvage = MathF.Max(0f, (inst.TotalInvestedBillions - partnerPaid) * share);
         if (salvage > 0f)
         {
             nation.Treasury += salvage;
             MoneyLedger.Book(nation, MoneyFlow.Construction, salvage);
         }
         var partnerId = inst.PartnerNationId;
+        if (partnerPaid * share > 0f && partnerId >= 0 && c.NationById(partnerId) is { } partner)
+        {
+            partner.Treasury += partnerPaid * share;
+            MoneyLedger.Book(partner, MoneyFlow.ForeignAid, partnerPaid * share);
+        }
         c.GrandProjects.Remove(inst);
         RebuildModifiersFor(c, nation.Id);
         if (partnerId >= 0) RebuildModifiersFor(c, partnerId);
@@ -603,6 +618,7 @@ public static class GrandProjects
         inst.PartnerJoinedDay = c.ElapsedDays;
         inst.PartnerActive = true;
         inst.TotalInvestedBillions += cost;
+        inst.PartnerInvestedBillions += cost;
 
         var rel = CampaignDiplomacy.Get(c, partner.Id, host.Id);
         OpinionSystem.Remember(c, rel, "grand_project_consortium_partner");

@@ -24,6 +24,6 @@
   "wave6.ui.pm.baseline": "Базовый",
   "wave6.ui.pm.none": "Переключаемые методы производства не настроены.",
   "wave6.ui.pm.delta_output_fmt": "Выпуск {0}",
-  "wave6.ui.pm.delta_jobs_fmt": "Кадры {0}",
+  "wave6.ui.pm.delta_jobs_fmt": "Нужно рабочих {0}",
   "wave6.ui.pm.delta_energy_fmt": "Энергия {0}"
 }

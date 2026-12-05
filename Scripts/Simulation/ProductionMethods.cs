@@ -565,6 +565,9 @@ public sealed class SetProductionMethodCommand : ICampaignCommand
             nation.ActiveProductionMethods.Remove(canonicalBuilding);
         else
             nation.ActiveProductionMethods[canonicalBuilding] = method.Id;
+        // A player's own choice holds against their delegated industry ministry for the same 180
+        // days the ministry keeps its own (EvaluateAi): it used to be undone the following month.
+        if (nation.IsHuman) nation.LastProductionMethodAiDay = campaign.ElapsedDays;
 
         campaign.Chronicle.Record(campaign, "production_method_switched", nation.Id,
             subject: BuildingCatalog.Get(building).Name, place: method.Name, isPublic: false);

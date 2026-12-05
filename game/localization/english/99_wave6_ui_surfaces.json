@@ -24,6 +24,6 @@
   "wave6.ui.pm.baseline": "Baseline",
   "wave6.ui.pm.none": "No switchable production methods are configured.",
   "wave6.ui.pm.delta_output_fmt": "Out {0}",
-  "wave6.ui.pm.delta_jobs_fmt": "Jobs {0}",
+  "wave6.ui.pm.delta_jobs_fmt": "Labour need {0}",
   "wave6.ui.pm.delta_energy_fmt": "Energy {0}"
 }
