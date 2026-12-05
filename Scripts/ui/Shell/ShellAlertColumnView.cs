@@ -64,6 +64,12 @@ internal sealed partial class ShellAlertColumnView
     private bool _hasPreSnapHash;
     private int _localMutationRev;
     private bool _hasSnapHash;
+    /// <summary>The change key without what the running world moves on most refreshes: the map and the armies.</summary>
+    private int _lastPromptPreSnapHash;
+    private ulong _snapshotBuiltMsec;
+    private bool _snapshotHeldBack;
+    /// <summary>How long a fast world's map and army changes may wait for the next rebuild of the column.</summary>
+    private const ulong FastWorldRebuildMsec = 1000;
 
     public bool NeedsNewsRead(long chronicleLatestSeq, Campaign world) =>
         !ReferenceEquals(_newsWorld, world) || chronicleLatestSeq > _newsSeenSeq;
@@ -425,12 +431,26 @@ internal sealed partial class ShellAlertColumnView
         SyncMattersSeat(world, player, isObs);
         var nextHints = SettingsCatalog.Flag("ui_shell_next_hints");
         var movCount = isObs ? ObserverUiRules.ObservedLandlessMovements(world).Count : 0;
-        var preHash = HashCode.Combine(
+        var promptHash = HashCode.Combine(
             HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.LastCount),
-            HashCode.Combine(world.ElapsedDays, world.MapRevision, world.WarRevision, world.PendingEvents.Count, world.Armies.Count, movCount, _viewedAlerts.Count, _localMutationRev));
+            HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));
+        var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount);
         if (!inboxChanged && _hasPreSnapHash && _lastPreSnapHash == preHash) return;
+        // In a war at speed 4 and above the map and the armies change on most refreshes, and each rebuild was about a
+        // millisecond and 120 KB on a computer. Those two wait up to a second; a new day, a war, an event, anything the
+        // player did, and a paused clock still rebuild at once. TickNews does the rebuild that was held back.
+        var nowMsec = Time.GetTicksMsec();
+        if (!inboxChanged && _hasPreSnapHash && _lastPromptPreSnapHash == promptHash && WorldRunningFast() &&
+            nowMsec - _snapshotBuiltMsec < FastWorldRebuildMsec)
+        {
+            _snapshotHeldBack = true;
+            return;
+        }
         _hasPreSnapHash = true;
         _lastPreSnapHash = preHash;
+        _lastPromptPreSnapHash = promptHash;
+        _snapshotBuiltMsec = nowMsec;
+        _snapshotHeldBack = false;
 
         var snap = isObs
             ? ObserverUiRules.BuildWorldObserverSnapshot(world, _outlinerOpen)
@@ -464,6 +484,8 @@ internal sealed partial class ShellAlertColumnView
         // Fit unified sheet height tightly to its actual contents — zero empty hanging box!
         FitSheetBounds();
     }
+
+    private bool WorldRunningFast() => !(_ctx.IsPaused?.Invoke() ?? true) && (_ctx.GetSpeed?.Invoke() ?? 1) >= 4;
 
     private void RebuildAlertRows(ShellAlertSnapshot snap, Campaign world)
     {
@@ -546,6 +568,9 @@ internal sealed partial class ShellAlertColumnView
     {
         var world = _ctx.World;
         if (world is null) return;
+        if (_snapshotHeldBack && !_modalObscured &&
+            (!WorldRunningFast() || Time.GetTicksMsec() - _snapshotBuiltMsec >= FastWorldRebuildMsec))
+            Refresh();
         _newsClock += double.IsFinite(delta) && delta > 0.0 ? delta : 0.0;
 
         if (!ReferenceEquals(_newsWorld, world))
