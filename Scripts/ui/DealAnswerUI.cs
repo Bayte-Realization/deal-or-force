@@ -16,9 +16,11 @@ public partial class DealOrForceGame
     private const int DealAnswerTouch = 48;
     private VBoxContainer _dealAnswerStrip;
     private bool _dealAnswersOpen, _dealRuledOpen;
-    // Where the open list was scrolled to, and which list it was: the strip is rebuilt on every
-    // change, and a rebuilt list starts at the top - so choosing a rule halfway down the list
-    // threw the player back to the first one, every time.
+    // Where the player scrolled the open list to, and which list it was: the strip is rebuilt on
+    // every change, and a rebuilt list starts at the top - so choosing a rule halfway down the list
+    // threw the player back to the first one, every time. Written when the player scrolls, never
+    // read back from a rebuilt list: a choice rebuilds the strip twice in a row, and the second
+    // rebuild found the first one's list still at the top (5 December 2026, on the S22).
     private int _dealAnswerScrollY;
     private bool _dealAnswerScrollWasRules;
     private string _dealAnswerConfirmKind = "";
@@ -54,8 +56,6 @@ public partial class DealOrForceGame
     private void RefreshDealAnswerStrip()
     {
         if (!IsInstanceValid(_dealAnswerStrip) || _campaign?.Player is null) return;
-        if (_dealAnswerStrip.GetNodeOrNull<ScrollContainer>("StandingAnswersScroll") is { } previous)
-            _dealAnswerScrollY = previous.ScrollVertical;
         foreach (var child in _dealAnswerStrip.GetChildren()) { _dealAnswerStrip.RemoveChild(child); child.QueueFree(); }
         var player = _campaign.Player;
         var toggles = new HFlowContainer { Name = "StandingAnswerToggles" };
@@ -89,19 +89,22 @@ public partial class DealOrForceGame
         scroll.AddChild(list);
         if (_dealAnswersOpen) FillStandingAnswers(list, player);
         else FillDecidedByRule(list, player);
-        KeepScrolledTo(scroll, _dealAnswerScrollY);
+        KeepScrolledTo(scroll, _dealAnswerScrollY, y => _dealAnswerScrollY = y);
     }
 
     /// <summary>
-    /// Put a rebuilt list back where it was. Its rows are laid out after this frame, and a position
-    /// set before the scroll bar knows their height is clamped to the top: so it is set again each
-    /// time the bar's range grows, until it holds or the player scrolls it themselves.
+    /// Put a rebuilt list back where the player left it, and report where they take it next.
+    ///
+    /// The rows are laid out after this frame, and a position set before the scroll bar knows
+    /// their height is clamped to the top: so it is set again each time the bar's range grows,
+    /// until it holds. Until then a change of value is the range catching up and is not reported;
+    /// after it (or a scroll of the player's own once the range allows it) every change is.
     /// </summary>
-    private static void KeepScrolledTo(ScrollContainer scroll, int y)
+    private static void KeepScrolledTo(ScrollContainer scroll, int y, Action<int> scrolled)
     {
-        if (y <= 0 || !IsInstanceValid(scroll)) return;
+        if (!IsInstanceValid(scroll)) return;
         var bar = scroll.GetVScrollBar();
-        var held = false;
+        var held = y <= 0;
         void Apply()
         {
             if (held || !IsInstanceValid(scroll)) return;
@@ -109,8 +112,16 @@ public partial class DealOrForceGame
             held = scroll.ScrollVertical >= y;
         }
         bar.Changed += Apply;
-        // A wheel or a drag before the rows settle is the player's choice, not a range to correct.
-        bar.ValueChanged += value => { if (!held && (int)value != y && bar.MaxValue - bar.Page >= y) held = true; };
+        bar.ValueChanged += value =>
+        {
+            if (!IsInstanceValid(scroll) || !scroll.IsInsideTree()) return;
+            if (!held)
+            {
+                if ((int)value == y || bar.MaxValue - bar.Page < y) return;
+                held = true;
+            }
+            scrolled((int)value);
+        };
         Apply();
         Callable.From(Apply).CallDeferred();
     }
