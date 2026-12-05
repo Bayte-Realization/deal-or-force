@@ -106,6 +106,7 @@ public partial class ExportVerification
         }
         finally
         {
+            CloseTourScreens(game);
             SettingsCatalog.Store(InterfaceScale.SettingId, scale);
             game.Call("ApplySetting", InterfaceScale.SettingId);
             SettingsCatalog.Store("ui_shell", shell);
@@ -180,8 +181,60 @@ public partial class ExportVerification
     }
 }
 
+public partial class ExportVerification
+{
+    /// <summary>
+    /// DOF_TOUR_PROCLAIM=indochinese_federation (with DOF_TOUR_PLAY=VNM): the played country takes the
+    /// formable's identity as a proclamation leaves it - same tag, a formed id - and the shell's corner
+    /// must fly the flag the game now gives that country. On 5 December 2026 it kept the old one: the
+    /// corner redrew its flag only when the tag changed. Photographs before and after.
+    /// </summary>
+    private async Task TourProclaimedFlag(DealOrForceGame game, string formable)
+    {
+        var world = game.VerificationWorld;
+        var tag = System.Environment.GetEnvironmentVariable("DOF_TOUR_PLAY") is { Length: > 0 } played && played != "1" ? played : "VNM";
+        var nation = world.NationByTag(tag.Trim().ToUpperInvariant()) ?? world.Player;
+        if (nation is null) { Check(false, "the proclamation tour has a country to play"); return; }
+        world.ConfigureSinglePlayer(nation.Id);
+        SettingsCatalog.Store("ui_shell", "new");
+        game.Call("ApplySetting", "ui_shell");
+        game.VerificationPause();
+        await Wait(2.0);
+        game.VerificationRefreshShell();
+        await Wait(0.5);
+        var corner = game.FindChild("ShellFlagTexture", true, false) as TextureRect;
+        var before = corner?.Texture;
+        await Capture("proclaim-before");
+        nation.FormedNationId = formable;
+        game.VerificationRefreshShell();
+        await Wait(1.0);
+        var expected = DealOrForceGame.FlagTextureFor(nation.Tag);
+        GD.Print($"TOUR_PROCLAIM {nation.Tag} formed={formable} corner={(corner?.Texture?.ResourcePath ?? corner?.Texture?.ToString())} expected={(expected?.ResourcePath ?? expected?.ToString())}");
+        Check(corner is not null && expected is not null && corner.Texture == expected && corner.Texture != before,
+            $"the corner flies the proclaimed flag of {formable} (not the flag of {nation.Tag} before it)");
+        await Capture("proclaim-after");
+    }
+}
+
 public partial class DealOrForceGame
 {
+    internal void VerificationRefreshShell() => RefreshNewShell(force: true);
+
+    /// <summary>
+    /// Every campaign screen that is open, closed the way the game closes it (CampaignScreen's table).
+    /// The closers the tour named by hand missed Laws, and a workspace left open over the map took the
+    /// alert column and the camera from the release check that came next.
+    /// </summary>
+    internal void VerificationCloseScreens()
+    {
+        foreach (var screen in new[] { "Situation", "State Affairs", "Ledger", "Wars", "Diplomacy", "Laws", "Doctrines",
+                     "Trade", "Production", "Support", "Research", "Conflicts", "Economy", "Nation" })
+        {
+            var (open, close) = CampaignScreen(screen);
+            if (open) close();
+        }
+    }
+
     // Seams for the fit pass: the settings pages and the pause menu by direct calls (see VerificationOpenLedger).
     internal void VerificationShowSettings(string category) { ShowSettings(); ShowSettingsCategory(category); }
     internal void VerificationHideSettings() => HideSettings();
