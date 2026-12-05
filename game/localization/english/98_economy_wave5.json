@@ -9,8 +9,6 @@
   "Automated freight terminals and cold-chain depots. Raises construction throughput and boosts regional consumer and industrial distribution.": "Automated freight terminals and cold-chain depots. Raises construction throughput and boosts regional consumer and industrial distribution.",
 
   "Production method is unavailable.": "Production method is unavailable.",
-  "Requires literacy of at least {0}.": "Requires literacy of at least {0}.",
-  "Requires national productivity of at least {0}.": "Requires national productivity of at least {0}.",
 
   "pm.civilian_baseline.name": "Standard assembly",
   "pm.civilian_baseline.desc": "Conventional factory lines with balanced labor and energy demand.",

@@ -263,12 +263,12 @@ public static class ProductionMethods
         }
         if (method.MinLiteracy > 0f && nation.Literacy + 1e-4f < method.MinLiteracy)
         {
-            refusal = Loc.Format("Requires literacy of at least {0}.", $"{method.MinLiteracy:P0}");
+            refusal = Loc.Format("Requires literacy of at least {0}; the country has {1}.", $"{method.MinLiteracy:P0}", $"{nation.Literacy:P0}");
             return false;
         }
         if (method.MinProductivity > 0f && nation.Productivity + 1e-4f < method.MinProductivity)
         {
-            refusal = Loc.Format("Requires national productivity of at least {0}.", $"{method.MinProductivity:0.00}");
+            refusal = Loc.Format("Requires national productivity of at least {0}; the country has {1}.", $"{method.MinProductivity:0.00}", $"{nation.Productivity:0.00}");
             return false;
         }
         return true;

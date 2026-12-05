@@ -674,6 +674,7 @@ internal sealed partial class ShellAlertColumnView
         if (screen == "Defcon") { _ctx.OpenDefconOverview?.Invoke(); return; }
         if (screen == "Place") { _ctx.ShowCountryOnMap?.Invoke(targetId); return; }
         if (screen == "SovereignFinance") { _ctx.OpenSovereignFinance?.Invoke(); return; }
+        if (screen == "GrandProjects") { _ctx.OpenGrandProjects?.Invoke(); return; }
         _ctx.OpenScreen?.Invoke(screen);
     }
 
@@ -684,6 +685,7 @@ internal sealed partial class ShellAlertColumnView
         CampaignAlertRoute.Doctrine or CampaignAlertRoute.Army => "Military",
         CampaignAlertRoute.Defcon => "Defcon",
         CampaignAlertRoute.Decisions => "Decisions",
+        CampaignAlertRoute.GrandProjects => "GrandProjects",
         _ => "State Affairs"
     };
 
@@ -691,7 +693,7 @@ internal sealed partial class ShellAlertColumnView
     {
         "Wars" => "icon_alert_battle", "SovereignFinance" => "icon_shell_warning", "Trade" => "icon_shell_nickel",
         "Production" => "icon_industry", "Research" => "icon_research", "Diplomacy" => "icon_shell_treaty",
-        "Economy" => "icon_shell_crane", _ => "icon_alert_event"
+        "Economy" or "GrandProjects" => "icon_shell_crane", _ => "icon_alert_event"
     };
 
     private static Color SeverityTint(ShellAlertSeverity sev, bool iconTint) => sev switch

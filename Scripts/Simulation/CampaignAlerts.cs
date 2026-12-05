@@ -11,7 +11,7 @@ public sealed partial class Defines
 }
 
 public enum CampaignAlertGroup { Must, Should, Could, Important }
-public enum CampaignAlertRoute { Situation, Event, Elections, Decisions, Battle, War, Research, Personnel, Doctrine, Army, Defcon }
+public enum CampaignAlertRoute { Situation, Event, Elections, Decisions, Battle, War, Research, Personnel, Doctrine, Army, Defcon, GrandProjects }
 public sealed record CampaignAlert(string Id, CampaignAlertGroup Group, string Title, string Summary,
     CampaignAlertRoute Route, int TargetId = -1, SituationItem Situation = null);
 
@@ -67,6 +67,19 @@ public static class CampaignAlerts
             if (count > 0) result.Add(new("available_decisions", CampaignAlertGroup.Could, Loc.Format("Decisions: {0}", count),
                 Loc.Get("National decisions are available."), CampaignAlertRoute.Decisions));
         }
+        // A megaproject stops after each stage until it is paid, and holds the only building slot
+        // while it waits: it used to wait unannounced (5 December 2026).
+        if (GrandProjects.IsEnabled(c))
+            foreach (var project in c.GrandProjects)
+            {
+                if (project.HostNationId != n.Id || project.Status != GrandProjectStatus.AwaitingStageFunding || project.Stage >= 3) continue;
+                if (GrandProjectCatalog.Find(project.DefinitionId) is not { } definition) continue;
+                var cost = GrandProjects.StageTreasuryCost(c, n, definition, project.Stage + 1, project.PartnerActive);
+                result.Add(new("grand_project_awaiting:" + project.Id, CampaignAlertGroup.Should,
+                    Loc.Format("A megaproject waits for stage {0}: {1}", project.Stage + 1, Loc.Get(definition.NameKey)),
+                    Loc.Format("Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.", Fmt.Money(cost)),
+                    CampaignAlertRoute.GrandProjects, project.Id));
+            }
         if (n.PoliticalPoints >= 60f)
             result.Add(new("unspent_pp", CampaignAlertGroup.Could, Loc.Get("Spend political points"),
                 Loc.Get("Surplus political points can be invested in national decisions, reforms, appointments, or diplomatic efforts."), CampaignAlertRoute.Decisions));

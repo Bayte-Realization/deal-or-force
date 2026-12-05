@@ -9,8 +9,6 @@
   "Automated freight terminals and cold-chain depots. Raises construction throughput and boosts regional consumer and industrial distribution.": "Автоматизированные грузовые терминалы и распределительные склады. Повышает строительную пропускную способность и региональное снабжение.",
 
   "Production method is unavailable.": "Метод производства недоступен.",
-  "Requires literacy of at least {0}.": "Требуется уровень грамотности не ниже {0}.",
-  "Requires national productivity of at least {0}.": "Требуется национальная производительность не ниже {0}.",
 
   "pm.civilian_baseline.name": "Стандартная сборка",
   "pm.civilian_baseline.desc": "Обычные заводские линии со сбалансированной потребностью в рабочей силе и энергии.",

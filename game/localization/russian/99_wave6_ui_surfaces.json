@@ -20,10 +20,16 @@
   "wave6.ui.directives.cost_fmt": "Цена: {0} · {1:0} ПВ · Срок {2} дн.",
   "wave6.ui.directives.enact": "Издать директиву",
   "wave6.ui.pm.heading": "МЕТОДЫ ПРОИЗВОДСТВА",
-  "wave6.ui.pm.subtitle": "Технологии отраслей",
+  "wave6.ui.pm.subtitle": "Действует на все здания этого вида. Переключение бесплатно и мгновенно; цена — дополнительные товары и энергия, а когда их не хватает, прибавка тает. Методу нужны грамотность и производительность страны, а не исследования.",
   "wave6.ui.pm.baseline": "Базовый",
-  "wave6.ui.pm.none": "Переключаемые методы производства не настроены.",
+  "wave6.ui.pm.none": "У страны нет предприятий с выбором метода.",
   "wave6.ui.pm.delta_output_fmt": "Выпуск {0}",
   "wave6.ui.pm.delta_jobs_fmt": "Нужно рабочих {0}",
-  "wave6.ui.pm.delta_energy_fmt": "Энергия {0}"
+  "wave6.ui.pm.delta_energy_fmt": "Энергия {0}",
+  "wave6.ui.pm.row_fmt": "{0} · зданий: {1}",
+  "wave6.ui.pm.running_fmt": "Сейчас: {0} · {1}",
+  "wave6.ui.pm.uses_fmt": "Расход на здание: {0}",
+  "wave6.ui.pm.makes_fmt": "Сверх того на здание: {0}",
+  "Requires literacy of at least {0}; the country has {1}.": "Нужна грамотность не ниже {0}; у страны — {1}.",
+  "Requires national productivity of at least {0}; the country has {1}.": "Нужна производительность не ниже {0}; у страны — {1}."
 }

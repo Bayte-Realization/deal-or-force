@@ -20,10 +20,16 @@
   "wave6.ui.directives.cost_fmt": "Cost: {0} · {1:0} PP · Duration {2}d",
   "wave6.ui.directives.enact": "Enact directive",
   "wave6.ui.pm.heading": "PRODUCTION METHODS",
-  "wave6.ui.pm.subtitle": "Industry technology",
+  "wave6.ui.pm.subtitle": "Applies to every building of the kind. Switching is free and instant; the price is the extra goods and power, and when they run short the gain shrinks. A method needs the country's literacy and productivity, not research.",
   "wave6.ui.pm.baseline": "Baseline",
-  "wave6.ui.pm.none": "No switchable production methods are configured.",
+  "wave6.ui.pm.none": "The country owns no works with a choice of method.",
   "wave6.ui.pm.delta_output_fmt": "Out {0}",
   "wave6.ui.pm.delta_jobs_fmt": "Labour need {0}",
-  "wave6.ui.pm.delta_energy_fmt": "Energy {0}"
+  "wave6.ui.pm.delta_energy_fmt": "Energy {0}",
+  "wave6.ui.pm.row_fmt": "{0} · {1} buildings",
+  "wave6.ui.pm.running_fmt": "Running: {0} · {1}",
+  "wave6.ui.pm.uses_fmt": "Uses per building: {0}",
+  "wave6.ui.pm.makes_fmt": "Also makes per building: {0}",
+  "Requires literacy of at least {0}; the country has {1}.": "Requires literacy of at least {0}; the country has {1}.",
+  "Requires national productivity of at least {0}; the country has {1}.": "Requires national productivity of at least {0}; the country has {1}."
 }

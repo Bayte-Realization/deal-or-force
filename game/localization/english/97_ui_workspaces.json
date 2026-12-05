@@ -37,7 +37,7 @@
   "shell.ws.eco.inflation_cool": "Stable prices",
   "shell.ws.eco.inflation_warm": "Elevated pressure",
   "shell.ws.eco.inflation_hot": "Overheating",
-  "shell.ws.eco.gp_cta_title": "GRAND PROJECTS",
+  "shell.ws.eco.gp_cta_title": "MEGAPROJECTS",
   "shell.ws.eco.gp_cta_active_fmt": "{0} active · {1} completed",
   "shell.ws.eco.gp_cta_none": "Launch a national megaproject or joint consortium",
   "shell.ws.eco.gp_cta_open": "Open Megaprojects →",

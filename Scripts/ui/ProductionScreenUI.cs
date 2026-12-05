@@ -12,6 +12,7 @@ public partial class DealOrForceGame
     private Label _productionSummary, _productionFocusReadout, _productionCapacityLabel, _productionEmpty;
     private CheckButton _productionDelegated;
     private Label _productionMinistryNote;
+    private VBoxContainer _productionMethodsRows;
     private readonly Dictionary<ProductionPool, ProductionPoolCard> _productionPoolCards = new();
     private readonly Dictionary<string, StyleBoxFlat> _productionStyles = new();
     private readonly Dictionary<string, Texture2D> _productionFactoryIcons = new();
@@ -170,6 +171,11 @@ public partial class DealOrForceGame
         body.AddChild(marketNote);
         _productionShortageRows = new VBoxContainer();
         body.AddChild(_productionShortageRows);
+
+        // The production methods, where a player looks for how the works work: they lived only at
+        // the bottom of the Economy budget, and the owner never found them (5 December 2026).
+        body.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
+        ShellEconomyProductionMethods.BuildSection(ChromeKit, body, out _productionMethodsRows);
     }
 
     private Label ProductionLabel(string text, int size, string colour)
@@ -310,6 +316,7 @@ public partial class DealOrForceGame
         RefreshProductionLines();
         RefreshProductionLinePicker();
         RefreshProductionShortages();
+        ShellEconomyProductionMethods.Refresh(ChromeKit, _productionMethodsRows, _campaign, player, RefreshProductionScreen);
     }
 
     private List<ProductionLine> CopyProductionLines()
