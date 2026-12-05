@@ -68,21 +68,27 @@ public sealed partial class GlobePresentation
         return text.Length > 0 ? text : "none";
     }
 
-    private const int FlagsAskedPerSync = 8;
+    /// <summary>
+    /// How long a reading may spend asking again for flags it already knows. It was a count, eight a reading, and the
+    /// flags were 3.1 of the 4.5 ms a pass over 1,899 counters took on a computer; a phone is several times slower, so
+    /// the same count cost it several times more. A clock bounds both alike.
+    /// </summary>
+    private const double FlagAskBudgetMs = 1.0;
+    private static readonly long FlagAskBudgetTicks = (long)(FlagAskBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
     private int _flagsOfHash = int.MinValue;
-    private int _flagsLeftToAsk;
+    private long _flagAskTicksLeft;
 
     /// <summary>
     /// The flags are kept from one reading to the next. Which flag a country flies is worked out from everything it is
     /// - a line of text as long as all the rules there are - and worked out for every country in every reading of the
     /// armies it was 1-3 MB of garbage each, more than everything else in the frame together. A country never asked for is
     /// asked at once; when some country's flag has changed, or a picture is still on its way from the disk, the known ones
-    /// are asked again a few at a time.
+    /// are asked again for as long as <see cref="FlagAskBudgetMs"/> allows, at least one a reading.
     /// </summary>
     private void RefreshFlagsOfThisSync(int flagState, bool atRest)
     {
         _flagsOfHash = flagState;
-        _flagsLeftToAsk = FlagsAskedPerSync;
+        _flagAskTicksLeft = FlagAskBudgetTicks;
         _firstCounters = _lastLockFreeArmyVersion <= 0;
         _countersLeftToDraw = _firstCounters ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
         TakePaintedCounters(_countersLeftToDraw);
@@ -161,10 +167,11 @@ public sealed partial class GlobePresentation
     {
         if (tag.Length == 0) return (null, 0);
         if (_flagsThisSync.TryGetValue(tag, out var known) &&
-            (known.State == _flagsOfHash && known.Texture is not null || _flagsLeftToAsk <= 0))
+            (known.State == _flagsOfHash && known.Texture is not null || _flagAskTicksLeft <= 0))
             return (known.Texture, known.Id);
-        _flagsLeftToAsk--;
+        var askedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         var texture = DealOrForceGame.FlagTextureFor(tag);
+        _flagAskTicksLeft -= System.Diagnostics.Stopwatch.GetTimestamp() - askedAt;
         var id = texture?.GetInstanceId() ?? 0;
         _flagsThisSync[tag] = (texture, id, _flagsOfHash);
         return (texture, id);
