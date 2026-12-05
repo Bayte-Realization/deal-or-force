@@ -68,6 +68,15 @@ public sealed class CityMiniatureRenderer
     private MultiMeshInstance3D[,] _batches;
     private ArrayMesh[] _meshes;
     private ShaderMaterial _material;
+    // What the material was last sent, and the names it was sent under, made once: these three were set, each through a
+    // new StringName, on every frame the miniatures were shown.
+    private static readonly StringName ZoomScaleParam = "zoom_scale";
+    private static readonly StringName FlatMapParam = "flat_map";
+    private static readonly StringName SunDirectionParam = "sun_direction";
+    private ShaderMaterial _sentMaterial;
+    private float _sentZoomScale = float.NaN;
+    private bool _sentFlat;
+    private Vector3 _sentSunDir = new(float.NaN, float.NaN, float.NaN);
 
     private Task<PreparedBatch> _buildTask;
     private (ProvinceTopology Map, int Revision, int ReliefKey) _buildingFor;
@@ -423,9 +432,23 @@ public sealed class CityMiniatureRenderer
     private void UpdateShaderUniforms(float visibility, bool flatMap, Vector3 sunDir)
     {
         if (_material is null) return;
-        _material.SetShaderParameter("zoom_scale", visibility);
-        _material.SetShaderParameter("flat_map", flatMap ? 1f : 0f);
-        _material.SetShaderParameter("sun_direction", sunDir);
+        var fresh = !ReferenceEquals(_sentMaterial, _material);
+        _sentMaterial = _material;
+        if (fresh || visibility != _sentZoomScale)
+        {
+            _sentZoomScale = visibility;
+            _material.SetShaderParameter(ZoomScaleParam, visibility);
+        }
+        if (fresh || flatMap != _sentFlat)
+        {
+            _sentFlat = flatMap;
+            _material.SetShaderParameter(FlatMapParam, flatMap ? 1f : 0f);
+        }
+        if (fresh || sunDir != _sentSunDir)
+        {
+            _sentSunDir = sunDir;
+            _material.SetShaderParameter(SunDirectionParam, sunDir);
+        }
     }
 
     private void CullChunks(in FrameInput input)

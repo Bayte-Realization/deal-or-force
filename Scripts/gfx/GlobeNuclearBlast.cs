@@ -174,8 +174,8 @@ void fragment() {
             var ball = unit * (0.35f + 0.9f * Mathf.Clamp(t / 1.1f, 0f, 1f));
             blast.Fireball.Scale = new Vector3(ball, ball * 0.92f, ball);
             blast.Fireball.Position = new Vector3(0, ball * 0.5f + unit * 1.6f * Mathf.SmoothStep(1f, 6f, t), 0);
-            blast.FireMaterial.SetShaderParameter("heat", Mathf.Clamp(1.3f - t * 0.45f, 0f, 1.3f));
-            blast.FireMaterial.SetShaderParameter("fade", 1f - Mathf.SmoothStep(1.6f, 3.4f, t));
+            blast.FireMaterial.SetShaderParameter(FrameUniform.Heat, Mathf.Clamp(1.3f - t * 0.45f, 0f, 1.3f));
+            blast.FireMaterial.SetShaderParameter(FrameUniform.Fade, 1f - Mathf.SmoothStep(1.6f, 3.4f, t));
 
             // The cloud: a stem that climbs and a cap that spreads, glowing from below, greying, drifting apart.
             var rise = Mathf.SmoothStep(0.6f, 6.5f, t);
@@ -189,27 +189,27 @@ void fragment() {
             var smokeFade = (1f - Mathf.SmoothStep(9f, BlastSeconds, t)) * Mathf.SmoothStep(0.2f, 1.2f, t);
             foreach (var material in new[] { blast.StemMaterial, blast.CapMaterial })
             {
-                material.SetShaderParameter("glow", glow);
-                material.SetShaderParameter("fade", smokeFade);
-                material.SetShaderParameter("erode", Mathf.SmoothStep(3f, BlastSeconds, t));
+                material.SetShaderParameter(FrameUniform.Glow, glow);
+                material.SetShaderParameter(FrameUniform.Fade, smokeFade);
+                material.SetShaderParameter(FrameUniform.Erode, Mathf.SmoothStep(3f, BlastSeconds, t));
             }
 
             // The cap from above: a billow that spreads from the fireball's place and lingers.
             var spread = unit * (1.2f + 4.2f * Mathf.SmoothStep(0.8f, 9f, t));
             blast.Cloud.Scale = new Vector3(spread, spread, 1f);
             blast.Cloud.Position = new Vector3(0, stemHeight * 0.9f, 0);
-            blast.CloudMaterial.SetShaderParameter("glow", Mathf.Clamp(1.1f - t * 0.13f, 0f, 1f));
-            blast.CloudMaterial.SetShaderParameter("fade", Mathf.SmoothStep(0.9f, 2.2f, t) * (1f - Mathf.SmoothStep(14f, BlastSeconds, t)));
-            blast.CloudMaterial.SetShaderParameter("erode", Mathf.SmoothStep(8f, BlastSeconds, t));
-            blast.CapMaterial.SetShaderParameter("fade", smokeFade * 0.35f);
+            blast.CloudMaterial.SetShaderParameter(FrameUniform.Glow, Mathf.Clamp(1.1f - t * 0.13f, 0f, 1f));
+            blast.CloudMaterial.SetShaderParameter(FrameUniform.Fade, Mathf.SmoothStep(0.9f, 2.2f, t) * (1f - Mathf.SmoothStep(14f, BlastSeconds, t)));
+            blast.CloudMaterial.SetShaderParameter(FrameUniform.Erode, Mathf.SmoothStep(8f, BlastSeconds, t));
+            blast.CapMaterial.SetShaderParameter(FrameUniform.Fade, smokeFade * 0.35f);
 
             // The shock ring races out over the first three seconds; the ember scar lingers.
             var ringSize = unit * 7f;
             blast.Ring.Scale = new Vector3(ringSize, ringSize, 1f);
-            blast.RingMaterial.SetShaderParameter("radius", Mathf.Clamp(t / 3f, 0.02f, 1f));
-            blast.RingMaterial.SetShaderParameter("width", 0.2f * (1f - Mathf.Clamp(t / 3f, 0f, 0.7f)));
-            blast.RingMaterial.SetShaderParameter("fade", 1f - Mathf.SmoothStep(1.5f, 3.2f, t));
-            blast.RingMaterial.SetShaderParameter("scar", 0.85f * Mathf.SmoothStep(0.3f, 1.5f, t) * (1f - Mathf.SmoothStep(8f, BlastSeconds, t)));
+            blast.RingMaterial.SetShaderParameter(FrameUniform.Radius, Mathf.Clamp(t / 3f, 0.02f, 1f));
+            blast.RingMaterial.SetShaderParameter(FrameUniform.Width, 0.2f * (1f - Mathf.Clamp(t / 3f, 0f, 0.7f)));
+            blast.RingMaterial.SetShaderParameter(FrameUniform.Fade, 1f - Mathf.SmoothStep(1.5f, 3.2f, t));
+            blast.RingMaterial.SetShaderParameter(FrameUniform.Scar, 0.85f * Mathf.SmoothStep(0.3f, 1.5f, t) * (1f - Mathf.SmoothStep(8f, BlastSeconds, t)));
         }
     }
 

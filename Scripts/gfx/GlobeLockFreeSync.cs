@@ -1128,7 +1128,7 @@ public sealed partial class GlobePresentation
             _battleReadouts.Remove(old);
         }
 
-        _battleBadgeMaterial?.SetShaderParameter("quality_tier", CurrentShaderQualityTier());
+        _battleBadgeMaterial?.SetShaderParameter(FrameUniform.QualityTier, CurrentShaderQualityTier());
 
         BeginBattleVfxFrame();
         var playerId = !visual.ObserverMode ? visual.PlayerId : -1;
