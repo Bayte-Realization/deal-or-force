@@ -64,6 +64,14 @@ public static class SettingsRows
             note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             block.AddChild(note);
         }
+        if (definition.Kind == SettingKind.Slider && InterfaceScale.SliderMaximum(definition) is var top && top < definition.Maximum - 0.001f)
+        {
+            var limit = DealOrForceGame.RowLabel(Loc.Format(
+                "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.",
+                Reading(definition, top)), 11, MenuChromeTheme.BrassHi);
+            limit.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            block.AddChild(limit);
+        }
         // Say whose option this is. Inside a campaign it is that campaign's alone; from the
         // main menu it is only where new campaigns start.
         if (definition.Campaign)
@@ -144,12 +152,14 @@ public static class SettingsRows
         MenuChromeTheme.StyleExistingLabel(reading, 13, MenuChromeTheme.Paper, tabular: true);
         reading.HorizontalAlignment = HorizontalAlignment.Right;
 
+        // The interface size stops where this screen's windows would have no room (InterfaceScale).
+        var maximum = InterfaceScale.SliderMaximum(definition);
         var slider = new HSlider
         {
             MinValue = definition.Minimum,
-            MaxValue = definition.Maximum,
+            MaxValue = maximum,
             Step = definition.Step,
-            Value = SettingsCatalog.Number(id),
+            Value = Math.Min(SettingsCatalog.Number(id), maximum),
             CustomMinimumSize = new Vector2(220, SettingsCatalog.TouchDevice ? TouchControlHeight : 26),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             // The wheel scrolls the page. The same reason it does on the budget: a player
@@ -158,12 +168,29 @@ public static class SettingsRows
         };
         MenuChromeTheme.StyleSlider(slider);
         reading.Text = Reading(definition, (float)slider.Value);
+        // `"apply_on_release"`: the number follows the hand, the game hears of it once the hand lets go.
+        // Godot sends drag_started before the value of a press on the track, so a press that jumps the
+        // grabber waits for its release too; keys change the value outside a drag and apply at once.
+        var dragging = false;
+        var waiting = false;
+        void Commit()
+        {
+            waiting = false;
+            applied?.Invoke(id);
+            PresetRows.Refresh();
+        }
+        slider.DragStarted += () => dragging = true;
+        slider.DragEnded += _ =>
+        {
+            dragging = false;
+            if (waiting) Commit();
+        };
         slider.ValueChanged += value =>
         {
             SettingsCatalog.Store(id, (float)value);
             reading.Text = Reading(definition, (float)value);
-            applied?.Invoke(id);
-            PresetRows.Refresh();
+            if (definition.ApplyOnRelease && dragging) { waiting = true; return; }
+            Commit();
         };
         row.AddChild(slider);
         row.AddChild(reading);

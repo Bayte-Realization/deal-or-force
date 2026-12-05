@@ -118,9 +118,23 @@ public partial class DealOrForceGame
             Name = "DoctrineBookList", SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         _doctrineBookList.AddThemeConstantOverride("separation", 4);
-        bookScroll.AddChild(_doctrineBookList);
+        var bookColumn = new VBoxContainer { Name = "DoctrineBookColumn", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        bookColumn.AddThemeConstantOverride("separation", 8);
+        bookScroll.AddChild(bookColumn);
+        bookColumn.AddChild(_doctrineBookList);
         _doctrineScreenCurrencies = new VBoxContainer { Name = "DoctrineScreenCurrencies" };
         left.AddChild(_doctrineScreenCurrencies);
+        // On a short canvas the experience figures scroll with the books, under them: standing under
+        // the list they left it 94 pixels on a phone (fit pass, 5 December 2026).
+        var currencies = _doctrineScreenCurrencies;
+        void FitDoctrineCurrencies()
+        {
+            if (!IsInstanceValid(currencies) || !IsInstanceValid(bookColumn) || !IsInstanceValid(left)) return;
+            Node home = InterfaceScale.CompactCanvas ? bookColumn : left;
+            if (currencies.GetParent() != home) currencies.Reparent(home, false);
+        }
+        FitDoctrineCurrencies();
+        InterfaceScale.Changed += FitDoctrineCurrencies;
 
         // Middle: full-width center canvas for tree, 2-column Strategic Courses, or Generals.
         _doctrineCentre = new VBoxContainer

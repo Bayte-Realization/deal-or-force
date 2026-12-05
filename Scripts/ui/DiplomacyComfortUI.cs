@@ -23,15 +23,21 @@ public partial class DealOrForceGame
     {
         if (_diplomacyLayer is not { Visible: true } || _diplomacyCountryColumn is null) return;
         var scale = Ui.PixelScale(_diplomacyLayer);
-        var preference = Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f);
+        var preference = InterfaceScale.Applied;
         var changed = MathF.Abs(scale - _diplomacyComfortPixels) > .001f ||
                       MathF.Abs(preference - _diplomacyComfortPreference) > .001f;
         _diplomacyComfortPixels = scale; _diplomacyComfortPreference = preference;
-        var available = (_diplomacyCountryColumn.GetParent() as Control)?.Size.X ?? 0;
+        // Shares of the room the window was given, not of the width it has: the body's width grows with
+        // these minimums, so shares of it ratcheted up to the caps (490 and 450) and pushed the window
+        // past a phone's screen, its close button off the edge (fit pass, 5 December 2026).
+        var body = _diplomacyCountryColumn.GetParent() as Control;
+        var panel = _diplomacyLayer.GetNodeOrNull<Control>("DiplomacyWorkspacePanel");
+        var available = panel is not null ? WindowFit.RoomWidth(panel) - 40f : body?.Size.X ?? 0;
         if (available > 0)
         {
-            _diplomacyCountryColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .30f, 360, 490), 0);
-            _diplomacyActionColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .27f, 300, 450), 0);
+            var compact = InterfaceScale.CompactCanvas;
+            _diplomacyCountryColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .30f, compact ? 300 : 360, 490), 0);
+            _diplomacyActionColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .27f, compact ? 260 : 300, 450), 0);
         }
         if (full || changed) FitBranch(_diplomacyLayer);
         foreach (var row in _diplomacyRows)

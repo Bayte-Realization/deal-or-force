@@ -5,9 +5,9 @@
 **A grand strategy game about the whole world, from the morning of 1 January 2024.**
 Every country on the map is yours to play, and the computer runs the others with the same
 commands for most actions; the [differences that remain](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
-are being closed one at a time, peace first. Version **PortAlpha 0.9.4.1**.
+are being closed one at a time, peace first. Version **PortAlpha 0.9.4.2**.
 
-[![PortAlpha 0.9.4.1](https://img.shields.io/badge/PortAlpha-0.9.4.1-2f6fb3)](docs/CHANGELOG_0.9.4.1_EN.md)
+[![PortAlpha 0.9.4.2](https://img.shields.io/badge/PortAlpha-0.9.4.2-2f6fb3)](docs/CHANGELOG_0.9.4.2_EN.md)
 [![Engine](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -33,7 +33,9 @@ are being closed one at a time, peace first. Version **PortAlpha 0.9.4.1**.
 - **Android**: there is no store build yet. The phone build project is
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); on phones the
   game runs on CoreCLR.
-- What changed: the [PortAlpha 0.9.4.1 changelog](docs/CHANGELOG_0.9.4.1_EN.md) (one style for every window, production
+- What changed: the [PortAlpha 0.9.4.2 changelog](docs/CHANGELOG_0.9.4.2_EN.md) (windows that fit a phone at any
+  interface size, a size that applies on release, the formed Indochina's flag), the
+  [PortAlpha 0.9.4.1 changelog](docs/CHANGELOG_0.9.4.1_EN.md) (one style for every window, production
   methods where they are looked for, modding and phone fixes), the
   [PortAlpha 0.9.3.8 changelog](docs/CHANGELOG_0.9.3.8_EN.md) (the treasury and industry ministries run
   their screens), the [PortAlpha 0.9.3.7 changelog](docs/CHANGELOG_0.9.3.7_EN.md) (the phone interface fixed), the

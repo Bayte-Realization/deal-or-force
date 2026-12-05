@@ -67,6 +67,14 @@ public sealed class SettingDefinition
     public bool TouchOnly;
 
     /// <summary>
+    /// A slider whose change is applied when the finger or the mouse lets go (`"apply_on_release": true`),
+    /// not at every step of the drag. For an option whose effect moves the slider itself: the interface
+    /// size redrew the whole screen at each of the drag's steps, and the slider ran away from the hand
+    /// that was moving it. The value is written and shown as it changes; only the game is told later.
+    /// </summary>
+    public bool ApplyOnRelease;
+
+    /// <summary>
     /// Whether this belongs to a campaign rather than to the player (item 55 on the list).
     ///
     /// Most options are the player's: a volume, a language, a window. A few are the
@@ -173,6 +181,7 @@ public static class SettingsCatalog
                 case "unit": definition.Unit = Text(field.Value, definition.Unit); break;
                 case "needs_restart": definition.NeedsRestart = Flag(field.Value, definition.NeedsRestart); break;
                 case "touch_only": definition.TouchOnly = Flag(field.Value, definition.TouchOnly); break;
+                case "apply_on_release": definition.ApplyOnRelease = Flag(field.Value, definition.ApplyOnRelease); break;
                 case "scope":
                     definition.Campaign = string.Equals(Text(field.Value, "player"), "campaign",
                         StringComparison.OrdinalIgnoreCase);

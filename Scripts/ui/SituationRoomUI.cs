@@ -34,12 +34,14 @@ public partial class DealOrForceGame
         var rows = PanelRows(panel, 22, 18, 10);
         _situationClose = ActionButton("×", CloseSituationRoom, 38, 32); _situationClose.Name = "CloseSituationRoom";
         _situationClose.TooltipText = Ui.Tip(Tr("Close"));
-        ScreenHeader(rows, "Situation room",
+        var header = ScreenHeader(rows, "Situation room",
             "Urgent national pressures, foreign crises, military readiness and development opportunities.",
             false, HandbookButton("situation_room"), _situationClose);
         _situationSummary = SituationText("", 13, "text.body_soft"); _situationSummary.Name = "SituationSummary"; rows.AddChild(_situationSummary);
         var filters = new HFlowContainer(); filters.AddThemeConstantOverride("h_separation", (int)Ui.Metric("situation.filter_h_gap", 6)); filters.AddThemeConstantOverride("v_separation", (int)Ui.Metric("situation.filter_v_gap", 4));
         rows.AddChild(filters);
+        // On a short canvas the filters stand in the head's line (HeaderFit).
+        DockInScreenHeader(header, filters);
         foreach (var key in new[] { "All", "Urgent", "Foreign", "Society", "Economy", "Forces", "Development" })
         {
             var captured = key;
@@ -86,10 +88,18 @@ public partial class DealOrForceGame
         _situationAction = ActionButton("", FollowSituation, 0, 40, true);
         _situationAction.Name = "SituationAction"; _situationAction.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _situationAction.SizeFlagsHorizontal = SizeFlags.ExpandFill; detail.AddChild(_situationAction);
+        // The soundtrack and its button share one line at the foot: two full-width rows took 60 pixels
+        // of the room's height, a third of what a phone left its list (fit pass, 5 December 2026).
+        var foot = new HBoxContainer { Name = "SituationFoot", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        foot.AddThemeConstantOverride("separation", 10); rows.AddChild(foot);
         _situationMusic = SituationText("", 12, "text.caption"); _situationMusic.Name = "SituationMusic";
-        _situationMusic.MouseFilter = MouseFilterEnum.Stop; rows.AddChild(_situationMusic);
+        _situationMusic.MouseFilter = MouseFilterEnum.Stop;
+        _situationMusic.AutowrapMode = TextServer.AutowrapMode.Off; _situationMusic.ClipText = true;
+        _situationMusic.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _situationMusic.SizeFlagsHorizontal = SizeFlags.ExpandFill; _situationMusic.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        foot.AddChild(_situationMusic);
         var media = ActionButton("Listen and inspect artwork", OpenMediaLibrary, 0, 30);
-        media.Name = "OpenMediaLibrarySituation"; rows.AddChild(media);
+        media.Name = "OpenMediaLibrarySituation"; foot.AddChild(media);
         ApplyAtlasHeading(panel);
         LayoutSituationRoom();
     }
@@ -97,6 +107,14 @@ public partial class DealOrForceGame
     private void LayoutSituationRoom()
     {
         if (_situationPanel is null) return;
+        // In the new shell the room is a workspace like the others: the shell's working area, with its
+        // guard against running off the screen. Placed by its own share of the window, it was a smaller
+        // box than its neighbours and left its detail 103 pixels on a phone (fit pass, 5 December 2026).
+        if (IsNewShellActive && _situationLayer is { Visible: true })
+        {
+            FitNewShellWorkspaceLayer(_situationLayer);
+            return;
+        }
         Ui.Place(_situationPanel, "workspace.situation");
         var authoredTop = _situationPanel.AnchorTop * Size.Y + _situationPanel.OffsetTop;
         var belowHeader = InterfaceSkin.Layout("hud.top").OffsetBottom + _hudHeaderExtra + 8;
@@ -136,6 +154,7 @@ public partial class DealOrForceGame
             if (other is not null) other.Visible = false;
         SetArmyPanelVisible(false);
         _situationLayer.Visible = true; _situationLayer.MoveToFront(); _openScreen = "Situation";
+        LayoutSituationRoom();
         RefreshSituationRoom(force: true);
         _situationLayer.FocusMode = FocusModeEnum.All; _situationLayer.GrabFocus(); UpdateScreenButtons();
     }

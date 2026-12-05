@@ -273,6 +273,8 @@ public partial class DealOrForceGame
 
     private void CloseProductionScreen()
     {
+        // Built on first opening: closing a screen nobody opened yet is nothing to do, not a crash.
+        if (_productionLayer is null) return;
         _productionLayer.Visible = false;
         if (_openScreen == "Production") _openScreen = "";
         UpdateScreenButtons();

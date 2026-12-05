@@ -401,7 +401,7 @@ internal sealed class ShellOrchestrator
         var wsMax = toLayer * new Vector2(profile.FullWorkspace.Right, profile.FullWorkspace.Bottom);
         var topSafe = Math.Max(profile.TopPlate.Bottom, Math.Max(profile.DatePlate.Bottom, profile.CornerNode.Bottom));
         var shadeMin = toLayer * new Vector2(profile.LeftRail.Right, topSafe);
-        var shadeMax = toLayer * new Vector2(profile.ViewportWidth, profile.Strip.Y - 4f);
+        var shadeMax = toLayer * new Vector2(profile.ViewportWidth, Math.Max(profile.Strip.Y - 4f, profile.FullWorkspace.Bottom));
 
         foreach (var child in layer.GetChildren())
         {
@@ -440,6 +440,8 @@ internal sealed class ShellOrchestrator
             panel.OffsetTop = MathF.Round(preserveWidth ? Math.Min(wsMax.Y - 200f, Math.Max(wsMin.Y, p0.Y)) : wsMin.Y);
             panel.OffsetRight = MathF.Round(preserveWidth ? Math.Min(wsMax.X, p1.X) : wsMax.X);
             panel.OffsetBottom = MathF.Round(preserveWidth ? Math.Min(wsMax.Y, p1.Y) : wsMax.Y);
+            // A window that cannot shrink to this room is drawn smaller rather than past the screen.
+            WindowFit.Contain(panel);
         }
     }
 

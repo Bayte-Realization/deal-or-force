@@ -238,7 +238,14 @@ public static class ShellLayout
         if (touchModeBar.W > 0f && touchModeBar.H > 0f)
             fullTop = Math.Max(fullTop, touchModeBar.Bottom + DockGap);
         var fullRight = w - (compact ? compactRightPad : fullRightPad);
-        var fullBottom = Math.Min(h - (compact ? compactBottomPad : fullBottomPad), strip.Y - stripGap);
+        // A workspace covers the map, and with it everything the bottom of the screen is for: the
+        // army and fleet strip and the map modes. On a short canvas (a phone, a monitor at a large
+        // interface size) it reaches the bottom edge over them - 64 more pixels of a phone's 720 for
+        // the page - and they are back when it closes. A tall canvas keeps them in view.
+        var reachBottom = compact || touchModeBar.W > 0f;
+        var fullBottom = reachBottom
+            ? h - DockGap
+            : Math.Min(h - (compact ? compactBottomPad : fullBottomPad), strip.Y - stripGap);
         var fullWorkspace = new ShellRect(fullX, fullTop, Math.Max(minFullW, fullRight - fullX), Math.Max(minFullH, fullBottom - fullTop));
 
         var newsDef = compact ? new ShellRect(CompactNewsX, CompactNewsY, CompactNewsW, CompactNewsH) : new ShellRect(FullNewsX, FullNewsY, FullNewsW, FullNewsH);

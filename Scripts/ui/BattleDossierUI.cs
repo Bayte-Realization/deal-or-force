@@ -78,7 +78,7 @@ public partial class DealOrForceGame
         var commandEnabled = !_campaign.Defines.FeatureCommands.TryGetValue(nameof(WithdrawArmyFromBattleCommand), out var feature) ||
             string.IsNullOrWhiteSpace(feature) || _campaign.FeatureEnabled(feature);
         hash = HashCode.Combine(hash, _campaign.MapRevision, _campaign.WarRevision,
-            GetWindow().Size, SettingsCatalog.Number("interface_scale"), _battleRosterExpanded, commandEnabled,
+            GetWindow().Size, InterfaceScale.Applied, _battleRosterExpanded, commandEnabled,
             BattlePixelScale());
         hash = HashCode.Combine(hash, observing);
         if (hash == _battleDossierFingerprint) return;
@@ -254,7 +254,7 @@ public partial class DealOrForceGame
             if (latest.Note == PocketResistance.BattleNote)
             {
                 var fontSize = DecisionReadability.FontSize(12, Ui.PixelScale(_battleDetailControls),
-                    Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f),
+                    InterfaceScale.Applied,
                     Ui.Metric("decision.minimum_font_pixels", 14));
                 combatNote.AddThemeFontSizeOverride("font_size", Ui.Text(fontSize));
             }

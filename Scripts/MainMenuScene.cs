@@ -781,14 +781,21 @@ public partial class MainMenuScene : Control
         panel.SetAnchorsPreset(LayoutPreset.Center);
         panel.AnchorLeft = panel.AnchorTop = 0.5f;
         panel.AnchorRight = panel.AnchorBottom = 0.5f;
-        panel.OffsetLeft = -470;
-        panel.OffsetRight = 470;
-        panel.OffsetTop = -330;
-        panel.OffsetBottom = 330;
         panel.GrowHorizontal = GrowDirection.Both;
         panel.GrowVertical = GrowDirection.Both;
         veil.AddChild(panel);
         _settingsPanel = panel;
+        // 940 by 660 where the screen has them, and the screen less a margin where it has not: at a
+        // large interface size a phone's canvas is 600 high, and a fixed 660 ran past both edges.
+        void FitSettingsPanel()
+        {
+            var view = veil.Size.X > 1f ? veil.Size : GetViewportRect().Size;
+            var halfW = MathF.Min(470f, view.X / 2f - 12f);
+            var halfH = MathF.Min(330f, view.Y / 2f - 12f);
+            (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = (-halfW, halfW, -halfH, halfH);
+        }
+        FitSettingsPanel();
+        veil.Resized += FitSettingsPanel;
 
         var frame = new VBoxContainer();
         frame.AddThemeConstantOverride("separation", 10);
@@ -955,9 +962,7 @@ public partial class MainMenuScene : Control
                 break;
 
             case "interface_scale":
-                if (GetWindow() is { } window)
-                    window.ContentScaleFactor =
-                        Math.Clamp(SettingsCatalog.Number("interface_scale"), 0.5f, 2.5f);
+                InterfaceScale.Apply(GetWindow());
                 break;
 
             case "tooltip_width":

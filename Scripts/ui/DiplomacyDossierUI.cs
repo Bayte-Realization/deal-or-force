@@ -34,9 +34,13 @@ public partial class DealOrForceGame
         _diplomacyDossierName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         words.AddChild(_diplomacyDossierName);
         _diplomacyDossierIdentity = CardLine("", "text.caption"); words.AddChild(_diplomacyDossierIdentity);
-        _diplomacyDossierFigures = CardLine("", "text.body_soft"); rows.AddChild(_diplomacyDossierFigures);
-        // Opinion lives on its own line. A fixed 160px aside squeezed long names and
-        // government descriptions out of the old banner at 720p, especially in Russian.
+        // The figures stand in the words' column beside the flag, under the name: a line of its own
+        // under the whole banner made the banner 170 of a phone's 720 canvas pixels before the page
+        // began (5 December 2026). They wrap, so the column is as narrow as it needs to be.
+        _diplomacyDossierFigures = CardLine("", "text.body_soft"); words.AddChild(_diplomacyDossierFigures);
+        // Opinion keeps a line of the banner's whole width: its bar and words do not wrap, and beside the
+        // flag and the portrait they made the page wider than a phone. A fixed 160px aside squeezed long
+        // names and government descriptions out of the old banner at 720p, especially in Russian.
         _diplomacyDossierOpinion = new HBoxContainer { Name = "DiplomacyOpinionStrip" };
         _diplomacyDossierOpinion.AddThemeConstantOverride("separation", 8); rows.AddChild(_diplomacyDossierOpinion);
         var tabs = new HBoxContainer { Name = "DiplomacyDossierTabs" }; tabs.AddThemeConstantOverride("separation", 4); parent.AddChild(tabs);

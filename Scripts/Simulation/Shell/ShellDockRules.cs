@@ -47,10 +47,16 @@ public static class ShellDockRules
             ["top_plate"] = profile.TopPlate,
             ["left_rail"] = profile.LeftRail,
             ["corner_node"] = profile.CornerNode,
-            ["date_plate"] = profile.DatePlate,
-            ["map_bar"] = profile.MapBar,
-            ["bottom_strip"] = dock.BottomStrip
+            ["date_plate"] = profile.DatePlate
         };
+        // On a short canvas an open workspace reaches the bottom edge over the map modes and the army
+        // strip, on purpose (ShellLayout.BuildInteriorZones): they are covered, not in its way.
+        var coveredByWorkspace = fullWorkspaceOpen && profile.FullWorkspace.Bottom > dock.BottomStrip.Y;
+        if (!coveredByWorkspace)
+        {
+            rects["map_bar"] = profile.MapBar;
+            rects["bottom_strip"] = dock.BottomStrip;
+        }
         if (!fullWorkspaceOpen) rects["alert_column"] = profile.AlertColumn;
         if (leftPanelOpen && !fullWorkspaceOpen) rects["left_panel"] = dock.LeftPanel;
         if (planningBarOpen && !fullWorkspaceOpen) rects["planning_bar"] = dock.PlanningBar;

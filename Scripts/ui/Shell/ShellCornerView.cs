@@ -38,6 +38,7 @@ internal sealed class ShellCornerView
     private ShellLayoutProfile _profile;
     private bool _atWar;
     private string _lastTag = "";
+    private int _lastFlagStamp;
     private bool? _lastCountryOpen;
     private (Campaign World, int Week, int Rev, int WarRev, int PlayerId, string Lang, int Rank, double Score) _rankCache;
     private (Campaign World, int NationId, int SampleDay, float SampleGdp, float GrowthPct) _gdpSample;
@@ -496,11 +497,10 @@ internal sealed class ShellCornerView
         if (atWar != _atWar)
             Layout(_ctx.ResolveViewportProfile(atWar), atWar);
 
-        if (_lastTag != player.Tag)
-        {
-            _lastTag = player.Tag;
-            FitNaturalFlag(player.Tag);
-        }
+        // Redrawn when anything the flag is chosen by changes, not the tag alone (ShellCornerTelemetry.FlagStamp).
+        var flagStamp = ShellCornerTelemetry.FlagStamp(player);
+        if (_lastTag != player.Tag || flagStamp != _lastFlagStamp)
+        { _lastTag = player.Tag; _lastFlagStamp = flagStamp; FitNaturalFlag(player.Tag); }
 
         var countryOpen = string.Equals(openScreen, "Nation", StringComparison.Ordinal);
         if (_rankActiveUnderline.Visible != countryOpen) _rankActiveUnderline.Visible = countryOpen;

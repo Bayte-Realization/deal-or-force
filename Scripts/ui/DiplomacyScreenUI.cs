@@ -138,7 +138,7 @@ public partial class DealOrForceGame
 
         // The head of the page, from the shared vocabulary: a display title, what the screen is
         // for, and the shortcuts on the right, over one rule.
-        ScreenHeader(rows, "Diplomacy",
+        var header = ScreenHeader(rows, "Diplomacy",
             "Who deals with whom, on what terms, and what can be done about it today.",
             right: new Control[] { handbook, close });
         var shortcuts = new HFlowContainer { Name = "DiplomacyShortcuts" };
@@ -147,8 +147,10 @@ public partial class DealOrForceGame
         rows.AddChild(shortcuts);
         foreach (var shortcut in new[] { ownCountry, _diplomacyInboxButton, toConflicts, toWars, organizations, subjects, release })
             shortcuts.AddChild(shortcut);
+        // On a short canvas the shortcuts stand in the head's line, beside the title.
+        DockInScreenHeader(header, shortcuts);
 
-        var summaryRow = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var summaryRow = new HBoxContainer { Name = "DiplomacySummaryRow", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         summaryRow.AddThemeConstantOverride("separation", 10);
         rows.AddChild(summaryRow);
 
@@ -219,6 +221,24 @@ public partial class DealOrForceGame
         AddDiplomacyFilter(filters, "Rivals", DiplomacyFilter.Rivals);
         AddDiplomacyFilter(filters, "At war", DiplomacyFilter.AtWar);
         AddDiplomacyFilter(filters, "Neighbours", DiplomacyFilter.Neighbours);
+
+        // On a short canvas the count and the era stand over the list they count instead of across
+        // the whole window: the page and the actions get the line back (a phone's dossier had 109
+        // canvas pixels for a war it was showing, 5 December 2026). The era's name gives way first.
+        _diplomacyEraLabel.ClipText = true;
+        _diplomacyEraLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        void FitDiplomacySummary()
+        {
+            if (!IsInstanceValid(summaryRow) || !IsInstanceValid(list) || !IsInstanceValid(rows)) return;
+            var compact = InterfaceScale.CompactCanvas;
+            Node home = compact ? list : rows;
+            if (summaryRow.GetParent() == home) return;
+            summaryRow.Reparent(home, false);
+            if (compact) list.MoveChild(summaryRow, filters.GetIndex() + 1);
+            else rows.MoveChild(summaryRow, body.GetIndex());
+        }
+        FitDiplomacySummary();
+        InterfaceScale.Changed += FitDiplomacySummary;
 
         var listScroll = new ScrollContainer
         {

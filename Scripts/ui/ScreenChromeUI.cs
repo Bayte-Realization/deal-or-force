@@ -96,7 +96,165 @@ public partial class DealOrForceGame
         var rule = ShellContext.CreateRuledLine(title?.Length ?? 0, "shell.rule", 1f, 3f);
         rule.Name = "ScreenHeaderRule";
         rows.AddChild(rule);
+        HeaderFit.Attach(header, line, words, head, words.GetNodeOrNull<Label>("ScreenHeaderSubtitle"));
         return header;
+    }
+
+    /// <summary>
+    /// A sentence explaining a section: whole on a tall canvas, one line on a short one (the whole of it
+    /// in the tooltip). Two or three wrapped lines over every section of Trade took the room its goods
+    /// table needed on a phone (fit pass, 5 December 2026).
+    /// </summary>
+    private static void FoldOnShortCanvas(Label note)
+    {
+        if (note is null) return;
+        void Fit()
+        {
+            if (!IsInstanceValid(note)) return;
+            var compact = InterfaceScale.CompactCanvas;
+            note.AutowrapMode = compact ? TextServer.AutowrapMode.Off : TextServer.AutowrapMode.WordSmart;
+            note.ClipText = compact;
+            note.TextOverrunBehavior = compact ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming;
+            note.TooltipText = compact ? note.Text : "";
+        }
+        Fit();
+        InterfaceScale.Changed += Fit;
+        note.TreeExiting += () => { if (note.IsQueuedForDeletion()) InterfaceScale.Changed -= Fit; };
+    }
+
+    /// <summary>
+    /// Put a window's row of tabs or shortcuts into its head's own line while the canvas is short
+    /// (<see cref="InterfaceScale.CompactCanvas"/>), and back under the head when it is tall again.
+    /// </summary>
+    private static void DockInScreenHeader(PanelContainer header, Control strip)
+    {
+        if (header is not null && strip is not null) HeaderFit.Of(header)?.Dock(strip);
+    }
+
+    /// <summary>
+    /// The head of a window on a short canvas. A phone has 720 canvas pixels of height, a monitor at a
+    /// large interface size about 620, and the head of Diplomacy took 130 of them before the page
+    /// began: the title over its purpose sentence, then a row of seven shortcuts under it, then a line
+    /// of counts. On a short canvas the head is one line - the title, the tabs, the buttons - and the
+    /// purpose sentence keeps to one line (whole in its tooltip) or, with tabs in the line, gives way
+    /// to them. On a tall canvas nothing changes. The head switches when the interface size or the
+    /// window changes, so a window built at one size is right at the next.
+    /// </summary>
+    private sealed class HeaderFit
+    {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PanelContainer, HeaderFit> Fits = new();
+
+        private readonly PanelContainer _header;
+        private readonly HBoxContainer _line;
+        private readonly VBoxContainer _words;
+        private readonly Label _title;
+        private readonly Label _subtitle;
+        private Control _docked;
+        private Node _home;
+        private int _homeIndex;
+        private bool _queued;
+
+        private HeaderFit(PanelContainer header, HBoxContainer line, VBoxContainer words, Label title, Label subtitle)
+        {
+            (_header, _line, _words, _title, _subtitle) = (header, line, words, title, subtitle);
+        }
+
+        public static void Attach(PanelContainer header, HBoxContainer line, VBoxContainer words, Label title, Label subtitle)
+        {
+            var fit = new HeaderFit(header, line, words, title, subtitle);
+            Fits.AddOrUpdate(header, fit);
+            void Refit() { if (GodotObject.IsInstanceValid(fit._header)) fit.Queue(); }
+            InterfaceScale.Changed += Refit;
+            header.TreeExiting += () => { if (fit._header.IsQueuedForDeletion()) InterfaceScale.Changed -= Refit; };
+            // The head's width decides whether the tabs fit beside the title: measured after each layout.
+            header.Resized += Refit;
+            fit.Fit();
+        }
+
+        public static HeaderFit Of(PanelContainer header) => header is not null && Fits.TryGetValue(header, out var fit) ? fit : null;
+
+        /// <summary>The window's row of tabs: the next thing under the head, taken into its line on a short canvas.</summary>
+        public static HeaderFit Above(Node rows) =>
+            rows?.GetChildren().OfType<PanelContainer>().Select(Of).LastOrDefault(fit => fit is not null);
+
+        public void Dock(Control strip)
+        {
+            if (_docked is not null || strip.GetParent() is not { } home) return;
+            (_docked, _home, _homeIndex) = (strip, home, strip.GetIndex());
+            Queue();
+        }
+
+        // Once per frame at most, after the layout that asked for it: a head is measured when it has its width.
+        private void Queue()
+        {
+            if (_queued) return;
+            _queued = true;
+            Callable.From(() => { _queued = false; if (GodotObject.IsInstanceValid(_header)) Fit(); }).CallDeferred();
+        }
+
+        /// <summary>
+        /// Whether the tabs, in one row at their smallest, fit beside the title and the buttons in the head's
+        /// width. Decided from minimum widths, which do not move while a layout settles - the tabs' own size
+        /// does: a row of tabs given the width of its widest tab for a frame is seven rows tall for that frame.
+        /// </summary>
+        private bool TabsFitBeside()
+        {
+            var width = _header.Size.X;
+            if (width < 1f || _docked is null || !GodotObject.IsInstanceValid(_docked)) return false;
+            var font = _title.GetThemeFont("font");
+            var title = font?.GetStringSize(_title.Text, HorizontalAlignment.Left, -1, _title.GetThemeFontSize("font_size")).X ?? _title.Size.X;
+            var figures = _line.GetNodeOrNull<Control>("ScreenHeaderFigures")?.GetCombinedMinimumSize().X ?? 0f;
+            var gap = _line.GetThemeConstant("separation");
+            return RowWidth(_docked) <= width - title - figures - gap * 2f - 4f;
+        }
+
+        private static float RowWidth(Control control)
+        {
+            switch (control)
+            {
+                case HFlowContainer flow:
+                    var shown = flow.GetChildren().OfType<Control>().Where(c => c.Visible).ToList();
+                    return shown.Sum(c => c.GetCombinedMinimumSize().X) + Math.Max(0, shown.Count - 1) * flow.GetThemeConstant("h_separation");
+                case PanelContainer frame when frame.GetChildCount() > 0 && frame.GetChild(0) is Control inner:
+                    return (frame.GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0f) + RowWidth(inner);
+                default:
+                    return control.GetCombinedMinimumSize().X;
+            }
+        }
+
+        private void Fit()
+        {
+            var compact = InterfaceScale.CompactCanvas;
+            var docked = _docked is not null && GodotObject.IsInstanceValid(_docked) && _docked.GetParent() == _line;
+            var docking = compact && _docked is not null && GodotObject.IsInstanceValid(_docked) && TabsFitBeside();
+            if (_subtitle is not null)
+            {
+                _subtitle.Visible = !docking;
+                _subtitle.AutowrapMode = compact ? TextServer.AutowrapMode.Off : TextServer.AutowrapMode.WordSmart;
+                _subtitle.TextOverrunBehavior = compact ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming;
+                _subtitle.ClipText = compact;
+                _subtitle.TooltipText = compact ? _subtitle.Text : "";
+                _title.TooltipText = docking ? _subtitle.Text : "";
+            }
+            if (_docked is null || !GodotObject.IsInstanceValid(_docked)) return;
+            if (docking && !docked)
+            {
+                _docked.Reparent(_line, false);
+                _line.MoveChild(_docked, _words.GetIndex() + 1);
+                _docked.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                _docked.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                _words.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                _title.AutowrapMode = TextServer.AutowrapMode.Off;
+            }
+            else if (!docking && docked && GodotObject.IsInstanceValid(_home))
+            {
+                _docked.Reparent(_home, false);
+                _home.MoveChild(_docked, Math.Min(_homeIndex, _home.GetChildCount() - 1));
+                _docked.SizeFlagsVertical = SizeFlags.Fill;
+                _words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                _title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            }
+        }
     }
 
     /// <summary>The display-face title a <see cref="ScreenHeader"/> created, for a head whose words change.</summary>
@@ -118,15 +276,19 @@ public partial class DealOrForceGame
         var strip = new HFlowContainer { Name = name };
         strip.AddThemeConstantOverride("h_separation", (int)Ui.Metric("tab.gap", 6));
         strip.AddThemeConstantOverride("v_separation", (int)Ui.Metric("tab.gap", 6));
+        // On a short canvas the tabs stand in the head's own line (HeaderFit).
+        var headAbove = HeaderFit.Above(rows);
         if (ChromePlateArt.BuildTabStripStyle() is { } tabStripStyle)
         {
             var host = new PanelContainer { Name = name + "Host" };
             host.AddThemeStyleboxOverride("panel", tabStripStyle);
             rows.AddChild(host);
             host.AddChild(strip);
+            headAbove?.Dock(host);
             return strip;
         }
         rows.AddChild(strip);
+        headAbove?.Dock(strip);
         return strip;
     }
 

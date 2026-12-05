@@ -129,7 +129,20 @@ public partial class DealOrForceGame
         };
         grid.AddThemeConstantOverride("h_separation", 9);
         grid.AddThemeConstantOverride("v_separation", 9);
-        rows.AddChild(grid);
+        // The charts scroll when the window is shorter than they are. Without a scroll the window
+        // took their height and ran past the bottom of a phone's screen, the pulse and the weekly
+        // balance under its edge (fit pass, 5 December 2026); on a tall screen they fill the page as
+        // before. The scroll shows and hides with the grid: the report tabs have a scroll of their own.
+        var gridScroll = new ScrollContainer
+        {
+            Name = "LedgerChartsScroll",
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        rows.AddChild(gridScroll);
+        gridScroll.AddChild(grid);
+        grid.VisibilityChanged += () => gridScroll.Visible = grid.Visible;
         _ledgerGrid = grid;
         BuildStrategicReports(rows);
         _ledgerLineA = new StrategicLineChart();

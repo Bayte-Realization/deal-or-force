@@ -442,17 +442,26 @@ public partial class ExportVerification
         game.Call("ApplySetting", "ui_shell");
         game.VerificationPause();
         await Wait(2.0);
-        var names = list == "1" ? TourScreenNames : list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        foreach (var name in names)
+        var names = list == "1" ? TourScreenNames : list.Split(new[] { ',', '/' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // DOF_TOUR_SCALES: the whole round once per interface size, each picture named by its size.
+        var scales = TourFitScales();
+        foreach (var scale in scales.Length == 0 ? new[] { 0f } : scales)
         {
+            if (scale > 0f) await SetTourInterfaceScale(game, scale);
+            var suffix = scale > 0f ? FormattableString.Invariant($"-x{scale:0.00}") : "";
+            foreach (var name in names)
+            {
+                CloseTourScreens(game);
+                await Wait(0.6);
+                game.Call("OpenScreen", name);
+                await Wait(1.6);
+                GD.Print($"TOUR_SCREEN {name} country={nation.Tag} language={Loc.Language}");
+                if (TourFit) MeasureFit(game, name);
+                await Capture("screen-" + name.Replace(' ', '-').ToLowerInvariant() + suffix);
+            }
             CloseTourScreens(game);
-            await Wait(0.6);
-            game.Call("OpenScreen", name);
-            await Wait(1.6);
-            GD.Print($"TOUR_SCREEN {name} country={nation.Tag} language={Loc.Language}");
-            await Capture("screen-" + name.Replace(' ', '-').ToLowerInvariant());
+            if (TourFit) await TourFitDialogs(game, suffix);
         }
-        CloseTourScreens(game);
     }
 
     private static void CloseTourScreens(DealOrForceGame game)

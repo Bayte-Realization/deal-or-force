@@ -12,6 +12,17 @@ namespace DealOrForce;
 /// </summary>
 internal static class ShellCornerTelemetry
 {
+    /// <summary>
+    /// What the corner's flag is chosen by, in one number. A proclaimed country keeps its tag: Vietnam
+    /// forming the Indochinese Federation stays VNM, and the corner flew Vietnam's flag over the
+    /// federation while its counters flew the new one (the owner's campaign, 5 December 2026), because
+    /// the corner redrew its flag only when the tag changed. The same for a new government, a
+    /// revolution, a drawn flag or becoming somebody's subject. A few fields, without building a string.
+    /// </summary>
+    internal static int FlagStamp(Nation player) =>
+        HashCode.Combine(player.Tag, player.FormedNationId, player.Ideology, player.Government, player.CustomFlag,
+            player.CustomFlagDesignJson?.Length ?? 0, player.IsSubject ? player.OverlordId : -1, player.GovernmentFocus);
+
     public static (string Fig, string Unit) SplitMoney(float billions)
     {
         var culture = Loc.Culture;

@@ -78,6 +78,11 @@ beyond a published build.
   `Tools/game-capture.ps1` (Fennara runtime helper, `-Script res://path.gd`) and
   `dev.ps1 -Game` refuse in that case. Ways out: ask the owner for a window with the editor
   closed, or photograph an exported build.
+- **Does every window fit?** The screens tour's fit pass, on an exported build:
+  `DOF_TOUR_SCREENS=1 DOF_TOUR_FIT=1 DOF_TOUR_SCALES=1/1.2 DOF_EMULATE_PHONE=1` (the S22's 1560x720
+  canvas and touch profile on a PC; `1280x720` for a 16:9 phone) prints `FIT` lines per window: body
+  height, squeezed scrolls, controls off the screen (`Tools/ExportVerification/SpaceFitVerification.cs`).
+  The release gate checks the same at 175% on a monitor.
 - **`Tools/probe-project.ps1`** builds `tmp\probe_run\`: the real project through junctions with
   only `BootGuard` autoloaded, for the `ExportVerification` probe without Fennara.
 

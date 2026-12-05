@@ -57,6 +57,7 @@ public static class GodotPlatformBridge
             SystemMemoryMb: memoryMb,
             IsLowEndGpu: lowEndGpu,
             ViewportHeightLogical: logicalViewportHeight > 0f ? logicalViewportHeight : 1080f);
+        if (EmulatedPhone) snapshot = EmulatePhone(snapshot);
 
         var profile = PlatformProfile.Evaluate(snapshot);
         PlatformProfile.SetCurrent(profile);
@@ -70,6 +71,52 @@ public static class GodotPlatformBridge
             : null;
         _initialized = true;
         return profile;
+    }
+
+    /// <summary>
+    /// DOF_EMULATE_PHONE=1: a PC run laid out as the S22 lays the game out - a touch-first profile,
+    /// a 2340x1080 screen of 425 dpi and the Android project's 1280x720 canvas (deal-or-force-android
+    /// stretches from 1280x720, the PC project from 1920x1080, so the same window has 720 canvas
+    /// pixels of height on the phone and 1080 on a monitor). For probes that measure the phone's
+    /// layout on a PC (the screens tour's fit pass); start the game at --resolution 2340x1080 with it.
+    /// Paths, storage and the renderer still read the real OS.
+    /// </summary>
+    public static bool EmulatedPhone => EmulatedCanvas.X > 0;
+
+    /// <summary>
+    /// The canvas the emulated phone has at interface size 1: "1" is the S22's 1560x720 (its 2340x1080
+    /// over the Android project's 1280x720, stretched to fill), "1280x720" a 16:9 phone. The canvas
+    /// is kept whole inside whatever window the PC gives the game (Windows will not open one wider
+    /// than the monitor), with bars at the sides.
+    /// </summary>
+    public static Vector2I EmulatedCanvas { get; } = ParseCanvas(System.Environment.GetEnvironmentVariable("DOF_EMULATE_PHONE"));
+
+    private static Vector2I ParseCanvas(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return Vector2I.Zero;
+        if (value.Trim() == "1") return new Vector2I(1560, 720);
+        var parts = value.Split('x', 'X');
+        return parts.Length == 2 && int.TryParse(parts[0], out var w) && int.TryParse(parts[1], out var h) && w > 0 && h > 0
+            ? new Vector2I(w, h) : Vector2I.Zero;
+    }
+
+    private static PlatformSnapshot EmulatePhone(PlatformSnapshot snapshot)
+    {
+        if (Engine.GetMainLoop() is SceneTree { Root: { } root } && root.ContentScaleSize != EmulatedCanvas)
+        {
+            root.ContentScaleAspect = Window.ContentScaleAspectEnum.Keep;
+            root.ContentScaleSize = EmulatedCanvas;
+        }
+        return snapshot with
+        {
+            HasMobileFeature = true,
+            HasTouchscreen = true,
+            ScreenWidthPx = 2340,
+            ScreenHeightPx = 1080,
+            ScreenDpi = 425f,
+            SafeAreaRawPx = SafeAreaInsets.FromRects(2340, 1080, 0, 0, 2340, 1080),
+            ViewportHeightLogical = EmulatedCanvas.Y
+        };
     }
 
     /// <summary>

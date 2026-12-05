@@ -747,6 +747,7 @@ public partial class ExportVerification : Node
                 Check(Loc.Get("chronicle.denunciation") != "chronicle.denunciation", "chronicle caption has a translation");
                 await Capture("map");
                 await VerifyLedgerAndNewShell(game);
+                await VerifyWindowsFit(game);
                 await VerifyThreeMatters(game);
                 // Last: it replaces the campaign with a save of its own.
                 await VerifyObserverSavedWorld(game);

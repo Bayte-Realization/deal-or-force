@@ -235,7 +235,7 @@ public partial class DealOrForceGame
     {
         if (_recruitmentLayer is not { Visible: true } || _recruitmentTemplateSearch is null) return;
         var scale = Ui.PixelScale(_recruitmentLayer);
-        var preference = Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f);
+        var preference = InterfaceScale.Applied;
         Fit(_recruitmentLayer);
         var width = _recruitmentTemplateCards.Size.X;
         var cardWidth = width * scale >= Ui.Metric("recruitment.two_card_width_pixels", 440) ? (width - 8) * .5f : width;

@@ -1,0 +1,19 @@
+// How small a canvas the windows are laid out for (InterfaceScale.cs).
+//
+// The interface size multiplies everything the interface draws and divides the canvas by the
+// same number. A monitor's canvas is 1080 pixels high at 100%, a phone's 720 (the Android
+// project stretches from 1280x720). At 175% that left a phone 411 pixels, where the settings
+// window had no room for its own list. No interface size goes below this height now: a monitor
+// keeps 75-175%, a phone in landscape stops at 120%. Every window is checked at this height by
+// the screens tour's fit pass (DOF_TOUR_FIT=1).
+{
+  "metrics": {
+    "ui.scale.min_canvas_height": 600,
+    // And this width: the widest workspaces (Trade, Diplomacy) are laid out for about 1100. A 16:9
+    // phone stops at about 118%, the S22 (1560 wide) is held by its height, a monitor keeps 175%.
+    "ui.scale.min_canvas_width": 1080,
+    // Below this canvas height a window head takes its tabs into its own line and keeps its
+    // purpose sentence to one line: a phone at any size, a monitor from about 135%.
+    "ui.compact.canvas_height": 820
+  }
+}

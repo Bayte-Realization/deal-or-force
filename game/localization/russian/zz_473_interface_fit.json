@@ -1,0 +1,5 @@
+// Deal or Force - the interface size (PortAlpha 0.9.4.2): applied on release, held where the windows still fit.
+{
+  "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.": "Всё, что рисует интерфейс, крупнее или мельче. Стоит поднять на 4K и опустить на маленьком экране. Новый размер применяется, когда отпускаешь ползунок.",
+  "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.": "На этом экране интерфейс увеличивается до {0}: при большем размере окнам не хватит места для того, что они показывают."
+}

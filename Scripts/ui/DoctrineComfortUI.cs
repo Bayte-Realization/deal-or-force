@@ -17,11 +17,11 @@ public partial class DealOrForceGame
 
     private float DoctrinePixelScale() => Ui.PixelScale(_doctrineLayer is { Visible: true } ? _doctrineLayer : _hudLayer);
 
-    private float DoctrineUnits(float pixels) => pixels * MathF.Max(1, SettingsCatalog.Number("interface_scale")) / DoctrinePixelScale();
+    private float DoctrineUnits(float pixels) => pixels * MathF.Max(1, InterfaceScale.Applied) / DoctrinePixelScale();
 
     private bool UpdateDoctrineComfortGeometry()
     {
-        var scale = DoctrinePixelScale(); var preference = SettingsCatalog.Number("interface_scale");
+        var scale = DoctrinePixelScale(); var preference = InterfaceScale.Applied;
         var viewport = GetViewport().GetVisibleRect().Size;
         var changed = viewport != _doctrineComfortViewport || MathF.Abs(scale - _doctrineComfortScale) > .001f ||
             MathF.Abs(preference - _doctrineComfortPreference) > .001f;
@@ -56,7 +56,7 @@ public partial class DealOrForceGame
     private void FitDoctrineTypography(Node root)
     {
         var scale = DoctrinePixelScale();
-        var preference = Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f);
+        var preference = InterfaceScale.Applied;
         Fit(root);
         void Fit(Node node)
         {

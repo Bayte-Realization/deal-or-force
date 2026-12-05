@@ -48,7 +48,7 @@ public partial class DecisionDialogLayout : Node
         if (!float.IsFinite(canvas.X) || !float.IsFinite(canvas.Y) || canvas.X <= 0f || canvas.Y <= 0f) return;
         var scale = Ui.PixelScale(parent);
         var pixelScale = new Vector2(scale, scale);
-        var preference = Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f);
+        var preference = InterfaceScale.Applied;
         if (canvas == _canvas && pixelScale.IsEqualApprox(_pixelScale) && Math.Abs(preference - _interfaceScale) < .001f) return;
         _canvas = canvas; _pixelScale = pixelScale; _interfaceScale = preference;
         var authored = InterfaceSkin.Layout(LayoutKey ?? "modal.ultimatum");

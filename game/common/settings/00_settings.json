@@ -373,8 +373,11 @@
   "interface_scale": {
     "category": "video", "order": 330, "kind": "slider",
     "name": "Interface size",
-    "description": "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one.",
-    "minimum": 0.75, "maximum": 1.75, "step": 0.05, "default": 1.0, "unit": "percent"
+    "description": "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.",
+    "minimum": 0.75, "maximum": 1.75, "step": 0.05, "default": 1.0, "unit": "percent",
+    // Applied when the slider is let go: at every step of a drag the whole screen was redrawn at
+    // another size and the slider ran from under the finger (0.9.4.2).
+    "apply_on_release": true
   },
   "phone_text_size": {
     "category": "video", "order": 331, "kind": "choice", "touch_only": true, "needs_restart": true,

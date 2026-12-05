@@ -153,6 +153,7 @@ internal sealed class ShellStripView
         liveHash.Add(_dock.CompactStripTokens);
         liveHash.Add(_profile.Compact);
         liveHash.Add(_profile.TouchMode);
+        liveHash.Add(StripSlotsThatFit());
         liveHash.Add(Loc.Language);
         liveHash.Add(undoRec?.SummaryText);
         liveHash.Add(_openWarsScratch.Count);
@@ -167,7 +168,9 @@ internal sealed class ShellStripView
 
         foreach (var ch in _stripRow.GetChildren()) { _stripRow.RemoveChild(ch); ch.QueueFree(); }
 
-        var maxSlots = undoRec is not null ? 3 : 4;
+        // As many tags as the strip has room for, up to four: a fixed four ran past the right edge of a
+        // narrow canvas and took the +N badge with them (fit pass, 5 December 2026).
+        var maxSlots = Math.Min(undoRec is not null ? 3 : 4, StripSlotsThatFit());
         var added = 0;
         var hiddenCount = 0;
 
@@ -319,6 +322,24 @@ internal sealed class ShellStripView
         return ("icon_shell_stand", $"{Loc.Get("shell.order_stand")} · {stateName}", Ui.Colour("shell.paper_tag_edge"));
     }
 
+    /// <summary>How many tags of today's width the strip's room holds beside the +N badge (at least one).</summary>
+    private int StripSlotsThatFit()
+    {
+        if (_dock is null || _profile is null) return 4;
+        var stripX = _profile.TouchMode ? Math.Max(_dock.BottomStrip.X, _profile.LeftRail.Right + 14f) : _dock.BottomStrip.X;
+        var room = _dock.BottomStrip.Right - stripX - 24f;
+        var tag = TagWidth(_dock.CompactStripTokens) + 8f;
+        var badge = 52f;
+        return Math.Max(1, (int)MathF.Floor((room - badge) / tag));
+    }
+
+    private float TagWidth(bool compactMode)
+    {
+        var smallVp = _profile.Compact;
+        var touch = _profile.TouchMode;
+        return compactMode ? (smallVp ? 48f : 64f) : (touch ? 158f : (smallVp ? 142f : 182f));
+    }
+
     private void AddWovenPaperTag(
         bool isFront, string flagTag, string title, string divsText, string orderGlyph,
         string statusText, string groupText, Color stripeColor, bool selected,
@@ -326,7 +347,7 @@ internal sealed class ShellStripView
     {
         var smallVp = _profile.Compact;
         var touch = _profile.TouchMode;
-        var w = compactMode ? (smallVp ? 48f : 64f) : (touch ? 158f : (smallVp ? 142f : 182f));
+        var w = TagWidth(compactMode);
         var h = touch ? 44f : (smallVp ? 38f : 52f);
 
         var tagStyle = _ctx.NineSlice("paper_tag_9s", 12, 0, 0, 0, 0, "shell.paper_tag_bottom", "shell.border", 2);

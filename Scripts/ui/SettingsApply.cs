@@ -359,10 +359,9 @@ public partial class DealOrForceGame
             case "interface_scale":
                 // Godot scales the whole content of the window for us, which is the only
                 // way to do this that does not need every panel in the game to know about
-                // it. The window itself is unchanged; the interface inside it grows.
-                var window = GetWindow();
-                if (window is not null)
-                    window.ContentScaleFactor = Math.Clamp(SettingsCatalog.Number("interface_scale"), 0.5f, 2.5f);
+                // it. The window itself is unchanged; the interface inside it grows - up to
+                // the size at which the windows still have room (InterfaceScale).
+                InterfaceScale.Apply(GetWindow());
                 if (IsNewShellActive) LayoutNewShell();
                 break;
 

@@ -209,6 +209,7 @@ public partial class DealOrForceGame
         var note = Title(explanation, 11, Ui.Colour("text.caption"));
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(note);
+        FoldOnShortCanvas(note);
     }
 
     private void OpenStateAffairs()

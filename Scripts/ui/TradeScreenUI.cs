@@ -206,13 +206,21 @@ public partial class DealOrForceGame
         market.AddChild(matrixScroll);
         _tradeGoodRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _tradeGoodRows.AddThemeConstantOverride("separation", 2);
-        matrixScroll.AddChild(_tradeGoodRows);
+        // The goods, and on a short canvas the partners under them, in one scroll (FitTradeCompact).
+        var matrixColumn = new VBoxContainer { Name = "TradeMatrixColumn", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        matrixColumn.AddThemeConstantOverride("separation", 10);
+        matrixScroll.AddChild(matrixColumn);
+        matrixColumn.AddChild(_tradeGoodRows);
 
         // ---- the partners, under the matrix: the trade the goods travel in.
         var partners = new VBoxContainer
         {
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, 230)
+            // Shares the height with the goods table instead of holding 230 pixels of its own: the
+            // fixed height made the window taller than a phone's workspace.
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 0.7f,
+            CustomMinimumSize = new Vector2(0, 140)
         };
         partners.AddThemeConstantOverride("separation", 5);
         market.AddChild(partners);
@@ -253,9 +261,14 @@ public partial class DealOrForceGame
         partners.AddChild(_tradePartnersShown);
 
         // ---- the instructions, whole, on the right: they are the controls this screen reads.
+        // A share of the width, not a fixed 560: beside the goods table's 680 the fixed column made the
+        // window 1360 wide, wider than a 16:9 phone's workspace, and the head's buttons and the column
+        // stood past the screen's edge (fit pass, 5 December 2026). 320 at least, about a third.
         var instructionsScroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(560, 0),
+            CustomMinimumSize = new Vector2(320, 0),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = 0.55f,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto
@@ -265,6 +278,33 @@ public partial class DealOrForceGame
         instructionRows.AddThemeConstantOverride("separation", 9);
         instructionsScroll.AddChild(instructionRows);
         BuildTradeInstructions(instructionRows);
+
+        // On a short canvas the three strategic goods head the instructions column, which scrolls,
+        // instead of taking three lines of the window's height from the goods table.
+        // And the partners go under the goods, in the goods' scroll: two lists sharing a phone's
+        // height were 119 and 58 pixels tall, neither of them readable (fit pass, 5 December 2026).
+        var coverIndex = cover.GetIndex();
+        void FitTradeCompact()
+        {
+            if (!IsInstanceValid(cover) || !IsInstanceValid(instructionRows) || !IsInstanceValid(rows) ||
+                !IsInstanceValid(partners) || !IsInstanceValid(matrixColumn)) return;
+            var compact = InterfaceScale.CompactCanvas;
+            Node coverHome = compact ? instructionRows : rows;
+            if (cover.GetParent() != coverHome)
+            {
+                cover.Reparent(coverHome, false);
+                if (compact) instructionRows.MoveChild(cover, 0);
+                else rows.MoveChild(cover, Math.Min(coverIndex, rows.GetChildCount() - 1));
+            }
+            Node partnersHome = compact ? matrixColumn : market;
+            if (partners.GetParent() == partnersHome) return;
+            partners.Reparent(partnersHome, false);
+            partners.SizeFlagsVertical = compact ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
+            partnerScroll.VerticalScrollMode = compact ? ScrollContainer.ScrollMode.Disabled : ScrollContainer.ScrollMode.Auto;
+            partnerScroll.SizeFlagsVertical = compact ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
+        }
+        FitTradeCompact();
+        InterfaceScale.Changed += FitTradeCompact;
     }
 
     private Nation InspectedTradeNation() =>

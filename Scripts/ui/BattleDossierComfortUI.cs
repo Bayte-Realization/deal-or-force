@@ -17,7 +17,7 @@ public partial class DealOrForceGame
     private void FitBattleReading()
     {
         var scale = BattlePixelScale();
-        var preference = Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f);
+        var preference = InterfaceScale.Applied;
         var floor = Ui.Metric("combat.minimum_font_pixels", 14);
         foreach (var root in new Control[] { _battleDetailControls, _battleActions })
         {

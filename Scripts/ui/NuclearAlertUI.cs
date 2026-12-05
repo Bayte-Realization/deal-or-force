@@ -155,7 +155,7 @@ public partial class DealOrForceGame
         if (!float.IsFinite(view.X) || !float.IsFinite(view.Y) || view.X <= 0f || view.Y <= 0f) return;
         var scale = Ui.PixelScale(_hudLayer);
         var pixels = new Vector2(scale, scale);
-        var preference = Math.Clamp(SettingsCatalog.Number("interface_scale"), .5f, 2.5f);
+        var preference = InterfaceScale.Applied;
         if (view != _nuclearAlertCanvas || !pixels.IsEqualApprox(_nuclearAlertPixels) || Math.Abs(preference - _nuclearAlertPreference) > .001f)
         {
             _nuclearAlertCanvas = view; _nuclearAlertPixels = pixels; _nuclearAlertPreference = preference;

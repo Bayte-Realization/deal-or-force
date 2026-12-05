@@ -2405,16 +2405,28 @@ public partial class DealOrForceGame : Control
         if (panel.HasMeta("arrival_tween") && panel.GetMeta("arrival_tween").AsGodotObject() is Tween running && running.IsValid())
             running.Kill();
         panel.Modulate = new Color(1f, 1f, 1f, 0f);
-        panel.PivotOffset = panel.Size * 0.5f;
-        panel.Scale = new Vector2(0.985f, 0.985f);
+        // A window drawn smaller to fit its room (WindowFit) arrives at that size, from its corner: the
+        // lift used to end at full size and undo the fit, and the window stood past a phone's screen.
+        var rest = WindowFit.RestingScale(panel);
+        panel.PivotOffset = rest < 1f ? Vector2.Zero : panel.Size * 0.5f;
+        panel.Scale = new Vector2(rest * 0.985f, rest * 0.985f);
         var tween = panel.CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(panel, "modulate:a", 1f, 0.14f);
-        tween.TweenProperty(panel, "scale", Vector2.One, 0.16f);
+        tween.TweenProperty(panel, "scale", new Vector2(rest, rest), 0.16f);
         panel.SetMeta("arrival_tween", tween);
     }
 
     private VBoxContainer PanelRows(PanelContainer panel, int horizontal, int vertical, int separation)
     {
+        // A short canvas (a phone, a large interface size) gets two thirds of the frame's margins and
+        // at most 7 between rows: 16 pixels above and below every page and 9-10 between its rows were
+        // drawn at a monitor's proportions on a screen with 720 pixels of height.
+        if (InterfaceScale.CompactCanvas)
+        {
+            horizontal = (int)MathF.Round(horizontal * 0.67f);
+            vertical = (int)MathF.Round(vertical * 0.6f);
+            separation = Math.Min(separation, 7);
+        }
         var margin = new MarginContainer();
         margin.AddThemeConstantOverride("margin_left", horizontal);
         margin.AddThemeConstantOverride("margin_right", horizontal);
