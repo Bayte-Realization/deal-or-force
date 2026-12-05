@@ -90,13 +90,21 @@ public sealed partial class GlobePresentation
     private const float PulseSize = 0.05f;
     private float _pulseQualityTier;
 
+    // Made once: a string passed to SetShaderParameter becomes a new StringName on every call, and the fade is set on
+    // up to 48 materials.
+    private static readonly StringName PulsePhaseOffsetParam = "phase_offset";
+    private static readonly StringName PulseFadeParam = "fade";
+    private static readonly StringName PulseQualityTierParam = "quality_tier";
+    private static readonly StringName PulseTintParam = "tint";
+    private static readonly StringName PulseIconParam = "icon";
+
     private int ActivePulseCap => _pulseQualityTier > 1.5f ? 12 : _pulseQualityTier > 0.5f ? 20 : PulseLimit;
 
     private void ApplyEventPulseQualityTier(float tier)
     {
         _pulseQualityTier = tier;
         for (var i = 0; i < _pulses.Count; i++)
-            _pulses[i].Material?.SetShaderParameter("quality_tier", tier);
+            _pulses[i].Material?.SetShaderParameter(PulseQualityTierParam, tier);
     }
 
     private sealed class EventPulse
@@ -112,7 +120,6 @@ public sealed partial class GlobePresentation
         public float LastZoom = float.NaN;
         public bool LastFlat;
         public float LastFade = float.NaN;
-        public float LastPhase = float.NaN;
     }
 
     private bool _eventPulsesShown = true;
@@ -128,10 +135,13 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 uniform sampler2D icon : source_color, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
-uniform float phase = 0.0;
+uniform float phase_offset = 0.0;
 uniform float fade = 1.0;
 uniform float quality_tier = 0.0;
 void fragment() {
+    // The ring runs on the renderer's own clock: 0.6 waves a second. TIME rolls over every 3600 s, where 0.6 * 3600 is
+    // a whole even number of waves, so neither the ring nor the sparks jump.
+    float phase = TIME * 0.6 + phase_offset;
     vec2 p = UV * 2.0 - 1.0;
     float r = length(p);
     if (r > 1.02) discard;
@@ -197,8 +207,6 @@ void fragment() {
         var today = _campaign.ElapsedDays;
         var zoom = _flatMap ? Mathf.Clamp(_flatZoom / 1.6f, 0.45f, 2f) : Mathf.Clamp(_distance / 9f, 0.45f, 2f);
         var wideLodFade = 1f - Mathf.SmoothStep(15.5f, 22.0f, ViewDistance) * 0.55f;
-        var time = (float)Time.GetTicksMsec() / 1000f;
-        var phaseStep = _pulseQualityTier >= 0.5f ? 0.02f : 0.001f;
         for (var i = _pulses.Count - 1; i >= 0; i--)
         {
             var pulse = _pulses[i];
@@ -229,22 +237,25 @@ void fragment() {
                 var size = PulseSize * zoom * (1f + 0.25f * (1f - age)) * (highPriority ? 1.18f : 1f);
                 pulse.Node.Transform = new Transform3D(new Basis(east * size, north * size, up * size), position);
             }
-            var phase = time * 0.6f + pulse.Sequence * 0.37f;
-            if (!float.IsFinite(pulse.LastPhase) || MathF.Abs(phase - pulse.LastPhase) >= phaseStep)
-            {
-                pulse.LastPhase = phase;
-                pulse.Material.SetShaderParameter("phase", phase);
-            }
+            // Set when it changes: a mark at full strength was set to 1 again every frame. The ends, 0 and 1, are still
+            // set exactly once they are reached.
             var fade = (1f - Mathf.SmoothStep(0.65f, 1f, age)) * lodAlpha;
-            if (!float.IsFinite(pulse.LastFade) || MathF.Abs(fade - pulse.LastFade) > 0.001f || fade <= 0f || fade >= 1f)
+            if (!float.IsFinite(pulse.LastFade) ||
+                fade != pulse.LastFade && (MathF.Abs(fade - pulse.LastFade) > 0.001f || fade <= 0f || fade >= 1f))
             {
                 pulse.LastFade = fade;
-                pulse.Material.SetShaderParameter("fade", fade);
+                pulse.Material.SetShaderParameter(PulseFadeParam, fade);
             }
         }
     }
 
     private float SurfacePulseRadius() => GlobeRadius * 1.0024f;
+
+    /// <summary>
+    /// Where in its beat a mark starts, so that marks set down together do not pulse in step. Kept below 2, the period
+    /// of the sparks (the rings repeat every 1), so the shader adds it to TIME without losing precision.
+    /// </summary>
+    private static float PulsePhaseOffset(long sequence) => (float)(sequence * 0.37 % 2.0);
 
     /// <summary>Every public event of weight since the last look becomes a mark, the oldest giving way past the limit.</summary>
     private void TakeNewEvents()
@@ -281,7 +292,7 @@ void fragment() {
                     break;
                 }
             }
-            if (same is not null) { same.Day = entry.Day; same.Sequence = entry.Sequence; same.Kind = entry.Kind; continue; }
+            if (same is not null) { RenewPulse(same, entry); continue; }
             while (_pulses.Count >= cap && _pulses.Count > 0)
             {
                 var oldestIndex = 0;
@@ -291,16 +302,32 @@ void fragment() {
                 if (IsInstanceValid(oldest.Node)) oldest.Node.QueueFree();
                 _pulses.RemoveAt(oldestIndex);
             }
-            var material = new ShaderMaterial { Shader = _pulseShader, RenderPriority = 6 };
-            material.SetShaderParameter("tint", style.Tint);
-            material.SetShaderParameter("quality_tier", _pulseQualityTier);
-            var icon = PulseIcon(style.Icon);
-            if (icon is not null) material.SetShaderParameter("icon", icon);
+            var material = PulseMaterial(style, entry.Sequence);
             var node = new MeshInstance3D { Name = "Pulse_" + entry.Kind, Mesh = _pulseQuad, MaterialOverride = material,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             _pulseRoot.AddChild(node);
             _pulses.Add(new EventPulse { Sequence = entry.Sequence, Day = entry.Day, Kind = entry.Kind, Style = style, Latitude = latitude, Longitude = longitude, Node = node, Material = material });
         }
+    }
+
+    /// <summary>A second event at a mark's place renews the mark: its day, its news, and where in its beat it starts.</summary>
+    private static void RenewPulse(EventPulse pulse, Simulation.ChronicleEntry entry)
+    {
+        pulse.Day = entry.Day;
+        pulse.Sequence = entry.Sequence;
+        pulse.Kind = entry.Kind;
+        pulse.Material?.SetShaderParameter(PulsePhaseOffsetParam, PulsePhaseOffset(entry.Sequence));
+    }
+
+    private ShaderMaterial PulseMaterial(PulseStyle style, long sequence)
+    {
+        var material = new ShaderMaterial { Shader = _pulseShader, RenderPriority = 6 };
+        material.SetShaderParameter(PulseTintParam, style.Tint);
+        material.SetShaderParameter(PulseQualityTierParam, _pulseQualityTier);
+        material.SetShaderParameter(PulsePhaseOffsetParam, PulsePhaseOffset(sequence));
+        var icon = PulseIcon(style.Icon);
+        if (icon is not null) material.SetShaderParameter(PulseIconParam, icon);
+        return material;
     }
 
     private bool CovertPlace(Simulation.ChronicleEntry entry, out float latitude, out float longitude)

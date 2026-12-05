@@ -170,7 +170,7 @@ public sealed partial class GlobePresentation
             {
                 _cachedAtmosphereMaterial = material;
                 _cachedAtmosphereSunDir = sunDir;
-                material.SetShaderParameter("sun_direction", sunDir);
+                material.SetShaderParameter(FrameUniform.SunDirection, sunDir);
             }
         }
     }

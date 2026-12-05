@@ -341,7 +341,7 @@ public sealed partial class GlobePresentation
         }
     }
 
-    private void SyncCloudFloat(string name, float value, ref float cached)
+    private void SyncCloudFloat(StringName name, float value, ref float cached)
     {
         if (cached == value) return;
         cached = value;
@@ -359,23 +359,23 @@ public sealed partial class GlobePresentation
             _wCloudDetailStrength = _wCloudWind = _wCloudFlatMap = float.NaN;
             _wCloudSunDir = new Vector3(float.NaN, float.NaN, float.NaN);
         }
-        SyncCloudFloat("realistic_cumulus", realisticCumulus ? 1f : 0f, ref _wCloudRealistic);
-        SyncCloudFloat("presence", clouds, ref _wCloudPresence);
-        SyncCloudFloat("opacity", opacity, ref _wCloudOpacity);
-        SyncCloudFloat("edge_softness", edgeSoftness, ref _wCloudEdgeSoftness);
-        SyncCloudFloat("detail_strength", detailStrength, ref _wCloudDetailStrength);
-        SyncCloudFloat("wind", clock, ref _wCloudWind);
+        SyncCloudFloat(FrameUniform.RealisticCumulus, realisticCumulus ? 1f : 0f, ref _wCloudRealistic);
+        SyncCloudFloat(FrameUniform.Presence, clouds, ref _wCloudPresence);
+        SyncCloudFloat(FrameUniform.Opacity, opacity, ref _wCloudOpacity);
+        SyncCloudFloat(FrameUniform.EdgeSoftness, edgeSoftness, ref _wCloudEdgeSoftness);
+        SyncCloudFloat(FrameUniform.DetailStrength, detailStrength, ref _wCloudDetailStrength);
+        SyncCloudFloat(FrameUniform.Wind, clock, ref _wCloudWind);
         BakeClouds(clock);
-        SyncCloudFloat("flat_map", _flatMap ? 1f : 0f, ref _wCloudFlatMap);
+        SyncCloudFloat(FrameUniform.FlatMap, _flatMap ? 1f : 0f, ref _wCloudFlatMap);
         var sun = IsInstanceValid(_weatherSun) ? _weatherSun.GlobalBasis.Z.Normalized() : new Vector3(0.4f, 0.5f, 0.75f);
         if (!sun.IsEqualApprox(_wCloudSunDir))
         {
             _wCloudSunDir = sun;
-            _cloudMaterial.SetShaderParameter("sun_dir", sun);
+            _cloudMaterial.SetShaderParameter(FrameUniform.SunDir, sun);
         }
     }
 
-    private void SyncMistFloat(string name, float value, ref float cached)
+    private void SyncMistFloat(StringName name, float value, ref float cached)
     {
         if (cached == value) return;
         cached = value;
@@ -392,9 +392,9 @@ public sealed partial class GlobePresentation
             _wMistGlobeMat = null;
             _wMistProvinceIdsObj = _wMistPoliticalMapObj = null;
         }
-        SyncMistFloat("presence", mist, ref _wMistPresence);
-        SyncMistFloat("opacity", mistOpacity, ref _wMistOpacity);
-        SyncMistFloat("wind", clock, ref _wMistWind);
+        SyncMistFloat(FrameUniform.Presence, mist, ref _wMistPresence);
+        SyncMistFloat(FrameUniform.Opacity, mistOpacity, ref _wMistOpacity);
+        SyncMistFloat(FrameUniform.Wind, clock, ref _wMistWind);
         if (mist <= 0.001f || _globeMaterial is null) return;
         if (_packedLookups is not null)
         {

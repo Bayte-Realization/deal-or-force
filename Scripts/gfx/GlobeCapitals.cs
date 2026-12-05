@@ -260,20 +260,20 @@ void fragment() {
             if (!sunDir.IsEqualApprox(_cachedUrbanSunDir))
             {
                 _cachedUrbanSunDir = sunDir;
-                _urbanGlowMaterial.SetShaderParameter("sun_direction", sunDir);
+                _urbanGlowMaterial.SetShaderParameter(FrameUniform.SunDirection, sunDir);
             }
         }
         var flatVal = _flatMap ? 1f : 0f;
         if (flatVal != _cachedUrbanFlatMap)
         {
             _cachedUrbanFlatMap = flatVal;
-            _urbanGlowMaterial.SetShaderParameter("flat_map", flatVal);
+            _urbanGlowMaterial.SetShaderParameter(FrameUniform.FlatMap, flatVal);
         }
         var paperFade = 1f - Math.Clamp(_cachedPaperMix, 0f, 1f);
         if (paperFade != _cachedUrbanPaperFade && (matChanged || MathF.Abs(paperFade - _cachedUrbanPaperFade) > 0.001f || paperFade <= 0f || paperFade >= 1f))
         {
             _cachedUrbanPaperFade = paperFade;
-            _urbanGlowMaterial.SetShaderParameter("paper_fade", paperFade);
+            _urbanGlowMaterial.SetShaderParameter(FrameUniform.PaperFade, paperFade);
         }
         const float duskBoost = 1.0f;
         if (duskBoost != _cachedUrbanDuskBoost)

@@ -90,8 +90,8 @@ public sealed partial class GlobePresentation
         {
             _cachedIceMat = _iceMaterial;
             _cachedIceSpreadParam = spread;
-            _iceMaterial.SetShaderParameter("spread", spread);
-            _iceFlatMaterial.SetShaderParameter("spread", spread);
+            _iceMaterial.SetShaderParameter(FrameUniform.Spread, spread);
+            _iceFlatMaterial.SetShaderParameter(FrameUniform.Spread, spread);
         }
         var wantShell = !_flatMap;
         if (_cachedIceShellVisible != wantShell)

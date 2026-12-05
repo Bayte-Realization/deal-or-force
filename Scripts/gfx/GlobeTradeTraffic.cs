@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
 using Godot;
@@ -23,7 +24,7 @@ namespace DealOrForce;
 /// not as trade (23 November 2026). The ships stay in every mode: they are the trade. The
 /// vehicles are the models in game/gfx/models/trade (made in Blender; a mod adds a ship or a
 /// lorry by adding a file there), lit like the ground, a few pixels long at any distance. They
-/// stop when the clock does. The routes are drawn up again once a month, two a frame.
+/// stop when the clock does. The routes are drawn up again once a month, a few a frame.
 /// "map_trade_traffic" switches the whole layer off.
 /// </summary>
 public sealed partial class GlobePresentation
@@ -41,6 +42,8 @@ public sealed partial class GlobePresentation
     /// dozen dashed lanes sharing the Sea of Japan read as rain (23 November 2026, round 2).
     /// </summary>
     private const int TradeLinesDrawn = 8;
+    /// <summary>How long a frame may spend planning trade lanes before the rest wait for the next one.</summary>
+    private const double TradePlanBudgetMs = 2.0;
 
     private sealed class TradeLane
     {
@@ -619,8 +622,9 @@ void fragment() {
     private static float WrapDegrees(float delta) => GlobeLineSanity.WrapDeltaDegrees(delta);
 
     /// <summary>
-    /// Once a month: the largest trading pairs of the world, then their lanes worked out two a
-    /// frame into a second list that replaces the first when it is complete.
+    /// Once a month: the largest trading pairs of the world, then their lanes worked out a few a
+    /// frame, inside <see cref="TradePlanBudgetMs"/>, into a second list that replaces the first
+    /// when it is complete.
     /// </summary>
     private void PlanTradeLanes()
     {
@@ -648,8 +652,16 @@ void fragment() {
                 .OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(TradeRouteLimit).ToList();
             _tradeLanesTop = top.Count > 0 ? top[0].Value : 1f;
             foreach (var (key, value) in top) _tradeLanePending.Enqueue((key.Item1, key.Item2, value));
+            // The pass over every country's partners is this frame's work; the lanes start on the next one.
+            return;
         }
-        for (var work = 0; work < 2 && _tradeLanePending.Count > 0; work++)
+        // Planned against the clock, not a count: one sea lane waits on the lock the navies plan under and a road is
+        // an A* over the provinces, so two of them a frame stalled the phone's frame up to 82 ms (1 December 2026).
+        // At least one lane a frame, more on a computer while they stay inside the budget, one on a phone. The same
+        // lanes are planned in the same order, only spread over more frames.
+        var oneLaneOnly = Platform.PlatformProfile.Current?.IsMobile == true || _tradeQualityTier >= 0.5f;
+        var started = Stopwatch.GetTimestamp();
+        while (_tradeLanePending.Count > 0)
         {
             var (a, b, value) = _tradeLanePending.Dequeue();
             var lane = Lane(a, b, value);
@@ -661,6 +673,7 @@ void fragment() {
                 _tradeLanesNext.Clear();
                 _tradeLaneFingerprint = int.MinValue;
             }
+            if (oneLaneOnly || Stopwatch.GetElapsedTime(started).TotalMilliseconds >= TradePlanBudgetMs) break;
         }
     }
 

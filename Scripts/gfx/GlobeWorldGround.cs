@@ -256,7 +256,7 @@ public sealed partial class GlobePresentation
         if (!(sun.DistanceSquaredTo(_nightSun) < 3e-6f))
         {
             _nightSun = sun;
-            _globeMaterial.SetShaderParameter("night_sun", sun);
+            _globeMaterial.SetShaderParameter(FrameUniform.NightSun, sun);
         }
     }
 

@@ -198,7 +198,7 @@ void fragment() {
         {
             _cachedSkyCloudMaterial = cloudMat;
             _cachedSkyCloudSunDir = lightDirection;
-            cloudMat.SetShaderParameter("sun_direction", lightDirection);
+            cloudMat.SetShaderParameter(FrameUniform.SunDirection, lightDirection);
         }
     }
 

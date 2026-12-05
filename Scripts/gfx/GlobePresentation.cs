@@ -651,6 +651,38 @@ public sealed partial class GlobePresentation : SubViewportContainer
         }
     }
 
+    /// <summary>
+    /// Names of the shader uniforms that can be set on every frame - while the camera moves, the sun turns, the clouds
+    /// drift, a blast burns or the battles are read - made once. A string passed to SetShaderParameter becomes a new StringName on each call.
+    /// One-off calls keep their strings, and so does paper_mix (GlobeMapLook): MapLookTests reads the uniforms the look
+    /// sets from its string literals, and it is sent only when the share moves by more than 0.002.
+    /// </summary>
+    private static class FrameUniform
+    {
+        public static readonly StringName DetailMix = "detail_mix";
+        public static readonly StringName ProvinceDetail = "province_detail";
+        public static readonly StringName PaperFade = "paper_fade";
+        public static readonly StringName FlatMap = "flat_map";
+        public static readonly StringName SunDirection = "sun_direction";
+        public static readonly StringName SunDir = "sun_dir";
+        public static readonly StringName NightSun = "night_sun";
+        public static readonly StringName Spread = "spread";
+        public static readonly StringName Presence = "presence";
+        public static readonly StringName Opacity = "opacity";
+        public static readonly StringName Wind = "wind";
+        public static readonly StringName RealisticCumulus = "realistic_cumulus";
+        public static readonly StringName EdgeSoftness = "edge_softness";
+        public static readonly StringName DetailStrength = "detail_strength";
+        public static readonly StringName Heat = "heat";
+        public static readonly StringName Fade = "fade";
+        public static readonly StringName Glow = "glow";
+        public static readonly StringName Erode = "erode";
+        public static readonly StringName Radius = "radius";
+        public static readonly StringName Width = "width";
+        public static readonly StringName Scar = "scar";
+        public static readonly StringName QualityTier = "quality_tier";
+    }
+
     private void UpdateShaderZoomAndSurfaceState(double delta)
     {
         // Keep the authored political raster legible at strategic distance. The old
@@ -669,14 +701,14 @@ public sealed partial class GlobePresentation : SubViewportContainer
         if (Mathf.Abs(detailMix - _cachedDetailMix) > 0.002f)
         {
             _cachedDetailMix = detailMix;
-            _globeMaterial?.SetShaderParameter("detail_mix", detailMix);
+            _globeMaterial?.SetShaderParameter(FrameUniform.DetailMix, detailMix);
         }
         // Tactical boundaries should emerge only at operational zoom. Keeping them
         // faint at country-selection scale avoids turning the map into a crosshatch.
         if (Mathf.Abs(provinceDetail - _cachedProvinceDetail) > 0.002f)
         {
             _cachedProvinceDetail = provinceDetail;
-            _globeMaterial?.SetShaderParameter("province_detail", provinceDetail);
+            _globeMaterial?.SetShaderParameter(FrameUniform.ProvinceDetail, provinceDetail);
         }
         // The far regime of the atlas look: the map becomes a sheet of paper. One number from
         // the camera, sent only when it moves (GlobeMapLook).

@@ -34,19 +34,47 @@ public partial class DealOrForceGame
 
     private int _dealInboxLastShellCount = -1;
 
+    // Asked on every interface refresh, by the date plate and again by the shell's inbox bar. Four of its parts walked
+    // every relation in the world, one of them building a list only to count it; they are one walk now
+    // (RelationPapersIncoming). The answer is kept for the rest of the frame unless the inbox moved or the hour turned.
+    // Not across frames: an answer to an agreement, an assistance or an arms request does not move DealInboxRevision.
+    private (ulong Frame, int Day, long Hours, int Relations, int Revision, int Player) _inboxCountKey;
+    private int _inboxCount;
+
     internal int CountIncomingDiplomaticInbox()
     {
         if (_observerMode || _campaign?.Player is null) return 0;
         var pid = _campaign.Player.Id;
-        return DealNegotiations.Incoming(_campaign, pid)
+        var key = (Engine.GetProcessFrames(), _campaign.ElapsedDays, _campaign.ElapsedHours, _campaign.Relations.Count,
+            _campaign.DealInboxRevision, pid);
+        if (key == _inboxCountKey) return _inboxCount;
+        _inboxCountKey = key;
+        return _inboxCount = DealNegotiations.Incoming(_campaign, pid)
             + ForeignAssistance.Incoming(_campaign, pid)
             + ArmsShipmentRequests.Incoming(_campaign, pid)
             + Ultimatum.Incoming(_campaign, pid)
-            + MilitaryAccess.Incoming(_campaign, pid)
             + LeaseOffersIncoming()
-            + DiplomaticActs.Incoming(_campaign, pid)
-            + AllyRivalShift.Incoming(_campaign, pid)
-            + AgreementSystem.OfferedTo(_campaign, _campaign.Player).Count;
+            + RelationPapersIncoming(pid);
+    }
+
+    /// <summary>
+    /// The papers waiting on the player's relations, in one walk: an access request (MilitaryAccess.Incoming), a
+    /// diplomatic act (DiplomaticActs.Incoming), an ally-rival paper (AllyRivalShift.Incoming) and an agreement offer
+    /// (AgreementSystem.OfferedTo), each by its own Pending rule and each not of the player's own asking.
+    /// </summary>
+    private int RelationPapersIncoming(int pid)
+    {
+        var count = 0;
+        foreach (var r in _campaign.Relations.Values)
+        {
+            if (r.A != pid && r.B != pid) continue;
+            if (MilitaryAccess.Pending(_campaign, r) && r.MilitaryAccessRequestedBy != pid) count++;
+            if (DiplomaticActs.Pending(_campaign, r) && r.DiplomaticActBy != pid) count++;
+            if (AllyRivalShift.Pending(_campaign, r) && r.RivalShiftPaperBy != pid) count++;
+            if (r.AgreementOfferedBy != pid && AgreementSystem.OfferPending(_campaign, r) &&
+                _campaign.NationById(r.AgreementOfferedBy) is not null) count++;
+        }
+        return count;
     }
 
     private readonly System.Collections.Generic.HashSet<int> _dealNoticeScratch = new();
