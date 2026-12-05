@@ -42,7 +42,8 @@ public partial class DealOrForceGame
     /// frieze, filigree, corner ticks and an engraved rule and took a sixth of a phone's height) and
     /// the old head's purpose sentence, which teaches what the screen is for and is kept whole -
     /// it wraps, it is never cut to an ellipsis. Titles are set in title case in the shell's serif;
-    /// the shouting capitals of half the old heads are gone with the frieze.
+    /// the shouting capitals of half the old heads are gone with the frieze, and `upper` no longer
+    /// sets one in capitals (a caller still passing it gets the same head as everyone else).
     /// </summary>
     private PanelContainer ScreenHeader(VBoxContainer rows, string title, string subtitle,
         bool upper = false, params Control[] right)
@@ -64,7 +65,7 @@ public partial class DealOrForceGame
         var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         words.AddThemeConstantOverride("separation", 2);
         line.AddChild(words);
-        var head = Title(title, (int)Ui.Metric("ui.font.screen_title", 22), Ui.Colour("shell.paper"), upper);
+        var head = Title(title, (int)Ui.Metric("ui.font.screen_title", 22), Ui.Colour("shell.paper"));
         head.Name = "ScreenHeaderTitle";
         // A page title is read, not scanned: it may take the width it needs and wrap once.
         head.AutowrapMode = TextServer.AutowrapMode.WordSmart;

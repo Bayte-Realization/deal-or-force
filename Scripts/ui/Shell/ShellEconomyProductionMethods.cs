@@ -25,7 +25,7 @@ internal static class ShellEconomyProductionMethods
     {
         var head = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         head.AddThemeConstantOverride("separation", 8);
-        var title = new Label { Text = Loc.Get("wave6.ui.pm.heading"), VerticalAlignment = VerticalAlignment.Center };
+        var title = new Label { Name = HeadingName, Text = Loc.Get("wave6.ui.pm.heading"), VerticalAlignment = VerticalAlignment.Center };
         title.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
         title.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         title.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
@@ -33,7 +33,7 @@ internal static class ShellEconomyProductionMethods
         leftCol.AddChild(head);
 
         // What a method is, once, in words: it was the one thing nobody had been told.
-        var how = new Label { Text = Loc.Get("wave6.ui.pm.subtitle"), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var how = new Label { Name = ExplanationName, Text = Loc.Get("wave6.ui.pm.subtitle"), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         how.AddThemeFontOverride("font", ctx.Font("shell.sans"));
         how.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         how.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
@@ -65,6 +65,12 @@ internal static class ShellEconomyProductionMethods
         var key = Key(nation, counts, observing);
         if (rowsBox.HasMeta(KeyMeta) && rowsBox.GetMeta(KeyMeta).AsString() == key) return;
         rowsBox.SetMeta(KeyMeta, key);
+        // The heading and the explanation follow a change of language with the rows (the key holds the language).
+        if (rowsBox.GetParent() is { } section)
+        {
+            if (section.FindChild(HeadingName, true, false) is Label heading) heading.Text = Loc.Get("wave6.ui.pm.heading");
+            if (section.FindChild(ExplanationName, true, false) is Label explanation) explanation.Text = Loc.Get("wave6.ui.pm.subtitle");
+        }
         foreach (var child in rowsBox.GetChildren())
         {
             rowsBox.RemoveChild(child);
@@ -218,6 +224,8 @@ internal static class ShellEconomyProductionMethods
     }
 
     private const string KeyMeta = "pm_refresh_key";
+    private const string HeadingName = "ProductionMethodsHeading";
+    private const string ExplanationName = "ProductionMethodsExplanation";
 
     private static Dictionary<BuildingKind, int> BuildingCounts(Campaign world, Nation nation)
     {

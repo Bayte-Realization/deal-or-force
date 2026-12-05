@@ -69,4 +69,5 @@
 
 - The shell's own screens still set their fonts and colours by hand; moving them onto the shared style helpers is the next step.
 - On a phone the diplomacy, economy and army workspaces are still laid out for a computer.
+- After a change of language in the middle of a campaign, some captions of the Economy screen (its head, tabs and section titles) stay in the old language until a restart.
 - The new finance and industry ministries work for the player's country. Computer governments still run their budgets and production the old way.
