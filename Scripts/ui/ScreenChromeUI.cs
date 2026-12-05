@@ -193,9 +193,11 @@ public partial class DealOrForceGame
         }
 
         /// <summary>
-        /// Whether the tabs, in one row at their smallest, fit beside the title and the buttons in the head's
-        /// width. Decided from minimum widths, which do not move while a layout settles - the tabs' own size
-        /// does: a row of tabs given the width of its widest tab for a frame is seven rows tall for that frame.
+        /// Whether the tabs fit beside the title and the buttons in the head's width without making the
+        /// head taller than its own buttons: in one row, or in two where two are no taller (Diplomacy's
+        /// seven shortcuts in Russian, beside a close button 64 pixels high on a phone). Decided from
+        /// minimum widths, which do not move while a layout settles - the tabs' own size does: a row of
+        /// tabs given the width of its widest tab for a frame is seven rows tall for that frame.
         /// </summary>
         private bool TabsFitBeside()
         {
@@ -203,22 +205,51 @@ public partial class DealOrForceGame
             if (width < 1f || _docked is null || !GodotObject.IsInstanceValid(_docked)) return false;
             var font = _title.GetThemeFont("font");
             var title = font?.GetStringSize(_title.Text, HorizontalAlignment.Left, -1, _title.GetThemeFontSize("font_size")).X ?? _title.Size.X;
-            var figures = _line.GetNodeOrNull<Control>("ScreenHeaderFigures")?.GetCombinedMinimumSize().X ?? 0f;
+            var figures = _line.GetNodeOrNull<Control>("ScreenHeaderFigures");
             var gap = _line.GetThemeConstant("separation");
-            return RowWidth(_docked) <= width - title - figures - gap * 2f - 4f;
+            var room = width - title - (figures?.GetCombinedMinimumSize().X ?? 0f) - gap * 2f - 4f;
+            if (room < 1f) return false;
+            var natural = Math.Max(_title.GetCombinedMinimumSize().Y, figures?.GetCombinedMinimumSize().Y ?? 0f);
+            return HeightIn(_docked, room) <= natural + 8f;
         }
 
-        private static float RowWidth(Control control)
+        /// <summary>How tall a row of tabs is laid into this width: an HFlow's rows packed as it packs them.</summary>
+        private static float HeightIn(Control control, float width)
         {
             switch (control)
             {
                 case HFlowContainer flow:
-                    var shown = flow.GetChildren().OfType<Control>().Where(c => c.Visible).ToList();
-                    return shown.Sum(c => c.GetCombinedMinimumSize().X) + Math.Max(0, shown.Count - 1) * flow.GetThemeConstant("h_separation");
+                {
+                    var gapX = flow.GetThemeConstant("h_separation");
+                    var gapY = flow.GetThemeConstant("v_separation");
+                    float used = 0f, rowHeight = 0f, total = 0f;
+                    var rows = 0;
+                    foreach (var child in flow.GetChildren().OfType<Control>().Where(c => c.Visible))
+                    {
+                        var size = child.GetCombinedMinimumSize();
+                        if (size.X > width) return float.MaxValue;
+                        if (rows == 0 || used + gapX + size.X > width)
+                        {
+                            if (rows > 0) total += rowHeight + gapY;
+                            rows++;
+                            used = size.X;
+                            rowHeight = size.Y;
+                        }
+                        else
+                        {
+                            used += gapX + size.X;
+                            rowHeight = Math.Max(rowHeight, size.Y);
+                        }
+                    }
+                    return total + rowHeight;
+                }
                 case PanelContainer frame when frame.GetChildCount() > 0 && frame.GetChild(0) is Control inner:
-                    return (frame.GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0f) + RowWidth(inner);
+                {
+                    var box = frame.GetThemeStylebox("panel")?.GetMinimumSize() ?? Vector2.Zero;
+                    return box.Y + HeightIn(inner, width - box.X);
+                }
                 default:
-                    return control.GetCombinedMinimumSize().X;
+                    return control.GetCombinedMinimumSize().X <= width ? control.GetCombinedMinimumSize().Y : float.MaxValue;
             }
         }
 
@@ -227,6 +258,9 @@ public partial class DealOrForceGame
             var compact = InterfaceScale.CompactCanvas;
             var docked = _docked is not null && GodotObject.IsInstanceValid(_docked) && _docked.GetParent() == _line;
             var docking = compact && _docked is not null && GodotObject.IsInstanceValid(_docked) && TabsFitBeside();
+            // Without tabs beside it, the purpose sentence stands beside the title on a short canvas: one
+            // line for the head instead of two (the space right of a short title was empty).
+            var inline = compact && !docking && _subtitle is not null;
             if (_subtitle is not null)
             {
                 _subtitle.Visible = !docking;
@@ -235,25 +269,41 @@ public partial class DealOrForceGame
                 _subtitle.ClipText = compact;
                 _subtitle.TooltipText = compact ? _subtitle.Text : "";
                 _title.TooltipText = docking ? _subtitle.Text : "";
+                var inLine = _subtitle.GetParent() == _line;
+                if (inline && !inLine)
+                {
+                    _subtitle.Reparent(_line, false);
+                    _line.MoveChild(_subtitle, _words.GetIndex() + 1);
+                    _subtitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    _subtitle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                }
+                else if (!inline && inLine)
+                {
+                    _subtitle.Reparent(_words, false);
+                    _subtitle.SizeFlagsHorizontal = SizeFlags.Fill;
+                    _subtitle.SizeFlagsVertical = SizeFlags.Fill;
+                }
             }
-            if (_docked is null || !GodotObject.IsInstanceValid(_docked)) return;
-            if (docking && !docked)
+            if (_docked is not null && GodotObject.IsInstanceValid(_docked))
             {
-                _docked.Reparent(_line, false);
-                _line.MoveChild(_docked, _words.GetIndex() + 1);
-                _docked.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                _docked.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                _words.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-                _title.AutowrapMode = TextServer.AutowrapMode.Off;
+                if (docking && !docked)
+                {
+                    _docked.Reparent(_line, false);
+                    _line.MoveChild(_docked, _words.GetIndex() + 1);
+                    _docked.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                    _docked.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                }
+                else if (!docking && docked && GodotObject.IsInstanceValid(_home))
+                {
+                    _docked.Reparent(_home, false);
+                    _home.MoveChild(_docked, Math.Min(_homeIndex, _home.GetChildCount() - 1));
+                    _docked.SizeFlagsVertical = SizeFlags.Fill;
+                }
             }
-            else if (!docking && docked && GodotObject.IsInstanceValid(_home))
-            {
-                _docked.Reparent(_home, false);
-                _home.MoveChild(_docked, Math.Min(_homeIndex, _home.GetChildCount() - 1));
-                _docked.SizeFlagsVertical = SizeFlags.Fill;
-                _words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                _title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            }
+            // The title takes its own width when something stands beside it, and the line's otherwise.
+            var beside = docking || inline;
+            _words.SizeFlagsHorizontal = beside ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
+            _title.AutowrapMode = beside ? TextServer.AutowrapMode.Off : TextServer.AutowrapMode.WordSmart;
         }
     }
 

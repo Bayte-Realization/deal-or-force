@@ -1361,6 +1361,13 @@ public partial class MainMenuScene : Control
             if (_logoRect is not null)
                 _logoRect.CustomMinimumSize = new Vector2(0,
                     IsMobileOrTouchPlatform ? TouchLogoHeight : view.Y <= 780f ? 164f : 204f);
+            // On a short canvas (a phone at 120%: 600 lines) the logo gives up height first, so the ways
+            // in keep their finger size and stay on the screen; past that the column is drawn smaller as
+            // a whole. Settings, language, credits and Exit stood under the phone's bottom edge.
+            var need = _menu.GetCombinedMinimumSize().Y;
+            if (_logoRect is not null && need > height)
+                _logoRect.CustomMinimumSize = new Vector2(0, MathF.Max(84f, _logoRect.CustomMinimumSize.Y - (need - height)));
+            WindowFit.Contain(_menu);
         }
 
         if (_archivePanel is not null)

@@ -18,7 +18,7 @@
 
 These apply on a short canvas: a phone at any interface size, a monitor from about 135%. A monitor at the ordinary size is unchanged.
 
-- **A window's tabs stand in its head.** When they fit beside the title and the buttons, the tabs or shortcuts move into the head's own line. If they do not fit, they stay in their own row under the head. The window's purpose sentence keeps to one line (the whole of it is in its tooltip).
+- **A window's tabs stand in its head.** When they fit beside the title and the buttons, the tabs or shortcuts move into the head's own line, in two rows where two are no taller than the head's buttons. If they do not fit, they stay in their own row under the head, and the window's purpose sentence stands beside the title on one line (the whole of it is in its tooltip).
 - **Workspaces reach the bottom of the screen.** An open workspace covers the map, so it now covers the map modes and the army strip too: 64 more of a phone's 720 pixels for the page. They are back when the workspace closes.
 - **Tighter frames.** Windows have two thirds of their margins and at most 7 pixels between rows. The explanations under section headings keep to one line.
 - **Diplomacy.** On a phone the page of the country you look at had 109 pixels for what it showed; it has 277 now, enough for most of a page without scrolling. The country list shows half as many rows again.
@@ -30,7 +30,7 @@ These apply on a short canvas: a phone at any interface size, a monitor from abo
 - **The Ledger** scrolls its charts instead of running past the bottom of the screen.
 - **The Situation room** puts its soundtrack and its button on one line and its filters in the head.
 - **The Book of War** scrolls the experience figures with the books on a short canvas.
-- **The main menu's settings** fit a short screen. They were a fixed 940 by 660 pixels.
+- **The main menu** fits a short screen: at 120% on a phone its lower buttons (settings, language, credits, exit) stood under the bottom edge; the logo gives up height first now. Its settings window was a fixed 940 by 660 pixels and fits as well.
 
 ## Indochina's flag
 
