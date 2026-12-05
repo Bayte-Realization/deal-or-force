@@ -687,7 +687,18 @@ internal sealed class GrandProjectsView
             : Loc.Format("gp.ui.stage_cost_fmt", Fmt.Money(stage1Cost), MathF.Round(stage1Pp));
         var durText = Loc.Format("gp.ui.duration_fmt", def.DurationForStage(1), def.DurationForStage(2), def.DurationForStage(3));
 
-        var meta = new Label { Text = $"{costText}  ·  {durText}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        // The whole bill, not only the first stage's: a player choosing a project chooses all three.
+        var total = 0f;
+        var partnered = 0f;
+        for (var stage = 1; stage <= 3; stage++)
+        {
+            total += GrandProjects.StageTreasuryCost(world, nation, def, stage, hasActivePartner: false);
+            partnered += GrandProjects.StageTreasuryCost(world, nation, def, stage, hasActivePartner: stage > 1);
+        }
+        var days = def.DurationForStage(1) + def.DurationForStage(2) + def.DurationForStage(3);
+        var totalText = Loc.Format("gp.ui.total_fmt", Fmt.Money(total), days, Fmt.Money(partnered));
+
+        var meta = new Label { Text = $"{costText}  ·  {durText}\n{totalText}", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         meta.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
         meta.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         meta.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));

@@ -260,7 +260,7 @@ public partial class DealOrForceGame
         _warReadouts.Visible = true;
         _warListScroll.Visible = true;
         _warDetailScroll.Visible = false;
-        _warLedgerTitle.Text = Tr("WARS OF THE WORLD");
+        _warLedgerTitle.Text = Tr("Wars of the world");
         FitWorkspaceNavigationInset(_warLedgerLayer);
         RefreshWarLedger();
     }

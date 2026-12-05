@@ -70,11 +70,11 @@ public partial class DealOrForceGame
         ScreenHeader(rows, "Production",
             "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.",
             false, toEconomy, toTrade, HandbookButton("production"), ActionButton("×", CloseProductionScreen, 38, 32));
-        // On a phone the body is taller than the screen: it scrolls under the header, and the lines -
-        // the point of the screen - stack in that scroll at their full height instead of sharing
-        // whatever the rows above them left over.
-        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var body = touch ? ScrollingRowsIn(rows, "Production") : rows;
+        // The body scrolls under the header, on every screen: with the production methods under the
+        // lines it is taller than a monitor too, and on a phone it always was. The lines - the point of
+        // the screen - stack in that one scroll at their full height instead of sharing whatever the
+        // rows above them left over.
+        var body = ScrollingRowsIn(rows, "Production");
         // Only when there is something to say (an empty pool a line cannot be opened in).
         _productionSummary = ProductionLabel("", 12, "text.caption");
         _productionSummary.Name = "ProductionPools";
@@ -149,14 +149,12 @@ public partial class DealOrForceGame
         _productionCapacityLabel.HorizontalAlignment = HorizontalAlignment.Right;
         legend.AddChild(_productionCapacityLabel);
 
-        // A box of its own on a monitor; on a phone the body already scrolls, so the box grows with
-        // its lines (a disabled scroll takes its content's height) and no scroll sits inside another.
+        // The body already scrolls, so the lines' box grows with its lines (a disabled scroll takes
+        // its content's height) and no scroll sits inside another.
         var scroll = new ScrollContainer
         {
             Name = "ProductionLinesScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = touch ? ScrollContainer.ScrollMode.Disabled : ScrollContainer.ScrollMode.Auto,
-            SizeFlagsVertical = touch ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, touch ? 0 : 160)
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ShrinkBegin
         };
         body.AddChild(scroll);
         _productionLineRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };

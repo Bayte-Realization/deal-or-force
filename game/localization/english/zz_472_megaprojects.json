@@ -1,5 +1,6 @@
 // Deal or Force - megaprojects (PortAlpha 0.9.4.1): the alert when a stage waits to be paid.
 {
   "A megaproject waits for stage {0}: {1}": "A megaproject waits for stage {0}: {1}",
-  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile."
+  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.",
+  "gp.ui.total_fmt": "In all about {0} and {1} days at full speed; with a partner from stage 2, about {2}."
 }

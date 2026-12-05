@@ -38,7 +38,7 @@ public partial class DealOrForceGame
         var attackerColour = WarSideColour(attacker);
         var defenderColour = WarSideColour(defender);
 
-        _warLedgerTitle.Text = WarNames.Of(_campaign, war) is { Length: > 0 } title ? title.ToUpperInvariant() : Tr("WARS OF THE WORLD");
+        _warLedgerTitle.Text = WarNames.Of(_campaign, war) is { Length: > 0 } title ? title : Tr("Wars of the world");
         _warLedgerSummary.Text =
             (objective is null ? Tr("no claim on ground") : Simulation.Loc.Format("for {0}", objective.DisplayName)) + "  ·  " +
             (war.Ended ? Tr("settled") : Simulation.Loc.Format("{0:N0} day(s) of fighting", days)) +
