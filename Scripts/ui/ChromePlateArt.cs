@@ -104,16 +104,6 @@ internal static class ChromePlateArt
         overlay.Configure(tex, effectiveAlpha);
     }
 
-    /// <summary>Attaches or updates the architectural masthead frieze behind a screen header.</summary>
-    internal static void AttachHeaderFrieze(Control header, float alpha = 0.28f) =>
-        AttachOverlayTexture(
-            header,
-            "ScreenHeaderFrieze",
-            "shell_header_frieze",
-            "res://game/gfx/interface/shell/header_frieze_band.png",
-            TextureRect.StretchModeEnum.KeepAspectCovered,
-            alpha);
-
     /// <summary>
     /// Attaches subtle sculpted pewter-brass L-bracket ornaments to all four corners of a plate
     /// or plate header using <c>shell.ornament_alpha</c> and <c>shell.plate_bevel_px</c>.

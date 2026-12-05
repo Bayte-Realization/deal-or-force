@@ -577,10 +577,11 @@ internal static class MenuChromeTheme
     internal static void StyleScreenHeader(PanelContainer header)
     {
         if (header is null) return;
+        // The same measure as every campaign window's head (ScreenHeader): one title size everywhere.
         if (header.FindChild("ScreenHeaderTitle", true, false) is Label title)
-            StyleExistingLabel(title, 26, Paper, serif: true, bold: false);
+            StyleExistingLabel(title, (int)Ui.Metric("ui.font.screen_title", 22), Paper, serif: true, bold: false);
         if (header.FindChild("ScreenHeaderSubtitle", true, false) is Label subtitle)
-            StyleExistingLabel(subtitle, 13, PaperDim, serif: false);
+            StyleExistingLabel(subtitle, 12, PaperDim, serif: false);
         if (header.GetParent()?.FindChild("ScreenHeaderRule", false, false) is HSeparator rule)
         {
             rule.AddThemeStyleboxOverride("separator", new StyleBoxLine { Color = RuleLight, Thickness = 1 });

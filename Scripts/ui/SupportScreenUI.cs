@@ -124,7 +124,7 @@ public partial class DealOrForceGame
         Ui.Place(panel, "hud.support_panel");
         var rows = PanelRows(panel, 16, 12, 7);
 
-        ScreenHeader(rows, "LONG-RANGE FORCES", "Aircraft, drones, long-range artillery and air-defence squadrons.",
+        ScreenHeader(rows, "Long-range forces", "Aircraft, drones, long-range artillery and air-defence squadrons.",
             false, HandbookButton("long_range"), ActionButton("×", CloseSupportScreen, 34, 30));
 
         _supportSummary = Title("", 12, Ui.Colour("text.body_soft")); _supportSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart; _supportSummary.CustomMinimumSize = new Vector2(1, 18);

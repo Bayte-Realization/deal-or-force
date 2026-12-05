@@ -124,7 +124,7 @@ public partial class DealOrForceGame
         _financeClose = ActionButton("×", CloseSovereignFinance, 38, 32);
         _financeClose.Name = "CloseSovereignFinance";
         _financeClose.TooltipText = Ui.Tip(Tr("Close"));
-        var head = ScreenHeader(rows, "SOVEREIGN FINANCE",
+        var head = ScreenHeader(rows, "Sovereign finance",
             "Cash, borrowed principal, overdue obligations, credit capacity and bond issuance.",
             false, budget, HandbookButton("budget"), _financeClose);
         _financeTitle = HeaderTitle(head);
@@ -294,7 +294,7 @@ public partial class DealOrForceGame
         if (_financeNation != n.Id)
         { _financeNation = n.Id; _financePendingAction = ""; _financeFeedback.Text = ""; }
         var s = SovereignBalanceSheet.Read(_campaign, n);
-        _financeTitle.Text = Tr("SOVEREIGN FINANCE") + " · " + n.DisplayName;
+        _financeTitle.Text = Tr("Sovereign finance") + " · " + n.DisplayName;
         _financeTitle.TooltipText = Ui.Tip(_financeTitle.Text);
         _financeState.Text = Tr(SovereignBalanceSheet.ConditionName(n.DebtCondition)) + " · " +
             (_campaign.FeatureEnabled("public_debt") ? Tr("Cash and debt are separate accounts") : Tr("Debt mechanic disabled; saved obligations remain"));

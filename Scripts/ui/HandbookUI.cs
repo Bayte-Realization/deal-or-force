@@ -44,7 +44,7 @@ public partial class DealOrForceGame
         Ui.Place(panel, "modal.handbook");
         var rows = PanelRows(panel, 22, 16, 10);
 
-        ScreenHeader(rows, "HANDBOOK",
+        ScreenHeader(rows, "Handbook",
             Platform.PlatformProfile.Current.IsTouchPrimary
                 ? "mobile.override.handbook_subtitle"
                 : "What every screen is for, what its figures mean and what to do about them. F1 opens this from anywhere.",

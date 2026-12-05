@@ -9,9 +9,11 @@
 // it as "this is the title" before it reads a single letter. With one face for both, every
 // heading looked like a bigger caption, which is the whole reason the interface read as flat.
 //
-// Nothing new is bundled: these are system families with fallbacks, and the engine's own face
-// is the last resort, exactly as before. A mod may ship its licensed files and use the `file`
-// role instead of `system_families`.
+// The display face is the bundled Source Serif 4 (SIL OFL, `NOTICE.txt`), the serif the new
+// shell is set in: with a system Georgia here and Source Serif in the shell, every old screen's
+// heading was in a different serif from the window beside it (5 December 2026). The other roles
+// are system families with fallbacks, and the engine's own face is the last resort. A mod may
+// ship its licensed files and use the `file` role instead of `system_families`.
 //
 // Roles:
 //   ui.default   - buttons, rows, tables, body text
@@ -20,7 +22,7 @@
 {
   "fonts": {
     "ui.default": { "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"] },
-    "ui.display": { "system_families": ["Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif"] },
+    "ui.display": { "file": "SourceSerif4-SemiBold.ttf", "system_families": ["Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif"] },
     "map.countries": { "system_families": ["Georgia", "Noto Serif", "Liberation Serif"] },
     "map.cities": { "system_families": ["Segoe UI Variable Small", "Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"] }
   }

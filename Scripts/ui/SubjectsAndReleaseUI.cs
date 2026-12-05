@@ -59,7 +59,7 @@ public partial class DealOrForceGame
                 CloseSubjectsModal();
                 OpenReleaseCountryModal();
             }, 190, 32, true);
-            ScreenHeader(rows, "MANAGE SUBJECTS & SATELLITES",
+            ScreenHeader(rows, "Manage subjects & satellites",
                 "Autonomy tiers, tribute flows, garrison integration and territorial reorganisation of dependent states.",
                 false, releaseNew, ActionButton("×", CloseSubjectsModal, 38, 32));
 
@@ -95,7 +95,7 @@ public partial class DealOrForceGame
                 CloseReleaseCountryModal();
                 OpenSubjectsModal();
             }, 200, 32);
-            var releaseHead = ScreenHeader(rows, "RELEASE A NEW COUNTRY",
+            var releaseHead = ScreenHeader(rows, "Release a new country",
                 "Establish a new autonomous dependency or sovereign state from controlled provinces.",
                 false, manageBtn, ActionButton("×", CloseReleaseCountryModal, 38, 32));
             _releaseModalTitle = HeaderTitle(releaseHead);
@@ -476,7 +476,7 @@ public partial class DealOrForceGame
         var grantRecipient = _campaign.NationById(_releaseToSubjectId);
         _releaseModalFeedback.Text = "";
         if (_releaseModalTitle is not null)
-            _releaseModalTitle.Text = Tr(grantRecipient is null ? "RELEASE A NEW COUNTRY" : "TRANSFER REGIONAL ADMINISTRATION");
+            _releaseModalTitle.Text = Tr(grantRecipient is null ? "Release a new country" : "Transfer regional administration");
 
         if (releasable.Count == 0)
         {

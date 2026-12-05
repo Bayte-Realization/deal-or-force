@@ -64,7 +64,7 @@ public partial class DealOrForceGame
         var close = ActionButton("×", CloseDoctrineScreen, 38, 32);
         close.Name = "CloseDoctrineScreen";
         close.TooltipText = Ui.Tip(Tr("Close"));
-        ScreenHeader(rows, "BOOK OF WAR",
+        ScreenHeader(rows, "Book of War",
             "What each service is taught to be, what it costs to change its mind, and what the country pays it in.",
             false, toMilitary, close);
         var tabs = TabStrip(rows, "DoctrineViewTabs");

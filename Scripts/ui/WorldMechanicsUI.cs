@@ -96,7 +96,7 @@ public partial class DealOrForceGame
         close.Name = "CloseWorldMechanics";
         close.TooltipText = Ui.Tip(Tr("Close"));
         MenuChromeTheme.StyleWellButton(close, false, 15);
-        ScreenHeader(headRows, "WORLD MECHANICS", MechanicsPlayerSubtitle, false, close);
+        ScreenHeader(headRows, "World mechanics", MechanicsPlayerSubtitle, false, close);
         MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));
         // The subtitle says whose window this is: a player's choice for a campaign, or an author's for a mod.
         _mechanicsSubtitle = headRows.FindChildren("*", "Label", true, false).OfType<Label>()

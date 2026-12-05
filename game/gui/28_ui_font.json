@@ -29,6 +29,8 @@
     "ui.font.heading": 16,
     "ui.font.title": 20,
     "ui.font.heading_large": 24,
+    // A window's title: the new shell's 22, now the head of every window (ScreenHeader).
+    "ui.font.screen_title": 22,
     "ui.font.display": 28,
     "ui.font.display_large": 34,
     "ui.font.navigation": 11,

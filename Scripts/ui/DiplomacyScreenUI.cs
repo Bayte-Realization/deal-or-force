@@ -138,7 +138,7 @@ public partial class DealOrForceGame
 
         // The head of the page, from the shared vocabulary: a display title, what the screen is
         // for, and the shortcuts on the right, over one rule.
-        ScreenHeader(rows, "DIPLOMACY",
+        ScreenHeader(rows, "Diplomacy",
             "Who deals with whom, on what terms, and what can be done about it today.",
             right: new Control[] { handbook, close });
         var shortcuts = new HFlowContainer { Name = "DiplomacyShortcuts" };

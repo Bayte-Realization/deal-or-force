@@ -74,7 +74,7 @@ internal static class Ui
         var names = new[]
         {
             "ui.font.micro", "ui.font.caption", "ui.font.body", "ui.font.button",
-            "ui.font.heading", "ui.font.title", "ui.font.heading_large",
+            "ui.font.heading", "ui.font.title", "ui.font.screen_title", "ui.font.heading_large",
             "ui.font.display", "ui.font.display_large"
         };
         var found = new List<int>();

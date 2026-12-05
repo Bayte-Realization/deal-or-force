@@ -118,7 +118,7 @@ static class MenuChromeTests
                          "Headquarters", "Capital", "Population", "GDP", "Treasury",
                          "Regions", "Divisions", "Cadres", "Standing",
                          "No land: it campaigns, raises money and rises up to take some.",
-                         "OK", "Continue", "New campaign", "CAMPAIGN PAUSED", "SETTINGS", "CAMPAIGN ARCHIVE"
+                         "OK", "Continue", "New campaign", "CAMPAIGN PAUSED", "Settings", "Campaign archive"
                      })
             {
                 var translated = Loc.Get(key);

@@ -55,7 +55,7 @@ public partial class DealOrForceGame
         var close = ActionButton("×", CloseConflictsScreen, 38, 32);
         close.Name = "CloseConflicts";
         close.TooltipText = Ui.Tip(Tr("Close"));
-        ScreenHeader(rows, "CONFLICTS",
+        ScreenHeader(rows, "Conflicts",
             "World standoffs, active wars, proxy backers, territorial disputes and international organizations.",
             true, toWars, toDiplomacy, HandbookButton("tensions"), close);
 

@@ -1,0 +1,17 @@
+// Deal or Force - screen titles in title case (PortAlpha 0.9.4.1): every window is headed the way the
+// new shell heads its own, so the capitals of the old heads have keys of their own here.
+{
+  "Book of War": "Книга войны",
+  "Peace conference": "Мирная конференция",
+  "Peace offer": "Предложение мира",
+  "Laws and national agenda": "Законы и национальная повестка",
+  "Recruitment & mobilisation": "Набор и мобилизация",
+  "Campaign archive": "Архив кампаний",
+  "Manage subjects & satellites": "Управление сателлитами и зависимыми территориями",
+  "Release a new country": "Выделение новой страны из своего состава",
+  "Wars of the world": "Войны мира",
+  "State affairs · {0}": "Государственные дела · {0}",
+  "Transfer regional administration": "Передача региональной администрации",
+  "{0} offer terms": "{0} предлагают условия",
+  "They": "Они"
+}

@@ -2339,18 +2339,21 @@ public partial class DealOrForceGame : Control
         panel.SetMeta("skin_campaign_surface", inCampaign);
         panel.AddThemeStyleboxOverride("panel", PanelStyle(surface, inCampaign));
         parent.AddChild(panel);
-        var finish = AtlasSurfaceSkin.Attach(panel, surface is PanelSurface.Command or PanelSurface.CommandStrip
-            ? AtlasSurfaceSkin.Level.Instrument : AtlasSurfaceSkin.Level.Document);
         var (sprite, shipped, _) = PanelSpriteAsset(surface);
+        // A brass plate carries the shell's linen and nothing else, exactly as Economy does.
+        var plate = IsShellPlate(surface, inCampaign) && SpriteCatalog.TextureOf(sprite, shipped).Equals(shipped, StringComparison.OrdinalIgnoreCase);
+        var finish = plate ? null : AtlasSurfaceSkin.Attach(panel, surface is PanelSurface.Command or PanelSurface.CommandStrip
+            ? AtlasSurfaceSkin.Level.Instrument : AtlasSurfaceSkin.Level.Document);
         if (finish is not null && SpriteCatalog.TextureOf(sprite, shipped).Equals(shipped, StringComparison.OrdinalIgnoreCase))
             finish.Visible = false;
-        var panelSurfaceKind = surface switch
+        var panelSurfaceKind = plate ? "linen" : surface switch
         {
             PanelSurface.Command or PanelSurface.CommandStrip => "blueprint",
             PanelSurface.Modal => "slate",
             _ => "laid_paper"
         };
-        ChromePlateArt.AttachSurfaceTexture(panel, panelSurfaceKind);
+        if (plate) ChromePlateArt.AttachSurfaceTexture(panel, panelSurfaceKind, 0.30f);
+        else ChromePlateArt.AttachSurfaceTexture(panel, panelSurfaceKind);
         if (!inCampaign)
         {
             var edge = new Panel
@@ -2371,7 +2374,7 @@ public partial class DealOrForceGame : Control
         panel.Resized += panel.QueueRedraw;
         panel.Draw += () =>
         {
-            if (panel.Size.X <= 8f) return;
+            if (panel.Size.X <= 8f || plate) return;
             // A panel in a material carries its own light (MaterialStyles); one light, applied once.
             if (panel.HasMeta(MaterialStyles.MaterialMeta)) return;
             var modal = surface == PanelSurface.Modal;
@@ -3010,8 +3013,40 @@ public partial class DealOrForceGame : Control
         button.SetMeta("skin_button_applied", button.GetThemeColor("font_color"));
     }
 
+    /// <summary>Whether a panel is drawn as the new shell's brass plate: a document or modal window inside a campaign.</summary>
+    private static bool IsShellPlate(PanelSurface surface, bool inCampaign) =>
+        inCampaign && surface is PanelSurface.Dossier or PanelSurface.Modal;
+
+    private static readonly System.Collections.Generic.Dictionary<(bool, int, bool), StyleBox> ButtonPlates = new();
+
+    /// <summary>
+    /// The shell's button plates for every button the game builds: umber for an ordinary button,
+    /// brass for the primary one, the state shown by lighting the plate (hover a touch brighter,
+    /// pressed darker, disabled faded) - the buttons of Economy and the region panel, now everyone's.
+    /// Null when the art is missing, and the flat face below is used.
+    /// </summary>
+    private static StyleBox ButtonPlate(bool primary, int state, bool narrow)
+    {
+        if (ButtonPlates.TryGetValue((primary, state, narrow), out var cached)) return cached;
+        var pad = narrow ? 4 : 12;
+        if (SharedChromeKit.NineSlice(primary ? "button_brass_cta_9s" : "button_umber_9s", 8, pad, 4, pad, 4,
+                "shell.plate_bottom", "shell.engrave", 3) is not StyleBoxTexture source) return null;
+        var face = (StyleBoxTexture)source.Duplicate();
+        face.ModulateColor = state switch
+        {
+            1 => new Color(1.16f, 1.13f, 1.06f),
+            2 => new Color(0.80f, 0.78f, 0.74f),
+            3 => new Color(1f, 1f, 1f, 0.55f),
+            _ => Colors.White
+        };
+        ButtonPlates[(primary, state, narrow)] = face;
+        return face;
+    }
+
     private static StyleBox ButtonStyle(bool primary, int state, bool iconOnly = false, bool narrow = false, bool rounded = false)
     {
+        // A round button keeps its round face; every other one is a shell plate.
+        if (!rounded && ButtonPlate(primary, state, narrow) is { } plate) return plate;
         var fill = Ui.Colour(state switch
         {
             1 => primary ? "button.primary_fill_hover" : "button.fill_hover",
@@ -3051,6 +3086,11 @@ public partial class DealOrForceGame : Control
         {
             var padX = strip ? 6 : surface == PanelSurface.Modal ? 8 : 4;
             var padY = strip ? 4 : surface == PanelSurface.Modal ? 8 : 4;
+            // Every window of a campaign is the new shell's brass plate, the frame Economy and the
+            // region panel are built in; the instrument surfaces over the map keep their own. A mod
+            // that ships its own panel picture still gets it (the branch below).
+            if (IsShellPlate(surface, inCampaign))
+                return SharedChromeKit.NineSlice("plate_brass_9s", 16, padX, padY, padX, padY, "shell.body_top", "shell.brass_hi", 3);
             return MenuChromeTheme.ModalPlateBox(padX, padY);
         }
         var textureMargin = strip ? 20f : command ? 48f : 28f;

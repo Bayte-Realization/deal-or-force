@@ -71,7 +71,7 @@ public partial class DealOrForceGame
         var leave = ActionButton("×", ClosePeaceConference, 36, 32);
         leave.Name = "ConferenceLeave";
         leave.TooltipText = Ui.Tip(Tr("Walk away from the table. The war continues."));
-        var peaceHead = ScreenHeader(shell, "PEACE CONFERENCE", "", right: new Control[] { leave });
+        var peaceHead = ScreenHeader(shell, "Peace conference", "", right: new Control[] { leave });
         _peaceTitle = HeaderTitle(peaceHead);
         _peaceTitle.AddThemeFontSizeOverride("font_size", Ui.Text(22));
 

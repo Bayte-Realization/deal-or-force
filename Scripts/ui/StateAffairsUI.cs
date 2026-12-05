@@ -93,7 +93,7 @@ public partial class DealOrForceGame
             RefreshStateAffairs();
         }, 0, 32, iconPath: "res://game/gfx/interface/icons/icon_government.png");
         _stateStaffHeaderButton.Name = "StateAffairsOpenStaff";
-        var head = ScreenHeader(rows, "STATE AFFAIRS",
+        var head = ScreenHeader(rows, "State affairs",
             "What the country raised, what it spent, and every lever that decides both.",
             false, _stateStaffHeaderButton, toLedger, debt, toLaws, HandbookButton("budget"), ActionButton("×", CloseStateAffairs, 38, 32));
         _stateAffairsTitle = HeaderTitle(head);
@@ -295,7 +295,7 @@ public partial class DealOrForceGame
         if (nation is null) { CloseStateAffairs(); return; }
         RefreshStateAffairsStaff(nation);
 
-        _stateAffairsTitle.Text = Simulation.Loc.Format("STATE AFFAIRS · {0}", nation.DisplayName.ToUpperInvariant());
+        _stateAffairsTitle.Text = Simulation.Loc.Format("State affairs · {0}", nation.DisplayName);
         _stateAffairsSummary.Text =
             Simulation.Loc.Format("Treasury {0} · public debt {1} · balance {2} a week · stability {3:P0} · standard of living {4:P0}",
                 Fmt.Money(nation.Treasury), Fmt.Money(SovereignFinance.Outstanding(nation)), Fmt.MoneyDelta(nation.WeeklyBalance), nation.Stability, nation.StandardOfLiving);

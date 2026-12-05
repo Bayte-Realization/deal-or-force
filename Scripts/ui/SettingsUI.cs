@@ -64,7 +64,7 @@ public partial class DealOrForceGame
         closeSettings.Name = "CloseSettings";
         closeSettings.TooltipText = Ui.Tip(Tr("Close"));
         MenuChromeTheme.StyleWellButton(closeSettings, false, 15);
-        ScreenHeader(headRows, "SETTINGS",
+        ScreenHeader(headRows, "Settings",
             "Interface scale, video quality, strategic audio and campaign preferences.",
             false, closeSettings);
         MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));

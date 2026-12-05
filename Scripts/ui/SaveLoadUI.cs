@@ -96,7 +96,7 @@ public partial class DealOrForceGame
         openFolder.TooltipText = Ui.Tip(Tr("Open the folder these are kept in, to copy a campaign somewhere or send one to somebody."));
         var headerClose = ActionButton("×", HideSaveLoadInterface, 38, 32);
         MenuChromeTheme.StyleWellButton(headerClose, false, 15);
-        ScreenHeader(rows, "CAMPAIGN ARCHIVE",
+        ScreenHeader(rows, "Campaign archive",
             Platform.PlatformProfile.Current.IsTouchPrimary
                 ? "mobile.override.archive_subtitle"
                 : "Compressed saves by default · F5 quicksave · F9 quickload",

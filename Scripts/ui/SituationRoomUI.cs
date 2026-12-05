@@ -34,7 +34,7 @@ public partial class DealOrForceGame
         var rows = PanelRows(panel, 22, 18, 10);
         _situationClose = ActionButton("×", CloseSituationRoom, 38, 32); _situationClose.Name = "CloseSituationRoom";
         _situationClose.TooltipText = Ui.Tip(Tr("Close"));
-        ScreenHeader(rows, "SITUATION ROOM",
+        ScreenHeader(rows, "Situation room",
             "Urgent national pressures, foreign crises, military readiness and development opportunities.",
             false, HandbookButton("situation_room"), _situationClose);
         _situationSummary = SituationText("", 13, "text.body_soft"); _situationSummary.Name = "SituationSummary"; rows.AddChild(_situationSummary);

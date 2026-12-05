@@ -151,7 +151,7 @@ public partial class DealOrForceGame
             FitNewShellWorkspaceLayer(_dealComposer);
         }
         var rows = PanelRows(panel, 20, 16, 12);
-        ScreenHeader(rows, "DIPLOMATIC INBOX",
+        ScreenHeader(rows, "Diplomatic inbox",
             "Diplomatic letters await your decision. Reading is not consent; review the live terms before approving any transfer.",
             false, HandbookButton("deals"), ActionButton("×", CloseDealComposer, 38, 32));
         BuildDealAnswerStrip(rows);

@@ -24,7 +24,7 @@ public partial class DealOrForceGame
         var rows = PanelRows(panel, 24, 18, 10);
         var production = ActionButton("Production & Lines", () => { _recruitmentLayer.Hide(); OpenScreen("Production"); }, 0, 32);
         var doctrines = ActionButton("Doctrines", () => { _recruitmentLayer.Hide(); OpenDoctrineScreen(); }, 0, 32);
-        ScreenHeader(rows, "RECRUITMENT & MOBILISATION",
+        ScreenHeader(rows, "Recruitment & mobilisation",
             "Choose a formation, review the bill, then place training on the map.", false,
             production, doctrines, ActionButton("×", () => _recruitmentLayer.Hide(), 36, 32));
 

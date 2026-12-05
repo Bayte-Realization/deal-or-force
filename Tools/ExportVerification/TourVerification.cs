@@ -29,6 +29,14 @@ public partial class ExportVerification
             game.Call("ApplySetting", "language");
         }
         await Wait(.3);
+        // DOF_TOUR_SCREENS=1 (or a comma list of OpenScreen names): every workspace of a played country
+        // (DOF_TOUR_PLAY, KOR by default) photographed in turn on the new shell - the menus side by side,
+        // which is how one style for all of them is checked (5 December 2026).
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SCREENS") is { Length: > 0 } screens)
+        {
+            await TourScreens(game, screens);
+            return;
+        }
         // DOF_TOUR_PLAY=KOR (or 1 for the country the probe starts with): that country played on the
         // opening day, its alert list photographed in both shells and every row's words logged.
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_PLAY") is { Length: > 0 } played)
@@ -407,6 +415,52 @@ public partial class ExportVerification
     /// with an English word in it fails. Nothing here refreshes the alerts by hand: a refresh hides a
     /// stale list and would hide the fault with it.
     /// </summary>
+    /// <summary>The workspaces DOF_TOUR_SCREENS=1 photographs, by the names OpenScreen takes.</summary>
+    private static readonly string[] TourScreenNames =
+    {
+        "Economy", "State Affairs", "Diplomacy", "Production", "Research", "Trade", "Military", "Support",
+        "Ledger", "Wars", "Conflicts", "Decisions", "Laws", "Doctrines", "Situation"
+    };
+
+    /// <summary>Every way a workspace closes, called before the next one opens so each picture is one screen.</summary>
+    private static readonly string[] TourScreenClosers =
+    {
+        "CloseAllNewShellWorkspaces", "CloseProductionScreen", "CloseDiplomacyScreen", "CloseResearchScreen",
+        "CloseDoctrineScreen", "CloseConflictsScreen", "CloseStateAffairs", "CloseSupportScreen", "CloseLedger",
+        "CloseTradeScreen", "CloseSituationRoom", "ClosePolicyScreen", "CloseWarsScreen", "CloseDecisionsScreen"
+    };
+
+    private async Task TourScreens(DealOrForceGame game, string list)
+    {
+        var world = game.VerificationWorld;
+        var tag = System.Environment.GetEnvironmentVariable("DOF_TOUR_PLAY") is { Length: > 0 } played && played != "1" ? played : "KOR";
+        var nation = world.NationByTag(tag.Trim().ToUpperInvariant()) ?? world.Player;
+        Check(nation is not null, $"the screens tour can play {tag}");
+        if (nation is null) return;
+        world.ConfigureSinglePlayer(nation.Id);
+        SettingsCatalog.Store("ui_shell", "new");
+        game.Call("ApplySetting", "ui_shell");
+        game.VerificationPause();
+        await Wait(2.0);
+        var names = list == "1" ? TourScreenNames : list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var name in names)
+        {
+            CloseTourScreens(game);
+            await Wait(0.6);
+            game.Call("OpenScreen", name);
+            await Wait(1.6);
+            GD.Print($"TOUR_SCREEN {name} country={nation.Tag} language={Loc.Language}");
+            await Capture("screen-" + name.Replace(' ', '-').ToLowerInvariant());
+        }
+        CloseTourScreens(game);
+    }
+
+    private static void CloseTourScreens(DealOrForceGame game)
+    {
+        foreach (var closer in TourScreenClosers)
+            if (game.HasMethod(closer)) game.Call(closer);
+    }
+
     private async Task TourPlayedAlerts(DealOrForceGame game, string tag)
     {
         var world = game.VerificationWorld;

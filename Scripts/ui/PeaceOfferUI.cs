@@ -61,7 +61,7 @@ public partial class DealOrForceGame
         Ui.Place(panel, "modal.peace_offer");
         var rows = PanelRows(panel, 30, 26, 12);
 
-        var offerHead = ScreenHeader(rows, "PEACE OFFER",
+        var offerHead = ScreenHeader(rows, "Peace offer",
             "Review the proposed settlement border on the map before signing or refusing.");
         _peaceOfferTitle = HeaderTitle(offerHead);
 
@@ -171,8 +171,7 @@ public partial class DealOrForceGame
         _shownPeaceOfferWar = war.Id;
 
         var proposer = _campaign.NationById(war.PendingOfferFromId);
-        _peaceOfferTitle.Text = Simulation.Loc.Format("{0} OFFER TERMS",
-            proposer?.Name?.ToUpperInvariant() ?? Tr("THEY"));
+        _peaceOfferTitle.Text = Simulation.Loc.Format("{0} offer terms", proposer?.DisplayName ?? Tr("They"));
         _peaceOfferBody.Text = Tr("The border shown on the map is a proposal. Nothing changes ownership until you sign it.") +
             "\n\n" + PeaceOffers.Describe(_campaign, war);
 

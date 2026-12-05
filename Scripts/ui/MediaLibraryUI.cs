@@ -51,7 +51,7 @@ public partial class DealOrForceGame
         var panel = TexturedPanel(_mediaLibraryLayer); panel.Name = "MediaLibraryPanel"; Ui.Place(panel, "workspace.media");
         var rows = PanelRows(panel, 22, 16, 10);
         var close = ActionButton("×", CloseMediaLibrary, 38, 32); close.Name = "CloseMediaLibrary";
-        ScreenHeader(rows, "SOUND AND ARTWORK",
+        ScreenHeader(rows, "Sound and artwork",
             "Choose music for the campaign or audition individual materials. Volume follows your audio settings.",
             false, close);
         var filters = new HFlowContainer(); filters.AddThemeConstantOverride("h_separation", 6); rows.AddChild(filters);

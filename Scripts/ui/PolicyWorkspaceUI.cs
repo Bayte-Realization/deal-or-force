@@ -53,7 +53,7 @@ public partial class DealOrForceGame
         var handbook = HandbookButton("domestic_crises");
         var close = ActionButton("×", ClosePolicyWorkspace, 38, 32);
         close.Name = "ClosePolicyWorkspace"; close.TooltipText = Ui.Tip(Tr("Close"));
-        ScreenHeader(rows, "LAWS AND NATIONAL AGENDA",
+        ScreenHeader(rows, "Laws and national agenda",
             "What the state is allowed to do, what it does now, and what changing it costs.",
             right: new Control[] { myCountry, toBudget, toDoctrines, handbook, close });
         var figures = new HBoxContainer { Name = "PolicyFigures" };

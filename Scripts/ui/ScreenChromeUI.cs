@@ -19,53 +19,71 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     /// <summary>
-    /// The head of a workspace: the title in the display face, a sentence of purpose under it,
-    /// the figures that matter on the right, and a rule under the lot.
+    /// The new shell's style kit for every window: its own when the shell is up, a standalone one
+    /// otherwise (the classic HUD, the screens built before the shell). The kit is only textures,
+    /// fonts and boxes, so both draw a window exactly as the shell's Economy draws its own - which is
+    /// the point: one look for every menu (5 December 2026, the owner's "two styles" complaint).
+    /// </summary>
+    internal ShellContext ChromeKit => _shell?.Context ?? SharedChromeKit;
+
+    /// <summary>The kit for static callers (the button styles) and for any window built without the shell.</summary>
+    internal static ShellContext SharedChromeKit => _sharedChromeKit ??= new ShellContext
+    {
+        GetViewportSize = () => (Engine.GetMainLoop() as SceneTree)?.Root?.GetVisibleRect().Size ?? new Vector2(1920f, 1080f)
+    };
+
+    private static ShellContext _sharedChromeKit;
+
+    /// <summary>
+    /// The head of a workspace, laid out as the new shell lays its own: the title and a sentence of
+    /// purpose on the left, the screen's buttons on the right, one row, then a single hairline.
     ///
-    /// The rule is the point. A panel that starts with a title floating in it has no edge; a
-    /// panel that starts with a title, a rule and a figure has a masthead, and a masthead is
-    /// what a reader recognises as "this is a page".
+    /// Taken from the two styles the game had: the shell's compact row (the old head stacked a
+    /// frieze, filigree, corner ticks and an engraved rule and took a sixth of a phone's height) and
+    /// the old head's purpose sentence, which teaches what the screen is for and is kept whole -
+    /// it wraps, it is never cut to an ellipsis. Titles are set in title case in the shell's serif;
+    /// the shouting capitals of half the old heads are gone with the frieze.
     /// </summary>
     private PanelContainer ScreenHeader(VBoxContainer rows, string title, string subtitle,
         bool upper = false, params Control[] right)
     {
+        var kit = ChromeKit;
         var header = new PanelContainer { Name = "ScreenHeader", ClipContents = true };
         header.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         rows.AddChild(header);
-        ChromePlateArt.AttachHeaderFrieze(header, 0.28f);
-        ChromePlateArt.AttachHeaderFiligree(header, 0.36f);
-        ChromePlateArt.AttachCornerOrnaments(header, cornerSize: 16f);
         var margin = new MarginContainer { Name = "ScreenHeaderMargin" };
         margin.AddThemeConstantOverride("margin_left", 0);
         margin.AddThemeConstantOverride("margin_right", 0);
-        margin.AddThemeConstantOverride("margin_top", 4);
-        margin.AddThemeConstantOverride("margin_bottom", 12);
+        margin.AddThemeConstantOverride("margin_top", 2);
+        margin.AddThemeConstantOverride("margin_bottom", 6);
         header.AddChild(margin);
         var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        line.AddThemeConstantOverride("separation", Ui.TypeStep(16));
+        line.AddThemeConstantOverride("separation", 12);
         margin.AddChild(line);
 
-        var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        words.AddThemeConstantOverride("separation", 4);
+        var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        words.AddThemeConstantOverride("separation", 2);
         line.AddChild(words);
-        var head = Title(title, (int)Ui.Metric("ui.font.display", 28), Ui.Colour("text.bright"), upper);
+        var head = Title(title, (int)Ui.Metric("ui.font.screen_title", 22), Ui.Colour("shell.paper"), upper);
         head.Name = "ScreenHeaderTitle";
         // A page title is read, not scanned: it may take the width it needs and wrap once.
         head.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        MenuChromeTheme.StyleExistingLabel(head, 26, MenuChromeTheme.Paper, serif: true, bold: false);
+        head.AddThemeFontOverride("font", kit.Font("shell.serif_semibold"));
+        head.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.screen_title", 22)));
         words.AddChild(head);
         if (!string.IsNullOrEmpty(subtitle))
         {
-            var purpose = Title(subtitle, (int)Ui.Metric("ui.font.body", 12), Ui.Colour("text.muted"));
+            var purpose = Title(subtitle, (int)Ui.Metric("ui.font.body", 12), Ui.Colour("shell.paper_muted"));
             purpose.Name = "ScreenHeaderSubtitle";
             purpose.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            purpose.AddThemeFontOverride("font", kit.Font("shell.sans"));
             words.AddChild(purpose);
         }
 
         if (right.Length > 0)
         {
-            var figures = new HBoxContainer { Name = "ScreenHeaderFigures" };
-            figures.AddThemeConstantOverride("separation", Ui.TypeStep(16));
+            var figures = new HBoxContainer { Name = "ScreenHeaderFigures", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            figures.AddThemeConstantOverride("separation", 8);
             foreach (var control in right)
             {
                 control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -74,20 +92,10 @@ public partial class DealOrForceGame
             line.AddChild(figures);
         }
 
-        rows.AddChild(MenuChromeTheme.CreateEngravedRule("ScreenHeaderRule", 2f));
+        var rule = ShellContext.CreateRuledLine(title?.Length ?? 0, "shell.rule", 1f, 3f);
+        rule.Name = "ScreenHeaderRule";
+        rows.AddChild(rule);
         return header;
-    }
-
-    private static void ApplySculptedButtonVolume(Button button, bool primary,
-        int padLeft = 10, int padTop = 4, int padRight = 10, int padBottom = 4)
-    {
-        var normal = ChromePlateArt.BuildSculptedButtonStyle(0, primary, padLeft, padTop, padRight, padBottom);
-        if (normal is null) return;
-        button.AddThemeStyleboxOverride("normal", normal);
-        button.AddThemeStyleboxOverride("hover", ChromePlateArt.BuildSculptedButtonStyle(1, primary, padLeft, padTop, padRight, padBottom) ?? normal);
-        button.AddThemeStyleboxOverride("pressed", ChromePlateArt.BuildSculptedButtonStyle(2, primary, padLeft, padTop, padRight, padBottom) ?? normal);
-        button.AddThemeStyleboxOverride("hover_pressed", ChromePlateArt.BuildSculptedButtonStyle(2, primary, padLeft, padTop, padRight, padBottom) ?? normal);
-        button.AddThemeStyleboxOverride("disabled", ChromePlateArt.BuildSculptedButtonStyle(3, primary, padLeft, padTop, padRight, padBottom) ?? normal);
     }
 
     /// <summary>The display-face title a <see cref="ScreenHeader"/> created, for a head whose words change.</summary>
@@ -129,11 +137,32 @@ public partial class DealOrForceGame
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var height = touch ? (int)Ui.Metric("tab.height.touch", 56) : (int)Ui.Metric("tab.height", 32);
         var button = ActionButton(label, action, width, height, selected);
-        ApplySculptedButtonVolume(button, selected, padLeft: 10, padTop: 4, padRight: 10, padBottom: 4);
+        StyleFolderTab(button, selected);
         button.AddThemeFontSizeOverride("font_size",
             Ui.Text(touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : (int)Ui.Metric("ui.font.tab", 13)));
         strip.AddChild(button);
         return button;
+    }
+
+    /// <summary>
+    /// A tab in the shell's look: the open one a folder tab joined to the page, the others pressed
+    /// wells, serif lettering - the tabs of Economy and the region panel, now every screen's.
+    /// </summary>
+    private void StyleFolderTab(Button button, bool selected)
+    {
+        var kit = ChromeKit;
+        var open = kit.NineSlice("tab_folder_9s", 10, 10, 4, 10, 4, "shell.body_bottom", "shell.brass_hi", 2);
+        var closed = kit.PressedWellStyle(padX: 10, padY: 4);
+        var hover = kit.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 10, 4, 10, 4);
+        button.AddThemeStyleboxOverride("normal", selected ? open : closed);
+        button.AddThemeStyleboxOverride("hover", selected ? open : hover);
+        button.AddThemeStyleboxOverride("pressed", open);
+        button.AddThemeStyleboxOverride("hover_pressed", open);
+        button.AddThemeStyleboxOverride("disabled", closed);
+        button.AddThemeFontOverride("font", kit.Font("shell.serif_semibold"));
+        button.AddThemeColorOverride("font_color", Ui.Colour(selected ? "shell.paper" : "shell.paper_faint"));
+        button.AddThemeColorOverride("font_hover_color", Ui.Colour("shell.paper"));
+        button.AddThemeColorOverride("font_pressed_color", Ui.Colour("shell.paper"));
     }
 
     /// <summary>Insert a leading badge or flag before the words column inside a <see cref="ScreenHeader"/>.</summary>
@@ -160,21 +189,29 @@ public partial class DealOrForceGame
         var block = new VBoxContainer { Name = "SectionRule_" + caption };
         block.AddThemeConstantOverride("separation", 4);
         rows.AddChild(block);
+        // One line, as the shell draws its sections: the tracked caption, a hairline to the far
+        // edge, the count on the right. The medallion divider on a line of its own is gone - it
+        // took a second line for every section and was the old style's loudest ornament.
         var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        line.AddThemeConstantOverride("separation", 8);
+        line.AddThemeConstantOverride("separation", 10);
         block.AddChild(line);
         var label = Title(caption, (int)Ui.Metric("ui.font.caption", 11), Ui.Colour("text.caption"), upper: true);
         label.Name = "SectionCaption";
-        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         line.AddChild(label);
+        var rule = ShellContext.CreateRuledLine(caption?.Length ?? 0, "shell.rule", 1f, 3f);
+        rule.Name = "SectionRuleLine";
+        rule.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        line.AddChild(rule);
         if (!string.IsNullOrEmpty(rightText))
         {
             var count = Title(rightText, (int)Ui.Metric("ui.font.caption", 11), Ui.Colour("text.body_soft"));
             count.Name = "SectionCount";
             count.AddThemeFontOverride("font", Ui.NumberFont);
+            count.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             line.AddChild(count);
         }
-        block.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("SectionRuleLine", 0f, height: 14f));
         return block;
     }
 
@@ -224,7 +261,6 @@ public partial class DealOrForceGame
         words.AddChild(line);
 
         var button = ActionButton(actionCaption, action, 0, 30);
-        ApplySculptedButtonVolume(button, primary: false, padLeft: 10, padTop: 4, padRight: 10, padBottom: 4);
         button.Name = name + "_Action";
         row.AddChild(button);
         if (!string.IsNullOrEmpty(tooltip)) button.TooltipText = Ui.Tip(tooltip);

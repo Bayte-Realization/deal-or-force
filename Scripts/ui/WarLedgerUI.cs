@@ -105,7 +105,7 @@ public partial class DealOrForceGame
         StyleButton(_warFilterMine, false);
         var toConflicts = ActionButton("Conflicts", () => { CloseWarLedger(); OpenConflictsScreen(); }, 0, 30,
             iconPath: "res://game/gfx/interface/icons/icon_unrest.png");
-        var head = ScreenHeader(rows, "WARS OF THE WORLD",
+        var head = ScreenHeader(rows, "Wars of the world",
             "Active theatres, belligerents, front-line war score, casualties and peace settlements.",
             false, _warBackButton, _warFilterAll, _warFilterMine, toConflicts, HandbookButton("wars"), ActionButton("×", CloseWarLedger, 34, 30));
         _warLedgerTitle = HeaderTitle(head);
