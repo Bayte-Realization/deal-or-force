@@ -99,6 +99,7 @@ public partial class DealOrForceGame : Control
         WrapGuard.Install(GetTree());
         InterfaceInteractionGuard.Install(GetTree());
         ButtonMotion.Install(GetTree());
+        TouchSliderGuard.Install(GetTree());
         TooltipKeeper.Install(GetTree());
         MemoryCensus.InstallWatch(GetTree());
         if (DealOrForce.Platform.PlatformProfile.Current?.IsMobile == true ||

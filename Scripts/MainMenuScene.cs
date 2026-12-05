@@ -131,6 +131,7 @@ public partial class MainMenuScene : Control
         ApplicationExit.Ensure(this);
         WrapGuard.Install(GetTree());
         ButtonMotion.Install(GetTree());
+        TouchSliderGuard.Install(GetTree());
         TooltipKeeper.Install(GetTree());
         MemoryCensus.InstallWatch(GetTree());
         ControlSkin.Apply();
