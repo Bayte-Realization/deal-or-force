@@ -301,18 +301,7 @@ public partial class MainMenuScene : Control
                 MenuChromeTheme.StyleExistingLabel(heroTitle, 12, MenuChromeTheme.BrassHi, serif: false, bold: true);
                 heroTop.AddChild(heroTitle);
 
-                var heroCampName = string.IsNullOrWhiteSpace(latestSave.DisplayName)
-                    ? (string.IsNullOrWhiteSpace(latestSave.Slot) ? latestSave.NationName : latestSave.Slot)
-                    : latestSave.DisplayName;
-                var heroParts = new List<string>(3);
-                if (!string.IsNullOrWhiteSpace(heroCampName)) heroParts.Add(heroCampName);
-                if (!string.IsNullOrWhiteSpace(latestSave.NationName) &&
-                    !heroCampName.Contains(latestSave.NationName, StringComparison.OrdinalIgnoreCase))
-                    heroParts.Add(latestSave.NationName);
-                if (!string.IsNullOrWhiteSpace(latestSave.GameDate) &&
-                    !heroCampName.Contains(latestSave.GameDate, StringComparison.OrdinalIgnoreCase))
-                    heroParts.Add(latestSave.GameDate);
-                var heroSub = string.Join(" · ", heroParts);
+                var heroSub = latestSave.ContinueLine();
                 var heroDesc = new Label
                 {
                     Text = heroSub,
@@ -565,7 +554,7 @@ public partial class MainMenuScene : Control
 
             var details = new Label
             {
-                Text = Loc.Format("{0} · {1} · {2} · {3} KiB", save.NationName, save.GameDate,
+                Text = Loc.Format("{0} · {1} · {2} · {3} KiB", save.NationName, save.DisplayDate,
                     save.SavedUtc.ToLocalTime().ToString("g"), (save.CompressedBytes / 1024f).ToString("0")),
                 AutowrapMode = TextServer.AutowrapMode.Off,
                 ClipText = true

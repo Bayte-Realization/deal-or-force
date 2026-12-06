@@ -102,6 +102,33 @@ public struct GameDate
     public override string ToString() => $"{Day} {MonthNames[Month - 1]} " +
         (Year <= 0 ? $"{1L - Year} BCE" : Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>
+    /// A date written by <see cref="ToString"/> - a save's metadata keeps it so - in the player's
+    /// language; anything that is not such a date comes back as it was. The save lists showed
+    /// "3 August 2026" in a Russian game, and the continue line printed it beside the name's own
+    /// "3 августа 2026".
+    /// </summary>
+    public static string DisplayStored(string stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored)) return stored ?? "";
+        var parts = stored.Trim().Split(' ', 3);
+        if (parts.Length < 3 ||
+            !int.TryParse(parts[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var day))
+            return stored;
+        var month = Array.IndexOf(MonthNames, parts[1]);
+        if (month < 0) return stored;
+        var rest = parts[2];
+        string year;
+        if (rest.EndsWith(" BCE", StringComparison.Ordinal) &&
+            long.TryParse(rest[..^4], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var bce))
+            year = Loc.Format("{0} BCE", bce);
+        else if (long.TryParse(rest, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+            year = rest;
+        else
+            return stored;
+        return $"{day} {Loc.Get(MonthNames[month])} {year}";
+    }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public string DisplayYear => Year <= 0 ? Loc.Format("{0} BCE", 1L - Year) :
         Year.ToString(System.Globalization.CultureInfo.InvariantCulture);

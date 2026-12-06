@@ -49,6 +49,33 @@ public sealed class SaveMetadata
     public bool IsAutosave { get; set; }
     [JsonIgnore]
     public string FormatLabel { get; set; } = "";
+
+    /// <summary>The save's game date in the player's language; <see cref="GameDate"/> keeps the invariant one.</summary>
+    [JsonIgnore]
+    public string DisplayDate => global::DealOrForce.Simulation.GameDate.DisplayStored(GameDate);
+
+    /// <summary>
+    /// The line under "Continue campaign": the save's name, then the country and the date where the name
+    /// does not carry them already. The name is written in the language the game had when it saved, the
+    /// date in no language at all, so the date is looked for in both forms: a Russian autosave read
+    /// "3 августа 2026 · 3 August 2026".
+    /// </summary>
+    public string ContinueLine()
+    {
+        var name = string.IsNullOrWhiteSpace(DisplayName)
+            ? (string.IsNullOrWhiteSpace(Slot) ? NationName ?? "" : Slot)
+            : DisplayName;
+        var parts = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(name)) parts.Add(name);
+        if (!string.IsNullOrWhiteSpace(NationName) && !name.Contains(NationName, StringComparison.OrdinalIgnoreCase))
+            parts.Add(NationName);
+        var shown = DisplayDate;
+        if (!string.IsNullOrWhiteSpace(GameDate) &&
+            !name.Contains(GameDate, StringComparison.OrdinalIgnoreCase) &&
+            !name.Contains(shown, StringComparison.OrdinalIgnoreCase))
+            parts.Add(shown);
+        return string.Join(" · ", parts);
+    }
 }
 
 public readonly record struct SaveLoadResult(Campaign Campaign, SaveMetadata Metadata, string Warning)

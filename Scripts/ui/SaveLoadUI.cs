@@ -312,7 +312,7 @@ public partial class DealOrForceGame
         var meta = new Label
         {
             Text = Simulation.Loc.Format("{0} · {1} · {2} · {3} KiB · [{4}]",
-                save.NationName + seedSuffix, save.GameDate,
+                save.NationName + seedSuffix, save.DisplayDate,
                 save.SavedUtc.ToLocalTime().ToString("g"),
                 (save.CompressedBytes / 1024f).ToString("0"),
                 formatPill),
@@ -414,7 +414,7 @@ public partial class DealOrForceGame
         {
             var metadata = await write;
             if (!ReferenceEquals(_campaign, targetCampaign) || !IsInstanceValid(_saveStatus)) return;
-            _saveStatus.Text = Simulation.Loc.Format("Saved {0} on {1}.", metadata.NationName, metadata.GameDate);
+            _saveStatus.Text = Simulation.Loc.Format("Saved {0} on {1}.", metadata.NationName, metadata.DisplayDate);
             if (!autosave) PlayStrategicCue("save_complete");
             if (_saveLoadLayer is { Visible: true }) RefreshSaveSlots();
         }
