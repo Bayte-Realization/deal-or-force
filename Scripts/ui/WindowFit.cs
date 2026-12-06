@@ -27,6 +27,8 @@ public static class WindowFit
         var room = new Rect2(panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight - panel.OffsetLeft, panel.OffsetBottom - panel.OffsetTop);
         if (room.Size.X < 1f || room.Size.Y < 1f) return;
         panel.SetMeta(RoomMeta, room);
+        // A measurement queued and then dropped (a full message queue) must not silence the window for good.
+        if (panel.HasMeta(PendingMeta)) panel.RemoveMeta(PendingMeta);
         if (!panel.HasMeta(RoomMeta + "_hooked"))
         {
             panel.SetMeta(RoomMeta + "_hooked", true);
@@ -64,8 +66,16 @@ public static class WindowFit
 
     private const string PendingMeta = "window_fit_pending";
 
-    /// <summary>Changes of scale smaller than this are not followed once a window is drawn smaller.</summary>
-    private const float DeadBand = 0.02f;
+    private const string GrownAtMeta = "window_fit_grown_at";
+
+    /// <summary>Between placements a window drawn smaller grows only with this much more room than it rests at.</summary>
+    private const float GrowMargin = 1.05f;
+
+    /// <summary>Room to spare before a window grows all the way back: it re-wraps narrower and asks for more.</summary>
+    private const float FullMargin = 1.03f;
+
+    /// <summary>At most one growth between placements in this many milliseconds.</summary>
+    private const ulong GrowGapMsec = 1500;
 
     private static void Refit(Control panel) => Refit(panel, confirmed: false, placed: false);
 
@@ -74,8 +84,8 @@ public static class WindowFit
         if (!GodotObject.IsInstanceValid(panel) || !panel.HasMeta(RoomMeta)) return;
         var room = panel.GetMeta(RoomMeta).AsRect2();
         var need = panel.GetCombinedMinimumSize();
-        var scale = Math.Min(1f, Math.Min(room.Size.X / Math.Max(1f, need.X), room.Size.Y / Math.Max(1f, need.Y)));
-        scale = scale >= 0.995f ? 1f : Math.Max(Floor, scale);
+        var raw = Math.Min(room.Size.X / Math.Max(1f, need.X), room.Size.Y / Math.Max(1f, need.Y));
+        var scale = raw >= 0.995f ? 1f : Math.Max(Floor, raw);
         // A window being built is briefly enormous: a wrapping label with no width yet is one word a
         // line, and Diplomacy asked for 2757 pixels of height for a frame. A shrink waits until the
         // layout has settled and is still needed; growing back to full size does not wait.
@@ -85,12 +95,20 @@ public static class WindowFit
             return;
         }
         var resting = RestingScale(panel);
-        // A window drawn smaller is laid out wider, so its labels wrap less and it asks for a hair less room;
-        // following every hair made it grow, re-wrap and shrink again for ever. Only a real change is
-        // followed, and a window grows part of the way back only when it is placed again.
-        if (!placed && scale < 1f && resting < 0.999f &&
-            (Math.Abs(scale - resting) < DeadBand || scale > resting))
-            return;
+        // A window drawn smaller is laid out wider, so its labels wrap less and it asks for less room than it
+        // will need once it grows; growing on every such hair made it grow, re-wrap and shrink again for ever.
+        // Between placements a shrink is followed at once, a growth only with room to spare and at most once
+        // in a while: a long tab left for a short one still gets its size back, a window on the edge does not
+        // breathe.
+        if (!placed && resting < 0.999f && scale > resting - 0.001f)
+        {
+            var now = Time.GetTicksMsec();
+            var grownAt = panel.HasMeta(GrownAtMeta) ? (ulong)panel.GetMeta(GrownAtMeta).AsInt64() : 0UL;
+            if (raw < resting * GrowMargin || (grownAt != 0 && now - grownAt < GrowGapMsec)) return;
+            scale = raw >= FullMargin ? 1f : Math.Max(resting, Math.Min(0.99f, raw / FullMargin));
+            if (scale <= resting + 0.001f) return;
+            panel.SetMeta(GrownAtMeta, (long)now);
+        }
         if (scale >= 1f && resting < 0.999f)
             GD.Print($"WINDOW_FIT {panel.Name} back to full size");
         panel.SetMeta(ScaleMeta, scale);

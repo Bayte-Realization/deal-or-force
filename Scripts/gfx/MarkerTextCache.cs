@@ -17,6 +17,7 @@ internal static class MarkerTextCache
     private static readonly string[] Percents = BuildPercents();
 
     [ThreadStatic] private static Dictionary<long, string> _counts;
+    [ThreadStatic] private static System.Globalization.CultureInfo _countsCulture;
     [ThreadStatic] private static Dictionary<string, Color> _colours;
 
     private static string[] BuildPercents()
@@ -42,6 +43,13 @@ internal static class MarkerTextCache
         var key = ((long)(uint)divisions << 32) | (compact || menTenths < 0 ? 0xFFFF_FFFFL : (uint)menTenths);
         if (!compact && menTenths < 0) return $"{divisions}\n{menTenths / 10f:0.#}k";
         var cache = _counts ??= new Dictionary<long, string>(256);
+        // "4.5k" or "4,5k" follows the language; a change of language starts the table again.
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        if (!ReferenceEquals(culture, _countsCulture))
+        {
+            cache.Clear();
+            _countsCulture = culture;
+        }
         if (cache.TryGetValue(key, out var text)) return text;
         if (cache.Count >= MaxCounts) cache.Clear();
         text = compact ? divisions.ToString() : $"{divisions}\n{menTenths / 10f:0.#}k";

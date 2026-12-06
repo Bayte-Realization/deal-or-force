@@ -440,8 +440,10 @@ internal sealed class ShellOrchestrator
             panel.OffsetTop = MathF.Round(preserveWidth ? Math.Min(wsMax.Y - 200f, Math.Max(wsMin.Y, p0.Y)) : wsMin.Y);
             panel.OffsetRight = MathF.Round(preserveWidth ? Math.Min(wsMax.X, p1.X) : wsMax.X);
             panel.OffsetBottom = MathF.Round(preserveWidth ? Math.Min(wsMax.Y, p1.Y) : wsMax.Y);
-            // A window that cannot shrink to this room is drawn smaller rather than past the screen.
-            WindowFit.Contain(panel);
+            // A window that cannot shrink to this room is drawn smaller rather than past the screen. The forces
+            // window is placed again in the dock right after this (NewShellUI.FitNewShellSupportPanel) and
+            // contained there; containing it here first left it a third of a second past the dock's room.
+            if (key != "hud.support_panel") WindowFit.Contain(panel);
         }
     }
 

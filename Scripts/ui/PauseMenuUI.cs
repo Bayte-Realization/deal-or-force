@@ -104,6 +104,7 @@ public partial class DealOrForceGame
             // The observer switch fills its row alone unless a mod has windows; then they share it, so the
             // menu keeps its rows on a 720-pixel screen.
             var observerRow = PauseMenuPair(rows);
+            _pauseObserverButton.CustomMinimumSize = new Vector2(0, _pauseObserverButton.CustomMinimumSize.Y);
             _pauseObserverButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             observerRow.AddChild(_pauseObserverButton);
             observerRow.AddChild(BuildPauseModWindowsButton());
