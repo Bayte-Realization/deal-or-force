@@ -91,6 +91,11 @@ public static partial class AiStatecraft
         internal RBush<NationSpatialEntry> NationSpatialTree;
         internal int NationSpatialDay = int.MinValue;
         internal int NationSpatialCount = -1;
+        // What the tree was built from, in order: a country, its capital's wrapped longitude
+        // and its latitude. Capitals seldom move, so most days the same input would bulk-load
+        // the very same tree again; the tree built from it is kept instead. Under SpatialGate.
+        internal readonly List<(Nation Nation, float Longitude, float Latitude)> NationSpatialInputs = new();
+        internal readonly List<(Nation Nation, float Longitude, float Latitude)> NationSpatialScratch = new();
         internal readonly object SpatialGate = new();
         internal readonly List<StrategicWar> WarmakingOpenScratch = new();
         internal bool InStatecraftTick;
@@ -928,14 +933,26 @@ public static partial class AiStatecraft
             tree = dailyTables.NationSpatialTree;
             if (tree is not null && dailyTables.NationSpatialDay == elapsedDays && dailyTables.NationSpatialCount == count)
                 return tree;
-            var entries = new List<NationSpatialEntry>(count);
+            var inputs = dailyTables.NationSpatialScratch;
+            inputs.Clear();
             for (var i = 0; i < count; i++)
             {
                 var n = active[i];
                 if (n is null || n.Population <= 0 || !float.IsFinite(n.CapitalLatitude) || !float.IsFinite(n.CapitalLongitude))
                     continue;
-                entries.Add(new NationSpatialEntry(n, WrapLongitudeDegrees(n.CapitalLongitude), n.CapitalLatitude));
+                inputs.Add((n, WrapLongitudeDegrees(n.CapitalLongitude), n.CapitalLatitude));
             }
+            if (tree is not null && SameSpatialInputs(inputs, dailyTables.NationSpatialInputs))
+            {
+                dailyTables.NationSpatialCount = count;
+                dailyTables.NationSpatialDay = elapsedDays;
+                return tree;
+            }
+            var entries = new List<NationSpatialEntry>(inputs.Count);
+            for (var i = 0; i < inputs.Count; i++)
+                entries.Add(new NationSpatialEntry(inputs[i].Nation, inputs[i].Longitude, inputs[i].Latitude));
+            dailyTables.NationSpatialInputs.Clear();
+            dailyTables.NationSpatialInputs.AddRange(inputs);
             var built = new RBush<NationSpatialEntry>();
             if (entries.Count > 0) built.BulkLoad(entries);
             dailyTables.NationSpatialCount = count;
@@ -943,6 +960,22 @@ public static partial class AiStatecraft
             System.Threading.Volatile.Write(ref dailyTables.NationSpatialTree, built);
             return built;
         }
+    }
+
+    private static bool SameSpatialInputs(List<(Nation Nation, float Longitude, float Latitude)> now,
+        List<(Nation Nation, float Longitude, float Latitude)> then)
+    {
+        if (now.Count != then.Count) return false;
+        for (var i = 0; i < now.Count; i++)
+        {
+            var (nation, longitude, latitude) = now[i];
+            var was = then[i];
+            if (!ReferenceEquals(nation, was.Nation) ||
+                BitConverter.SingleToInt32Bits(longitude) != BitConverter.SingleToInt32Bits(was.Longitude) ||
+                BitConverter.SingleToInt32Bits(latitude) != BitConverter.SingleToInt32Bits(was.Latitude))
+                return false;
+        }
+        return true;
     }
 
     internal static void CollectOverseasCandidatesRBush(RBush<NationSpatialEntry> tree, int selfId,

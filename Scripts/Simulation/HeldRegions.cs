@@ -57,6 +57,11 @@ public static class HeldRegions
     {
         public int Revision = int.MinValue;
         public readonly Dictionary<int, List<ScenarioState>> HeldBy = new();
+        // Controllers counted region by region, kept between refreshes: a dictionary per region
+        // built afresh at every map change was most of the market's garbage. A cleared
+        // dictionary lists its keys in the order they are added again, as a new one did.
+        public Dictionary<ushort, int>[] CountsByRegion = Array.Empty<Dictionary<ushort, int>>();
+        public readonly List<int> CountedRegions = new();
     }
 
     private static readonly ConditionalWeakTable<Campaign, Board> Boards = new();
@@ -78,18 +83,26 @@ public static class HeldRegions
         var controllers = c.ProvinceController;
         var share = Math.Clamp(c.Defines.HeldRegionControlShare, 0.01f, 1f);
         // The holder of each region: count, region by region, who controls its provinces.
-        var counts = new Dictionary<int, Dictionary<ushort, int>>();
+        var counted = board.CountedRegions;
+        for (var i = 0; i < counted.Count; i++) board.CountsByRegion[counted[i]].Clear();
+        counted.Clear();
+        var provinceToState = map.ProvinceToState;
         for (var province = 1; province <= map.ProvinceCount && province < controllers.Length; province++)
         {
             if (map.IsWater(province)) continue;
-            var region = map.ProvinceToState[province];
-            if (!counts.TryGetValue(region, out var byController)) counts[region] = byController = new Dictionary<ushort, int>();
+            int region = provinceToState[province];
+            if (region >= board.CountsByRegion.Length)
+                Array.Resize(ref board.CountsByRegion, Math.Max(region + 1, board.CountsByRegion.Length * 2));
+            var byController = board.CountsByRegion[region] ??= new Dictionary<ushort, int>();
+            if (byController.Count == 0) counted.Add(region);
             byController[controllers[province]] = byController.GetValueOrDefault(controllers[province]) + 1;
         }
+        var countsByRegion = board.CountsByRegion;
         foreach (var state in c.States)
         {
             var holder = -1;
-            if (counts.TryGetValue(state.MapIndex, out var byController))
+            var stateRegion = state.MapIndex;
+            if ((uint)stateRegion < (uint)countsByRegion.Length && countsByRegion[stateRegion] is { Count: > 0 } byController)
             {
                 var all = 0;
                 foreach (var count in byController.Values) all += count;

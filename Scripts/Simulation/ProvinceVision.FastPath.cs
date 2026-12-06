@@ -228,8 +228,12 @@ public static partial class CampaignIntel
                 var battle = c.Battles[bi];
                 if (useNativeFlood) AppendSeed(view, battle.ProvinceId, (byte)armyDepth);
                 else RevealProvince(view.Reach, view.Frontier, battle.ProvinceId, armyDepth);
-                view.CombatContacts.UnionWith(battle.Attackers);
-                view.CombatContacts.UnionWith(battle.Defenders);
+                // UnionWith takes an IEnumerable and boxed the list's enumerator twice a battle.
+                var contacts = view.CombatContacts;
+                var attackers = battle.Attackers;
+                for (var a = 0; a < attackers.Count; a++) contacts.Add(attackers[a]);
+                var defenders = battle.Defenders;
+                for (var d = 0; d < defenders.Count; d++) contacts.Add(defenders[d]);
             }
         }
         if (view.CombatContacts.Count > 0)

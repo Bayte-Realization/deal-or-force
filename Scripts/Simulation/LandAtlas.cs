@@ -114,6 +114,14 @@ public static class LandAtlas
     private sealed class CentresCache
     {
         public volatile CentresSnapshot Current;
+        // What the centres were worked out from, and the sums they were worked out with, both
+        // touched only under the lock. The map's revision moves with every change of hands,
+        // and a change of hands moves no region: the centres are then the same ones, so the
+        // region of every province is compared before thirty-five thousand are summed again.
+        public ushort[] Regions = Array.Empty<ushort>();
+        public double[] LatitudeSums = Array.Empty<double>();
+        public double[] LongitudeSums = Array.Empty<double>();
+        public int[] Counts = Array.Empty<int>();
     }
     private static readonly ConditionalWeakTable<Campaign, CentresCache> CentresByCampaign = new();
 
@@ -312,17 +320,33 @@ public static class LandAtlas
             snap = cache.Current;
             if (snap is not null && snap.Revision == revision && ReferenceEquals(snap.Topology, topology))
                 return snap.Centres;
-            var maxState = 0;
             var provinceToState = topology.ProvinceToState;
             var count = topology.ProvinceCount;
+            var regions = cache.Regions;
+            if (snap is not null && ReferenceEquals(snap.Topology, topology) && regions.Length == count + 1 &&
+                provinceToState.Length > count && provinceToState.AsSpan(0, count + 1).SequenceEqual(regions))
+            {
+                cache.Current = new CentresSnapshot(revision, topology, snap.Centres);
+                return snap.Centres;
+            }
+            var maxState = 0;
             for (var province = 1; province <= count; province++)
             {
                 var s = provinceToState[province];
                 if (s > maxState) maxState = s;
             }
-            var latSum = new double[maxState + 1];
-            var lonSum = new double[maxState + 1];
-            var counts = new int[maxState + 1];
+            if (cache.Counts.Length < maxState + 1)
+            {
+                cache.LatitudeSums = new double[maxState + 1];
+                cache.LongitudeSums = new double[maxState + 1];
+                cache.Counts = new int[maxState + 1];
+            }
+            var latSum = cache.LatitudeSums;
+            var lonSum = cache.LongitudeSums;
+            var counts = cache.Counts;
+            Array.Clear(latSum, 0, maxState + 1);
+            Array.Clear(lonSum, 0, maxState + 1);
+            Array.Clear(counts, 0, maxState + 1);
             for (var province = 1; province <= count; province++)
             {
                 var s = provinceToState[province];
@@ -338,6 +362,12 @@ public static class LandAtlas
                 var c = counts[s];
                 if (c > 0) centres[s] = ((float)(latSum[s] / c), (float)(lonSum[s] / c));
             }
+            if (provinceToState.Length > count)
+            {
+                if (cache.Regions.Length != count + 1) cache.Regions = new ushort[count + 1];
+                Array.Copy(provinceToState, cache.Regions, count + 1);
+            }
+            else cache.Regions = Array.Empty<ushort>();
             cache.Current = new CentresSnapshot(revision, topology, centres);
             return centres;
         }
