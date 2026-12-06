@@ -334,6 +334,7 @@ public static class FormableNations
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, CountryIdentityBoard> IdentityBoards = new();
+    [ThreadStatic] private static HashSet<int> _identityScratch;
     private static int _identityCatalogRevision;
 
     private static ulong ComputeSmallMapHash(ushort[] owners, ushort[] controllers, int provinceCount)
@@ -389,7 +390,13 @@ public static class FormableNations
                 return cached;
         }
 
-        var identity = new HashSet<int>();
+        // Gathered in a scratch set and published at its final size. The published set is
+        // fresh, because a caller may keep it (a changed map hands out a new one and leaves the
+        // old one as it was); growing it item by item left a trail of discarded arrays behind
+        // every identity, and every change of hands asks them all again. The scratch lists
+        // what was added in the order it was added, and the copy is made in that order.
+        var identity = _identityScratch ??= new HashSet<int>();
+        identity.Clear();
         AddHeld(campaign, nation, FormableRestorations.Authored(campaign, nation.Tag), identity);
         if (!string.IsNullOrEmpty(nation.FormedNationId) && excludeKey.Length == 0)
         {
@@ -416,6 +423,10 @@ public static class FormableNations
                 if (!map.WaterByProvince[province] && map.ProvinceToNation[province] == nation.MapIndex &&
                     controllers[province] == nation.MapIndex) identity.Add(province);
         }
+        var gathered = identity;
+        identity = new HashSet<int>(gathered.Count);
+        foreach (var province in gathered) identity.Add(province);
+        gathered.Clear();
 
         lock (board.Gate)
         {

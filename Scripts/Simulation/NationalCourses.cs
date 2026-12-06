@@ -131,8 +131,14 @@ public static class NationalCourses
         {
             var d = courses[ci];
             var val = 0f;
-            foreach (var p in d.Pressures)
-                val += p.Value * pressures.GetValueOrDefault(p.Key);
+            // The catalog's dictionary walked as itself: through the read-only interface every
+            // course boxed an enumerator, every nation, every day. Same object, same order.
+            if (d.Pressures is Dictionary<string, float> weights)
+                foreach (var p in weights)
+                    val += p.Value * pressures.GetValueOrDefault(p.Key);
+            else
+                foreach (var p in d.Pressures)
+                    val += p.Value * pressures.GetValueOrDefault(p.Key);
             val = MathF.Max(.02f, val);
             scores[d.Id] = val;
             sum += val;

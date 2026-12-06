@@ -211,15 +211,19 @@ public static class PeacefulFormation
         var theirs = DemographyCatalog.PrimaryCultures(partner.Tag);
         // Two handfuls of names: walked directly. This was three LINQ pipelines and a HashSet
         // built per pair, and it is asked once per candidate partner of every foundation.
-        foreach (var a in ours)
-            foreach (var b in theirs)
-                if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return 1f;
-        foreach (var a in ours)
+        // By index: a foreach over the read-only list boxed an enumerator for every loop.
+        for (var i = 0; i < ours.Count; i++)
         {
-            var group = DemographyCatalog.Culture(a)?.Group;
+            var a = ours[i];
+            for (var j = 0; j < theirs.Count; j++)
+                if (string.Equals(a, theirs[j], StringComparison.OrdinalIgnoreCase)) return 1f;
+        }
+        for (var i = 0; i < ours.Count; i++)
+        {
+            var group = DemographyCatalog.Culture(ours[i])?.Group;
             if (string.IsNullOrWhiteSpace(group)) continue;
-            foreach (var b in theirs)
-                if (string.Equals(DemographyCatalog.Culture(b)?.Group, group, StringComparison.OrdinalIgnoreCase)) return .5f;
+            for (var j = 0; j < theirs.Count; j++)
+                if (string.Equals(DemographyCatalog.Culture(theirs[j])?.Group, group, StringComparison.OrdinalIgnoreCase)) return .5f;
         }
         return 0f;
     }

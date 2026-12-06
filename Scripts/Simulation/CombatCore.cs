@@ -613,9 +613,12 @@ public static partial class Warfare
         index.DefenderMaps.Clear();
         WarCoalition.FillControllers(campaign, war, true, index.AttackerMaps);
         WarCoalition.FillControllers(campaign, war, false, index.DefenderMaps);
-        index.BelligerentMaps.Clear();
-        index.BelligerentMaps.UnionWith(index.AttackerMaps);
-        index.BelligerentMaps.UnionWith(index.DefenderMaps);
+        // Added one by one in the same order UnionWith used: UnionWith walks its argument as an
+        // IEnumerable and boxed an enumerator twice for every war in every step.
+        var belligerents = index.BelligerentMaps;
+        belligerents.Clear();
+        foreach (var map in index.AttackerMaps) belligerents.Add(map);
+        foreach (var map in index.DefenderMaps) belligerents.Add(map);
         index.BelligerentSnapshot = null;
     }
 
