@@ -1015,13 +1015,11 @@ public sealed partial class GlobePresentation
             var known = detailed && (assessment.Known || battle.Rounds.Count > 0);
             var tone = !detailed || !assessment.Known ? "text.muted" : !own ? "state.info" :
                 share > .55f ? "state.positive" : share < .45f ? "state.negative" : "state.warning";
-            var text = known ? $"{share * 100:0}" : "?";
+            var text = known ? MarkerTextCache.Percent(share) : "?";
             _battleReadouts[battle.Id] = (text, share, tone);
 
-            var attColor = _campaign.NationById(battle.AttackerId) is { } attNation && !string.IsNullOrEmpty(attNation.Color)
-                ? Color.FromString(attNation.Color, Ui.Colour("state.negative")) : Ui.Colour("state.negative");
-            var defColor = _campaign.NationById(battle.DefenderId) is { } defNation && !string.IsNullOrEmpty(defNation.Color)
-                ? Color.FromString(defNation.Color, Ui.Colour("state.info")) : Ui.Colour("state.info");
+            var attColor = MarkerTextCache.Colour(_campaign.NationById(battle.AttackerId)?.Color, Ui.Colour("state.negative"));
+            var defColor = MarkerTextCache.Colour(_campaign.NationById(battle.DefenderId)?.Color, Ui.Colour("state.info"));
 
             marker.Share = known ? Math.Clamp(share, 0f, 1f) : -1f;
             marker.DisplayPercent = known ? MathF.Round(Math.Clamp(share, 0f, 1f) * 100f) : -1f;

@@ -296,7 +296,7 @@ public partial class DealOrForceGame
     internal void VerificationCloseScreens()
     {
         foreach (var screen in new[] { "Situation", "State Affairs", "Ledger", "Wars", "Diplomacy", "Laws", "Doctrines",
-                     "Trade", "Production", "Support", "Research", "Conflicts", "Economy", "Nation", "Mods" })
+                     "Trade", "Production", "Support", "Research", "Conflicts", "Economy", "Nation", "Decisions", "Mods" })
         {
             var (open, close) = CampaignScreen(screen);
             if (open) close();

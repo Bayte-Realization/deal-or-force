@@ -757,7 +757,7 @@ public sealed partial class GlobePresentation
                 var divChanged = marker.ShownDivisions != divCount;
                 marker.ShownDivisions = divCount;
                 marker.ShownMenTenths = menTenths;
-                var countText = $"{divCount}\n{menTenths / 10f:0.#}k";
+                var countText = MarkerTextCache.ArmyCount(divCount, menTenths, false);
                 if (!string.Equals(marker.CountText, countText, StringComparison.Ordinal))
                 {
                     if (!marker.ShownCompact && (!_flatMap || marker.DisplayProvinces <= 1)) marker.Count.Text = countText;
@@ -1013,9 +1013,7 @@ public sealed partial class GlobePresentation
             var menTenths = (int)MathF.Round(personnel / 100f);
             if (marker.ShownDivisions == divCount && marker.ShownMenTenths == menTenths) continue;
             var divChanged = marker.ShownDivisions != divCount;
-            var text = marker.ShownCompact
-                ? divCount.ToString()
-                : $"{divCount}\n{menTenths / 10f:0.#}k";
+            var text = MarkerTextCache.ArmyCount(divCount, menTenths, marker.ShownCompact);
             marker.ShownDivisions = divCount;
             marker.ShownMenTenths = menTenths;
             if (!string.Equals(marker.CountText, text, StringComparison.Ordinal))

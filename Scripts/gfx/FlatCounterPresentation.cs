@@ -451,7 +451,7 @@ public sealed partial class GlobePresentation
             if (marker.ShownDivisions != lfDivCount || (!compact && marker.ShownMenTenths != lfMenTenths) || marker.ShownCompact != compact)
             {
                 marker.ShownDivisions = lfDivCount; marker.ShownMenTenths = lfMenTenths; marker.ShownCompact = compact;
-                var text = compact ? lfDivCount.ToString() : $"{lfDivCount}\n{lfMenTenths / 10f:0.#}k";
+                var text = MarkerTextCache.ArmyCount(lfDivCount, lfMenTenths, compact);
                 marker.CountText = text;
                 if (!string.Equals(marker.Count.Text, text, StringComparison.Ordinal)) marker.Count.Text = text;
             }
@@ -493,9 +493,9 @@ public sealed partial class GlobePresentation
         if (marker.ShownDivisions != divCount || (!compact && marker.ShownMenTenths != menTenths) || marker.ShownCompact != compact)
         {
             marker.ShownDivisions = divCount; marker.ShownMenTenths = menTenths; marker.ShownCompact = compact;
-            var text = compact ? divCount.ToString() : $"{divCount}\n{menTenths / 10f:0.#}k";
+            var text = MarkerTextCache.ArmyCount(divCount, menTenths, compact);
             marker.CountText = text;
-            if (marker.Count.Text != text) marker.Count.Text = text;
+            if (!string.Equals(marker.Count.Text, text, StringComparison.Ordinal)) marker.Count.Text = text;
         }
         var signature = fingerprint.ToHashCode();
         if (signature != marker.DisplayFingerprint)

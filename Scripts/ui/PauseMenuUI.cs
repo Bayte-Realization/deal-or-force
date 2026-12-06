@@ -101,7 +101,12 @@ public partial class DealOrForceGame
         }
         else
         {
-            rows.AddChild(_pauseObserverButton);
+            // The observer switch fills its row alone unless a mod has windows; then they share it, so the
+            // menu keeps its rows on a 720-pixel screen.
+            var observerRow = PauseMenuPair(rows);
+            _pauseObserverButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            observerRow.AddChild(_pauseObserverButton);
+            observerRow.AddChild(BuildPauseModWindowsButton());
             helpRow = PauseMenuPair(rows);
         }
         var handbook = PauseWellAction("Handbook  [F1]", () => { HidePauseMenu(); OpenHandbook(); }, 0);
@@ -144,7 +149,6 @@ public partial class DealOrForceGame
         {
             helpRow.AddChild(handbook);
             helpRow.AddChild(find);
-            rows.AddChild(BuildPauseModWindowsButton());
         }
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));

@@ -173,7 +173,7 @@ public partial class DealOrForceGame
         DiagnosticLogs.Write("performance", $"FRAME_WINDOW seconds={DiagnosticLogs.N(seconds)} frames={_frameReportFrames} fps={DiagnosticLogs.N(_frameReportFrames/seconds)} p95_ms={DiagnosticLogs.N(p95)} max_ms={DiagnosticLogs.N(maximum)} speed={_speed} paused={_campaign.IsPaused} background_paced={_isBackgroundFramePaced} network_client={IsNetworkClient} days_per_second={DiagnosticLogs.N(days/seconds)} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} managed_heap_bytes={GC.GetTotalMemory(false)} engine_bytes={OS.GetStaticMemoryUsage()} video_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed)} texture_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} buffer_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)} objects={(long)Performance.GetMonitor(Performance.Monitor.ObjectCount)} resources={(long)Performance.GetMonitor(Performance.Monitor.ObjectResourceCount)} nodes={(long)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} orphans={(long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)} process_bytes={PrivateBytes()} gc_counts={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} borders_rebuilt={CampaignDiplomacy.Rebuilds-_frameReportRebuilds} map_revisions={_campaign.MapRevision-_frameReportRevision} gc_pause_ms={DiagnosticLogs.N((gcPause - _windowGcPause).TotalMilliseconds)} main_allocated_bytes={GC.GetAllocatedBytesForCurrentThread() - _windowMainAllocated} " +
             $"gpu_ms_per_frame={DiagnosticLogs.N(_frameReportFrames > 0 ? _windowGpuMs / _frameReportFrames : 0)} engine_process_ms={DiagnosticLogs.N(_windowEngineProcessMs)} render_setup_ms={DiagnosticLogs.N(_windowRenderSetupMs)} globe_render_cpu_ms={DiagnosticLogs.N(_windowGlobeRenderCpuMs)} root_render_cpu_ms={DiagnosticLogs.N(_windowRootRenderCpuMs)} " +
             $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe} " +
-            $"lf_by_part={LockFreeAllocations()} {SimulationThreadUse()}");
+            $"lf_by_part={LockFreeAllocations()} army_by_part={ArmyAllocations()} {SimulationThreadUse()}");
         (_windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe) = (0, 0, 0, 0, 0);
         _windowGpuMs = 0;
         (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
@@ -270,6 +270,20 @@ public partial class DealOrForceGame
         {
             if (i > 0) text.Append('/');
             text.Append(GlobePresentation.LockFreeParts[i]).Append('=').Append(counted[i]);
+            counted[i] = 0;
+        }
+        return text.ToString();
+    }
+
+    private string ArmyAllocations()
+    {
+        if (_globe is null) return "";
+        var counted = _globe.ArmyAllocated;
+        var text = new System.Text.StringBuilder(48);
+        for (var i = 0; i < counted.Length; i++)
+        {
+            if (i > 0) text.Append('/');
+            text.Append(GlobePresentation.ArmyParts[i]).Append('=').Append(counted[i]);
             counted[i] = 0;
         }
         return text.ToString();

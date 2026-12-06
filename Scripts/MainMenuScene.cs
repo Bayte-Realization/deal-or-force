@@ -804,7 +804,8 @@ public partial class MainMenuScene : Control
         frame.AddThemeConstantOverride("separation", 10);
         panel.AddChild(frame);
 
-        var title = MenuCaption("SETTINGS", 24, MenuChromeTheme.Paper, serif: true);
+        // Title case, as every window head since 0.9.4.1 (the menu's copy kept the capitals).
+        var title = MenuCaption("Settings", 24, MenuChromeTheme.Paper, serif: true);
         title.HorizontalAlignment = HorizontalAlignment.Left;
         frame.AddChild(title);
         frame.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsHeaderRule", 1f));

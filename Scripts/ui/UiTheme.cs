@@ -359,7 +359,8 @@ internal static class Ui
         if (touch)
         {
             if (input.HasFocus()) input.ReleaseFocus();
-            DisplayServer.VirtualKeyboardHide();
+            // A touch screen on a computer has no on-screen keyboard to hide, and the engine says so in red.
+            if (DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard)) DisplayServer.VirtualKeyboardHide();
             return;
         }
         // A panel built before it is added (the content editor opened from a package picker) asks for
@@ -394,11 +395,17 @@ internal static class Ui
                 (ev is InputEventMouseButton mb && !mb.Pressed && mb.ButtonIndex == MouseButton.Left))
             {
                 edit.GrabFocus();
-                DisplayServer.VirtualKeyboardShow(edit.Text, edit.GetGlobalRect(),
+                if (DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard))
+                    DisplayServer.VirtualKeyboardShow(edit.Text, edit.GetGlobalRect(),
                     (DisplayServer.VirtualKeyboardType)(int)edit.VirtualKeyboardType, edit.MaxLength);
             }
         };
-        edit.TextSubmitted += _ => { edit.ReleaseFocus(); DisplayServer.VirtualKeyboardHide(); };
-        edit.FocusExited += () => DisplayServer.VirtualKeyboardHide();
+        edit.TextSubmitted += _ => { edit.ReleaseFocus(); HideVirtualKeyboard(); };
+        edit.FocusExited += HideVirtualKeyboard;
+    }
+
+    private static void HideVirtualKeyboard()
+    {
+        if (DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard)) DisplayServer.VirtualKeyboardHide();
     }
 }

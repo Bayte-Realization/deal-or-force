@@ -44,6 +44,11 @@ public sealed partial class GlobePresentation
     /// <summary>What each part of the sync has allocated on the frame thread since it was last read (DiagnosticsUI).</summary>
     internal readonly long[] LockFreeAllocated = new long[6];
     internal static readonly string[] LockFreeParts = { "plate", "labels", "palette", "control", "fronts", "army" };
+
+    /// <summary>The army part's own allocations by step (DiagnosticsUI prints them as army_by_part): the most of
+    /// the frame thread's garbage at speed 8 was in the army part (0.9.4.3), and this names which step.</summary>
+    internal readonly long[] ArmyAllocated = new long[4];
+    internal static readonly string[] ArmyParts = { "pre", "loop", "structure", "paint" };
     private long _lockFreeAllocatedAt;
 
     private void CountLockFree(int part)
@@ -449,6 +454,7 @@ public sealed partial class GlobePresentation
         ProvinceTopology topology, WorldVisualState visual, bool fogActive, int selectionHash)
     {
         if (!IsInstanceValid(_armyRoot) || _divisionTexture is null) return;
+        var allocAt = GC.GetAllocatedBytesForCurrentThread();
 
         var mode = SettingsCatalog.Chosen("map_divisions");
         var showFlags = SettingsCatalog.Flag("movement_flags");
@@ -517,6 +523,9 @@ public sealed partial class GlobePresentation
         double flagMs = 0.0, textureMs = 0.0, sizeMs = 0.0;
         int texturesChanged = 0, sized = 0, oriented = 0;
         var stacksStep = new FrameSeams.Step(structureChanged ? "army stacks new" : "army stacks");
+        var allocNow = GC.GetAllocatedBytesForCurrentThread();
+        ArmyAllocated[0] += allocNow - allocAt;
+        allocAt = allocNow;
 
         for (var i = 0; i < visual.ArmyStackCount; i++)
         {
@@ -716,6 +725,9 @@ public sealed partial class GlobePresentation
         }
 
         stacksStep.Dispose();
+        allocNow = GC.GetAllocatedBytesForCurrentThread();
+        ArmyAllocated[1] += allocNow - allocAt;
+        allocAt = allocNow;
         if (createdMs >= 1.0) FrameSeams.NoteStep("army created " + created, createdMs);
         if (flagMs + textureMs + sizeMs >= 4.0)
         {
@@ -805,7 +817,11 @@ public sealed partial class GlobePresentation
         }
 
         vanishStep.Dispose();
+        allocNow = GC.GetAllocatedBytesForCurrentThread();
+        ArmyAllocated[2] += allocNow - allocAt;
+        allocAt = allocNow;
         using (new FrameSeams.Step("army paint")) PaintArmyCountersOnScreen();
+        ArmyAllocated[3] += GC.GetAllocatedBytesForCurrentThread() - allocAt;
         _lastCombatSyncHours = visual.ElapsedHours;
         _lastLockFreeArmyVersion = visual.Version;
         _lastLockFreeArmyHours = visual.ElapsedHours;
@@ -1034,7 +1050,7 @@ public sealed partial class GlobePresentation
         var divChanged = marker.ShownDivisions != divCount;
         marker.ShownDivisions = divCount;
         marker.ShownMenTenths = menTenths;
-        var text = marker.ShownCompact ? divCount.ToString() : $"{divCount}\n{menTenths / 10f:0.#}k";
+        var text = MarkerTextCache.ArmyCount(divCount, menTenths, marker.ShownCompact);
         if (string.Equals(marker.CountText, text, StringComparison.Ordinal)) return false;
         marker.CountText = text;
         if (divChanged) InvalidateFlatCounterDensity();
@@ -1201,12 +1217,10 @@ public sealed partial class GlobePresentation
         var known = detailed && (item.AssessmentKnown || item.HasRounds);
         var tone = !detailed || !item.AssessmentKnown ? "text.muted" : !own ? "state.info" :
             share > .55f ? "state.positive" : share < .45f ? "state.negative" : "state.warning";
-        _battleReadouts[item.BattleId] = (known ? $"{share * 100:0}" : "?", share, tone);
+        _battleReadouts[item.BattleId] = (known ? MarkerTextCache.Percent(share) : "?", share, tone);
 
-        var attColor = !string.IsNullOrEmpty(item.AttackerColorHex)
-            ? Color.FromString(item.AttackerColorHex, Ui.Colour("state.negative")) : Ui.Colour("state.negative");
-        var defColor = !string.IsNullOrEmpty(item.DefenderColorHex)
-            ? Color.FromString(item.DefenderColorHex, Ui.Colour("state.info")) : Ui.Colour("state.info");
+        var attColor = MarkerTextCache.Colour(item.AttackerColorHex, Ui.Colour("state.negative"));
+        var defColor = MarkerTextCache.Colour(item.DefenderColorHex, Ui.Colour("state.info"));
 
         marker.Share = known ? Math.Clamp(share, 0f, 1f) : -1f;
         marker.DisplayPercent = known ? MathF.Round(Math.Clamp(share, 0f, 1f) * 100f) : -1f;

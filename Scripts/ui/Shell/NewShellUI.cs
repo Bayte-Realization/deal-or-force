@@ -304,6 +304,9 @@ public partial class DealOrForceGame
         var (p0, p1) = (toLayer * new Vector2(x0, topY), toLayer * new Vector2(x1, bottomY));
         panel.SetAnchorsPreset(LayoutPreset.TopLeft);
         panel.OffsetLeft = MathF.Round(p0.X); panel.OffsetTop = MathF.Round(p0.Y); panel.OffsetRight = MathF.Round(p1.X); panel.OffsetBottom = MathF.Round(p1.Y);
+        // This room replaces the one the workspace fit gave it; the window fit must measure against this one,
+        // or each would put back its own rectangle every time the other moved.
+        WindowFit.Contain(panel);
     }
 
     internal Control BuildDiplomacyLeaderBadge(Nation nation, LeaderProfile hos, int width, int height)

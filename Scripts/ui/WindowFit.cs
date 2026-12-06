@@ -31,9 +31,25 @@ public static class WindowFit
         {
             panel.SetMeta(RoomMeta + "_hooked", true);
             // Content that grows after the window is placed (a longer page, another tab) is measured again.
-            panel.MinimumSizeChanged += () => Callable.From(() => Refit(panel)).CallDeferred();
+            panel.MinimumSizeChanged += () => QueueRefit(panel);
         }
-        Refit(panel);
+        Refit(panel, confirmed: false, placed: true);
+    }
+
+    /// <summary>
+    /// One measurement per frame however many children changed: every label of a long page reports its own
+    /// new size, and a deferred call for each of them once filled the engine's message queue.
+    /// </summary>
+    private static void QueueRefit(Control panel)
+    {
+        if (!GodotObject.IsInstanceValid(panel) || panel.HasMeta(PendingMeta)) return;
+        panel.SetMeta(PendingMeta, true);
+        Callable.From(() =>
+        {
+            if (!GodotObject.IsInstanceValid(panel)) return;
+            panel.RemoveMeta(PendingMeta);
+            Refit(panel);
+        }).CallDeferred();
     }
 
     /// <summary>The scale the window rests at: below 1 when it was drawn smaller to fit (the arrival animation ends here).</summary>
@@ -46,9 +62,14 @@ public static class WindowFit
     public static float RoomWidth(Control panel) =>
         panel.HasMeta(RoomMeta) ? panel.GetMeta(RoomMeta).AsRect2().Size.X : panel.Size.X;
 
-    private static void Refit(Control panel) => Refit(panel, confirmed: false);
+    private const string PendingMeta = "window_fit_pending";
 
-    private static void Refit(Control panel, bool confirmed)
+    /// <summary>Changes of scale smaller than this are not followed once a window is drawn smaller.</summary>
+    private const float DeadBand = 0.02f;
+
+    private static void Refit(Control panel) => Refit(panel, confirmed: false, placed: false);
+
+    private static void Refit(Control panel, bool confirmed, bool placed = false)
     {
         if (!GodotObject.IsInstanceValid(panel) || !panel.HasMeta(RoomMeta)) return;
         var room = panel.GetMeta(RoomMeta).AsRect2();
@@ -60,10 +81,17 @@ public static class WindowFit
         // layout has settled and is still needed; growing back to full size does not wait.
         if (scale < 1f && !confirmed && RestingScale(panel) >= 0.999f)
         {
-            if (panel.GetTree() is { } tree) tree.CreateTimer(0.3).Timeout += () => Refit(panel, confirmed: true);
+            if (panel.GetTree() is { } tree) tree.CreateTimer(0.3).Timeout += () => Refit(panel, confirmed: true, placed: placed);
             return;
         }
-        if (scale >= 1f && RestingScale(panel) < 0.999f)
+        var resting = RestingScale(panel);
+        // A window drawn smaller is laid out wider, so its labels wrap less and it asks for a hair less room;
+        // following every hair made it grow, re-wrap and shrink again for ever. Only a real change is
+        // followed, and a window grows part of the way back only when it is placed again.
+        if (!placed && scale < 1f && resting < 0.999f &&
+            (Math.Abs(scale - resting) < DeadBand || scale > resting))
+            return;
+        if (scale >= 1f && resting < 0.999f)
             GD.Print($"WINDOW_FIT {panel.Name} back to full size");
         panel.SetMeta(ScaleMeta, scale);
         if (Mathf.IsEqualApprox(panel.Scale.X, scale) && Mathf.IsEqualApprox(panel.OffsetRight - panel.OffsetLeft, room.Size.X / scale)) return;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Godot;
 
 namespace DealOrForce;
@@ -37,18 +38,20 @@ public sealed partial class GlobePresentation
         public bool Commit(ArrayMesh mesh, Material m0, Material m1 = null, Material m2 = null)
         {
             mesh.ClearSurfaces();
-            Material[] mats = { m0, m1, m2 };
             var surfaceIdx = 0;
             for (var i = 0; i < Verts.Length; i++)
             {
-                if (Indices[i].Count == 0 || mats[i] is null) continue;
-                SurfaceArrays[(int)Mesh.ArrayType.Vertex] = Verts[i].ToArray();
-                SurfaceArrays[(int)Mesh.ArrayType.TexUV] = Uvs[i].ToArray();
-                SurfaceArrays[(int)Mesh.ArrayType.TexUV2] = Uv2s[i].ToArray();
-                SurfaceArrays[(int)Mesh.ArrayType.Color] = Colors[i].ToArray();
-                SurfaceArrays[(int)Mesh.ArrayType.Index] = Indices[i].ToArray();
+                var material = i == 0 ? m0 : i == 1 ? m1 : m2;
+                if (Indices[i].Count == 0 || material is null) continue;
+                // Straight from the lists into the engine's packed arrays: a battle arrow is rebuilt whenever a
+                // front moves a twentieth, and five managed copies of every vertex each time were garbage.
+                SurfaceArrays[(int)Mesh.ArrayType.Vertex] = Variant.CreateFrom(CollectionsMarshal.AsSpan(Verts[i]));
+                SurfaceArrays[(int)Mesh.ArrayType.TexUV] = Variant.CreateFrom(CollectionsMarshal.AsSpan(Uvs[i]));
+                SurfaceArrays[(int)Mesh.ArrayType.TexUV2] = Variant.CreateFrom(CollectionsMarshal.AsSpan(Uv2s[i]));
+                SurfaceArrays[(int)Mesh.ArrayType.Color] = Variant.CreateFrom(CollectionsMarshal.AsSpan(Colors[i]));
+                SurfaceArrays[(int)Mesh.ArrayType.Index] = Variant.CreateFrom(CollectionsMarshal.AsSpan(Indices[i]));
                 mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, SurfaceArrays);
-                mesh.SurfaceSetMaterial(surfaceIdx++, mats[i]);
+                mesh.SurfaceSetMaterial(surfaceIdx++, material);
             }
             SurfaceArrays[(int)Mesh.ArrayType.Vertex] = default;
             SurfaceArrays[(int)Mesh.ArrayType.TexUV] = default;
