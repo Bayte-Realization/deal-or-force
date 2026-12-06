@@ -32,6 +32,12 @@ public partial class ExportVerification
         // DOF_TOUR_SCREENS=1 (or a comma list of OpenScreen names): every workspace of a played country
         // (DOF_TOUR_PLAY, KOR by default) photographed in turn on the new shell - the menus side by side,
         // which is how one style for all of them is checked (5 December 2026).
+        // DOF_TOUR_MODWINDOW=<built mod folder>: a compiled mod's window, opened, measured and pressed.
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_MODWINDOW") is { Length: > 0 } modWindow)
+        {
+            await TourModWindow(game, modWindow);
+            return;
+        }
         // DOF_TOUR_PROCLAIM=<formable id>: the corner's flag after a proclamation (SpaceFitVerification.cs).
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_PROCLAIM") is { Length: > 0 } proclaimed)
         {

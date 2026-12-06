@@ -26,6 +26,18 @@ the simulation. Implement `IDisposable` for subscriptions/native resources you o
 The example's small monthly Korean stability change is demonstrative balance, not
 a recommended production rule.
 
+Since 0.9.4.3 the example also decorates the economy pass (`SimulationPass.Economy`, one of twelve
+passes a mod may replace) and shows a window: `manifest.json` declares it under `panels`, and
+`context.RegisterPanel("overview", ...)` fills it with sections, figures, a bar and a button. The game
+draws it in its own style; open it from the pause menu, "Mod windows". The button queues a real debt
+repayment through `context.ManageDebt`, which the game checks like the budget screen.
+
+С 0.9.4.3 пример также дополняет проход экономики (`SimulationPass.Economy`, один из двенадцати
+проходов, которые можно подменить) и показывает окно: `manifest.json` объявляет его в `panels`, а
+`context.RegisterPanel("overview", ...)` заполняет разделами, цифрами, полосой и кнопкой. Игра рисует
+окно в своём стиле; оно открывается из меню паузы, «Окна модов». Кнопка ставит в очередь настоящее
+погашение долга через `context.ManageDebt`, и игра проверяет его так же, как экран бюджета.
+
 Исходники `.cs` из папки `Scripts` сами по себе не подменяют код игры. Нужна
 собранная DLL с реализацией `IGlobalityMod`; совпадение имён классов не является
 hot-patch. Для замены данных используйте оверлеи. Для замены штатных проходов

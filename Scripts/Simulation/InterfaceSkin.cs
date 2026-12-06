@@ -423,6 +423,8 @@ public static class InterfaceSkin
         // orders are given looking at the bases and their reach, so the map stays in view.
         ("hud.support_panel",  new PanelRect(0f, 0f, 0f, 1f,      106f, 90f, 712f, -60f)),
         ("modal.research",     new PanelRect(0f, 0.10f, 0.975f, 0.94f, 92f, 0f, 0f, 0f)),
+        // Mod windows (0.9.4.3): a workspace like the others; in the new shell it takes the working area.
+        ("modal.mods",         new PanelRect(0f, 0.115f, 0.945f, 0.90f, 92f, 0f, 0f, 0f)),
         ("modal.doctrines",    new PanelRect(0f, 0.10f, 0.975f, 0.94f, 92f, 0f, 0f, 0f)),
         // The country rankings board ships its own near-fullscreen frame in
         // game/gui/71_country_rankings.json - the widest modal the game opens.

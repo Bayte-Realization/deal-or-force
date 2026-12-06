@@ -1054,8 +1054,40 @@ something in them. Write them from a day hook or a pass replacement, not from `O
 keys per mod, 128 characters per key, 65,536 per value. Fields of your own class are not saved: a value
 kept only there is gone when a save is loaded.
 
-`context.FromSave` says whether the world came from a save. Replacing a built-in simulation pass
-(diplomatic acts, logistics, warfare, construction) is described in `docs/CORECODE_REPLACEMENTS.md`.
+`context.FromSave` says whether the world came from a save. Replacing or decorating a built-in simulation
+pass is described in `docs/CORECODE_REPLACEMENTS.md`. Since 0.9.4.3 there are twelve: diplomatic acts,
+logistics, warfare, construction and military operations (each simulation step), and the economy,
+recruitment, opinions, research, the computer governments' statecraft, events and political mood (each day).
+
+**Windows of your own.** Declare a window in the manifest and fill it from code; the game draws it with
+its own window head, sections, type and buttons, in the shell's working area, so it looks like the game's
+windows, fits a phone and follows the interface size. The player opens it from the pause menu
+("Mod windows"), which shows that button only when a running mod has a window.
+
+```json
+"panels": [ { "id": "overview", "caption": "My mod" } ]
+```
+
+```csharp
+public void OnLoad(ModContext context) =>
+    context.RegisterPanel("overview",
+        () => new ModPanel { Title = "My mod", Subtitle = "What it counts." }
+            .Section("This campaign")
+            .Figure("Days", context.Day.ToString())
+            .Bar("Stability", context.Campaign.Player?.Stability ?? 0, "")
+            .Text("A paragraph; it wraps.")
+            .Button("Repay 1 bn", "repay"),
+        action => context.ManageDebt(context.Campaign.Player.Tag, "repay", 1) ? "Queued." : "Refused.");
+```
+
+The builder runs on the interface thread while the game holds a read of the world: when the window opens,
+once a day while it stays open, and after each press. Read the world there; do not write it. A button's
+handler gets the button's action id and returns a line for the player; queue commands from it (`Queue`,
+`EnactPolicy`, `ManageDebt`...) rather than writing the world. A window the manifest did not name is refused,
+a builder that throws shows its error in the window instead of crashing, and a window keeps at most 200
+lines of at most 2,000 characters. Texts go through the game's translation tables, so a mod's own
+localization files translate them. Mod windows are a compiled-mod feature (C#, F#); GDScript, Luau and
+worker mods do not have them yet.
 
 **Threads.** The world runs on a background thread, and compiled mods run with it: `OnDayAdvanced`
 and pass replacements are called there, inside the simulation's write window, once per day, in

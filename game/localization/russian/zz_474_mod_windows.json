@@ -1,0 +1,11 @@
+// Deal or Force - mod windows (PortAlpha 0.9.4.3): the workspace that shows the windows compiled mods declare.
+{
+  "Mod windows": "Окна модов",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "Что показывают включённые моды: содержимое окна — мода, оформление — игры.",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "Ни у одного включённого мода нет окна. Мод объявляет окно в своём манифесте, в разделе «panels».",
+  "The world is busy; the window is drawn again in a moment.": "Мир сейчас занят; окно перерисуется через мгновение.",
+  "The world is busy; press again in a moment.": "Мир сейчас занят; нажми ещё раз через мгновение.",
+  "The windows the enabled mods show.": "Окна, которые показывают включённые моды.",
+  "This mod window is unavailable.": "Это окно мода сейчас недоступно.",
+  "This button does nothing now.": "Сейчас эта кнопка ничего не делает."
+}

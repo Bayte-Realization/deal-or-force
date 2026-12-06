@@ -70,6 +70,7 @@ public sealed class ModContext
     public string ModId { get; }
     public Campaign Campaign { get; internal set; }
     internal ModFrontendActionCatalog.Registration FrontendActions { get; set; }
+    internal ModPanelCatalog.Registration Panels { get; set; }
     // Optional main-thread snapshot of the game's own rendered map (DFT1 + RGBA8).
     // Null unless the presentation layer attached it. Do not call off the main thread.
     public Func<byte[]> CaptureSurface { get; internal set; }
@@ -99,6 +100,18 @@ public sealed class ModContext
     /// An id the manifest did not name is refused. The handler runs on the UI thread when the player picks that action.
     /// </summary>
     public bool RegisterFrontendAction(string id, Func<string> handler) => FrontendActions?.Register(id, handler) ?? false;
+
+    /// <summary>
+    /// Bind a window the package declared in <c>panels</c> (0.9.4.3). <paramref name="build"/> returns what the window
+    /// shows - sections, text, figures, bars, buttons (<see cref="ModPanel"/>) - and the game draws it in its own
+    /// style. The game calls it on the interface thread while it holds a read of the world: when the window opens,
+    /// once a day while it is open and after each press. Read the world there; do not write it.
+    /// <paramref name="press"/> receives a button's action id and returns a line for the player; queue commands
+    /// from it (<see cref="Queue"/>, <see cref="EnactPolicy"/>...) rather than writing the world.
+    /// An id the manifest did not name is refused. Register from <see cref="IGlobalityMod.OnLoad"/>.
+    /// </summary>
+    public bool RegisterPanel(string id, Func<ModPanel> build, Func<string, string> press = null) =>
+        Panels?.Register(id, build, press) ?? false;
 
     /// <summary>
     /// Replace a supported built-in simulation pass for this campaign. Register only

@@ -239,6 +239,7 @@ internal static class SuiteRegistry
         Register("--frontier-field-only", () => { FrontierFieldTests.Run(); }, includeInDefaultRun: false);
         Register("--audit-formable-opening", args => { FormableOpeningAudit.Run(args); }, includeInDefaultRun: false);
         Register("--mod-simulation-passes-only", () => { ModSimulationPassTests.Run(); }, includeInDefaultRun: true);
+        Register("--mod-panels-only", () => { ModPanelTests.Run(); }, includeInDefaultRun: true);
         Register("--gpu-atlas-contract-only", () => { GpuAtlasContractTests.Run(); }, includeInDefaultRun: false);
         Register("--map-look-only", () => { MapLookTests.Run(); }, includeInDefaultRun: false);
         Register("--map-labels-only", () => { MapLabelPriorityTests.Run(); }, includeInDefaultRun: false);
@@ -590,6 +591,7 @@ internal static class SuiteRegistry
         RegisterDefaultStep(400, () => { BorderRankTests.Run(); });
         RegisterDefaultStep(410, () => { FrontierFieldTests.Run(); });
         RegisterDefaultStep(420, () => { ModSimulationPassTests.Run(); });
+        RegisterDefaultStep(425, () => { ModPanelTests.Run(); });
         RegisterDefaultStep(430, () => { GpuAtlasContractTests.Run(); });
         RegisterDefaultStep(440, () => { MapLookTests.Run(); });
         RegisterDefaultStep(450, () => { MapLabelPriorityTests.Run(); });

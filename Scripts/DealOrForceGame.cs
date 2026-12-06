@@ -1494,6 +1494,8 @@ public partial class DealOrForceGame : Control
         CancelConstructionPlacement();
         CancelRecruitmentPlacement();
         if (screen == "Situation") { OpenSituationRoom(); return; }
+        if (screen == "Mods") { OpenModPanels(); return; }
+        if (_modPanelsLayer is not null) _modPanelsLayer.Visible = false;
         if (_situationLayer is not null) _situationLayer.Visible = false;
         _situationReturn = "";
         if (_sovereignFinanceLayer is not null) _sovereignFinanceLayer.Visible = false;

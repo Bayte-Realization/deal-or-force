@@ -432,7 +432,7 @@ public sealed partial class Campaign
         // same order, but the step's heaviest pair - supply and the battles with their staff
         // work, thirty milliseconds together - no longer has to land in one frame.
         yield return 0;
-        using (var military = MilitaryOperations.TickStages(this).GetEnumerator())
+        using (var military = ModSimulationPasses.RunStaged(this, SimulationPass.MilitaryOperations, MilitaryOperations.TickStages).GetEnumerator())
         {
             while (true)
             {
@@ -622,7 +622,7 @@ public sealed partial class Campaign
             // profiler shows a single system eating the frame, and this list is where a reader looks
             // first.
             // =====================================================================================
-            using (var recruitment = RecruitmentSystem.TickStages(this).GetEnumerator())
+            using (var recruitment = ModSimulationPasses.RunStaged(this, SimulationPass.Recruitment, RecruitmentSystem.TickStages).GetEnumerator())
             {
                 while (true)
                 {
@@ -698,7 +698,7 @@ public sealed partial class Campaign
                 }
             }
             yield return 0;
-            using (var opinions = OpinionSystem.TickStages(this).GetEnumerator())
+            using (var opinions = ModSimulationPasses.RunStaged(this, SimulationPass.Opinions, OpinionSystem.TickStages).GetEnumerator())
             {
                 while (true)
                 {
@@ -817,7 +817,7 @@ public sealed partial class Campaign
             // And strikes off the army groups nobody serves in any more (Generals.Tidy).
             using (SimProfiler.Measure("army groups")) Generals.Tidy(this);
             yield return 0;
-            foreach (var _ in EconomySystem.TickStages(this)) yield return 0;
+            foreach (var _ in ModSimulationPasses.RunStaged(this, SimulationPass.Economy, EconomySystem.TickStages)) yield return 0;
             // In stages, like the economy before it (BrainDrain.Stages).
             using (var drain = BrainDrain.Stages(this).GetEnumerator())
                 while (true)
@@ -1070,7 +1070,7 @@ public sealed partial class Campaign
             // about a rising is join one that already exists.
             foreach (var _ in KinStatecraft.TickStages(this)) yield return 0;
             yield return 0;
-            foreach (var _ in ResearchSystem.TickStages(this)) yield return 0;
+            foreach (var _ in ModSimulationPasses.RunStaged(this, SimulationPass.Research, ResearchSystem.TickStages)) yield return 0;
             yield return 0;
             using (var shipbuilding = Shipbuilding.TickStages(this).GetEnumerator())
             {
@@ -1106,7 +1106,7 @@ public sealed partial class Campaign
             }
             yield return 0;
             using (var borderWarm = BorderShape.EnsureStages(this).GetEnumerator()) while (borderWarm.MoveNext()) { }
-            foreach (var _ in AiStatecraft.TickStages(this)) yield return 0;
+            foreach (var _ in ModSimulationPasses.RunStaged(this, SimulationPass.AiStatecraft, AiStatecraft.TickStages)) yield return 0;
             using (var consolidation = Consolidation.TickStages(this).GetEnumerator())
             {
                 while (true)
@@ -1216,7 +1216,7 @@ public sealed partial class Campaign
                     yield return 0;
                 }
             }
-            using (var events = EventSystem.TickStages(this).GetEnumerator())
+            using (var events = ModSimulationPasses.RunStaged(this, SimulationPass.Events, EventSystem.TickStages).GetEnumerator())
             {
                 while (true)
                 {
@@ -1372,7 +1372,7 @@ public sealed partial class Campaign
             yield return 0;
             // And whether the country still agrees with the government that holds it. Derived
             // from what the residents have and believe, never a bonus or penalty per tag.
-            using (var politicalMood = PoliticalMood.TickStages(this).GetEnumerator())
+            using (var politicalMood = ModSimulationPasses.RunStaged(this, SimulationPass.PoliticalMood, PoliticalMood.TickStages).GetEnumerator())
             {
                 while (true)
                 {

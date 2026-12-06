@@ -79,11 +79,23 @@ static class ModSimulationPassTests
         modified.Tick();
         Check(calls.All(n => n == 0), "paused Tick invokes neither built-in nor replacement passes");
         baseline.IsPaused = modified.IsPaused = false;
-        baseline.Tick(); modified.Tick();
-        Check(calls.All(n => n == 1), "all four extension points run once at the real simulation boundary");
+        // Step until a day has passed: the first five passes run on every step, the other seven (0.9.4.3)
+        // once for each whole day a step crosses, where their built-in systems run.
+        var perStep = new[] { SimulationPass.DiplomaticActs, SimulationPass.Logistics, SimulationPass.Warfare,
+            SimulationPass.Construction, SimulationPass.MilitaryOperations };
+        var startDay = modified.ElapsedDays;
+        var steps = 0;
+        while (modified.ElapsedDays == startDay && steps < 400) { baseline.Tick(); modified.Tick(); steps++; }
+        var days = modified.ElapsedDays - startDay;
+        string Counts() => string.Join(", ", Enum.GetValues<SimulationPass>().Select(p => p + "=" + calls[(int)p]));
+        Check(days >= 1 && Enum.GetValues<SimulationPass>().All(p => calls[(int)p] == (perStep.Contains(p) ? steps : days)),
+            $"every extension point runs at the real simulation boundary: {steps} step(s), {days} day(s) ({Counts()})");
         Check(CampaignFingerprint.Of(baseline) == CampaignFingerprint.Of(modified), "forwarding all originals preserves the complete world and random state");
+        var seen = calls.ToArray();
         context.ReleaseSimulationPasses();
-        baseline.Tick(); modified.Tick();
-        Check(calls.All(n => n == 1) && CampaignFingerprint.Of(baseline) == CampaignFingerprint.Of(modified), "unload restores the unmodified pipeline without leftover callbacks");
+        startDay = modified.ElapsedDays;
+        var guard = 0;
+        while (modified.ElapsedDays == startDay && guard++ < 400) { baseline.Tick(); modified.Tick(); }
+        Check(calls.SequenceEqual(seen) && CampaignFingerprint.Of(baseline) == CampaignFingerprint.Of(modified), "unload restores the unmodified pipeline without leftover callbacks");
     }
 }

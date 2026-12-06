@@ -221,9 +221,72 @@ public partial class ExportVerification
     }
 }
 
+public partial class ExportVerification
+{
+    /// <summary>
+    /// DOF_TOUR_MODWINDOW=&lt;built template folder&gt; (e.g. mods/_templates/csharp_mod after its dotnet build):
+    /// that compiled mod is bound to the played world through the production loader, its window is opened
+    /// from "Mods", measured like every workspace, pressed, and photographed before and after the press.
+    /// </summary>
+    private async Task TourModWindow(DealOrForceGame game, string root)
+    {
+        var world = game.VerificationWorld;
+        var tag = System.Environment.GetEnvironmentVariable("DOF_TOUR_PLAY") is { Length: > 0 } played && played != "1" ? played : "KOR";
+        var nation = world.NationByTag(tag.Trim().ToUpperInvariant()) ?? world.Player;
+        if (nation is null) { Check(false, "the mod window tour has a country to play"); return; }
+        world.ConfigureSinglePlayer(nation.Id);
+        SettingsCatalog.Store("ui_shell", "new");
+        game.Call("ApplySetting", "ui_shell");
+        game.VerificationPause();
+        await Wait(1.5);
+        var errors = game.VerificationBindModPackage(root);
+        Check(errors.Length == 0, "the compiled template binds to the played world" + (errors.Length == 0 ? "" : ": " + errors));
+        Check(game.VerificationLivePanels().Contains("example_csharp_mod:overview"), "its declared window is offered");
+        game.Call("OpenScreen", "Mods");
+        await Wait(1.2);
+        MeasureFit(game, "Mods", strict: true);
+        var title = game.FindChild("ModPanelTitle", true, false) as Label;
+        Check(title is { Visible: true } && title.IsVisibleInTree(), "the mod's window is drawn with its title");
+        await Capture("mod-window");
+        var press = game.FindChildren("*", "Button", true, false).OfType<Button>()
+            .FirstOrDefault(b => b.IsVisibleInTree() && b.Text.Contains("1", StringComparison.Ordinal) && b.GetParent()?.Name.ToString().StartsWith("ModPanel", StringComparison.Ordinal) == true);
+        Check(press is not null, "the window's button is there");
+        press?.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(0.8);
+        var note = game.FindChild("ModPanelNote", true, false) as Label;
+        GD.Print($"TOUR_MODWINDOW note='{note?.Text}'");
+        Check(note is { Visible: true } && note.Text.Length > 0, "a press answers in the window");
+        await Capture("mod-window-pressed");
+        game.VerificationCloseScreens();
+    }
+}
+
 public partial class DealOrForceGame
 {
     internal void VerificationRefreshShell() => RefreshNewShell(force: true);
+
+    /// <summary>
+    /// Bind a compiled mod package (its built folder) to the world being played, through the production loader:
+    /// added to the enabled packages, its windows declared, its code started for this campaign. Returns the
+    /// package's errors, empty when it bound.
+    /// </summary>
+    internal string VerificationBindModPackage(string root)
+    {
+        var manifest = System.Text.Json.JsonSerializer.Deserialize<DealOrForce.Modding.ModManifest>(
+            System.IO.File.ReadAllText(System.IO.Path.Combine(root, "manifest.json")));
+        var package = new DealOrForce.Modding.ModPackage { Manifest = manifest, PhysicalRoot = root, VirtualRoot = "user://mods/probe" };
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var packages = (System.Collections.Generic.List<DealOrForce.Modding.ModPackage>)typeof(DealOrForce.Modding.ModLoader)
+            .GetField("_packages", flags)!.GetValue(_modLoader);
+        packages.Add(package);
+        var panels = (DealOrForce.Modding.ModPanelCatalog)typeof(DealOrForce.Modding.ModLoader).GetField("_panels", flags)!.GetValue(_modLoader);
+        panels.ResetDeclarations(packages.Where(p => !p.IsContentPack)
+            .Select(p => (p.Manifest.Id, (System.Collections.Generic.IEnumerable<DealOrForce.Modding.ModPanelDeclaration>)p.Manifest.Panels)));
+        RebindCodeMods(fromSave: false);
+        return string.Join(" | ", package.Errors);
+    }
+
+    internal string[] VerificationLivePanels() => _modLoader.LivePanels().Select(p => p.FullId).ToArray();
 
     /// <summary>
     /// Every campaign screen that is open, closed the way the game closes it (CampaignScreen's table).
@@ -233,7 +296,7 @@ public partial class DealOrForceGame
     internal void VerificationCloseScreens()
     {
         foreach (var screen in new[] { "Situation", "State Affairs", "Ledger", "Wars", "Diplomacy", "Laws", "Doctrines",
-                     "Trade", "Production", "Support", "Research", "Conflicts", "Economy", "Nation" })
+                     "Trade", "Production", "Support", "Research", "Conflicts", "Economy", "Nation", "Mods" })
         {
             var (open, close) = CampaignScreen(screen);
             if (open) close();

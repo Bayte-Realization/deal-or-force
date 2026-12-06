@@ -28,6 +28,7 @@ public sealed class ModManifest
     [JsonPropertyName("load_order")] public int LoadOrder { get; set; }
     [JsonPropertyName("dependencies")] public List<string> Dependencies { get; set; } = new();
     [JsonPropertyName("frontend_actions")] public List<ModFrontendActionDeclaration> FrontendActions { get; set; } = new();
+    [JsonPropertyName("panels")] public List<ModPanelDeclaration> Panels { get; set; } = new();
     [JsonPropertyName("gdscript_entry")] public string GdscriptEntry { get; set; } = "";
     [JsonPropertyName("engine_script_entry")] public string EngineScriptEntry { get; set; } = "";
     [JsonPropertyName("csharp_assembly")] public string CsharpAssembly { get; set; } = "";
@@ -88,6 +89,7 @@ public sealed class ModLoader
 
     private readonly List<ModPackage> _packages = new();
     private readonly ModFrontendActionCatalog _frontendActions = new();
+    private readonly ModPanelCatalog _panels = new();
     private readonly List<ModPackage> _availableMods = new();
     private readonly List<(IGlobalityMod Instance, ModContext Context)> _csharp = new();
     private readonly List<ManagedModLoadContext> _managedContexts = new();
@@ -119,6 +121,10 @@ public sealed class ModLoader
     public bool HasRuntimeCode => _csharp.Count > 0 || _workers.Count > 0 || (_scriptRuntime is not null && _scriptRuntime.HasActiveScripts);
     public IReadOnlyList<ModFrontendActionDescriptor> FrontendActions() => _frontendActions.Actions;
     public bool TryRunFrontendAction(string fullActionId, out string note) => _frontendActions.TryRun(fullActionId, out note);
+    /// <summary>The mod windows whose code is running for this world (ModPanelCatalog).</summary>
+    public IReadOnlyList<ModPanelDescriptor> LivePanels() { lock (_codeLock) return _panels.Live(); }
+    public bool TryBuildPanel(string fullId, out ModPanel panel, out string error) { lock (_codeLock) return _panels.TryBuild(fullId, out panel, out error); }
+    public bool TryPressPanel(string fullId, string actionId, out string note) { lock (_codeLock) return _panels.TryPress(fullId, actionId, out note); }
     public IReadOnlyList<ModPackage> AvailableMods => _availableMods;
     /// <summary>A copy: a compiled mod's day may write here from the simulation thread.</summary>
     public IReadOnlyList<string> Log { get { lock (_log) return _log.ToArray(); } }
@@ -163,6 +169,7 @@ public sealed class ModLoader
     public void Discover(IEnumerable<string> modRoots, ContentSelection selection = null, bool includeDlc = false)
     {
         _frontendActions.ResetDeclarations(Array.Empty<(string, IEnumerable<ModFrontendActionDeclaration>)>());
+        _panels.ResetDeclarations(Array.Empty<(string, IEnumerable<ModPanelDeclaration>)>());
         _packages.Clear();
         _availableMods.Clear();
         lock (_log) _log.Clear();
@@ -233,6 +240,9 @@ public sealed class ModLoader
         MapCatalog.SetModRoots(_packages.Select(p => p.PhysicalRoot));
         _frontendActions.ResetDeclarations(_packages.Where(p => !p.IsContentPack)
             .Select(p => (p.Manifest.Id, (IEnumerable<ModFrontendActionDeclaration>)p.Manifest.FrontendActions)),
+            (id, error) => _packages.FirstOrDefault(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))?.Errors.Add(error));
+        _panels.ResetDeclarations(_packages.Where(p => !p.IsContentPack)
+            .Select(p => (p.Manifest.Id, (IEnumerable<ModPanelDeclaration>)p.Manifest.Panels)),
             (id, error) => _packages.FirstOrDefault(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))?.Errors.Add(error));
         Write($"Discovery complete: {ContentPackCount} content pack(s), {EnabledCount} enabled mod(s).");
     }
@@ -831,11 +841,13 @@ public sealed class ModLoader
     private void StopCodeLocked()
     {
         _frontendActions.StopRuntime();
+        _panels.StopRuntime();
         // A managed mod may own a local bridge or worker; release it before unloading its assembly.
         foreach (var plugin in _csharp)
         {
             plugin.Context.ReleaseSimulationPasses();
             plugin.Context.FrontendActions?.Dispose();
+            plugin.Context.Panels?.Dispose();
             if (plugin.Instance is IDisposable disposable) Try(plugin.Context.ModId, disposable.Dispose);
         }
         _csharp.Clear();
@@ -865,6 +877,7 @@ public sealed class ModLoader
         _api = api;
         ModPlatform.BindApi(_api, campaign);
         _frontendActions.BeginRuntime();
+        _panels.BeginRuntime();
         foreach (var package in _packages)
         {
             LoadCsharp(package, campaign, fromSave);
@@ -1219,6 +1232,7 @@ public sealed class ModLoader
                     Campaign = campaign,
                     FromSave = fromSave,
                     FrontendActions = _frontendActions.RegisterFor(package.Manifest.Id),
+                    Panels = _panels.RegisterFor(package.Manifest.Id),
                     SetCrossoverPresentation = SetCrossoverPresentation
                 };
                 var retained = false;
@@ -1237,6 +1251,7 @@ public sealed class ModLoader
                     {
                         context.ReleaseSimulationPasses();
                         context.FrontendActions.Dispose();
+                        context.Panels.Dispose();
                         if (instance is IDisposable disposable) Try(package.Manifest.Id, disposable.Dispose);
                     }
                 }

@@ -84,6 +84,7 @@ public partial class DealOrForceGame
         "Support"       => (_supportLayer?.Visible == true, CloseSupportScreen),
         "Research"      => (_researchLayer?.Visible == true, CloseResearchScreen),
         "Conflicts"     => (_conflictsLayer?.Visible == true, CloseConflictsScreen),
+        "Mods"          => (_modPanelsLayer?.Visible == true, CloseModPanels),
         // An Economy that is only the sovereign-finance window; when that is closed, Economy is
         // an ordinary side panel (or the full-screen Economy workspace in the new shell).
         "Economy" when _sovereignFinanceLayer?.Visible == true => (true, CloseSovereignFinance),
@@ -140,7 +141,8 @@ public partial class DealOrForceGame
         foreach (var other in new[]
         {
             _ledgerLayer, _warLedgerLayer, _stateAffairsLayer, _diplomacyLayer, _policyLayer,
-              _doctrineLayer, _tradeScreenLayer, _productionLayer, _researchLayer, _conflictsLayer, _recruitmentLayer
+              _doctrineLayer, _tradeScreenLayer, _productionLayer, _researchLayer, _conflictsLayer, _recruitmentLayer,
+              _modPanelsLayer
         })
         {
             if (other is not null && other != layer) other.Visible = false;
@@ -199,7 +201,7 @@ public partial class DealOrForceGame
         LayoutPickerActions();
         foreach (var layer in new[] { _ledgerLayer, _warLedgerLayer, _stateAffairsLayer, _supportLayer,
                      _diplomacyLayer, _policyLayer, _doctrineLayer, _tradeScreenLayer,
-                     _productionLayer, _researchLayer, _conflictsLayer, _recruitmentLayer })
+                     _productionLayer, _researchLayer, _conflictsLayer, _recruitmentLayer, _modPanelsLayer })
             FitWorkspaceNavigationInset(layer);
         // Baseline rectangles remain moddable in game/gui. Only the short outliner is
         // clamped to available height; it must not cover the map toolbar at 720p. In the alert

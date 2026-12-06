@@ -4,9 +4,34 @@ using System.Runtime.CompilerServices;
 
 namespace DealOrForce.Simulation;
 
-/// <summary>Stable core-code extension points. These are per simulation STEP, not per
-/// day or rendered frame. Keep the existing TickHours-based rates inside a replacement.</summary>
-public enum SimulationPass { DiplomaticActs, Logistics, Warfare, Construction }
+/// <summary>
+/// Stable core-code extension points. The first four run once per simulation STEP (not per day or
+/// rendered frame; keep the existing TickHours-based rates inside a replacement). Since 0.9.4.3 eight
+/// more: <see cref="MilitaryOperations"/> once per step, the rest once for each whole day the step
+/// crossed, where the built-in systems run.
+/// New members are only ever appended: a compiled mod stores the number, and inserting one in the
+/// middle would hand an old mod's Construction replacement to another pass.
+/// </summary>
+public enum SimulationPass
+{
+    DiplomaticActs, Logistics, Warfare, Construction,
+    /// <summary>The armies' operational planning (MilitaryOperations): fronts, offensives, who attacks where. Per step.</summary>
+    MilitaryOperations,
+    /// <summary>The economy (EconomySystem): production, prices, trade, budgets, GDP. Per day; the weekly clearing inside it keeps its own calendar.</summary>
+    Economy,
+    /// <summary>Recruitment and mobilisation (RecruitmentSystem). Per day.</summary>
+    Recruitment,
+    /// <summary>What countries think of each other (OpinionSystem). Per day.</summary>
+    Opinions,
+    /// <summary>Research and technology (ResearchSystem). Per day.</summary>
+    Research,
+    /// <summary>The computer governments' statecraft (AiStatecraft): their laws, deals and plans. Per day.</summary>
+    AiStatecraft,
+    /// <summary>Events and decisions (EventSystem): what fires today and what the computer answers. Per day.</summary>
+    Events,
+    /// <summary>Whether each country still agrees with its government (PoliticalMood). Per day.</summary>
+    PoliticalMood
+}
 
 /// <summary>Replace one existing pass, or decorate it by calling original once, synchronously.
 /// Not calling original suppresses that built-in pass. Never retain the continuation.</summary>

@@ -2,18 +2,28 @@
 
 Copying a `.cs` file with the same class name into a mod **does not** replace the
 compiled game. Data overlays replace declared data; a DLL implementing
-`IGlobalityMod` can now also replace four explicit simulation passes:
+`IGlobalityMod` can also replace or decorate twelve explicit simulation passes (eight of them since 0.9.4.3):
 
 | `SimulationPass` | Existing call replaced | Timing |
 | --- | --- | --- |
-| `DiplomaticActs` | `DiplomaticActs.Tick` | Before logistics |
-| `Logistics` | `LogisticsSystem.Tick` | Before military movement |
-| `Warfare` | `Warfare.Tick` | After movement, before attrition |
-| `Construction` | `ConstructionSystem.Tick` | After doctrine advancement |
+| `DiplomaticActs` | `DiplomaticActs.TickStages` | Each step, before logistics |
+| `Logistics` | `LogisticsSystem.TickStages` | Each step, before military movement |
+| `MilitaryOperations` | `MilitaryOperations.TickStages` | Each step, after logistics: fronts, offensives, who attacks where |
+| `Warfare` | `Warfare.TickStages` | Each step, after movement, before attrition |
+| `Construction` | `ConstructionSystem.Tick` | Each step, after doctrine advancement |
+| `Recruitment` | `RecruitmentSystem.TickStages` | Each day |
+| `Opinions` | `OpinionSystem.TickStages` | Each day |
+| `Economy` | `EconomySystem.TickStages` | Each day; the weekly clearing inside keeps its own calendar |
+| `Research` | `ResearchSystem.TickStages` | Each day |
+| `AiStatecraft` | `AiStatecraft.TickStages` | Each day: the computer governments' laws, deals and plans |
+| `Events` | `EventSystem.TickStages` | Each day: what fires and what the computer answers |
+| `PoliticalMood` | `PoliticalMood.TickStages` | Each day: whether a country still agrees with its government |
 
-Each runs once per **simulation step**, which is not necessarily a whole day, on the simulation
-thread: with the world in the background (the usual case, mods included since 2 December) that is
-the background thread.
+"Each step" passes run once per **simulation step**, which is not necessarily a whole day; "each day" passes
+run once for every whole day a step crossed (a campaign stepping one hour at a time runs them on the step that
+opens the day). All run on the simulation thread: with the world in the background (the usual case, mods
+included since 2 December) that is the background thread. New members are only ever appended to the enum, so a
+mod compiled against an older game keeps its numbers.
 Preserve `campaign.TickScale`, `TickHours` and the built-in system's own daily gates
 when implementing rates. No callback runs on a paused paint. There is no new clock,
 second economy or parallel battle resolver running beside the original.
@@ -61,7 +71,9 @@ the continuation, not arbitrary calls made by trusted .NET code.
 выполняется в фоновом треде.
 
 Это реальные точки замены существующих вызовов, а не подмена любого класса C# или
-любого GDScript. Пока поддержаны четыре прохода из таблицы. Оверлеи `game/` по-прежнему
+любого GDScript. С 0.9.4.3 поддержаны двенадцать проходов из таблицы: пять идут каждый шаг
+симуляции, семь (экономика, набор войск, мнения, исследования, решения компьютерных
+правительств, события, политические настроения) — раз за каждый прошедший день. Оверлеи `game/` по-прежнему
 предпочтительнее там, где достаточно данных, условий, событий, YAML и модификаторов.
 
 Вызов `original()` сохраняет штатную работу и позволяет дополнить её до/после.

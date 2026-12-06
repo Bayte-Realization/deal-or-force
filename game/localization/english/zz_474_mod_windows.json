@@ -1,0 +1,11 @@
+// Deal or Force - mod windows (PortAlpha 0.9.4.3): the workspace that shows the windows compiled mods declare.
+{
+  "Mod windows": "Mod windows",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "No enabled mod has a window. A mod declares one in its manifest under \"panels\".",
+  "The world is busy; the window is drawn again in a moment.": "The world is busy; the window is drawn again in a moment.",
+  "The world is busy; press again in a moment.": "The world is busy; press again in a moment.",
+  "The windows the enabled mods show.": "The windows the enabled mods show.",
+  "This mod window is unavailable.": "This mod window is unavailable.",
+  "This button does nothing now.": "This button does nothing now."
+}

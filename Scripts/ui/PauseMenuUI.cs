@@ -137,11 +137,14 @@ public partial class DealOrForceGame
             console.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             Tip(console, "Open the command console.");
             consoleRow.AddChild(console);
+            // The console's row had room beside it: the mods' windows go there.
+            consoleRow.AddChild(BuildPauseModWindowsButton());
         }
         else
         {
             helpRow.AddChild(handbook);
             helpRow.AddChild(find);
+            rows.AddChild(BuildPauseModWindowsButton());
         }
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));
@@ -282,6 +285,19 @@ public partial class DealOrForceGame
         return pair;
     }
 
+    private Button _pauseModWindows;
+
+    /// <summary>The way to the enabled mods' windows (0.9.4.3); shown only when one is running.</summary>
+    private Button BuildPauseModWindowsButton()
+    {
+        _pauseModWindows = PauseWellAction("Mod windows", () => { HidePauseMenu(); OpenModPanels(); }, 0);
+        _pauseModWindows.Name = "PauseOpenModWindows";
+        _pauseModWindows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        Tip(_pauseModWindows, "The windows the enabled mods show.");
+        _pauseModWindows.Visible = false;
+        return _pauseModWindows;
+    }
+
     private void ShowPauseMenu()
     {
         if (!_hudLayer.Visible ||
@@ -294,6 +310,8 @@ public partial class DealOrForceGame
             return;
         EnsureScreen("pause_menu", BuildPauseMenu);
         _leaveButton.Text = Tr("Return to main menu");
+        // Only when an enabled mod has a window running for this world.
+        if (_pauseModWindows is not null) _pauseModWindows.Visible = HasModPanels;
         _campaign.IsPaused = true;
         _pause.Text = "▶";
         UpdateSpeedButtons();

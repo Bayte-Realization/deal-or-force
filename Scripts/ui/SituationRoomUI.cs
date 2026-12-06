@@ -150,7 +150,8 @@ public partial class DealOrForceGame
         _situationReturnFocus = GetViewport().GuiGetFocusOwner();
         _situationReturn = "";
         foreach (var other in new[] { _sidePanel, _stateAffairsLayer, _sovereignFinanceLayer, _ledgerLayer, _warLedgerLayer,
-                     _diplomacyLayer, _policyLayer, _conflictsLayer, _tradeScreenLayer, _productionLayer, _supportLayer, _researchLayer })
+                     _diplomacyLayer, _policyLayer, _conflictsLayer, _tradeScreenLayer, _productionLayer, _supportLayer, _researchLayer,
+                     _modPanelsLayer })
             if (other is not null) other.Visible = false;
         SetArmyPanelVisible(false);
         _situationLayer.Visible = true; _situationLayer.MoveToFront(); _openScreen = "Situation";
