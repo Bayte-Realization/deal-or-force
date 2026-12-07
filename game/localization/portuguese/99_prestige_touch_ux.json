@@ -1,0 +1,23 @@
+{
+  "Prestige": "Prestígio",
+  "Unclaimed": "Não reivindicado",
+  "ui.compact_prov.touch_hint": "Os exércitos permanecem selecionados. Toque em Ordem 1× (ou segure uma província) para marchar, ou toque no oceano para desmarcar.",
+  "ui.compact_prov.terrain_stats_fmt": "Sup {0} · Def {1}",
+  "ui.compact_prov.pop_fmt": "Pop: {0}",
+  "ui.compact_prov.stab_fmt": "Estab: {0}",
+  "mobile.tap.select_short": "Selecionar",
+  "mobile.tap.order_once_short": "Ordem 1×",
+  "mobile.tap.order_lock_short": "Ordem Fixa",
+  "mobile.tap.box_short": "Caixa",
+  "mobile.tap.pan_short": "Mapa",
+  "mobile.tap.select_tip": "Selecionar — toque para escolher um país, região ou exército.\nArraste para mover · Segure uma província para dar uma ordem rápida.",
+  "mobile.tap.order_once_tip": "Ordem 1× — o próximo toque emite 1 ordem de marcha ou contexto\n(como Botão Direito) e retorna a Selecionar.\nToque novamente enquanto ativo para travar o modo contínuo.",
+  "mobile.tap.order_lock_tip": "Ordem Fixa — cada toque emite uma ordem de marcha ou contexto\nsem retornar a Selecionar.\nToque novamente ou escolha Selecionar para sair.",
+  "mobile.tap.box_tip": "Caixa — arraste um dedo para desenhar uma caixa de seleção sobre exércitos.\nArraste com dois dedos para mover ou ampliar o mapa.",
+  "mobile.tap.pan_tip": "Mapa — mova e amplie o mapa com segurança.\nToques nunca selecionam unidades nem emitem ordens.",
+  "ui.prestige.flag_tip_fmt": "Prestígio: {0} / 1.000",
+  "ui.prestige.eq_short_fmt": "eq. {0}",
+  "ui.prestige.dossier_tip_fmt": "Prestígio: {0} / 1.000 (equilíbrio {1})\nCresce com economia, padrão de vida, tecnologia, megaprojetos, aliados, súditos e dissuasão; cai com notoriedade, instabilidade e tratados rompidos.",
+  "ui.prestige.ranking_formula_fmt": "Índice: PIB {0}% · população {1}% · poder terrestre {2}% · tecnologia {3}% · prestígio {4}%.",
+  "ui.prestige.ranking_formula_tip": "Cada componente é dividido pelo maior valor visível. O poder terrestre é um agregado nacional público, não um relatório de posições das unidades. Frotas e aeronaves não estão incluídas. O prestígio reflete diplomacia, PIB, tecnologia e peso internacional. Padrões de vida são comparados separadamente. Países sem território são excluídos. Pesos podem ser modificados em game/interface."
+}
