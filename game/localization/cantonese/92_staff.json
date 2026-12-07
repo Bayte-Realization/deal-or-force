@@ -1,0 +1,6 @@
+{
+  "THE STAFF": "總參謀部",
+  "The general staff keeps the army at strength": "總參謀部正自動維持陸軍規模",
+  "Let the general staff keep the army at strength": "交由總參謀部維持陸軍規模",
+  "The general staff raises a formation when the army falls below what the military budget pays for, and stands one surplus down after a peace when the treasury cannot pay for it. It records why, and it does not stand down a formation that is holding a war. Take it into your own hands and nothing is raised or disbanded unless you do it.": "當陸軍兵力低過軍費預算所能負擔嘅規模時，總參謀部就會編組新編隊；停戰之後如果國庫養唔起，亦會裁減多餘嘅編隊。每次調動都會寫明原因，而且絕唔會裁撤參與戰事緊嘅部隊。如果你親自接手，除非你親自動手，否則唔會自動編組或者解散任何部隊。"
+}

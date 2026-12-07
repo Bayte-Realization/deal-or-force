@@ -1,0 +1,12 @@
+{
+  "Grand project progress: {0} days": "重大工程進度：{0} 日",
+  "Stockpile ({0})": "戰略儲備 ({0})",
+  "Observer mode cannot issue orders.": "旁觀者模式唔可以落達指令。",
+  "Open the diplomacy dossier for this country.": "打開呢個國家嘅外交檔案。",
+  "Peacetime force limit reached: {0} divisions.": "已達和平時期兵力編制上限：{0} 個師。",
+  "State visit: {0:0.##} political credit and {1}.": "國事訪問：{0:0.##} 政治信用及 {1}。",
+  "Unresolved territorial claims": "尚未解決嘅領土宣稱",
+  "Workshop": "工場",
+  "{0} Army {1}": "{0}第 {1} 集團軍",
+  "Army Group {0}": "集團軍群 {0}"
+}

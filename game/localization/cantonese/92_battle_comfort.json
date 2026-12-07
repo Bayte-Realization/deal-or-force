@@ -1,0 +1,11 @@
+{
+  "This command is disabled in this campaign.": "呢個指令喺今場戰役入面已經停用。",
+  "Withdraw {0:0} division(s); {1:0} remain in combat.": "撤出 {0:0} 個師；仲有 {1:0} 個師留守戰鬥。",
+  "Stop this attack without moving or healing the formation.": "停止今次進攻，同時唔會移動或者恢復編隊狀態。",
+  "Retreat destination: {0}.": "撤退方向：{0}。",
+  "Retreat costs recovery time; it does not restore men or equipment.": "撤退之後需要時間休整；唔會自動補返兵員同裝備。",
+  "Hide formations": "隱藏編隊",
+  "Show formations": "顯示編隊",
+  "Encircled defenders are holding": "被包圍嘅守軍仲撐緊",
+  "The last combat round continued despite spent organisation. Losses and supply still matter.": "就算士氣見晒底，上一輪戰鬥依然照樣繼續。傷亡同補給照舊左右戰局。"
+}
