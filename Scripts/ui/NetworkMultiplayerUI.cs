@@ -129,7 +129,7 @@ public partial class DealOrForceGame
         _networkPlayerName = NetworkField("Player name", "Player");
         _networkPlayerName.MaxLength = 32;
         rows.AddChild(_networkPlayerName);
-        _networkCountryTag = NetworkField("Country tag", "KOR");
+        _networkCountryTag = NetworkField("Country tag", "SRB");
         _networkCountryTag.Visible = false;
         rows.AddChild(_networkCountryTag);
         rows.AddChild(Title("Host address · LAN / VPN / Internet", 12, Ui.Colour("text.caption")));
@@ -220,7 +220,7 @@ public partial class DealOrForceGame
         if (IsInstanceValid(_pickerLayer)) _pickerLayer.Visible = false;
         _hudLayer.Visible = false;
         _networkLayer.Visible = true;
-        _networkCountryTag.Text = _campaign.Player?.Tag ?? "KOR";
+        _networkCountryTag.Text = _campaign.Player?.Tag ?? "SRB";
         _globe.CountrySelectionOnly = true;
         _networkStatus.Text = Tr("Choose a country on the map, then create or join a lobby.");
         RenderNetworkLobby();

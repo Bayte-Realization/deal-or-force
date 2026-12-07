@@ -36,7 +36,7 @@ internal sealed class CountryPickerDossier
         header.AddThemeConstantOverride("separation", 10);
         Root.AddChild(header);
 
-        FlagPocket = MenuChromeTheme.CreateFlagPocket("KOR", null, FlagMaxWidth, FlagMaxHeight);
+        FlagPocket = MenuChromeTheme.CreateFlagPocket("SRB", null, FlagMaxWidth, FlagMaxHeight);
         FlagPocket.Name = "PickerFlagPocket";
         header.AddChild(FlagPocket);
 
