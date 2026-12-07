@@ -1,0 +1,15 @@
+{
+  "Night lights": "रात्रि रोशनी",
+  "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.": "दुनिया की समृद्धि और उसके युद्ध, रात में धरती से पढ़े जाते हैं: हर प्रांत उतना ही चमकता है जितना उसका क्षेत्र समृद्ध है, उसके शहर सबसे अधिक चमकते हैं, और जहाँ युद्ध ने तबाही मचाई है वहाँ अंधेरा छा जाता है. रात्रि पक्ष खेल चलने के दौरान रात को धीरे-धीरे दुनिया भर में घुमाता है. पूरा मानचित्र पूरे मानचित्र को रात में रखता है. बंद मानचित्र को बिना रात के दिखाता है. कागज़ी रूप और रंगीन मानचित्र मोड में रात नहीं होती. खेल-नियम बदले बिना तुरंत लागू होता है.",
+  "map.night_lights.night": "रात्रि पक्ष",
+  "map.night_lights.always": "पूरा मानचित्र",
+  "map.night_lights.off": "बंद",
+  "Seasons on the ground": "धरती पर मौसम",
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "जहाँ सिमुलेशन में शीत, हिमपात पिघलाव और वसंत की बाढ़ होती है, वहाँ वे ज़मीन पर दिखाई जाती हैं: जहाँ मौसम सड़कें रोकता है वहाँ बर्फ़, पिघलाव के दौरान कीचड़, किनारों से बाहर बहती नदियाँ और बर्फ़ से ढकी झीलें. यह सड़कों और नदी पार मार्गों की तरह कैलेंडर और अक्षांश का अनुसरण करता है. बंद साल भर एक जैसी ज़मीन दिखाता है. कागज़ी रूप और रंगीन मानचित्र मोड इसे नहीं दिखाते. खेल-नियम बदले बिना तुरंत लागू होता है.",
+  "Night lights brightness": "रात्रि रोशनी की चमक",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "मानचित्र के रात्रि पक्ष पर कस्बे और शहर कितने चमकीले दिखते हैं. 100% निर्धारित रूप है, 0% बिना किसी रोशनी वाली रात दिखाता है. तुरंत लागू होता है.",
+  "LIGHTS": "रोशनी",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "मानचित्र पर शहरों की रोशनी और रात. इन्हें छिपाने या दिखाने के लिए दबाएँ — यह सेटिंग्स वाले विकल्प जैसा ही है.",
+  "shell.night_lights": "रात्रि रोशनी",
+  "shell.night_lights_tip": "मानचित्र से रात और शहरों की रोशनी हटाएँ, या उन्हें वापस लाएँ."
+}

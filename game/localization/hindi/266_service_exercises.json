@@ -1,0 +1,11 @@
+{
+  "This exercise needs funding and an operational air formation at a controlled base": "इस अभ्यास के लिए धनराशि और किसी नियंत्रित अड्डे पर सक्रिय वायु टुकड़ी आवश्यक है",
+  "This exercise needs funding and serviceable ships not in combat or carrying troops": "इस अभ्यास के लिए धनराशि और ऐसे सेवायोग्य पोत आवश्यक हैं जो युद्ध या सैन्य परिवहन में न लगे हों",
+  "Select a valid country.": "कोई मान्य देश चुनें.",
+  "Insufficient army experience: need 25, available {0:0.#}.": "अपर्याप्त थलसेना अनुभव: 25 आवश्यक, उपलब्ध {0:0.#}.",
+  "Insufficient treasury to organize field maneuvers.": "मैदानी युद्धाभ्यास आयोजित करने के लिए राजकोष में पर्याप्त धन नहीं है.",
+  "Select a friendly army.": "कोई मित्र सेना चुनें.",
+  "Formations in battle cannot be retrained.": "लड़ाई में लगी टुकड़ियों को पुनः प्रशिक्षित नहीं किया जा सकता.",
+  "Insufficient army experience: need {0:0}, available {1:0.#}.": "अपर्याप्त थलसेना अनुभव: {0:0} आवश्यक, उपलब्ध {1:0.#}.",
+  "chronicle.military_exercises_conducted": "{0} व्यापक थलसेना मैदानी युद्धाभ्यास कर रहा है."
+}

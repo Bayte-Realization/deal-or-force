@@ -1,0 +1,7 @@
+{
+  "Window size": "विंडो का आकार",
+  "The size of the window in Windowed mode. Fullscreen and Borderless always use the monitor's own resolution.": "विंडोड मोड में विंडो का आकार. फुलस्क्रीन और बॉर्डरलेस मोड हमेशा मॉनिटर के मूल रिज़ॉल्यूशन का उपयोग करते हैं.",
+  "Map render resolution": "मानचित्र रेंडर रिज़ॉल्यूशन",
+  "How many of the screen's pixels the map is drawn with. Native is the sharpest. Lower values are scaled up and help a weak graphics card.": "मानचित्र स्क्रीन के कितने पिक्सेल के साथ बनाया जाता है. मूल (नेटिव) सबसे स्पष्ट होता है. कम मानों को बड़ा करके दिखाया जाता है और वे कमज़ोर ग्राफ़िक्स कार्ड की मदद करते हैं.",
+  "Native": "मूल (नेटिव)"
+}

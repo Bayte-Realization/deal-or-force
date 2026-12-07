@@ -1,0 +1,14 @@
+{
+  "Reserve": "रिज़र्व",
+  "At sea": "समुद्र में",
+  "In battle": "लड़ाई में",
+  "Attacking": "हमला कर रहा है",
+  "Holding the front": "मोर्चा संभाले हुए है",
+  "On the march": "कूच पर",
+  "Idle": "निष्क्रिय",
+  "{0:N0} divisions · {1:N0} men": "{0:N0} डिवीज़न · {1:N0} सैनिक",
+  "Click: command this army · double-click: go to it · Ctrl+click: move the selected divisions into it": "क्लिक: इस सेना की कमान सँभालें · डबल-क्लिक: इस पर जाएँ · Ctrl+क्लिक: चुनी हुई डिवीज़न इसमें भेजें",
+  "+ New army": "+ नई सेना",
+  "Select divisions first: a new army is raised from the selection.": "पहले डिवीज़न चुनें: चयन से नई सेना गठित की जाती है.",
+  "New army\nRaise a new army headquarters from the selected divisions.": "नई सेना\nचुनी हुई डिवीज़न से एक नया सेना मुख्यालय गठित करें."
+}

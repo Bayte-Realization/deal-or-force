@@ -1,0 +1,17 @@
+{
+  "PEOPLES": "जन-समूह",
+  "FAITHS": "आस्थाएँ",
+  "TRADES": "व्यवसाय",
+  "POLITICS": "राजनीति",
+  "SOCIAL CLASSES": "सामाजिक वर्ग",
+  "SECTORS": "क्षेत्र",
+  "Lower class": "निम्न वर्ग",
+  "Middle class": "मध्यम वर्ग",
+  "Upper class": "उच्च वर्ग",
+  "Services": "सेवाएँ",
+  "Ownership": "स्वामित्व",
+  "{0} people lean this way": "{0} लोगों का झुकाव इस ओर है",
+  "The position the government itself holds. What it holds here is the mandate it governs this region with.": "वह स्थिति जिसे स्वयं सरकार धारण करती है. यहाँ इसकी हिस्सेदारी वह जनादेश है जिससे वह इस क्षेत्र पर शासन करती है.",
+  "An opposition position. A region whose largest leaning is not the government's is a region nobody in the capital is speaking for.": "एक विपक्षी स्थिति. जिस क्षेत्र का सबसे बड़ा झुकाव सरकार के अनुकूल नहीं है, वह ऐसा क्षेत्र है जिसकी आवाज़ राजधानी में कोई नहीं उठा रहा.",
+  "Everyone the country has, by how well off they are": "संपन्नता के आधार पर देश के सभी निवासी"
+}

@@ -1,0 +1,20 @@
+{
+  "Review initiatives without changing the world. Only the action button issues an order.": "दुनिया को बदले बिना पहलों की समीक्षा करें. केवल कार्रवाई बटन ही आदेश जारी करता है.",
+  "Agenda section": "कार्यसूची अनुभाग",
+  "Agenda status filter": "कार्यसूची स्थिति फ़िल्टर",
+  "Agenda search": "कार्यसूची खोज",
+  "Find an initiative or ID...": "कोई पहल या आईडी खोजें...",
+  "National agenda · treasury {0}": "राष्ट्रीय कार्यसूची · राजकोष {0}",
+  "{0} entries · page {1}/{2}": "{0} प्रविष्टियाँ · पृष्ठ {1}/{2}",
+  "Nothing matches these filters.": "इन फ़िल्टरों से कुछ मेल नहीं खाता.",
+  "No initiative selected": "कोई पहल चयनित नहीं है",
+  "Change the search or status filter to see other initiatives.": "अन्य पहल देखने के लिए खोज या स्थिति फ़िल्टर बदलें.",
+  "Active promise": "सक्रिय वादा",
+  "All statuses": "सभी स्थितियाँ",
+  "Promises": "वादे",
+  "Goals": "लक्ष्य",
+  "Agenda status: Ready": "तैयार",
+  "Agenda status: Blocked": "अवरुद्ध",
+  "Agenda status: Active": "सक्रिय",
+  "Agenda status: Completed": "पूर्ण"
+}

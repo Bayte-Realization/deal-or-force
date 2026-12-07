@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "{0} की सेना विभाजित हो गई है: तख़्तापलट का साथ न देने वाले अधिकारियों ने देश के एक हिस्से पर क़ब्ज़ा कर लिया है, और {1} अपनी ही सरकार से युद्ध में है.",
+  "chronicle.mass_desertion": "{0}: सैनिक हज़ारों की संख्या में भाग रहे हैं — एक सप्ताह में {2}.",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0} ({1}, कौशल {2:0}%, {3} जीत / {4} हार)",
+  "chronicle.great_battle": "{3} की लड़ाई: {2} की कमान में {0} ने {1} को हराया.",
+  "chronicle.general_fallen": "{0} के एक कमांडर {2} को {3} की करारी हार के बाद मार दिया गया, बंदी बना लिया गया या पद से हटा दिया गया.",
+  "Steady": "स्थिर",
+  "Thruster": "प्रहारक",
+  "Stonewall": "अडिग चट्टान",
+  "Reckless": "दुस्साहसी",
+  "general.trait.cautious": "सतर्क",
+  "Inspiring": "प्रेरणादायक",
+  "Political appointee": "राजनीतिक नियुक्ति",
+  "Master of manoeuvre": "युद्धाभ्यास का उस्ताद",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "सिद्धांत जो कहता है वही करते हैं और दक्षता से करते हैं. अधिकांश सेनाओं का नेतृत्व ऐसे ही कमांडर करते हैं.",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "सेंध लगाने के लिए ज़ोर लगाते हैं और दबाव बनाए रखते हैं: ऐसे कमांडर जो ज़मीन जीतते हैं और उसके लिए सैनिक खर्च करते हैं.",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "मोर्चा खोदकर डट जाते हैं और हिलते नहीं. हमले में धीमे, पर उखाड़ने में बेहद कठिन.",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "बहादूर, अधीर और पार्श्वों से बेपरवाह: सफल होने पर शानदार, विफल होने पर भगदड़.",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "कभी सेना नहीं गँवाते और विरले ही युद्ध जीतते हैं. परिस्थितियों के पक्का होने की प्रतीक्षा करते हैं.",
+  "The troops would follow this commander anywhere, and in the end they do.": "सैनिक इस कमांडर के पीछे कहीं भी चल पड़ेंगे, और अंततः चलते भी हैं.",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "इन्हें कमान स्टाफ़ कॉलेज के बजाय दरबार से मिली है, और सेना यह जानती है.",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "पीढ़ी में एक: ज़मीन को पढ़ते हैं, कमज़ोर जोड़ खोजते हैं, और वार पड़ने तक कहीं और पहुँच चुके होते हैं."
+}

@@ -1,0 +1,10 @@
+{
+  "No formation free to go by sea.": "समुद्र के रास्ते जाने के लिए कोई दस्ता खाली नहीं है.",
+  "No coast near there that our formations may land on.": "वहाँ आसपास कोई ऐसा तट नहीं है जहाँ हमारे दस्ते उतर सकें.",
+  "No port of ours on that sea that these formations can march to.": "उस समुद्र पर हमारा कोई बंदरगाह नहीं है जहाँ तक ये दस्ते कूच कर सकें.",
+  "No free fleet of ours on that sea.": "उस समुद्र पर हमारा कोई खाली बेड़ा नहीं है.",
+  "No free fleet can carry {0:0.#} divisions; the largest carries {1:0.#}. Send fewer, or merge fleets.": "कोई भी खाली बेड़ा {0:0.#} डिवीज़न नहीं ले जा सकता; सबसे बड़ा {1:0.#} ले जाता है. कम भेजें, या बेड़े मिला दें.",
+  "The fleet cannot reach that port by sea.": "बेड़ा समुद्र के रास्ते उस बंदरगाह तक नहीं पहुँच सकता.",
+  "By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.": "समुद्र मार्ग से: {0:N0} दस्ते {1} तक कूच करते हैं, जहाँ {2} उन्हें सवार करता है और {3} पर उतारता है.",
+  "Not by sea either:": "समुद्र के रास्ते भी नहीं:"
+}

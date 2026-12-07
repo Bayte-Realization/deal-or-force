@@ -1,0 +1,12 @@
+{
+  "Search discoveries, effects or IDs…": "खोजें, प्रभाव या ID तलाशें…",
+  "ROUTE TO DISCOVERY": "खोज का मार्ग",
+  "Route estimate unavailable.": "मार्ग अनुमान उपलब्ध नहीं है.",
+  "Dependencies · Alt+wheel: zoom": "निर्भरताएँ · Alt+व्हील: ज़ूम",
+  "Inspect next prerequisite": "अगली पूर्व-आवश्यकता देखें",
+  "This route contains missing or cyclic prerequisites. Check the content package.": "इस मार्ग में अनुपलब्ध या चक्रीय पूर्व-आवश्यकताएँ हैं. सामग्री पैकेज की जाँच करें.",
+  "{0} discoveries remaining · {1} points in total": "{0} खोजें शेष · कुल {1} अंक",
+  "About {0} week(s) for the route at today's pace.": "वर्तमान गति से इस मार्ग में लगभग {0} सप्ताह लगेंगे.",
+  "Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.": "यह स्वचालित कतार नहीं है. ज्ञात खोजें और निवेश किए गए अंक घटा दिए गए हैं. रास्ते में लागत और अनुसंधान गति बदल सकती है.",
+  "… and {0} more discoveries": "… और {0} अतिरिक्त खोजें"
+}

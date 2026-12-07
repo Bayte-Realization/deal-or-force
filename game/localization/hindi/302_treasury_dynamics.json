@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "{0} में वित्तीय संकट फूट पड़ा है: बैंक विफल हो रहे हैं, राज्य उन्हें उबार रहा है, मंदी शुरू हो गई है (गंभीरता {2} %).",
+  "chronicle.crisis_contagion": "व्यापार संबंधों के माध्यम से संकट {1} से {0} में फैल गया है (गंभीरता {2} %).",
+  "chronicle.pandemic": "एक महामारी दुनिया भर में फैल रही है; {0} सबसे अधिक प्रभावित हुआ है. हर जगह अर्थव्यवस्थाएँ सिकुड़ रही हैं.",
+  "chronicle.disaster_earthquake": "{0} के {3} में भूकंप आया: {2} की क्षति.",
+  "chronicle.disaster_flood": "{0} के {3} में बाढ़ आई: {2} की क्षति.",
+  "chronicle.disaster_storm": "{0} के {3} में तूफ़ान आया: {2} की क्षति.",
+  "chronicle.disaster_drought": "{0} के {3} में सूखा पड़ा: {2} का नुकसान.",
+  "chronicle.disaster_epidemic": "{0} के {3} में महामारी फैल गई: लागत {2}.",
+  "chronicle.disaster_industrial_accident": "{0} के {3} में औद्योगिक आपदा: {2} की क्षति.",
+  "Recession: output -{0}": "मंदी: उत्पादन -{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "कोई वित्तीय संकट, उसका फैलाव या महामारी अर्थव्यवस्था को {0} तक सिकोड़ रही है.",
+  "Treasury overflowing": "राजकोष छलक रहा है",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "जीडीपी के {0} से अधिक के आरक्षित भंडार हर सप्ताह खर्च हो जाते हैं - जहाँ मतदाताओं का शासन है वहाँ रेवड़ियों और कर कटौती में, और जहाँ कोई जवाबदेह नहीं है वहाँ रिसाव में. इसे निवेश करें, या इसे जाते हुए देखें.",
+  "Earthquake": "भूकंप",
+  "Floods": "बाढ़",
+  "Hurricane": "तूफ़ान",
+  "Drought": "सूखा",
+  "Epidemic": "महामारी",
+  "Industrial disaster": "औद्योगिक आपदा"
+}
