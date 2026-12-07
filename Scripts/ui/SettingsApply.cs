@@ -38,27 +38,11 @@ public partial class DealOrForceGame
         _settingsNeedRestart = false;
     }
 
-    private static bool _followingLanguageCulture;
-
-    /// <summary>Keep UI thread formatting aligned with Loc.Culture without altering invariant sim parsing.</summary>
-    private static void FollowLanguageCulture()
-    {
-        if (!_followingLanguageCulture)
-        {
-            _followingLanguageCulture = true;
-            Loc.LanguageChanged += ApplyLanguageCulture;
-        }
-        ApplyLanguageCulture();
-    }
-
-    private static void ApplyLanguageCulture()
-    {
-        var culture = Loc.Culture;
-        CultureInfo.CurrentCulture = culture;
-        CultureInfo.CurrentUICulture = culture;
-        CultureInfo.DefaultThreadCurrentCulture = culture;
-        CultureInfo.DefaultThreadCurrentUICulture = culture;
-    }
+    /// <summary>
+    /// Keep the interface thread's number and date formats, the engine's text locale, the layout
+    /// direction and the language's typefaces in step with the language (InterfaceLanguage).
+    /// </summary>
+    private static void FollowLanguageCulture() => InterfaceLanguage.Follow();
 
     public void ApplySettingChoice(string id, string value)
     {
@@ -182,6 +166,7 @@ public partial class DealOrForceGame
                         var caption = LanguageButtonLabel();
                         _languageButton.Text = caption;
                         _languageButton.SetMeta(LocAppliedMeta, caption);
+                        LanguageRows.MarkMenuButton(_languageButton);
                     }
                 }
                 break;
