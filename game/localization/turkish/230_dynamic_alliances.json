@@ -1,0 +1,19 @@
+{
+  "chronicle.alliance_strained": "{0} ile {1} arasındaki ittifak gerginlik yaşıyor.",
+  "chronicle.alliance_ended": "{0}, {1} ile olan ittifakından ayrılıyor.",
+  "Alliance cohesion": "İttifak bütünlüğü",
+  "At risk": "Risk altında",
+  "Holding together": "Bir arada duruyor",
+  "Reaffirm alliance": "İttifakı teyit et",
+  "Existing commitment": "Mevcut taahhüt",
+  "Mutual opinion": "Karşılıklı kanaat",
+  "Political differences": "Siyasi farklılıklar",
+  "Reputation risk": "İtibar riski",
+  "Shared trade": "Ortak ticaret",
+  "Mutual assurances": "Karşılıklı güvenceler",
+  "Sanctions against an ally": "Müttefike karşı yaptırımlar",
+  "Fighting together": "Birlikte savaşma",
+  "Conflicting commitments": "Çelişen taahhütler",
+  "Bounded trust": "Sınırlı güven",
+  "Restore trust by {0:P0}. Available every {1} days; unresolved conflicts can weaken it again.": "Güveni {0:P0} oranında onar. Her {1} günde bir kullanılabilir; çözülmemiş anlaşmazlıklar ittifakı yeniden zayıflatabilir."
+}

@@ -1,0 +1,12 @@
+{
+  "Choose an existing country to receive the peace terms.": "Barış şartlarını alacak mevcut bir ülke seç.",
+  "The beneficiary must be a belligerent on your side of this war.": "Lehdar, bu savaşta senin safında savaşan bir taraf olmalıdır.",
+  "The beneficiary must be a surviving country with territory of its own.": "Lehdar, kendi toprağına sahip ayakta kalmış bir ülke olmalıdır.",
+  "Awarding peace terms to an ally is disabled in this campaign.": "Bu seferde bir müttefike barış şartları devretmek devre dışıdır.",
+  "An independent country cannot be awarded to a peace beneficiary.": "Bağımsız bir ülke bir barış lehdarına verilemez.",
+  "{0} already answers to {1}": "{0} zaten {1} ülkesine bağlı",
+  "{0} received {1} in reparations": "{0}, {1} tutarında tazminat aldı",
+  "a trade agreement was imposed between {0} and {1}": "{0} ile {1} arasında ticaret anlaşması dayatıldı",
+  "Peace beneficiary: {0}.": "Barış lehdarı: {0}.",
+  "your country to answer to {0} as a {1}": "ülkenin {0} devletine {1} olarak bağlanması"
+}

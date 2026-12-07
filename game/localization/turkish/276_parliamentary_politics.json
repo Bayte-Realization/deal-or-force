@@ -1,0 +1,15 @@
+{
+  "PARLIAMENT & CAUCUSES": "PARLAMENTO VE GRUPLAR",
+  "Ruling Majority": "İktidar Çoğunluğu",
+  "Opposition Coalition": "Muhalefet Koalisyonu",
+  "Anti-War Caucus": "Savaş Karşıtı Grup",
+  "Peace Mandate Active": "Barış Yetkisi Etkin",
+  "Military Budget Restraint": "Askerî Bütçe Kısıtı",
+  "Parliamentary Discontent": "Parlamento Hoşnutsuzluğu",
+  "Priority Demand: {0}": "Öncelikli Talep: {0}",
+  "chronicle.parliament_peace_mandate": "{0}: Parlamento acil barış müzakereleri talep eden bir savaş karşıtı karar kabul etti.",
+  "chronicle.parliament_minister_supported": "{0}: Parlamento, {3} bakanlığına yapılan atamayı partiler üstü destekle onayladı.",
+  "chronicle.parliament_law_supported": "{0}: Parlamento, yasama gruplarıyla uzlaşı içinde {3} yasasını çıkardı.",
+  "modifier.parliament_anti_war_budget": "Parlamentonun Askerî Bütçe Kısıtı",
+  "modifier.parliament_peace_mandate": "Parlamentonun Barış Yetkisi"
+}

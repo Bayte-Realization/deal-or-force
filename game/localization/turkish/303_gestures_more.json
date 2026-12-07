@@ -1,0 +1,12 @@
+{
+  "chronicle.diplomats_expelled": "{0}, {1} diplomatlarını sınır dışı etti.",
+  "chronicle.joint_exercises": "{0} ve {1} ortak askerî tatbikat düzenliyor — {2} için bir mesaj.",
+  "Joint exercises": "Ortak tatbikatlar",
+  "Expel their diplomats": "Diplomatlarını sınır dışı et",
+  "Only with an ally or a friend who thinks well of us.": "Yalnızca bir müttefikle veya hakkımızda iyi düşünen bir dostla.",
+  "Exercises with them: {0:0.##} political credit and {1}. Opinion between us +15; every rival we share hears the message - tension with both of us rises.": "Onlarla tatbikat: {0:0.##} siyasi kredi ve {1}. Aramızdaki görüş +15; paylaştığımız her rakip mesajı alır — ikimizle de gerilim artar.",
+  "Expel their diplomats: free, and loud. Their opinion -25 and a grievance, tension between us up; the hawks at home applaud.": "Diplomatlarını sınır dışı et: ücretsiz ve gürültülü. Görüşleri -25 ve bir şikâyet doğar, aramızdaki gerilim yükselir; içerideki şahinler alkışlar.",
+  "Expelled our diplomats": "Diplomatlarımızı sınır dışı ettiler",
+  "Held exercises with us": "Bizimle tatbikat yaptı",
+  "Rehearsed a war against us with others": "Başkalarıyla bize karşı savaş provası yaptı"
+}

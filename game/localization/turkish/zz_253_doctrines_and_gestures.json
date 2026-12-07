@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "kara doktrini",
+  "air doctrine": "hava doktrini",
+  "naval doctrine": "deniz doktrini",
+  "general doctrine": "genel doktrin",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "Dört savaş kitabı rafı — kara, hava, deniz ve genelkurmay — ve her rafta aynı anda tek bir kitap bulunur. Raflar yan yana öğrenilir: kara ordusu kendi kitabını yeniden yazdı diye donanma kendi kitabını unutmaz. Maddeler ilgili kuvvetin kendi deneyimiyle ödenir; kurmay kitabı siyasi krediyle ödenir. Hızlandırılmış kurs daha pahalıdır ve hemen yürürlüğe girer. {0} ve o kuvvet yeni maddeler talim edilene kadar bildiğini sandığı her şeyi baştan öğrenir.",
+  "Abandoning a book on a shelf costs {0} political points": "Bir raftaki kitabı bırakmak {0} siyasi puana mal olur",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "Raf boş. Herhangi bir kitabın ilk maddesi siyasi açıdan ücretsizdir; daha sonra vazgeçmek maliyetlidir.",
+  "{0}/week · next staff article {1}": "{0}/hafta · sonraki kurmay maddesi {1}",
+  "This service is already learning an article.": "Bu kuvvet zaten bir madde öğreniyor.",
+  "Doctrine of the shock": "Şok doktrini",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "Tek yerde tek darbe olarak savaş: zırhlılar, yoğunlaşma ve takip; ikinci güne hiçbir şey saklanmaz.",
+  "Doctrine of infiltration": "Sızma doktrini",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "Düşman mevzisinin içinden savaş: keşif kolları, hücum mangaları ve bastıkları toprağa sahip olan küçük birlikler.",
+  "Doctrine of the long reach": "Uzun menzil doktrini",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "Düşmanın ordusuna değil ülkesine karşı savaş: menzil, üsler ve aylarca uçulan bir harekât.",
+  "Doctrine of the undersea": "Denizaltı savaşı doktrini",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "Düşman deniz taşımacılığına karşı savaş: denizaltılar, kurt sürüleri ve savaş hattı gerektirmeyen bir abluka.",
+  "Doctrine of the general staff": "Genelkurmay doktrini",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "Örgütlenme olarak savaş: temasa dayanan planlar, vaktinde yetişen istihbarat ve fikir değiştirebilen bir karargâh.",
+  "Doctrine of national mobilisation": "Millî seferberlik doktrini",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "Ülkenin tüm ağırlığıyla savaş: kütükler, fabrikalar, ulaşım ve çarkları döndürecek siyasi irade."
+}

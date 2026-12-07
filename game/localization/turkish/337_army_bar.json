@@ -1,0 +1,14 @@
+{
+  "Reserve": "İhtiyat",
+  "At sea": "Denizde",
+  "In battle": "Savaşta",
+  "Attacking": "Saldırıyor",
+  "Holding the front": "Cepheyi tutuyor",
+  "On the march": "Yürüyüşte",
+  "Idle": "Boşta",
+  "{0:N0} divisions · {1:N0} men": "{0:N0} tümen · {1:N0} asker",
+  "Click: command this army · double-click: go to it · Ctrl+click: move the selected divisions into it": "Tıkla: bu orduya komuta et · çift tıkla: orduya git · Ctrl+tıkla: seçili tümenleri bu orduya geçir",
+  "+ New army": "+ Yeni ordu",
+  "Select divisions first: a new army is raised from the selection.": "Önce tümenleri seç: seçilenlerden yeni bir ordu kurulur.",
+  "New army\nRaise a new army headquarters from the selected divisions.": "Yeni ordu\nSeçili tümenlerden yeni bir ordu karargâhı kur."
+}
