@@ -521,6 +521,7 @@ public partial class DealOrForceGame
             (give ? _dealGiveEmbargo : _dealAskEmbargo).SetPressedNoSignal(half.LiftEmbargo);
             (give ? _dealGiveRelease : _dealAskRelease).SetPressedNoSignal(half.ReleaseRegions);
             (give ? _dealGiveCash : _dealAskCash).Value = half.Cash;
+            LoadDealPactTerms(half, give);
         }
         LoadHalf(paper.To, give: true); LoadHalf(paper.From, give: false);
         RefreshDealComposer();
