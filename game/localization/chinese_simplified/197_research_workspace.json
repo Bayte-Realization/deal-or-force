@@ -1,0 +1,20 @@
+{
+  "Page {0} / {1}": "第 {0} / {1} 页",
+  "Once unlocked: {0} week(s) at this pace.": "解锁前置后：按当前科研速度约需 {0} 周。",
+  "Catalogue": "技术目录",
+  "Dependencies": "前置依赖",
+  "Any status": "全部状态",
+  "Ready or researching": "可研发或在研",
+  "Invested projects": "已有投入项目",
+  "Reset filters": "重置筛选",
+  "Current project: {0} · {1} / {2} points": "当前项目：{0} · {1} / {2} 点",
+  "{0} matching technologies": "共匹配 {0} 项技术",
+  "Selected project and all prerequisites": "所选项目及其全部前置条件",
+  "Lines connect prerequisites to discoveries": "连线由前置技术指向后续发明",
+  "SELECTED PROJECT": "当前选中项目",
+  "Show dependency path": "显示前置路径",
+  "Research is disabled in this campaign.": "本战役已禁用科研功能。",
+  "No research progress at the current pace.": "按当前科研速率暂无任何研究进度。",
+  "Switching projects keeps invested points. Inspecting a technology does not start research.": "切换研发项目会保留已投入科研点数。仅查看技术详情不会自动开始研发。",
+  "Future tiers represent possible development paths, not dated predictions.": "未来层级代表可能的发展路径，而非带有确定日期的预测。"
+}

@@ -316,7 +316,7 @@ public static partial class NationNaming
             {
                 var adjectiveKey = "name.found." + form + ".adj";
                 if (Loc.Has(adjectiveKey))
-                    return Loc.Format(adjectiveKey, Agree(adjectiveBase, GenderOf(form)));
+                    return Loc.Format(adjectiveKey, Agree(adjectiveBase, form));
             }
         }
 

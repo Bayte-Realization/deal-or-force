@@ -1,0 +1,14 @@
+{
+  "Movement flag style": "आंदोलन ध्वज शैली",
+  "Choose whether political and independence movements fly their official movement insignia or the regional/homeland flag of the territory they represent.": "चुनें कि राजनीतिक और स्वतंत्रता आंदोलन अपना आधिकारिक आंदोलन प्रतीक लगाएँ या उस क्षेत्र/मातृभूमि का ध्वज जिसका वे प्रतिनिधित्व करते हैं.",
+  "Official movement flag": "आधिकारिक आंदोलन ध्वज",
+  "Regional / homeland flag": "क्षेत्रीय / मातृभूमि ध्वज",
+  "Flag: Regional": "ध्वज: क्षेत्रीय",
+  "Flag: Movement": "ध्वज: आंदोलन",
+  "Toggle between the official movement flag and the regional homeland flag.": "आधिकारिक आंदोलन ध्वज और क्षेत्रीय मातृभूमि ध्वज के बीच बदलें.",
+  "disengaged from battle and moving": "युद्ध से अलग होकर कूच पर",
+  "Retreat": "पीछे हटें",
+  "Withdraw only this formation from the battle to a friendly province.": "केवल इस सैन्य टुकड़ी को युद्ध से निकालकर मित्र प्रांत में वापस ले जाएँ.",
+  "Withdrawn: {0}": "वापस बुलाया गया: {0}",
+  "Cannot retreat: {0}": "पीछे हटना संभव नहीं: {0}"
+}

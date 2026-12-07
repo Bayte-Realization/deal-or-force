@@ -1,0 +1,11 @@
+{
+  "Treaty border: {0} provinces · {1} added, {2} released by region rounding.": "和约边界：共 {0} 个省份 · 按地区规整后新增 {1} 个、退还 {2} 个。",
+  "Treaty border: {0} provinces, as drawn.": "和约边界：共 {0} 个省份，按原定划界。",
+  "A pocket shut inside the line is kept with this border.": "被包围在界线内部的孤立飞地将随此边界一并保留。",
+  "A one-province tooth of the occupation was left off this border.": "占领区中仅占一个省份的突出部未划入此边界。",
+  "This border keeps the occupation that touches home.": "此边界将保留与本土相连的占领区。",
+  "This settlement keeps a five-year truce.": "此项和解协议附带五年停战协议。",
+  "This settlement keeps a ten-year truce.": "此项和解协议附带十年停战协议。",
+  "This occupied ground stays with the holder.": "这片占领区仍归当前占领方所有。",
+  "The pocket beyond the line goes back.": "界线之外的孤立飞地予以归还。"
+}

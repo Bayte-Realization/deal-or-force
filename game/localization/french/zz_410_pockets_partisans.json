@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "En enclave en temps de paix : ravitaillée via le voisin, sans souffrir de pénurie",
+  "At today's draw the stores last {0} days.": "Au rythme actuel, les stocks durent {0} jours.",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "Son pays est en paix : les stocks ne s'épuisent pas et rien ici ne peut la détruire.",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "Tant que durent les stocks, elle garde sa force. Une fois épuisés, elle s'affaiblit jusqu'à {0:P0} de ses effectifs et {1:P0} de moral, et ne peut plus attaquer.",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "La faim seule ne la détruit jamais : elle est anéantie lorsqu'une attaque réduit son moral à zéro sans aucune voie de retraite.",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "Sous-alimentée : dans {0} jour(s), elle sera trop faible pour attaquer. Elle s'affaiblit jusqu'à {1:P0} de ses effectifs et {2:P0} de moral, pas davantage.",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "Affamée à son plancher ({0:P0} de ses effectifs, {1:P0} de moral) : elle défend sans pouvoir attaquer, et ses hommes désertent peu à peu.",
+  "In a pocket: stores for {0} days": "Dans une poche : stocks pour {0} jours",
+  "In a pocket: the stores are gone": "Dans une poche : stocks épuisés",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "Vit sur le pays : la population de {0} nourrit {1:0.#} division(s) ; {2:0.#} stationnent ici.",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "Aucune route ne l'atteint, sans qu'elle soit coupée. Vivres et cartouches arrivent, pas le matériel de remplacement.",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "Vit sur le pays : vivres et cartouches lui parviennent, pas le matériel de remplacement.",
+  "chronicle.fighters_went_to_ground": "{0} : battus dans la région {3} sans issue de repli, {2} combattants ont caché leurs armes et sont rentrés chez eux. Nul ne les a faits prisonniers.",
+  "chronicle.enemy_went_to_ground": "{0} : les combattants de {1} ont été battus dans la région {3} — et quelque {2} d'entre eux se sont fondus dans la population au lieu de se rendre.",
+  "chronicle.fighters_came_back": "{0} : {2} combattants entrés dans la clandestinité dans la région {3} ont repris les armes.",
+  "chronicle.enemy_came_back": "{0} : les combattants de {1} tiennent de nouveau la campagne dans la région {3} — ils sont {2}, là où nul ne montait la garde.",
+  "They will not sign away the last of their ground while they still have an army in the field": "Ils ne céderont pas leur dernier lambeau de terre tant qu'ils auront encore une armée en campagne"
+}

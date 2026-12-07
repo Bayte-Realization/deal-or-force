@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "Guerra de maniobra",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "La guerra se gana llegando primero: columnas, combustible y el flanco abierto, no la línea fortificada.",
+  "War of attrition": "Guerra de desgaste",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "La guerra es una factura presentada al otro bando hasta que no pueda pagar: reemplazos, proyectiles y paciencia.",
+  "Defence of the homeland": "Defensa de la patria",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "La guerra se libra donde viven los soldados: la línea aguanta, los distritos se arman y el enemigo se desangra.",
+  "Professional cadre": "Cuadro profesional",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "Pocas divisiones, todas buenas, y un presupuesto en paz que las mantenga así: lo que el ejército sabe antes del primer disparo.",
+  "Universal levy": "Leva universal",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "La nación misma es la reserva: cada distrito forma su compañía, y los reemplazos ya están en ellas.",
+  "Command of the air": "Dominio del aire",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "La guerra se decide arriba: quien domina el cielo gasta menos sangre por el mismo terreno.",
+  "Command of the sea": "Dominio del mar",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "La guerra se decide en el agua: el comercio llega o no llega, y nada en tierra sobrevive a un mar cerrado.",
+  "chronicle.strategy_adopted": "{0} declara su estrategia: {2}.",
+  "chronicle.strategy_changed": "{0} cambia su gran estrategia: {2}.",
+  "No such strategy is written.": "No existe tal estrategia.",
+  "This is already the country's strategy.": "Esta ya es la estrategia del país.",
+  "Changing the grand strategy costs {0} political points.": "Cambiar la gran estrategia cuesta {0} puntos políticos."
+}

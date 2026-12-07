@@ -1,0 +1,10 @@
+{
+  "A neighbour is shut inside the border": "Bir komşu sınırın içinde kapalı kalmış",
+  "{0} holds {1} province(s) with no way out except across us.": "{0}, bizim topraklarımızdan geçmeden çıkışı olmayan {1} vilayet tutuyor.",
+  "It is not a corridor to somewhere else. It is a dot in the line. Buying it asks for that region whole, and only when the region is the dot.": "Başka bir yere uzanan bir koridor değil. Sınır hattında kalmış bir nokta. Satın alma girişimi o bölgeyi bir bütün olarak ister ve yalnızca bölgenin tamamı o noktaysa geçerlidir.",
+  "Asking spends nothing until they accept. Their capital is never the dot.": "Kabul edene kadar istemek hiçbir şey harcamaz. Başkentleri asla o nokta olamaz.",
+  "Inside the border": "Sınırın içinde",
+  "Held by": "Elinde tutan",
+  "Ask to buy it out": "Satın almayı teklif et",
+  "Nothing foreign is shut inside this border.": "Bu sınırın içinde kapalı kalmış yabancı toprak yok."
+}

@@ -1,0 +1,10 @@
+{
+  "Bikol": "比科爾人",
+  "Hiligaynon": "希利蓋農人",
+  "Waray": "瓦瑞人",
+  "Sri Lankan Moor": "斯里蘭卡摩爾人",
+  "Map edge smoothing": "地圖邊緣抗鋸齒",
+  "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.": "地球輪廓與立於其上的立體標記是地圖上僅有的銳利幾何邊緣，平滑化處理會略微消耗顯示卡填充率。「關閉」會保留鋸齒且不佔資源；四倍取樣最為平滑。變更將於載入戰役時生效。",
+  "Report a problem": "回報問題",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "將版本資訊、系統日誌、設定與存檔打包成 zip 壓縮檔，以便開發團隊排查問題。"
+}

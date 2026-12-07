@@ -1,0 +1,18 @@
+{
+  "New organization…": "Nova organização…",
+  "Invalid political capital or founding cost.": "Capital político ou custo de fundação inválido.",
+  "Not enough political capital to found an organization.": "Capital político insuficiente para fundar uma organização.",
+  "Another membership application can be submitted in {0} days.": "Outro pedido de adesão poderá ser enviado em {0} dias.",
+  "Your country has no pending membership application here.": "Seu país não tem nenhum pedido de adesão pendente aqui.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "Custo de fundação: {0} para o fundo comum e {1:0.#} de capital político.",
+  "Observer mode cannot issue diplomatic orders.": "O modo observador não pode emitir ordens diplomáticas.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "Seu pedido de adesão aguarda a assembleia. A votação encerra em {0} dias.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "Solicite a adesão para iniciar a votação na assembleia. A aprovação concede um convite, não ingresso automático; depois você pode aceitar ou recusar.",
+  "Withdraw application": "Retirar pedido",
+  "Apply for membership": "Solicitar adesão",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "Uma grande potência pode mediar esta crise ou dissuadir um agressor apoiando um dos lados. A intervenção não é uma declaração de guerra.",
+  "Offer mediation ({0})": "Oferecer mediação ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "Mediação aberta. Seu custo foi pago e as tensões diminuíram.",
+  "Deter aggression against {0}": "Dissuadir agressão contra {0}",
+  "Great Power intervention recorded. No war was declared.": "Intervenção de grande potência registrada. Nenhuma guerra foi declarada."
+}

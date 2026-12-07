@@ -2000,12 +2000,13 @@ its tables lies a small `_language.json` that says what the language *is*:
 | `english_name` | the smaller line under it, so a player who cannot read the script still finds his own |
 | `flag` | a country tag whose `gfx/flags/flag_<tag>.png` stands beside the name |
 | `culture` | numbers and dates (`fr-FR` writes 1 234,5 and 07/12/2026) |
-| `plural` | `one-other`, `slavic` or `single` — see *Plurals* above |
+| `plural` | `one-other`, `slavic`, `single` or `zero-one` (0 and 1 take the singular: French, Brazilian Portuguese, Hindi) — see *Plurals* above |
 | `fonts` | typefaces for the script, first choice first: system families (`"Microsoft YaHei UI"`) or font files next to the descriptor (`"fonts/MyScript.ttf"`) |
 | `direction` | `ltr`, or `rtl` to mirror the interface for Arabic or Hebrew |
+| `coverage` | for a translation that is not finished: the share of the English lines it has, in per cent (`44`). The language list shows the figure on the button and says in the tooltip that the rest reads in English. Leave it out once every line is there; the test stand checks it against the tables |
 
 Every field is optional, and the base game ships twelve: English, Русский, Français, Español,
-Deutsch, Italiano, Português, Türkçe, हिन्दी, 简体中文, 繁體中文 and 粵語. A language whose folder holds
+Deutsch, Italiano, Português (Brasil), Türkçe, हिन्दी, 简体中文, 繁體中文 and 粵語. A language whose folder holds
 only the descriptor is already on the list and reads English everywhere — the game's fallback for
 any line a language has not written — so a translation is usable from its first line.
 

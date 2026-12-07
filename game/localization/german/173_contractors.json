@@ -1,0 +1,16 @@
+{
+  "chronicle.contractors_hired": "{0} nimmt für seinen Krieg {2} Verband/Verbände privater Militärdienstleister unter Vertrag.",
+  "Only a state signs contractors.": "Nur ein Staat nimmt Militärdienstleister unter Vertrag.",
+  "Contractors are hired for a war, and there is none.": "Militärdienstleister werden für einen Krieg angeworben, und es gibt keinen.",
+  "Choose how many formations.": "Wähle die Anzahl der Verbände.",
+  "At most {0} contractor formations serve one country at once.": "Höchstens {0} Söldnerverbände dienen einem Land gleichzeitig.",
+  "There is no ground of ours left to land them on.": "Uns bleibt kein eigenes Gebiet mehr, auf dem wir sie anlanden können.",
+  "Signing costs {0}.": "Vertragsabschluss kostet {0}.",
+  "{0}. {1} Contractors": "{0}. {1}-Vertragstruppen",
+  "PRIVATE MILITARY CONTRACTORS": "PRIVATE MILITÄRDIENSTLEISTER",
+  "Veterans who arrive within days and draw no one from the reserve - for a price on signing, a fee every week and only while the war lasts.": "Veteranen, die binnen Tagen eintreffen und niemanden aus der Reserve ziehen – gegen Abschlussgebühr, wöchentliches Entgelt und nur für die Dauer des Krieges.",
+  "Sign the contract": "Vertrag unterzeichnen",
+  "{0} formation(s) of {1:N0} veterans · signing {2} · {3} a week each · {4} days\nIn service: {5}{6}": "{0} Verband/Verbände mit je {1:N0} Veteranen · Abschluss {2} · {3}/Woche je Verband · {4} Tage\nIm Dienst: {5}{6}",
+  " · the first contract ends in {0} days": " · der erste Vertrag endet in {0} Tagen",
+  "Ready to sign.": "Bereit zur Unterzeichnung."
+}

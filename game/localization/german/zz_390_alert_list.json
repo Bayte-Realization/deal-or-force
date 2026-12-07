@@ -1,0 +1,13 @@
+{
+  "{0} hidden · show all": "{0} ausgeblendet · alle zeigen",
+  "Open the full list of alerts, with the hidden ones and the way to bring them back.": "Die vollständige Warnungsliste öffnen – mit den ausgeblendeten und der Möglichkeit, sie zurückzuholen.",
+  "All alerts ({0})": "Alle Warnungen ({0})",
+  "Close the full list.": "Vollständige Liste schließen.",
+  "No alerts are showing. Hidden ones come back below.": "Es werden keine Warnungen angezeigt. Ausgeblendete kehren unten zurück.",
+  "This is the most pressing thing waiting. Press to go there; the rows below list the rest.": "Das ist das Dringlichste, was wartet. Drücke, um dorthin zu wechseln; die Zeilen darunter listen den Rest auf.",
+  "Left-click: open.": "Linksklick: öffnen.",
+  "World tension {0} · {1}": "Weltspannung {0} · {1}",
+  "Click for the great powers' rivalries.": "Klicken für die Rivalitäten der Großmächte.",
+  "Shortages · {0}: {1}": "Engpässe · {0}: {1}",
+  "Click for each of them.": "Klicken für jede einzelne davon."
+}

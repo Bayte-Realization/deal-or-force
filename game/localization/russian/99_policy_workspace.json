@@ -7,9 +7,9 @@
   "ACCUMULATED EXPERIENCE": "НАКОПЛЕННЫЙ ОПЫТ",
   "National convictions evolve over time. They cannot be selected like a law.": "Национальные убеждения складываются со временем. Их нельзя выбрать, как закон.",
   "No matching policies": "Подходящих политик не найдено",
-  "Choose another section or clear your search.": "Выберите другой раздел или очистите строку поиска.",
+  "Choose another section or clear your search.": "Выбери другой раздел или очисти строку поиска.",
   "A government promise is a measurable commitment, not an instant change of national character.": "Обещание правительства — измеримое обязательство на определённый срок. Характер страны от него сразу не меняется.",
-  "Compare alternatives before reforming. Only one law in each category applies to the selected target.": "Сравните варианты перед реформой. Для выбранной цели действует один закон в каждой категории.",
+  "Compare alternatives before reforming. Only one law in each category applies to the selected target.": "Сравни варианты перед реформой. Для выбранной цели действует один закон в каждой категории.",
   "Currently in force": "Сейчас действует",
   "Institutional baseline": "Базовая политика",
   "Alternative policy": "Альтернативная политика",
@@ -25,7 +25,7 @@
   "Ready for consideration": "Можно принять",
   "Next reform in {0} days.": "Следующая реформа через {0} дн.",
   "Confirm reform": "Подтвердить реформу",
-  "Review the reform, then click again to confirm payment and adoption.": "Проверьте последствия реформы и нажмите ещё раз, чтобы подтвердить оплату и принятие.",
-  "Confirm {0}: {1} will be paid from the treasury.": "Подтвердите «{0}»: из казны будет выплачено {1}.",
+  "Review the reform, then click again to confirm payment and adoption.": "Проверь последствия реформы и нажми ещё раз, чтобы подтвердить оплату и принятие.",
+  "Confirm {0}: {1} will be paid from the treasury.": "Подтверди «{0}»: из казны будет выплачено {1}.",
   "Adopted: {0}.": "Принято: {0}."
 }

@@ -24,7 +24,7 @@ public static class LanguageFoundationTests
     static readonly Dictionary<string, string> Flags = new()
     {
         ["english"] = "GBR", ["russian"] = "RUS", ["french"] = "FRA", ["spanish"] = "ESP",
-        ["german"] = "DEU", ["italian"] = "ITA", ["portuguese"] = "PRT", ["turkish"] = "TUR",
+        ["german"] = "DEU", ["italian"] = "ITA", ["portuguese"] = "BRA", ["turkish"] = "TUR",
         ["hindi"] = "IND", ["chinese_simplified"] = "CHN", ["chinese_traditional"] = "TWN", ["cantonese"] = "HKG"
     };
 
@@ -85,7 +85,20 @@ public static class LanguageFoundationTests
             Check(Loc.PluralRules.Contains(info.Plural), $"{id} counts by '{info.Plural}', a rule the game knows");
             Check(!info.RightToLeft, $"{id} is written left to right");
             Check(Loc.Problems(id).Count == 0, $"{id} has no translation problem ({string.Join("; ", Loc.Problems(id).Take(2))})");
+
+            // A partial translation is offered marked with its figure, never as a whole game: the
+            // declared coverage must be the tables' own, within two points, and a language
+            // that has (nearly) every line declares none.
+            var english = Loc.Keys("english").Count();
+            var actual = english == 0 ? 100.0 : 100.0 * (english - Loc.MissingKeys(id).Count) / english;
+            if (actual >= 99.5)
+                Check(!info.Partial, $"{id} has {actual:0.0}% of the English lines and is not marked partial");
+            else
+                Check(info.Partial && Math.Abs(info.Coverage - actual) <= 2.0,
+                    $"{id} has {actual:0.0}% of the English lines and its descriptor says {info.Coverage}%");
         }
+        Check(Loc.Describe("portuguese").CultureName == "pt-BR" && Loc.Describe("portuguese").NativeName == "Português (Brasil)",
+            "Portuguese is the Brazilian text it is: pt-BR, Português (Brasil)");
         Check(Loc.Describe("english").NativeName == "English", "English is called English");
         Check(Loc.Describe("russian").NativeName == "Русский", "Russian keeps its own name, Русский");
         Check(Loc.Describe("chinese_simplified").TextLocale == "zh_CN" && Loc.Describe("cantonese").TextLocale == "zh_HK",
@@ -175,6 +188,11 @@ public static class LanguageFoundationTests
             LanguageDescriptor.Read(null, "broken", "{ \"plural\": \"dual\", \"direction\": \"up\", \"flag\": 3, \"colour\": \"red\", \"id\": \"other\" }",
                 root, "broken/_language.json", broken);
             Check(broken.Count == 5, $"a broken descriptor is reported field by field, never fatal ({broken.Count}: {string.Join(" / ", broken)})");
+            var coverageErrors = new List<string>();
+            var partial = LanguageDescriptor.Read(null, "partial", "{ \"coverage\": 43.6 }", root, "partial/_language.json", coverageErrors);
+            var wrong = LanguageDescriptor.Read(partial, "partial", "{ \"coverage\": 140 }", root, "partial/_language.json", coverageErrors);
+            Check(partial.Coverage == 44 && wrong.Coverage == 44 && coverageErrors.Count == 1,
+                $"coverage is read as a whole per cent, and a figure over 100 is reported and ignored ({string.Join(" / ", coverageErrors)})");
         }
         finally
         {

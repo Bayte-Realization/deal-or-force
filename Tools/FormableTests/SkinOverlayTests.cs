@@ -59,7 +59,7 @@ static class SkinOverlayTests
         var panels = InterfaceSkin.Panels.ToList();
         var sprites = SpriteCatalog.Names.ToDictionary(name => name, name => SpriteCatalog.TextureOf(name), StringComparer.OrdinalIgnoreCase);
         var plate = InterfaceMaterials.Resolve("plate");
-        Check(InterfaceSkin.Colour("material.plate.top") == "#2a2520" && SkinOverlays.Active == "",
+        Check(InterfaceSkin.Colour("material.plate.top") == "#26282F" && SkinOverlays.Active == "",
             "without an overlay the plate is the base colour");
 
         var errors = new List<string>();
@@ -88,12 +88,12 @@ static class SkinOverlayTests
         Check(InterfaceSkin.Colour("material.plate.top") == "#605040", "a mod's skins/<id> lands over the game's overlay of the same id");
 
         SkinOverlays.Rebuild("", skins, noMods, errors);
-        Check(InterfaceSkin.Colour("material.plate.top") == "#2a2520" && SkinOverlays.Active == "" &&
+        Check(InterfaceSkin.Colour("material.plate.top") == "#26282F" && SkinOverlays.Active == "" &&
               CampaignUiCatalog.Icon("nav.army", "military") == "military", "rebuilding with no overlay is the base look again");
 
         errors.Clear();
         Check(SkinOverlays.Apply("no_such_era", skins, noMods, errors) == "" && errors.Count == 1 && errors[0].Contains("no_such_era") &&
-              InterfaceSkin.Colour("material.plate.top") == "#2a2520",
+              InterfaceSkin.Colour("material.plate.top") == "#26282F",
             "a scenario naming an overlay nobody ships gets the base look and one line in the log, not a crash");
 
         campaign.SkinOverlay = "test_antiquity";

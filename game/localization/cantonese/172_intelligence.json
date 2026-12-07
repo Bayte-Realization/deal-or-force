@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0} 破獲 {1} 設立嘅情報網並驅逐佢哋嘅特工。",
+  "Ran a spy network against us": "針對我方運作間諜網絡",
+  "INTELLIGENCE": "情報行動",
+  "Found an intelligence network": "建立情報網",
+  "Recall the network ({0})": "撤回情報網 ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "我方當地特工滲透度已達 {0}。呢個數字決定我方穿透戰爭迷霧睇到對方領土嘅比例，並提供更準確即時嘅兵力估算；當滲透度去到 {1} 起仲會揭開國家機密檔案。對方反間諜能力：{2}。情報網愈龐大，俾人撞破嘅風險就愈高。",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "派駐特工潛入對方國內，開銷為 {0}。情報網會逐個星期慢慢擴展——若果目標國家嚴密監控內部就擴展得慢啲——規模愈大就揭露得愈多情報。一旦敗露就會徹底損失，對方亦唔會就此算數。",
+  "The network is recalled. What it learned stays in the files.": "情報網已經撤回。先前摸清嘅情資會繼續留喺檔案庫。",
+  "The first agents are in place. The network will grow week by week.": "首批特工已經潛伏就位。情報網將會逐週擴張。",
+  "The network could not be founded.": "無法建立情報網。",
+  "Choose another country.": "請揀選另一個國家。",
+  "Only a state runs intelligence networks.": "只有主權國家先運作到情報網。",
+  "A network is already working there.": "嗰度已經有我方情報網運作緊。",
+  "The service already runs {0} networks.": "情報部門同時已經運作緊 {0} 個網絡，到達上限。",
+  "It costs {0}.": "費用需要 {0}。",
+  "Reconnaissance": "偵察",
+  "RECON": "偵察",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "高空觀測：喺航程範圍內對敵方地面目標進行偵察拍攝——凡係偵察感測器望得到嘅地方，迷霧都會隨即散開。不過敵方戰機同防空飛彈依然會造成戰損。"
+}

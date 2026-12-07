@@ -6,19 +6,19 @@
       "scripted_value": "world.population_billions",
       "unit": "billions",
       "source": "HYDE v3.5 (CC BY 4.0) (1700-1950); UN WPP 2024 (CC BY 3.0 IGO) (1950-2024); Maddison Project Database 2023 (CC BY 4.0) cross-check",
-      "license": "CC BY 4.0 (MPD 2023); UN WPP / HYDE v3.5 (CC BY 4.0)"
+      "license": "CC BY 4.0 (MPD 2023, HYDE v3.5); CC BY 3.0 IGO (UN WPP 2024)"
     },
     "urbanisation_share": {
       "scripted_value": "world.mean.urbanisation",
       "unit": "share_0_1",
-      "source": "HYDE v3.5 (CC BY 4.0) (1700-1950); UN World Urbanization Prospects / World Bank Open Data WDI (CC-BY 4.0) (1950-2024)",
-      "license": "UN WPP / HYDE / World Bank Open Data WDI (CC-BY 4.0)"
+      "source": "HYDE v3.5 (CC BY 4.0) (1700-1950); UN World Urbanization Prospects 2018 (CC BY 3.0 IGO) / World Bank Open Data WDI (CC BY 4.0) (1950-2024)",
+      "license": "CC BY 4.0 (HYDE v3.5, World Bank WDI); CC BY 3.0 IGO (UN WUP 2018)"
     },
     "literacy_mean": {
       "scripted_value": "world.mean.literacy",
       "unit": "share_0_1",
-      "source": "OECD Clio-Infra / van Zanden et al. (CC BY); World Bank WDI / UNESCO (1950-2024); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4",
-      "license": "ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4; World Bank Open Data WDI (CC-BY 4.0)"
+      "source": "World Bank Open Data WDI (CC BY 4.0) (1960-2024); UNESCO UIS literacy benchmarks (CC BY-SA 3.0 IGO, to confirm); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4",
+      "license": "CC BY 4.0 (World Bank WDI); CC BY-SA 3.0 IGO (UNESCO UIS, to confirm); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4"
     },
     "gdp_per_capita_vs_1619": {
       "scripted_value": "world.gdp_per_capita_vs_1619",

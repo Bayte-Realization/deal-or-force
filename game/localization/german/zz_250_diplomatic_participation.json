@@ -1,0 +1,18 @@
+{
+  "New organization…": "Neue Organisation…",
+  "Invalid political capital or founding cost.": "Ungültiges politisches Kapital oder ungültige Gründungskosten.",
+  "Not enough political capital to found an organization.": "Nicht genug politisches Kapital, um eine Organisation zu gründen.",
+  "Another membership application can be submitted in {0} days.": "Ein weiterer Beitrittsantrag kann in {0} Tagen gestellt werden.",
+  "Your country has no pending membership application here.": "Dein Land hat hier keinen laufenden Beitrittsantrag.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "Gründungskosten: {0} in den gemeinsamen Fonds und {1:0.#} politisches Kapital.",
+  "Observer mode cannot issue diplomatic orders.": "Im Beobachtermodus können keine diplomatischen Befehle erteilt werden.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "Dein Beitrittsantrag liegt der Versammlung vor. Die Abstimmung endet in {0} Tagen.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "Beantrage die Mitgliedschaft, um eine Abstimmung in der Versammlung auszulösen. Eine Zustimmung bringt eine Einladung, keine automatische Mitgliedschaft; du kannst sie danach annehmen oder ablehnen.",
+  "Withdraw application": "Antrag zurückziehen",
+  "Apply for membership": "Mitgliedschaft beantragen",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "Eine Großmacht kann in dieser Krise vermitteln oder einen Aggressor abschrecken, indem sie eine Seite unterstützt. Eine Intervention ist keine Kriegserklärung.",
+  "Offer mediation ({0})": "Vermittlung anbieten ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "Vermittlung eröffnet. Die Kosten wurden bezahlt und die Spannungen wurden abgebaut.",
+  "Deter aggression against {0}": "Aggression gegen {0} abschrecken",
+  "Great Power intervention recorded. No war was declared.": "Großmachtintervention verzeichnet. Es wurde kein Krieg erklärt."
+}

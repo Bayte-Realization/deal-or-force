@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "Klang / Grafik",
+  "Cloud layer": "Wolkenschicht",
+  "Fog-of-war mist": "Kriegsnebel-Dunst",
+  "CLOUDS": "WOLKEN",
+  "FOG": "NEBEL",
+  "Clouds": "Wolken",
+  "Hide or show clouds without changing what your country can see.": "Wolken ein- oder ausblenden, ohne zu ändern, was dein Land sehen kann.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "Optischen Dunst ein- oder ausblenden. Ungesehene Provinzen bleiben verborgen.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "Dekorative Wolken und ihre Schatten. Der Hauptschalter „Wolken und Nebel“ kann beide optischen Ebenen deaktivieren.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "Dekorativer Dunst über ungesehenem Gebiet. Das Ausschalten deckt weder Provinzen noch feindliche Truppen auf; die Aufklärungsmaske bleibt unverändert.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "Wolken über der Welt, aus der Ferne sichtbar. Drücken zum Ein- oder Ausblenden.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "Der ziehende Dunst über Gebiet, das dein Land nicht sieht, aus der Nähe. Drücken zum Ein- oder Ausblenden; Verborgenes bleibt verborgen.",
+  "MAP LAYERS": "KARTENEBENEN",
+  "OTHER SCREENS": "WEITERE BILDSCHIRME",
+  "Navigation category": "Navigationskategorie",
+  "Choose a group of screens. Every destination remains available on small displays.": "Wähle eine Gruppe von Bildschirmen. Jedes Ziel bleibt auch auf kleinen Bildschirmen erreichbar.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "Wähle eine Kartenebene. Die aktive Ebene wird hier benannt; jede Ebene ist im Ausklappmenü verfügbar.",
+  "Hover a layer for its meaning. Esc returns to the map.": "Zeige auf eine Ebene für ihre Bedeutung. Esc kehrt zur Karte zurück.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "Höre den Soundtrack an, teste Soundeffekte und betrachte Grafiken, ohne die Kampagne zu verlassen."
+}

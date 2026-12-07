@@ -1,0 +1,7 @@
+{
+  "Report a problem": "反馈问题",
+  "Report saved": "报告已保存",
+  "Report failed": "报告保存失败",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "生成包含当前版本、运行日志、设置与存档的压缩包，以便排查问题。",
+  "Open the folder that holds saves, settings, logs and mods.": "打开存放存档、设置、日志与模组的文件夹。"
+}

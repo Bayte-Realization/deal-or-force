@@ -1,0 +1,8 @@
+{
+  "AI diplomacy detail": "AI 外交演算精细度",
+  "How often distant minor countries without shared interests re-evaluate diplomacy with each other. Full checks every pair weekly. World significance treats every country equally by borders, treaties, great powers, GDP and live crises. Balanced also keeps all player diplomacy at full frequency. Player-centric focuses weekly budget on your sphere, great powers and active treaties (and falls back to World significance in Observer mode).": "控制彼此缺乏共同利益的远方小国重新评估双边外交的频率。“完整模式”每周演算每一对国家；“世界权重模式”依接壤、条约、大国、GDP 与现实危机平等看待各国；“均衡模式”在此基础上始终让玩家相关外交保持最高频率；“玩家中心模式”则将每周算力集中于你的势力范围、大国与现行条约（观察者模式下自动回退为世界权重模式）。",
+  "Full (no simplification)": "完整模式（无简化）",
+  "World significance (player-independent)": "世界权重（不偏重玩家）",
+  "Balanced (player + world)": "均衡模式（玩家 + 世界）",
+  "Player-centric (maximum speed)": "玩家中心（最快速度）"
+}

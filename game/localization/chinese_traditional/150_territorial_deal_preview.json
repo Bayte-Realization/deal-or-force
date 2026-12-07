@@ -1,0 +1,6 @@
+{
+  "TERRITORIAL PACKAGE": "領土交易方案",
+  "Select regions to see their actual location before signing.": "選取地區，以便在簽署前先行預覽實際版圖變化。",
+  "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.": "金色：我方割讓。綠色：我方索取。斜線：改為獨立建國而非併吞。僅供預覽；在正式達成協議前邊界不會改變。",
+  "How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}": "對方如何權衡此協議（以分數計）\n資金條件：{0}\n領土條件：{1}\n條約條件：{2}\n邊界連貫度：{6}\n歷史積怨：{3}\n總分：{4}（達 0 分以上對方才會簽署）\n\n我方評估：{5}"
+}

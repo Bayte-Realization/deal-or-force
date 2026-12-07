@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "İlhak et",
+  "peace.annex.conference_tip": "Tam ilhak için düşman savaş liderinin her vilayetini talep et. Serbest bırakma ve boyun eğdirme koşullarını temizler.",
+  "peace.annex.war_detail_desc_fmt": "{0} ülkesinin tüm toprağını ilhak et ve savaşı bitir.",
+  "mobile.override.peace_brush_tip": "Vilayet vilayet işaretle: dokunmak talep eder, basılı tutmak veya Bırakma modu talebi kaldırır.",
+  "mobile.override.peace_frame_tip": "Dikdörtgen sürükle: içindeki her şeyi talep eder veya Bırakma modunda talepleri kaldırır."
+}

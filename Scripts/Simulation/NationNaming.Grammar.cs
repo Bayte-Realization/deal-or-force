@@ -124,7 +124,80 @@ public static partial class NationNaming
         _ => 'f'
     };
 
-    /// <summary>The feminine adjective a people or land carries, put into another gender.</summary>
+    /// <summary>
+    /// The grammatical gender of a form of state in French, as the French table words it: an
+    /// émirat, imamat, khanat, sultanat and patriarcat are masculine; the others are worded with
+    /// feminine nouns (République, Monarchie, Théocratie, Junte, Nation...).
+    /// </summary>
+    private static char FrenchGenderOf(string form) => form switch
+    {
+        "emirate" or "imamate" or "khanate" or "sultanate" or "patriarchate" => 'm',
+        _ => 'f'
+    };
+
+    /// <summary>The feminine adjective a people or land carries, agreeing with a form of state.</summary>
+    private static string Agree(string adjective, string form)
+    {
+        if (string.IsNullOrEmpty(adjective)) return adjective;
+        if (Loc.WritesFrench(Loc.Language))
+            return FrenchGenderOf(form) == 'm' ? FrenchMasculine(adjective) : adjective;
+        return Agree(adjective, GenderOf(form));
+    }
+
+    /// <summary>
+    /// A French feminine adjective in the masculine: "géorgienne" → "géorgien", "malaise" →
+    /// "malais", "turque" → "turc". A complement ("de Crimée", "du Kivu") does not agree, and a
+    /// word whose two genders are the same ("kurde", "tchèque", "basque") is left as it is.
+    /// Hyphenated adjectives agree in their last part ("sud-coréenne" → "sud-coréen").
+    /// </summary>
+    internal static string FrenchMasculine(string adjective)
+    {
+        if (string.IsNullOrWhiteSpace(adjective)) return adjective;
+        var words = adjective.Split(' ');
+        for (var i = 0; i < words.Length; i++)
+        {
+            var word = words[i];
+            if (word is "de" or "du" or "des" || word.StartsWith("d'", StringComparison.Ordinal) ||
+                word.StartsWith("l'", StringComparison.Ordinal)) break;
+            var dash = word.LastIndexOf('-');
+            words[i] = dash < 0 ? FrenchMasculineWord(word) : word[..(dash + 1)] + FrenchMasculineWord(word[(dash + 1)..]);
+        }
+        return string.Join(' ', words);
+    }
+
+    private static readonly (string Feminine, string Masculine)[] FrenchIrregular =
+    {
+        ("grecque", "grec"), ("turque", "turc"), ("andalouse", "andalou"), ("mône", "môn"),
+        ("allemande", "allemand"), ("normande", "normand"), ("flamande", "flamand"), ("lombarde", "lombard"),
+        ("mongole", "mongol"), ("espagnole", "espagnol"), ("tatare", "tatar"), ("bachkire", "bachkir"),
+        ("kazakhe", "kazakh"), ("tadjike", "tadjik"), ("karakalpake", "karakalpak"), ("kalmouke", "kalmouk"),
+        ("koumyke", "koumyk"), ("khmère", "khmer"), ("touarègue", "touareg"), ("peule", "peul"),
+        ("tamoule", "tamoul"), ("kanake", "kanak"), ("inuite", "inuit"), ("lettone", "letton"),
+        ("ouïghoure", "ouïghour"), ("sikhe", "sikh"), ("darguine", "darguine"), ("équatoriale", "équatorial"),
+    };
+
+    private static readonly (string Feminine, string Masculine)[] FrenchEndings =
+    {
+        ("ienne", "ien"), ("éenne", "éen"), ("yenne", "yen"), ("enne", "en"), ("onne", "on"),
+        ("aise", "ais"), ("oise", "ois"), ("aine", "ain"), ("ine", "in"), ("ane", "an"),
+        ("oue", "ou"), ("ue", "u"), ("ïe", "ï"), ("ie", "i"), ("ale", "al"),
+    };
+
+    private static string FrenchMasculineWord(string word)
+    {
+        if (word.Length < 3) return word;
+        foreach (var (feminine, masculine) in FrenchIrregular)
+            if (string.Equals(word, feminine, StringComparison.OrdinalIgnoreCase))
+                return char.IsUpper(word[0]) ? char.ToUpperInvariant(masculine[0]) + masculine[1..] : masculine;
+        // -que and -gue are spelling, not the feminine: "basque", "tchèque" are both genders.
+        if (word.EndsWith("que", StringComparison.Ordinal) || word.EndsWith("gue", StringComparison.Ordinal)) return word;
+        foreach (var (feminine, masculine) in FrenchEndings)
+            if (word.Length > feminine.Length + 1 && word.EndsWith(feminine, StringComparison.Ordinal))
+                return word[..^feminine.Length] + masculine;
+        return word;
+    }
+
+    /// <summary>The feminine adjective a people or land carries, put into another Russian gender.</summary>
     private static string Agree(string adjective, char gender)
     {
         if (!string.Equals(Loc.Language, "russian", StringComparison.OrdinalIgnoreCase) ||

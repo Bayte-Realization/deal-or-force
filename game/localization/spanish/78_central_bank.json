@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "BANCO CENTRAL",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "Cuánto cuesta pedir prestado, quién lo decide y hacia qué se apunta. El banco mantiene el tipo frente a su propio objetivo salvo que el gobierno se lo arrebate — y un gobierno que mantenga el tipo por debajo de lo que quería el banco paga el dinero barato en los precios.",
+  "Key rate": "Tipo rector",
+  "tightening": "endurecimiento",
+  "loosening": "relajación",
+  "neutral": "neutral",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "Inflación {0} · objetivo del banco {1} · neutral {2}",
+  "The government sets the rate": "El gobierno fija el tipo",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "Retirar el tipo rector al banco central. El deslizador superior se activa — y también la factura: el dinero que un gobierno ordena abaratar es dinero que nadie cree que siga barato, así que mantener el tipo por debajo de lo que quería el banco suma inflación cada semana.",
+  "The bank is raising the rate.": "El banco está subiendo el tipo.",
+  "The bank is cutting the rate.": "El banco está bajando el tipo.",
+  "The bank is holding. Prices are where it wants them.": "El banco mantiene el tipo. Los precios están donde los quiere.",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "El banco mantiene el tipo y asume parte de la subida de precios de la guerra mientras tanto.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Tú fijas el tipo. El banco quería {0}, y no estás por debajo, así que no se paga nada por el privilegio.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Mantienes {0} donde el banco quería {1}. El dinero barato en el que nadie cree suma {2} a la inflación cada semana que dura.",
+  "The bank is not independent": "El banco no es independiente"
+}

@@ -1,0 +1,23 @@
+{
+  "Prestige": "Prestige",
+  "Unclaimed": "Unbeansprucht",
+  "ui.compact_prov.touch_hint": "Armeen bleiben gewählt. Tippe auf Befehl 1× (oder halte eine Provinz) zum Marschieren, oder tippe auf Meer zum Abwählen.",
+  "ui.compact_prov.terrain_stats_fmt": "Nachsch. {0} · Vert. {1}",
+  "ui.compact_prov.pop_fmt": "Bev.: {0}",
+  "ui.compact_prov.stab_fmt": "Stab.: {0}",
+  "mobile.tap.select_short": "Auswahl",
+  "mobile.tap.order_once_short": "Befehl 1×",
+  "mobile.tap.order_lock_short": "Dauerbefehl",
+  "mobile.tap.box_short": "Rahmen",
+  "mobile.tap.pan_short": "Karte",
+  "mobile.tap.select_tip": "Auswahl — tippen wählt ein Land, eine Region oder eine Armee.\nZiehen verschiebt · Provinz halten erteilt einen Schnellbefehl.",
+  "mobile.tap.order_once_tip": "Befehl 1× — nächstes Tippen erteilt 1 Marsch- oder Kontextbefehl\n(wie Rechtsklick) und kehrt zu Auswahl zurück.\nErneut antippen, während aktiv, um Mehrfachbefehl zu fixieren.",
+  "mobile.tap.order_lock_tip": "Dauerbefehl — jedes Tippen erteilt einen Marsch- oder Kontextbefehl,\nohne zu Auswahl zurückzukehren.\nErneut tippen oder Auswahl wählen zum Beenden.",
+  "mobile.tap.box_tip": "Rahmen — mit einem Finger ziehen, um einen Auswahlrahmen über Armeen zu ziehen.\nMit zwei Fingern ziehen oder spreizen, um die Karte zu bewegen oder zu zoomen.",
+  "mobile.tap.pan_tip": "Karte — Karte sicher bewegen und zoomen.\nTippen wählt niemals Einheiten aus und erteilt keine Befehle.",
+  "ui.prestige.flag_tip_fmt": "Prestige: {0} / 1.000",
+  "ui.prestige.eq_short_fmt": "Ggw. {0}",
+  "ui.prestige.dossier_tip_fmt": "Prestige: {0} / 1.000 (Gleichgewicht {1})\nWächst mit Wirtschaft, Lebensstandard, Technologie, Großprojekten, Verbündeten, Untertanen und Abschreckung; fällt durch Verrufenheit, Instabilität und Vertragsbrüche.",
+  "ui.prestige.ranking_formula_fmt": "Index: BIP {0}% · Bevölkerung {1}% · Landmacht {2}% · Technologie {3}% · Prestige {4}%.",
+  "ui.prestige.ranking_formula_tip": "Jede Komponente wird durch den größten sichtbaren Wert geteilt. Landmacht ist eine öffentliche Gesamtsumme, kein Lagebericht über Einheiten. Flotten und Flugzeuge sind nicht enthalten. Prestige spiegelt Diplomatie, BIP, Technik und Ansehen wider. Der Lebensstandard ist ein eigener Vergleich. Landlose Länder sind ausgeschlossen. Gewichte sind in game/interface modbar."
+}

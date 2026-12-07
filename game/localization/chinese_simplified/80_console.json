@@ -1,0 +1,9 @@
+{
+  "Output": "产出",
+  "People": "人口",
+  "War support": "战争支持度",
+  "Prices": "物价",
+  "console.touchgrass.verse": "百年运筹掌国运，\n劈海分疆画山川。\n门外青草图未载，\n真切如斯，出门亲手抚人间。",
+  "A verse, and eight seconds later the game closes. It does not save first. The text is in game/localization.": "一首短诗，八秒后游戏将自动关闭。关闭前不会保存进度。文本位于 game/localization。",
+  "The game closes in eight seconds. Nothing has been saved.": "游戏将在八秒后关闭。当前进度未保存。"
+}

@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "स्वतः आक्रमण",
+  "Already in battle; readiness is checked before a new assault.": "पहले से लड़ाई में संलग्न है; नए आक्रमण से पहले तत्परता की जाँच की जाती है.",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "आक्रमण की न्यूनतम तत्परता पूरी है; पहुँच के भीतर एक रक्षित लक्ष्य अभी भी आवश्यक है. यह विजय की भविष्यवाणी नहीं है.",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "प्रत्यक्ष आदेश स्वतः तत्परता की न्यूनतम सीमा को दरकिनार कर देता है. कम आपूर्ति या मनोबल फिर भी आक्रमण को कमज़ोर करता है.",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "आक्रामक योजना विराम पर है. निष्पादित करें इसे फिर शुरू करता है; तैयार करें सैन्य टुकड़ी को उसकी रेखा पर रखता है.",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "पुनर्बहाली: नए स्वतः आक्रमण से पहले {0:N0} दिन.",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "मनोबल की प्रतीक्षा: {0:P1} उपलब्ध; {1:P1} से अधिक आवश्यक है. मोर्चा थामे रहें या पुनर्बहाली के लिए रिज़र्व का उपयोग करें.",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "आपूर्ति की प्रतीक्षा: {0:P1} उपलब्ध; {1:P1} से अधिक आवश्यक है. भीड़ कम करें या आपूर्ति गलियारा सुधारें.",
+  "This formation has no automatic assault order.": "इस सैन्य टुकड़ी के पास स्वतः आक्रमण का कोई आदेश नहीं है.",
+  "No current formation is available for an assault.": "आक्रमण के लिए कोई वर्तमान सैन्य टुकड़ी उपलब्ध नहीं है.",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "ये स्वतः आक्रमण की न्यूनतम शर्तें हैं, विजय का अनुमान नहीं. आदेश, पहुँच, शत्रु शक्ति और युद्ध चौड़ाई अब भी मायने रखते हैं.",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "स्वतः आक्रमण: {1:N0} में से {0:N0} सैन्य टुकड़ियाँ न्यूनतम शर्त पूरी करती हैं.",
+  "Already fighting: {0:N0}": "पहले से लड़ रहीं: {0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "प्रत्यक्ष आदेश: {0:N0}; स्वतः तत्परता सीमाएँ लागू नहीं होतीं.",
+  "Plans paused: {0:N0}": "रुकी हुई योजनाएँ: {0:N0}",
+  "Recovering: {0:N0}": "पुनर्बहाली में: {0:N0}",
+  "Waiting for organisation: {0:N0}": "मनोबल की प्रतीक्षा में: {0:N0}",
+  "Waiting for supply: {0:N0}": "आपूर्ति की प्रतीक्षा में: {0:N0}"
+}

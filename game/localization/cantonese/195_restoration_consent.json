@@ -1,0 +1,19 @@
+{
+  "Restore the country": "復國還都",
+  "Only a country that still has a government can be restored.": "只有仲保留住政府架構嘅國家先可以復國。",
+  "This is not a government in exile.": "呢個唔係流亡政府。",
+  "A country can only be restored to its own homeland.": "國家淨係可以喺自己原本嘅故土復國。",
+  "That ground is already ours.": "嗰塊地本來已經係我哋嘅。",
+  "The country already stands on its own ground.": "呢個國家已經立足喺自己領土上面。",
+  "Another country already bears this name.": "已經有另一個國家用緊呢個名。",
+  "The holder will not hand it back, and we do not hold it.": "現任管治國唔肯交還，而我哋自己亦冇控制住嗰塊地。",
+  "The government has returned to {0}: {1} stands again.": "政府已經返歸{0}：{1} 重新立國！",
+  "Gave us our country back": "歸還我方祖國領土",
+  "Authorise a return": "批准流亡政府返國",
+  "Revoke return permission": "撤回返國許可",
+  "Permit this exiled government to recover one homeland region you hold. This can transfer an entire region. Friendship alone grants no permission; it expires after one year or one return.": "批准呢個流亡政府收回你現正管治嘅其中一個故土核心地區。呢個舉動會移交成個地區。單靠外交友好並唔等於自動放行；許可會喺一年後或者完成一次返國之後失效。",
+  "Withdraw permission for a future return. Existing borders are not reversed.": "撤銷日後返國重掌故土嘅許可。已經劃定嘅現有邊界唔會倒轉改動。",
+  "{0} authorises one return to a homeland region it holds.": "{0} 批准流亡政府一次返回佢所轄嘅故土核心地區。",
+  "{0} withdraws permission for a future return.": "{0} 撤銷日後返回故土嘅許可。",
+  "Return to a homeland region fully under your control, or obtain its holder's explicit permission. Friendship alone does not transfer land.": "必須返回完全喺你控制之下嘅故土核心地區，或者取得現時管治國明確授權。單靠交情友好唔會移交領土。"
+}

@@ -1,0 +1,19 @@
+{
+  "Restore the country": "Restaurar o país",
+  "Only a country that still has a government can be restored.": "Somente um país que ainda tenha governo pode ser restaurado.",
+  "This is not a government in exile.": "Este não é um governo no exílio.",
+  "A country can only be restored to its own homeland.": "Um país só pode ser restaurado em sua própria pátria.",
+  "That ground is already ours.": "Esse território já é nosso.",
+  "The country already stands on its own ground.": "O país já se ergue em seu próprio território.",
+  "Another country already bears this name.": "Outro país já carrega este nome.",
+  "The holder will not hand it back, and we do not hold it.": "Quem o detém não o devolverá, e nós não o controlamos.",
+  "The government has returned to {0}: {1} stands again.": "O governo retornou a {0}: {1} volta a existir.",
+  "Gave us our country back": "Devolveu-nos nosso país",
+  "Authorise a return": "Autorizar retorno",
+  "Revoke return permission": "Revogar permissão de retorno",
+  "Permit this exiled government to recover one homeland region you hold. This can transfer an entire region. Friendship alone grants no permission; it expires after one year or one return.": "Permite que este governo no exílio recupere uma região natal que você detém. Isto pode transferir uma região inteira. A amizade por si só não concede permissão; ela expira após um ano ou um retorno.",
+  "Withdraw permission for a future return. Existing borders are not reversed.": "Retira a permissão para um retorno futuro. Fronteiras existentes não são revertidas.",
+  "{0} authorises one return to a homeland region it holds.": "{0} autoriza um retorno a uma região natal que detém.",
+  "{0} withdraws permission for a future return.": "{0} retira a permissão para um retorno futuro.",
+  "Return to a homeland region fully under your control, or obtain its holder's explicit permission. Friendship alone does not transfer land.": "Retorne a uma região natal totalmente sob seu controle, ou obtenha a permissão explícita do seu detentor. A amizade por si só não transfere terras."
+}

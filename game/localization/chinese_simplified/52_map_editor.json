@@ -1,0 +1,21 @@
+{
+  "Edit current world on map": "在地图上编辑当前世界",
+  "Map & scenario editor": "地图与剧本编辑器",
+  "Back to scenarios": "返回剧本列表",
+  "Open this editor from Scenarios & workshop after the map loads.": "请在地图加载完成后，从“剧本与工坊”中打开此编辑器。",
+  "Political map editor — independent draft. The current campaign is unchanged.": "政治版图编辑器——独立草稿。当前战役进度不受影响。",
+  "Select province": "选择省份",
+  "Paint ownership": "绘制归属",
+  "Fit world": "总览全球",
+  "Focus target country": "定位目标国家",
+  "Target country": "目标国家",
+  "Find country…": "查找国家…",
+  "Target region": "目标地区",
+  "Select a province on the map to inspect it.": "点击地图上的省份以查看其归属信息。",
+  "Left drag: paint whole provinces. Wheel: zoom. Middle drag: pan. Borders are visible when zoomed in.": "左键拖动：整省涂绘归属。滚轮：缩放。中键拖动：平移视图。放大后可显示省界。",
+  "This brush does not split provinces or recalculate population, armies or the economy. Review those data in the content editor.": "此画笔不会拆分省份，也不会重新计算人口、军队或经济数据。如需调整上述数据，请前往内容编辑器。",
+  "Save scenario to mod": "将剧本保存至模组",
+  "Unsaved draft": "未保存的草稿",
+  "No region available for this country.": "该国没有可用的地区。",
+  "Could not save scenario": "无法保存剧本"
+}

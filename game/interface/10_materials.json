@@ -20,17 +20,17 @@
     // Where the light comes FROM, x right and y down: upper left. One light for every surface,
     // the baked panels and the relief shader alike.
     "direction": [-0.7, -0.7],
-    "highlight": 0.10, "shade": 0.18, "grain": 0.018,
+    "highlight": 0.10, "shade": 0.18, "grain": 0.016,
     "inner_shadow_alpha": 0.35, "drop_shadow_alpha": 0.45
   },
 
   "colors": {
-    "material.plate.top": "#2a2520",
-    "material.plate.bottom": "#1c1916",
-    "material.plate.border": "#0e0c0a",
-    "material.plate.engrave": "#3a332b",
-    "material.well.fill": "#15130f",
-    "accent.primary": "#9B958C",
+    "material.plate.top": "#26282F",
+    "material.plate.bottom": "#1B1C21",
+    "material.plate.border": "#0C0D10",
+    "material.plate.engrave": "#3D404A",
+    "material.well.fill": "#121317",
+    "accent.primary": "#D8B774",
 
     // The five families an icon belongs to (campaign.icon_categories in gui/30_icon_roles.json).
     // Icons stay white masks; these are the tones the relief shader gives them.

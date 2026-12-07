@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "उपकरण प्रतिस्थापन अक्षम है.",
+  "Equipment establishment is complete.": "उपकरण संभार पूर्ण है.",
+  "No funded national equipment delivery.": "कोई वित्तपोषित राष्ट्रीय उपकरण आपूर्ति नहीं है.",
+  "Equipment deliveries resume after landing.": "उतराई के बाद उपकरण आपूर्ति फिर से प्रारंभ होगी.",
+  "No supply route for equipment replacements.": "उपकरण प्रतिस्थापन के लिए कोई आपूर्ति मार्ग नहीं है.",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "उपकरण और सैन्यकर्मियों की पूर्ति अलग-अलग होती है. गोला-बारूद उपभोज्य सामग्री है, उपकरण पूर्णता नहीं.",
+  "Equipment deliveries await depot materials: {0}.": "उपकरण आपूर्ति डिपो सामग्री की प्रतीक्षा में है: {0}.",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "उपकरण आपूर्ति सीमा: +{0:0.0} प्रतिशत अंक/दिन; वास्तविक आपूर्ति सुदृढ़ीकरण प्राथमिकता के अनुसार डिपो भंडार बाँटती है.",
+  "Durable materials at that ceiling: {0}.": "उस सीमा पर टिकाऊ सामग्री: {0}.",
+  "Equipment deliveries continue in combat at a reduced rate.": "युद्ध के दौरान उपकरण आपूर्ति घटी हुई दर से जारी रहती है.",
+  "{0}: {1:0.###}": "{0}: {1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "{0} रणनीतिक डिपो: {2:0.0} क्षमता में से {1:0.0} ({3:P0})\nउद्योग और आयात से दैनिक भराव: +{4:0.00}\nदैनिक अभियान: -{5:0.00}\nदैनिक टिकाऊ उपकरण प्रतिस्थापन: -{6:0.00}\nसैन्यकर्मी हानि, टिकाऊ उपकरण और गोला-बारूद अलग-अलग हैं. आपूर्ति में वास्तविक डिपो सामग्री खर्च होती है."
+}

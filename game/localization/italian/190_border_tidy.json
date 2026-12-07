@@ -1,0 +1,10 @@
+{
+  "A neighbour is shut inside the border": "Un vicino è chiuso dentro il confine",
+  "{0} holds {1} province(s) with no way out except across us.": "{0} detiene {1} provincia/e senza altra uscita se non attraversando il nostro territorio.",
+  "It is not a corridor to somewhere else. It is a dot in the line. Buying it asks for that region whole, and only when the region is the dot.": "Non è un corridoio verso altrove. È un enclave lungo la linea. L'acquisto chiede quella regione intera, e solo quando la regione coincide con l'enclave.",
+  "Asking spends nothing until they accept. Their capital is never the dot.": "Chiedere non spende nulla finché non accettano. La loro capitale non è mai cedibile.",
+  "Inside the border": "Dentro il confine",
+  "Held by": "Detenuto da",
+  "Ask to buy it out": "Chiedi di riscattarlo",
+  "Nothing foreign is shut inside this border.": "Nessun territorio straniero è chiuso dentro questo confine."
+}

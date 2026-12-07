@@ -1,0 +1,13 @@
+{
+  "{0} hidden · show all": "已隱藏 {0} 項 · 全部顯示",
+  "Open the full list of alerts, with the hidden ones and the way to bring them back.": "開啟完整警報清單，包含已隱藏項目與還原顯示的選項。",
+  "All alerts ({0})": "全部警報（{0}）",
+  "Close the full list.": "關閉完整清單。",
+  "No alerts are showing. Hidden ones come back below.": "目前無顯示中的警報。已隱藏項目可於下方還原。",
+  "This is the most pressing thing waiting. Press to go there; the rows below list the rest.": "此為目前最迫切等待處理的事項。點選即可前往；下方各列則列出其餘項目。",
+  "Left-click: open.": "左鍵點選：開啟。",
+  "World tension {0} · {1}": "全球張力 {0} · {1}",
+  "Click for the great powers' rivalries.": "點選檢視大國角力情勢。",
+  "Shortages · {0}: {1}": "物資短缺 · {0}：{1}",
+  "Click for each of them.": "點選逐項檢視細節。"
+}

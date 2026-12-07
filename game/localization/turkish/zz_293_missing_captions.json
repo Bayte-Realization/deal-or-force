@@ -1,0 +1,19 @@
+{
+  "+5": "+5",
+  "←": "←",
+  "A player could not join: {0}": "Bir oyuncu katılamadı: {0}",
+  "DEFCON 5": "DEFCON 5",
+  "Different game version: the host runs {0}, this game {1}. Install the same version as the host.": "Farklı oyun sürümü: sunucu {0}, bu oyun {1} sürümünde. Sunucuyla aynı sürümü kur.",
+  "Different map data: the host has {0}, this game {1}. Install the same version as the host.": "Farklı harita verisi: sunucuda {0}, bu oyunda {1} var. Sunucuyla aynı sürümü kur.",
+  "Different network protocol: the host speaks {0}, this game {1}. Install the same version as the host.": "Farklı ağ protokolü: sunucu {0}, bu oyun {1} kullanıyor. Sunucuyla aynı sürümü kur.",
+  "JSON / YAML": "JSON / YAML",
+  "That game is a different version. Install the same version as the host.": "Bu oyunun sürümü farklı. Sunucuyla aynı sürümü kur.",
+  "{0} days remaining": "{0} gün kaldı",
+  "{0} left; the AI runs {1} until a player takes it again.": "{0} ayrıldı; bir oyuncu tekrar devralana kadar {1} ülkesini yapay zekâ yönetecek.",
+  "{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.": "{0} parçalarından biri tarafından yeniden birleştirildi: eski toprağın büyük bölümünü tutan ardıl adı ve bayrağı alır; kendisine hâlâ {0} diyen kalıntı devlet ise antlaşmayla veya zorla dâhil edilecek rakip bir hükûmete dönüşür.",
+  "chronicle.mass_protests": "{0} kitlesel protestolarla sarsılıyor.",
+  "chronicle.military_intervention": "{0}, {1} yanında {2} içine müdahale ediyor.",
+  "chronicle.movement_trait_gained": "{0} yeni bir nitelik kazanıyor: {2}.",
+  "chronicle.movement_trait_lost": "{0} artık {2} değil.",
+  "treasury {0}": "hazine {0}"
+}

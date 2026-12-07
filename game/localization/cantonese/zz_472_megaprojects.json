@@ -1,0 +1,5 @@
+{
+  "A megaproject waits for stage {0}: {1}": "有一項超級工程等緊第 {0} 階段：{1}",
+  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "俾咗 {0} 就繼續起落去。未找清今期階段數之前唔會起任何嘢，但係佢會繼續霸住個空位。",
+  "gp.ui.total_fmt": "全速推總共大約要 {0} 同 {1} 日；如果第 2 階段起有夥伴一齊夾錢，自己大約出 {2}。"
+}

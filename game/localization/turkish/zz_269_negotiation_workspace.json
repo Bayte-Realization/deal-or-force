@@ -1,0 +1,21 @@
+{
+  "Peace treaty: {0}": "Barış antlaşması: {0}",
+  "Who deals with whom, on what terms, and what can be done about it today.": "Kimin kiminle hangi koşullarda anlaştığı ve bugün ne yapılabileceği.",
+  "Diplomatic actions": "Diplomatik eylemler",
+  "Find an action…": "Eylem ara…",
+  "Search action names. Unavailable actions keep their explanations.": "Eylem adlarında ara. Kullanılamayan eylemlerin açıklamaları görünmeye devam eder.",
+  "No diplomatic actions match. Clear the search to see all actions.": "Eşleşen diplomatik eylem yok. Tüm eylemleri görmek için aramayı temizle.",
+  "No countries match. Try a name, a country tag or another filter.": "Eşleşen ülke yok. Bir ad, ülke etiketi veya başka bir filtre dene.",
+  "{0} actions · {1} available": "{0} eylem · {1} kullanılabilir",
+  "Treaty terms": "Antlaşma şartları",
+  "War leverage": "Savaş pazarlık gücü",
+  "Settlement cost": "Çözüm bedeli",
+  "LMB: claim · RMB: release · Shift: frame · WASD / MMB: move map": "Sol tık: talep et · Sağ tık: bırak · Shift: çerçeve · WASD / Orta tık: haritayı kaydır",
+  "{0} regions · {1} selectable": "{0} bölge · {1} seçilebilir",
+  "Their weight": "Onların ağırlığı",
+  "You pay": "Sen ödersin",
+  "They pay": "Onlar öder",
+  "Strength ratio": "Güç oranı",
+  "Population share": "Nüfus payı",
+  "Secession is turned off for this campaign.": "Bu seferde ayrılma kapalı."
+}

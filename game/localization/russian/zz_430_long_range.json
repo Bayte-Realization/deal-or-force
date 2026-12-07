@@ -43,7 +43,7 @@
   "Cut off: no road out and no flight long enough. It looks for a way out every day.": "Отрезано: ни дороги, ни перелёта на дальность перегона. Каждый день ищет выход.",
   "On the way: {0} d to go, then deploying.": "В пути: ещё {0} дн., затем развёртывание.",
   "Deploying: works in {0} d.": "Разворачивается: заработает через {0} дн.",
-  "Cannot work from this ground - move it.": "С этой земли работать не может — переместите.",
+  "Cannot work from this ground - move it.": "С этой земли работать не может — перемести.",
   "by road": "по дорогам",
   "by rail": "по железной дороге",
   "by sea": "морем",

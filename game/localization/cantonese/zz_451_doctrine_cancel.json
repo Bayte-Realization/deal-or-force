@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} 棄用咗本軍事條令：{2}。",
+  "chronicle.strategy_abandoned": "{0} 放棄咗大戰略方針：{2}。",
+  "doctrine.err.not_held": "呢本條令而家並冇生效。",
+  "doctrine.err.abandon_cost": "棄用呢本條令要消耗 {0} 政治信用。",
+  "doctrine.err.not_studying": "呢本條令而家冇研習緊任何條文。",
+  "doctrine.err.no_strategy": "而家並冇生效緊嘅大戰略方針。",
+  "doctrine.ui.abandon_doctrine_btn": "棄用條令",
+  "doctrine.ui.abandon_short_btn": "放棄",
+  "doctrine.ui.cancel_first_study_btn": "取消研習",
+  "doctrine.ui.confirm_abandon_pp_fmt": "確認棄用（−{0} 信用）？",
+  "doctrine.ui.confirm_abandon_free": "確認棄用？",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "棄用《{0}》：清晒呢本書學過嘅所有條文，扣 {1} 政治信用兼且要重新操練 {2} 日。撳多一下確認。",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "棄用《{0}》：清晒呢本書學過嘅所有條文兼要重新操練 {1} 日。撳多一下確認。",
+  "doctrine.ui.cancel_first_study_tip_fmt": "趁本條令仲未生效前取消《{0}》嘅開卷研習（免費，唔使重新操練）。已經使咗嘅經驗唔會退返。",
+  "doctrine.ui.cancel_study_btn": "取消研習",
+  "doctrine.ui.cancel_study_tip": "取消而家讀緊嗰條條文。之前學識咗嗰啲照樣保留；已經使咗嘅經驗唔會退返。",
+  "doctrine.ui.abandon_course_btn": "放棄方針",
+  "doctrine.ui.abandon_course_tip": "放棄生效緊嘅大戰略方針（唔使政治信用）。所有效果即刻停止；日後再揀新方針就要俾返全額價錢。撳多一下確認。",
+  "doctrine.ui.adopt_paid_fmt": "揀用呢條方針（{0}）",
+  "doctrine.ui.inspect_shelf_manage_tip": "喺《戰爭之書》打開呢層條令架，用嚟讀新條文、取消研習或者棄用現有條令。"
+}

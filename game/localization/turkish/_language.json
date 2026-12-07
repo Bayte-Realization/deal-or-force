@@ -10,5 +10,6 @@
   "culture": "tr-TR",
   "plural": "single",
   "fonts": [],
-  "direction": "ltr"
+  "direction": "ltr",
+  "coverage": 44
 }

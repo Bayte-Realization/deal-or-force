@@ -4,11 +4,12 @@
 // have yet shows in English. Format: docs/MODDING_GUIDE.md, "Languages".
 {
   "id": "portuguese",
-  "native_name": "Português",
-  "english_name": "Portuguese",
-  "flag": "PRT",
-  "culture": "pt-PT",
-  "plural": "one-other",
+  "native_name": "Português (Brasil)",
+  "english_name": "Portuguese (Brazil)",
+  "flag": "BRA",
+  "culture": "pt-BR",
+  "plural": "zero-one",
   "fonts": [],
-  "direction": "ltr"
+  "direction": "ltr",
+  "coverage": 44
 }

@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "Anexionar",
+  "peace.annex.conference_tip": "Reclama todas las provincias del líder enemigo de la guerra para una anexión total. Limpia las cláusulas de liberación y sometimiento.",
+  "peace.annex.war_detail_desc_fmt": "Anexionar todo el territorio de {0} y terminar la guerra.",
+  "mobile.override.peace_brush_tip": "Pinta provincia por provincia: toca para reclamar, mantén pulsado o usa el modo Liberar para soltar.",
+  "mobile.override.peace_frame_tip": "Arrastra un rectángulo: reclama todo lo que hay dentro, o lo suelta en modo Liberar."
+}

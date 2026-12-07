@@ -1,0 +1,21 @@
+{
+  "CIVIL-WAR WARNING": "गृहयुद्ध चेतावनी",
+  "Weekly outbreak chance": "साप्ताहिक विस्फोट की संभावना",
+  "This is a weekly risk, not a countdown. Low stability, recent coups and defeats raise it. Armed opposition can take only connected governed territory; a foreign office does not grant land.": "यह एक साप्ताहिक जोखिम है, उलटी गिनती नहीं. कम स्थिरता, हालिया तख्तापलट और पराजय इसे बढ़ाते हैं. सशस्त्र विपक्ष केवल जुड़ा हुआ शासित भूभाग ही ले सकता है; विदेशी कार्यालय भूमि प्रदान नहीं करता.",
+  "An outbreak is possible. Restore institutional stability before the next weekly review.": "विद्रोह भड़कना संभव है. अगली साप्ताहिक समीक्षा से पहले संस्थागत स्थिरता बहाल करें.",
+  "No governed country selected.": "कोई शासित देश नहीं चुना गया.",
+  "Civil-war outbreaks are disabled.": "गृहयुद्ध भड़कना अक्षम है.",
+  "Only an independent state can have a civil war.": "गृहयुद्ध केवल एक स्वतंत्र राज्य में हो सकता है.",
+  "Random outbreaks in player countries are disabled in campaign settings.": "अभियान सेटिंग्स में खिलाड़ी के देशों में आकस्मिक विद्रोह अक्षम हैं.",
+  "The campaign is still in its initial protection period.": "अभियान अभी अपनी प्रारंभिक सुरक्षा अवधि में है.",
+  "The country is protected from another outbreak during recovery.": "पुनर्बहाली के दौरान देश एक और विद्रोह से सुरक्षित है.",
+  "An existing civil war must end before another outbreak.": "एक और विद्रोह से पहले मौजूदा गृहयुद्ध का समाप्त होना आवश्यक है.",
+  "Too few residents or governed regions for a territorial civil war.": "क्षेत्रीय गृहयुद्ध के लिए बहुत कम निवासी या शासित क्षेत्र हैं.",
+  "Institutions remain above the civil-war instability threshold.": "संस्थाएँ गृहयुद्ध अस्थिरता सीमा से ऊपर बनी हुई हैं.",
+  "Civil-war outbreaks in player countries": "खिलाड़ी के देशों में गृहयुद्ध विद्रोह",
+  "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.": "अन्य राज्यों की तरह आपके देश में भी अस्थिरता-जनित साप्ताहिक गृहयुद्ध विद्रोह की अनुमति दें. कानून और एजेंडा का संकट कार्यक्षेत्र सटीक वर्तमान जोखिम और पुनर्बहाली सुरक्षा दिखाता है. यह कोई निश्चित उलटी गिनती नहीं है.",
+  "The weekly chance starts from how far stability sits below the line.": "साप्ताहिक संभावना इस बात से शुरू होती है कि स्थिरता सीमा से कितनी नीचे है.",
+  "A recent military coup doubles that chance.": "हालिया सैन्य तख्तापलट उस संभावना को दोगुना कर देता है.",
+  "A losing war abroad raises that chance.": "विदेश में हारता हुआ युद्ध उस संभावना को बढ़ाता है.",
+  "Imperial overstretch raises that chance.": "साम्राज्यिक अतिविस्तार उस संभावना को बढ़ाता है."
+}

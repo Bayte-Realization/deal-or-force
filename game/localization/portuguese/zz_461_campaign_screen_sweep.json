@@ -1,0 +1,12 @@
+{
+  "Grand project progress: {0} days": "Progresso do grande projeto: {0} dias",
+  "Stockpile ({0})": "Estoque ({0})",
+  "Observer mode cannot issue orders.": "O modo observador não pode emitir ordens.",
+  "Open the diplomacy dossier for this country.": "Abrir o dossiê diplomático deste país.",
+  "Peacetime force limit reached: {0} divisions.": "Limite de forças em tempo de paz atingido: {0} divisões.",
+  "State visit: {0:0.##} political credit and {1}.": "Visita de Estado: {0:0.##} de crédito político e {1}.",
+  "Unresolved territorial claims": "Reivindicações territoriais não resolvidas",
+  "Workshop": "Oficina",
+  "{0} Army {1}": "{0} · {1}º Exército",
+  "Army Group {0}": "Grupo de Exércitos {0}"
+}

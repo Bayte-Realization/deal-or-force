@@ -1,0 +1,15 @@
+{
+  "Waiting: this week's construction budget went to the older sites": "等緊：今個禮拜起樓預算已經撥晒畀前面舊工程",
+  "Building now: {0} a week, {1} of income · {2} of {3} open sites worked at once": "而家起緊：每個禮拜 {0}，佔收入 {1} · 同時開緊 {2} 處（共 {3} 處開工中）",
+  "ceiling {0} a week ({1} of income)": "上限每個禮拜 {0}（佔收入 {1}）",
+  "ceiling {0} a week: {1} of income and 1/{2} of the treasury": "上限每個禮拜 {0}：收入嘅 {1} 加埋國庫 1/{2}",
+  "Building sites": "建築地盤",
+  "Demolition scrap": "拆樓廢料回籠",
+  "Rebuilding and resettlement": "重建同移民安置",
+  "War damage rebuilt, a capital moved, land settled. A demolition returns part of a building's price as scrap. The building sites themselves have their own line.": "打仗破壞修復、搬首都、安置新移民。拆建築物會當廢料退返一截錢。建築地盤本身會另計一條數。",
+  "The sites under construction, paid a day at a time as they progress. A site costs its price spread over its working days; more sites worked at once cost more a week and finish sooner.": "開緊工嘅地盤會跟進度逐日找數。地盤價錢平均攤落啲開工日度；一次開越多地盤，每個禮拜就使越多錢，但亦會越快起好。",
+  "The construction queue": "工程排隊清單",
+  "Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.": "同時起緊嘅地盤數量：基礎 {0} 處，再加每 {1} 間民用工廠多一處（現有 {2} 間），最多 {3} 處。",
+  "{0} · {1} days · {2} a week": "{0} · {1} 日 · 每週 {2}",
+  "This site: {0} a week while it is built.": "呢個地盤起緊嗰陣每個禮拜要 {0}。"
+}

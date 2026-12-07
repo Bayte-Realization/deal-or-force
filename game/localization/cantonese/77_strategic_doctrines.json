@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "機動戰略",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "贏仗靠搶先一步趕到：靠裝甲縱隊、燃料同繞側翼突擊，唔係死守堡壘防線。",
+  "War of attrition": "消耗戰略",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "戰爭就係一張不斷遞俾對手埋單嘅帳單，直到佢俾唔起為止：拼嘅係補充兵、炮彈同耐性。",
+  "Defence of the homeland": "本土防衛戰略",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "戰場就喺士兵自己屋企門前：守穩戰線、各區全民皆兵，等敵人慢慢流血消耗。",
+  "Professional cadre": "精銳職業常備軍",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "師數唔多，但個個精銳，靠平時充足軍費養出戰力：開第一槍之前已經贏喺起跑線。",
+  "Universal levy": "全民皆兵動員制",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "成個國家就係大後方預備役：區區自組連隊，補充兵早已隨時待命。",
+  "Command of the air": "制空權主導",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "勝負喺半空已經定咗：邊個揸住制空權，爭同一塊地就流少好多血。",
+  "Command of the sea": "制海權主導",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "勝負喺海面定奪：商船入唔入到嚟決定一切，海洋一封鎖，陸上點撐都撐唔過。",
+  "chronicle.strategy_adopted": "{0} 正式確立大戰略方針：{2}。",
+  "chronicle.strategy_changed": "{0} 調整咗國家大戰略：{2}。",
+  "No such strategy is written.": "冇呢套戰略方針。",
+  "This is already the country's strategy.": "呢套已經係國家現行大戰略。",
+  "Changing the grand strategy costs {0} political points.": "更改大戰略需要消耗 {0} 政治點數。"
+}

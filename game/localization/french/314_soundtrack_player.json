@@ -1,0 +1,23 @@
+{
+  "Choose music for the campaign or audition individual materials. Volume follows your audio settings.": "Choisis la musique de la campagne ou écoute des morceaux isolés. Le volume suit tes réglages audio.",
+  "Choose any declared soundtrack recording, including mod tracks.": "Choisir n'importe quel enregistrement déclaré de la bande-son, y compris ceux des mods.",
+  "Choose soundtrack recording": "Choisir un enregistrement",
+  "Prev.": "Préc.",
+  "Hold track": "Pause",
+  "Next.": "Suiv.",
+  "Auto track": "Auto",
+  "Previous track": "Piste précédente",
+  "Next track": "Piste suivante",
+  "Pause soundtrack": "Mettre la bande-son en pause",
+  "Resume soundtrack": "Reprendre la bande-son",
+  "Automatic soundtrack": "Bande-son automatique",
+  "Use as soundtrack": "Utiliser comme bande-son",
+  "Now playing: {0}": "Lecture en cours : {0}",
+  "No recording": "Aucun enregistrement",
+  "Soundtrack paused. The campaign clock is unchanged.": "Bande-son en pause. L'horloge de campagne ne s'arrête pas.",
+  "Manual playlist. Keeps playing when this window closes.": "Liste manuelle. La lecture continue après la fermeture de cette fenêtre.",
+  "Automatic soundtrack follows the campaign.": "La bande-son automatique suit le cours de la campagne.",
+  "This recording cannot be used as the soundtrack right now.": "Cet enregistrement ne peut être utilisé comme bande-son pour l'instant.",
+  "Declare this recording in music/tracks to make it available in the soundtrack.": "Déclare cet enregistrement dans music/tracks pour le rendre disponible dans la bande-son.",
+  "Play during the campaign. Unlike preview, this continues after closing the library.": "Lire durant la campagne. Contrairement à la préécoute, la musique continue après fermeture de la bibliothèque."
+}

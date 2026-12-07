@@ -1,0 +1,18 @@
+{
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "क्लिक: चुनें · Ctrl: बदलें · Shift: सीमा · खींचें: समूह · दायाँ-क्लिक: पुनर्स्थापित करें",
+  "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "क्लिक एक को चुनता है. Ctrl बदलता है; Shift सीमा चुनता है. अभियानों के लिए आदेश पट्टी का उपयोग करें.",
+  "Standby / recover": "विश्राम / स्वास्थ्य लाभ",
+  "Fire support": "गोलाबारी सहायता",
+  "Air superiority": "वायु श्रेष्ठता",
+  "Interdiction": "अवरोधन",
+  "Not enough posts for the whole selection.": "पूरे चयन के लिए पर्याप्त स्थान नहीं हैं.",
+  "Need {0} posts · {1} free · {2} reserved for training.": "{0} स्थान आवश्यक · {1} रिक्त · {2} प्रशिक्षण के लिए आरक्षित.",
+  "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "{0} स्थान आवश्यक · {1} रिक्त · {2} प्रशिक्षण के लिए आरक्षित. कुछ भी स्थानांतरित नहीं हुआ.",
+  "Click to rebase the whole group. Esc cancels.": "पूरे समूह को पुनर्स्थापित करने के लिए क्लिक करें. Esc रद्द करता है.",
+  "{0}: ordered {1} of {2} selected.": "{0}: चयनित {2} में से {1} को आदेश दिया गया.",
+  "Readiness {0:P0} · reach {1:0} km": "तत्परता {0:P0} · मारक सीमा {1:0} किमी",
+  "FIRE": "गोलाबारी",
+  "AIR": "आकाश",
+  "RAID": "प्रहार",
+  "REST": "विश्राम"
+}

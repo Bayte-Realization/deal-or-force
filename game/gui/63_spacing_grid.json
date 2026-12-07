@@ -22,6 +22,7 @@
     // screens are seen side by side.
     "tab.gap": 6,
     "tab.height": 32,
+    "tab.height.touch": 58,
     "control.height": 32,
     "control.height.small": 28,
     "hud.density": 1

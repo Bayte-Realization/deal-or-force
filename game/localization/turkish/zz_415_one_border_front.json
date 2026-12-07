@@ -1,0 +1,11 @@
+{
+  "One border": "Tek sınır",
+  "Front on one border": "Tek sınırda cephe",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "Bir ülkeyle kara sınırına tıkla: seçili birlikler o sınırın tamamını tutar, siper kazar ve sınır kaydıkça yalnızca onu izler — başka hiçbir ülkenin sınırını değil. Yalnızca bir kesimini tutmak için sağ tuşu basılı tutup sürükle.",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "{0} ile tüm sınırda sabit cephe: {2:N0} vilayette {1:N0} tümen. Sınır değiştikçe yalnızca bu sınırı izler ve başkasını almaz.",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "Tek sınır: sınıra tıkla — tüm hat boyunca sabit cephe. Sağ tıkla sürükle — tek bir kesim. Esc iptal eder.",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "Tıkla: {0} ile tüm sınırda sabit cephe ({1:N0} mevzi). Sağ tıkla sürükle: bir kesim.",
+  "Whole front: every border with an enemy · {0:N0} posts.": "Tüm cephe: bir düşmanla her sınır · {0:N0} mevzi.",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "Sabit cephe: {0} ile tüm sınır · {1:N0} mevzi · bu sınırı izler, başkasını almaz.",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "Cephe: {0} sınırının bir kesimi · {1:N0} mevzi."
+}

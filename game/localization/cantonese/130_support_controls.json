@@ -1,0 +1,18 @@
+{
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "左掣：揀選 · Ctrl：加減 · Shift：連選 · 拖框：群選 · 右掣：轉移基地",
+  "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "撳一下揀一支。Ctrl 加減揀；Shift 範圍連選。任務指令請用指揮欄。",
+  "Standby / recover": "待命 / 休整恢復",
+  "Fire support": "火力支援",
+  "Air superiority": "爭奪制空權",
+  "Interdiction": "後方阻絕打擊",
+  "Not enough posts for the whole selection.": "空餘駐位唔夠裝晒成批揀咗嘅部隊。",
+  "Need {0} posts · {1} free · {2} reserved for training.": "需要 {0} 個駐位 · 空餘 {1} · 訓練預留 {2}。",
+  "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "需要 {0} 個駐位 · 空餘 {1} · 訓練預留 {2}。一支部隊都冇轉移。",
+  "Click to rebase the whole group. Esc cancels.": "撳一下將成組部隊轉移駐地。按 Esc 取消。",
+  "{0}: ordered {1} of {2} selected.": "{0}：已選 {2} 支入面有 {1} 支收到指令。",
+  "Readiness {0:P0} · reach {1:0} km": "戰備度 {0:P0} · 半徑 {1:0} 公里",
+  "FIRE": "火力",
+  "AIR": "制空",
+  "RAID": "突擊",
+  "REST": "休整"
+}

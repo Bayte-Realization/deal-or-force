@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0} hat ein Geheimdienstnetzwerk von {1} enttarnt und dessen Agenten ausgewiesen.",
+  "Ran a spy network against us": "Betrieb ein Spionagenetzwerk gegen uns",
+  "INTELLIGENCE": "GEHEIMDIENST",
+  "Found an intelligence network": "Geheimdienstnetzwerk gründen",
+  "Recall the network ({0})": "Netzwerk abberufen ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "Unsere Agenten dort haben {0} erreicht. Sie zeigen diesen Anteil des Landes durch den Nebel, eine genauere und frischere Einschätzung seiner Streitkräfte sowie ab {1} sein Dossier. Ihre Spionageabwehr: {2}. Je stärker das Netzwerk, desto eher fliegt es auf.",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "Agenten in ihrem Land, für {0}. Das Netzwerk wächst Woche für Woche – langsamer gegen einen wachsamen Staat – und enthüllt mit zunehmender Größe mehr. Fliegt es auf, ist es verloren, und man wird es nicht vergessen.",
+  "The network is recalled. What it learned stays in the files.": "Das Netzwerk ist abberufen. Was es erfahren hat, bleibt in den Akten.",
+  "The first agents are in place. The network will grow week by week.": "Die ersten Agenten sind vor Ort. Das Netzwerk wächst Woche für Woche.",
+  "The network could not be founded.": "Das Netzwerk konnte nicht gegründet werden.",
+  "Choose another country.": "Wähle ein anderes Land.",
+  "Only a state runs intelligence networks.": "Nur ein Staat betreibt Geheimdienstnetzwerke.",
+  "A network is already working there.": "Dort arbeitet bereits ein Netzwerk.",
+  "The service already runs {0} networks.": "Der Dienst betreibt bereits {0} Netzwerke.",
+  "It costs {0}.": "Es kostet {0}.",
+  "Reconnaissance": "Aufklärung",
+  "RECON": "AUFKL.",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "Spähen: Fotografiere das feindliche Gebiet innerhalb der Reichweite – der Nebel lichtet sich dort, so weit die Sensoren des Verbands reichen. Feindliche Jäger und Raketen fordern dennoch ihren Tribut."
+}

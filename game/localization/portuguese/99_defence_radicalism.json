@@ -1,0 +1,19 @@
+{
+  "Defensive line": "Linha defensiva",
+  "defensive line": "linha defensiva",
+  "Defence: {0:N0}/{1:N0} divisions at their posts. Defend + Alt/RMB redraws the line.": "Defesa: {0:N0}/{1:N0} divisões em seus postos. Defender + Alt/botão direito redesenha a linha.",
+  "Front: LMB whole border / RMB section. Defend: RMB line on your land. Attack: RMB destination. Shift+RMB adds a phase; Alt+RMB redraws the active one.": "Frente: BE fronteira inteira / BD trecho. Defender: BD linha em sua terra. Atacar: BD destino. Shift+BD adiciona uma fase; Alt+BD redesenha a ativa.",
+  "Defence: select divisions → Defend → right-drag on controlled land and release. Divisions occupy and hold the line immediately.\nOffensive: Front → Attack → Execute. Prepare pauses. Shift + right-drag adds a phase; Alt + right-drag redraws the active phase; Esc cancels drawing.": "Defesa: selecione divisões → Defender → arraste com o botão direito em terreno controlado e solte. As divisões ocupam e mantêm a linha imediatamente.\nOfensiva: Frente → Atacar → Executar. Preparar pausa. Shift + arrastar com o botão direito adiciona uma fase; Alt + arrastar com o botão direito redesenha a fase ativa; Esc cancela o traçado.",
+  "RMB-drag a connected line on controlled land. Release to distribute divisions evenly and hold immediately, in peace or war. Backtrack to shorten; Alt+RMB redraws the selected line; Esc cancels.": "Arraste com o botão direito uma linha contínua em território controlado. Solte para distribuir as divisões uniformemente e manter posição de imediato, na paz ou na guerra. Volte atrás para encurtar; Alt+botão direito redesenha a linha selecionada; Esc cancela.",
+  "Defensive line: {0:N0} posts · RMB drag on your land, release to assign · backtrack to shorten · Esc cancel.": "Linha defensiva: {0:N0} postos · arraste com o botão direito em sua terra, solte para atribuir · recue para encurtar · Esc cancela.",
+  "Defensive line rejected: use connected controlled land. Existing orders were kept.": "Linha defensiva rejeitada: use terreno controlado conectado. As ordens existentes foram mantidas.",
+  "Select divisions on one defensive line before using Alt+RMB to redraw it.": "Selecione as divisões de uma única linha defensiva antes de usar Alt+botão direito para redesenhá-la.",
+  "Radicalism: weekly forecast": "Radicalismo: previsão semanal",
+  "Living conditions": "Condições de vida",
+  "Budget policy": "Política orçamentária",
+  "Government and ideology": "Governo e ideologia",
+  "Minority grievances": "Queixas de minorias",
+  "Gradual recovery": "Recuperação gradual",
+  "{0:+0.000;-0.000;0.000} pp/week": "{0:+0.000;-0.000;0.000} p.p./sem.",
+  "Improve living conditions and supply, control inflation, fund welfare or choose Social cohesion. Recovery is gradual; war and occupation slow it. Forecast excludes one-off events and scripted national modifiers.": "Melhore as condições de vida e os suprimentos, controle a inflação, financie o bem-estar social ou escolha Coesão social. A recuperação é gradual; guerra e ocupação a desaceleram. A previsão exclui eventos pontuais e modificadores nacionais de roteiro."
+}

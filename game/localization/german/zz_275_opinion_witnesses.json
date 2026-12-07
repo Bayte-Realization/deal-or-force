@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "Streitigkeiten anderer Länder, jenseits dessen, was uns betrifft",
+  "Stood up to our rival": "Stellte sich unserem Rivalen entgegen",
+  "Apologised and made amends": "Hat sich entschuldigt und Wiedergutmachung geleistet",
+  "Sent us humanitarian aid": "Hat uns humanitäre Hilfe geschickt",
+  "There is nothing between us to apologise for.": "Es gibt nichts zwischen uns, wofür man sich entschuldigen müsste.",
+  "They are not in need of help.": "Sie brauchen keine Hilfe.",
+  "Apologise and make amends": "Entschuldigen und Wiedergutmachung leisten",
+  "Send humanitarian aid": "Humanitäre Hilfe senden",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "Eine förmliche Entschuldigung mit {0} Entschädigung und {1:0.##} politischem Kredit. Jeder verblassende Groll zwischen uns wird halbiert, jener über Streitigkeiten anderer Länder auf ein Viertel gekürzt; Meinung +10 für drei Jahre. Bestehende Bedingungen – ein Embargo, eine Grenze, Furcht vor unserer Stärke – bleiben unberührt.",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "Sende {0} Hilfe an ein Land in Not – instabil, im Krieg oder viel ärmer als wir. Meinung +12 für drei Jahre, egal was sie jetzt von uns halten, und ihr Groll über Streitigkeiten anderer Länder lässt nach.",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "Jede Woche baut sie außerdem alten Groll zwischen uns ab, am stärksten jenen über Streitigkeiten anderer Länder.",
+  "chronicle.apology": "{0} entschuldigt sich förmlich bei {1} und zahlt {2} Entschädigung.",
+  "chronicle.humanitarian_aid": "{0} sendet {1} humanitäre Hilfe im Wert von {2}."
+}

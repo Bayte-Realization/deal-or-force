@@ -1,0 +1,16 @@
+{
+  "chronicle.contractors_hired": "{0}, savaşı için {2} özel askerî yüklenici birliğiyle sözleşme imzaladı.",
+  "Only a state signs contractors.": "Yalnızca devletler yüklenicilerle sözleşme yapabilir.",
+  "Contractors are hired for a war, and there is none.": "Yükleniciler bir savaş için tutulur; şu an savaş yok.",
+  "Choose how many formations.": "Kaç birlik tutulacağını seç.",
+  "At most {0} contractor formations serve one country at once.": "Bir ülkeye aynı anda en fazla {0} yüklenici birliği hizmet edebilir.",
+  "There is no ground of ours left to land them on.": "Onları indirebileceğimiz bize ait bir toprak kalmadı.",
+  "Signing costs {0}.": "İmza bedeli {0}.",
+  "{0}. {1} Contractors": "{0}. {1} Yüklenicileri",
+  "PRIVATE MILITARY CONTRACTORS": "ÖZEL ASKERİ YÜKLENİCİLER",
+  "Veterans who arrive within days and draw no one from the reserve - for a price on signing, a fee every week and only while the war lasts.": "Günler içinde ulaşan ve yedeklerden kimseyi çekmeyen kıdemli askerler — imzada bir bedel, her hafta bir ücret karşılığında ve yalnızca savaş sürdüğü müddetçe.",
+  "Sign the contract": "Sözleşmeyi imzala",
+  "{0} formation(s) of {1:N0} veterans · signing {2} · {3} a week each · {4} days\nIn service: {5}{6}": "{1:N0} kıdemli askerden oluşan {0} birlik · imza {2} · her biri haftalık {3} · {4} gün\nHizmette: {5}{6}",
+  " · the first contract ends in {0} days": " · ilk sözleşme {0} gün içinde sona eriyor",
+  "Ready to sign.": "İmzalanmaya hazır."
+}

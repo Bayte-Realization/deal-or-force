@@ -1,0 +1,8 @@
+{
+  "Compare all territorial countries. National ranking statistics are public; unit positions and orders remain hidden.": "对比所有拥有领土的国家。国家排行数据公开透明；部队具体部署位置与指令依然保密。",
+  "Each component is divided by the largest world value. Ground power is a public national aggregate, not a report of unit locations. Fleets and aircraft are not included. Living standards are a separate comparison. Landless countries are excluded. Weights are moddable in game/interface.": "每项分量均除以世界最大值进行归一化。地面实力属于公开的国家汇总指标，而非部队位置情报。舰队与飞机不计入其中。生活水平单独比较。无领土国家不列入排名。各项权重可在 game/interface 中通过模组调整。",
+  "Flag fabric": "国旗织物纹理",
+  "Subtle woven texture and fold lighting on interface flags. Does not change the flag design.": "为界面中的国旗增添细腻的织物纹理与褶皱光影效果。不会改变旗帜图案设计。",
+  "Animated flags": "动态国旗",
+  "Gently wave interface flags. Turn off for still flags; fabric shading can remain enabled.": "令界面国旗轻轻飘扬。关闭后旗帜保持静止；织物纹理着色仍可独立开启。"
+}

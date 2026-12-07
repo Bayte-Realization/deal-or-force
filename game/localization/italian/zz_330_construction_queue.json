@@ -1,0 +1,19 @@
+{
+  "Working": "In corso",
+  "Stopped: the treasury cannot pay it": "Ferma: l'Erario non può pagarla",
+  "Stopped: its accounts are invalid": "Ferma: i suoi conti non sono validi",
+  "Waiting: the treasury cannot pay {0} ahead of it": "In attesa: l'Erario non può pagare {0} che la precede",
+  "Waiting for a free site": "In attesa di un cantiere libero",
+  "Waiting for a free site, behind {0}": "In attesa di un cantiere libero, dietro a {0}",
+  "Starts on the next construction day": "Inizia il prossimo giorno di costruzione",
+  "No date while the treasury is empty": "Nessuna data finché l'Erario è vuoto",
+  "Done in about {0} days": "Pronta in circa {0} giorni",
+  "Starts in about {0} days, done in about {1}": "Inizia tra circa {0} giorni, pronta tra circa {1}",
+  "All construction has stopped": "Tutte le costruzioni si sono fermate",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "L'Erario non può pagare il cantiere più vecchio, quindi nessuno dei {0} cantieri procede. Aumenta le entrate, taglia le spese o annulla i cantieri.",
+  "chronicle.army_raised_by_staff": "{0}: lo stato maggiore ha arruolato una divisione in {3} per {2} dall'Erario.",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "In coda in {0}. Contratto: {1}; {2}. Fai clic su un'altra regione o termina il piazzamento.",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "Una linea riserva unità di fabbrica a un solo bene. Conserva inoltre ogni unità che nessuno ha reclamato, quindi aprire una linea non riduce mai la produzione di quel bene; sottrae solo unità agli altri beni dello stesso gruppo.",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "Ancora nessuna fabbrica. Costruisci '{0}' nella schermata Economia: circa {1} giorni ciascuna qui, di più dietro ad altri cantieri.",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "Tutte le {0} unità civili sono convertite al settore militare. Riconvertine alcune per aprire una linea civile."
+}

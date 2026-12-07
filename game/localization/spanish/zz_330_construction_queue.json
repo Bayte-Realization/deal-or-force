@@ -1,0 +1,19 @@
+{
+  "Working": "En obra",
+  "Stopped: the treasury cannot pay it": "Detenida: el Tesoro no puede pagarla",
+  "Stopped: its accounts are invalid": "Detenida: sus cuentas no cuadran",
+  "Waiting: the treasury cannot pay {0} ahead of it": "En espera: el Tesoro no puede pagar {0} que va delante",
+  "Waiting for a free site": "Esperando una obra libre",
+  "Waiting for a free site, behind {0}": "Esperando una obra libre, detrás de {0}",
+  "Starts on the next construction day": "Comienza el próximo día de construcción",
+  "No date while the treasury is empty": "Sin fecha mientras el Tesoro esté vacío",
+  "Done in about {0} days": "Lista en unos {0} días",
+  "Starts in about {0} days, done in about {1}": "Comienza en unos {0} días; lista en unos {1}",
+  "All construction has stopped": "Toda la construcción se ha detenido",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "El Tesoro no puede pagar la obra más antigua, así que ninguna de las {0} obras avanza. Aumenta los ingresos, recorta gastos o cancela obras.",
+  "chronicle.army_raised_by_staff": "{0}: el estado mayor reclutó una división en {3} por {2} del Tesoro.",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "En cola en {0}. Contrato: {1}; {2}. Haz clic en otra región o termina de situar.",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "Una línea reserva unidades fabriles para un solo bien. También conserva todas las unidades que nadie ha reclamado, así que abrir una línea nunca reduce la producción de ese bien; solo toma unidades de los demás bienes de su grupo.",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "Aún no hay fábricas. Construye «{0}» en la pantalla Economía: unos {1} días cada una aquí, más si hay otras obras delante.",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "Las {0} unidades civiles están convertidas en militares. Reconvierte algunas para abrir una línea civil."
+}

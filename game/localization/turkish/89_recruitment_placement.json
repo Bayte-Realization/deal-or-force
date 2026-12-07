@@ -1,0 +1,20 @@
+{
+  "Choose training region on map": "Haritada eğitim bölgesi seç",
+  "Keep this template, batch size and posture, then click an owned training region on the map.": "Bu şablonu, parti boyutunu ve duruşu koru, ardından haritada sahip olunan bir eğitim bölgesine tıkla.",
+  "Place recruitment: {0}": "Asker alımı yerleştir: {0}",
+  "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "Eğitimi incelemek için sahip olunan bir bölgenin üzerine gel. Tıklamak bir partiyi sıraya ekler; Escape veya sağ tık yerleştirmeyi bitirir.",
+  "Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "İmleci harita üzerinde gezdir. Eğitim bir bölgeye bağlıdır; tamamlanan tümenler o bölgenin kontrol edilen bir vilayetinde konuşlanır.",
+  "Recruitment catalogue": "Asker alım kataloğu",
+  "Rapid call-up placement": "Hızlı çağrı",
+  "Emergency mobilisation placement": "Acil seferberlik",
+  "Standard training placement": "Standart eğitim",
+  "{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}": "{0} × {1} · {2}\nŞimdi öde: {3} · {4:N0} acemi · {5} eğitim günü\nEğitim partileri {6}/{7}",
+  "Click to begin training here": "Burada eğitime başlamak için tıkla",
+  "Depot {0}: need {1:0.#}, have {2:0.#}": "Depo {0}: gereken {1:0.#}, mevcut {2:0.#}",
+  "Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}": "Bölgesel parti sınırı: {0}\nEksik depo stoğu tedariki: {1}\n{2}",
+  "Posture effects: stability −{0:P1}; regional unrest +{1:P1}; living standard −{2:P1}.": "Duruş etkileri: istikrar −{0:P1}; bölgesel huzursuzluk +{1:P1}; yaşam standardı −{2:P1}.",
+  "Wait for the current world update before choosing a training region.": "Bir eğitim bölgesi seçmeden önce mevcut dünya güncellemesinin tamamlanmasını bekle.",
+  "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} bölgesinde eğitim sıraya alındı: {1} × {2}, ödenen {3}, {4} eğitim günü. Başka bir bölge seç veya yerleştirmeyi bitir.",
+  "Recruitment order submitted. The host will validate this training region.": "Asker alım emri gönderildi. Sunucu bu eğitim bölgesini doğrulayacak.",
+  "Recruitment is disabled in this campaign.": "Bu seferde asker alımı devre dışı."
+}

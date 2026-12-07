@@ -1,0 +1,11 @@
+{
+  "2D MAP": "2D 地圖",
+  "Countries, who controls what, and every controlled province.": "顯示各國疆域、實際控制權，以及每一個受控省份。",
+  "Who is allied to whom, who guarantees whom, and who answers to whom.": "邊個同邊個結盟、邊個協防邊個，以及邊個向邊個稱臣。",
+  "Belligerents, the fronts between them and the ground that has changed hands.": "交戰各方、雙方之間嘅戰線，以及易手嘅土地。",
+  "Where the people are. Dark is empty, bright is crowded.": "人口分佈一覽。深色代表人煙稀少，亮色代表人口稠密。",
+  "What each region produces, against what it needs.": "每個地區生產幾多，對比佢本身需要幾多。",
+  "The ground itself, with no politics on it. Hover a province for what it does to a march and a battle.": "純粹睇地形本身，唔加政治界線。將滑鼠擺去省份，就睇到地形對行軍同戰鬥嘅影響。",
+  "Height and shade, from the moddable relief layer.": "由可自訂模組地勢圖層呈現嘅高低起伏與陰影。",
+  "Seen from {0}. Pick another country on the map to see it from theirs; close the panel to come back to your own.": "以{0}嘅視角觀看。喺地圖撳另一個國家就會轉睇佢嘅視角；關咗面板就返返去你自己嗰邊。"
+}

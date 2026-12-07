@@ -18,7 +18,9 @@ namespace DealOrForce;
 ///
 /// Which languages there are is the catalogue's business (<see cref="Loc.Languages"/>): every
 /// folder in `localization/` of the base game and of every enabled mod with a `_language.json`
-/// or a table in it.
+/// or a table in it. A translation that is not finished (its descriptor's `coverage` under 100)
+/// carries that figure at the right of its button and says in its tooltip that the rest of the
+/// game reads in English: it is offered, never hidden, and never passed off as complete.
 /// </summary>
 public static class LanguageRows
 {
@@ -54,7 +56,8 @@ public static class LanguageRows
         // Two lines of text at whatever size the phone's text floor makes them, and never
         // shorter than the screen's other controls (SettingsRows: 32, and 52 on a phone).
         var height = MathF.Max(touch ? 52f : 40f, MathF.Ceiling((Ui.Text(NativeSize) + Ui.Text(EnglishSize)) * 1.3f) + 10f);
-        var width = MathF.Max(touch ? 220f : 200f, Ui.Text(NativeSize) * 13f);
+        // Wide enough for "Português (Brasil)" beside its flag and a coverage figure.
+        var width = MathF.Max(touch ? 236f : 220f, Ui.Text(NativeSize) * 14f);
         var flagHeight = touch ? 24f : 20f;
 
         var buttons = new List<(Button Button, Label Native, string Id)>();
@@ -71,7 +74,8 @@ public static class LanguageRows
                 ClipContents = true,
                 // Names, not phrases: set as they are, never through the table (which would make
                 // "German" a nationality in Russian) and so never through Ui.Tip either.
-                TooltipText = sameName ? info.NativeName : info.NativeName + " · " + info.EnglishName
+                TooltipText = (sameName ? info.NativeName : info.NativeName + " · " + info.EnglishName) +
+                    (info.Partial ? "\n" + Loc.Format(PartialTip, info.Coverage) : "")
             };
             button.Pressed += () =>
             {
@@ -107,6 +111,15 @@ public static class LanguageRows
             var native = Words(info.NativeName, NativeSize, MenuChromeTheme.PaperDim, info.TextLocale);
             words.AddChild(native);
             if (!sameName) words.AddChild(Words(info.EnglishName, EnglishSize, MenuChromeTheme.PaperFaint, "en"));
+            if (info.Partial)
+            {
+                var share = Words(Loc.Format("fmt.percent", info.Coverage), EnglishSize, MenuChromeTheme.PaperFaint, "");
+                share.Name = "Coverage";
+                share.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+                share.ClipText = false;
+                share.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+                inner.AddChild(share);
+            }
 
             flow.AddChild(button);
             buttons.Add((button, native, info.Id));
@@ -127,6 +140,7 @@ public static class LanguageRows
     }
 
     private const int NativeSize = 13;
+    private const string PartialTip = "Partial translation: {0}% of the text. The rest reads in English.";
     private const int EnglishSize = 11;
 
     /// <summary>

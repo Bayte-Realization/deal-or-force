@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "Annektieren",
+  "peace.annex.conference_tip": "Jede Provinz des feindlichen Kriegsführers zur vollständigen Annexion fordern. Löscht Freilassungs- und Unterwerfungsbedingungen.",
+  "peace.annex.war_detail_desc_fmt": "Das gesamte Gebiet von {0} annektieren und den Krieg beenden.",
+  "mobile.override.peace_brush_tip": "Provinz für Provinz markieren: Tippen fordert, Gedrückthalten oder Freigabemodus hebt Forderung auf.",
+  "mobile.override.peace_frame_tip": "Rechteck ziehen: fordert alles darin, oder hebt im Freigabemodus Forderungen auf."
+}

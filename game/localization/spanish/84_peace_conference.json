@@ -1,0 +1,13 @@
+{
+  "There is no war to end": "No hay ninguna guerra que terminar",
+  "The demand is empty; offer a white peace instead": "La exigencia está vacía; ofrece en su lugar una paz blanca",
+  "You are not a belligerent in this war": "No eres beligerante en esta guerra",
+  "The map is not ready": "El mapa no está listo",
+  "The demand includes ground that is not theirs to give": "La exigencia incluye territorio que no les pertenece para cederlo",
+  "There is no such arrangement as '{0}'": "No existe ningún acuerdo llamado «{0}»",
+  "There is nobody left to answer to you": "No queda nadie que pueda responder ante ti",
+  "{0} already answers to you": "{0} ya responde ante ti",
+  "{0} answers to somebody else; that has to end first": "{0} responde ante otro; eso debe terminar primero",
+  "A country you are annexing whole cannot also answer to you": "Un país al que estás anexionando por completo no puede además convertirse en tu súbdito",
+  "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "No firmarán: la exigencia vale {0:0} y la guerra vale {1:0}"
+}

@@ -1,0 +1,10 @@
+{
+  "Edit selected scenario on map": "在地图上编辑所选剧本",
+  "Could not open scenario": "无法打开剧本",
+  "Generated scenarios: use Edit current world on map to create a copy.": "内置生成剧本：请使用“在地图上编辑当前世界”创建副本。",
+  "Workspace scenarios save in place; base and mod scenarios become independent copies.": "工坊剧本将原地保存；基础剧本与模组剧本将另存为独立副本。",
+  "Editing a saved workspace scenario. Saving updates this scenario with backups.": "正在编辑已保存的工坊剧本。保存时将连同备份一并更新此剧本。",
+  "New independent copy. Saving creates a new scenario; the source is not overwritten.": "全新独立副本。保存将创建新剧本，不会覆盖源文件。",
+  "Save scenario changes": "保存剧本更改",
+  "Save new scenario copy": "保存新剧本副本"
+}

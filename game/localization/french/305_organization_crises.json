@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0} exige de meilleures conditions auprès de « {2} », sans quoi elle menace de partir.",
+  "chronicle.organization_concession": "{0} retient {1} au sein de « {2} » au prix d'une concession.",
+  "chronicle.organization_exit_vote": "{0} vote pour quitter « {2} ».",
+  "chronicle.organization_crisis_passed": "La crise entre {0} et « {2} » se dissipe ; le pays reste membre.",
+  "Membership crises are disabled.": "Les crises d'adhésion sont désactivées.",
+  "Your country is already bargaining with this organization.": "Ton pays négocie déjà avec cette organisation.",
+  "Another member's crisis is under way; one at a time.": "La crise d'un autre membre est déjà en cours ; une seule à la fois.",
+  "Too few members to bargain with; leaving is the only lever.": "Trop peu de membres avec qui négocier ; partir reste le seul levier.",
+  "Better terms can be demanded again in {0} days.": "De meilleures conditions pourront être réclamées dans {0} jours.",
+  "No member is bargaining for better terms.": "Aucun membre ne négocie de meilleures conditions.",
+  "A country cannot buy itself back.": "Un pays ne peut se racheter lui-même.",
+  "A concession costs {0}; the treasury holds {1}.": "Une concession coûte {0} ; le Trésor dispose de {1}.",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "Crise d'adhésion : {0} exige de meilleures conditions ; le vote de sortie aura lieu dans {1} jours.",
+  "Demand better terms": "Exiger de meilleures conditions",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "Ouvrir une crise d'adhésion : pendant six mois, les autres membres peuvent retenir ton pays par une concession versée à ton Trésor. Si personne ne cède, rien ne te force à sortir — quitter reste ton choix.",
+  "Make a concession ({0})": "Accorder une concession ({0})",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "Payer le membre négociateur pour qu'il reste : son sentiment d'appartenance grandit pour des années et son opinion sur ton pays s'améliore. La crise prend fin.",
+  "Paid to keep us in the organization": "A payé pour nous garder dans l'organisation"
+}

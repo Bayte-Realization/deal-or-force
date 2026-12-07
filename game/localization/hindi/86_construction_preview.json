@@ -1,0 +1,8 @@
+{
+  "Hover over a region to inspect it before building. Click to queue one project; Escape or right-click finishes placement.": "निर्माण से पहले निरीक्षण करने के लिए किसी क्षेत्र पर माउस ले जाएँ. एक परियोजना कतार में जोड़ने के लिए क्लिक करें; Escape या दायाँ-क्लिक निर्माण चयन समाप्त करता है.",
+  "Move the pointer over the map to compare sites. This is a regional project, not an exact building footprint.": "स्थानों की तुलना करने के लिए पॉइंटर को मानचित्र पर ले जाएँ. यह एक क्षेत्रीय परियोजना है, किसी इमारत का सटीक भू-भाग नहीं.",
+  "Contract {0} · {1} working days · sites {2}/{3}": "अनुबंध {0} · {1} कार्य दिवस · स्थल {2}/{3}",
+  "The contract is paid over time. Working days exclude waiting for a free site or funding; materials and future conditions can change the result.": "अनुबंध का भुगतान समय के साथ किया जाता है. कार्य दिवसों में खाली स्थान या धन की प्रतीक्षा शामिल नहीं है; सामग्री और भविष्य की परिस्थितियाँ परिणाम बदल सकती हैं.",
+  "Click to build here": "यहाँ निर्माण करने के लिए क्लिक करें",
+  "Estimate at current prices, staffing and supply, not guaranteed GDP or profit.": "वर्तमान कीमतों, कर्मचारियों और आपूर्ति के आधार पर अनुमान, गारंटीकृत जीडीपी या लाभ नहीं."
+}

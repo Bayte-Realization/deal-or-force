@@ -1,0 +1,15 @@
+{
+  "The line was abandoned.": "该防线已废弃。",
+  "RMB march or attack · Shift+RMB append a waypoint · Ctrl+RMB support the attack without taking the ground · Shift+click adds a division, Ctrl+click removes one.  H halt · Ctrl+H off the plan · Shift+H back on it · Ctrl+B rail them there · Ctrl+K consolidate · Ctrl+G guard an area · Ctrl+F plan cohesion.": "右键行军或进攻 · Shift+右键追加路径点 · Ctrl+右键支援进攻但不占领土地 · Shift+点击增选师，Ctrl+点击移除。  H 停止 · Ctrl+H 脱离计划 · Shift+H 交还计划 · Ctrl+B 铁路调动 · Ctrl+K 整并 · Ctrl+G 驻防区域 · Ctrl+F 计划协同度。",
+  "That formation is foreign. Select one of your own divisions before issuing an order.": "该编队属于外国。下达指令前请先选中己方师团。",
+  "None of the selected divisions is on a drawn plan, so there is no cohesion to set.": "所选师团均未编入已绘制的作战计划，因此无法设定协同度。",
+  "Select at least two formations of the same kind, standing together, to consolidate.": "请至少选中两支同类型且驻扎在同一地点的编队以进行整并。",
+  "Assign the selected divisions to ONE border front first, then draw the offensive objective in that country's territory.": "请先将所选师团分配至一条边境前线，再于该敌国领土内绘制进攻目标。",
+  "Objective rejected: draw one connected land line in the front's target country. Existing orders were kept.": "目标无效：请在前线目标国境内绘制一条连续的陆上战线。原有指令已保留。",
+  "Back on the war's own front line.": "已返回本场战争的主战线。",
+  "Select divisions assigned to a border front before editing it.": "编辑边境前线前，请先选中已指派至该前线的师团。",
+  "Start on a shared land border with another country.": "请从与他国接壤的陆地边界开始绘制。",
+  "Alt+RMB edits an existing offensive objective. Use RMB to create one.": "Alt+右键用于编辑现有进攻目标；请用右键新建进攻目标。",
+  "The offer was refused. The war continues.": "提议遭到拒绝。战争仍在继续。",
+  "The offer could not be signed.": "该和谈提议无法签署。"
+}

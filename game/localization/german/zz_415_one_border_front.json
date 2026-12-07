@@ -1,0 +1,11 @@
+{
+  "One border": "Eine Grenze",
+  "Front on one border": "Front an einer Grenze",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "Klicke auf eine Landesgrenze zu einem Land: die Auswahl übernimmt diese gesamte Grenze, gräbt sich ein und bleibt an ihr, wenn sich die Grenze verschiebt – und an keinem anderen Land. Oder halte die rechte Maustaste und ziehe, um nur einen Abschnitt zu besetzen.",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "Stehende Front an der gesamten Grenze zu {0}: {1:N0} Divisionen in {2:N0} Provinzen. Sie folgt dieser Grenze bei Verschiebungen und nimmt keine andere an.",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "Eine Grenze: Grenze anklicken – stehende Front entlang der gesamten Linie. RMT-Ziehen – ein Abschnitt. Esc bricht ab.",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "Klick: stehende Front an der gesamten Grenze zu {0} ({1:N0} Posten). RMT-Ziehen: ein Abschnitt.",
+  "Whole front: every border with an enemy · {0:N0} posts.": "Gesamte Front: jede Grenze zu einem Feind · {0:N0} Posten.",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "Stehende Front: die gesamte Grenze zu {0} · {1:N0} Posten · folgt dieser Grenze, nimmt keine andere.",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "Front: ein Abschnitt der Grenze zu {0} · {1:N0} Posten."
+}

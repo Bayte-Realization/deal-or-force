@@ -1,0 +1,12 @@
+{
+  "Choose your own country or one of your direct subjects.": "Scegli il tuo paese o uno dei tuoi Stati soggetti diretti.",
+  "Country names must contain at most 96 printable characters.": "I nomi dei paesi devono contenere al massimo 96 caratteri stampabili.",
+  "Choose a flag sprite ID, not a file path.": "Scegli un ID sprite di bandiera, non un percorso di file.",
+  "Map colours must be written as #rgb or #rrggbb.": "I colori sulla mappa devono essere scritti come #rgb o #rrggbb.",
+  "The original map colour is invalid and cannot be restored.": "Il colore originario della mappa non è valido e non può essere ripristinato.",
+  "The current map colour is invalid and cannot be backed up.": "Il colore attuale della mappa non è valido e non può essere salvato per il ripristino.",
+  "Custom flag designs must fit within 64 KiB.": "I disegni di bandiera personalizzati devono rientrare in 64 KiB.",
+  "A custom flag must contain exactly one design in a flag_designs object.": "Una bandiera personalizzata deve contenere esattamente un disegno in un oggetto flag_designs.",
+  "The custom flag contains invalid or excessive design elements.": "La bandiera personalizzata contiene elementi grafici non validi o in eccesso.",
+  "Invalid custom flag design.": "Disegno di bandiera personalizzata non valido."
+}

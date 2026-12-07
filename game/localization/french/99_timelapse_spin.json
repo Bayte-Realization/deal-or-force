@@ -1,0 +1,9 @@
+{
+  "shell.showcase_spin_short": "Rotation auto Terre",
+  "shell.showcase_spin_stop": "Arrêter la rotation",
+  "shell.showcase_spin_stop_short": "STOP",
+  "shell.showcase_spin_more": "Rotation auto",
+  "shell.showcase_spin_more_on": "Arrêt rot.",
+  "shell.showcase_spin_tip": "Lente rotation automatique de la Terre pour présentations et accélérés. Touche de nouveau pour arrêter.",
+  "shell.showcase_spin_active_tip": "La rotation automatique de la Terre est active. Clique ou touche pour l'arrêter."
+}

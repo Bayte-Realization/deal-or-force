@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} savaş doktrininden vazgeçiyor: {2}.",
+  "chronicle.strategy_abandoned": "{0} büyük stratejisinden vazgeçiyor: {2}.",
+  "doctrine.err.not_held": "Bu doktrin yürürlükte değil.",
+  "doctrine.err.abandon_cost": "Bu doktrini bırakmak {0} siyasi puana mal olur.",
+  "doctrine.err.not_studying": "Bu doktrinde şu anda bir madde çalışılmıyor.",
+  "doctrine.err.no_strategy": "Şu anda yürürlükte bir stratejik yönelim yok.",
+  "doctrine.ui.abandon_doctrine_btn": "Doktrini bırak",
+  "doctrine.ui.abandon_short_btn": "Bırak",
+  "doctrine.ui.cancel_first_study_btn": "Çalışmayı iptal et",
+  "doctrine.ui.confirm_abandon_pp_fmt": "Bırakmayı onayla (−{0} SP)?",
+  "doctrine.ui.confirm_abandon_free": "Bırakmayı onayla?",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "{0} doktrinini bırak: bu kitaptaki tüm öğrenilen maddeleri siler, {1} siyasi puana mal olur ve {2} gün yeniden eğitim gerektirir. Onaylamak için tekrar tıkla.",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "{0} doktrinini bırak: bu kitaptaki tüm öğrenilen maddeleri siler ve {1} gün yeniden eğitim gerektirir. Onaylamak için tekrar tıkla.",
+  "doctrine.ui.cancel_first_study_tip_fmt": "Kitap yürürlüğe girmeden {0} başlangıç çalışmasını iptal et (ücretsiz, yeniden eğitim yok). Harcanan deneyim iade edilmez.",
+  "doctrine.ui.cancel_study_btn": "Çalışmayı iptal et",
+  "doctrine.ui.cancel_study_tip": "Şu an çalışılan maddenin öğrenimini iptal et. Öğrenilmiş maddeler korunur; harcanan deneyim iade edilmez.",
+  "doctrine.ui.abandon_course_btn": "Yönelimi bırak",
+  "doctrine.ui.abandon_course_tip": "Etkin stratejik yönelimi bırak (0 siyasi puan). Değiştiricileri hemen sona erer; daha sonra yeni bir yönelim seçmek tam siyasi bedele mal olur. Onaylamak için tekrar tıkla.",
+  "doctrine.ui.adopt_paid_fmt": "Bu yönelimi seç ({0})",
+  "doctrine.ui.inspect_shelf_manage_tip": "Maddeleri çalışmak, çalışmayı iptal etmek veya etkin bir doktrini bırakmak için bu rafı Savaş Kitabında aç."
+}

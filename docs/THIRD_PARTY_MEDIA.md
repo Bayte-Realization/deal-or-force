@@ -34,6 +34,17 @@ Current raster provenance and hashes are recorded in `game/map_data/terrain_prov
 The old WorldClim elevation input (non-commercial terms) was replaced; do not reintroduce
 that input into redistributed builds without checking its terms.
 
+## Era media (`game/scenarios/_eras/modern_history/content/`)
+
+Added by the second studio in commit 9e9cb7eb (7 Dec 2026). Nothing in the game loads these files
+yet. What is known about where each one came from, and what is still missing:
+
+| File | Origin | Missing before use |
+|---|---|---|
+| `gfx/eras/*.jpg` (10 chapter plates, 1152x768) | Generated through Creative Claw (the commit says so); the model, prompts, job ids and credits were not recorded | Provenance record (model, date, prompt, job id); the de-slop pass the owner requires for generated raster art; borders trimmed to one style; period errors fixed (1930s desk lamp in `industrial`, medieval crenellations in `absolutism`, church interior in `revolutions`, fantasy panel in `cold_war`). Imported lossy at quality 0.8 without mipmaps (about 1.8 MB in the .pck instead of 9.3 MB). |
+| `sound/audio/atlas/era_chapter_turn.wav` | Encoded with ffmpeg; origin not recorded | Provenance; it peaks at 0 dBFS with clipped samples: bring it to about -6 dBFS peak and -30 dBFS RMS and trim the tail. |
+| `gfx/models/trade/*.json`, `gfx/models/cities/bastion_fortress.obj`, `gfx/models/source/era_trade_and_forts.blend` | Modelled in Blender by the second studio | Era-based selection of trade models (the train and the wagon have the "lorry" role). |
+
 ## Fonts, libraries, editor plugins
 
 Preserve each bundled font/library's copyright and licence notices. Excluding `addons/`

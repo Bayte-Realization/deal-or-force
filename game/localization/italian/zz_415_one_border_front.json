@@ -1,0 +1,11 @@
+{
+  "One border": "Un confine",
+  "Front on one border": "Fronte su un confine",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "Fai clic su un confine terrestre con un paese: la selezione occupa l'intero confine, si trincera e lo segue quando si sposta — escludendo ogni altro paese. Oppure tieni premuto il tasto destro e trascina per prenderne solo un tratto.",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "Fronte permanente lungo tutto il confine con {0}: {1:N0} divisioni su {2:N0} province. Segue quel confine quando si sposta e non ne occupa altri.",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "Un confine: fai clic su un confine — fronte permanente su tutto il tratto. Trascina con tasto destro — un settore. Esc annulla.",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "Clic: fronte permanente sull'intero confine con {0} ({1:N0} postazioni). Trascina con tasto destro: un tratto.",
+  "Whole front: every border with an enemy · {0:N0} posts.": "Fronte completo: ogni confine con un nemico · {0:N0} postazioni.",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "Fronte permanente: l'intero confine con {0} · {1:N0} postazioni · segue quel confine, nessun altro.",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "Fronte: un tratto del confine con {0} · {1:N0} postazioni."
+}

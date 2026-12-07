@@ -15,18 +15,18 @@
 
   "Release": "Выделить",
   "Integrate": "Включить в состав",
-  "Take it into your country. Its regions become yours.": "Принять её в состав своей страны. Её регионы станут вашими.",
+  "Take it into your country. Its regions become yours.": "Принять её в состав своей страны. Её регионы станут твоими.",
   "{0} answers to nobody now.": "{0} больше ни перед кем не отвечает.",
-  "{0} is part of your country now.": "{0} теперь часть вашей страны.",
+  "{0} is part of your country now.": "{0} теперь часть твоей страны.",
 
   "COUNTRY": "СТРАНА",
   "RELATIONS": "ОТНОШЕНИЯ",
   "Opinion": "Отношение",
   "Stance": "Позиция",
   "Status": "Статус",
-  "Your country": "Ваша страна",
+  "Your country": "Твоя страна",
   "War score": "Очки войны",
   "Intelligence": "Разведка",
   "Unknown (fog of war)": "Неизвестно (туман войны)",
-  "How this government regards you.": "Как это правительство относится к вам."
+  "How this government regards you.": "Как это правительство относится к тебе."
 }

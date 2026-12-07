@@ -1,0 +1,19 @@
+{
+  "Defensive line": "रक्षात्मक पंक्ति",
+  "defensive line": "रक्षात्मक पंक्ति",
+  "Defence: {0:N0}/{1:N0} divisions at their posts. Defend + Alt/RMB redraws the line.": "रक्षा: {0:N0}/{1:N0} डिवीज़न अपनी चौकियों पर हैं. रक्षा करें + Alt/दायाँ-क्लिक पंक्ति फिर बनाता है.",
+  "Front: LMB whole border / RMB section. Defend: RMB line on your land. Attack: RMB destination. Shift+RMB adds a phase; Alt+RMB redraws the active one.": "मोर्चा: बायाँ-क्लिक पूरी सीमा / दायाँ-क्लिक खंड. रक्षा: अपनी भूमि पर दायाँ-क्लिक से पंक्ति. आक्रमण: दायाँ-क्लिक से लक्ष्य. Shift+दायाँ-क्लिक चरण जोड़ता है; Alt+दायाँ-क्लिक सक्रिय चरण फिर बनाता है.",
+  "Defence: select divisions → Defend → right-drag on controlled land and release. Divisions occupy and hold the line immediately.\nOffensive: Front → Attack → Execute. Prepare pauses. Shift + right-drag adds a phase; Alt + right-drag redraws the active phase; Esc cancels drawing.": "रक्षा: डिवीज़न चुनें → रक्षा करें → नियंत्रित भूमि पर दायाँ-क्लिक खींचकर छोड़ें. डिवीज़न तुरंत मोर्चा सँभाल लेते हैं.\nआक्रमण: मोर्चा → आक्रमण → निष्पादित करें. तैयार करें से विराम लगता है. Shift + दायाँ-क्लिक खींचने से नया चरण जुड़ता है; Alt + दायाँ-क्लिक सक्रिय चरण को फिर बनाता है; Esc रेखांकन रद्द करता है.",
+  "RMB-drag a connected line on controlled land. Release to distribute divisions evenly and hold immediately, in peace or war. Backtrack to shorten; Alt+RMB redraws the selected line; Esc cancels.": "नियंत्रित भूमि पर दाएँ-क्लिक से एक जुड़ी हुई रेखा खींचें. शांति या युद्ध में डिवीज़नों को समान रूप से बाँटने और तुरंत मोर्चा सँभालने के लिए छोड़ दें. छोटा करने के लिए पीछे लौटें; Alt+दायाँ-क्लिक चुनी गई रेखा फिर से खींचता है; Esc रद्द करता है.",
+  "Defensive line: {0:N0} posts · RMB drag on your land, release to assign · backtrack to shorten · Esc cancel.": "रक्षा पंक्ति: {0:N0} चौकियाँ · अपनी भूमि पर दायाँ-क्लिक खींचें, सौंपने के लिए छोड़ें · छोटा करने के लिए पीछे लौटें · Esc से रद्द करें.",
+  "Defensive line rejected: use connected controlled land. Existing orders were kept.": "रक्षा पंक्ति अस्वीकृत: जुड़ी हुई नियंत्रित भूमि का उपयोग करें. मौजूदा आदेश सुरक्षित रखे गए.",
+  "Select divisions on one defensive line before using Alt+RMB to redraw it.": "Alt+दायाँ-क्लिक से रक्षा पंक्ति को फिर बनाने से पहले उस पंक्ति के डिवीज़न चुनें.",
+  "Radicalism: weekly forecast": "उग्रवाद: साप्ताहिक पूर्वानुमान",
+  "Living conditions": "जीवन-स्थितियाँ",
+  "Budget policy": "बजट नीति",
+  "Government and ideology": "सरकार और विचारधारा",
+  "Minority grievances": "अल्पसंख्यक शिकायतें",
+  "Gradual recovery": "क्रमिक बहाली",
+  "{0:+0.000;-0.000;0.000} pp/week": "{0:+0.000;-0.000;0.000} अंक/सप्ताह",
+  "Improve living conditions and supply, control inflation, fund welfare or choose Social cohesion. Recovery is gradual; war and occupation slow it. Forecast excludes one-off events and scripted national modifiers.": "जीवन परिस्थितियाँ और आपूर्ति सुधारें, मुद्रास्फीति नियंत्रित करें, कल्याण को वित्तपोषित करें या सामाजिक समरसता चुनें. सुधार क्रमिक है; युद्ध और सैन्य कब्ज़ा इसे धीमा करते हैं. पूर्वानुमान में एकमुश्त घटनाएँ और स्क्रिप्टेड राष्ट्रीय प्रभावक शामिल नहीं हैं."
+}

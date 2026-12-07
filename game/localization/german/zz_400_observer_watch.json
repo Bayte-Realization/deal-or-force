@@ -1,0 +1,10 @@
+{
+  "Click a country to watch it, then F7 takes control of it.": "Klicke auf ein Land, um es zu beobachten; F7 übernimmt dann die Kontrolle.",
+  "Observing · F7 returns the controls · Ctrl+F9 hides the interface": "Beobachtung · F7 bringt die Steuerung zurück · Strg+F9 verbirgt die Oberfläche",
+  "Observing the world · click a country to watch it · Ctrl+F9 hides the interface": "Weltbeobachtung · klicke auf ein Land zum Beobachten · Strg+F9 verbirgt die Oberfläche",
+  "Watching {0} · F4 back to the world · F7 takes control · Ctrl+F9 hides the interface": "Beobachte {0} · F4 zurück zur Welt · F7 übernimmt Kontrolle · Strg+F9 verbirgt Oberfläche",
+  "Watching · {0}": "Beobachtung · {0}",
+  "run by the computer": "vom Computer gesteuert",
+  "Tension {0}": "Spannung {0}",
+  "Run by the computer · you are watching": "Vom Computer gesteuert · du beobachtest"
+}

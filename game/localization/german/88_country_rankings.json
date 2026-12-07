@@ -1,0 +1,21 @@
+{
+  "Country rankings": "Länderrangliste",
+  "Compare the countries you can inspect. This index is not a prediction of victory.": "Vergleiche die einsehbaren Länder. Dieser Index ist keine Siegesprognose.",
+  "Country rankings · no visible territorial statistics": "Länderrangliste · keine sichtbaren Gebietsstatistiken",
+  "Overall rank #{0} · index {1}/100": "Weltrang #{0} · Index {1}/100",
+  "Ranking index": "Index",
+  "Refresh rankings": "Aktualisieren",
+  "Ranking country dossier": "Länderdossier",
+  "Open the full country rankings": "Vollständige Länderrangliste öffnen",
+  "Find a country or tag...": "Land oder Kürzel suchen...",
+  "Descending": "Absteigend",
+  "Ascending": "Aufsteigend",
+  "Ground power": "Landmacht",
+  "Tech.": "Techn.",
+  "Living std.": "Lebensst.",
+  "Overall index": "Gesamtindex",
+  "{0} countries · page {1}/{2}": "{0} Länder · Seite {1}/{2}",
+  "Select a country to inspect its position.": "Wähle ein Land aus, um seine Position zu prüfen.",
+  "Index: GDP {0}% · population {1}% · ground power {2}% · technology {3}%.": "Index: BIP {0}% · Bevölkerung {1}% · Landmacht {2}% · Technologie {3}%.",
+  "Each component is divided by the largest visible value. Ground power sums existing army power; fleets and aircraft are not included. Living standards are a separate comparison. Hidden and landless countries are not ranked. Weights are moddable in game/interface.": "Jede Komponente wird durch den größten sichtbaren Wert geteilt. Landmacht summiert die aktuelle Armee-Kampfkraft; Flotten und Flugzeuge zählen nicht mit. Lebensstandard ist ein gesonderter Vergleich. Verborgene und landlose Länder werden nicht geführt. Gewichte sind in game/interface modbar."
+}

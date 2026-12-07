@@ -1,0 +1,6 @@
+{
+  "Show country tags": "Länderkürzel anzeigen",
+  "Show country IDs beside map names and in country headers. Useful for console commands, saves and modding. Can also be toggled with tags or tdebug.": "Zeigt Länder-IDs neben Kartennamen und in Länderköpfen an. Nützlich für Konsolenbefehle, Spielstände und Modding. Lässt sich auch mit tags oder tdebug umschalten.",
+  "Country tags: on": "Länderkürzel: Ein",
+  "Country tags: off": "Länderkürzel: Aus"
+}

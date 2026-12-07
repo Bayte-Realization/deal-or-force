@@ -1,0 +1,15 @@
+{
+  "Waiting: this week's construction budget went to the older sites": "En attente : le budget de construction de la semaine est allé aux chantiers plus anciens",
+  "Building now: {0} a week, {1} of income · {2} of {3} open sites worked at once": "En cours : {0} par semaine, {1} des recettes · {2} sur {3} chantiers ouverts menés de front",
+  "ceiling {0} a week ({1} of income)": "plafond {0} par semaine ({1} des recettes)",
+  "ceiling {0} a week: {1} of income and 1/{2} of the treasury": "plafond {0} par semaine : {1} des recettes et 1/{2} du Trésor",
+  "Building sites": "Chantiers",
+  "Demolition scrap": "Ferraille de démolition",
+  "Rebuilding and resettlement": "Reconstruction et peuplement",
+  "War damage rebuilt, a capital moved, land settled. A demolition returns part of a building's price as scrap. The building sites themselves have their own line.": "Dégâts de guerre réparés, capitale transférée, terres colonisées. Une démolition restitue une part du coût d'un bâtiment sous forme de ferraille. Les chantiers disposent de leur propre ligne.",
+  "The sites under construction, paid a day at a time as they progress. A site costs its price spread over its working days; more sites worked at once cost more a week and finish sooner.": "Les chantiers en cours, payés au jour le jour selon leur avancement. Un chantier coûte son prix réparti sur ses jours ouvrés ; mener plus de chantiers de front coûte plus cher par semaine et s'achève plus vite.",
+  "The construction queue": "La file de construction",
+  "Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.": "Chantiers menés simultanément : {0} plus un par tranche de {1} usines civiles ({2} existantes), au maximum {3}.",
+  "{0} · {1} days · {2} a week": "{0} · {1} jours · {2} par semaine",
+  "This site: {0} a week while it is built.": "Ce chantier : {0} par semaine durant les travaux."
+}

@@ -1,0 +1,4 @@
+{
+  "Active construction: {0}. Each project can be cancelled separately.": "正在施工：{0}。每个项目均可单独取消。",
+  "Cancel only this project. Spent: {0} (not refunded). Remaining: {1} (will not be charged).": "仅取消该项目。已支出：{0}（不予退还）。剩余预算：{1}（不再扣除）。"
+}

@@ -1,0 +1,19 @@
+{
+  "Defensive line": "防禦線",
+  "defensive line": "防禦線",
+  "Defence: {0:N0}/{1:N0} divisions at their posts. Defend + Alt/RMB redraws the line.": "防禦：已有 {0:N0}/{1:N0} 個師進駐陣地。「防守」配 Alt+右掣可以重畫防線。",
+  "Front: LMB whole border / RMB section. Defend: RMB line on your land. Attack: RMB destination. Shift+RMB adds a phase; Alt+RMB redraws the active one.": "戰線：左掣全段邊境 / 右掣自選區段。防守：右掣喺己方領土劃防線。進攻：右掣劃目標，Shift+右掣加階段，Alt+右掣重畫現行階段。",
+  "Defence: select divisions → Defend → right-drag on controlled land and release. Divisions occupy and hold the line immediately.\nOffensive: Front → Attack → Execute. Prepare pauses. Shift + right-drag adds a phase; Alt + right-drag redraws the active phase; Esc cancels drawing.": "防禦：揀師團 →「防守」→ 喺己方受控土地上用滑鼠右掣拖拉放開，各師會即刻進駐死守。\n進攻：「戰線」→「進攻」→「執行」。「準備」會暫停推進。Shift + 右掣拖拉加階段；Alt + 右掣拖拉重畫當前階段；Esc 取消繪製。",
+  "RMB-drag a connected line on controlled land. Release to distribute divisions evenly and hold immediately, in peace or war. Backtrack to shorten; Alt+RMB redraws the selected line; Esc cancels.": "喺己方受控土地上用滑鼠右掣拖拉劃出一條相連防線。放手即刻平均派駐各師死守——平時戰時都得。向後拉返轉頭可以縮短；Alt+右掣重畫揀咗嗰條線；按 Esc 取消。",
+  "Defensive line: {0:N0} posts · RMB drag on your land, release to assign · backtrack to shorten · Esc cancel.": "防禦線：{0:N0} 個據點 · 喺自己土地右掣拖拉放開指派 · 倒退縮短 · Esc 取消。",
+  "Defensive line rejected: use connected controlled land. Existing orders were kept.": "防禦線無效：必須劃喺互相連接嘅己方受控土地上。原有指令已經保留。",
+  "Select divisions on one defensive line before using Alt+RMB to redraw it.": "使用 Alt+右掣重畫防線之前，請先揀同一條防禦線上嘅師團。",
+  "Radicalism: weekly forecast": "激進度：每週預測",
+  "Living conditions": "生活境況",
+  "Budget policy": "財政預算政策",
+  "Government and ideology": "政權同意識形態",
+  "Minority grievances": "少數群體怨氣",
+  "Gradual recovery": "逐步回穩",
+  "{0:+0.000;-0.000;0.000} pp/week": "每週 {0:+0.000;-0.000;0.000} 個百分點",
+  "Improve living conditions and supply, control inflation, fund welfare or choose Social cohesion. Recovery is gradual; war and occupation slow it. Forecast excludes one-off events and scripted national modifiers.": "改善生活條件同物資供應、壓住通脹、增撥福利或者揀選「社會團結」方針。復原係循序漸進嘅；戰爭同佔領會拖慢進度。預測未計入一次性事件同劇本國家修正。"
+}

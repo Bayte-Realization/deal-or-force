@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "Befehle nach dem Gefecht abgebrochen: {0}. Im Kampf gebundene Verbände kämpfen weiter.",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "Im Gefecht: H beendet den Kampf sofort. Rechtsklick auf die aktuelle Provinz des Verbands bricht einen Angriff ab und hält die Verteidigung. Andere Kartenbefehle warten; Alt+H löscht nur die Warteschlange.",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H: Marsch stoppen oder Gefecht sofort verlassen. Rechtsklick auf die aktuelle Provinz des Verbands stoppt einen Marsch oder bricht einen Angriff ab und hält die Verteidigung. Alt+H löscht nur vorgemerkte Nachgefechts-Befehle.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "Im Gefecht #{0} gebunden · {1} Wegpunkt(e) nach dem Gefecht; Alt+H löscht die Warteschlange; H verlässt das Gefecht.",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "Nach dem Gefecht: {0} Wegpunkt(e). Alt+H löscht die Warteschlange; H verlässt das Gefecht.",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "Marsch gestoppt oder vorgemerkte Befehle gelöscht: {0}. Im Kampf gebundene Verbände kämpfen weiter.",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "Im Gefecht: Kartenbefehle warten bis zum Gefechtsende. H löscht vorgemerkte Befehle; Rückzug verlässt das Gefecht.",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H: Marsch anhalten. Im Gefecht werden vorgemerkte Befehle ohne Rückzug gelöscht. Nutze Gefecht verlassen für einen ausdrücklichen Rückzug.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "Im Gefecht #{0} gebunden · {1} Wegpunkt(e) nach dem Gefecht; Halt löscht die Warteschlange.",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "Nach dem Gefecht: {0} Wegpunkt(e). Halt löscht die Warteschlange.",
+  "post-battle queue is full (32 waypoints)": "Nachgefechts-Warteschlange voll (32 Wegpunkte)",
+  "Withdraw the last defenders?": "Letzte Verteidiger abziehen?",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "Dies lässt die Provinz ohne unsere Verteidiger zurück und kann sie dem Feind überlassen. Gewöhnliche Kartenbefehle warten bis zum Kampfende; sie ziehen nicht zurück.",
+  "In the firing line": "In der Feuerlinie",
+  "Battle reserve": "Gefechtsreserve",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "Gelände: {0} · Frontbreite {1:0}/{2:0} · in der Linie {3}/{4} gegen {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} Mann · {1} Verbände · {2} in der Linie"
+}

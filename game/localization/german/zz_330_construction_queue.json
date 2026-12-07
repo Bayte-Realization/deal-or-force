@@ -1,0 +1,19 @@
+{
+  "Working": "In Arbeit",
+  "Stopped: the treasury cannot pay it": "Gestoppt: Die Staatskasse kann es nicht bezahlen",
+  "Stopped: its accounts are invalid": "Gestoppt: Die Abrechnung ist ungültig",
+  "Waiting: the treasury cannot pay {0} ahead of it": "Wartet: Die Staatskasse kann {0} davor nicht bezahlen",
+  "Waiting for a free site": "Wartet auf einen freien Bauplatz",
+  "Waiting for a free site, behind {0}": "Wartet auf einen freien Bauplatz hinter {0}",
+  "Starts on the next construction day": "Beginnt am nächsten Bautag",
+  "No date while the treasury is empty": "Kein Termin, solange die Staatskasse leer ist",
+  "Done in about {0} days": "Fertig in etwa {0} Tagen",
+  "Starts in about {0} days, done in about {1}": "Beginnt in etwa {0} Tagen, fertig in etwa {1}",
+  "All construction has stopped": "Der gesamte Bau ist zum Stillstand gekommen",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "Die Staatskasse kann die älteste Baustelle nicht bezahlen, daher wird keine der {0} Baustellen gebaut. Erhöhe die Einnahmen, kürze Ausgaben oder brich Baustellen ab.",
+  "chronicle.army_raised_by_staff": "{0}: Der Heeresstab hat in {3} für {2} aus der Staatskasse eine Division aufgestellt.",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "In {0} eingereiht. Auftrag: {1}; {2}. Wähle eine andere Region oder beende die Platzierung.",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "Eine Linie reserviert Fabrikeinheiten für ein Gut. Sie behält auch jede Einheit, die niemand beansprucht hat; das Eröffnen einer Linie senkt die Produktion dieses Gutes also nie – es zieht lediglich Einheiten von anderen Gütern seines Pools ab.",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "Noch keine Fabriken. Baue {0} auf dem Wirtschaftsbildschirm: hier jeweils etwa {1} Tage, länger hinter anderen Baustellen.",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "Alle {0} zivilen Einheiten wurden auf Rüstung umgestellt. Wandle einige zurück, um eine zivile Linie zu eröffnen."
+}

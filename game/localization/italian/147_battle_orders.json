@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "Ordini post-battaglia annullati: {0}. Le formazioni impegnate continuano a combattere.",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "In combattimento: H fa lasciare subito la battaglia. Tasto destro sulla provincia attuale della formazione interrompe un attacco e mantiene la difesa. Gli altri ordini sulla mappa attendono; Alt+H annulla solo la coda.",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H: ferma il movimento o lascia subito la battaglia. Tasto destro sulla provincia attuale della formazione arresta una marcia o interrompe un attacco e mantiene la difesa. Alt+H annulla solo gli ordini accodati dopo la battaglia.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "Impegnata nella battaglia n. {0} · {1} tappa/e post-battaglia; Alt+H annulla la coda; H lascia la battaglia.",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "Dopo la battaglia: {0} tappa/e. Alt+H annulla la coda; H lascia la battaglia.",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "Movimento fermato o ordini in coda annullati: {0}. Le formazioni impegnate continuano a combattere.",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "In combattimento: gli ordini sulla mappa attendono la fine della battaglia. H annulla la coda; Ritirata lascia il combattimento.",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H: arresta il movimento. Durante il combattimento annulla gli ordini in coda senza ritirarsi. Usa Lascia battaglia per un ripiegamento esplicito.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "Impegnata nella battaglia n. {0} · {1} tappa/e post-battaglia; Alt annulla la coda.",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "Dopo la battaglia: {0} tappa/e. Alt annulla la coda.",
+  "post-battle queue is full (32 waypoints)": "la coda post-battaglia è piena (32 tappe)",
+  "Withdraw the last defenders?": "Ritirare gli ultimi difensori?",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "Così la provincia resterà senza nostri difensori e potrà cadere in mano nemica. I normali ordini sulla mappa restano in coda fino a fine scontro e non avviano una ritirata.",
+  "In the firing line": "Sulla linea di fuoco",
+  "Battle reserve": "Riserva di battaglia",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "Terreno: {0} · ampiezza {1:0}/{2:0} · in linea {3}/{4} contro {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} uomini · {1} formazioni · {2} in linea"
+}

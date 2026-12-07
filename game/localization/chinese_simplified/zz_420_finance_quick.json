@@ -1,0 +1,11 @@
+{
+  "Repay all we can": "尽数偿还国债",
+  "Pay all overdue bills": "缴清全部逾期欠款",
+  "Borrow the most we can": "按最高额度举债",
+  "Nothing to repay, or no cash to repay it with.": "既无债务可还，或手头已无现金可还。",
+  "No overdue bills, or no cash to pay them with.": "既无逾期欠款，或手头已无现金可付。",
+  "No new credit is available this week.": "本周已无新增信用额度可用。",
+  "Repay {0} of principal at once: all the cash allows, or all that is owed. Review, then press Repay debt to confirm.": "立即偿还 {0} 本金：动用全部可用现金，或一次还清全部欠债。请先核对，再点击“偿还国债”确认。",
+  "Pay {0} of overdue bills at once. Review, then press Pay overdue bills to confirm.": "立即清偿 {0} 逾期欠款。请先核对，再点击“支付逾期欠款”确认。",
+  "Issue {0} of bonds: all the credit available this week. Review, then press Issue bonds to confirm.": "发行 {0} 国债：用足本周全部可用信用额度。请先核对，再点击“发行国债”确认。"
+}

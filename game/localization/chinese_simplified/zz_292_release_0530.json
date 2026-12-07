@@ -1,0 +1,13 @@
+{
+  "Founding component {0} secured: {1}/{2}": "建国要件 {0} 已确保控制：{1}/{2}",
+  "Editing mod: {0}": "正在编辑模组：{0}",
+  "Create / select mod": "创建 / 选择模组",
+  "Packages are saved to your Documents mods folder. Enable a new mod in the launcher before starting a new campaign.": "打包好的模组保存在“文档”下的 mods 文件夹中。开始新战役前，请先在启动器中启用新建的模组。",
+  "Use selected mod": "使用选定模组",
+  "New mod ID": "新模组 ID",
+  "New mod name": "新模组名称",
+  "Create mod": "创建模组",
+  "Use a lowercase mod ID: letters, digits and underscores, starting with a letter.": "请使用小写模组 ID：仅限小写字母、数字与下划线，且以字母开头。",
+  "Enter a mod name (1–120 characters).": "请输入模组名称（1–120 个字符）。",
+  "This mod folder already exists. Select it instead; nothing was overwritten.": "该模组文件夹已存在。请直接从列表中选取；未覆盖任何文件。"
+}

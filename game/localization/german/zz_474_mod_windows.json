@@ -1,0 +1,10 @@
+{
+  "Mod windows": "Mod-Fenster",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "Was die aktivierten Mods zeigen: der Inhalt eines Fensters gehört zur Mod, das Erscheinungsbild zum Spiel.",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "Keine aktivierte Mod hat ein Fenster. Eine Mod deklariert eines in ihrem Manifest unter „panels“.",
+  "The world is busy; the window is drawn again in a moment.": "Die Welt ist beschäftigt; das Fenster wird in einem Moment neu gezeichnet.",
+  "The world is busy; press again in a moment.": "Die Welt ist beschäftigt; drücke in einem Moment erneut.",
+  "The windows the enabled mods show.": "Die Fenster, die aktivierte Mods zeigen.",
+  "This mod window is unavailable.": "Dieses Mod-Fenster ist nicht verfügbar.",
+  "This button does nothing now.": "Dieser Button bewirkt jetzt nichts."
+}

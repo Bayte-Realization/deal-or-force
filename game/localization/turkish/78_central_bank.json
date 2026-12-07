@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "MERKEZ BANKASI",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "Borçlanmanın maliyeti, buna kimin karar verdiği ve neyin hedeflendiği. Hükûmet yetkiyi elinden alana kadar banka faizi kendi hedefine göre tutar; faizi bankanın istediğinin altında tutan bir hükûmet ise ucuz paranın bedelini fiyatlarla öder.",
+  "Key rate": "Politika faizi",
+  "tightening": "sıkılaştırma",
+  "loosening": "gevşetme",
+  "neutral": "tarafsız",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "Enflasyon {0} · bankanın hedefi {1} · nötr {2}",
+  "The government sets the rate": "Faizi hükûmet belirler",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "Politika faizini merkez bankasından al. Yukarıdaki kaydırıcı etkinleşir — beraberinde faturası da gelir: hükûmet emriyle ucuz tutulan para kimsenin ucuz kalacağına inanmadığı paradır, bu yüzden bankanın istediğinin altında tutulan faiz her hafta enflasyona eklenir.",
+  "The bank is raising the rate.": "Banka faizi artırıyor.",
+  "The bank is cutting the rate.": "Banka faizi düşürüyor.",
+  "The bank is holding. Prices are where it wants them.": "Banka faizi sabit tutuyor. Fiyatlar istediği düzeyde.",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "Banka faizi sabit tutuyor ve bunu yaparken savaş kaynaklı fiyatların bir kısmını görmezden geliyor.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Faizi sen belirliyorsun. Banka {0} istiyordu ve bunun altında değilsin; dolayısıyla bu imtiyaz için hiçbir bedel ödenmiyor.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Bankanın {1} istediği yerde {0} tutuyorsun. Kimsenin inanmadığı ucuz para sürdüğü her hafta enflasyona {2} ekler.",
+  "The bank is not independent": "Banka bağımsız değil"
+}

@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "AUTOMATISCHER ANGRIFF",
+  "Already in battle; readiness is checked before a new assault.": "Bereits im Gefecht; Bereitschaft wird vor einem neuen Angriff geprüft.",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "Mindest-Angriffsbereitschaft erfüllt; ein erreichbares verteidigtes Ziel wird noch benötigt. Dies ist keine Siegesprognose.",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "Ein ausdrücklicher Befehl setzt die automatische Bereitschaftsschwelle außer Kraft. Geringer Nachschub oder niedrige Moral schwächt den Angriff dennoch.",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "Der Angriffsplan ist pausiert. Ausführen setzt ihn fort; Vorbereiten hält den Verband auf seiner Linie.",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "Erholung: noch {0:N0} Tag(e) bis zum nächsten automatischen Angriff.",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "Wartet auf Moral: {0:P1} verfügbar; mehr als {1:P1} erforderlich. Halte die Linie oder nutze Reserven zur Erholung.",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "Wartet auf Nachschub: {0:P1} verfügbar; mehr als {1:P1} erforderlich. Verringere die Ballung oder verbessere den Nachschubkorridor.",
+  "This formation has no automatic assault order.": "Dieser Verband hat keinen automatischen Angriffsbefehl.",
+  "No current formation is available for an assault.": "Derzeit ist kein Verband für einen Angriff verfügbar.",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "Dies sind Mindestbedingungen für einen automatischen Angriff, keine Siegesschätzung. Befehle, Zugang, Feindstärke und Gefechtsbreite bleiben entscheidend.",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "Automatischer Angriff: {0:N0} von {1:N0} Verbänden erfüllen das Minimum.",
+  "Already fighting: {0:N0}": "Bereits im Kampf: {0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "Ausdrückliche Befehle: {0:N0}; automatische Zustandsschwellen gelten nicht.",
+  "Plans paused: {0:N0}": "Pläne pausiert: {0:N0}",
+  "Recovering: {0:N0}": "Erholen sich: {0:N0}",
+  "Waiting for organisation: {0:N0}": "Warten auf Moral: {0:N0}",
+  "Waiting for supply: {0:N0}": "Warten auf Nachschub: {0:N0}"
+}

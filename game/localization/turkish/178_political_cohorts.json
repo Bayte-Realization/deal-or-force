@@ -1,0 +1,13 @@
+{
+  "Law approval": "Yasa onayı",
+  "Government approval": "Hükûmet onayı",
+  "Political divergence": "Siyasi ayrışma",
+  "Share of the region that accepts the laws it lives under. It moves with living standards and shortages, not with a button.": "Bölgenin altında yaşadığı yasaları kabul eden kesiminin oranı. Bir düğmeyle değil, yaşam standardı ve kıtlıklarla değişir.",
+  "Share of the region that accepts the government over it. A low figure with a still-orderly state is a scandal. A low figure with a failing state feeds coups and breaks.": "Bölgenin başındaki hükûmeti kabul eden kesiminin oranı. Düzenini koruyan bir devlette düşük oran bir skandaldır. Zayıflayan bir devlette düşük oran darbeleri ve kopuşları besler.",
+  "How far this region's politics have moved from the centre. High divergence is a state with its own mind. It is not a foreign people, and it does not by itself draw a border.": "Bu bölgenin siyasetinin merkezden ne kadar uzaklaştığı. Yüksek ayrışma kendi yolunu çizen bir yapı demektir. Yabancı bir halk değildir ve tek başına sınır çizmez.",
+  "Political opinion has not been reviewed yet. It is read with the country, once a day.": "Siyasi görüş henüz değerlendirilmedi. Ülkeyle birlikte günde bir kez okunur.",
+  "The governed do not accept the government": "Yönetilenler hükûmeti kabul etmiyor",
+  "Laws {0:P0} · government {1:P0} · divergence {2:P0}": "Yasalar {0:P0} · hükûmet {1:P0} · ayrışma {2:P0}",
+  "chronicle.political_scandal": "{0} düzenli ama sevilmiyor: yasalar işliyor, altındaki halk ise benimsemiyor.",
+  "Reading the world's conflicts.": "Dünyadaki çatışmalar okunuyor."
+}

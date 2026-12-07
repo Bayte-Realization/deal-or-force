@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "L'armée de {0} s'est scindée : les officiers qui ont refusé de suivre tiennent une partie du pays, et {1} est en guerre contre son propre gouvernement.",
+  "chronicle.mass_desertion": "{0} : les soldats désertent par milliers — {2} en une semaine.",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0} ({1}, compétence {2:0} %, {3} victoires / {4} défaites)",
+  "chronicle.great_battle": "Bataille de {3} : {0} l'emporte sur {1}, sous le commandement de {2}.",
+  "chronicle.general_fallen": "{2}, commandant de {0}, est tué, capturé ou relevé de ses fonctions après la déroute de {3}.",
+  "Steady": "Fiable",
+  "Thruster": "Fonceur",
+  "Stonewall": "Inébranlable",
+  "Reckless": "Téméraire",
+  "general.trait.cautious": "Prudent",
+  "Inspiring": "Inspirant",
+  "Political appointee": "Protégé politique",
+  "Master of manoeuvre": "Maître de la manœuvre",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "Applique le règlement et l'exécute avec compétence. La plupart des armées ont un tel chef.",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "Pousse à la percée et continue d'appuyer : un chef qui gagne du terrain et y paie le prix du sang.",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "S'enterre et refuse de reculer. Lent à l'attaque, très difficile à déloger.",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "Courageux, impatient et négligent envers ses flancs : brillant quand cela passe, une déroute dans le cas contraire.",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "Ne perd jamais une armée et gagne rarement une guerre. Attend que les chances soient assurées.",
+  "The troops would follow this commander anywhere, and in the end they do.": "Les troupes suivraient ce commandant n'importe où — et elles finissent par le faire.",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "Doit son commandement au palais plutôt qu'à l'école de guerre, et toute l'armée le sait.",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "Un par génération : lit le terrain, trouve la faille et se trouve déjà ailleurs quand le coup s'abat."
+}

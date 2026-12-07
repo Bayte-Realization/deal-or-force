@@ -1,0 +1,12 @@
+{
+  "Two enclaves can be exchanged": "İki anklav takas edilebilir",
+  "{0} holds {1} of our provinces cut off from the rest, and we hold {2} of theirs.": "{0}, geri kalanından kopuk {1} vilayetimizi tutuyor; biz de onların {2} vilayetini tutuyoruz.",
+  "Each piece sits against the other country. One paper hands both back, instead of a sale and a purchase.": "Her iki parça da diğer ülkenin sınırında. Ayrı bir alım ve satım yerine tek bir belge ikisini birden geri verir.",
+  "Nothing moves until they sign. A player who is asked still has the paper. A capital is not on the table.": "İmzalanana kadar hiçbir şey el değiştirmez. Teklif edilen oyuncunun önündeki belge açık kalır. Başkent masada değildir.",
+  "Our piece": "Bizim parçamız",
+  "Their piece": "Onların parçası",
+  "The other side": "Diğer taraf",
+  "Offer the exchange": "Takas teklif et",
+  "There is no enclave to exchange.": "Takas edilecek anklav yok.",
+  "The exchange has been offered.": "Takas teklif edildi."
+}

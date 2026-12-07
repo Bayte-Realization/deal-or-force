@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "併吞",
+  "peace.annex.conference_tip": "要求敵方陣營領袖的所有省份以全面併吞。將清除釋放與附庸條款。",
+  "peace.annex.war_detail_desc_fmt": "併吞{0}全部領土並結束戰爭。",
+  "mobile.override.peace_brush_tip": "逐省塗選：點按即可索取，長按或切換至退回模式可取消選取。",
+  "mobile.override.peace_frame_tip": "拖曳繪製矩形框：將框內省份全數納入索取，或於退回模式下取消。"
+}

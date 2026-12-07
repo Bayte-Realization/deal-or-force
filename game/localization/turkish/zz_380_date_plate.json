@@ -1,0 +1,13 @@
+{
+  "Slower": "Daha yavaş",
+  "Faster": "Daha hızlı",
+  "One step slower (minus key). A paused clock stays paused.": "Bir kademe yavaşlat (eksi tuşu). Duraklatılmış bir saat duraklatılmış kalır.",
+  "One step faster (plus key). A paused clock stays paused.": "Bir kademe hızlandır (artı tuşu). Duraklatılmış bir saat duraklatılmış kalır.",
+  "Keys 1 to 5, or a click on a mark, set the speed and let time run; plus and minus step it.": "1'den 5'e tuşlar veya bir işarete tıklamak hızı ayarlayıp zamanı başlatır; artı ve eksi kademeli değiştirir.",
+  "Pause menu (Esc): save, load, settings, the handbook, the index of every screen, the music and the way back to the main menu. F5 quick-saves, F9 loads, F10 flies the camera.": "Duraklatma menüsü (Esc): kaydet, yükle, ayarlar, el kitabı, her ekranın dizini, müzik ve ana menüye dönüş. F5 hızlı kaydeder, F9 yükler, F10 serbest kamerayı açar.",
+  "Find  [Ctrl+K]": "Bul  [Ctrl+K]",
+  "layout.panel.hud.date_plate": "Tarih ve hız",
+  "Find all": "Tümünü bul",
+  "Type to filter the navigation rail. Enter searches every screen and place in the campaign for the same words (Ctrl+K).": "Gezinti sütununu süzmek için yaz. Enter seferdeki her ekran ve yerde aynı sözcükleri arar (Ctrl+K).",
+  "Find all: every screen and place in the campaign, searchable (Ctrl+K). Enter in the field opens it with what you typed.": "Tümünü bul: seferdeki her ekran ve yer aranabilir (Ctrl+K). Alanda Enter'a basmak yazdıklarınla açar."
+}

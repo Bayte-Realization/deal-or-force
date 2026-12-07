@@ -8,9 +8,9 @@
   "Acceptance score: {0:+0.000;-0.000;0.000}": "Оценка согласия: {0:+0.000;-0.000;0.000}",
   "Score factors are from the recipient's point of view.": "Все причины указаны с точки зрения получателя предложения.",
   "{0}: {1:+0.000;-0.000;0.000}": "{0}: {1:+0.000;-0.000;0.000}",
-  "Review every reason before sending the alliance offer.": "Изучите все причины перед отправкой предложения о союзе.",
+  "Review every reason before sending the alliance offer.": "Изучи все причины перед отправкой предложения о союзе.",
   "Propose an alliance to {0}?": "Предложить союз: {0}?",
-  "Review the recipient's reasons. Nothing is sent until you confirm.": "Изучите причины получателя. Предложение будет отправлено только после подтверждения.",
+  "Review the recipient's reasons. Nothing is sent until you confirm.": "Изучи причины получателя. Предложение будет отправлено только после подтверждения.",
   "An alliance is a promise of military support. The assessment can change before you send it.": "Союз — это обещание военной поддержки. Оценка может измениться до отправки предложения.",
   "Refresh assessment": "Обновить оценку",
   "Send alliance offer": "Отправить предложение",
@@ -20,7 +20,7 @@
   "No negative score factors.": "Нет отрицательных факторов.",
   "Send this alliance offer. The recipient's current rules are checked again before submission.": "Отправить предложение о союзе. Перед отправкой условия получателя будут проверены повторно.",
   "Confirm sends one offer. Escape or Cancel closes this review without sending.": "Подтверждение отправит одно предложение. Escape или «Отмена» закроет окно без отправки.",
-  "The assessment changed. Review the updated reasons before confirming again.": "Оценка изменилась. Изучите обновлённые причины и подтвердите ещё раз.",
+  "The assessment changed. Review the updated reasons before confirming again.": "Оценка изменилась. Изучи обновлённые причины и подтверди ещё раз.",
   "Alliance proposal sent to the host. Awaiting confirmation.": "Предложение о союзе отправлено хосту. Ожидаем подтверждения.",
   "Alliance proposal sent to {0}. They must answer it themselves.": "Предложение о союзе отправлено стране {0}. Она должна сама на него ответить.",
   "Alliance proposal submitted to {0}.": "Предложение о союзе направлено стране {0}.",
@@ -30,6 +30,6 @@
   "{0} answers to {1}; its alliances are theirs to make.": "{0} подчиняется стране {1}; только она решает вопрос о союзах.",
   "{0} answers to {1}; ask them instead.": "{0} подчиняется стране {1}; предложение следует направить ей.",
   "{0} has not answered the last offer yet.": "{0} ещё не ответила на предыдущее предложение.",
-  "{0} has an offer on your table; answer that one first.": "У вас уже есть предложение страны {0}; сначала ответьте на него.",
+  "{0} has an offer on your table; answer that one first.": "У тебя уже есть предложение страны {0}; сначала ответь на него.",
   "They refused {0:N0} day(s) ago; asking again this soon is not diplomacy.": "Они отказали {0:N0} дн. назад; пока слишком рано обращаться снова."
 }

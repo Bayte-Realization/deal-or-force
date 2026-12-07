@@ -33,6 +33,15 @@ internal static class ControlSkin
         if (theme is null) return;
         // A caption nobody sized is drawn at the engine's 16; on a phone it follows the phone's scale too.
         theme.DefaultFontSize = Ui.Text(EngineDefaultFontSize);
+        void SetFontSize(string controlType, string metricToken, int fallback) =>
+            theme.SetFontSize("font_size", controlType, Ui.Text((int)Ui.Metric(metricToken, fallback)));
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        SetFontSize("CheckBox", "ui.font.body", 12);
+        SetFontSize("LineEdit", "ui.font.button", 13);
+        SetFontSize("OptionButton", "ui.font.button", 13);
+        SetFontSize("PopupMenu", "ui.font.button", 13);
+        SetFontSize("TabContainer", touch ? "ui.font.tab.touch" : "ui.font.tab", touch ? 15 : 13);
+        SetFontSize("TooltipLabel", "ui.font.tooltip", 12);
         var edge = Ui.Colour("text.muted");
         var accent = Ui.Colour("text.accent");
         var selected = Ui.Colour("text.accent_dim");
@@ -92,11 +101,11 @@ internal static class ControlSkin
 
     private static void Inputs(Theme theme, Color accent)
     {
-        var normal = Surface(Ui.Colour("surface.inset"), Ui.Colour("surface.line"), 12, 4);
+        var normal = Surface(Ui.Colour("surface.inset"), Ui.Colour("surface.line"), 12, 5);
         var focus = (StyleBoxFlat)normal.Duplicate();
         focus.DrawCenter = false;
         focus.BorderColor = accent;
-        var readOnly = Surface(Ui.Colour("button.fill_disabled"), Ui.Colour("button.border_disabled"), 12, 4);
+        var readOnly = Surface(Ui.Colour("button.fill_disabled"), Ui.Colour("button.border_disabled"), 12, 5);
         theme.SetStylebox("normal", "LineEdit", normal);
         theme.SetStylebox("focus", "LineEdit", focus);
         theme.SetStylebox("read_only", "LineEdit", readOnly);
@@ -177,16 +186,17 @@ internal static class ControlSkin
         popupPanel.ShadowColor = new Color(0f, 0f, 0f, 0.55f);
         popupPanel.ShadowSize = 10;
         popupPanel.ShadowOffset = new Vector2(0, 4);
-        var popupHover = Surface(Ui.Colour("button.fill_hover"), Ui.Colour("button.border_hover"), 6, 4);
+        var popupHover = Surface(Ui.Colour("button.fill_hover"), Ui.Colour("button.border_hover"), 6, 5);
         theme.SetStylebox("panel", "PopupMenu", popupPanel);
         theme.SetStylebox("hover", "PopupMenu", popupHover);
+        theme.SetConstant("v_separation", "PopupMenu", 6);
         theme.SetColor("font_color", "PopupMenu", Ui.Colour("text.body"));
         theme.SetColor("font_hover_color", "PopupMenu", Ui.Colour("text.bright"));
         theme.SetColor("font_Disabled_color", "PopupMenu", Ui.Colour("button.text_disabled"));
 
-        var optNormal = Surface(Ui.Colour("button.fill"), Ui.Colour("button.border"), 10, 5);
-        var optHover = Surface(Ui.Colour("button.fill_hover"), Ui.Colour("button.border_hover"), 10, 5);
-        var optPressed = Surface(Ui.Colour("button.fill_pressed"), Ui.Colour("button.border_pressed"), 10, 5);
+        var optNormal = Surface(Ui.Colour("button.fill"), Ui.Colour("button.border"), 10, 6);
+        var optHover = Surface(Ui.Colour("button.fill_hover"), Ui.Colour("button.border_hover"), 10, 6);
+        var optPressed = Surface(Ui.Colour("button.fill_pressed"), Ui.Colour("button.border_pressed"), 10, 6);
         theme.SetStylebox("normal", "OptionButton", optNormal);
         theme.SetStylebox("hover", "OptionButton", optHover);
         theme.SetStylebox("pressed", "OptionButton", optPressed);

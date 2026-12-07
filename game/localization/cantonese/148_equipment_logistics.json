@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "裝備補充已經停用。",
+  "Equipment establishment is complete.": "編制裝備已經全數配齊。",
+  "No funded national equipment delivery.": "國家未有撥款供應裝備補充。",
+  "Equipment deliveries resume after landing.": "登陸之後會恢復裝備運送。",
+  "No supply route for equipment replacements.": "冇補給路線可以運到裝備補充。",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "裝備同兵員分開補充。彈藥屬於消耗品，唔計入裝備齊裝率。",
+  "Equipment deliveries await depot materials: {0}.": "裝備補充等緊軍需庫物資：{0}。",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "裝備補充速度上限：每日 +{0:0.0} 個百分點；實際到貨會按補充優先度攤分軍需庫存貨。",
+  "Durable materials at that ceiling: {0}.": "達到呢個上限所需嘅耐久物資：{0}。",
+  "Equipment deliveries continue in combat at a reduced rate.": "交戰期間裝備補充依然會繼續送達，只係速度會慢啲。",
+  "{0}: {1:0.###}": "{0}：{1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "{0}戰略軍需庫：容量 {1:0.0} / {2:0.0}（{3:P0}）\n每日工業生產及進口回補：+{4:0.00}\n每日日常作戰消耗：-{5:0.00}\n每日耐久裝備損耗補充：-{6:0.00}\n兵員傷亡、耐久裝備同彈藥分開計算。每次運送都會真實消耗倉庫物資。"
+}

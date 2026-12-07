@@ -50,18 +50,18 @@ static class MenuChromeTests
         InterfaceSkin.ResetCatalog();
         FontCatalog.Load();
 
-        Check(InterfaceSkin.Colour("shell.plate_top").Equals("#222120", StringComparison.OrdinalIgnoreCase),
-            "90_shell.json declares neutral charcoal-graphite plate_top #222120");
-        Check(InterfaceSkin.Colour("shell.plate_bottom").Equals("#171615", StringComparison.OrdinalIgnoreCase),
-            "90_shell.json declares neutral charcoal-graphite plate_bottom #171615");
-        Check(InterfaceSkin.Colour("shell.well_top").Equals("#0C0C0B", StringComparison.OrdinalIgnoreCase),
-            "90_shell.json declares sunken obsidian well_top #0C0C0B");
-        Check(InterfaceSkin.Colour("shell.brass_hi").Equals("#9B958C", StringComparison.OrdinalIgnoreCase),
-            "90_shell.json declares brushed titanium highlight #9B958C");
-        Check(InterfaceSkin.Colour("shell.paper").Equals("#F2F0EC", StringComparison.OrdinalIgnoreCase),
-            "90_shell.json declares neutral alabaster ink #F2F0EC");
-        Check(InterfaceSkin.Colour("shell.rule").Equals("#302E2C", StringComparison.OrdinalIgnoreCase),
-            "90_shell.json declares neutral hairline rule #302E2C");
+        Check(InterfaceSkin.Colour("shell.plate_top").Equals("#23252C", StringComparison.OrdinalIgnoreCase),
+            "90_shell.json declares slate plate_top #23252C");
+        Check(InterfaceSkin.Colour("shell.plate_bottom").Equals("#181A1F", StringComparison.OrdinalIgnoreCase),
+            "90_shell.json declares slate plate_bottom #181A1F");
+        Check(InterfaceSkin.Colour("shell.well_top").Equals("#0E0F12", StringComparison.OrdinalIgnoreCase),
+            "90_shell.json declares sunken obsidian well_top #0E0F12");
+        Check(InterfaceSkin.Colour("shell.brass_hi").Equals("#D8B774", StringComparison.OrdinalIgnoreCase),
+            "90_shell.json declares antique sovereign brass highlight #D8B774");
+        Check(InterfaceSkin.Colour("shell.paper").Equals("#F2EFE6", StringComparison.OrdinalIgnoreCase),
+            "90_shell.json declares warm ivory parchment ink #F2EFE6");
+        Check(InterfaceSkin.Colour("shell.rule").Equals("#33363E", StringComparison.OrdinalIgnoreCase),
+            "90_shell.json declares slate hairline rule #33363E");
 
         var dataRoot = GameDataLoader.DataFolder();
         var repoRoot = Path.GetFullPath(Path.Combine(dataRoot, ".."));
@@ -80,11 +80,11 @@ static class MenuChromeTests
         var themePath = Path.Combine(repoRoot, "Scripts", "ui", "MenuChromeTheme.cs");
         Check(File.Exists(themePath), "standalone MenuChromeTheme exists");
         var themeText = File.ReadAllText(themePath);
-        Check(themeText.Contains("#222120", StringComparison.OrdinalIgnoreCase) &&
-              themeText.Contains("#171615", StringComparison.OrdinalIgnoreCase) &&
-              themeText.Contains("#9B958C", StringComparison.OrdinalIgnoreCase) &&
-              themeText.Contains("#F2F0EC", StringComparison.OrdinalIgnoreCase),
-            "MenuChromeTheme defaults align with de-yellowed charcoal-titanium-alabaster palette");
+        Check(themeText.Contains("#23252C", StringComparison.OrdinalIgnoreCase) &&
+              themeText.Contains("#181A1F", StringComparison.OrdinalIgnoreCase) &&
+              themeText.Contains("#D8B774", StringComparison.OrdinalIgnoreCase) &&
+              themeText.Contains("#F2EFE6", StringComparison.OrdinalIgnoreCase),
+            "MenuChromeTheme defaults align with Draft A Sovereign Brass & Parchment Slate palette");
         Check(themeText.Contains("LegacyYellowDefaults", StringComparison.Ordinal) &&
               themeText.Contains("ApplyMenuButtonChromeGuards", StringComparison.Ordinal) &&
               themeText.Contains("skin_button_primary", StringComparison.Ordinal) &&

@@ -1,0 +1,9 @@
+{
+  "Output": "उत्पादन",
+  "People": "लोग",
+  "War support": "युद्ध समर्थन",
+  "Prices": "कीमतें",
+  "console.touchgrass.verse": "सौ वर्षों तक आपने राज्यों के भाग्य सँवारे,\nसमुद्र बाँटे और मानचित्रों पर सीमाएँ उकेरीं.\nबाहर वह घास है जिसे किसी मानचित्र ने नहीं खींचा.\nवह सच्ची है. बाहर जाएँ और धरती पर उसे महसूस करें.",
+  "A verse, and eight seconds later the game closes. It does not save first. The text is in game/localization.": "एक छंद, और आठ सेकंड बाद खेल बंद हो जाता है. यह पहले सेव नहीं करता. पाठ game/localization में है.",
+  "The game closes in eight seconds. Nothing has been saved.": "आठ सेकंड में खेल बंद हो जाएगा. कुछ भी सहेजा नहीं गया है."
+}

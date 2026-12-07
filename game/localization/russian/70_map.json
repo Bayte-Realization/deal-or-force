@@ -9,7 +9,7 @@
   "Personnel {0:N0} · organisation {1:P0}": "Личный состав {0:N0} · боевой дух {1:P0}",
   "Equipment {0:P0} · experience {1:P0} · supply {2:P0}": "Снаряжение {0:P0} · опыт {1:P0} · снабжение {2:P0}",
   "{0} · {1} posture · planning {2:P0}": "{0} · тактика: {1} · планирование {2:P0}",
-  "Click to select every independent division in this province.": "Щёлкните, чтобы выбрать все отдельные дивизии в этой провинции.",
+  "Click to select every independent division in this province.": "Щёлкни, чтобы выбрать все отдельные дивизии в этой провинции.",
   "Unmapped administrative area": "Неразмеченная административная единица",
   "Unmapped region": "Неразмеченный регион",
   "River terrain · crossings affect march and attack": "Речная местность · переправы влияют на марш и атаку",

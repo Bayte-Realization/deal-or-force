@@ -1,0 +1,19 @@
+{
+  "+5": "+5",
+  "←": "←",
+  "A player could not join: {0}": "Un jugador no pudo unirse: {0}",
+  "DEFCON 5": "DEFCON 5",
+  "Different game version: the host runs {0}, this game {1}. Install the same version as the host.": "Versión distinta del juego: el anfitrión usa {0} y este equipo {1}. Instala la misma versión que el anfitrión.",
+  "Different map data: the host has {0}, this game {1}. Install the same version as the host.": "Datos de mapa distintos: el anfitrión tiene {0} y este juego {1}. Instala la misma versión que el anfitrión.",
+  "Different network protocol: the host speaks {0}, this game {1}. Install the same version as the host.": "Protocolo de red distinto: el anfitrión usa {0} y este juego {1}. Instala la misma versión que el anfitrión.",
+  "JSON / YAML": "JSON / YAML",
+  "That game is a different version. Install the same version as the host.": "Esa partida es de otra versión. Instala la misma versión que el anfitrión.",
+  "{0} days remaining": "Quedan {0} días",
+  "{0} left; the AI runs {1} until a player takes it again.": "{0} salió; la IA dirige {1} hasta que un jugador vuelva a tomarlo.",
+  "{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.": "{0} recompuesto por una de sus partes: el sucesor que conserva la mayor parte del antiguo territorio toma el nombre y la bandera, y el remanente que aún se llama {0} pasa a ser un gobierno rival que habrá que someter por tratado o por la fuerza.",
+  "chronicle.mass_protests": "{0} se ve sacudido por protestas masivas.",
+  "chronicle.military_intervention": "{0} interviene en {2} junto a {1}.",
+  "chronicle.movement_trait_gained": "{0} adquiere un nuevo carácter: {2}.",
+  "chronicle.movement_trait_lost": "{0} deja de ser {2}.",
+  "treasury {0}": "tesoro {0}"
+}

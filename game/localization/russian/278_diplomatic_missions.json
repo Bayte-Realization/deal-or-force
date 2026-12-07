@@ -4,7 +4,7 @@
   "End the war before sending a goodwill mission.": "Для миссии доброй воли сначала необходимо закончить войну.",
   "An active embargo blocks a goodwill mission.": "Действующее эмбарго препятствует миссии доброй воли.",
   "Insufficient treasury for a diplomatic mission.": "В казне недостаточно средств для дипломатической миссии.",
-  "Recall a diplomatic mission before opening another.": "Для новой миссии сначала отзовите одну из действующих.",
+  "Recall a diplomatic mission before opening another.": "Для новой миссии сначала отзови одну из действующих.",
   "Insufficient political credit: need {0:0.##}, available {1:0.##}.": "Недостаточно политических очков: требуется {0:0.##}, доступно {1:0.##}.",
   "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.": "Миссия работает: осталось {0} дн., оплачено {1} нед. Еженедельно: {2:0.##} политических очков и {3}. Отзыв прекращает расходы; заслуженное доверие постепенно ослабевает.",
   "Legacy diplomacy: an immediate treasury-funded overture.": "Прежняя дипломатия: немедленное улучшение отношений за счёт казны.",

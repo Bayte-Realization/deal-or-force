@@ -1,0 +1,20 @@
+{
+  "Page {0} / {1}": "Sayfa {0} / {1}",
+  "Once unlocked: {0} week(s) at this pace.": "Açıldıktan sonra: bu hızda {0} hafta.",
+  "Catalogue": "Katalog",
+  "Dependencies": "Bağımlılıklar",
+  "Any status": "Herhangi bir durum",
+  "Ready or researching": "Hazır veya araştırılan",
+  "Invested projects": "Yatırım yapılmış projeler",
+  "Reset filters": "Filtreleri sıfırla",
+  "Current project: {0} · {1} / {2} points": "Mevcut proje: {0} · {1} / {2} puan",
+  "{0} matching technologies": "{0} eşleşen teknoloji",
+  "Selected project and all prerequisites": "Seçili proje ve tüm ön koşullar",
+  "Lines connect prerequisites to discoveries": "Çizgiler ön koşulları keşiflere bağlar",
+  "SELECTED PROJECT": "SEÇİLİ PROJE",
+  "Show dependency path": "Bağımlılık yolunu göster",
+  "Research is disabled in this campaign.": "Bu seferde araştırma devre dışı.",
+  "No research progress at the current pace.": "Mevcut hızda araştırma ilerlemesi yok.",
+  "Switching projects keeps invested points. Inspecting a technology does not start research.": "Proje değiştirmek yatırılan puanları korur. Bir teknolojiyi incelemek araştırmayı başlatmaz.",
+  "Future tiers represent possible development paths, not dated predictions.": "Gelecek kademeler tarihli öngörüleri değil, olası gelişim yollarını temsil eder."
+}

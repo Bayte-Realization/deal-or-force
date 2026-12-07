@@ -1,0 +1,21 @@
+{
+  "CIVIL-WAR WARNING": "İÇ SAVAŞ UYARISI",
+  "Weekly outbreak chance": "Haftalık patlak verme ihtimali",
+  "This is a weekly risk, not a countdown. Low stability, recent coups and defeats raise it. Armed opposition can take only connected governed territory; a foreign office does not grant land.": "Bu haftalık bir risktir, geri sayım değil. Düşük istikrar, yakın tarihli darbeler ve yenilgiler bu riski artırır. Silahlı muhalefet yalnızca bağlantılı yönetilen toprakları alabilir; yabancı bir büro toprak hakkı vermez.",
+  "An outbreak is possible. Restore institutional stability before the next weekly review.": "Patlak verme olasılığı var. Bir sonraki haftalık değerlendirmeden önce kurumsal istikrarı yeniden sağla.",
+  "No governed country selected.": "Yönetilen bir ülke seçilmedi.",
+  "Civil-war outbreaks are disabled.": "İç savaş patlak vermeleri devre dışı.",
+  "Only an independent state can have a civil war.": "Yalnızca bağımsız bir devlette iç savaş çıkabilir.",
+  "Random outbreaks in player countries are disabled in campaign settings.": "Oyuncu ülkelerinde rastgele iç savaşlar sefer ayarlarında devre dışı.",
+  "The campaign is still in its initial protection period.": "Sefer hâlâ başlangıç koruma döneminde.",
+  "The country is protected from another outbreak during recovery.": "Ülke toparlanma süresince yeni bir patlak vermeye karşı korunuyor.",
+  "An existing civil war must end before another outbreak.": "Yeni bir iç savaş çıkmadan önce mevcut iç savaşın sona ermesi gerekir.",
+  "Too few residents or governed regions for a territorial civil war.": "Toprak temelli bir iç savaş için sakin veya yönetilen bölge sayısı çok az.",
+  "Institutions remain above the civil-war instability threshold.": "Kurumlar iç savaş istikrarsızlık eşiğinin üzerinde.",
+  "Civil-war outbreaks in player countries": "Oyuncu ülkelerinde iç savaş çıkması",
+  "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.": "Ülkende de diğer devletlerdeki gibi istikrarsızlık kaynaklı haftalık iç savaş patlak vermelerine izin ver. Yasalar ve gündemler kriz ekranı mevcut riski ve toparlanma korumasını gösterir. Bu kesin bir geri sayım değildir.",
+  "The weekly chance starts from how far stability sits below the line.": "Haftalık ihtimal, istikrarın eşiğin ne kadar altında kaldığına göre belirlenir.",
+  "A recent military coup doubles that chance.": "Yakın tarihli bir askerî darbe bu ihtimali ikiye katlar.",
+  "A losing war abroad raises that chance.": "Yurt dışında kaybedilmekte olan bir savaş bu ihtimali artırır.",
+  "Imperial overstretch raises that chance.": "İmparatorluk aşırı yayılması bu ihtimali artırır."
+}

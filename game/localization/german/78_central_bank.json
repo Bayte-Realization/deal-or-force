@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "ZENTRALBANK",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "Was Kreditaufnahme kostet, wer darüber entscheidet und worauf gezielt wird. Die Bank hält den Satz gegen ihr eigenes Ziel, bis die Regierung ihn an sich zieht – und eine Regierung, die ihn unter dem Wunschwert der Bank hält, zahlt für billiges Geld mit Preisen.",
+  "Key rate": "Leitzins",
+  "tightening": "Straffung",
+  "loosening": "Lockerung",
+  "neutral": "neutral",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "Inflation {0} · Ziel der Bank {1} · neutral {2}",
+  "The government sets the rate": "Die Regierung legt den Satz fest",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "Nimm der Zentralbank den Leitzins ab. Der Regler oben wird aktiv – und damit auch die Rechnung: Geld, das per Regierungserlass billig bleibt, treibt die Inflation jede Woche weiter an.",
+  "The bank is raising the rate.": "Die Bank hebt den Satz an.",
+  "The bank is cutting the rate.": "Die Bank senkt den Satz.",
+  "The bank is holding. Prices are where it wants them.": "Die Bank hält still. Die Preise liegen dort, wo sie es will.",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "Die Bank hält still und sieht dabei über einen Teil der Kriegspreise hinweg.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Du hältst den Satz. Die Bank wollte {0}, und du liegst nicht darunter – dieses Vorrecht kostet daher nichts.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Du hältst {0}, wo die Bank {1} wollte. Billiges Geld, dem niemand traut, fügt der Inflation jede Woche {2} hinzu.",
+  "The bank is not independent": "Die Bank ist nicht unabhängig"
+}

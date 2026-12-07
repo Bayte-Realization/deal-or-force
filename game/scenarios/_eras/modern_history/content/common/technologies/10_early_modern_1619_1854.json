@@ -1,0 +1,1215 @@
+{
+  "three_field_rotation": {
+    "name": "Three-field rotation",
+    "description": "Dividing arable parishes into winter grain, spring crops and fallow land raises your harvest surplus.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1619",
+    "cost": 80,
+    "requires": [],
+    "effects": {
+      "output": 0.015
+    }
+  },
+  "waterwheel_mills": {
+    "name": "Overshot watermills",
+    "description": "Geared river wheels drive grain mills, sawmills and trip-hammers across your workshops.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1619",
+    "cost": 85,
+    "requires": [],
+    "effects": {
+      "output": 0.015,
+      "construction_speed": 0.01
+    }
+  },
+  "blast_furnace_smelting": {
+    "name": "Charcoal blast furnaces",
+    "description": "Water-powered bellows smelt pig iron continuously for cannon foundries and farm tools.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1624",
+    "cost": 105,
+    "requires": [
+      "waterwheel_mills"
+    ],
+    "effects": {
+      "output": 0.015
+    }
+  },
+  "guild_workshops": {
+    "name": "Chartered craft guilds",
+    "description": "Regulated master-apprentice workshops standardize cloth, masonry and metalwork quality.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1628",
+    "cost": 110,
+    "requires": [
+      "three_field_rotation"
+    ],
+    "effects": {
+      "output": 0.01,
+      "construction_cost": -0.01
+    }
+  },
+  "drainage_polders": {
+    "name": "Windmill polder drainage",
+    "description": "Dikes and wind-driven scoops reclaim fertile coastal marshes for your farms and towns.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1632",
+    "cost": 125,
+    "requires": [
+      "waterwheel_mills",
+      "three_field_rotation"
+    ],
+    "effects": {
+      "output": 0.02,
+      "construction_speed": 0.01
+    }
+  },
+  "double_entry_ledgers": {
+    "name": "Double-entry accounting",
+    "description": "Balanced debit and credit books let your merchant houses audit voyages and long-distance credit.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1638",
+    "cost": 130,
+    "requires": [
+      "guild_workshops"
+    ],
+    "effects": {
+      "tax_efficiency": 0.015,
+      "trade_reach": 0.015
+    }
+  },
+  "chartered_joint_stock": {
+    "name": "Joint-stock trading companies",
+    "description": "Pooled merchant shares finance oceanic fleets while sharing maritime risk across investors.",
+    "category": "industry",
+    "era": "confessional",
+    "anchor": "1648",
+    "cost": 145,
+    "requires": [
+      "double_entry_ledgers"
+    ],
+    "effects": {
+      "trade_reach": 0.02,
+      "credit_capacity": 0.02
+    }
+  },
+  "movable_type_press": {
+    "name": "Movable-type printing",
+    "description": "Cast metal type turns treatises, edicts and broadsheets into cheap print across your cities.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1619",
+    "cost": 80,
+    "requires": [],
+    "effects": {
+      "research_speed": 0.02
+    }
+  },
+  "crown_credit": {
+    "name": "Crown credit houses",
+    "description": "Pledged tax farms and royal annuities let your treasury borrow money against future revenue.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1622",
+    "cost": 95,
+    "requires": [],
+    "effects": {
+      "credit_capacity": 0.02,
+      "borrowing_cost": -0.01
+    }
+  },
+  "royal_chancery": {
+    "name": "Permanent royal chancery",
+    "description": "Salaried clerks keep central archives and seal every decree issued in your name.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1626",
+    "cost": 105,
+    "requires": [
+      "movable_type_press"
+    ],
+    "effects": {
+      "tax_efficiency": 0.015
+    }
+  },
+  "confessional_academies": {
+    "name": "Confessional colleges",
+    "description": "Seminaries and Latin grammar schools train literate clergy, jurists and crown administrators.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1630",
+    "cost": 115,
+    "requires": [
+      "movable_type_press"
+    ],
+    "effects": {
+      "research_speed": 0.02
+    }
+  },
+  "estates_fiscal_compact": {
+    "name": "Estates tax compacts",
+    "description": "Negotiated subsidies with diets and estates secure regular taxes without sparking open revolt.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1636",
+    "cost": 125,
+    "requires": [
+      "crown_credit",
+      "royal_chancery"
+    ],
+    "effects": {
+      "tax_efficiency": 0.015,
+      "credit_capacity": 0.015
+    }
+  },
+  "diplomatic_immunity": {
+    "name": "Resident embassies",
+    "description": "Permanent envoys in foreign capitals replace ad-hoc heralds and keep your treaties legible.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1642",
+    "cost": 135,
+    "requires": [
+      "royal_chancery"
+    ],
+    "effects": {
+      "trade_reach": 0.015,
+      "assimilation": 0.01
+    }
+  },
+  "westphalian_sovereignty": {
+    "name": "Territorial sovereignty",
+    "description": "Mutual recognition of borders and rulers limits foreign meddling inside your own provinces.",
+    "category": "society",
+    "era": "confessional",
+    "anchor": "1648",
+    "cost": 150,
+    "requires": [
+      "diplomatic_immunity",
+      "estates_fiscal_compact"
+    ],
+    "effects": {
+      "tax_efficiency": 0.015,
+      "movement_activity": -0.01
+    }
+  },
+  "pike_and_shot_drill": {
+    "name": "Pike-and-shot formations",
+    "description": "Interlocking squares of pikemen shield your musketeers from shock cavalry charges.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1619",
+    "cost": 80,
+    "requires": [],
+    "effects": {
+      "army_attack": 0.015,
+      "army_defense": 0.015
+    }
+  },
+  "matchlock_musketry": {
+    "name": "Standardized matchlocks",
+    "description": "Uniform bore calibres and paper cartridges speed up volley fire across your infantry companies.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1622",
+    "cost": 95,
+    "requires": [
+      "pike_and_shot_drill"
+    ],
+    "effects": {
+      "army_attack": 0.02
+    }
+  },
+  "trace_italienne": {
+    "name": "Star bastion fortifications",
+    "description": "Low-slung angled earthworks and ravelins deflect cannonballs and sweep siege trenches with crossfire.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1628",
+    "cost": 110,
+    "requires": [
+      "pike_and_shot_drill"
+    ],
+    "effects": {
+      "army_defense": 0.025,
+      "entrenchment_speed": 0.02
+    }
+  },
+  "field_bronze_artillery": {
+    "name": "Light bronze field cannon",
+    "description": "Mobile three-pounder batteries march with your infantry instead of lagging behind in siege trains.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1632",
+    "cost": 120,
+    "requires": [
+      "matchlock_musketry",
+      "blast_furnace_smelting"
+    ],
+    "effects": {
+      "army_attack": 0.02
+    }
+  },
+  "tercio_countermarch": {
+    "name": "Rank countermarch volley",
+    "description": "Rotating firing ranks keep continuous musket smoke and lead pouring into advancing lines.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1636",
+    "cost": 125,
+    "requires": [
+      "matchlock_musketry"
+    ],
+    "effects": {
+      "organisation_recovery": 0.02,
+      "army_defense": 0.01
+    }
+  },
+  "mercenary_contracts": {
+    "name": "Military enterpriser patents",
+    "description": "Commissioned colonel-contractors raise full regiments quickly whenever your war chest is ready.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1640",
+    "cost": 130,
+    "requires": [
+      "crown_credit",
+      "pike_and_shot_drill"
+    ],
+    "effects": {
+      "recruitment_speed": 0.02,
+      "recruitment_cost": -0.015
+    }
+  },
+  "naval_broadside_tactics": {
+    "name": "Line-ahead naval broadsides",
+    "description": "Gun-deck sailing warships hold single line-ahead formations to concentrate broadside firepower.",
+    "category": "military",
+    "era": "confessional",
+    "anchor": "1645",
+    "cost": 140,
+    "requires": [
+      "field_bronze_artillery"
+    ],
+    "effects": {
+      "shipbuilding_speed": 0.02,
+      "naval_speed": 0.015
+    }
+  },
+  "coastal_galleon_yards": {
+    "name": "Oceanic galleon shipyards",
+    "description": "Deep-draft hulls and multi-masted rigging carry soldiers and silver across open oceans.",
+    "category": "logistics",
+    "era": "confessional",
+    "anchor": "1619",
+    "cost": 80,
+    "requires": [],
+    "effects": {
+      "shipbuilding_speed": 0.02,
+      "naval_speed": 0.015
+    }
+  },
+  "baggage_train_wagons": {
+    "name": "Quartermaster baggage trains",
+    "description": "Organized ox-drawn supply columns keep powder and hardtack behind your marching columns.",
+    "category": "logistics",
+    "era": "confessional",
+    "anchor": "1619",
+    "cost": 80,
+    "requires": [],
+    "effects": {
+      "supply": 0.02,
+      "army_speed": 0.01
+    }
+  },
+  "post_horse_relays": {
+    "name": "Royal post-horse relays",
+    "description": "Fresh relay mounts at roadside inns carry your dispatches across the realm in days.",
+    "category": "logistics",
+    "era": "confessional",
+    "anchor": "1626",
+    "cost": 105,
+    "requires": [
+      "baggage_train_wagons"
+    ],
+    "effects": {
+      "army_speed": 0.02,
+      "research_speed": 0.01
+    }
+  },
+  "river_barge_corridors": {
+    "name": "River towpaths and barges",
+    "description": "Dredged channels and horse towpaths move heavy grain and siege shot along inland rivers.",
+    "category": "logistics",
+    "era": "confessional",
+    "anchor": "1634",
+    "cost": 120,
+    "requires": [
+      "baggage_train_wagons",
+      "waterwheel_mills"
+    ],
+    "effects": {
+      "supply": 0.02,
+      "trade_reach": 0.015
+    }
+  },
+  "magnetic_compass_charts": {
+    "name": "Portolan compass charts",
+    "description": "Corrected magnetic variation tables and sea atlases guide your captains away from shoals.",
+    "category": "logistics",
+    "era": "confessional",
+    "anchor": "1640",
+    "cost": 130,
+    "requires": [
+      "coastal_galleon_yards"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "trade_reach": 0.015
+    }
+  },
+  "etappen_magazines": {
+    "name": "Frontier grain magazines",
+    "description": "Fortified border granaries feed marching armies without stripping local villages bare.",
+    "category": "logistics",
+    "era": "confessional",
+    "anchor": "1650",
+    "cost": 145,
+    "requires": [
+      "post_horse_relays",
+      "river_barge_corridors"
+    ],
+    "effects": {
+      "supply": 0.025,
+      "reinforcement_rate": 0.015
+    }
+  },
+  "state_manufactories": {
+    "name": "Royal manufactories",
+    "description": "State-sponsored centralized workshops gather hundreds of weavers and armourers under one roof.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1665",
+    "cost": 155,
+    "requires": [
+      "guild_workshops",
+      "chartered_joint_stock"
+    ],
+    "effects": {
+      "output": 0.02,
+      "construction_speed": 0.015
+    }
+  },
+  "mercantilist_tariffs": {
+    "name": "Mercantilist customs codes",
+    "description": "Protective import duties and navigation acts reserve domestic shipping for your own ports.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1670",
+    "cost": 160,
+    "requires": [
+      "chartered_joint_stock"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "trade_reach": 0.015
+    }
+  },
+  "enclosed_crop_yields": {
+    "name": "Four-course enclosed farming",
+    "description": "Turnip and clover rotations eliminate fallow years and feed larger winter livestock herds.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1685",
+    "cost": 175,
+    "requires": [
+      "drainage_polders"
+    ],
+    "effects": {
+      "output": 0.02
+    }
+  },
+  "coke_iron_smelting": {
+    "name": "Coke-fired blast furnaces",
+    "description": "Mineral coal baked into coke frees your ironworks from shrinking forest charcoal supplies.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1709",
+    "cost": 190,
+    "requires": [
+      "blast_furnace_smelting",
+      "state_manufactories"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_cost": -0.01
+    }
+  },
+  "atmospheric_mine_pumps": {
+    "name": "Atmospheric mine pumps",
+    "description": "Condensing steam cylinders pump groundwater out of deep coal and copper shafts.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1712",
+    "cost": 200,
+    "requires": [
+      "coke_iron_smelting"
+    ],
+    "effects": {
+      "output": 0.02,
+      "construction_speed": 0.015
+    }
+  },
+  "flying_shuttle_looms": {
+    "name": "Flying-shuttle weaving",
+    "description": "Cord-driven shuttles double the output of every loom in your textile provinces.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1733",
+    "cost": 220,
+    "requires": [
+      "state_manufactories"
+    ],
+    "effects": {
+      "output": 0.025
+    }
+  },
+  "central_bank_notes": {
+    "name": "National bank banknotes",
+    "description": "A chartered bank backs circulating paper notes and lowers the interest rate on your sovereign debt.",
+    "category": "industry",
+    "era": "absolutism",
+    "anchor": "1694",
+    "cost": 185,
+    "requires": [
+      "crown_credit",
+      "mercantilist_tariffs"
+    ],
+    "effects": {
+      "credit_capacity": 0.025,
+      "borrowing_cost": -0.015
+    }
+  },
+  "royal_academies_of_science": {
+    "name": "Royal academies of science",
+    "description": "State-endowed fellows publish empirical experiments and award prizes for navigation and optics.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1662",
+    "cost": 150,
+    "requires": [
+      "confessional_academies"
+    ],
+    "effects": {
+      "research_speed": 0.03
+    }
+  },
+  "intendant_bureaucracy": {
+    "name": "Provincial intendants",
+    "description": "Royally appointed commissioners override local noble immunities to collect revenue and police roads.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1668",
+    "cost": 160,
+    "requires": [
+      "westphalian_sovereignty",
+      "royal_chancery"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "settlement": 0.015
+    }
+  },
+  "dutch_learning": {
+    "name": "Translated foreign treatises",
+    "description": "Licensed scholars translate foreign anatomy, astronomy and metallurgy manuals through maritime ports.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1720",
+    "cost": 185,
+    "requires": [
+      "royal_academies_of_science",
+      "magnetic_compass_charts"
+    ],
+    "effects": {
+      "research_speed": 0.025,
+      "trade_reach": 0.015
+    }
+  },
+  "early_enlightenment_salons": {
+    "name": "Learned coffeehouses and salons",
+    "description": "Periodicals and urban salons spread political economy and natural philosophy beyond court walls.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1715",
+    "cost": 190,
+    "requires": [
+      "royal_academies_of_science"
+    ],
+    "effects": {
+      "research_speed": 0.025
+    }
+  },
+  "cadastral_tax_surveys": {
+    "name": "Provincial land cadastres",
+    "description": "Measured parcel maps assess land values fairly and curb tax evasion by exempt estates.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1730",
+    "cost": 210,
+    "requires": [
+      "intendant_bureaucracy"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "construction_speed": 0.015
+    }
+  },
+  "encyclopedic_lexicons": {
+    "name": "Systematic encyclopedias",
+    "description": "Illustrated compendia catalogue every trade, craft and scientific instrument in print.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1751",
+    "cost": 230,
+    "requires": [
+      "early_enlightenment_salons"
+    ],
+    "effects": {
+      "research_speed": 0.03
+    }
+  },
+  "physiocratic_reform": {
+    "name": "Internal grain liberalization",
+    "description": "Removing internal provincial tolls lets grain move freely from surplus regions to hungry towns.",
+    "category": "society",
+    "era": "absolutism",
+    "anchor": "1758",
+    "cost": 235,
+    "requires": [
+      "enclosed_crop_yields",
+      "encyclopedic_lexicons"
+    ],
+    "effects": {
+      "output": 0.015,
+      "tax_efficiency": 0.015
+    }
+  },
+  "standing_royal_regiments": {
+    "name": "Standing royal regiments",
+    "description": "Year-round uniformed regulars drilled under state pay replace seasonal feudal and mercenary levies.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1661",
+    "cost": 150,
+    "requires": [
+      "tercio_countermarch",
+      "royal_chancery"
+    ],
+    "effects": {
+      "organisation_recovery": 0.025,
+      "recruitment_speed": 0.02
+    }
+  },
+  "vauban_bastion_siegecraft": {
+    "name": "Parallel siege sapping",
+    "description": "Zigzag approach trenches and ricochet batteries crack even the strongest border fortresses.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1675",
+    "cost": 170,
+    "requires": [
+      "trace_italienne",
+      "field_bronze_artillery"
+    ],
+    "effects": {
+      "army_defense": 0.025,
+      "entrenchment_speed": 0.025
+    }
+  },
+  "flintlock_bayonet": {
+    "name": "Flintlock and socket bayonet",
+    "description": "Ring bayonets merge pikeman and musketeer into one soldier who fires and charges with one weapon.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1690",
+    "cost": 185,
+    "requires": [
+      "matchlock_musketry",
+      "standing_royal_regiments"
+    ],
+    "effects": {
+      "army_attack": 0.025,
+      "army_defense": 0.015
+    }
+  },
+  "linear_infantry_tactics": {
+    "name": "Disciplined linear volley",
+    "description": "Three-rank formations marched to cadenced drumbeat deliver synchronized platoon volleys under fire.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1705",
+    "cost": 200,
+    "requires": [
+      "flintlock_bayonet"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "organisation_recovery": 0.015
+    }
+  },
+  "ships_of_the_line": {
+    "name": "Rated ships of the line",
+    "description": "Two- and three-decker oak battleships anchor permanent sea-control squadrons in home waters.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1680",
+    "cost": 175,
+    "requires": [
+      "naval_broadside_tactics",
+      "coastal_galleon_yards"
+    ],
+    "effects": {
+      "shipbuilding_speed": 0.02,
+      "naval_speed": 0.02
+    }
+  },
+  "mobile_horse_artillery": {
+    "name": "Galloping horse artillery",
+    "description": "Mounted gunners ride beside light howitzers to redeploy fire rapidly across the battlefield.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1745",
+    "cost": 225,
+    "requires": [
+      "field_bronze_artillery",
+      "linear_infantry_tactics"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "army_speed": 0.02
+    }
+  },
+  "canton_conscription_rolls": {
+    "name": "Regional canton levies",
+    "description": "Each province maintains permanent muster rolls so depleted regiments refill from home districts.",
+    "category": "military",
+    "era": "absolutism",
+    "anchor": "1733",
+    "cost": 215,
+    "requires": [
+      "standing_royal_regiments",
+      "cadastral_tax_surveys"
+    ],
+    "effects": {
+      "recruitment_speed": 0.025,
+      "reinforcement_rate": 0.02
+    }
+  },
+  "royal_dockyard_arsenals": {
+    "name": "Naval drydock arsenals",
+    "description": "Stone drydocks, ropewalks and sail lofts refit entire war fleets between campaigning seasons.",
+    "category": "logistics",
+    "era": "absolutism",
+    "anchor": "1665",
+    "cost": 155,
+    "requires": [
+      "coastal_galleon_yards",
+      "state_manufactories"
+    ],
+    "effects": {
+      "shipbuilding_speed": 0.025,
+      "supply": 0.015
+    }
+  },
+  "paved_post_turnpikes": {
+    "name": "Gravelled royal highways",
+    "description": "Crowned stone roads keep artillery caissons and merchant wagons moving even in autumn mud.",
+    "category": "logistics",
+    "era": "absolutism",
+    "anchor": "1685",
+    "cost": 175,
+    "requires": [
+      "post_horse_relays"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "trade_reach": 0.015
+    }
+  },
+  "inland_lock_canals": {
+    "name": "Summit-level lock canals",
+    "description": "Staircase pound locks link separate river basins so coal and grain barges cross watersheds.",
+    "category": "logistics",
+    "era": "absolutism",
+    "anchor": "1681",
+    "cost": 170,
+    "requires": [
+      "river_barge_corridors",
+      "drainage_polders"
+    ],
+    "effects": {
+      "supply": 0.02,
+      "trade_reach": 0.02
+    }
+  },
+  "marine_chronometer": {
+    "name": "Marine longitude chronometers",
+    "description": "Precision sea clocks determine exact longitude on ocean crossings, cutting wrecks and travel times.",
+    "category": "logistics",
+    "era": "absolutism",
+    "anchor": "1735",
+    "cost": 215,
+    "requires": [
+      "magnetic_compass_charts",
+      "royal_academies_of_science"
+    ],
+    "effects": {
+      "naval_speed": 0.03,
+      "trade_reach": 0.02
+    }
+  },
+  "commissariat_depots": {
+    "name": "Central army commissariat",
+    "description": "Uniform rations, shoe contracts and wagon trains standardize logistics across every field army.",
+    "category": "logistics",
+    "era": "absolutism",
+    "anchor": "1710",
+    "cost": 195,
+    "requires": [
+      "etappen_magazines",
+      "standing_royal_regiments"
+    ],
+    "effects": {
+      "supply": 0.025,
+      "reinforcement_rate": 0.015
+    }
+  },
+  "copper_hull_sheathing": {
+    "name": "Copper-sheathed ship hulls",
+    "description": "Thin copper plates guard wooden hulls against shipworms and fouling, preserving fleet speed.",
+    "category": "logistics",
+    "era": "absolutism",
+    "anchor": "1761",
+    "cost": 235,
+    "requires": [
+      "ships_of_the_line",
+      "royal_dockyard_arsenals"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "shipbuilding_speed": 0.015
+    }
+  },
+  "spinning_jenny_mills": {
+    "name": "Water-frame spinning mills",
+    "description": "Multi-spindle spinning frames powered by rivers turn raw cotton and wool into industrial yarn.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1770",
+    "cost": 230,
+    "requires": [
+      "flying_shuttle_looms"
+    ],
+    "effects": {
+      "output": 0.025
+    }
+  },
+  "steam_power": {
+    "name": "Rotative steam engines",
+    "description": "Separate-condenser steam engines turn coal into rotary power anywhere factories can be built.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1776",
+    "cost": 250,
+    "requires": [
+      "atmospheric_mine_pumps",
+      "coke_iron_smelting"
+    ],
+    "effects": {
+      "output": 0.03,
+      "construction_speed": 0.02
+    }
+  },
+  "puddling_iron_forges": {
+    "name": "Puddling wrought iron",
+    "description": "Reverberatory coal furnaces and grooved rollers turn brittle pig iron into structural bar iron.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1784",
+    "cost": 265,
+    "requires": [
+      "coke_iron_smelting"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_cost": -0.01
+    }
+  },
+  "interchangeable_parts": {
+    "name": "Standardized machine gauges",
+    "description": "Precision jigs and gauges let armories swap identical lock parts instead of filing every piece by hand.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1798",
+    "cost": 295,
+    "requires": [
+      "steam_power",
+      "puddling_iron_forges"
+    ],
+    "effects": {
+      "output": 0.025,
+      "recruitment_cost": -0.015
+    }
+  },
+  "jacquard_loom_control": {
+    "name": "Punched-card pattern looms",
+    "description": "Chains of perforated cards automate intricate silk and brocade patterns on workshop looms.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1804",
+    "cost": 310,
+    "requires": [
+      "spinning_jenny_mills"
+    ],
+    "effects": {
+      "output": 0.02
+    }
+  },
+  "gas_street_lighting": {
+    "name": "Coal-gas illumination",
+    "description": "Piped coal gas lights factory floors and avenues after dusk, extending productive urban hours.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1807",
+    "cost": 315,
+    "requires": [
+      "steam_power"
+    ],
+    "effects": {
+      "output": 0.015,
+      "research_speed": 0.015
+    }
+  },
+  "leblanc_chemical_soda": {
+    "name": "Synthetic alkali works",
+    "description": "Industrial soda ash from salt and sulfuric acid feeds glassmaking, soap and textile bleaching.",
+    "category": "industry",
+    "era": "revolutions",
+    "anchor": "1791",
+    "cost": 280,
+    "requires": [
+      "state_manufactories",
+      "encyclopedic_lexicons"
+    ],
+    "effects": {
+      "output": 0.02,
+      "construction_cost": -0.01
+    }
+  },
+  "constitutional_charters": {
+    "name": "Written constitutional charters",
+    "description": "Public budgets and codified rights bind taxation to consent and anchor long-term bond markets.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1787",
+    "cost": 240,
+    "requires": [
+      "early_enlightenment_salons",
+      "intendant_bureaucracy"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "credit_capacity": 0.02
+    }
+  },
+  "nationalism": {
+    "name": "Civic nationalism",
+    "description": "Shared flags, vernacular print and citizen loyalty turn passive subjects into defenders of the homeland.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1792",
+    "cost": 260,
+    "requires": [
+      "constitutional_charters",
+      "encyclopedic_lexicons"
+    ],
+    "effects": {
+      "militia_readiness": 0.03,
+      "assimilation": 0.02
+    }
+  },
+  "metric_standardization": {
+    "name": "Decimal weights and measures",
+    "description": "Unified metres, grams and decimal coinage sweep away tangled provincial bushels and cubits.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1795",
+    "cost": 275,
+    "requires": [
+      "encyclopedic_lexicons",
+      "cadastral_tax_surveys"
+    ],
+    "effects": {
+      "research_speed": 0.02,
+      "trade_reach": 0.02
+    }
+  },
+  "smallpox_vaccination": {
+    "name": "Jennerian vaccination",
+    "description": "Cowpox inoculation curbs deadly smallpox waves across crowded towns and winter army camps.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1798",
+    "cost": 285,
+    "requires": [
+      "royal_academies_of_science",
+      "metric_standardization"
+    ],
+    "effects": {
+      "output": 0.02,
+      "reinforcement_rate": 0.015
+    }
+  },
+  "napoleonic_civil_codes": {
+    "name": "Unified civil legal codes",
+    "description": "Uniform property, contract and inheritance statutes replace overlapping feudal customs nationwide.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1804",
+    "cost": 305,
+    "requires": [
+      "constitutional_charters",
+      "nationalism"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "assimilation": 0.02
+    }
+  },
+  "polytechnic_institutes": {
+    "name": "Polytechnic engineering schools",
+    "description": "Competitive academies train civil and military engineers in calculus, mechanics and chemistry.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1794",
+    "cost": 275,
+    "requires": [
+      "metric_standardization",
+      "steam_power"
+    ],
+    "effects": {
+      "research_speed": 0.035
+    }
+  },
+  "parliamentary_abolitionism": {
+    "name": "Abolitionist maritime treaties",
+    "description": "Parliamentary acts and maritime patrols dismantle coerced labour trafficking and broaden free commerce.",
+    "category": "society",
+    "era": "revolutions",
+    "anchor": "1807",
+    "cost": 320,
+    "requires": [
+      "constitutional_charters",
+      "physiocratic_reform"
+    ],
+    "effects": {
+      "trade_reach": 0.015,
+      "credit_capacity": 0.015
+    }
+  },
+  "gribeauval_field_guns": {
+    "name": "Bored-solid siege and field guns",
+    "description": "Lathe-bored barrels with elevating screws and standardized carriages double artillery accuracy.",
+    "category": "military",
+    "era": "revolutions",
+    "anchor": "1776",
+    "cost": 240,
+    "requires": [
+      "mobile_horse_artillery",
+      "puddling_iron_forges"
+    ],
+    "effects": {
+      "army_attack": 0.025
+    }
+  },
+  "mass_conscription": {
+    "name": "Mass citizen conscription",
+    "description": "Universal military service calls entire age cohorts to arms when the republic or crown is in peril.",
+    "category": "military",
+    "era": "revolutions",
+    "anchor": "1793",
+    "cost": 265,
+    "requires": [
+      "nationalism",
+      "canton_conscription_rolls"
+    ],
+    "effects": {
+      "recruitment_speed": 0.035,
+      "reinforcement_rate": 0.025
+    }
+  },
+  "corps_system_command": {
+    "name": "All-arms army corps",
+    "description": "Self-contained corps of infantry, cavalry and artillery march by parallel roads and converge in battle.",
+    "category": "military",
+    "era": "revolutions",
+    "anchor": "1800",
+    "cost": 290,
+    "requires": [
+      "mass_conscription",
+      "linear_infantry_tactics"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "organisation_recovery": 0.02
+    }
+  },
+  "light_skirmisher_screens": {
+    "name": "Open-order skirmishers",
+    "description": "Riflemen and voltigeurs take cover ahead of dense columns to pick off enemy gunners and officers.",
+    "category": "military",
+    "era": "revolutions",
+    "anchor": "1795",
+    "cost": 275,
+    "requires": [
+      "flintlock_bayonet",
+      "mass_conscription"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "army_defense": 0.015
+    }
+  },
+  "shrapnel_artillery_shells": {
+    "name": "Timed airburst canister shells",
+    "description": "Fused spherical case shot scatters musket balls above enemy infantry lines beyond canister range.",
+    "category": "military",
+    "era": "revolutions",
+    "anchor": "1803",
+    "cost": 305,
+    "requires": [
+      "gribeauval_field_guns"
+    ],
+    "effects": {
+      "army_attack": 0.025
+    }
+  },
+  "general_staff_war_college": {
+    "name": "General staff war academies",
+    "description": "Trained staff officers draft mobilization timetables, march tables and topographic plans before war begins.",
+    "category": "military",
+    "era": "revolutions",
+    "anchor": "1810",
+    "cost": 330,
+    "requires": [
+      "corps_system_command",
+      "polytechnic_institutes"
+    ],
+    "effects": {
+      "organisation_recovery": 0.025,
+      "reinforcement_rate": 0.02
+    }
+  },
+  "semaphore_telegraph": {
+    "name": "Optical semaphore towers",
+    "description": "Hilltop shutter towers relay coded military orders from capital to frontier in minutes.",
+    "category": "logistics",
+    "era": "revolutions",
+    "anchor": "1792",
+    "cost": 255,
+    "requires": [
+      "post_horse_relays",
+      "metric_standardization"
+    ],
+    "effects": {
+      "army_speed": 0.02,
+      "organisation_recovery": 0.015
+    }
+  },
+  "macadam_highways": {
+    "name": "Crushed-stone macadam roads",
+    "description": "Compacted crushed-stone roadbeds drain rainwater rapidly and carry heavy coach and freight traffic.",
+    "category": "logistics",
+    "era": "revolutions",
+    "anchor": "1816",
+    "cost": 335,
+    "requires": [
+      "paved_post_turnpikes"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "supply": 0.02
+    }
+  },
+  "canned_field_rations": {
+    "name": "Hermetic preserved rations",
+    "description": "Heat-sealed glass jars and tin canisters keep meat and broth edible through long sea voyages.",
+    "category": "logistics",
+    "era": "revolutions",
+    "anchor": "1810",
+    "cost": 315,
+    "requires": [
+      "commissariat_depots",
+      "leblanc_chemical_soda"
+    ],
+    "effects": {
+      "supply": 0.025,
+      "reinforcement_rate": 0.015
+    }
+  },
+  "steam_paddle_packets": {
+    "name": "Steam paddle vessels",
+    "description": "Coal-fired sidewheel packets push steadily up rivers and coastal straits against wind and tide.",
+    "category": "logistics",
+    "era": "revolutions",
+    "anchor": "1812",
+    "cost": 325,
+    "requires": [
+      "steam_power",
+      "copper_hull_sheathing"
+    ],
+    "effects": {
+      "naval_speed": 0.03,
+      "shipbuilding_speed": 0.02
+    }
+  },
+  "forage_requisition_corps": {
+    "name": "Mobile divisional supply trains",
+    "description": "Dedicated transport battalions shuttle bread and ammunition forward between corps magazines and battle lines.",
+    "category": "logistics",
+    "era": "revolutions",
+    "anchor": "1796",
+    "cost": 270,
+    "requires": [
+      "corps_system_command",
+      "commissariat_depots"
+    ],
+    "effects": {
+      "supply": 0.02,
+      "army_speed": 0.015
+    }
+  },
+  "maritime_signal_flags": {
+    "name": "Numeric naval signal books",
+    "description": "Numbered flag hoists allow fleet admirals to manoeuvre dozens of warships simultaneously in combat.",
+    "category": "logistics",
+    "era": "revolutions",
+    "anchor": "1800",
+    "cost": 285,
+    "requires": [
+      "marine_chronometer",
+      "ships_of_the_line"
+    ],
+    "effects": {
+      "naval_speed": 0.02,
+      "shipbuilding_speed": 0.015
+    }
+  }
+}

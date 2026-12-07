@@ -1,0 +1,18 @@
+{
+  "New organization…": "Nuova organizzazione…",
+  "Invalid political capital or founding cost.": "Capitale politico o costo di fondazione non valido.",
+  "Not enough political capital to found an organization.": "Capitale politico insufficiente per fondare un'organizzazione.",
+  "Another membership application can be submitted in {0} days.": "Una nuova domanda di adesione potrà essere presentata tra {0} giorni.",
+  "Your country has no pending membership application here.": "Il tuo paese non ha alcuna domanda di adesione in sospeso qui.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "Costo di fondazione: {0} al fondo comune e {1:0.#} di capitale politico.",
+  "Observer mode cannot issue diplomatic orders.": "La modalità osservatore non può impartire ordini diplomatici.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "La tua domanda di adesione attende l'assemblea. La votazione si chiude tra {0} giorni.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "Presenta domanda di adesione per avviare il voto in assemblea. L'approvazione dà un invito, non l'ingresso automatico; potrai poi accettare o rifiutare.",
+  "Withdraw application": "Ritira domanda",
+  "Apply for membership": "Chiedi l'adesione",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "Una grande potenza può mediare in questa crisi o dissuadere un aggressore sostenendo una delle parti. L'intervento non è una dichiarazione di guerra.",
+  "Offer mediation ({0})": "Offri mediazione ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "Mediazione aperta. Il costo è stato pagato e le tensioni si sono ridotte.",
+  "Deter aggression against {0}": "Dissuadi aggressioni contro {0}",
+  "Great Power intervention recorded. No war was declared.": "Intervento di grande potenza registrato. Nessuna guerra è stata dichiarata."
+}

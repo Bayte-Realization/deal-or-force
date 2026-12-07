@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "Anexar",
+  "peace.annex.conference_tip": "Reivindicar todas as províncias do líder de guerra inimigo para anexação total. Limpa termos de libertação e subjugação.",
+  "peace.annex.war_detail_desc_fmt": "Anexar todo o território de {0} e encerrar a guerra.",
+  "mobile.override.peace_brush_tip": "Pinte província por província: toque para reivindicar, segure ou use o modo Liberar para desistir.",
+  "mobile.override.peace_frame_tip": "Arraste um retângulo: reivindica tudo o que está dentro, ou desiste no modo Liberar."
+}

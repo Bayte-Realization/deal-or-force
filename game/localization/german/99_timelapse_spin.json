@@ -1,0 +1,9 @@
+{
+  "shell.showcase_spin_short": "Erd-Autodrehung",
+  "shell.showcase_spin_stop": "Drehung stoppen",
+  "shell.showcase_spin_stop_short": "STOPP",
+  "shell.showcase_spin_more": "Autodrehung",
+  "shell.showcase_spin_more_on": "Drehung stopp.",
+  "shell.showcase_spin_tip": "Automatische langsame Erdrotation für Präsentationen und Zeitraffer. Zum Stoppen erneut tippen.",
+  "shell.showcase_spin_active_tip": "Automatische Erdrotation ist aktiv. Klicken oder tippen, um die Drehung zu stoppen."
+}
