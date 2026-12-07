@@ -59,6 +59,9 @@ public static class Plural
             "slavic" => Slavic(magnitude),
             // Japanese, Chinese, Korean, Turkish: the noun does not change at all.
             "single" => Form.One,
+            // French, Brazilian Portuguese, Hindi: nought is singular too - "0 division",
+            // as CLDR counts them; English says "0 divisions".
+            "zero-one" => magnitude <= 1 ? Form.One : Form.Many,
             _ => magnitude == 1 ? Form.One : Form.Many
         };
     }

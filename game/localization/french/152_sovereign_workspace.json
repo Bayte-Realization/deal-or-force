@@ -47,7 +47,7 @@
   "Observer mode cannot issue financial orders.": "Le mode observateur ne peut pas émettre d'ordres financiers.",
   "A landless movement has no sovereign bond market.": "Un mouvement sans territoire n'a pas de marché d'obligations souveraines.",
   "Restructuring requires default or insolvency.": "La restructuration exige un défaut de paiement ou une insolvabilité.",
-  "The restructuring cooldown has not expired.": "Le délai de carence avant restructuration n'est pas expiré.",
+  "The restructuring cooldown has not expired.": "Le délai avant une nouvelle restructuration n'est pas écoulé.",
   "Enter an amount above zero.": "Saisis un montant supérieur à zéro.",
   "Requested issue exceeds available credit. Reduce the amount; the weekly allowance is shared.": "L'émission demandée dépasse le crédit disponible. Réduis le montant ; le plafond hebdomadaire est partagé.",
   "Principal repayment must fit both available cash and outstanding principal.": "Le remboursement du principal doit tenir dans les liquidités disponibles et dans le principal dû.",

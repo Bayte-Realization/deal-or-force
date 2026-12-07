@@ -6,7 +6,7 @@
   "shell.ws.build.kpi_weekly_sub_fmt": "plafond {0}/sem.",
   "shell.ws.build.kpi_weekly_nocap": "aucun plafond hebdo.",
   "shell.ws.build.kpi_capacity": "CAPACITÉ DE BÂTI",
-  "shell.ws.build.kpi_pace_fmt": "rythme {0:0}% · {1} créneaux",
+  "shell.ws.build.kpi_pace_fmt": "rythme {0:0} % · {1} créneaux",
   "shell.ws.build.kpi_treasury": "TRÉSOR",
   "shell.ws.build.kpi_treasury_sub_fmt": "reste à payer {0}",
   "shell.ws.build.region_label": "Région",

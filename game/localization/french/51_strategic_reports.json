@@ -22,7 +22,7 @@
   "{0}: {1:0.##} units": "{0} : {1:0.##} unités",
   "Additional suppliers: {0}": "Autres fournisseurs : {0}",
   "Imports without supplier attribution: {0:0.##} units": "Importations sans fournisseur identifié : {0:0.##} unités",
-  "chronicle.war_started": "{0} déclare la guerre à {1}.",
+  "chronicle.war_started": "Guerre : {0} contre {1}.",
   "chronicle.peace_signed": "{0} et {1} signent un traité de paix.",
   "chronicle.embargo_started": "{0} décrète un embargo contre {1}.",
   "chronicle.embargo_ended": "{0} lève son embargo contre {1}.",

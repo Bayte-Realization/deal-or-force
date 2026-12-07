@@ -13,7 +13,7 @@
   "Fleets join only in the same port or within a day's sail of each other.": "Les flottes ne fusionnent que dans un même port ou à moins d'un jour de mer l'une de l'autre.",
   "A single hull cannot be split.": "Une coque isolée ne peut être scindée.",
   "A fleet in action cannot divide.": "Une flotte au combat ne peut pas se scinder.",
-  "{0}. {1} Squadron": "{0}e escadre {1}",
+  "{0}. {1} Squadron": "Escadre {1} n° {0}",
   "Split in half: {0:N0} formations selected, {1:N0} left where they stand.": "Scindée en deux : {0:N0} formations sélectionnées, {1:N0} laissées sur place.",
   "Split in half: {0} selected, {1} left as they were.": "Scindée en deux : {0} sélectionnées, {1} laissées en l'état.",
   "Needed to proclaim: {0} ({1:P0} of the territory)": "Requis pour proclamer : {0} ({1:P0} du territoire)",

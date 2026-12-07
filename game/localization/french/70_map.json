@@ -1,6 +1,6 @@
 {
-  "Observed battle · province #{0:N0}\n{1} vs {2}\nDetailed foreign combat reports unavailable.": "Bataille observée · province #{0:N0}\n{1} contre {2}\nRapports de combat étrangers détaillés indisponibles.",
-  "BATTLE · province #{0:N0}\n{1} vs {2}\nLosses {3:N0} / {4:N0}": "BATAILLE · province #{0:N0}\n{1} contre {2}\nPertes {3:N0} / {4:N0}",
+  "Observed battle · province #{0:N0}\n{1} vs {2}\nDetailed foreign combat reports unavailable.": "Bataille observée · province n° {0:N0}\n{1} contre {2}\nRapports de combat étrangers détaillés indisponibles.",
+  "BATTLE · province #{0:N0}\n{1} vs {2}\nLosses {3:N0} / {4:N0}": "BATAILLE · province n° {0:N0}\n{1} contre {2}\nPertes {3:N0} / {4:N0}",
   "Power {0:0.0} / {1:0.0} · plan {2:P0}": "Puissance {0:0.0} / {1:0.0} · plan {2:P0}",
   "{0} · {1:N0} observed divisions": "{0} · {1:N0} divisions observées",
   "Observed personnel: {0:N0}": "Effectifs observés : {0:N0}",

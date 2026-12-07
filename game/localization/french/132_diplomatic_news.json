@@ -2,7 +2,7 @@
   "WORLD": "MONDE",
   "Campaign day {0}": "Jour de campagne {0}",
   "Issue ultimatum": "Adresser un ultimatum",
-  "CONFIRM DEMAND ON {0}": "CONFIRMER L'EXIGENCE ENVERS {0}",
+  "CONFIRM DEMAND ON {0}": "CONFIRMER L'EXIGENCE ({0})",
   "Select one of their regions on the map first.": "Sélectionne d'abord l'une de leurs régions sur la carte.",
   "Demand a region. They may yield it or refuse; refusal is remembered as a reason for war.": "Exiger une région. Ils peuvent céder ou refuser ; un refus reste dans les mémoires comme un motif de guerre.",
   "Demand {0} from {1}? They may yield it, or refuse - and the refusal is a reason for war. Click the highlighted button again to confirm.": "Exiger {0} de {1} ? Ils peuvent céder ou refuser — et le refus constitue un motif de guerre. Clique de nouveau sur le bouton en surbrillance pour confirmer.",

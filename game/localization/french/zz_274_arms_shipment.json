@@ -25,7 +25,7 @@
   "Ask for a shipment": "Demander une livraison",
   "Ask for one finite shipment from their depots: {0}% of {1} days of intake, of goods they still cover. They may refuse. This does not hire them into the war and does not start a standing subsidy.": "Demander une livraison ponctuelle depuis leurs dépôts : {0} % de {1} jours d'entrées, parmi les biens qu'ils couvrent encore. Ils peuvent refuser. Cela ne les engage pas dans la guerre et n'ouvre aucune subvention permanente.",
   "Arms request · {0}\n{1}": "Demande d'armes · {0}\n{1}",
-  "Arms request #{0} · {1}": "Demande d'armes #{0} · {1}",
+  "Arms request #{0} · {1}": "Demande d'armes n° {0} · {1}",
   "Shipment sent": "Livraison envoyée",
   "{0} asks {1} for a shipment of ammunition and arms.": "{0} demande à {1} une livraison de munitions et d'armes.",
   "Pretext: {0}": "Motif : {0}",

@@ -1,7 +1,7 @@
 {
   "Income penalties": "Pénalités sur les recettes",
   "Broken promise: {0}": "Promesse rompue : {0}",
-  "An earlier event": "Un événement récent",
+  "An earlier event": "Un événement antérieur",
   "Financial crisis": "Crise financière",
   "Pandemic": "Pandémie",
   "Income: −{0}% for {1} days (about {2} a week)": "Recettes : −{0} % pendant {1} jours (environ {2} par semaine)",
@@ -32,7 +32,7 @@
   "Surplus spent down": "Excédent dépensé",
   "A treasury above what voters tolerate is spent on handouts and works, and where nobody answers to voters part of it leaks away.": "Un Trésor au-delà de ce que tolèrent les électeurs part en largesses et en travaux, et là où personne ne rend de comptes au scrutin, une part s'évapore.",
   "Raised alert upkeep": "Entretien d'alerte renforcée",
-  "Keeping the forces at a higher alert level costs money every week.": "Maintenir les forces à un niveau d'alerte supérieur coûte chaque semaine.",
+  "Keeping the forces at a higher alert level costs money every week.": "Maintenir les forces à un niveau d'alerte supérieur coûte de l'argent chaque semaine.",
   "Disasters and crises": "Catastrophes et crises",
   "Bills paid at once for a disaster. Most disasters now cut income for a time instead: see the income penalties.": "Factures réglées sur-le-champ pour une catastrophe. La plupart des catastrophes réduisent désormais temporairement les recettes : voir les pénalités sur les recettes.",
   "Tribute received": "Tribut reçu",

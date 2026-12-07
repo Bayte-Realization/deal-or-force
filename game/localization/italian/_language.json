@@ -10,5 +10,6 @@
   "culture": "it-IT",
   "plural": "one-other",
   "fonts": [],
-  "direction": "ltr"
+  "direction": "ltr",
+  "coverage": 44
 }

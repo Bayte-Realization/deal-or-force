@@ -418,6 +418,25 @@ domain: no conditions, credited here because it is right to say where the number
 The places file itself is not in the repository; `Tools/RegionPopulation` reads it to produce
 the figures.
 
+### Historical statistics (1986, 1854 and 1619 tables, era corridors)
+
+The tables under `game/history/*/1986`, `game/history/*/1854`, `game/history/*/1619` and
+`game/scenarios/_eras/` were compiled and changed by Bayte Realization from the open data below.
+The full register, with what each source feeds, is
+`game/scenarios/_eras/modern_history/sources_and_licenses.csv`. None of these organisations
+endorses the game.
+
+| Source | Terms |
+|---|---|
+| Maddison Project Database, version 2023: Bolt, Jutta and Jan Luiten van Zanden (2024), "Maddison style estimates of the evolution of the world economy: A new 2023 update", *Journal of Economic Surveys*, 1–41 ([rug.nl/ggdc](https://www.rug.nl/ggdc/historicaldevelopment/maddison/releases/maddison-project-database-2023)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); figures changed |
+| United Nations, Department of Economic and Social Affairs, Population Division, *World Population Prospects 2024* ([population.un.org/wpp](https://population.un.org/wpp/)) | Copyright © 2024 United Nations, [CC BY 3.0 IGO](http://creativecommons.org/licenses/by/3.0/igo/); the data were changed |
+| United Nations, Department of Economic and Social Affairs, Population Division, *World Urbanization Prospects: The 2018 Revision* ([population.un.org/wup](https://population.un.org/wup/)) | Copyright © 2019 United Nations, [CC BY 3.0 IGO](http://creativecommons.org/licenses/by/3.0/igo/); the data were changed |
+| The World Bank, *World Development Indicators* ([data.worldbank.org](https://data.worldbank.org/)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); figures changed |
+| Klein Goldewijk, K. et al., *HYDE — History Database of the Global Environment*, version 3.5, Utrecht University ([public.yoda.uu.nl](https://public.yoda.uu.nl/geo/UU01/F45D44.html)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); figures changed |
+| UNESCO Institute for Statistics, literacy data ([uis.unesco.org](https://uis.unesco.org/)) | [CC BY-SA 3.0 IGO](http://creativecommons.org/licenses/by-sa/3.0/igo/); the literacy corridor derived from it is shared under the same licence |
+| Wikidata ([wikidata.org](https://www.wikidata.org/)) and OpenHistoricalMap ([openhistoricalmap.org](https://www.openhistoricalmap.org/)) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| U.S. Arms Control and Disarmament Agency, *World Military Expenditures and Arms Transfers 1987* | public domain (17 U.S.C. § 105) |
+
 ---
 
 ## Editor plugins (`addons/`)

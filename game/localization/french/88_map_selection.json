@@ -2,7 +2,7 @@
   "Details": "Détails",
   "REGION": "RÉGION",
   "PROVINCE": "PROVINCE",
-  "PROVINCE #{0:N0}": "PROVINCE #{0:N0}",
+  "PROVINCE #{0:N0}": "PROVINCE N° {0:N0}",
   "At war · war score {0:+0.0;-0.0;0.0}": "En guerre · score de guerre {0:+0.0;-0.0;0.0}",
   "{0} · their opinion of us {1:+0;-0;0}": "{0} · leur opinion sur nous {1:+0;-0;0}",
   "What their economy and their army amount to is hidden until you have eyes on them.": "Ce que valent leur économie et leur armée demeure caché tant que tu n'as pas d'yeux chez eux.",

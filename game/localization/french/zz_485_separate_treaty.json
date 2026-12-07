@@ -24,7 +24,7 @@
   "{0} is given a trade agreement on its own terms.": "{0} obtient un accord commercial à ses propres conditions.",
   "{0}'s armed forces give up their equipment.": "Les forces armées de {0} cèdent leur équipement.",
   "The terms are read out in public in {0}.": "{0} : les conditions sont lues en public.",
-  "{0} is to answer to {1} as a {2}.": "{0} doit répondre devant {1} en tant que {2}.",
+  "{0} is to answer to {1} as a {2}.": "{0} relèvera de {1} en tant que {2}.",
   "{0} changes sides and joins the war against its old allies.": "{0} change de camp et entre en guerre contre ses anciens alliés.",
   "{0} leads the war on.": "{0} poursuit la conduite de la guerre.",
   "{0} has put a separate peace to you": "{0} te propose une paix séparée",
@@ -48,5 +48,5 @@
   "{0} changed sides and joined the war against its old allies": "{0} a changé de camp et est entré en guerre contre ses anciens alliés",
   "{0} received {1} provinces in {2}": "{0} a reçu {1} provinces ({2})",
   "A war's leader does not change sides in its own war.": "Le chef d'un camp ne change pas de camp dans sa propre guerre.",
-  "{0} answers to it and stays in this war: it would be fighting its own dependency.": "{0} répond devant lui et reste dans cette guerre : il combattrait son propre État sujet."
+  "{0} answers to it and stays in this war: it would be fighting its own dependency.": "{0} relève de lui et reste dans cette guerre : il combattrait son propre État sujet."
 }

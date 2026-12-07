@@ -19,12 +19,12 @@
   "peace.bilateral.ui.offer_trade": "Accorder des concessions commerciales",
   "peace.bilateral.ui.offer_trade_tip": "Accorder un accord commercial bilatéral favorable sur dix ans en échange de la paix.",
   "peace.bilateral.ui.offer_demilitarise": "Accepter la démilitarisation",
-  "peace.bilateral.ui.offer_demilitarise_tip": "Démobiliser partiellement tes divisions survivantes pour obtenir un important crédit au traité.",
+  "peace.bilateral.ui.offer_demilitarise_tip": "Démobiliser partiellement tes divisions survivantes pour gagner de nombreux points de négociation.",
   "peace.bilateral.ui.offer_drop_claims": "Renoncer aux revendications",
-  "peace.bilateral.ui.offer_drop_claims_tip": "Retirer officiellement ta revendication territoriale de guerre pour obtenir un crédit au traité.",
+  "peace.bilateral.ui.offer_drop_claims_tip": "Retirer officiellement ta revendication territoriale de guerre pour gagner des points de négociation.",
   "peace.bilateral.ui.offer_truce": "Garantir une trêve de dix ans",
   "peace.bilateral.ui.offer_truce_tip": "Lier les deux camps par une paix de dix ans au lieu de la trêve habituelle de cinq ans.",
   "peace.bilateral.ui.no_offerable_regions": "Aucune région hors capitale disponible à céder.",
-  "peace.bilateral.ui.offer_region_add_tip_fmt": "Proposer {0} ({1} provinces) pour gagner +{2:0.0} de crédit au traité. Clique pour l'inclure aux concessions.",
+  "peace.bilateral.ui.offer_region_add_tip_fmt": "Proposer {0} ({1} provinces) pour gagner +{2:0.0} points de négociation. Clique pour l'inclure dans les concessions.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} provinces, +{2:0.0} de crédit) est actuellement proposé. Clique pour retirer cette concession."
 }

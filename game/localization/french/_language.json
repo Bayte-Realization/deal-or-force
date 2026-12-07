@@ -8,7 +8,7 @@
   "english_name": "French",
   "flag": "FRA",
   "culture": "fr-FR",
-  "plural": "one-other",
+  "plural": "zero-one",
   "fonts": [],
   "direction": "ltr"
 }

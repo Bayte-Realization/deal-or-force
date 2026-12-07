@@ -4,7 +4,7 @@
   "film.subtitle": "La carte politique, une image par an, légendée d'après la chronique.",
   "film.offer": "Enregistré : {0}–{1}, {2} images. Le film sera placé dans {3}",
   "film.too_early": "La carte est enregistrée une fois par an. Un film requiert la première carte et au moins une année suivante.",
-  "film.busy": "Le monde est occupé à sa journée. Réessaie.",
+  "film.busy": "Le monde calcule encore sa journée. Réessaie dans un instant.",
   "film.no_world": "Aucune campagne n'est ouverte.",
   "film.size": "Format d'image",
   "film.start": "Réaliser le film",

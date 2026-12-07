@@ -28,7 +28,7 @@
   "shell.obs.readonly_banner": "Vue observateur (lecture seule) — clique sur n'importe quel pays pour l'inspecter.",
   "shell.obs.pause_enter": "Mode observateur  [F7]",
   "shell.obs.pause_leave": "Quitter le mode observateur  [F7]",
-  "shell.obs.pause_take_fmt": "Prendre le contrôle de {0}  [F7]",
+  "shell.obs.pause_take_fmt": "Prendre le contrôle : {0}  [F7]",
   "shell.obs.pause_world_tip": "Passer en mode observateur : aucun événement ne fige le temps, et cliquer sur un pays bascule immédiatement ton interface dessus.",
   "shell.obs.pause_leave_tip": "Rendre les commandes à ton pays et quitter le mode observateur.",
   "shell.obs.pause_take_tip_fmt": "Quitter le mode observateur et prendre le commandement direct de {0}.",

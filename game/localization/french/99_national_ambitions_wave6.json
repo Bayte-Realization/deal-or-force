@@ -6,7 +6,7 @@
   "ambitions.err.slots_full": "Les {0} emplacements d'ambitions nationales actives sont tous occupés.",
   "ambitions.err.unknown_directive": "Directive de cabinet inconnue.",
   "ambitions.err.directive_active": "Cette directive de cabinet est déjà active.",
-  "ambitions.err.directive_cooldown": "Directive en délai de carence ({0} jours restants).",
+  "ambitions.err.directive_cooldown": "Directive indisponible : encore {0} jours d'attente.",
   "ambitions.err.need_treasury": "Exige {0} Md dans le Trésor.",
   "ambitions.err.need_pp": "Exige {0} points politiques.",
   "ambition.industrial_miracle.name": "Miracle industriel",

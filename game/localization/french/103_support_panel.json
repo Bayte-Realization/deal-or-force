@@ -6,7 +6,7 @@
   "LONG-RANGE FORCES": "FORCES À LONGUE PORTÉE",
   "SHOW REACH": "VOIR PORTÉE",
   "Centre the map on the selected formations and their reach.": "Centrer la carte sur les formations sélectionnées et leur portée.",
-  "REBASE ON MAP": "REBASER SUR CARTE",
+  "REBASE ON MAP": "REDÉPLOYER SUR LA CARTE",
   "Then click a region of the country on the map: the selected formations are based there, if it has posts free.": "Clique ensuite sur une région du pays sur la carte : les formations sélectionnées y sont basées, si des emplacements sont libres.",
   "CLEAR": "EFFACER",
   "▸ RAISE A FORMATION": "▸ LEVER UNE FORMATION",
@@ -26,7 +26,7 @@
   "Select or deselect every formation at this base.": "Sélectionner ou désélectionner toutes les formations de cette base.",
   "{0:P0} · {1:0} km": "{0:P0} · {1:0} km",
   "Strength lost over the front yesterday: the enemy's fighters, missile brigades and guns.": "Force perdue au-dessus du front hier : chasseurs, brigades de missiles et artillerie ennemis.",
-  "BASE LOST — REBASE IT": "BASE PERDUE — REBASER",
+  "BASE LOST — REBASE IT": "BASE PERDUE — REDÉPLOIE",
   "experience {0:P0}": "expérience {0:P0}",
   "Click to select; selected formations share their orders and are drawn on the map.": "Clique pour sélectionner ; les formations sélectionnées partagent leurs ordres et s'affichent sur la carte.",
   "Rest": "Repos",
@@ -47,5 +47,5 @@
   "{0} · {1} free": "{0} · libres : {1}",
   "reach {0:0} km · fire {1:0.#}": "portée {0:0} km · feu {1:0.#}",
   "Missions: {0}": "Missions : {0}",
-  "−{0:0.0}%": "−{0:0.0}%"
+  "−{0:0.0}%": "−{0:0.0} %"
 }

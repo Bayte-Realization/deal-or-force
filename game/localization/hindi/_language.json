@@ -8,7 +8,8 @@
   "english_name": "Hindi",
   "flag": "IND",
   "culture": "hi-IN",
-  "plural": "one-other",
+  "plural": "zero-one",
   "fonts": ["Nirmala UI", "Noto Sans Devanagari UI", "Noto Sans Devanagari", "Lohit Devanagari", "Mangal", "Kohinoor Devanagari"],
-  "direction": "ltr"
+  "direction": "ltr",
+  "coverage": 44
 }

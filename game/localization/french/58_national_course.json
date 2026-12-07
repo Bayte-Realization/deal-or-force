@@ -73,7 +73,7 @@
   "An existing alliance is required.": "Une alliance existante est requise.",
   "Alliance maintenance is disabled.": "L'entretien des alliances est désactivé.",
   "This alliance already has a funded programme.": "Cette alliance dispose déjà d'un programme financé.",
-  "The previous commitment is still on cooldown.": "L'engagement précédent est encore en délai de carence.",
+  "The previous commitment is still on cooldown.": "Le délai d'attente de l'engagement précédent n'est pas écoulé.",
   "Resolve sanctions or hostilities before funding joint work.": "Lève les sanctions ou cesse les hostilités avant de financer un programme commun.",
   "The treasury cannot meet the first weekly payment.": "Le Trésor ne peut couvrir le premier versement hebdomadaire.",
   "This proclamation has not already been made": "Cette proclamation n'a pas encore été faite"

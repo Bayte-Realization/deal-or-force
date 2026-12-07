@@ -32,7 +32,7 @@
   "{0} · steadfast ({1}%)": "{0} · résolu ({1} %)",
   "How much this member of the other side wants out of the war: a tired public, a losing side, its own land held, a long war, little binding it to its leader.": "À quel point ce membre du camp adverse veut quitter la guerre : opinion lasse, camp en difficulté, territoire occupé, conflit prolongé, lien faible avec le chef de coalition.",
   "Pay them to leave": "Payer pour son départ",
-  "Subsidise · ${0:0.00}B": "Subventionner · ${0:0.00} Md",
+  "Subsidise · ${0:0.00}B": "Subventionner · {0:0.00} Md$",
   "Pay this ally to stay in the war: money for its treasury and a little resolve for its public. Once in 90 days.": "Payer cet allié pour le maintenir en guerre : des fonds pour son Trésor et un peu de résolution pour son opinion. Une fois tous les 90 jours.",
   "{0} changed sides on {1}.": "{0} a changé de camp le {1}.",
   "{0} made a separate peace with {1} on {2}: {3}.": "{0} a signé une paix séparée avec {1} le {2} : {3}.",

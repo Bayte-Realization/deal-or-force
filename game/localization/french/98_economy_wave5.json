@@ -43,7 +43,7 @@
   "pm.smelter_electric_arc.name": "Four à arc électrique",
   "pm.smelter_electric_arc.desc": "Sidérurgie électrique à haut rendement (+20 % de production, −18 % de main-d'œuvre) réduisant le charbon grâce aux électrodes de graphite et au réseau électrique.",
   "pm.smelter_precision_alloy.name": "Aciérie d'alliages spéciaux",
-  "pm.smelter_precision_alloy.desc": "Métallurgie avancée (+32 % de production) délivrant acier et aluminium supplémentaires grâce au chrome, au nickel et au tungstène.",
+  "pm.smelter_precision_alloy.desc": "Métallurgie avancée (+32 % de production) produisant davantage d'acier et d'aluminium grâce au chrome, au nickel et au tungstène.",
   "pm.electronics_baseline.name": "Usine d'assemblage standard",
   "pm.electronics_baseline.desc": "Assemblage électronique de base.",
   "pm.electronics_cleanroom.name": "Lithographie en salle blanche",

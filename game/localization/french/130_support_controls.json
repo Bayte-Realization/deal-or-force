@@ -1,5 +1,5 @@
 {
-  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "Clic : sélectionner · Ctrl : basculer · Maj : plage · glisser : groupe · clic droit : rebaser",
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "Clic : sélectionner · Ctrl : basculer · Maj : plage · glisser : groupe · clic droit : changer de base",
   "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "Un clic en sélectionne une. Ctrl bascule ; Maj sélectionne une plage. Utilise la barre de commandement pour les missions.",
   "Standby / recover": "Attente / récupération",
   "Fire support": "Appui-feu",
@@ -8,7 +8,7 @@
   "Not enough posts for the whole selection.": "Pas assez d'emplacements pour toute la sélection.",
   "Need {0} posts · {1} free · {2} reserved for training.": "{0} emplacements requis · {1} libres · {2} réservés à l'instruction.",
   "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "{0} emplacements requis · {1} libres · {2} réservés à l'instruction. Rien n'a été déplacé.",
-  "Click to rebase the whole group. Esc cancels.": "Clique pour rebaser tout le groupe. Échap annule.",
+  "Click to rebase the whole group. Esc cancels.": "Clique pour redéployer tout le groupe. Échap annule.",
   "{0}: ordered {1} of {2} selected.": "{0} : ordre donné à {1} sur {2} sélectionnées.",
   "Readiness {0:P0} · reach {1:0} km": "Disponibilité {0:P0} · portée {1:0} km",
   "FIRE": "FEU",

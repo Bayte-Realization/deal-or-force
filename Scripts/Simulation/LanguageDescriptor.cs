@@ -28,6 +28,11 @@ namespace DealOrForce.Simulation;
 ///       "direction": "ltr"
 ///     }
 ///
+/// A translation that is not finished says how far it has got with `"coverage": 44` - the
+/// share of the English lines it has, in per cent. The language list marks such a language
+/// with that figure, so nobody picks it expecting a whole game in it; leave the field out once
+/// every line is there. The stand checks the figure against the tables.
+///
 /// A folder with a descriptor and no tables yet is a language already: it is on the list, and
 /// every line shows in English until a table gives it its own. The older way - `language.name`,
 /// `language.culture` and `language.plural` rows inside a table - still works for a translation
@@ -41,7 +46,7 @@ public sealed class LanguageDescriptor
     private static readonly string[] FontFileExtensions = { ".ttf", ".otf", ".ttc", ".otc", ".woff", ".woff2", ".pfb", ".pfm" };
     private static readonly HashSet<string> KnownFields = new(StringComparer.Ordinal)
     {
-        "id", "native_name", "english_name", "flag", "culture", "plural", "fonts", "direction"
+        "id", "native_name", "english_name", "flag", "culture", "plural", "fonts", "direction", "coverage"
     };
 
     public string Id { get; private init; } = "";
@@ -67,6 +72,12 @@ public sealed class LanguageDescriptor
     public string Direction { get; private init; } = "ltr";
 
     public bool RightToLeft => string.Equals(Direction, "rtl", StringComparison.Ordinal);
+
+    /// <summary>
+    /// How much of the English text the language's tables have, in per cent (0-100), as the
+    /// descriptor declares it; -1 when it declares nothing, which means "complete".
+    /// </summary>
+    public int Coverage { get; private init; } = -1;
 
     /// <summary>Whether a file is a descriptor rather than a table.</summary>
     public static bool IsDescriptorFile(string path) =>
@@ -149,9 +160,19 @@ public sealed class LanguageDescriptor
                 Culture = culture,
                 Plural = plural,
                 Fonts = ReadFonts(root, current.Fonts, folder, origin, errors),
-                Direction = direction
+                Direction = direction,
+                Coverage = ReadCoverage(root, current.Coverage, origin, errors)
             };
         }
+    }
+
+    private static int ReadCoverage(JsonElement root, int old, string origin, List<string> errors)
+    {
+        if (!root.TryGetProperty("coverage", out var value)) return old;
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var share) && share >= 0 && share <= 100)
+            return (int)Math.Round(share, MidpointRounding.AwayFromZero);
+        errors?.Add($"{origin}: 'coverage' must be a number from 0 to 100 (per cent of the English lines)");
+        return old;
     }
 
     private static IReadOnlyList<string> ReadFonts(JsonElement root, IReadOnlyList<string> old, string folder,
@@ -211,6 +232,15 @@ public sealed record LanguageInfo(
     bool RightToLeft,
     bool HasDescriptor)
 {
+    /// <summary>
+    /// Per cent of the English lines the language has: 100 for a finished language, less for one
+    /// whose descriptor says it is still being translated.
+    /// </summary>
+    public int Coverage { get; init; } = 100;
+
+    /// <summary>Whether the language list should mark this language as a partial translation.</summary>
+    public bool Partial => Coverage < 100;
+
     /// <summary>
     /// The locale the engine shapes and breaks text by (`zh_CN`, `hi_IN`): the culture written
     /// the engine's way, or empty for a language that names no culture.

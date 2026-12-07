@@ -2,7 +2,7 @@
   "Campaign speed {0}": "Vitesse de campagne {0}",
   "Campaign speed {0} · {1:0.#} campaign hours a second, {2} hour(s) a step": "Vitesse de campagne {0} · {1:0.#} h de jeu/s, pas de {2} h",
   "Province topology loading": "Chargement de la topologie des provinces",
-  "Tactical province #{0:N0}": "Province tactique #{0:N0}",
+  "Tactical province #{0:N0}": "Province tactique n° {0:N0}",
   "Unmapped land": "Terre non cartographiée",
   "player nation": "nation du joueur",
   "Stability {0:P1}": "Stabilité {0:P1}",

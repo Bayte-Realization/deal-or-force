@@ -62,7 +62,7 @@ public static class InterfaceMaterials
 
     private static readonly Dictionary<string, string> ColourFields = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["top"] = "#2a2520", ["bottom"] = "#1c1916", ["border"] = "#0e0c0a", ["engrave"] = "#3a332b",
+        ["top"] = "#26282F", ["bottom"] = "#1B1C21", ["border"] = "#0C0D10", ["engrave"] = "#3D404A",
     };
 
     private static readonly Dictionary<string, (float Min, float Max, float Default)> LightingFields =
@@ -70,7 +70,7 @@ public static class InterfaceMaterials
         {
             ["highlight"] = (0, .5f, .10f),
             ["shade"] = (0, .5f, .18f),
-            ["grain"] = (0, .05f, .018f),
+            ["grain"] = (0, .05f, .016f),
             ["inner_shadow_alpha"] = (0, 1, .35f),
             ["drop_shadow_alpha"] = (0, 1, .45f),
         };

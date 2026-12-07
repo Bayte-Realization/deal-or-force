@@ -53,7 +53,7 @@
   "studio.field.opt2_treasury_pct": "Part de Trésor option 2",
   "studio.field.opt2_stability": "Variation stabilité option 2",
   "studio.field.pp_cost": "Coût en points politiques",
-  "studio.field.cooldown_days": "Délai de carence (jours)",
+  "studio.field.cooldown_days": "Délai d'attente (jours)",
   "studio.field.gdp_cost_share": "Coût en part du PIB",
   "studio.field.effect_stability": "Effet sur la stabilité",
   "studio.field.effect_war_support": "Effet sur le soutien à la guerre",
@@ -196,8 +196,8 @@
   "map_editor.live.mode_inspect": "MODE INSPECTION — Clique sur une province pour inspecter ou modifier son pays et sa région.",
   "map_editor.live.mode_paint_fmt": "MODE PINCEAU — Glisse sur les provinces terrestres pour les attribuer à {0} ({1}). Échap annule le trait, Ctrl+Z annule.",
   "map_editor.live.mode_paint_no_region": "MODE PINCEAU — Sélectionne un pays cible qui possède au moins une région avant de peindre.",
-  "map_editor.live.hover_water_fmt": "Province maritime #{0}",
-  "map_editor.live.hover_land_fmt": "Prov. #{0} · {1} · {2}",
+  "map_editor.live.hover_water_fmt": "Province maritime n° {0}",
+  "map_editor.live.hover_land_fmt": "Prov. n° {0} · {1} · {2}",
   "map_editor.live.audit_fmt": "État de la carte : {0}/{1} terres · {2} pays · {3} régions · {4} sans territoire",
   "map_editor.live.audit_ok": "L'ébauche de scénario réussit toutes les vérifications structurelles de la carte."
 }

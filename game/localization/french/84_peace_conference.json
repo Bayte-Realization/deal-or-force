@@ -7,7 +7,7 @@
   "There is no such arrangement as '{0}'": "Aucun arrangement nommé « {0} »",
   "There is nobody left to answer to you": "Il ne reste plus personne pour devenir ton sujet",
   "{0} already answers to you": "{0} est déjà ton sujet",
-  "{0} answers to somebody else; that has to end first": "{0} répond à un autre suzerain ; cela doit d'abord cesser",
+  "{0} answers to somebody else; that has to end first": "{0} relève d'un autre suzerain ; ce lien doit d'abord prendre fin",
   "A country you are annexing whole cannot also answer to you": "Un pays que tu annexes entièrement ne peut pas aussi devenir ton sujet",
   "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "Ils ne signeront pas : la demande vaut {0:0} et la guerre vaut {1:0}"
 }

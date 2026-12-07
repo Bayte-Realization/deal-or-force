@@ -29,7 +29,7 @@
   "shell.aaa.age_segment_tip_fmt": "{0} : {1}",
   "shell.aaa.vital_balance_fmt": "{0} (+{1} / −{2})",
   "shell.aaa.net_vital_label": "Solde naturel, dernier bilan",
-  "shell.aaa.demography_tip_fmt": "Population : {0} répartis sur {1} régions\nPyramide des âges — Jeunes : {2}, Actifs : {3}, Aînés : {4}\nEmploi : {5} · Besoins essentiels : {6}",
+  "shell.aaa.demography_tip_fmt": "Population : {0} répartis sur {1} régions\nPyramide des âges — Jeunes : {2}, Actifs : {3}, Seniors : {4}\nEmploi : {5} · Besoins essentiels : {6}",
   "shell.aaa.eco_sub_base_fmt": "PIB {0} · Pop. {1} · {2}/hab. · Chantiers {3}/{4}",
   "shell.aaa.eco_base_gdp": "PIB NATIONAL",
   "shell.aaa.eco_base_pop": "POPULATION TOTALE",
