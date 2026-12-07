@@ -1,0 +1,21 @@
+{
+  "Plan strike on armed forces": "Schlag gegen Streitkräfte planen",
+  "Plan strike on cities": "Schlag gegen Städte planen",
+  "Nuclear strike planning": "Planung eines Nuklearschlags",
+  "Choose the country explicitly. No order is sent while you are choosing or reviewing.": "Wähle das Land ausdrücklich aus. Während du auswählst oder prüfst, wird kein Befehl gesendet.",
+  "Nuclear target country": "Zielland",
+  "Choose a target country…": "Zielland wählen…",
+  "Only opponents in active interstate wars are listed. Selecting a country does not start a war or bypass readiness, cost or cooldown.": "Es werden nur Gegner in laufenden zwischenstaatlichen Kriegen aufgeführt. Die Auswahl eines Landes beginnt keinen Krieg und umgeht weder Bereitschaft, Kosten noch Abklingzeit.",
+  "Type of strike": "Art des Schlags",
+  "Enemy armed forces": "Feindliche Streitkräfte",
+  "Enemy cities": "Feindliche Städte",
+  "Review nuclear strike": "Nuklearschlag prüfen",
+  "Choose a target country before reviewing the order.": "Wähle ein Zielland, bevor du den Befehl prüfst.",
+  "Target country: {0}\nTarget region: {1}\nOrder cost: {2:0} political credit": "Zielland: {0}\nZielregion: {1}\nBefehlskosten: {2:0} politischer Kredit",
+  "No eligible target": "Kein zulässiges Ziel",
+  "Give the order against {0}": "Befehl gegen {0} erteilen",
+  "Check the named country and strike type. Confirming gives the order; Escape cancels.": "Prüfe das genannte Land und die Art des Schlags. Bestätigen erteilt den Befehl; Escape bricht ab.",
+  "Order sent to the host. Awaiting confirmation.": "Befehl an den Host gesendet. Warte auf Bestätigung.",
+  "The selected country is not an opponent in an active interstate war.": "Das ausgewählte Land ist kein Gegner in einem laufenden zwischenstaatlichen Krieg.",
+  "No eligible city target exists in the selected country.": "Im ausgewählten Land gibt es kein zulässiges Stadtziel."
+}

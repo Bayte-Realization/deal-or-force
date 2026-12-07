@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "Bildrate ohne Bildschirmberührung",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "Zwei Sekunden nach der letzten Berührung wird das Bild mit dieser Rate gezeichnet. Die unberührte Karte ändert sich nicht schneller, es wird weniger doppelt gezeichnet, das Telefon bleibt kühler — und ein kühleres Telefon berechnet die Welt länger schnell. Eine Berührung stellt sofort wieder die volle Rate her.",
+  "Same as with touches": "Wie bei Berührungen"
+}

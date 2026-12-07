@@ -1,0 +1,9 @@
+{
+  "Peace beneficiary": "Friedensbegünstigter",
+  "Unavailable recipient: {0}": "Nicht verfügbarer Empfänger: {0}",
+  "One recipient per proposal. Territory, reparations, trade and subject terms go to the selected country.": "Ein Empfänger pro Vorschlag. Gebiet, Reparationen, Handel und Unterwerfungsbedingungen gehen an das ausgewählte Land.",
+  "Independent release is not an award to an ally; choose your own country for this term.": "Die Entlassung in die Unabhängigkeit ist keine Zuerkennung an einen Verbündeten; wähle für diese Bedingung dein eigenes Land.",
+  "The whole package goes to {0}.": "Das gesamte Paket geht an {0}.",
+  "Striped ground is occupation, not ownership. The solid preview uses the beneficiary's colour; nothing changes until acceptance.": "Gestreiftes Gebiet ist Besetzung, kein Eigentum. Die gefüllte Vorschau nutzt die Farbe des Begünstigten; nichts ändert sich bis zur Annahme.",
+  "These terms can be offered; a human player must confirm.": "Diese Bedingungen können angeboten werden; ein menschlicher Spieler muss bestätigen."
+}

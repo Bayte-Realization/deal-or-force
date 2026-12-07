@@ -1,0 +1,7 @@
+{
+  "Frame rate when paused in the background": "Bildrate bei Pause im Hintergrund",
+  "While the game is paused and another window is in front, the map is drawn at this rate instead of the full one - a cool graphics card for a game left open behind your other work. A running game is never slowed.": "Solange das Spiel pausiert ist und ein anderes Fenster im Vordergrund liegt, wird die Karte mit dieser Rate statt der vollen gezeichnet — eine kühle Grafikkarte, wenn das Spiel hinter anderer Arbeit offen bleibt. Ein laufendes Spiel wird nie verlangsamt.",
+  "Same as in front": "Wie im Vordergrund",
+  "BUILDINGS": "GEBÄUDE",
+  "Building icons on the map, on or off (key B). Zoomed in to regions, each region shows what it is known for - the industry it has more of than an ordinary region, with how many - and signs for building under way, unrest and shortages. In the resources map mode, its richest deposit.": "Gebäudesymbole auf der Karte ein- oder ausschalten (Taste B). Bei Nahansicht zeigt jede Region, wofür sie bekannt ist — die Industrie, von der sie mehr besitzt als eine gewöhnliche Region, samt Anzahl — sowie Zeichen für laufende Bauten, Unruhen und Engpässe. Im Ressourcen-Kartenmodus ihr reichstes Vorkommen."
+}

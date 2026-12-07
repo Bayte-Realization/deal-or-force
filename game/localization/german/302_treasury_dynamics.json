@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "In {0} bricht eine Finanzkrise aus: Banken brechen zusammen, der Staat rettet sie, eine Rezession beginnt (Schweregrad {2} %).",
+  "chronicle.crisis_contagion": "Die Krise greift entlang der Handelsverbindungen von {1} auf {0} über (Schweregrad {2} %).",
+  "chronicle.pandemic": "Eine Pandemie überzieht die Welt; {0} ist am härtesten betroffen. Überall schrumpfen die Volkswirtschaften.",
+  "chronicle.disaster_earthquake": "Ein Erdbeben erschüttert {3} in {0}: Schaden von {2}.",
+  "chronicle.disaster_flood": "Überschwemmungen treffen {3} in {0}: Schaden von {2}.",
+  "chronicle.disaster_storm": "Ein Hurrikan trifft {3} in {0}: Schaden von {2}.",
+  "chronicle.disaster_drought": "Dürre sucht {3} in {0} heim: Verluste von {2}.",
+  "chronicle.disaster_epidemic": "Eine Epidemie bricht in {3} ({0}) aus: Kosten von {2}.",
+  "chronicle.disaster_industrial_accident": "Ein Industrieunglück in {3} ({0}): Schaden von {2}.",
+  "Recession: output -{0}": "Rezession: Produktion -{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "Eine Finanzkrise, deren Ansteckung oder eine Pandemie lässt die Wirtschaft bis {0} schrumpfen.",
+  "Treasury overflowing": "Staatskasse überfüllt",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "Reserven über {0} des BIP werden jede Woche abgebaut — durch Zuwendungen und Steuersenkungen, wo Wähler regieren, durch Versickern, wo niemand Rechenschaft schuldet. Investiere sie, oder sieh ihnen beim Verschwinden zu.",
+  "Earthquake": "Erdbeben",
+  "Floods": "Überschwemmungen",
+  "Hurricane": "Hurrikan",
+  "Drought": "Dürre",
+  "Epidemic": "Epidemie",
+  "Industrial disaster": "Industrieunglück"
+}
