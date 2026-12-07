@@ -452,7 +452,13 @@ public static partial class Ultimatum
             }
             if (demand.ChangeGovernment)
             {
+                var wasGovernment = target.Government;
                 PoliticsCore.SetRegime(c, target, demander.Government, null, RegimeCause.Ultimatum, demander.Id);
+                // An imposed government settles in like any other change of regime: the cooling-off
+                // starts today, so GovernanceEvents, succession drift and a reform of its own wait
+                // their 180 days (step 2 of the parties design). Only when the form really changed.
+                if (!string.Equals(wasGovernment, target.Government, StringComparison.Ordinal))
+                    target.PoliticsChangedDay = c.ElapsedDays;
                 target.Stability = M.Clamp01(target.Stability - 0.08f);
                 OpinionSystem.Remember(c, relation, "imposed_our_government");
             }

@@ -154,6 +154,13 @@ public static class FingerprintPartsTests
         //    when the map moved under them without a capture (Warfare.FrontsBehind, work/fronts-0101): with
         //    Defines.FrontsFollowTheMap = false this branch gives the work/cores values above bit for bit, so the
         //    rest of the move below is the redraw alone.
+        //    Moved again on 7 December 2026 by step 2 of the parties design: the weekly review of
+        //    GovernanceEvents rolls Escalation.Roll of the country and the day instead of drawing
+        //    campaign.Random once or twice for every eligible country, so the shared stream every
+        //    later system draws from no longer shifts with it. With the two old draws put back (and the
+        //    rest of step 2 kept) this test gives 6041990355024039324 / 15383027920163059497 bit for bit;
+        //    the other two items of the step (an ultimatum's PoliticsChangedDay, helped_us_to_power)
+        //    leave SimBench --fingerprint 365 of seeds 1-5 unchanged when reverted one at a time.
         var s1 = Campaign.CreateBootstrap(1);
         MapRasterCatalog.ResetCatalog();
         HydrologyCatalog.ResetCatalog();
@@ -167,8 +174,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6041990355024039324UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 15383027920163059497UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 6482109321895862427UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 2714336462383325198UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)

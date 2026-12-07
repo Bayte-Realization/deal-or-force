@@ -10,7 +10,7 @@ static class UltimatumTests
         Console.WriteLine("PASS ultimatum: " + message);
     }
 
-    private static (Campaign c, ProvinceTopology map, Nation demander, Nation target, int stateMapIndex, int[] provinces) Setup()
+    internal static (Campaign c, ProvinceTopology map, Nation demander, Nation target, int stateMapIndex, int[] provinces) Setup()
     {
         // A synthetic map, not the shipped one: the real EarthData/raster pair carries a
         // compile stamp that belongs to whoever last ran MapDataCompiler, and this test

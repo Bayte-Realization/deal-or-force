@@ -95,8 +95,27 @@ public static class GovernanceEvents
 
     private static readonly List<GovernanceTransition> Transitions = new();
 
-    /// <summary>What changed today. Cleared daily, the same way secession's list is.</summary>
-    public static readonly List<GovernanceReport> Recent = new();
+    /// <summary>
+    /// What changed today, in this campaign: <see cref="Campaign.GovernanceRecent"/>, cleared at the
+    /// start of every day's review the way secession's list is. It lived here as a static list,
+    /// which pinned the countries of a campaign already closed and was shared by two campaigns in
+    /// one process (step 2 of the parties design, 1.3).
+    /// </summary>
+    public static IReadOnlyList<GovernanceReport> Recent(Campaign campaign) =>
+        campaign?.GovernanceRecent ?? (IReadOnlyList<GovernanceReport>)Array.Empty<GovernanceReport>();
+
+    /// <summary>
+    /// The die of the weekly review, drawn from the country and the day (<see cref="Escalation.Roll"/>)
+    /// rather than the campaign's shared stream: whether this week pushes the country over, and
+    /// which of the transitions open to it it takes. The salts are the parties' (0x5A00-0x5AFF).
+    /// </summary>
+    internal const int RollStream = 0x60E, ChanceSalt = 0x5A01, PickSalt = 0x5A02;
+
+    internal static float ChanceRoll(Campaign campaign, Nation nation) =>
+        Escalation.Roll(campaign.Seed, nation.Id, RollStream, campaign.ElapsedDays, ChanceSalt);
+
+    internal static float PickRoll(Campaign campaign, Nation nation) =>
+        Escalation.Roll(campaign.Seed, nation.Id, RollStream, campaign.ElapsedDays, PickSalt);
 
     public static IReadOnlyList<GovernanceTransition> All => Transitions;
 
@@ -222,7 +241,7 @@ public static class GovernanceEvents
     {
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(GovernanceEvents))) yield break;
         if (campaign is null) yield break;
-        Recent.Clear();
+        campaign.GovernanceRecent.Clear();
         if (campaign.ElapsedDays % 7 != 0 || Transitions.Count == 0) yield break;
 
         var available = new List<GovernanceTransition>();
@@ -266,9 +285,9 @@ public static class GovernanceEvents
             var sclerosis = GeopoliticalCycle.InstitutionalSclerosis(campaign, nation);
             var cycleDrive = (macroWave < -0.15f ? (-macroWave - 0.15f) * 0.30f : 0f) + sclerosis * 0.25f;
             var pressure = (1f - M.Clamp01(nation.Stability)) + M.Clamp01(radicalism) + cycleDrive;
-            if (!campaign.Random.Chance(Base * pressure)) continue;
+            if (ChanceRoll(campaign, nation) >= Base * pressure) continue;
 
-            var roll = campaign.Random.NextFloat() * total;
+            var roll = PickRoll(campaign, nation) * total;
             var chosen = available[^1];
             foreach (var transition in available)
             {
@@ -317,7 +336,7 @@ public static class GovernanceEvents
             else if (wasIdeology != nation.Ideology)
                 Rulers.ReplaceHeadOfGovernment(campaign, nation, "");
         }
-        Recent.Add(new GovernanceReport
+        campaign.GovernanceRecent.Add(new GovernanceReport
         {
             Nation = nation,
             TransitionId = chosen.Id,
@@ -382,4 +401,14 @@ public static class GovernanceEvents
             if (string.Equals(entry, value, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
+}
+
+public sealed partial class Campaign
+{
+    /// <summary>
+    /// The governments that changed today (<see cref="GovernanceEvents.Recent"/>). Neither saved nor
+    /// fingerprinted: it is emptied at the start of every day's review and only reports what the
+    /// day did.
+    /// </summary>
+    public readonly List<GovernanceReport> GovernanceRecent = new();
 }

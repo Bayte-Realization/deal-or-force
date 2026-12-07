@@ -1073,7 +1073,7 @@ internal static partial class BenchChecks
         for (var day = 0; day < 365 * 15; day++)
         {
             campaign.TickDay();
-            changes.AddRange(GovernanceEvents.Recent);
+            changes.AddRange(GovernanceEvents.Recent(campaign));
         }
 
         if (changes.Count == 0)

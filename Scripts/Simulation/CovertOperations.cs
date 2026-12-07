@@ -487,8 +487,11 @@ public static class CovertOperations
                 var creed = PoliticsCore.IdeologyOf(owner);
                 if (creed is not null && !string.IsNullOrEmpty(creed.Id))
                     PoliticsCore.SetRegime(c, target, null, creed.Id, RegimeCause.CovertCoup, owner.Id);
+                // The debt is a remembered reason (common/opinion_modifiers, "helped_us_to_power"),
+                // not a number written over the opinion: the next settle of the pair worked the
+                // opinion out again from its reasons and the gratitude was gone within the week.
                 if (CampaignDiplomacy.Get(c, target.Id, owner.Id) is { } grateful)
-                    grateful.Opinion = MathF.Min(100f, grateful.Opinion + 40f * power);
+                    OpinionSystem.Remember(c, grateful, "helped_us_to_power", power);
                 return definition.Name;
             }
             case "theft":

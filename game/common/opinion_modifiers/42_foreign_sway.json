@@ -1,0 +1,7 @@
+// What a country remembers of the foreign powers in its politics (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
+// part II). Step 2 of the parties design brings the first of them: the gratitude of a government a
+// foreign power put in office. A paid coup (CovertOperations, "coup") leaves it scaled by the
+// operation's power; the influence steps add their own reasons to this file.
+{
+  "helped_us_to_power": { "name": "Helped us to power", "opinion": 20, "days": 1825, "decays": true, "max_stacks": 1 }
+}
