@@ -37,6 +37,7 @@
   </ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Modding/ModScalarAccess.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Modding/ModPackageTools.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/ui/Console/ConsoleCommandTable.cs" /><Compile Include="../../Scripts/ui/Console/ConsoleWorld.cs" /><Compile Include="../../Scripts/ui/Console/ConsoleInspectCommands.cs" /><Compile Include="../../Scripts/ui/Console/ConsoleCheatCommands.cs" /></ItemGroup>
   <Import Project="../../Scripts/Simulation/StructuredData.Dependencies.props" />
   <ItemGroup><Compile Include="../Shared/ArmyOrderObservation.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/ExposureReadOracle.cs" /></ItemGroup>
