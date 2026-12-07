@@ -1,0 +1,12 @@
+{
+  "Choose your own country or one of your direct subjects.": "Choisis ton propre pays ou l'un de tes États sujets directs.",
+  "Country names must contain at most 96 printable characters.": "Les noms de pays doivent contenir au plus 96 caractères imprimables.",
+  "Choose a flag sprite ID, not a file path.": "Choisis un identifiant de sprite de drapeau, pas un chemin de fichier.",
+  "Map colours must be written as #rgb or #rrggbb.": "Les couleurs sur la carte doivent s'écrire sous la forme #rgb ou #rrggbb.",
+  "The original map colour is invalid and cannot be restored.": "La couleur d'origine sur la carte est invalide et ne peut être restaurée.",
+  "The current map colour is invalid and cannot be backed up.": "La couleur actuelle sur la carte est invalide et ne peut être sauvegardée.",
+  "Custom flag designs must fit within 64 KiB.": "Les motifs de drapeau personnalisés doivent tenir dans 64 Kio.",
+  "A custom flag must contain exactly one design in a flag_designs object.": "Un drapeau personnalisé doit contenir exactement un motif dans un objet flag_designs.",
+  "The custom flag contains invalid or excessive design elements.": "Le drapeau personnalisé contient des éléments invalides ou en nombre excessif.",
+  "Invalid custom flag design.": "Motif de drapeau personnalisé invalide."
+}

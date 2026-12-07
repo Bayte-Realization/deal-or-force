@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "Son / Art",
+  "Cloud layer": "Couche nuageuse",
+  "Fog-of-war mist": "Brume du brouillard de guerre",
+  "CLOUDS": "NUAGES",
+  "FOG": "BROUILLARD",
+  "Clouds": "Nuages",
+  "Hide or show clouds without changing what your country can see.": "Masquer ou afficher les nuages sans modifier ce que ton pays peut voir.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "Masquer ou afficher la brume visuelle. Les provinces non observées restent masquées.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "Nuages décoratifs et leurs ombres. L'interrupteur général « Nuages et brouillard » désactive les deux couches visuelles.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "Brume décorative sur les terres inobservées. La désactiver ne révèle ni provinces ni forces ennemies ; le masque du renseignement reste inchangé.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "Nuages au-dessus du monde, vus de loin. Appuie pour les masquer ou les afficher.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "La brume mouvante sur les terres que ton pays ne peut voir, de près. Appuie pour la masquer ou l'afficher ; ce qui est caché reste caché.",
+  "MAP LAYERS": "COUCHES DE CARTE",
+  "OTHER SCREENS": "AUTRES ÉCRANS",
+  "Navigation category": "Catégorie de navigation",
+  "Choose a group of screens. Every destination remains available on small displays.": "Choisis un groupe d'écrans. Toutes les destinations restent accessibles sur les petits écrans.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "Choisis une couche de carte. La couche active figure ici ; toutes les couches sont dans le tiroir.",
+  "Hover a layer for its meaning. Esc returns to the map.": "Survole une couche pour lire sa signification. Échap ramène à la carte.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "Écoute la bande-son, teste les effets sonores et examine les illustrations sans quitter la campagne."
+}

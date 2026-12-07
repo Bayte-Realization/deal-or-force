@@ -1,0 +1,21 @@
+{
+  "Plan strike on armed forces": "Planifier une frappe sur les forces armées",
+  "Plan strike on cities": "Planifier une frappe sur les villes",
+  "Nuclear strike planning": "Planification d'une frappe nucléaire",
+  "Choose the country explicitly. No order is sent while you are choosing or reviewing.": "Choisis explicitement le pays. Aucun ordre n'est transmis tant que tu sélectionnes ou vérifies le plan.",
+  "Nuclear target country": "Pays cible",
+  "Choose a target country…": "Choisis un pays cible…",
+  "Only opponents in active interstate wars are listed. Selecting a country does not start a war or bypass readiness, cost or cooldown.": "Seuls les adversaires dans des guerres interétatiques actives figurent dans la liste. Sélectionner un pays ne déclenche pas la guerre et ne contourne ni la préparation, ni le coût, ni le délai.",
+  "Type of strike": "Type de frappe",
+  "Enemy armed forces": "Forces armées ennemies",
+  "Enemy cities": "Villes ennemies",
+  "Review nuclear strike": "Vérifier la frappe nucléaire",
+  "Choose a target country before reviewing the order.": "Choisis un pays cible avant de vérifier l'ordre.",
+  "Target country: {0}\nTarget region: {1}\nOrder cost: {2:0} political credit": "Pays cible : {0}\nRégion cible : {1}\nCoût de l'ordre : {2:0} de crédit politique",
+  "No eligible target": "Aucune cible éligible",
+  "Give the order against {0}": "Donner l'ordre contre {0}",
+  "Check the named country and strike type. Confirming gives the order; Escape cancels.": "Vérifie le pays désigné et le type de frappe. Confirmer transmet l'ordre ; Échap annule.",
+  "Order sent to the host. Awaiting confirmation.": "Ordre envoyé à l'hôte. En attente de confirmation.",
+  "The selected country is not an opponent in an active interstate war.": "Le pays sélectionné n'est pas un adversaire dans une guerre interétatique active.",
+  "No eligible city target exists in the selected country.": "Aucune cible urbaine éligible n'existe dans le pays sélectionné."
+}

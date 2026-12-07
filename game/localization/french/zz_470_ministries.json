@@ -1,0 +1,17 @@
+{
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Les unités sans chaîne travaillent pour tous les biens de leur parc ; une chaîne donne la priorité à un bien et prélève des unités sur les autres.",
+  "The treasury sets the budget on its first month.": "Le ministère des Finances fixera le budget dès son premier mois.",
+  "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Des factures restent dues ou la dette est en difficulté : le ministère des Finances vise un excédent.",
+  "Reserves are under comfort, so the treasury aims for a small surplus.": "Les réserves sont sous le seuil de confort : le ministère des Finances vise un léger excédent.",
+  "At war, the treasury spends the reserves down over two years.": "En guerre, le ministère des Finances dépense les réserves sur deux ans.",
+  "Reserves are past comfort, so the treasury spends the excess over three years.": "Les réserves dépassent le seuil de confort : le ministère des Finances dépense le surplus sur trois ans.",
+  "The treasury aims to balance the budget.": "Le ministère des Finances cherche l'équilibre budgétaire.",
+  "On its last month every line was already where it aims.": "Le mois dernier, chaque poste était déjà au niveau visé.",
+  "On its last month it moved: {0}.": "Le mois dernier, il a ajusté : {0}.",
+  "The industry ministry lays out the programme on its first month.": "Le ministère de l'Industrie établira le programme dès son premier mois.",
+  "Civilian pool: {0} · military pool: {1}.": "Parc civil : {0} · parc militaire : {1}.",
+  "{0} first": "{0} en priorité",
+  "nothing is short": "aucune pénurie",
+  "a line would only cost": "une chaîne ne ferait que coûter",
+  "no factories": "aucune usine"
+}

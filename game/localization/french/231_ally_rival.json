@@ -1,0 +1,15 @@
+{
+  "chronicle.alliance_rival_guarantee": "{0} considère désormais {1} comme un rival après la rupture d'une garantie.",
+  "chronicle.alliance_rival_friend": "{0} considère désormais {1} comme un rival, l'un étant en guerre contre un ami de l'autre.",
+  "chronicle.alliance_rival_land": "{0} considère désormais {1} comme un rival, l'un détenant des terres perdues par l'autre.",
+  "chronicle.alliance_rival_opinion": "{0} considère désormais {1} comme un rival, l'opinion étant tombée sous le seuil du partenariat.",
+  "paper.ally_rival_guarantee": "{0} te considérerait comme un rival après la rupture d'une garantie ; le partenariat dure tant que tu n'y mets pas fin, et aucune terre ne change de mains.",
+  "paper.ally_rival_friend": "{0} te considérerait comme un rival parce que l'un de vous est en guerre contre un ami de l'autre ; le partenariat dure tant que tu n'y mets pas fin, et aucune terre ne change de mains.",
+  "paper.ally_rival_land": "{0} te considérerait comme un rival parce que l'un de vous détient des terres perdues par l'autre ; le partenariat dure tant que tu n'y mets pas fin, et aucune terre ne change de mains.",
+  "paper.ally_rival_opinion": "{0} te considérerait comme un rival parce que l'opinion est tombée sous le seuil du partenariat ; le partenariat dure tant que tu n'y mets pas fin, et aucune terre ne change de mains.",
+  "Broke their guarantee of us": "A rompu sa garantie envers nous",
+  "End the partnership": "Mettre fin au partenariat",
+  "Keep the partnership": "Maintenir le partenariat",
+  "The partnership is over. No land changed hands.": "Le partenariat est rompu. Aucune terre n'a changé de mains.",
+  "The partnership stays. No land changed hands.": "Le partenariat est maintenu. Aucune terre n'a changé de mains."
+}

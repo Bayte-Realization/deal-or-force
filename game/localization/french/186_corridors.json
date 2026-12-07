@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "Une partie du pays est isolée",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "{0} provinces sont coupées du reste. {1} tient le passage le plus court, {2} provinces, pour environ {3}.",
+  "{0} provinces are cut off from the rest. {1}": "{0} provinces sont coupées du reste. {1}",
+  "No short way through a neighbour can be bought.": "Aucun passage court à travers un voisin ne peut être acheté.",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "Ce morceau n'est pas relié au reste par voie terrestre. Un achat demande les régions que traverse le passage, non une guerre.",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "Formuler la demande ne coûte rien tant qu'ils n'acceptent pas. La parcelle détachée elle-même n'est pas mise en vente.",
+  "There is nothing to send just now. The piece stays where it is.": "Il n'y a rien à envoyer pour l'instant. La parcelle reste là où elle est.",
+  "Cut off": "Coupées",
+  "The way": "Le passage",
+  "Ask for the way through": "Demander le passage",
+  "See why it cannot be asked": "Voir pourquoi la demande est impossible",
+  "The ask has been sent.": "La demande a été envoyée.",
+  "Joining detached land is switched off.": "Le raccordement des terres détachées est désactivé.",
+  "The country is in one piece.": "Le pays est d'un seul tenant.",
+  "The way through is not a country that can sell it.": "Le passage ne traverse pas un pays qui puisse le vendre.",
+  "They cannot be asked just now.": "Ils ne peuvent pas être sollicités pour l'instant.",
+  "There is no price they would take.": "Il n'existe aucun prix qu'ils accepteraient.",
+  "The way through costs more than this country will spend.": "Le passage coûte plus que ce pays n'est prêt à dépenser."
+}

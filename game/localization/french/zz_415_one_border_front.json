@@ -1,0 +1,11 @@
+{
+  "One border": "Une frontière",
+  "Front on one border": "Front sur une frontière",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "Clique sur une frontière terrestre avec un pays : la sélection occupe toute cette frontière, s'y retranche et la suit lorsqu'elle bouge — à l'exclusion de tout autre pays. Ou maintiens le bouton droit et glisse pour n'en prendre qu'un tronçon.",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "Front permanent sur toute la frontière avec {0} : {1:N0} divisions sur {2:N0} provinces. Il suit cette frontière lorsqu'elle se déplace et n'en occupe aucune autre.",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "Une frontière : clique sur une frontière pour la tenir tout entière. Clic droit glissé : un tronçon. Échap annule.",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "Clic : front permanent sur toute la frontière avec {0} ({1:N0} postes). Clic droit glissé : un tronçon.",
+  "Whole front: every border with an enemy · {0:N0} posts.": "Front complet : chaque frontière avec un ennemi · {0:N0} postes.",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "Front permanent : toute la frontière avec {0} · {1:N0} postes · suit cette frontière et aucune autre.",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "Front : tronçon de la frontière avec {0} · {1:N0} postes."
+}
