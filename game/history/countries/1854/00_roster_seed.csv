@@ -1,16 +1,18 @@
-tag,source,name_key,color,capital,culture,religion,notes_source
+tag,source,name_key,color,capital,culture,religion,notes
 GBR,2024,country.GBR,#8a2f42,london_gbr,english,protestant,United Kingdom & British Empire; Wikidata CC0
 FRA,2024,country.FRA,#4f83c4,paris_fra,french,catholic,Second French Empire (Napoleon III); Wikidata CC0
 RUS,2024,country.RUS,#2b6e3f,st_petersburg_rus,russian,orthodox,Russian Empire (capital Saint Petersburg); Wikidata CC0
-AUT,2024,country.AUT,#d8ae3b,vienna_aut,german,catholic,"Austrian Empire (incl. Hungary, Bohemia, Lombardy-Venetia, Galicia); Wikidata CC0"
+AUT,2024,country.AUT,#d8ae3b,vienna_aut,german,catholic,Austrian Empire (incl Hungary Bohemia Lombardy-Venetia Galicia); Wikidata CC0
 PRU,new,country.PRU,#2b4466,berlin_deu,german,protestant,Kingdom of Prussia; Wikidata CC0
 OTT,new,country.OTT,#5ba349,istanbul_tur,turkish,sunni,Ottoman Empire (Sublime Porte); Wikidata CC0
-BAV,new,country.BAV,#5c9cd9,munich_deu,german,catholic,Kingdom of Bavaria (German Confederation); Wikidata CC0
-HAN,new,country.HAN,#c4a644,hanover_deu,german,protestant,Kingdom of Hanover (German Confederation); Wikidata CC0
-SAX,new,country.SAX,#549654,dresden_deu,german,protestant,Kingdom of Saxony (German Confederation); Wikidata CC0
-WUR,new,country.WUR,#9a3a4a,stuttgart_deu,german,protestant,Kingdom of Wurttemberg (German Confederation); Wikidata CC0
-BAD,new,country.BAD,#c87e3a,karlsruhe_deu,german,catholic,Grand Duchy of Baden (German Confederation); Wikidata CC0
-HES,new,country.HES,#8d539c,frankfurt_deu,german,protestant,Hesse Electorate & Grand Duchy (German Confederation); Wikidata CC0
+BAV,new,country.BAV,#5c9cd9,munich_deu,german,catholic,Kingdom of Bavaria; Wikidata CC0
+HAN,new,country.HAN,#c4a644,hanover_deu,german,protestant,Kingdom of Hanover; Wikidata CC0
+SAX,new,country.SAX,#549654,dresden_deu,german,protestant,Kingdom of Saxony; Wikidata CC0
+WUR,new,country.WUR,#9a3a4a,stuttgart_deu,german,protestant,Kingdom of Wurttemberg; Wikidata CC0
+BAD,new,country.BAD,#c87e3a,freiburg_deu,german,catholic,Grand Duchy of Baden; Wikidata CC0
+HES,new,country.HES,#8d539c,mainz_deu,german,protestant,Grand Duchy of Hesse and by Rhine; Wikidata CC0
+HEK,new,country.HEK,#73488a,kassel_deu,german,protestant,Electorate of Hesse; Wikidata CC0
+SXW,new,country.SXW,#638f63,erfurt_deu,german,protestant,Grand Duchy of Saxe-Weimar-Eisenach & Ernestine Duchies; Wikidata CC0
 MEK,new,country.MEK,#3c7a89,schwerin_deu,german,protestant,Grand Duchy of Mecklenburg-Schwerin; Wikidata CC0
 OLD,new,country.OLD,#4f6d9a,oldenburg_deu,german,protestant,Grand Duchy of Oldenburg; Wikidata CC0
 BRU,new,country.BRU,#7a6345,braunschweig_deu,german,protestant,Duchy of Brunswick; Wikidata CC0
@@ -18,87 +20,111 @@ NAS,new,country.NAS,#6d7fa3,wiesbaden_deu,german,protestant,Duchy of Nassau; Wik
 HAM,new,country.HAM,#b53a3a,hamburg_deu,german,protestant,Free and Hanseatic City of Hamburg; Wikidata CC0
 BRE,new,country.BRE,#a8444a,bremen_deu,german,protestant,Free Hanseatic City of Bremen; Wikidata CC0
 FFM,new,country.FFM,#8f394c,frankfurt_deu,german,protestant,Free City of Frankfurt (Federal Diet seat); Wikidata CC0
-LUX,2024,country.LUX,#41cfcb,luxembourg_lux,luxembourgish,catholic,"Grand Duchy of Luxembourg (personal union NLD, inside German Confed.); Wikidata CC0"
+LUX,2024,country.LUX,#41cfcb,luxembourg_lux,luxembourgish,catholic,Grand Duchy of Luxembourg (personal union NLD); Wikidata CC0
+LIE,2024,country.LIE,#547cc4,vaduz_lie,german,catholic,Principality of Liechtenstein; Wikidata CC0
 SAR,new,country.SAR,#4a7ec9,turin_ita,italian,catholic,Kingdom of Sardinia-Piedmont (Cavour); Wikidata CC0
 TSI,new,country.TSI,#4c8e58,naples_ita,italian,catholic,Kingdom of the Two Sicilies; Wikidata CC0
 PAP,new,country.PAP,#d4b84a,rome_ita,italian,catholic,Papal States (Pius IX); Wikidata CC0
 TUS,new,country.TUS,#9c4c6b,florence_ita,italian,catholic,Grand Duchy of Tuscany; Wikidata CC0
 MOD,new,country.MOD,#6b8f5c,modena_ita,italian,catholic,Duchy of Modena and Reggio; Wikidata CC0
 PRM,new,country.PRM,#7398a6,parma_ita,italian,catholic,Duchy of Parma and Piacenza; Wikidata CC0
-ESP,2024,country.ESP,#d9a22e,madrid_esp,spanish,catholic,"Kingdom of Spain (Cuba, Puerto Rico, Philippines); Wikidata CC0"
-PRT,2024,country.PRT,#2f6b4f,lisbon_prt,portuguese,catholic,"Kingdom of Portugal (Brazil independent since 1822; Angola, Mozambique, Macau); Wikidata CC0"
-NLD,2024,country.NLD,#d4762e,amsterdam_nld,dutch,protestant,Kingdom of the Netherlands (Dutch East Indies); Wikidata CC0
+SMR,2024,country.SMR,#459669,san_marino_smr,italian,catholic,Republic of San Marino; Wikidata CC0
+ESP,2024,country.ESP,#d9a22e,madrid_esp,spanish,catholic,Kingdom of Spain (Cuba Puerto Rico Philippines); Wikidata CC0
+PRT,2024,country.PRT,#2f6b4f,lisbon_prt,portuguese,catholic,Kingdom of Portugal (Angola Mozambique Macau Timor); Wikidata CC0
+NLD,2024,country.NLD,#d4762e,amsterdam_nld,dutch,protestant,Kingdom of the Netherlands (Dutch East Indies Suriname); Wikidata CC0
 BEL,2024,country.BEL,#d8ae3b,brussels_bel,flemish,catholic,Kingdom of Belgium; Wikidata CC0
 CHE,2024,country.CHE,#c9403f,bern_che,swiss_german,catholic,Swiss Confederation (Federal State since 1848); Wikidata CC0
 SWE,2024,country.SWE,#4a6fbf,stockholm_swe,swedish,protestant,United Kingdoms of Sweden and Norway; Wikidata CC0
 NOR,2024,country.NOR,#a33b3f,oslo_nor,norwegian,protestant,Kingdom of Norway (personal union under SWE); Wikidata CC0
-DNK,2024,country.DNK,#b13ba1,kbenhavn_dnk,danish,protestant,"Kingdom of Denmark (Schleswig-Holstein, Iceland, Greenland); Wikidata CC0"
+DNK,2024,country.DNK,#b13ba1,kbenhavn_dnk,danish,protestant,Kingdom of Denmark (Schleswig-Holstein Iceland Greenland); Wikidata CC0
 GRC,2024,country.GRC,#547cc4,athens_grc,greek,orthodox,Kingdom of Greece (Otto); Wikidata CC0
 AND,2024,country.AND,#8c2f3b,andorra_and,catalan,catholic,Principality of Andorra; Wikidata CC0
-LIE,2024,country.LIE,#547cc4,vaduz_lie,german,catholic,Principality of Liechtenstein; Wikidata CC0
 MCO,2024,country.MCO,#ba3c8d,monaco_mco,french,catholic,Principality of Monaco; Wikidata CC0
-SMR,2024,country.SMR,#459669,san_marino_smr,italian,catholic,Republic of San Marino; Wikidata CC0
 MOL,new,country.MOL,#498299,iasi_rou,romanian,orthodox,Principality of Moldavia (Ottoman tributary / Russian occupied Jan 1854); Wikidata CC0
 WAL,new,country.WAL,#c26b4c,bucharest_rou,romanian,orthodox,Principality of Wallachia (Ottoman tributary / Russian occupied Jan 1854); Wikidata CC0
 SRB,2024,country.SRB,#8a4f4f,belgrade_srb,serbian,orthodox,Principality of Serbia (autonomous Ottoman vassal); Wikidata CC0
 MNE,2024,country.MNE,#6b538c,podgorica_mne,montenegrin,orthodox,Principality of Montenegro (Danilo I); Wikidata CC0
-EGY,2024,country.EGY,#c9a23a,cairo_egy,arab_egyptian,sunni,"Eyalet of Egypt & Sudan (Abbas I, Ottoman tributary); Wikidata CC0"
+EGY,2024,country.EGY,#c9a23a,cairo_egy,arab_egyptian,sunni,Eyalet of Egypt and Sudan (Abbas I Ottoman tributary); Wikidata CC0
 TUN,2024,country.TUN,#bf4f27,tunis_tun,arab_maghrebi,sunni,Beylik of Tunis (autonomous Ottoman tributary); Wikidata CC0
+TRP,new,country.TRP,#9c6e3b,tripoli_lby,arab_maghrebi,sunni,Ottoman Tripolitania (direct vilayet/regency frontier); Wikidata CC0
 IMA,new,country.IMA,#2f6b47,makhachkala_rus,chechen,sunni,Caucasian Imamate (Imam Shamil resisting RUS); Wikidata CC0
-CIR,new,country.CIR,#3f8c54,sochi_rus,adyghe,sunni,Circassia / Adyghe Confederation resisting RUS; Wikidata CC0
-IRN,2024,country.IRN,#3f7a4a,tehran_irn,persian,shia,"Sublime State of Persia (Qajar dynasty, Naser al-Din Shah); Wikidata CC0"
-OMN,2024,country.OMN,#459669,muscat_omn,omani_arab,ibadi,"Omani Empire (Muscat, Oman & Zanzibar until 1856 split); Wikidata CC0"
+CIR,new,country.CIR,#3f8c54,sochi_rus,adyghe,sunni,Circassian Confederation resisting RUS; Wikidata CC0
+IRN,2024,country.IRN,#3f7a4a,tehran_irn,persian,shia,Sublime State of Persia (Qajar dynasty Naser al-Din Shah); Wikidata CC0
+OMN,2024,country.OMN,#459669,muscat_omn,omani_arab,ibadi,Omani Empire (Muscat Oman and Zanzibar until 1856 split); Wikidata CC0
 SAU,2024,country.SAU,#2f6b3f,riyadh_sau,arab_saudi,sunni,Second Saudi State (Emirate of Nejd); Wikidata CC0
 JAB,new,country.JAB,#7a6345,hail_sau,arab_saudi,sunni,Emirate of Jabal Shammar; Wikidata CC0
 ZAY,new,country.ZAY,#8d40b0,sanaa_yem,arab_yemeni,shia,Zaydi Imamate / North Yemen; Wikidata CC0
-LAJ,new,country.LAJ,#9a434a,aden_yem,arab_yemeni,sunni,Sultanate of Lahej (adjacent to British Aden); Wikidata CC0
+LAJ,new,country.LAJ,#9a434a,aden_yem,arab_yemeni,sunni,Sultanate of Lahej; Wikidata CC0
 AFG,2024,country.AFG,#4292a9,kabul_afg,pashtun,sunni,Emirate of Afghanistan (Dost Mohammad Khan); Wikidata CC0
 HER,new,country.HER,#4e7ea3,herat_afg,tajik,sunni,Principality of Herat (independent until 1863); Wikidata CC0
 BUK,new,country.BUK,#7a599c,bukhara_uzb,uzbek,sunni,Emirate of Bukhara; Wikidata CC0
 KHI,new,country.KHI,#5a8f9a,koneurgench_tkm,uzbek,sunni,Khanate of Khiva; Wikidata CC0
-KOK,new,country.KOK,#6f9c54,osh_kgz,uzbek,sunni,Khanate of Kokand (Fergana & Tashkent prior to 1865 Russian advance); Wikidata CC0
+KOK,new,country.KOK,#6f9c54,osh_kgz,uzbek,sunni,Khanate of Kokand (Fergana and Tashkent prior to 1865); Wikidata CC0
 QIN,new,country.QIN,#d4a029,beijing_chn,manchu,buddhist,Great Qing Empire (Xianfeng Emperor); Wikidata CC0
-TPG,new,country.TPG,#d93a3a,nanjing_chn,han,other_christian,"Taiping Heavenly Kingdom (Hong Xiuquan, capital Tianjing/Nanjing); Wikidata CC0"
-EIC,new,country.EIC,#b54a3f,kolkata_ind,english,protestant,"British East India Company (Calcutta capital, paramountcy over India); Wikidata CC0"
-OUD,new,country.OUD,#c97b38,lucknow_ind,hindustani,shia,Kingdom of Awadh / Oudh (EIC subsidiary until 1856 annexation); Wikidata CC0
-HYD,new,country.HYD,#b88c34,hyderabad_ind,telugu,sunni,"Hyderabad State (Nizam, largest princely state); Wikidata CC0"
-MYS,2024,country.MYS,#c46f38,bengaluru_ind,kannada,hindu,Kingdom of Mysore (princely state); Wikidata CC0
+TPG,new,country.TPG,#d93a3a,nanjing_chn,han,other_christian,Taiping Heavenly Kingdom (Hong Xiuquan capital Nanjing); Wikidata CC0
+EIC,new,country.EIC,#b54a3f,kolkata_ind,english,protestant,British East India Company (Calcutta paramountcy over India); Wikidata CC0
+OUD,new,country.OUD,#c97b38,lucknow_ind,hindustani,shia,Kingdom of Awadh / Oudh (EIC subsidiary until 1856); Wikidata CC0
+HYD,new,country.HYD,#b88c34,hyderabad_ind,telugu,sunni,Hyderabad State (Nizam princely state); Wikidata CC0
+MYR,new,country.MYR,#c46f38,bengaluru_ind,kannada,hindu,Kingdom of Mysore (princely state; distinct from 2024 MYS); Wikidata CC0
 GWA,new,country.GWA,#d47c44,gwalior_ind,marathi,hindu,Gwalior State (Scindia Maratha princely state); Wikidata CC0
 IDR,new,country.IDR,#c4583c,indore_ind,marathi,hindu,Indore State (Holkar princely state); Wikidata CC0
 BRD,new,country.BRD,#cc6b2e,vadodara_ind,gujarati,hindu,Baroda State (Gaekwad princely state); Wikidata CC0
 JPR,new,country.JPR,#d98a4a,jaipur_ind,rajasthani,hindu,Jaipur State (Rajputana princely state); Wikidata CC0
 JOD,new,country.JOD,#cf9c4e,jodhpur_ind,rajasthani,hindu,Marwar / Jodhpur State (Rajputana); Wikidata CC0
+MEW,new,country.MEW,#c98838,udaipur_ind,rajasthani,hindu,Mewar / Udaipur State (Rajputana); Wikidata CC0
+BIK,new,country.BIK,#d49a58,bikaner_ind,rajasthani,hindu,Bikaner State (Rajputana); Wikidata CC0
+PAT,new,country.PAT,#c47d3b,patiala_ind,punjabi,sikh,Patiala State (Phulkian Sikh princely state); Wikidata CC0
+BHP,new,country.BHP,#8f5a38,bhopal_ind,hindustani,sunni,Bhopal State (Sikandar Begum); Wikidata CC0
+BHW,new,country.BHW,#738f54,bahawalpur_pak,punjabi,sunni,Bahawalpur State (EIC treaty state); Wikidata CC0
 TRV,new,country.TRV,#8a5f3c,thiruvananthapuram_ind,malayali,hindu,Kingdom of Travancore (princely state); Wikidata CC0
+KOC,new,country.KOC,#6b854f,kochi_ind,malayali,hindu,Kingdom of Cochin (princely state); Wikidata CC0
 JMK,new,country.JMK,#587ea6,srinagar_ind,kashmiri,hindu,Jammu and Kashmir (Dogra princely state); Wikidata CC0
+SIK,new,country.SIK,#7d9c6b,gangtok_ind,bhutanese,buddhist,Kingdom of Sikkim (Chogyal); Wikidata CC0
 KAL,new,country.KAL,#7f628c,quetta_pak,baloch,sunni,Khanate of Kalat (Balochistan treaty state); Wikidata CC0
 NPL,2024,country.NPL,#bd58a3,kathmandu_npl,nepali,hindu,Kingdom of Nepal (Jung Bahadur Rana); Wikidata CC0
 BTN,2024,country.BTN,#5989c4,thimphu_btn,bhutanese,buddhist,Kingdom of Bhutan; Wikidata CC0
 MMR,2024,country.MMR,#c7575a,mandalay_mmr,burmese,buddhist,Konbaung Dynasty Burma (Mindon Min); Wikidata CC0
 THA,2024,country.THA,#c42b40,bangkok_tha,thai,buddhist,Rattanakosin Kingdom of Siam (Rama IV Mongkut); Wikidata CC0
-VNM,2024,country.VNM,#8e9136,hue_vnm,vietnamese,mahayana,"Dai Nam Empire (Nguyen Tu Duc, capital Hue); Wikidata CC0"
+VNM,2024,country.VNM,#8e9136,hue_vnm,vietnamese,mahayana,Dai Nam Empire (Nguyen Tu Duc capital Hue); Wikidata CC0
 LAO,2024,country.LAO,#5e6cc9,vientiane_lao,lao,theravada,Kingdom of Luang Prabang (Siamese tributary); Wikidata CC0
 KHM,2024,country.KHM,#68a44b,phnom_penh_khm,khmer,theravada,Kingdom of Cambodia (Ang Duong); Wikidata CC0
-ATJ,new,country.ATJ,#6b8f4c,banda_aceh_idn,malay,sunni,Sultanate of Aceh (independent prior to 1873 Aceh War); Wikidata CC0
+ATJ,new,country.ATJ,#6b8f4c,banda_aceh_idn,malay,sunni,Sultanate of Aceh; Wikidata CC0
+JOH,new,country.JOH,#32814c,johor_bahru_mys,malay,sunni,Johor Sultanate; Wikidata CC0
+SWK,new,country.SWK,#4f8f7a,kuching_mys,malay,protestant,Raj of Sarawak (James Brooke); Wikidata CC0
 BRN,2024,country.BRN,#bd58a3,bandar_seri_begawan_brn,bruneian_malay,sunni,Sultanate of Brunei; Wikidata CC0
 SUL,new,country.SUL,#5b729c,zamboanga_phl,moro,sunni,Sultanate of Sulu; Wikidata CC0
-JPN,2024,country.JPN,#c9505f,tokyo_jpn,japanese,shinto,Tokugawa Shogunate (Edo capital; Convention of Kanagawa 1854-03-31); Wikidata CC0
-KOR,2024,country.KOR,#5a9bc9,seoul_kor,korean,mahayana,"Joseon Korea (Cheoljong, Qing tributary); Wikidata CC0"
+JPN,2024,country.JPN,#c9505f,tokyo_jpn,japanese,shinto,Tokugawa Shogunate (Edo capital); Wikidata CC0
+RYU,new,country.RYU,#4f9c9c,naha_jpn,ryukyuan,folk,Ryukyu Kingdom; Wikidata CC0
+KOR,2024,country.KOR,#5a9bc9,seoul_kor,korean,mahayana,Joseon Korea (Cheoljong Qing tributary); Wikidata CC0
 MAR,2024,country.MAR,#5e6cc9,fez_mar,arab_maghrebi,sunni,Alaouite Sultanate of Morocco; Wikidata CC0
-ETH,2024,country.ETH,#b33262,gondar_eth,amhara,ethiopian_orthodox,Ethiopian Empire (late Zemene Mesafint / Kassa Hailu); Wikidata CC0
+ETH,2024,country.ETH,#b33262,gondar_eth,amhara,ethiopian_orthodox,Ethiopian Empire (Zemene Mesafint / Kassa Hailu); Wikidata CC0
+SHW,new,country.SHW,#9c3f58,addis_ababa_eth,amhara,ethiopian_orthodox,Kingdom of Shewa (Haile Melekot); Wikidata CC0
 SOK,new,country.SOK,#3f8c54,sokoto_nga,fulani,sunni,Sokoto Caliphate; Wikidata CC0
 KBO,new,country.KBO,#4f7a66,maiduguri_nga,kanuri,sunni,Bornu Empire; Wikidata CC0
+WAD,new,country.WAD,#6b854f,abeche_tcd,zaghawa,sunni,Wadai Sultanate; Wikidata CC0
 TOK,new,country.TOK,#5e9650,bamako_mli,fulani,sunni,Toucouleur Empire (El Hadj Umar Tall); Wikidata CC0
+BAM,new,country.BAM,#7a6345,segou_mli,bambara,animist,Bamana Empire of Segou; Wikidata CC0
 ASH,new,country.ASH,#c9a638,kumasi_gha,akan,animist,Ashanti Empire; Wikidata CC0
+DAH,new,country.DAH,#a3485c,abomey_ben,ewe,animist,Kingdom of Dahomey (Ghezo); Wikidata CC0
+OYO,new,country.OYO,#8c5238,ibadan_nga,yoruba,animist,Ibadan / Oyo Yoruba states; Wikidata CC0
 BNI,new,country.BNI,#a3483a,benin_city_nga,edo,animist,Kingdom of Benin; Wikidata CC0
+KON,new,country.KON,#3e9d9d,mbanza_congo_ago,bakongo,catholic,Kingdom of Kongo (Henrique II); Wikidata CC0
+LBA,new,country.LBA,#6b7a4f,kamina_cod,luba,animist,Luba Empire; Wikidata CC0
 BUG,new,country.BUG,#68965c,kampala_uga,ganda,animist,Kingdom of Buganda (Suna II); Wikidata CC0
+RWA,2024,country.RWA,#5a8f6f,kigali_rwa,hutu,animist,Kingdom of Rwanda (Mutara II Rwogera); Wikidata CC0
+BDI,2024,country.BDI,#789c5a,bujumbura_bdi,hutu,animist,Kingdom of Burundi (Ntare IV Rugamba); Wikidata CC0
 MDG,2024,country.MDG,#c59639,antananarivo_mdg,malagasy,animist,Kingdom of Merina / Madagascar (Ranavalona I); Wikidata CC0
 ZUL,new,country.ZUL,#627a3f,pietermaritzburg_zaf,zulu,animist,Zulu Kingdom (Mpande); Wikidata CC0
+SWZ,2024,country.SWZ,#547c6b,mbabane_swz,swazi,animist,Kingdom of Eswatini (Mswati II); Wikidata CC0
 BAS,new,country.BAS,#4f9abf,maseru_lso,sotho,animist,Basutoland (Moshoeshoe I); Wikidata CC0
-OFS,new,country.OFS,#d47c3c,bloemfontein_zaf,afrikaner,protestant,Orange River / Orange Free State (Bloemfontein Convention 1854-02-23 horizon); Wikidata CC0
+OFS,new,country.OFS,#d47c3c,bloemfontein_zaf,afrikaner,protestant,Orange River / Orange Free State (1854 Bloemfontein Convention); Wikidata CC0
 ZAR,new,country.ZAR,#4f8c4f,pretoria_zaf,afrikaner,protestant,South African Republic / Transvaal (Sand River 1852); Wikidata CC0
 LBR,2024,country.LBR,#5e6cc9,monrovia_lbr,kru,protestant,Republic of Liberia (independent 1847); Wikidata CC0
 USA,2024,country.USA,#4c7fb3,washington_d_c_usa,american,protestant,United States of America (Franklin Pierce); Wikidata CC0
-MEX,2024,country.MEX,#3f9350,mexico_city_mex,mexican,catholic,Second Federal Republic / Santa Anna (Plan of Ayutla 1854-03-01 horizon); Wikidata CC0
+CAN,2024,country.CAN,#b33f4a,ottawa_can,canadian,protestant,Province of Canada & British North America (GBR dominion); Wikidata CC0
+LAK,new,country.LAK,#8c5c42,pierre_usa,native_american,animist,Lakota / Great Sioux Nation; Wikidata CC0
+CMN,new,country.CMN,#9c6638,lubbock_usa,native_american,animist,Comancheria; Wikidata CC0
+MEX,2024,country.MEX,#3f9350,mexico_city_mex,mexican,catholic,Mexico (Santa Anna; Plan of Ayutla 1854 horizon); Wikidata CC0
 GTM,2024,country.GTM,#2f6f8f,guatemala_city_gtm,guatemalan,catholic,Republic of Guatemala (Rafael Carrera); Wikidata CC0
 SLV,2024,country.SLV,#3596b0,san_salvador_slv,salvadoran,catholic,Republic of El Salvador; Wikidata CC0
 HND,2024,country.HND,#68a44b,tegucigalpa_hnd,honduran,catholic,State of Honduras; Wikidata CC0
@@ -106,14 +132,17 @@ NIC,2024,country.NIC,#547cc4,managua_nic,nicaraguan,catholic,Republic of Nicarag
 CRI,2024,country.CRI,#d39d4b,san_jose_cri,costa_rican,catholic,Republic of Costa Rica; Wikidata CC0
 HTI,2024,country.HTI,#bf4f27,port_au_prince_hti,haitian,catholic,Second Empire of Haiti (Faustin I); Wikidata CC0
 DOM,2024,country.DOM,#4292a9,santo_domingo_dom,dominican,catholic,Dominican Republic; Wikidata CC0
-BRA,2024,country.BRA,#4caf3f,rio_de_janeiro_bra,brazilian,catholic,"Empire of Brazil (Pedro II, capital Rio de Janeiro); Wikidata CC0"
-ARG,2024,country.ARG,#79b9e0,parana_arg,argentine,catholic,"Argentine Confederation (Parana capital 1854, Urquiza); Wikidata CC0"
+BRA,2024,country.BRA,#4caf3f,rio_de_janeiro_bra,brazilian,catholic,Empire of Brazil (Pedro II capital Rio de Janeiro); Wikidata CC0
+ARG,2024,country.ARG,#79b9e0,parana_arg,argentine,catholic,Argentine Confederation (Parana capital Urquiza); Wikidata CC0
 BUE,new,country.BUE,#6999c4,buenos_aires_arg,argentine,catholic,State of Buenos Aires (seceded 1852-1861); Wikidata CC0
 URY,2024,country.URY,#7063ba,montevideo_ury,uruguayan,catholic,Oriental Republic of Uruguay; Wikidata CC0
 PRY,2024,country.PRY,#c97627,asuncion_pry,paraguayan,catholic,Republic of Paraguay (Carlos Antonio Lopez); Wikidata CC0
 CHL,2024,country.CHL,#3659c4,santiago_chl,chilean,catholic,Republic of Chile; Wikidata CC0
+MAP,new,country.MAP,#3e629c,concepcion_chl,mapuche,animist,Independent Mapuche Wallmapu (Araucania); Wikidata CC0
 BOL,2024,country.BOL,#b69629,la_paz_bol,bolivian,catholic,Republic of Bolivia; Wikidata CC0
 PER,2024,country.PER,#6f3ea7,lima_per,peruvian,catholic,Republic of Peru; Wikidata CC0
 ECU,2024,country.ECU,#b13ba1,quito_ecu,ecuadorian,catholic,Republic of Ecuador; Wikidata CC0
 COL,2024,country.COL,#ce4b4d,bogota_col,colombian,catholic,Republic of New Granada (Colombia); Wikidata CC0
 VEN,2024,country.VEN,#809937,caracas_ven,venezuelan,catholic,Republic of Venezuela; Wikidata CC0
+HAW,new,country.HAW,#d45d4c,honolulu_usa,polynesian,protestant,Kingdom of Hawaii (Kamehameha III); Wikidata CC0
+TON,2024,country.TON,#a83a4a,nuku_alofa_ton,tongan,protestant,Kingdom of Tonga (George Tupou I); Wikidata CC0

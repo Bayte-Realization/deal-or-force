@@ -1,0 +1,63 @@
+# Deal or Force - historical and regime-dependent city names (W5).
+# Schema: city,name,condition
+# city: id from game/map_data/cities/*.json
+# name: English display name (localized via scenarios/_eras/modern_history/content/localization/*/91_historical_city_names.json)
+# condition: era / ideology / owner condition clauses (semicolon-separated AND)
+city,name,condition
+mumbai_ind,Bombay,until_era=globalisation
+kolkata_ind,Calcutta,until_era=globalisation
+chennai_ind,Madras,until_era=globalisation
+bengaluru_ind,Bangalore,until_era=multipolar
+ho_chi_minh_city_vnm,Saigon,owner_ideology!=communism
+yangon_mmr,Rangoon,until_era=globalisation
+jakarta_idn,Jayakarta,until_era=absolutism;owner!=NLD
+jakarta_idn,Batavia,until_era=cold_war;owner=NLD
+tokyo_jpn,Edo,until_era=imperialism
+seoul_kor,Hanseong,until_era=total_war;owner!=JPN
+seoul_kor,Gyeongseong,owner=JPN;until_era=cold_war
+st_petersburg_rus,Petrograd,era=total_war
+st_petersburg_rus,Leningrad,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+volgograd_rus,Tsaritsyn,until_era=cold_war
+volgograd_rus,Stalingrad,era=cold_war;owner_ideology=communism
+yekaterinburg_rus,Sverdlovsk,from_era=total_war;until_era=globalisation;owner_ideology=communism
+nizhny_novgorod_rus,Gorky,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+samara_rus,Kuybyshev,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+tver_rus,Kalinin,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+kaliningrad_rus,Königsberg,until_era=cold_war
+perm_rus,Molotov,era=cold_war;owner_ideology=communism
+orenburg_rus,Chkalov,era=cold_war;owner_ideology=communism
+izhevsk_rus,Ustinov,era=late_cold_war;owner_ideology=communism
+naberezhnyye_chelny_rus,Brezhnev,era=late_cold_war;owner_ideology=communism
+tolyatti_rus,Stavropol,until_era=cold_war
+almaty_kaz,Verny,until_era=total_war
+almaty_kaz,Alma-Ata,from_era=total_war;until_era=globalisation
+bishkek_kgz,Pishpek,until_era=cold_war
+bishkek_kgz,Frunze,from_era=cold_war;until_era=globalisation
+nur_sultan_kaz,Akmolinsk,until_era=cold_war
+nur_sultan_kaz,Tselinograd,from_era=cold_war;until_era=globalisation
+nur_sultan_kaz,Akmola,era=globalisation
+nur_sultan_kaz,Astana,era=multipolar
+donetsk_ukr,Yuzovka,until_era=cold_war
+donetsk_ukr,Stalino,era=cold_war;owner_ideology=communism
+dnipro_ukr,Yekaterinoslav,until_era=cold_war
+dnipro_ukr,Dnipropetrovsk,from_era=cold_war;until_era=multipolar
+luhansk_ukr,Voroshilovgrad,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+istanbul_tur,Constantinople,until_era=cold_war
+ankara_tur,Angora,until_era=cold_war
+izmir_tur,Smyrna,until_era=cold_war
+oslo_nor,Christiania,from_era=absolutism;until_era=cold_war
+gdansk_pol,Danzig,until_era=cold_war
+wrocaw_pol,Breslau,until_era=cold_war
+chemnitz_deu,Karl-Marx-Stadt,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+podgorica_mne,Titograd,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+tallinn_est,Reval,until_era=total_war
+tartu_est,Dorpat,until_era=total_war
+klaipeda_ltu,Memel,until_era=total_war
+harare_zwe,Salisbury,until_era=globalisation
+kinshasa_cod,Léopoldville,until_era=late_cold_war
+lubumbashi_cod,Élisabethville,until_era=late_cold_war
+maputo_moz,Lourenço Marques,until_era=late_cold_war
+banjul_gmb,Bathurst,until_era=late_cold_war
+antananarivo_mdg,Tananarive,from_era=imperialism;until_era=late_cold_war;owner=FRA
+brazzaville_cog,Ncouna,until_era=imperialism
+new_york_usa,New Amsterdam,until_era=absolutism;owner=NLD

@@ -1,0 +1,429 @@
+{
+  "_meta": {
+    "scenario_date": "1854-01-01",
+    "notes": [
+      "Hanover and Oldenburg acceded to the German Zollverein on 1854-01-01.",
+      "GBR and FRA fleets entering Black Sea Jan 1854 ahead of 27-28 Mar 1854 war declarations.",
+      "MOL and WAL autonomous Ottoman tributaries under Russian military occupation since July 1853.",
+      "OFS Orange River Convention upcoming 1854-02-23."
+    ]
+  },
+  "alliances": [
+    {
+      "name": "German Confederation Defense Pact",
+      "members": [
+        "AUT",
+        "PRU",
+        "BAV",
+        "HAN",
+        "SAX",
+        "WUR",
+        "BAD",
+        "HES",
+        "HEK",
+        "SXW",
+        "MEK",
+        "OLD",
+        "BRU",
+        "NAS",
+        "HAM",
+        "BRE",
+        "FFM",
+        "LUX",
+        "LIE"
+      ]
+    },
+    {
+      "name": "Anglo-French Crimean Alignment",
+      "members": [
+        "GBR",
+        "FRA",
+        "OTT"
+      ]
+    }
+  ],
+  "organizations": [
+    {
+      "name": "German Confederation (Deutscher Bund)",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "AUT",
+        "PRU",
+        "BAV",
+        "HAN",
+        "SAX",
+        "WUR",
+        "BAD",
+        "HES",
+        "HEK",
+        "SXW",
+        "MEK",
+        "OLD",
+        "BRU",
+        "NAS",
+        "HAM",
+        "BRE",
+        "FFM",
+        "LUX",
+        "LIE"
+      ]
+    },
+    {
+      "name": "German Customs Union (Zollverein)",
+      "charter": "development",
+      "doctrine": "common_market",
+      "members": [
+        "PRU",
+        "BAV",
+        "HAN",
+        "SAX",
+        "WUR",
+        "BAD",
+        "HES",
+        "HEK",
+        "SXW",
+        "OLD",
+        "BRU",
+        "NAS",
+        "FFM",
+        "LUX"
+      ]
+    }
+  ],
+  "subjects": [
+    {
+      "overlord": "GBR",
+      "subject": "EIC",
+      "type": "dominion"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "CAN",
+      "type": "dominion"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "OUD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "HYD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "MYR",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "GWA",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "IDR",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BRD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "JPR",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "JOD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "MEW",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BIK",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "PAT",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BHP",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BHW",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "TRV",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KOC",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "JMK",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KAL",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "MOL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "WAL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "SRB",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "EGY",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TUN",
+      "type": "client"
+    },
+    {
+      "overlord": "SWE",
+      "subject": "NOR",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "NLD",
+      "subject": "LUX",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "QIN",
+      "subject": "KOR",
+      "type": "client"
+    },
+    {
+      "overlord": "QIN",
+      "subject": "RYU",
+      "type": "client"
+    },
+    {
+      "overlord": "THA",
+      "subject": "LAO",
+      "type": "client"
+    },
+    {
+      "overlord": "THA",
+      "subject": "KHM",
+      "type": "client"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "SIK",
+      "type": "protectorate"
+    }
+  ],
+  "guarantees": [
+    {
+      "by": "GBR",
+      "to": [
+        "PRT",
+        "BEL",
+        "OTT"
+      ]
+    },
+    {
+      "by": "FRA",
+      "to": [
+        "PAP",
+        "MCO",
+        "AND"
+      ]
+    },
+    {
+      "by": "ESP",
+      "to": [
+        "AND"
+      ]
+    },
+    {
+      "by": "CHE",
+      "to": [
+        "LIE"
+      ]
+    },
+    {
+      "by": "USA",
+      "to": [
+        "LBR"
+      ]
+    }
+  ],
+  "pacts": [
+    [
+      "GBR",
+      "FRA"
+    ],
+    [
+      "AUT",
+      "PRU"
+    ],
+    [
+      "RUS",
+      "PRU"
+    ],
+    [
+      "USA",
+      "GBR"
+    ]
+  ],
+  "rivalries": [
+    {
+      "between": [
+        "OTT",
+        "RUS"
+      ],
+      "opinion": -90,
+      "why": "Active Crimean / Russo-Turkish War (since Oct 1853)"
+    },
+    {
+      "between": [
+        "GBR",
+        "RUS"
+      ],
+      "opinion": -65,
+      "why": "Eastern Question & Black Sea naval confrontation"
+    },
+    {
+      "between": [
+        "FRA",
+        "RUS"
+      ],
+      "opinion": -60,
+      "why": "Holy Places dispute & Eastern Question"
+    },
+    {
+      "between": [
+        "QIN",
+        "TPG"
+      ],
+      "opinion": -95,
+      "why": "Taiping Civil War"
+    },
+    {
+      "between": [
+        "RUS",
+        "IMA"
+      ],
+      "opinion": -90,
+      "why": "Caucasian War"
+    },
+    {
+      "between": [
+        "RUS",
+        "CIR"
+      ],
+      "opinion": -90,
+      "why": "Russo-Circassian War"
+    },
+    {
+      "between": [
+        "AUT",
+        "SAR"
+      ],
+      "opinion": -70,
+      "why": "Austro-Sardinian rivalry over Lombardy-Venetia"
+    },
+    {
+      "between": [
+        "AUT",
+        "PRU"
+      ],
+      "opinion": -35,
+      "why": "German Dualism (Olmutz aftermath)"
+    },
+    {
+      "between": [
+        "ARG",
+        "BUE"
+      ],
+      "opinion": -65,
+      "why": "Secession of State of Buenos Aires (1852)"
+    },
+    {
+      "between": [
+        "TOK",
+        "SOK"
+      ],
+      "opinion": -65,
+      "why": "Toucouleur expansion across Upper Niger"
+    },
+    {
+      "between": [
+        "TOK",
+        "BAM"
+      ],
+      "opinion": -80,
+      "why": "Toucouleur-Bamana war horizon"
+    }
+  ],
+  "friendships": [
+    {
+      "between": [
+        "GBR",
+        "FRA"
+      ],
+      "opinion": 65,
+      "why": "Anglo-French Entente in Black Sea"
+    },
+    {
+      "between": [
+        "GBR",
+        "PRT"
+      ],
+      "opinion": 80,
+      "why": "Anglo-Portuguese Alliance"
+    },
+    {
+      "between": [
+        "USA",
+        "GBR"
+      ],
+      "opinion": 50,
+      "why": "1854 Reciprocity Treaty negotiations"
+    },
+    {
+      "between": [
+        "AUT",
+        "RUS"
+      ],
+      "opinion": 30,
+      "why": "1849 Hungary intervention legacy (straining over Danubian Principalities)"
+    }
+  ]
+}

@@ -1,0 +1,1572 @@
+{
+  "HAB": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "administration_central",
+      "security_military"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BOH": {
+    "government": "constitutional_monarchy",
+    "ideology": "liberalism",
+    "primary_cultures": [
+      "czech"
+    ],
+    "laws": [
+      "fiscal_war",
+      "service_total_levy"
+    ],
+    "cabinet": {
+      "foreign": "coalition_builder",
+      "economy": "orthodox_treasurer",
+      "defense": "offensive_strategist",
+      "interior": "constitutional_jurist"
+    }
+  },
+  "BAV": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_discipline",
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "coalition_builder",
+      "economy": "orthodox_treasurer",
+      "defense": "deep_battle_marshal",
+      "interior": "security_chief"
+    }
+  },
+  "PAL": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "SAX": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "BRG": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "HES": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "WUR": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "BAD": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "BRU": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MEK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "POM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MAI": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "KOL": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "TRI": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MNS": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "WBG": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "SLZ": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "HAM": {
+    "government": "parliamentary_republic",
+    "ideology": "liberalism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "BRE": {
+    "government": "parliamentary_republic",
+    "ideology": "liberalism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "AUG": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "HOL": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "MAG": {
+    "government": "theocracy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "REG": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "ULC": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "STR": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "LOR": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "FRK": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "NUR": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "SXW": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "OSN": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "PAS": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "CHE": {
+    "government": "federation",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "swiss_german"
+    ],
+    "laws": [
+      "service_territorial_militia",
+      "administration_local"
+    ]
+  },
+  "ESP": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "spanish"
+    ],
+    "laws": [
+      "trade_protected",
+      "administration_central",
+      "service_professional"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "PRT": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "portuguese"
+    ],
+    "laws": [
+      "trade_protected"
+    ]
+  },
+  "FRA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "administration_central",
+      "trade_protected"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ENG": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "english"
+    ],
+    "laws": [
+      "trade_open",
+      "administration_regular"
+    ],
+    "cabinet": {
+      "foreign": "coalition_builder",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "constitutional_jurist"
+    }
+  },
+  "SCO": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "scottish"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "IRL": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "irish"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "NLD": {
+    "government": "federation",
+    "ideology": "liberalism",
+    "primary_cultures": [
+      "dutch"
+    ],
+    "laws": [
+      "trade_open",
+      "currency_hard",
+      "service_professional"
+    ],
+    "cabinet": {
+      "foreign": "trade_negotiator",
+      "economy": "orthodox_treasurer",
+      "defense": "offensive_strategist",
+      "interior": "constitutional_jurist"
+    }
+  },
+  "VNC": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "trade_open",
+      "currency_hard"
+    ]
+  },
+  "SAV": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "PAP": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "TUS": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "GEN": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "trade_open",
+      "currency_hard"
+    ]
+  },
+  "MOD": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "PRM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MLT": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "maltese"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "SMR": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MCO": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "AND": {
+    "government": "constitutional_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "catalan"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "RAG": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "croatian"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "DNK": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "danish"
+    ],
+    "laws": [
+      "trade_open",
+      "administration_central"
+    ]
+  },
+  "SWE": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "swedish"
+    ],
+    "laws": [
+      "service_mass",
+      "administration_central"
+    ],
+    "cabinet": {
+      "foreign": "coalition_builder",
+      "economy": "industrial_mobiliser",
+      "defense": "deep_battle_marshal",
+      "interior": "constitutional_jurist"
+    }
+  },
+  "PLC": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "polish"
+    ],
+    "laws": [
+      "administration_local",
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "offensive_strategist",
+      "interior": "constitutional_jurist"
+    }
+  },
+  "KUR": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "latvian"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "RUS": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "russian"
+    ],
+    "laws": [
+      "administration_central",
+      "service_territorial_militia"
+    ]
+  },
+  "CRK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "crimean_tatar"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "NOG": {
+    "government": "provisional_government",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tatar"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "KTL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "georgian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "IME": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "georgian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "TRA": {
+    "government": "constitutional_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "hungarian"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "MOL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "romanian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "WAL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "romanian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "OTT": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "turkish"
+    ],
+    "laws": [
+      "administration_central",
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "deep_battle_marshal",
+      "interior": "security_chief"
+    }
+  },
+  "IRN": {
+    "government": "absolute_monarchy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "persian"
+    ],
+    "laws": [
+      "administration_central",
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "industrial_mobiliser",
+      "defense": "offensive_strategist",
+      "interior": "security_chief"
+    }
+  },
+  "EGY": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_egyptian"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "TUN": {
+    "government": "military_junta",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_maghrebi"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "DZA": {
+    "government": "military_junta",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_maghrebi"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "TRP": {
+    "government": "military_junta",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_maghrebi"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MAR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_maghrebi"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "OMN": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "omani_arab"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "ZAY": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "arab_yemeni"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "HDJ": {
+    "government": "theocracy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_gulf"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "BUK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "uzbek"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "KHI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "uzbek"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "KZH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kazakh"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "YAR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "uyghur"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "ZUN": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mongol"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "CHA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mongol"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "KHA": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mongol"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MIG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "han"
+    ],
+    "laws": [
+      "trade_protected",
+      "administration_meritocratic"
+    ],
+    "cabinet": {
+      "foreign": "trade_negotiator",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LJN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "manchu"
+    ],
+    "laws": [
+      "service_total_levy",
+      "fiscal_war"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "industrial_mobiliser",
+      "defense": "deep_battle_marshal",
+      "interior": "security_chief"
+    }
+  },
+  "TIB": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tibetan"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "KOR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "korean"
+    ],
+    "laws": [
+      "administration_meritocratic",
+      "trade_autarky"
+    ]
+  },
+  "RYU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ryukyuan"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "JPN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "japanese"
+    ],
+    "laws": [
+      "administration_central",
+      "service_cadre"
+    ]
+  },
+  "MUG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "persian"
+    ],
+    "laws": [
+      "administration_central",
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "trade_negotiator",
+      "economy": "orthodox_treasurer",
+      "defense": "offensive_strategist",
+      "interior": "security_chief"
+    }
+  },
+  "AHM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "marathi"
+    ],
+    "laws": [
+      "service_total_levy"
+    ]
+  },
+  "BIJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kannada"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "GOL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "telugu"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "VIJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "telugu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MYR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kannada"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MAD": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tamil"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "TNJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tamil"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "MEW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MRW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "AMB": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "TVN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malayali"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "KOC": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malayali"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "ASU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "assamese"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "KND": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "sinhalese"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "NPL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "nepali"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "ARK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rakhine"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "TAU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "burmese"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "THA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "thai"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "LAN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "lao"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "KHM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "khmer"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "DAI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "vietnamese"
+    ],
+    "laws": [
+      "administration_meritocratic"
+    ]
+  },
+  "ATJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open",
+      "administration_central"
+    ]
+  },
+  "JOH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "PTN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "MTR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "javanese"
+    ],
+    "laws": [
+      "fiscal_war",
+      "administration_central"
+    ]
+  },
+  "BAN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "sundanese"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "MAK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "buginese"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "TER": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "BRN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bruneian_malay"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "SUL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "moro"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "MGU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "moro"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "ETH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "amhara"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "FUN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_sudanese"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "AJU": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "somali"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "SWA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "swahili"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "BOR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kanuri"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "WAD": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "zaghawa"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "HAU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hausa"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "JOL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "wolof"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "DND": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "songhai"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "DAH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ewe"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "BNI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "edo"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "OYO": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "yoruba"
+    ],
+    "laws": [
+      "service_cadre"
+    ]
+  },
+  "KON": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bakongo"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "LOA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bakongo"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "NDO": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mbundu"
+    ],
+    "laws": [
+      "service_total_levy"
+    ]
+  },
+  "LBA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "luba"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "LUN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "lunda"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "MUT": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "shona"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ]
+  },
+  "IMR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malagasy"
+    ],
+    "laws": [
+      "administration_central"
+    ]
+  },
+  "IRO": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "administration_local",
+      "service_territorial_militia"
+    ]
+  },
+  "HUR": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "trade_open"
+    ]
+  },
+  "POW": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "CRE": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "administration_local"
+    ]
+  },
+  "CHR": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "administration_local"
+    ]
+  },
+  "PUE": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "administration_local"
+    ]
+  },
+  "ITZ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "maya"
+    ],
+    "laws": [
+      "service_territorial_militia"
+    ]
+  },
+  "MAP": {
+    "government": "provisional_government",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mapuche"
+    ],
+    "laws": [
+      "service_total_levy"
+    ]
+  }
+}
