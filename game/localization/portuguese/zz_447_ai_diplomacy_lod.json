@@ -1,0 +1,8 @@
+{
+  "AI diplomacy detail": "Detalhe da diplomacia da IA",
+  "How often distant minor countries without shared interests re-evaluate diplomacy with each other. Full checks every pair weekly. World significance treats every country equally by borders, treaties, great powers, GDP and live crises. Balanced also keeps all player diplomacy at full frequency. Player-centric focuses weekly budget on your sphere, great powers and active treaties (and falls back to World significance in Observer mode).": "Com que frequência países menores distantes sem interesses em comum reavaliam sua diplomacia entre si. Completa verifica todo par semanalmente. Importância mundial trata cada país igualmente por fronteiras, tratados, grandes potências, PIB e crises vivas. Equilibrada também mantém toda a diplomacia do jogador em frequência total. Focada no jogador concentra o orçamento semanal em sua esfera, grandes potências e tratados ativos (e volta a Importância mundial no modo Observador).",
+  "Full (no simplification)": "Completa (sem simplificação)",
+  "World significance (player-independent)": "Importância mundial (independente do jogador)",
+  "Balanced (player + world)": "Equilibrada (jogador + mundo)",
+  "Player-centric (maximum speed)": "Focada no jogador (velocidade máxima)"
+}

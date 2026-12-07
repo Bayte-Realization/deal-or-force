@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} abandona sua doutrina de guerra: {2}.",
+  "chronicle.strategy_abandoned": "{0} abandona sua grande estratégia: {2}.",
+  "doctrine.err.not_held": "Esta doutrina não está em vigor.",
+  "doctrine.err.abandon_cost": "Abandonar esta doutrina custa {0} pontos políticos.",
+  "doctrine.err.not_studying": "Esta doutrina não está estudando nenhum artigo no momento.",
+  "doctrine.err.no_strategy": "Nenhum rumo estratégico está em vigor no momento.",
+  "doctrine.ui.abandon_doctrine_btn": "Abandonar doutrina",
+  "doctrine.ui.abandon_short_btn": "Abandonar",
+  "doctrine.ui.cancel_first_study_btn": "Cancelar estudo",
+  "doctrine.ui.confirm_abandon_pp_fmt": "Confirmar abandono (−{0} PP)?",
+  "doctrine.ui.confirm_abandon_free": "Confirmar abandono?",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "Abandonar {0}: limpa todos os artigos aprendidos deste livro, custa {1} pontos políticos e impõe {2} dias de retreinamento. Clique novamente para confirmar.",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "Abandonar {0}: limpa todos os artigos aprendidos deste livro e impõe {1} dias de retreinamento. Clique novamente para confirmar.",
+  "doctrine.ui.cancel_first_study_tip_fmt": "Cancela o estudo inicial de {0} antes de o livro entrar em vigor (grátis, sem retreinamento). A experiência já gasta não é reembolsada.",
+  "doctrine.ui.cancel_study_btn": "Cancelar estudo",
+  "doctrine.ui.cancel_study_tip": "Cancela o artigo que está sendo estudado no momento. Os artigos já aprendidos são mantidos; a experiência já gasta não é reembolsada.",
+  "doctrine.ui.abandon_course_btn": "Abandonar rumo",
+  "doctrine.ui.abandon_course_tip": "Abandonar o rumo estratégico ativo (0 pontos políticos). Seus modificadores cessam imediatamente; adotar um novo rumo depois custa seu preço político integral. Clique novamente para confirmar.",
+  "doctrine.ui.adopt_paid_fmt": "Adotar este rumo ({0})",
+  "doctrine.ui.inspect_shelf_manage_tip": "Abrir esta prateleira no Livro da Guerra para estudar artigos, cancelar estudos ou abandonar uma doutrina ativa."
+}

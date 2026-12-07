@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "Em enclave em paz: é abastecida pelo vizinho e não passa fome",
+  "At today's draw the stores last {0} days.": "No ritmo atual, os estoques duram {0} dias.",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "Seu país está em paz: os estoques não são consumidos e nada aqui pode destruí-la.",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "Enquanto duram os estoques, mantém sua força. Quando acabam, enfraquece até {0:P0} de seus homens e {1:P0} de moral, e já não pode atacar.",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "A fome sozinha nunca a destrói: é destruída quando um ataque zera seu moral sem rota para recuar.",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "Passando fome: em {0} dia(s) estará fraca demais para atacar. Enfraquece até {1:P0} de seus homens e {2:P0} de moral, e não além disso.",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "Faminta até o piso ({0:P0} de seus homens, {1:P0} de moral): defende e não pode atacar, e seus homens desertam aos poucos.",
+  "In a pocket: stores for {0} days": "Cercada: estoques para {0} dias",
+  "In a pocket: the stores are gone": "Cercada: os estoques acabaram",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "Vivendo da terra: o povo de {0} sustenta {1:0.#} divisão(ões); há {2:0.#} aqui.",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "Nenhuma rota a alcança, mas não está isolada. Comida e cartuchos chegam; equipamento de reposição não.",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "Vivendo da terra: comida e cartuchos chegam; equipamento de reposição não.",
+  "chronicle.fighters_went_to_ground": "{0}: derrotados em {3} sem saída, {2} combatentes esconderam seus fuzis e voltaram para casa. Não viraram prisioneiros de ninguém.",
+  "chronicle.enemy_went_to_ground": "{0}: os combatentes de {1} foram derrotados em {3} — e cerca de {2} deles se espalharam entre o povo em vez de se render.",
+  "chronicle.fighters_came_back": "{0}: {2} combatentes que haviam ido para a clandestinidade em {3} pegaram em armas novamente.",
+  "chronicle.enemy_came_back": "{0}: os combatentes de {1} voltaram a campo em {3} — {2} deles, onde ninguém montava guarda.",
+  "They will not sign away the last of their ground while they still have an army in the field": "Eles não cederão seu último território enquanto ainda tiverem um exército em campo"
+}
