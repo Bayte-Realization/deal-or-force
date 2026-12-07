@@ -20,7 +20,7 @@
     "literacy_mean": {
       "scripted_value": "world.mean.literacy",
       "unit": "share_0_1",
-      "source": "OECD Clio-Infra / van Zanden et al. (CC BY); World Bank WDI / UNESCO (1950-2024); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4",
+      "source": "World Bank Open Data WDI (CC-BY 4.0) (1960-2024); UNESCO historical literacy benchmarks; ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4",
       "license": "ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4; World Bank Open Data WDI (CC-BY 4.0)"
     },
     "gdp_per_capita_vs_1619": {

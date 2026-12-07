@@ -1,0 +1,506 @@
+// Naval fleets and major theater deployments on 1 January 1986.
+// Historical baselines from public official naval registers and US Government ACDA WMEAT 1987 (17 U.S.C. 105).
+{
+  "fleets": {
+    "ARG": [
+      {
+        "name": "Argentine Sea Fleet",
+        "hulls": 24,
+        "latitude": -38.9,
+        "longitude": -62.1
+      }
+    ],
+    "AUS": [
+      {
+        "name": "Royal Australian Fleet",
+        "hulls": 38,
+        "latitude": -33.8,
+        "longitude": 152.1
+      }
+    ],
+    "BEL": [
+      {
+        "name": "Belgian Naval Force",
+        "hulls": 14,
+        "latitude": 51.4,
+        "longitude": 2.8
+      }
+    ],
+    "BGR": [
+      {
+        "name": "Bulgarian Navy",
+        "hulls": 18,
+        "latitude": 43.2,
+        "longitude": 28.1
+      }
+    ],
+    "BRA": [
+      {
+        "name": "Brazilian Fleet",
+        "hulls": 42,
+        "latitude": -23.2,
+        "longitude": -42.7
+      }
+    ],
+    "CAN": [
+      {
+        "name": "Maritime Forces Atlantic",
+        "hulls": 24,
+        "latitude": 44.6,
+        "longitude": -63.5
+      }
+    ],
+    "CHL": [
+      {
+        "name": "Chilean Squadron",
+        "hulls": 22,
+        "latitude": -33,
+        "longitude": -71.7
+      }
+    ],
+    "CHN": [
+      {
+        "name": "North Sea Fleet",
+        "hulls": 85,
+        "latitude": 35.6,
+        "longitude": 121.5
+      },
+      {
+        "name": "East Sea Fleet",
+        "hulls": 95,
+        "latitude": 29.9,
+        "longitude": 122.2
+      },
+      {
+        "name": "South Sea Fleet",
+        "hulls": 75,
+        "latitude": 21,
+        "longitude": 110.6
+      }
+    ],
+    "COL": [
+      {
+        "name": "Caribbean Naval Force",
+        "hulls": 14,
+        "latitude": 10.4,
+        "longitude": -75.6
+      }
+    ],
+    "CUB": [
+      {
+        "name": "Cuban Revolutionary Navy",
+        "hulls": 22,
+        "latitude": 23.2,
+        "longitude": -82.3
+      }
+    ],
+    "DDR": [
+      {
+        "name": "Volksmarine",
+        "hulls": 38,
+        "latitude": 54.3,
+        "longitude": 12.1
+      }
+    ],
+    "DEU": [
+      {
+        "name": "Bundesmarine",
+        "hulls": 58,
+        "latitude": 53.6,
+        "longitude": 8.1
+      }
+    ],
+    "DNK": [
+      {
+        "name": "Royal Danish Fleet",
+        "hulls": 22,
+        "latitude": 55.6,
+        "longitude": 12.7
+      }
+    ],
+    "DZA": [
+      {
+        "name": "Algerian National Navy",
+        "hulls": 20,
+        "latitude": 35.8,
+        "longitude": -0.7
+      }
+    ],
+    "EGY": [
+      {
+        "name": "Egyptian Mediterranean Fleet",
+        "hulls": 46,
+        "latitude": 31.3,
+        "longitude": 29.8
+      }
+    ],
+    "ESP": [
+      {
+        "name": "Spanish Fleet",
+        "hulls": 40,
+        "latitude": 36.2,
+        "longitude": -7.3
+      }
+    ],
+    "FIN": [
+      {
+        "name": "Finnish Coastal Fleet",
+        "hulls": 16,
+        "latitude": 60.1,
+        "longitude": 24.9
+      }
+    ],
+    "FRA": [
+      {
+        "name": "Atlantic Naval Force",
+        "hulls": 48,
+        "latitude": 47.8,
+        "longitude": -5.2
+      },
+      {
+        "name": "Mediterranean Naval Force",
+        "hulls": 52,
+        "latitude": 42.9,
+        "longitude": 5.9
+      }
+    ],
+    "GBR": [
+      {
+        "name": "Home Fleet",
+        "hulls": 115,
+        "latitude": 50.2,
+        "longitude": -3.1
+      }
+    ],
+    "GRC": [
+      {
+        "name": "Hellenic Fleet",
+        "hulls": 42,
+        "latitude": 37.9,
+        "longitude": 23.5
+      }
+    ],
+    "IDN": [
+      {
+        "name": "Eastern Fleet Command",
+        "hulls": 45,
+        "latitude": -7,
+        "longitude": 113.3
+      }
+    ],
+    "IND": [
+      {
+        "name": "Western Naval Command",
+        "hulls": 35,
+        "latitude": 18.5,
+        "longitude": 71.8
+      },
+      {
+        "name": "Eastern Naval Command",
+        "hulls": 28,
+        "latitude": 17.6,
+        "longitude": 83.4
+      }
+    ],
+    "IRN": [
+      {
+        "name": "Iranian Southern Fleet",
+        "hulls": 28,
+        "latitude": 27,
+        "longitude": 56.3
+      }
+    ],
+    "IRQ": [
+      {
+        "name": "Iraqi Naval Force",
+        "hulls": 12,
+        "latitude": 29.9,
+        "longitude": 48.6
+      }
+    ],
+    "ISR": [
+      {
+        "name": "Israeli Navy",
+        "hulls": 18,
+        "latitude": 32.9,
+        "longitude": 34.9
+      }
+    ],
+    "ITA": [
+      {
+        "name": "Marina Militare",
+        "hulls": 48,
+        "latitude": 39.8,
+        "longitude": 17.3
+      }
+    ],
+    "JPN": [
+      {
+        "name": "Maritime Self-Defense Fleet",
+        "hulls": 85,
+        "latitude": 34.9,
+        "longitude": 140.1
+      }
+    ],
+    "KOR": [
+      {
+        "name": "Republic of Korea Fleet",
+        "hulls": 64,
+        "latitude": 34.6,
+        "longitude": 129.7
+      }
+    ],
+    "LBY": [
+      {
+        "name": "Libyan Arab Navy",
+        "hulls": 26,
+        "latitude": 32.9,
+        "longitude": 13.2
+      }
+    ],
+    "MAR": [
+      {
+        "name": "Royal Moroccan Navy",
+        "hulls": 12,
+        "latitude": 33.6,
+        "longitude": -7.6
+      }
+    ],
+    "MEX": [
+      {
+        "name": "Gulf Naval Force",
+        "hulls": 22,
+        "latitude": 19.3,
+        "longitude": -96
+      }
+    ],
+    "MYS": [
+      {
+        "name": "Royal Malaysian Fleet",
+        "hulls": 18,
+        "latitude": 4.2,
+        "longitude": 100.5
+      }
+    ],
+    "NLD": [
+      {
+        "name": "Royal Netherlands Fleet",
+        "hulls": 26,
+        "latitude": 53,
+        "longitude": 4.7
+      }
+    ],
+    "NOR": [
+      {
+        "name": "Royal Norwegian Fleet",
+        "hulls": 22,
+        "latitude": 60.3,
+        "longitude": 5.1
+      }
+    ],
+    "NZL": [
+      {
+        "name": "Royal New Zealand Navy",
+        "hulls": 8,
+        "latitude": -36.8,
+        "longitude": 175
+      }
+    ],
+    "PAK": [
+      {
+        "name": "Pakistan Fleet",
+        "hulls": 28,
+        "latitude": 24.7,
+        "longitude": 66.9
+      }
+    ],
+    "PER": [
+      {
+        "name": "Pacific Naval Force",
+        "hulls": 22,
+        "latitude": -12.1,
+        "longitude": -77.2
+      }
+    ],
+    "PHL": [
+      {
+        "name": "Philippine Fleet",
+        "hulls": 16,
+        "latitude": 14.8,
+        "longitude": 120.2
+      }
+    ],
+    "POL": [
+      {
+        "name": "Polish Navy",
+        "hulls": 34,
+        "latitude": 54.6,
+        "longitude": 18.6
+      }
+    ],
+    "PRK": [
+      {
+        "name": "Korean East Sea Fleet",
+        "hulls": 58,
+        "latitude": 39,
+        "longitude": 129.6
+      }
+    ],
+    "PRT": [
+      {
+        "name": "Portuguese Fleet",
+        "hulls": 18,
+        "latitude": 38.6,
+        "longitude": -9.3
+      }
+    ],
+    "ROU": [
+      {
+        "name": "Romanian Black Sea Fleet",
+        "hulls": 20,
+        "latitude": 44.1,
+        "longitude": 28.7
+      }
+    ],
+    "SAU": [
+      {
+        "name": "Eastern Fleet",
+        "hulls": 18,
+        "latitude": 27.1,
+        "longitude": 49.8
+      }
+    ],
+    "SGP": [
+      {
+        "name": "Republic of Singapore Fleet",
+        "hulls": 14,
+        "latitude": 1.3,
+        "longitude": 104
+      }
+    ],
+    "SOV": [
+      {
+        "name": "Northern Fleet",
+        "hulls": 185,
+        "latitude": 69.1,
+        "longitude": 33.4
+      },
+      {
+        "name": "Pacific Fleet",
+        "hulls": 165,
+        "latitude": 42.7,
+        "longitude": 133.6
+      },
+      {
+        "name": "Black Sea Fleet",
+        "hulls": 105,
+        "latitude": 44.5,
+        "longitude": 33.2
+      },
+      {
+        "name": "Baltic Fleet",
+        "hulls": 100,
+        "latitude": 54.7,
+        "longitude": 19.8
+      }
+    ],
+    "SWE": [
+      {
+        "name": "Swedish Fleet",
+        "hulls": 28,
+        "latitude": 56.1,
+        "longitude": 15.6
+      }
+    ],
+    "SYR": [
+      {
+        "name": "Syrian Arab Navy",
+        "hulls": 16,
+        "latitude": 35.5,
+        "longitude": 35.7
+      }
+    ],
+    "THA": [
+      {
+        "name": "Royal Thai Fleet",
+        "hulls": 24,
+        "latitude": 12.6,
+        "longitude": 100.9
+      }
+    ],
+    "TUR": [
+      {
+        "name": "Turkish Naval Forces",
+        "hulls": 52,
+        "latitude": 40.9,
+        "longitude": 28.6
+      }
+    ],
+    "TWN": [
+      {
+        "name": "Republic of China Fleet",
+        "hulls": 72,
+        "latitude": 22.6,
+        "longitude": 120.2
+      }
+    ],
+    "USA": [
+      {
+        "name": "Atlantic Fleet",
+        "hulls": 220,
+        "latitude": 36.9,
+        "longitude": -75.4
+      },
+      {
+        "name": "Pacific Fleet",
+        "hulls": 195,
+        "latitude": 32.6,
+        "longitude": -117.3
+      },
+      {
+        "name": "Sixth Fleet (Mediterranean)",
+        "hulls": 45,
+        "latitude": 40.6,
+        "longitude": 13.8
+      },
+      {
+        "name": "Seventh Fleet (Western Pacific)",
+        "hulls": 65,
+        "latitude": 13.5,
+        "longitude": 144.6
+      }
+    ],
+    "VEN": [
+      {
+        "name": "Venezuelan Navy",
+        "hulls": 16,
+        "latitude": 10.7,
+        "longitude": -67
+      }
+    ],
+    "VNM": [
+      {
+        "name": "Vietnam People's Fleet",
+        "hulls": 26,
+        "latitude": 11.9,
+        "longitude": 109.3
+      }
+    ],
+    "YUG": [
+      {
+        "name": "Yugoslav Navy",
+        "hulls": 32,
+        "latitude": 43.4,
+        "longitude": 16.3
+      }
+    ],
+    "ZAF": [
+      {
+        "name": "South African Fleet",
+        "hulls": 14,
+        "latitude": -34.3,
+        "longitude": 18.5
+      }
+    ]
+  }
+}
