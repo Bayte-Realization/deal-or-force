@@ -1,6 +1,8 @@
-# Редакторы Deal or Force 0.10.0.5: инженерный и UX-проект («лучше Age of History 3 на ПК и Android»)
+# Редакторы Deal or Force 0.10.0.5 / PortAlpha 0.10.1.5: инженерный и UX-проект («лучше Age of History 3 на ПК и Android»)
 
-> **Назначение документа:** практический инженерный и UX-проект развития внутриигровых редакторов и мод-студии для цикла **0.10.0.5** (дополнение к [IDEAS_BACKLOG_RU.md](IDEAS_BACKLOG_RU.md) № 67–70 и [MODDING_GUIDE_RU.md](MODDING_GUIDE_RU.md)).
+> **Обновление целевого релиза (`2026-12-07`):** владелец повысил целевой релиз этого цикла до **`PortAlpha 0.10.1.5`** (в дополнение к официально утверждённому визуальному стилю **Draft A — Sovereign Brass & Parchment Slate**).
+>
+> **Назначение документа:** практический инженерный и UX-проект развития внутриигровых редакторов и мод-студии для цикла **0.10.0.5 / `PortAlpha 0.10.1.5`** (дополнение к [IDEAS_BACKLOG_RU.md](IDEAS_BACKLOG_RU.md) № 67–70 и [MODDING_GUIDE_RU.md](MODDING_GUIDE_RU.md)).
 > **Принцип:** ни одного параллельного формата сохранений, экономики или скриптов. Всё строится поверх существующих каталогов `game/` и `mods/`, `ICampaignCommand` / `ContentWorkbench`, `ScenarioMapDraft`, `ProvinceCrosswalk`, `ScriptVocabulary`, `ModPackageTools` и `PlatformProfile` без нарушения детерминизма и `CampaignFingerprint`.
 
 ---
