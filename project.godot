@@ -58,6 +58,10 @@ project/assembly_name="DealOrForce"
 
 enabled=PackedStringArray("res://Tools/EditorCompatibility/Ziva/plugin.cfg", "res://addons/GD-Sync/plugin.cfg", "res://addons/GDQuest_GDScript_formatter/plugin.cfg", "res://addons/anthonyec.camera_preview/plugin.cfg", "res://addons/asset_placer/plugin.cfg", "res://addons/curved_lines_2d/plugin.cfg", "res://addons/ezcha_network/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/godot_mcp/plugin.cfg", "res://addons/godot_mcp_toolkit/plugin.cfg", "res://addons/godotsteam/plugin.cfg", "res://addons/lit/plugin.cfg", "res://addons/orca/plugin.cfg", "res://addons/script-ide/plugin.cfg")
 
+[internationalization]
+
+locale/include_text_server_data=true
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

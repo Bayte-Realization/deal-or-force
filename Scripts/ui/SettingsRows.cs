@@ -35,6 +35,7 @@ public static class SettingsRows
     {
         if (definition is null || parent is null) return;
         if (GraphicsPresets.IsPresetSetting(definition.Id)) { PresetRows.Build(definition, parent, applied); return; }
+        if (LanguageRows.IsLanguageSetting(definition.Id)) { LanguageRows.Build(definition, parent, applied); return; }
 
         var block = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         block.AddThemeConstantOverride("separation", 3);

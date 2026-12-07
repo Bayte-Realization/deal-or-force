@@ -27,6 +27,11 @@ namespace DealOrForce.Simulation;
 /// A missing key never throws and never blanks the UI: lookup falls back to the current
 /// language, then English, then the key itself, so a half-finished translation shows the
 /// untranslated string instead of an empty panel.
+///
+/// A language is a folder: `localization/&lt;id&gt;/` with a `_language.json` descriptor
+/// (<see cref="LanguageDescriptor"/>) and any number of tables. The base game and every mod
+/// contribute folders the same way, so a mod adds a language by adding a folder, and a
+/// descriptor alone - no table yet - already puts the language on the list in English.
 /// </summary>
 public static class Loc
 {
@@ -42,6 +47,14 @@ public static class Loc
     private static readonly Dictionary<string, List<LocalizationSource>> PendingSourcesByLanguage =
         new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> LazyDisplayNameHints =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Each language's `_language.json`, layered base game first and then mod by mod. Read as
+    /// the folders are discovered - they are a few lines each - so the language list, its flags
+    /// and its cultures never parse a table.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, LanguageDescriptor> Descriptors =
         new(StringComparer.OrdinalIgnoreCase);
 
     private static string _language = DefaultLanguage;
@@ -110,6 +123,10 @@ public static class Loc
     {
         if (!PendingSourcesByLanguage.TryGetValue(language, out var sources) || sources.Count == 0)
         {
+            // A language with a descriptor and no tables yet is a language all the same: its
+            // table is empty and every line falls through to English.
+            if (DiscoveredLanguages.Contains(language) && !Tables.ContainsKey(language))
+                Tables[language] = new Dictionary<string, string>(StringComparer.Ordinal);
             LoadedLanguages.Add(language);
             return;
         }
@@ -192,11 +209,58 @@ public static class Loc
         }
     }
 
-    /// <summary>Human-readable name of a language, taken from its own table.</summary>
+    /// <summary>
+    /// A language's descriptor as loaded, or null when it has none (a translation from before
+    /// descriptors, or a name nothing declares).
+    /// </summary>
+    public static LanguageDescriptor Descriptor(string language)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrWhiteSpace(language)) return null;
+        return Descriptors.TryGetValue(language, out var descriptor) ? descriptor : null;
+    }
+
+    /// <summary>
+    /// What the language list shows for a language and what the interface sets its text by:
+    /// the descriptor, with a table's own `language.*` rows and plain defaults where it is silent.
+    /// Never parses a table when the descriptor already names the language and its culture.
+    /// </summary>
+    public static LanguageInfo Describe(string language)
+    {
+        var id = (language ?? "").Trim();
+        var descriptor = Descriptor(id);
+        var native = DisplayName(id);
+        var english = descriptor?.EnglishName is { Length: > 0 } declared
+            ? declared
+            : string.Equals(id, DefaultLanguage, StringComparison.OrdinalIgnoreCase)
+                ? native
+                : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(id.Replace('_', ' '));
+        var culture = CultureOf(id);
+        return new LanguageInfo(
+            id,
+            native,
+            english,
+            descriptor?.Flag ?? "",
+            ReferenceEquals(culture, CultureInfo.InvariantCulture) ? "" : culture.Name,
+            PluralRuleOf(id),
+            descriptor?.Fonts ?? Array.Empty<string>(),
+            descriptor?.RightToLeft ?? false,
+            descriptor is not null);
+    }
+
+    /// <summary>
+    /// The typefaces a language's descriptor names for its script, first choice first - system
+    /// family names and font files. Empty for a language whose letters the interface faces have.
+    /// </summary>
+    public static IReadOnlyList<string> FontsOf(string language) =>
+        Descriptor(language)?.Fonts ?? Array.Empty<string>();
+
+    /// <summary>Human-readable name of a language in itself: its descriptor, else its own table.</summary>
     public static string DisplayName(string language)
     {
         EnsureLoaded();
         if (string.IsNullOrWhiteSpace(language)) return "";
+        if (Descriptor(language)?.NativeName is { Length: > 0 } declared) return declared;
         if (Tables.TryGetValue(language, out var table) && table.TryGetValue("language.name", out var name))
             return name;
         lock (CatalogInitLock)
@@ -255,16 +319,115 @@ public static class Loc
     /// </summary>
     public static CultureInfo Culture => CultureOf(_language);
 
+    /// <summary>
+    /// The language's culture: its descriptor's `culture`, else the table's `language.culture`,
+    /// else invariant. Asked for every number the interface writes, so the answer is kept until
+    /// the catalogue changes.
+    /// </summary>
     public static CultureInfo CultureOf(string language)
     {
-        EnsureLanguageLoaded(language);
-        if (Tables.TryGetValue(language ?? "", out var table) &&
-            table.TryGetValue("language.culture", out var name) && !string.IsNullOrWhiteSpace(name))
+        var key = language ?? "";
+        var cached = _cultureCache;
+        if (cached is not null && cached.Revision == Revision &&
+            string.Equals(cached.Language, key, StringComparison.OrdinalIgnoreCase))
+            return cached.Culture;
+
+        var culture = Descriptor(key)?.TryCulture();
+        if (culture is null)
         {
-            try { return CultureInfo.GetCultureInfo(name.Trim()); }
-            catch (CultureNotFoundException) { }
+            EnsureLanguageLoaded(key);
+            if (Tables.TryGetValue(key, out var table) &&
+                table.TryGetValue("language.culture", out var name) && !string.IsNullOrWhiteSpace(name))
+            {
+                try { culture = CultureInfo.GetCultureInfo(name.Trim()); }
+                catch (CultureNotFoundException) { }
+            }
         }
-        return CultureInfo.InvariantCulture;
+        culture ??= CultureInfo.InvariantCulture;
+        _cultureCache = new CultureCacheEntry(key, Revision, culture);
+        return culture;
+    }
+
+    private sealed record CultureCacheEntry(string Language, int Revision, CultureInfo Culture);
+    private static volatile CultureCacheEntry _cultureCache;
+    private static volatile CultureCacheEntry _interfaceCultureCache;
+
+    /// <summary>
+    /// The culture the interface thread runs under (<see cref="CultureInfo.CurrentCulture"/>):
+    /// the language's numbers and dates over the invariant culture's text rules.
+    ///
+    /// Why not the language's own culture. Under tr-TR, "i".ToUpper() is "İ", "I".ToLower() is
+    /// "ı", a case-insensitive comparison of "ita" and "ITA" fails, and the Turkish collation
+    /// sorts "Iran" before "india" - so every culture-sensitive call that touches a tag, an id,
+    /// a file name or a sort the simulation depends on would behave differently for a Turkish
+    /// player, and differently from his English opponent in the same multiplayer campaign. The
+    /// game's own code asks for ordinal or invariant comparisons, but CurrentCulture also
+    /// reaches the engine bridge, libraries and every call written tomorrow. So the culture the
+    /// thread runs under keeps invariant casing and comparison for every language, and takes
+    /// only the number and date formats from the language: "1.234,5" and "7.12.2026" for a
+    /// Turkish player, with casing that cannot surprise anybody. Text that is meant to be cased
+    /// in the reader's language asks for <see cref="Culture"/> by name.
+    /// </summary>
+    public static CultureInfo InterfaceCulture => InterfaceCultureOf(_language);
+
+    public static CultureInfo InterfaceCultureOf(string language)
+    {
+        var key = language ?? "";
+        var cached = _interfaceCultureCache;
+        if (cached is not null && cached.Revision == Revision &&
+            string.Equals(cached.Language, key, StringComparison.OrdinalIgnoreCase))
+            return cached.Culture;
+
+        var source = CultureOf(key);
+        var culture = CultureInfo.InvariantCulture;
+        if (!ReferenceEquals(source, CultureInfo.InvariantCulture))
+        {
+            try
+            {
+                var blended = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+                blended.NumberFormat = (NumberFormatInfo)source.NumberFormat.Clone();
+                blended.DateTimeFormat = (DateTimeFormatInfo)source.DateTimeFormat.Clone();
+                culture = CultureInfo.ReadOnly(blended);
+            }
+            catch (Exception)
+            {
+                // A culture whose calendar the invariant culture cannot carry: numbers and
+                // dates stay invariant rather than casing going wrong.
+                culture = CultureInfo.InvariantCulture;
+            }
+        }
+        _interfaceCultureCache = new CultureCacheEntry(key, Revision, culture);
+        return culture;
+    }
+
+    /// <summary>
+    /// The plural rule a language counts by: its table's own `language.plural`, else its
+    /// descriptor's `plural`, else `one-other`.
+    /// </summary>
+    public static string PluralRuleOf(string language)
+    {
+        EnsureLoaded();
+        var key = language ?? "";
+        if (!Tables.ContainsKey(key)) EnsureLanguageLoaded(key);
+        if (Tables.TryGetValue(key, out var table) && table.TryGetValue("language.plural", out var own) &&
+            !string.IsNullOrWhiteSpace(own))
+            return own.Trim().ToLowerInvariant();
+        var declared = Descriptor(language)?.Plural;
+        return string.IsNullOrWhiteSpace(declared) ? "one-other" : declared;
+    }
+
+    /// <summary>
+    /// Whether the language being read has its own text for a key. False means the reader sees
+    /// the English line instead - the explicit fallback every lookup takes - and anything that
+    /// depends on the language's grammar (its plural rule) should follow English there too.
+    /// Two dictionary reads.
+    /// </summary>
+    public static bool IsTranslated(string key)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(key)) return false;
+        if (string.Equals(_language, DefaultLanguage, StringComparison.OrdinalIgnoreCase)) return true;
+        return Tables.TryGetValue(_language, out var table) && table.TryGetValue(key, out var text) && text.Length > 0;
     }
 
     /// <summary>One language's own text for a key, or null - no fallback, for a report or a validator.</summary>
@@ -306,13 +469,16 @@ public static class Loc
         EnsureLanguageLoaded(language);
         var problems = new List<string>();
         if (!Tables.TryGetValue(language ?? "", out var table)) return new[] { $"{language}: nothing is loaded" };
-        if (!table.ContainsKey("language.name"))
-            problems.Add($"{language}: no language.name, so the selector calls it '{DisplayName(language)}'");
+        var descriptor = Descriptor(language);
+        if (!table.ContainsKey("language.name") && string.IsNullOrWhiteSpace(descriptor?.NativeName))
+            problems.Add($"{language}: no native_name in _language.json (nor a language.name row), so the selector calls it '{DisplayName(language)}'");
         if (table.TryGetValue("language.plural", out var rule) &&
             !PluralRules.Contains(rule.Trim().ToLowerInvariant()))
             problems.Add($"{language}: language.plural '{rule}' is not one of {string.Join(", ", PluralRules)}");
         if (table.TryGetValue("language.culture", out var culture) && !IsCultureName(culture))
             problems.Add($"{language}: language.culture '{culture}' is not a culture");
+        if (descriptor is { Culture.Length: > 0 } && !IsCultureName(descriptor.Culture))
+            problems.Add($"{language}: _language.json culture '{descriptor.Culture}' is not a culture");
 
         Tables.TryGetValue(DefaultLanguage, out var english);
         foreach (var (key, text) in table)
@@ -375,6 +541,7 @@ public static class Loc
             LoadedLanguages.Clear();
             PendingSourcesByLanguage.Clear();
             LazyDisplayNameHints.Clear();
+            Descriptors.Clear();
             Revision++;
             var root = FindLocalizationRoot();
             if (root is not null) LoadDirectoryLocked(root, errors);
@@ -432,13 +599,32 @@ public static class Loc
             var folder = folders[fi];
             var language = Path.GetFileName(folder);
             if (string.IsNullOrWhiteSpace(language)) continue;
-            var files = GameDataLoader.TopLevelDataFiles(folder, $"localization/{language}", errors);
-            if (files.Length == 0) continue;
+            var all = GameDataLoader.TopLevelDataFiles(folder, $"localization/{language}", errors);
+            // `_language.json` says what the language is and is read now; everything else is a
+            // table and waits until somebody reads the language.
+            var described = false;
+            var files = new List<string>(all.Length);
+            foreach (var file in all)
+            {
+                if (!LanguageDescriptor.IsDescriptorFile(file)) { files.Add(file); continue; }
+                var origin = $"localization/{language}/{Path.GetFileName(file)}";
+                try
+                {
+                    Descriptors[language] = LanguageDescriptor.Read(
+                        Descriptors.GetValueOrDefault(language), language, StructuredData.ReadJson(file),
+                        folder, origin, errors);
+                    described = true;
+                }
+                catch (Exception exception) { errors?.Add($"{origin}: {exception.Message}"); }
+            }
+            if (files.Count == 0 && !described) continue;
             DiscoveredLanguages.Add(language);
             LazyDisplayNameHints.Remove(language);
+            if (described) Revision++;
+            if (files.Count == 0) { touched.Add(language); continue; }
             if (!PendingSourcesByLanguage.TryGetValue(language, out var sources))
-                PendingSourcesByLanguage[language] = sources = new List<LocalizationSource>(files.Length);
-            for (var i = 0; i < files.Length; i++)
+                PendingSourcesByLanguage[language] = sources = new List<LocalizationSource>(files.Count);
+            for (var i = 0; i < files.Count; i++)
                 sources.Add(new LocalizationSource(false, files[i]));
             touched.Add(language);
         }

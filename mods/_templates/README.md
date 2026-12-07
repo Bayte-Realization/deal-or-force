@@ -23,7 +23,7 @@ set a unique lowercase `"id"` in `manifest.json`, and change `"enabled": true`.
 ## Focused System Templates
 
 - **Data & YAML**: `yaml-data/`, `yaml_example/`, `balance_and_script/`, `politics/`, `budget_and_taxes/`, `central_bank/`, `cabinet_and_trade/`, `trade_instructions/`, `production_chains/`, `production-programme/`, `statecraft/`, `long_range_forces/`, `cities_and_militia/`, `private_military_company/`, `recruitment_workbench/`, `regional_census/`, `regional_civic_voices/`
-- **Map & Identity**: `border_redraw/`, `map_data_override/`, `rename_the_world/`, `flag_designs/`, `historical_flags/`, `translation/`
+- **Map & Identity**: `border_redraw/`, `map_data_override/`, `rename_the_world/`, `flag_designs/`, `historical_flags/`, `translation/`, `language_mod/`
 - **UI & Audio**: `interface_reskin/`, `icons_and_buttons/`, `fonts/`, `main_menu/`, `sounds/`, `soundtrack-data/`
 - **Code & Workers**: `csharp_mod/`, `fsharp_mod/`, `luau_engine/`, `luau_worker/`, `go_worker/`, `rust_worker/`, `kotlin_worker/`
 

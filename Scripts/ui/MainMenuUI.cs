@@ -144,9 +144,10 @@ public partial class DealOrForceGame
         var settingsBtn = ActionButton("Settings", ShowSettings, 330, 38);
         MenuChromeTheme.StyleWellButton(settingsBtn, selected: false, fontSize: 13);
         rows.AddChild(settingsBtn);
-        _languageButton = ActionButton(LanguageButtonLabel(), CycleLanguage, 330, 38);
+        _languageButton = ActionButton(LanguageButtonLabel(), ShowLanguageSettings, 330, 38);
         MenuChromeTheme.StyleWellButton(_languageButton, selected: false, fontSize: 13);
-        _languageButton.TooltipText = Ui.Tip(Tr("Cycle the interface language. Mods add their own by dropping localization/<language>.json into the mod folder."));
+        LanguageRows.MarkMenuButton(_languageButton);
+        _languageButton.TooltipText = Ui.Tip(Tr("Mods add their own by dropping localization/<language>/ into the mod folder."));
         rows.AddChild(_languageButton);
         var quitBtn = ActionButton("Quit to desktop", () => LeaveConfirmation.QuitToDesktop(this, inCampaign: false), 330, 38);
         MenuChromeTheme.StyleWellButton(quitBtn, selected: false, fontSize: 13);
@@ -204,9 +205,6 @@ public partial class DealOrForceGame
     private static string LanguageButtonLabel() =>
         $"{Tr("Language")}: {Simulation.Loc.DisplayName(Simulation.Loc.Language)}";
 
-    /// <summary>
-    /// Steps through every language that actually has a table loaded, base game or mod.
-    /// </summary>
     private string SmoothingButtonLabel() =>
         Tr(_globe is null || _globe.MapSmoothing ? "Map smoothing: on" : "Map smoothing: off");
 
@@ -226,25 +224,16 @@ public partial class DealOrForceGame
         }
     }
 
-    private void CycleLanguage()
+    /// <summary>
+    /// The settings screen on the page with the language list at its head - not the next
+    /// language in turn, which with twelve of them was up to eleven presses through scripts the
+    /// player may not read.
+    /// </summary>
+    private void ShowLanguageSettings()
     {
-        var languages = Simulation.Loc.Languages;
-        if (languages.Count <= 1) return;
-
-        var index = languages.ToList().FindIndex(item =>
-            string.Equals(item, Simulation.Loc.Language, StringComparison.OrdinalIgnoreCase));
-        Simulation.Loc.Language = languages[(index + 1) % languages.Count];
-
-        RefreshLocalisedText();
-
-        // Written after the sweep, not before: this caption is built from the language's
-        // own name rather than from a source string, so the generic refresh cannot
-        // produce it and would otherwise overwrite it with the English it was created as.
-        if (_languageButton is not null && GodotObject.IsInstanceValid(_languageButton))
-        {
-            var label = LanguageButtonLabel();
-            _languageButton.Text = label;
-            _languageButton.SetMeta(LocAppliedMeta, label);
-        }
+        _settingsCategory = LanguageRows.Category();
+        ShowSettings();
+        for (Node node = _settingsRows; node is not null; node = node.GetParent())
+            if (node is ScrollContainer scroll) { scroll.ScrollVertical = 0; break; }
     }
 }

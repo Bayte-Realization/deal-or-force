@@ -904,7 +904,16 @@ public partial class DealOrForceGame
             _flagClothPulse = new FlagClothSettingsPulse();
             AddChild(_flagClothPulse);
         }
-        var texture = FlagTexture(tag);
+        return FlagFrame(FlagTexture(tag), height, tooltip);
+    }
+
+    /// <summary>
+    /// The badge itself, for a flag picture already chosen - the same frame and proportions
+    /// wherever a flag stands beside words, including screens with no campaign behind them
+    /// (the language list draws each language's flag with it).
+    /// </summary>
+    internal static Control FlagFrame(Texture2D texture, float height, string tooltip = "")
+    {
         var width = texture is null || texture.GetHeight() <= 0
             ? height * 1.5f
             : height * texture.GetWidth() / texture.GetHeight();
