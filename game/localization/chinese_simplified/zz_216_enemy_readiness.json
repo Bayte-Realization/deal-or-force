@@ -1,0 +1,13 @@
+{
+  "Observed combat readiness": "观测到的战备水平",
+  "Organisation is spent": "士气低落",
+  "Short of supply": "补给短缺",
+  "No formations currently observed.": "当前未观测到任何编队。",
+  "Division-weighted average of observed formations.": "按所含师团数量加权的观测编队平均值。",
+  "Observed formations only; unseen reinforcements are not included.": "仅统计观测到的编队；未现身的增援部队不计入内。",
+  "Observed organisation": "观测到的士气",
+  "Observed equipment": "观测到的装备率",
+  "Division-weighted average of the foreign formations you can see here. Hidden reserves are not counted and no order or route is revealed.": "此处可见的外国编队按师团数加权的平均值。隐藏预备队不计入内，且不揭示任何作战命令或路线。",
+  "Organisation {0:P0} · equipment {1:P0} · supply {2:P0}": "士气 {0:P0} · 装备 {1:P0} · 补给 {2:P0}",
+  "{0:0.0} div · org {1:P0} · eq {2:P0}": "{0:0.0} 师 · 士气 {1:P0} · 装备 {2:P0}"
+}

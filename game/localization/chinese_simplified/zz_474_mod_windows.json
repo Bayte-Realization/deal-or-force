@@ -1,0 +1,10 @@
+{
+  "Mod windows": "模组窗口",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "展示已启用模组所提供的窗口：窗口内的内容归模组定义，外观样式则遵循游戏统一风格。",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "当前没有已启用模组注册了自定义窗口。模组可在清单文件的 \"panels\" 字段中声明窗口。",
+  "The world is busy; the window is drawn again in a moment.": "世界演算正忙；窗口将在片刻后重新绘制。",
+  "The world is busy; press again in a moment.": "世界演算正忙；请稍后再次点击。",
+  "The windows the enabled mods show.": "已启用的模组所显示的窗口。",
+  "This mod window is unavailable.": "该模组窗口当前不可用。",
+  "This button does nothing now.": "此按钮当前不执行任何操作。"
+}

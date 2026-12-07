@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "吞并",
+  "peace.annex.conference_tip": "索取敌方阵营领袖的全部省份以实现全面吞并。这将清除所有释放与附庸条款。",
+  "peace.annex.war_detail_desc_fmt": "吞并{0}全部领土并结束战争。",
+  "mobile.override.peace_brush_tip": "逐省标记：轻触即可索取，长按或切换至“放弃”模式即可取消索取。",
+  "mobile.override.peace_frame_tip": "拖出一个矩形框：一键索取框内全部省份，或在“放弃”模式下全部取消。"
+}
