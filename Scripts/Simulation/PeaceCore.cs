@@ -185,7 +185,7 @@ public static class PeaceNegotiation
         // The line as the border, offered to a side with a computer's member of the war of the weak
         // that would keep nothing by it and still fights on: it would be signed out of existence
         // (Factions.SideKeepsNothingByTheLine). Not past the five years at which the world ends any
-        // war nobody is playing (WarWeariness.ExhaustionPeaceDue): that end is the guard against a
+        // war (WarWeariness.ExhaustionPeaceDue): that end is the guard against a
         // war that never ends, and it is drawn on the line like any deadlock.
         if (terms == PeaceTerms.StatusQuo && campaign.ElapsedDays - war.StartedDay < campaign.Defines.PeaceForcedEndDays &&
             Factions.SideKeepsNothingByTheLine(campaign, war, !war.IsAttacking(proposerId))) return 0f;
@@ -458,7 +458,9 @@ public static class PeaceNegotiation
             if (recovered.Count > 0)
             {
                 foreach (var province in recovered) campaign.SetProvinceController(province, (ushort)winner.MapIndex);
+                var recoveredPeople = PeaceTransfers.Before(campaign, recovered);
                 var rejoined = StatePartition.Annex(campaign, recovered, winner, asConquest: false);
+                PeaceTransfers.After(campaign, recoveredPeople, winner);
                 war.AnnexedProvinces = recovered.Count;
                 war.CreatedStates = rejoined.Count;
             }
@@ -486,7 +488,9 @@ public static class PeaceNegotiation
                     if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
                         campaign.SetProvinceController(province, was);
                 kept = tidied;
+                var keptPeople = PeaceTransfers.Before(campaign, kept);
                 var created = StatePartition.Annex(campaign, kept, winner);
+                PeaceTransfers.After(campaign, keptPeople, winner);
                 war.AnnexedProvinces += kept.Count;
                 war.CreatedStates += created.Count;
                 var defeatedNation = campaign.NationById(war.EnemyLeaderOf(winnerId));
@@ -531,7 +535,9 @@ public static class PeaceNegotiation
                     if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
                         campaign.SetProvinceController(province, was);
                 if (tidied.Count == 0) continue;
+                var heldPeople = PeaceTransfers.Before(campaign, tidied);
                 created += StatePartition.Annex(campaign, tidied, holder).Count;
+                PeaceTransfers.After(campaign, heldPeople, holder);
                 annexed += tidied.Count;
             }
             war.AnnexedProvinces = annexed;

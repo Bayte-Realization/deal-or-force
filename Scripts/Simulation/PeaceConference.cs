@@ -563,7 +563,9 @@ public static class PeaceConference
                     : AnnexationAmbition.IsCivilWarBetween(beneficiary, loser) ||
                       Reintegration.ClaimsStateInCivilWar(campaign, war, beneficiary, loser) ||
                       AnnexationAmbition.IsReunification(campaign, beneficiary, loser);
+                var peopleBefore = PeaceTransfers.BeforeOwners(campaign, cededOwners);
                 var created = StatePartition.Annex(campaign, demand.Provinces, beneficiary, asConquest: !peacefulUnion);
+                PeaceTransfers.After(campaign, peopleBefore, beneficiary);
                 war.AnnexedProvinces = demand.Provinces.Count;
                 war.CreatedStates = created.Count;
             }

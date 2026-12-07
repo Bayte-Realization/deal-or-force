@@ -34,13 +34,18 @@ namespace DealOrForce.Simulation;
 /// the war can begin (the demander may walk away; the target may not).
 /// Silence = refusal. A player is never auto-answered.
 ///
-/// ANNEXATION is special: the demander must be 1.75× the target's strength, and
-/// nothing else can be on the paper.
+/// ANNEXATION is special: nothing else can be on the paper, and the target yields only to
+/// overwhelming strength - the larger of UltimatumAnnexStrengthRatio and
+/// UltimatumYieldStrengthRatio × the burden of a whole country (1 + 1 for all of it + 3 for
+/// annexation = 5). With the shipped numbers that is 2.6 × 5 = 13 times the target's strength,
+/// and a quarter more against a grudge; UltimatumAnnexStrengthRatio (1.75) is a floor below it.
+/// The computer asks a person's country on the same odds, and the person answers from the desk.
 ///
 /// WHAT TO CHANGE:
-///   • Easier ultimatums → lower UltimatumAnnexStrengthRatio to 1.2.
+///   • Easier ultimatums of every kind → lower UltimatumYieldStrengthRatio (2.6).
 ///   • Less land per ultimatum → lower UltimatumMaxRegions to 3.
-///   • No annexation ever → set UltimatumAnnexStrengthRatio to 10.
+///   • No annexation ever → set UltimatumAnnexStrengthRatio to 1000.
+///   • Annexation at a fixed ratio → raise UltimatumAnnexStrengthRatio above 13; it then decides.
 /// ═══════════════════════════════════════════════════════════════════════════════
 /// </summary>
 public sealed partial class Defines
@@ -62,8 +67,9 @@ public sealed partial class Defines
     public float UltimatumFleetShare { get; set; } = 0.5f;
 
     /// <summary>
-    /// How much stronger the demander must be before a demand for the whole country is even
-    /// worth putting on paper: annexing a country is not a border adjustment.
+    /// A floor under the strength a demand for the whole country needs. The demand's own burden
+    /// already asks UltimatumYieldStrengthRatio × 5 (13 times with the shipped numbers), so this
+    /// decides only when set above that.
     /// </summary>
     public float UltimatumAnnexStrengthRatio { get; set; } = 1.75f;
 }
@@ -135,9 +141,15 @@ public static partial class Ultimatum
          demand.JoinAlliance || demand.AcceptGuarantee || demand.MilitaryAccess || demand.WhitePeace ||
          demand.CedeOccupied || demand.Humiliate || demand.ReleaseNamed || demand.Liberate);
 
-    public static Assessment Assess(Campaign c, Nation demander, Nation target, Demand demand)
+    /// <param name="asIfComputer">
+    /// Weigh the demand as a computer government in the target's place would, even when a person plays
+    /// it: how the computer decides whether a demand is worth putting on a person's desk at all. The
+    /// person still answers it.
+    /// </param>
+    public static Assessment Assess(Campaign c, Nation demander, Nation target, Demand demand, bool asIfComputer = false)
     {
-        if (!Validate(c, demander, target, demand, out var reason)) return new(false, reason, Answer.Refuse, 0, 0);
+        if (!ValidateCore(c, demander, target, demand, out var reason, allowHuman: asIfComputer))
+            return new(false, reason, Answer.Refuse, 0, 0);
         var ids = RegionIds(demand).ToHashSet();
         var population = c.States.Where(s => ids.Contains(s.MapIndex)).Sum(s => (double)s.Population);
         if (demand.Liberate && c.States.Find(s => s.MapIndex == demand.LiberateRegion) is { } freed)

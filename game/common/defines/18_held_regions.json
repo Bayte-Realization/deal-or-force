@@ -15,8 +15,8 @@
   "HeldRegionEfficiencyFull": 0.85,
   "HeldRegionIntegrationDays": 365,
   // A vote under the troops in a held region, in the middle of the war (September 2022): after
-  // HeldReferendumDays for anyone; the computer waits AiHeldReferendumDays, then tries monthly.
+  // HeldReferendumDays, the same for a player and the computer; the computer then tries monthly.
+  // Only the provinces the holder controls vote and change hands.
   "HeldReferendumDays": 180,
-  "AiHeldReferendumDays": 365,
   "AiHeldReferendumChance": 0.04
 }

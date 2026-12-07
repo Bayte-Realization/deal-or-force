@@ -196,6 +196,15 @@ public static class WarWeariness
                 war.ScoreBackDay = campaign.ElapsedDays;
             }
 
+            // Half a year before the world ends it, the people in it are told so - once, privately.
+            var warnAt = defines.PeaceForcedEndDays - 182;
+            var warAge = campaign.ElapsedDays - war.StartedDay;
+            if (warnAt > 0 && warAge >= warnAt && warAge < warnAt + Math.Max(1, defines.EconomyTickDays))
+                for (var s = 0; s < 2; s++)
+                    foreach (var id in war.Side(s == 0))
+                        if (campaign.NationById(id) is { IsHuman: true })
+                            campaign.Chronicle.Record(campaign, "war_ends_soon", id, war.EnemyLeaderOf(id), isPublic: false);
+
             if (!ExhaustionPeaceDue(campaign, war)) continue;
             var proposer = war.WarScore >= 0f ? war.AttackerId : war.DefenderId;
             PeaceNegotiation.Resolve(campaign, war, proposer, StalemateTerms(campaign, war));
@@ -311,7 +320,7 @@ public static class WarWeariness
     {
         var defines = campaign.Defines;
         var age = campaign.ElapsedDays - war.StartedDay;
-        if (age >= defines.PeaceForcedEndDays && !PlayedByAnyone(campaign, war)) return 100f;
+        if (age >= defines.PeaceForcedEndDays) return 100f;
         var years = MathF.Max(0f, age - defines.PeaceWearinessAfterDays) / 365f;
         return MathF.Min(defines.PeaceWearinessCap, years * defines.PeaceWearinessPerYear);
     }
@@ -409,15 +418,20 @@ public static class WarWeariness
         return nation.ManpowerReserve < ceiling;
     }
 
-    /// <summary>The exhaustion end Tick writes when nobody being played is in the war.</summary>
+    /// <summary>
+    /// The exhaustion end Tick writes after five years - for every war, a person's included. A war of
+    /// computers ended there while a person's never did: the computer that lost signed at once and a
+    /// player could refuse for ever (player and computer play by the same rules). The person is told half a
+    /// year ahead; an offer still waiting for an answer is answered first.
+    /// </summary>
     public static bool ExhaustionPeaceDue(Campaign campaign, StrategicWar war)
     {
         if (campaign is null || war is null || war.Ended) return false;
         if (campaign.ElapsedDays - war.StartedDay < campaign.Defines.PeaceForcedEndDays) return false;
-        return !PlayedByAnyone(campaign, war) && war.PendingOfferFromId < 0;
+        return war.PendingOfferFromId < 0;
     }
 
-    /// <summary>Whether Tick would end this war itself: no contact, or exhaustion with no player in it.</summary>
+    /// <summary>Whether Tick would end this war itself: no contact (a war of computers), or five years of it.</summary>
     public static bool PeaceCanBeForced(Campaign campaign, StrategicWar war) =>
         NoContactPeaceReady(campaign, war) || ExhaustionPeaceDue(campaign, war);
 

@@ -27,11 +27,11 @@ public sealed partial class Defines
 
     /// <summary>
     /// Days a country must have administered a region before it may hold a vote there on joining
-    /// it - in the middle of the war, as Russia did in four Ukrainian regions in September 2022;
-    /// and the computer's: the days it waits, and its monthly chance once it may.
+    /// it - in the middle of the war, as Russia did in four Ukrainian regions in September 2022 -
+    /// the same for a player and for the computer (the computer waited twice as long); and the
+    /// computer's monthly chance of holding it once it may.
     /// </summary>
     public int HeldReferendumDays { get; set; } = 180;
-    public int AiHeldReferendumDays { get; set; } = 365;
     public float AiHeldReferendumChance { get; set; } = 0.04f;
 }
 
@@ -203,6 +203,8 @@ public static class HeldRegions
         var days = c.ElapsedDays - state.HeldSinceDay;
         if (days < c.Defines.HeldReferendumDays)
             return Loc.Format("Too soon: a vote can be held in {0} days.", c.Defines.HeldReferendumDays - days);
+        if (VotingProvinces(c, holder, state).Count == 0)
+            return Loc.Get("We do not administer this region.");
         return "";
     }
 
@@ -220,10 +222,7 @@ public static class HeldRegions
         if (owner is null || map is null) return false;
         var kin = WarAims.CultureShare(state, WarAims.Cultures(holder));
         var declared = M.Clamp(kin + 0.4f + c.Random.NextFloat() * 0.08f, 0.6f, 0.99f);
-        var provinces = new List<int>();
-        for (var province = 1; province <= map.ProvinceCount; province++)
-            if (!map.IsWater(province) && map.ProvinceToState[province] == state.MapIndex && map.ProvinceToNation[province] == owner.MapIndex)
-                provinces.Add(province);
+        var provinces = VotingProvinces(c, holder, state);
         StatePartition.Annex(c, provinces, holder, asConquest: true);
         holder.Notoriety += c.Defines.PresenceNotoriety;
         OpinionSystem.Remember(c, CampaignDiplomacy.Get(c, holder.Id, owner.Id), "annexed_by_referendum");
@@ -235,7 +234,27 @@ public static class HeldRegions
         return true;
     }
 
-    /// <summary>The computer: an unrestrained government a year into holding a region holds its vote now and then.</summary>
+    /// <summary>
+    /// The provinces that vote: those of the region the holder's troops actually control. A region
+    /// is held when half of it is; the vote used to hand over the other half as well, which the
+    /// holder had never taken. The region is cut along the line of control, as any border is.
+    /// </summary>
+    internal static List<int> VotingProvinces(Campaign c, Nation holder, ScenarioState state)
+    {
+        var provinces = new List<int>();
+        var map = c?.ProvinceMap;
+        var owner = c?.NationByMapIndex(state?.NationMapIndex ?? -1);
+        if (map is null || owner is null || holder is null) return provinces;
+        var control = c.ProvinceController;
+        for (var province = 1; province <= map.ProvinceCount; province++)
+            if (!map.IsWater(province) && map.ProvinceToState[province] == state.MapIndex &&
+                map.ProvinceToNation[province] == owner.MapIndex &&
+                (control is null || control[province] == (ushort)holder.MapIndex))
+                provinces.Add(province);
+        return provinces;
+    }
+
+    /// <summary>The computer: an unrestrained government half a year into holding a region holds its vote now and then.</summary>
     public static void AiMonth(Campaign c)
     {
         if (c.ElapsedDays % 28 != 12 || !c.Defines.HeldRegionsWorkForHolder) return;
@@ -243,7 +262,7 @@ public static class HeldRegions
         // A copy: an annexation may split a region and change the list being walked.
         foreach (var state in c.States.ToArray())
         {
-            if (state.HeldById < 0 || c.ElapsedDays - state.HeldSinceDay < d.AiHeldReferendumDays) continue;
+            if (state.HeldById < 0 || c.ElapsedDays - state.HeldSinceDay < d.HeldReferendumDays) continue;
             var holder = c.NationById(state.HeldById);
             if (holder is null || holder.IsHuman || AiStatecraft.Restraint(c, holder) > d.AiPresenceRestraintMax) continue;
             if (c.Random.NextFloat() >= d.AiHeldReferendumChance) continue;

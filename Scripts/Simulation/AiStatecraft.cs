@@ -2694,16 +2694,27 @@ public static partial class AiStatecraft
     }
 
     /// <summary>
-    /// One annexation, and only when the same assessment that answers a region would yield.
-    /// A human is never swallowed here.
+    /// One annexation, and only when the same assessment that answers a region would yield. A person's
+    /// country is asked the same, on the same odds (about thirteen times its strength), and answers for
+    /// itself from its desk: a player could demand a whole country of the computer and the computer
+    /// never of a player.
     /// </summary>
     static bool TryAnnexUltimatum(Campaign campaign, Nation nation, Nation target, string key)
     {
-        if (campaign.IsHumanControlled(target)) return false;
         var demand = new Ultimatum.Demand { Annex = true };
-        var assessment = Ultimatum.Assess(campaign, nation, target, demand);
+        var person = campaign.IsHumanControlled(target);
+        var assessment = Ultimatum.Assess(campaign, nation, target, demand, asIfComputer: person);
         if (!assessment.Valid || assessment.Response != Ultimatum.Answer.Yield) return false;
         nation.DecisionAvailableDay[key] = campaign.ElapsedDays + Math.Max(30, campaign.Defines.AiUltimatumIntervalDays);
+        if (person)
+        {
+            var delivered = Ultimatum.Deliver(campaign, nation, target, demand);
+            if (!delivered.Accepted) return false;
+            Count("ultimatum_delivered");
+            if (DiagnosticLogs.Enabled)
+                DiagnosticLogs.Write("ai", $"AI_ULTIMATUM {nation.Tag}->{target.Tag} annex delivered");
+            return true;
+        }
         Ultimatum.Resolve(campaign, nation, target, demand, Ultimatum.Answer.Yield);
         Count("ultimatum_yielded");
         if (DiagnosticLogs.Enabled)

@@ -278,7 +278,9 @@ public static class SeparatePeace
                     war.OriginalController.Remove(province);
                 }
                 if (tidied.Count == 0) continue;
+                var people = PeaceTransfers.Before(c, tidied);
                 StatePartition.Annex(c, tidied, holder);
+                PeaceTransfers.After(c, people, holder);
                 record.ProvincesCeded += tidied.Count;
             }
         }

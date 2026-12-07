@@ -1,0 +1,4 @@
+// Annexation and peace rules made the same for players and the computer (0.9.4.4).
+{
+  "chronicle.war_ends_soon": "The war with {1} has gone on for four and a half years. In half a year it ends by itself, on the line the armies hold."
+}
