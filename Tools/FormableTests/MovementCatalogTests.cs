@@ -32,8 +32,9 @@ static class MovementCatalogTests
         Movements.Found(c);
         Movements.Place(c);
 
-        // Templates exist to be copied, not founded, and an entry with no tag is not a movement yet.
-        var declared = MovementCatalog.All.Where(d => !d.Template && !string.IsNullOrWhiteSpace(d.Tag)).ToList();
+        // Templates exist to be copied, not founded, and an entry with no tag is not a movement yet;
+        // a movement of another world ("worlds": ["1986"]) is not this one's to found.
+        var declared = MovementCatalog.All.Where(d => !d.Template && !string.IsNullOrWhiteSpace(d.Tag) && d.BelongsTo(c)).ToList();
         var active = declared.Where(d => d.StartActive).ToList();
         Check(active.Count >= 20, $"the catalogue declares the world's movements ({active.Count} of them)");
 

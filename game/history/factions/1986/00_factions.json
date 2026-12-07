@@ -1,0 +1,1350 @@
+// The de facto powers of 1 January 1986: the insurgencies of history/conflicts/1986/00_wars.json
+// ("wars", "movements", "insurgency_backings"), as factions of the format of Factions.cs - a country
+// with ground of its own, cut out of its parent, at war with it on the first morning.
+//
+// The data says who fought whom and where (Antigravity's research, W1-W2); the ground below is the
+// game side's reading of it, in boxes of (longitude, latitude) round each insurgency's stronghold
+// that take the provinces whose middle lies inside. The big insurgencies hold real ground (the
+// mujahideen's Badakhshan and Panjshir, UNITA's Cuando Cubango, the SPLA's Jonglei, the EPLF's
+// Sahel); the small ones (ETA, the Provisional IRA, the Punjab) hold one province or two, which is
+// how the game says that a war is being fought there at all.
+//
+//   parent_allies   countries in the war on the government's side from its first day, with their own
+//                   troops stood up at its capital: the Soviet army in Afghanistan, the Vietnamese in
+//                   Cambodia, the Cubans in Angola, the Zimbabweans in Mozambique
+//   allies          countries in it on the faction's side: South Africa with UNITA, Libya with GUNT
+//   date            founded on that day rather than the first morning: South Yemen, 13 January 1986
+//   takes_state_on  on that day, if it still stands at war with its parent, it takes the state:
+//                   the NRA in Kampala on 26 January, the Ismail wing in Aden on 24 January
+//
+// The landless movements of 1986 (Solidarity, the ANC, the OPM, Fretilin, the PLO) are in
+// common/movements/50_movements_1986.json. The Western Sahara war is the Sahrawi republic's own
+// (history/conflicts/1986), and Libya's war on Chad is an opening war there; GUNT fights beside it.
+{
+  "factions": [
+    {
+      "id": "afghan_mujahideen",
+      "tag": "MJH",
+      "name": "Afghan Mujahideen",
+      "parent": "AFG",
+      "colour": "#6b8e23",
+      "description": "The seven parties of the Peshawar alliance and the commanders inside the country - Massoud in the Panjshir, Ismail Khan round Herat, Haqqani in Paktia - at war with the Kabul government and the Soviet army since 1979, armed through Pakistan by the United States, Saudi Arabia and China.",
+      "capital": "Faizabad",
+      "capital_at": [
+        70.58,
+        37.12
+      ],
+      "government": "provisional_government",
+      "ideology": "traditionalism",
+      "peoples": [
+        "pashtun",
+        "tajik"
+      ],
+      "regions": [
+        "af_bds"
+      ],
+      "areas": [
+        [
+          [
+            69.3,
+            34.95
+          ],
+          [
+            70.4,
+            34.95
+          ],
+          [
+            70.4,
+            35.7
+          ],
+          [
+            69.3,
+            35.7
+          ]
+        ],
+        [
+          [
+            70.5,
+            34.7
+          ],
+          [
+            71.6,
+            34.7
+          ],
+          [
+            71.6,
+            35.8
+          ],
+          [
+            70.5,
+            35.8
+          ]
+        ],
+        [
+          [
+            69.3,
+            32.9
+          ],
+          [
+            70.3,
+            32.9
+          ],
+          [
+            70.3,
+            33.9
+          ],
+          [
+            69.3,
+            33.9
+          ]
+        ],
+        [
+          [
+            63.6,
+            30.2
+          ],
+          [
+            64.9,
+            30.2
+          ],
+          [
+            64.9,
+            31.6
+          ],
+          [
+            63.6,
+            31.6
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Soviet-Afghan War",
+      "fighters": 90000,
+      "militia": 4,
+      "stability": 0.45,
+      "war_support": 0.85,
+      "claims_state": true,
+      "patrons": [
+        "USA",
+        "PAK",
+        "SAU",
+        "CHN",
+        "GBR"
+      ],
+      "parent_allies": [
+        {
+          "tag": "SOV",
+          "fighters": 108000
+        }
+      ]
+    },
+    {
+      "id": "cgdk",
+      "tag": "CDK",
+      "name": "Coalition Government of Democratic Kampuchea",
+      "parent": "KHM",
+      "colour": "#7a5c3a",
+      "description": "Sihanouk's royalists, Son Sann's republicans and the Khmer Rouge, allied since 1982 against the government Vietnam installed in Phnom Penh, holding camps and strips of forest along the Thai border; the seat at the United Nations is theirs.",
+      "capital": "Pailin",
+      "capital_at": [
+        102.61,
+        12.85
+      ],
+      "ideology": "nationalism",
+      "peoples": [
+        "khmer"
+      ],
+      "areas": [
+        [
+          [
+            102.3,
+            12.2
+          ],
+          [
+            103.0,
+            12.2
+          ],
+          [
+            103.0,
+            13.3
+          ],
+          [
+            102.3,
+            13.3
+          ]
+        ],
+        [
+          [
+            102.4,
+            13.6
+          ],
+          [
+            103.4,
+            13.6
+          ],
+          [
+            103.4,
+            14.4
+          ],
+          [
+            102.4,
+            14.4
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Cambodian-Vietnamese War",
+      "fighters": 45000,
+      "militia": 2,
+      "stability": 0.4,
+      "war_support": 0.8,
+      "claims_state": true,
+      "patrons": [
+        "CHN",
+        "THA",
+        "USA"
+      ],
+      "parent_allies": [
+        {
+          "tag": "VNM",
+          "fighters": 140000
+        }
+      ]
+    },
+    {
+      "id": "unita",
+      "tag": "UNI",
+      "name": "UNITA",
+      "parent": "AGO",
+      "colour": "#2e8b57",
+      "description": "Jonas Savimbi's National Union for the Total Independence of Angola, holding the south-east from its capital at Jamba, supplied by South Africa and, since the Clark Amendment fell in 1985, by the United States, against the MPLA government and its Cuban garrison.",
+      "capital": "Jamba",
+      "capital_at": [
+        22.4,
+        -17.4
+      ],
+      "ideology": "nationalism",
+      "peoples": [
+        "ovimbundu"
+      ],
+      "regions": [
+        "ao_ccu"
+      ],
+      "areas": [
+        [
+          [
+            21.5,
+            -14.5
+          ],
+          [
+            24.0,
+            -14.5
+          ],
+          [
+            24.0,
+            -12.5
+          ],
+          [
+            21.5,
+            -12.5
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Angolan Civil War",
+      "fighters": 40000,
+      "militia": 3,
+      "stability": 0.5,
+      "war_support": 0.85,
+      "claims_state": true,
+      "patrons": [
+        "USA",
+        "ZAF"
+      ],
+      "parent_allies": [
+        {
+          "tag": "CUB",
+          "fighters": 35000
+        }
+      ],
+      "allies": [
+        "ZAF"
+      ]
+    },
+    {
+      "id": "renamo",
+      "tag": "RNM",
+      "name": "RENAMO",
+      "parent": "MOZ",
+      "colour": "#8b4513",
+      "description": "The Mozambican National Resistance of Afonso Dhlakama, raised by Rhodesia and kept by South Africa, fighting the FRELIMO government across the centre of the country from the Gorongosa mountains; Zimbabwean troops guard the Beira corridor against it.",
+      "capital": "Gorongosa",
+      "capital_at": [
+        34.3,
+        -18.7
+      ],
+      "ideology": "conservatism",
+      "peoples": [
+        "shona",
+        "sena"
+      ],
+      "areas": [
+        [
+          [
+            33.6,
+            -19.4
+          ],
+          [
+            35.0,
+            -19.4
+          ],
+          [
+            35.0,
+            -17.9
+          ],
+          [
+            33.6,
+            -17.9
+          ]
+        ],
+        [
+          [
+            35.6,
+            -17.2
+          ],
+          [
+            37.2,
+            -17.2
+          ],
+          [
+            37.2,
+            -15.6
+          ],
+          [
+            35.6,
+            -15.6
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Mozambican Civil War",
+      "fighters": 20000,
+      "militia": 3,
+      "stability": 0.4,
+      "war_support": 0.8,
+      "patrons": [
+        "ZAF"
+      ],
+      "parent_allies": [
+        {
+          "tag": "ZWE",
+          "fighters": 10000
+        }
+      ]
+    },
+    {
+      "id": "spla",
+      "tag": "SPL",
+      "name": "Sudan People's Liberation Army",
+      "parent": "SDN",
+      "colour": "#556b2f",
+      "description": "John Garang's army of the south, risen in 1983 when Khartoum broke the Addis Ababa agreement and imposed sharia, holding the countryside of Upper Nile and Jonglei from bases in Ethiopia.",
+      "capital": "Pibor",
+      "capital_at": [
+        33.13,
+        6.8
+      ],
+      "ideology": "socialism",
+      "peoples": [
+        "dinka",
+        "nuer"
+      ],
+      "regions": [
+        "ss_jg"
+      ],
+      "areas": [
+        [
+          [
+            32.5,
+            4.0
+          ],
+          [
+            35.0,
+            4.0
+          ],
+          [
+            35.0,
+            5.6
+          ],
+          [
+            32.5,
+            5.6
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Second Sudanese Civil War",
+      "fighters": 30000,
+      "militia": 3,
+      "stability": 0.45,
+      "war_support": 0.85,
+      "patrons": [
+        "ETH"
+      ]
+    },
+    {
+      "id": "eplf",
+      "tag": "EPL",
+      "name": "Eritrean People's Liberation Front",
+      "parent": "ETH",
+      "colour": "#3b8fbf",
+      "description": "The front that has fought for Eritrea's independence since 1970, dug in round Nakfa in the northern mountains after the Derg's offensives of the early 1980s failed to dislodge it.",
+      "capital": "Nakfa",
+      "capital_at": [
+        38.47,
+        16.66
+      ],
+      "ideology": "socialism",
+      "peoples": [
+        "tigrayan"
+      ],
+      "regions": [
+        "er_sk"
+      ],
+      "relation": "war",
+      "war_name": "Eritrean War of Independence",
+      "fighters": 30000,
+      "militia": 3,
+      "stability": 0.55,
+      "war_support": 0.9
+    },
+    {
+      "id": "tplf",
+      "tag": "TPL",
+      "name": "Tigray People's Liberation Front",
+      "parent": "ETH",
+      "colour": "#c9a227",
+      "description": "The Marxist-Leninist front of Tigray, holding the countryside of the west of the province against the Derg since 1975, in uneasy alliance with the Eritrean front.",
+      "capital": "Sheraro",
+      "capital_at": [
+        37.77,
+        14.4
+      ],
+      "ideology": "communism",
+      "peoples": [
+        "tigrayan"
+      ],
+      "areas": [
+        [
+          [
+            36.8,
+            13.1
+          ],
+          [
+            38.4,
+            13.1
+          ],
+          [
+            38.4,
+            14.5
+          ],
+          [
+            36.8,
+            14.5
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Tigrayan insurgency",
+      "fighters": 15000,
+      "militia": 2,
+      "stability": 0.5,
+      "war_support": 0.85
+    },
+    {
+      "id": "hezbollah_1986",
+      "tag": "HZB",
+      "name": "Hezbollah",
+      "parent": "LBN",
+      "colour": "#ffd400",
+      "description": "The Shia party of God, founded in the Bekaa in 1982 with Iranian Revolutionary Guards behind it, fighting the Israeli occupation of the south and the other militias of a country with no government that governs.",
+      "capital": "Baalbek",
+      "capital_at": [
+        36.2,
+        34.0
+      ],
+      "government": "theocracy",
+      "ideology": "theocratic_rule",
+      "peoples": [
+        "arab_levantine"
+      ],
+      "areas": [
+        [
+          [
+            35.9,
+            33.7
+          ],
+          [
+            36.6,
+            33.7
+          ],
+          [
+            36.6,
+            34.4
+          ],
+          [
+            35.9,
+            34.4
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Lebanese Civil War",
+      "fighters": 5000,
+      "militia": 2,
+      "stability": 0.5,
+      "war_support": 0.9,
+      "patrons": [
+        "IRN",
+        "SYR"
+      ],
+      "parent_allies": [
+        "ISR"
+      ]
+    },
+    {
+      "id": "contras",
+      "tag": "CNT",
+      "name": "Nicaraguan Democratic Force",
+      "parent": "NIC",
+      "colour": "#4682b4",
+      "description": "The contras: the army raised against the Sandinista government by the United States, out of former National Guardsmen and peasants of the north, operating from camps in Honduras into Jinotega and Nueva Segovia.",
+      "capital": "Wiwili",
+      "capital_at": [
+        -85.83,
+        13.62
+      ],
+      "ideology": "conservatism",
+      "peoples": [
+        "nicaraguan"
+      ],
+      "areas": [
+        [
+          [
+            -86.3,
+            13.5
+          ],
+          [
+            -85.2,
+            13.5
+          ],
+          [
+            -85.2,
+            14.4
+          ],
+          [
+            -86.3,
+            14.4
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Contra War",
+      "fighters": 15000,
+      "militia": 2,
+      "stability": 0.4,
+      "war_support": 0.8,
+      "patrons": [
+        "USA",
+        "HND"
+      ]
+    },
+    {
+      "id": "fmln",
+      "tag": "FML",
+      "name": "Farabundo Marti National Liberation Front",
+      "parent": "SLV",
+      "colour": "#d62828",
+      "description": "Five guerrilla organisations under one command since 1980, holding zones of Chalatenango and Morazan against an army trained and paid for by the United States.",
+      "capital": "Perquin",
+      "capital_at": [
+        -88.16,
+        13.96
+      ],
+      "ideology": "socialism",
+      "peoples": [
+        "salvadoran"
+      ],
+      "areas": [
+        [
+          [
+            -89.2,
+            13.95
+          ],
+          [
+            -88.6,
+            13.95
+          ],
+          [
+            -88.6,
+            14.4
+          ],
+          [
+            -89.2,
+            14.4
+          ]
+        ],
+        [
+          [
+            -88.35,
+            13.6
+          ],
+          [
+            -87.8,
+            13.6
+          ],
+          [
+            -87.8,
+            14.05
+          ],
+          [
+            -88.35,
+            14.05
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Salvadoran Civil War",
+      "fighters": 12000,
+      "militia": 2,
+      "stability": 0.5,
+      "war_support": 0.85,
+      "patrons": [
+        "NIC",
+        "CUB"
+      ]
+    },
+    {
+      "id": "urng",
+      "tag": "URN",
+      "name": "Guatemalan National Revolutionary Unity",
+      "parent": "GTM",
+      "colour": "#8b0000",
+      "description": "The guerrilla coalition of the western highlands, broken by the army's scorched-earth campaign of 1982-83 but still in the Ixil and the north of Quiche as the country returns to civilian rule.",
+      "capital": "Nebaj",
+      "capital_at": [
+        -91.15,
+        15.4
+      ],
+      "ideology": "socialism",
+      "peoples": [
+        "maya"
+      ],
+      "areas": [
+        [
+          [
+            -91.6,
+            15.2
+          ],
+          [
+            -90.6,
+            15.2
+          ],
+          [
+            -90.6,
+            15.9
+          ],
+          [
+            -91.6,
+            15.9
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Guatemalan Civil War",
+      "fighters": 3000,
+      "militia": 1,
+      "stability": 0.4,
+      "war_support": 0.8
+    },
+    {
+      "id": "sendero",
+      "tag": "SNP",
+      "name": "Shining Path",
+      "parent": "PER",
+      "colour": "#b22222",
+      "description": "Abimael Guzman's Maoist party, at war since 1980 from the highlands of Ayacucho, where the army and the guerrillas both kill the villages between them.",
+      "capital": "Huanta",
+      "capital_at": [
+        -74.25,
+        -12.94
+      ],
+      "ideology": "communism",
+      "peoples": [
+        "quechua"
+      ],
+      "areas": [
+        [
+          [
+            -74.7,
+            -13.6
+          ],
+          [
+            -73.7,
+            -13.6
+          ],
+          [
+            -73.7,
+            -12.6
+          ],
+          [
+            -74.7,
+            -12.6
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Internal conflict in Peru",
+      "fighters": 5000,
+      "militia": 1,
+      "stability": 0.45,
+      "war_support": 0.85
+    },
+    {
+      "id": "farc",
+      "tag": "FRC",
+      "name": "FARC",
+      "parent": "COL",
+      "colour": "#ff8c00",
+      "description": "The Revolutionary Armed Forces of Colombia, the guerrilla of Manuel Marulanda, holding the mountains round La Uribe and Casa Verde under the truce of 1984 while its political wing, the Patriotic Union, is murdered in the towns.",
+      "capital": "La Uribe",
+      "capital_at": [
+        -74.35,
+        3.24
+      ],
+      "ideology": "communism",
+      "peoples": [
+        "colombian"
+      ],
+      "areas": [
+        [
+          [
+            -75.1,
+            2.4
+          ],
+          [
+            -73.7,
+            2.4
+          ],
+          [
+            -73.7,
+            3.7
+          ],
+          [
+            -75.1,
+            3.7
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Colombian armed conflict",
+      "fighters": 4500,
+      "militia": 1,
+      "stability": 0.45,
+      "war_support": 0.8
+    },
+    {
+      "id": "ltte",
+      "tag": "LTT",
+      "name": "Liberation Tigers of Tamil Eelam",
+      "parent": "LKA",
+      "colour": "#e09b2d",
+      "description": "Velupillai Prabhakaran's Tigers, the strongest of the Tamil militant groups since the pogrom of July 1983, fighting for Jaffna and the north.",
+      "capital": "Jaffna",
+      "capital_at": [
+        80.01,
+        9.66
+      ],
+      "ideology": "nationalism",
+      "peoples": [
+        "tamil"
+      ],
+      "areas": [
+        [
+          [
+            79.6,
+            9.2
+          ],
+          [
+            80.6,
+            9.2
+          ],
+          [
+            80.6,
+            9.9
+          ],
+          [
+            79.6,
+            9.9
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Sri Lankan Civil War",
+      "fighters": 6000,
+      "militia": 2,
+      "stability": 0.5,
+      "war_support": 0.9
+    },
+    {
+      "id": "khalistan",
+      "tag": "KHL",
+      "name": "Khalistan Commando Force",
+      "parent": "IND",
+      "colour": "#f4a300",
+      "description": "One of the armed Sikh groups fighting for Khalistan after Operation Blue Star stormed the Golden Temple in 1984 and Indira Gandhi was killed for it.",
+      "capital": "Tarn Taran",
+      "capital_at": [
+        74.93,
+        31.45
+      ],
+      "ideology": "theocratic_rule",
+      "peoples": [
+        "punjabi"
+      ],
+      "areas": [
+        [
+          [
+            74.5,
+            31.2
+          ],
+          [
+            75.3,
+            31.2
+          ],
+          [
+            75.3,
+            31.9
+          ],
+          [
+            74.5,
+            31.9
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Insurgency in Punjab",
+      "fighters": 2500,
+      "militia": 1,
+      "stability": 0.4,
+      "war_support": 0.8
+    },
+    {
+      "id": "nra",
+      "tag": "NRA",
+      "name": "National Resistance Army",
+      "parent": "UGA",
+      "colour": "#c0392b",
+      "description": "Yoweri Museveni's army, at war since 1981 from the Luwero triangle and the west, which broke the Nairobi agreement of December 1985 and is closing on Kampala; the military government of Tito Okello has weeks.",
+      "capital": "Mbarara",
+      "capital_at": [
+        30.66,
+        -0.61
+      ],
+      "ideology": "socialism",
+      "peoples": [
+        "nyankole",
+        "ganda"
+      ],
+      "regions": [
+        "ug_410",
+        "ug_413"
+      ],
+      "areas": [
+        [
+          [
+            32.2,
+            0.6
+          ],
+          [
+            32.9,
+            0.6
+          ],
+          [
+            32.9,
+            1.2
+          ],
+          [
+            32.2,
+            1.2
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Ugandan Bush War",
+      "fighters": 15000,
+      "militia": 3,
+      "stability": 0.6,
+      "war_support": 0.9,
+      "claims_state": true,
+      "takes_state_on": "1986-01-26"
+    },
+    {
+      "id": "pira",
+      "tag": "IRA",
+      "name": "Provisional IRA",
+      "parent": "GBR",
+      "colour": "#169b62",
+      "description": "The Provisional Irish Republican Army, at war with British rule in Northern Ireland since 1969; its strongest ground is the border country of South Armagh.",
+      "capital": "Crossmaglen",
+      "capital_at": [
+        -6.61,
+        54.08
+      ],
+      "ideology": "nationalism",
+      "peoples": [
+        "irish"
+      ],
+      "areas": [
+        [
+          [
+            -6.9,
+            53.95
+          ],
+          [
+            -6.3,
+            53.95
+          ],
+          [
+            -6.3,
+            54.35
+          ],
+          [
+            -6.9,
+            54.35
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "The Troubles",
+      "fighters": 1500,
+      "militia": 1,
+      "stability": 0.5,
+      "war_support": 0.85
+    },
+    {
+      "id": "eta",
+      "tag": "ETA",
+      "name": "ETA",
+      "parent": "ESP",
+      "colour": "#00843d",
+      "description": "Basque Homeland and Liberty, still killing for independence ten years into Spanish democracy, against the police, the army and the GAL death squads sent after it.",
+      "capital": "Hernani",
+      "capital_at": [
+        -1.98,
+        43.27
+      ],
+      "ideology": "nationalism",
+      "peoples": [
+        "basque"
+      ],
+      "areas": [
+        [
+          [
+            -2.4,
+            43.0
+          ],
+          [
+            -1.7,
+            43.0
+          ],
+          [
+            -1.7,
+            43.4
+          ],
+          [
+            -2.4,
+            43.4
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Basque conflict",
+      "fighters": 1000,
+      "militia": 1,
+      "stability": 0.5,
+      "war_support": 0.8
+    },
+    {
+      "id": "npa",
+      "tag": "NPA",
+      "name": "New People's Army",
+      "parent": "PHL",
+      "colour": "#ce1126",
+      "description": "The armed wing of the Communist Party of the Philippines, grown under martial law into a guerrilla of some twenty thousand in Samar, Mindanao and the north of Luzon, as Marcos calls a snap election.",
+      "capital": "Catubig",
+      "capital_at": [
+        125.0,
+        12.4
+      ],
+      "ideology": "communism",
+      "peoples": [
+        "cebuano"
+      ],
+      "areas": [
+        [
+          [
+            124.8,
+            11.5
+          ],
+          [
+            125.8,
+            11.5
+          ],
+          [
+            125.8,
+            12.6
+          ],
+          [
+            124.8,
+            12.6
+          ]
+        ],
+        [
+          [
+            125.6,
+            7.0
+          ],
+          [
+            126.4,
+            7.0
+          ],
+          [
+            126.4,
+            7.9
+          ],
+          [
+            125.6,
+            7.9
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "New People's Army rebellion",
+      "fighters": 22000,
+      "militia": 3,
+      "stability": 0.5,
+      "war_support": 0.85
+    },
+    {
+      "id": "gunt",
+      "tag": "GNT",
+      "name": "Transitional Government of National Unity",
+      "parent": "TCD",
+      "colour": "#a0522d",
+      "description": "Goukouni Oueddei's government, driven from N'Djamena by Hissene Habre in 1982 and kept in the north by Libya, whose army holds the Tibesti and the Aouzou strip with it.",
+      "capital": "Bardai",
+      "capital_at": [
+        16.98,
+        21.36
+      ],
+      "ideology": "nationalism",
+      "peoples": [
+        "kanuri"
+      ],
+      "regions": [
+        "td_ti"
+      ],
+      "relation": "war",
+      "war_name": "Chadian Civil War",
+      "fighters": 4000,
+      "militia": 2,
+      "stability": 0.4,
+      "war_support": 0.75,
+      "claims_state": true,
+      "patrons": [
+        "LBY"
+      ],
+      "allies": [
+        "LBY"
+      ]
+    },
+    {
+      "id": "ysp_ismail",
+      "tag": "YSP",
+      "name": "Yemeni Socialist Party (Ismail)",
+      "parent": "YMD",
+      "colour": "#9c2b3a",
+      "description": "The wing of the ruling party round Abdul Fattah Ismail, Ali Antar and Ali Salim al-Beidh. On 13 January 1986 President Ali Nasir Muhammad's guards opened fire on the Politburo; the party, the army and Aden split by tribe and region, and in eleven days some ten thousand were dead.",
+      "capital": "Al Dhale",
+      "capital_at": [
+        44.73,
+        13.7
+      ],
+      "government": "one_party_state",
+      "ideology": "communism",
+      "peoples": [
+        "arab_yemeni"
+      ],
+      "regions": [
+        "ye_la"
+      ],
+      "holds": [
+        [
+          [
+            44.85,
+            12.7
+          ],
+          [
+            45.35,
+            12.7
+          ],
+          [
+            45.35,
+            13.05
+          ],
+          [
+            44.85,
+            13.05
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "South Yemen Civil War",
+      "army_share": 0.55,
+      "militia": 2,
+      "stability": 0.5,
+      "war_support": 0.9,
+      "claims_state": true,
+      "date": "1986-01-13",
+      "takes_state_on": "1986-01-24"
+    }
+  ],
+  "sponsorships": [
+    {
+      "sponsor": "USA",
+      "client": "MJH",
+      "war": [
+        "AFG",
+        "MJH"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "PAK",
+      "client": "MJH",
+      "war": [
+        "AFG",
+        "MJH"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "SAU",
+      "client": "MJH",
+      "war": [
+        "AFG",
+        "MJH"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "CHN",
+      "client": "MJH",
+      "war": [
+        "AFG",
+        "MJH"
+      ],
+      "level": 2
+    },
+    {
+      "sponsor": "GBR",
+      "client": "MJH",
+      "war": [
+        "AFG",
+        "MJH"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "CHN",
+      "client": "CDK",
+      "war": [
+        "KHM",
+        "CDK"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "THA",
+      "client": "CDK",
+      "war": [
+        "KHM",
+        "CDK"
+      ],
+      "level": 2
+    },
+    {
+      "sponsor": "USA",
+      "client": "CDK",
+      "war": [
+        "KHM",
+        "CDK"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "USA",
+      "client": "UNI",
+      "war": [
+        "AGO",
+        "UNI"
+      ],
+      "level": 2
+    },
+    {
+      "sponsor": "ZAF",
+      "client": "UNI",
+      "war": [
+        "AGO",
+        "UNI"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "SOV",
+      "client": "AGO",
+      "war": [
+        "AGO",
+        "UNI"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "ZAF",
+      "client": "RNM",
+      "war": [
+        "MOZ",
+        "RNM"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "ETH",
+      "client": "SPL",
+      "war": [
+        "SDN",
+        "SPL"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "SOV",
+      "client": "ETH",
+      "war": [
+        "ETH",
+        "EPL"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "CUB",
+      "client": "ETH",
+      "war": [
+        "ETH",
+        "EPL"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "IRN",
+      "client": "HZB",
+      "war": [
+        "LBN",
+        "HZB"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "SYR",
+      "client": "HZB",
+      "war": [
+        "LBN",
+        "HZB"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "USA",
+      "client": "CNT",
+      "war": [
+        "NIC",
+        "CNT"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "HND",
+      "client": "CNT",
+      "war": [
+        "NIC",
+        "CNT"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "SOV",
+      "client": "NIC",
+      "war": [
+        "NIC",
+        "CNT"
+      ],
+      "level": 2
+    },
+    {
+      "sponsor": "CUB",
+      "client": "NIC",
+      "war": [
+        "NIC",
+        "CNT"
+      ],
+      "level": 2
+    },
+    {
+      "sponsor": "USA",
+      "client": "SLV",
+      "war": [
+        "SLV",
+        "FML"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "NIC",
+      "client": "FML",
+      "war": [
+        "SLV",
+        "FML"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "CUB",
+      "client": "FML",
+      "war": [
+        "SLV",
+        "FML"
+      ],
+      "level": 1
+    },
+    {
+      "sponsor": "LBY",
+      "client": "GNT",
+      "war": [
+        "TCD",
+        "GNT"
+      ],
+      "level": 3
+    }
+  ]
+}

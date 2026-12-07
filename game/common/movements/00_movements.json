@@ -44,6 +44,8 @@
 // by naming it again with only the fields it changes.
 {
   "hamas": {
+    // Founded in December 1987: a movement of 2024's world, not of 1986's.
+    "worlds": ["2024"],
     "tag": "HMS",
     "name": "Hamas",
     "description": "The Palestinian Islamist movement and its armed wing, the Qassam Brigades. It has governed Gaza since 2007; its political bureau works from Doha. The United States, the European Union, the United Kingdom and others list it as a terrorist organisation.",

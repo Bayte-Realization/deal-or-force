@@ -1,0 +1,188 @@
+// The landless movements of 1 January 1986 (history/conflicts/1986/00_wars.json, "movements" without a war):
+// Solidarity, the African National Congress, the Free Papua Movement, FRETILIN and the PLO. The fields
+// are 00_movements.json's; "worlds": ["1986"] keeps each to the world of that year - Solidarity is not
+// founded in 2024's, nor Hamas (00_movements.json) in 1986's. The insurgencies at war that morning are
+// factions with ground (history/factions/1986/00_factions.json).
+{
+  "solidarity": {
+    "tag": "SLD",
+    "name": "Solidarity",
+    "description": "The independent trade union of 1980, ten million strong before martial law drove it underground in December 1981; its leaders are out of prison, Walesa is watched in Gdansk, and its printing presses never stopped.",
+    "colour": "#d4213d",
+    "worlds": [
+      "1986"
+    ],
+    "peoples": [
+      "polish"
+    ],
+    "faiths": [
+      "catholic"
+    ],
+    "headquarters": "pl_pm",
+    "homeland": [
+      "pl_pm",
+      "pl_mz"
+    ],
+    "support": {
+      "pl_pm": 0.45,
+      "pl_mz": 0.3
+    },
+    "treasury": 0.02,
+    "cadres": 5000,
+    "legitimacy": 0.7,
+    "government": "provisional_government",
+    "ideology": "conservatism",
+    "traits": [
+      "nonviolence"
+    ]
+  },
+  "anc_1986": {
+    "tag": "ANC",
+    "name": "African National Congress",
+    "description": "Banned since 1960 and led from exile in Lusaka by Oliver Tambo, with Nelson Mandela in prison; its armed wing Umkhonto we Sizwe sabotages and bombs inside the country while the townships rise against apartheid.",
+    "colour": "#007a4d",
+    "worlds": [
+      "1986"
+    ],
+    "peoples": [
+      "zulu",
+      "xhosa"
+    ],
+    "headquarters": "za_gt",
+    "homeland": [
+      "za_gt",
+      "za_ec"
+    ],
+    "support": {
+      "za_gt": 0.4,
+      "za_ec": 0.45
+    },
+    "treasury": 0.05,
+    "cadres": 10000,
+    "legitimacy": 0.65,
+    "government": "provisional_government",
+    "ideology": "social_democracy",
+    "traits": [
+      "armed_wing"
+    ],
+    "recognised_by": [
+      "SOV",
+      "AGO",
+      "MOZ",
+      "ZMB",
+      "TZA"
+    ]
+  },
+  "opm": {
+    "tag": "OPM",
+    "name": "Free Papua Movement",
+    "description": "The movement against Indonesian rule in West Papua since the Act of Free Choice of 1969, a few hundred armed men in the forest and a following in the villages.",
+    "colour": "#3c6e47",
+    "worlds": [
+      "1986"
+    ],
+    "peoples": [
+      "papuan"
+    ],
+    "headquarters": "id_pa",
+    "homeland": [
+      "id_pa",
+      "id_pb"
+    ],
+    "support": {
+      "id_pa": 0.25,
+      "id_pb": 0.2
+    },
+    "treasury": 0.005,
+    "cadres": 1500,
+    "legitimacy": 0.35,
+    "government": "provisional_government",
+    "ideology": "nationalism",
+    "traits": [
+      "armed_wing"
+    ]
+  },
+  "fretilin": {
+    "tag": "FRT",
+    "name": "FRETILIN",
+    "description": "The front that declared East Timor independent in November 1975, nine days before Indonesia invaded; its guerrilla, FALINTIL, is down to a few hundred in the mountains under Xanana Gusmao.",
+    "colour": "#c8102e",
+    "worlds": [
+      "1986"
+    ],
+    "peoples": [
+      "timorese"
+    ],
+    "headquarters": "tl_mf",
+    "homeland": [
+      "tl_mf"
+    ],
+    "support": {
+      "tl_mf": 0.5
+    },
+    "treasury": 0.003,
+    "cadres": 1200,
+    "legitimacy": 0.45,
+    "government": "provisional_government",
+    "ideology": "socialism",
+    "traits": [
+      "armed_wing"
+    ],
+    "recognised_by": [
+      "MOZ",
+      "AGO",
+      "GNB",
+      "CPV",
+      "STP"
+    ]
+  },
+  "plo_1986": {
+    "tag": "PLO",
+    "name": "Palestine Liberation Organization",
+    "description": "Yasser Arafat's organisation, driven out of Beirut in 1982 and seated in Tunis, recognised by most of the world as the representative of the Palestinians of the occupied West Bank and Gaza.",
+    "colour": "#149954",
+    "worlds": [
+      "1986"
+    ],
+    "peoples": [
+      "palestinian"
+    ],
+    "headquarters": "ps_wbk",
+    "homeland": [
+      "ps_wbk",
+      "ps_gza"
+    ],
+    "support": {
+      "ps_wbk": 0.6,
+      "ps_gza": 0.55
+    },
+    "treasury": 0.5,
+    "cadres": 12000,
+    "legitimacy": 0.7,
+    "government": "provisional_government",
+    "ideology": "nationalism",
+    "traits": [
+      "government_in_exile",
+      "diaspora_lobby"
+    ],
+    "sponsors": {
+      "SAU": 0.1,
+      "KWT": 0.05,
+      "IRQ": 0.03
+    },
+    "recognised_by": [
+      "SOV",
+      "CHN",
+      "IND",
+      "EGY",
+      "DZA",
+      "SAU",
+      "SYR",
+      "IRQ",
+      "LBY",
+      "TUN",
+      "CUB",
+      "YUG"
+    ]
+  }
+}

@@ -86,6 +86,16 @@ public sealed partial class MovementDefinition
     /// <summary>Some organisations appear only once conditions justify them.</summary>
     public bool StartActive = true;
     /// <summary>
+    /// The worlds it belongs to, by history folder (<c>"worlds": ["1986"]</c>): Solidarity is 1986's
+    /// and not 2024's. Empty: every world, as every movement was before worlds of other years existed.
+    /// </summary>
+    public readonly List<string> Worlds = new();
+
+    /// <summary>Whether it belongs to the world a campaign was built from.</summary>
+    public bool BelongsTo(Campaign campaign) =>
+        Worlds.Count == 0 || Worlds.Contains(string.IsNullOrWhiteSpace(campaign?.HistoryFolder) ? ScenarioHistory.BaseFolder : campaign.HistoryFolder,
+            StringComparer.OrdinalIgnoreCase);
+    /// <summary>
     /// Whether it can rise again once it has ended, or appear when its people's grievance calls
     /// for it (MovementLifecycle). On unless a file says otherwise: no definition ever set it, so
     /// a movement that dissolved was gone for good and the world's cast of movements only shrank.
@@ -191,6 +201,7 @@ public static class MovementCatalog
             definition.EmergenceChance = M.Clamp01(Number("emergence_chance", definition.EmergenceChance));
             definition.OutreachKm = M.Clamp(Number("outreach_km", definition.OutreachKm), 50f, 20000f);
             definition.DiasporaReachKm = M.Clamp(Number("diaspora_reach_km", definition.DiasporaReachKm), 50f, 20000f);
+            Strings("worlds", definition.Worlds);
             Strings("peoples", definition.Peoples);
             Strings("faiths", definition.Faiths);
             definition.ForgetLookups();
@@ -371,7 +382,7 @@ public static partial class Movements
         var founded = 0;
         foreach (var definition in definitions)
         {
-            if (string.IsNullOrWhiteSpace(definition.Tag) || definition.Template) continue;
+            if (string.IsNullOrWhiteSpace(definition.Tag) || definition.Template || !definition.BelongsTo(campaign)) continue;
             if (TerritorialActor(campaign, definition) is not null) continue;
             var existing = campaign.Nations.FirstOrDefault(nation => nation.Movement?.Id == definition.Id ||
                                                string.Equals(nation.Tag, definition.Tag, StringComparison.OrdinalIgnoreCase));

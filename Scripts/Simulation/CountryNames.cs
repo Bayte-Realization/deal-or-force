@@ -258,6 +258,9 @@ public static class CountryNames
     private static string Plain(Nation nation, bool map, string key, string variant)
     {
         if (!string.IsNullOrEmpty(variant) && Loc.TryGet(key + "." + variant, out var vText)) return vText;
+        // A world of another year calls some countries what they were called then: "country.DEU.name.1986"
+        // is West Germany, and 2024's world keeps "country.DEU.name".
+        if (!ScenarioHistory.IsBase && Loc.TryGet(key + "." + ScenarioHistory.Folder, out var thenText)) return thenText;
         if (Loc.TryGet(key, out var kText)) return kText;
         if (map) return Plain(nation, false, key[..^".map".Length] + ".name", variant);
         // A proclaimed state whose identity row was never written is still the state its

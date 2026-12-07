@@ -75,7 +75,8 @@ public static class Scenario1986Tests
             "it is a world of its own and reads history/<category>/1986");
         Check(campaign.Date.Year == 1986 && campaign.Date.Month == 1 && campaign.Date.Day == 1, $"it opens on 1 January 1986 ({campaign.Date.Display()})");
         Check(campaign.Player?.Tag == "SOV" && campaign.HumanSeats.Count == 1, "as the Soviet Union, with one human seat");
-        Check(!ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions), "2024's factions (the Houthis, the RSF) are not founded");
+        Check(ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions) && Factions.All.All(f => f.Id != "ansar_allah" && f.Id != "rapid_support_forces") &&
+              Factions.All.Any(f => f.Tag == "MJH"), "its factions are its own history's (the mujahideen), not 2024's (the Houthis, the RSF)");
         Check(EventCatalog.All.All(e => !e.Id.StartsWith("w6g_", StringComparison.Ordinal)), "2024's flashpoint events are left out");
 
         // 2. Its countries.
@@ -146,10 +147,93 @@ public static class Scenario1986Tests
         Check(report.Passed, "the day-0 checks pass: " + string.Join("; ", report.Failures.Take(8)));
         Check(report.Notes.Any(n => n.StartsWith("205 authored GDP", StringComparison.Ordinal)), "all 205 written economies open on their figures");
 
-        // 6. A year.
+        // The GDR is whole and its own: no foreign garrison holds its ground (the Group of Soviet Forces in
+        // Germany is a garrison, not an occupation), and only West Berlin inside it is the Federal Republic's.
+        var gdrStates = new HashSet<int>(campaign.States.Where(s => s.Id is "de_sn" or "de_bb" or "de_mv" or "de_th" or "de_st").Select(s => s.MapIndex));
+        var gdrWrong = Enumerable.Range(1, map.ProvinceCount)
+            .Where(p => !map.IsWater(p) && gdrStates.Contains(map.ProvinceToState[p]) &&
+                        (map.ProvinceToNation[p] != ddr.MapIndex || campaign.ProvinceController[p] != ddr.MapIndex))
+            .Select(p => $"{p} owner {map.ProvinceToNation[p]} controller {campaign.ProvinceController[p]}").ToList();
+        Check(gdrStates.Count == 5 && gdrWrong.Count == 0,
+            "every province of the five GDR states is the GDR's, owned and controlled" + (gdrWrong.Count > 0 ? ": " + string.Join(", ", gdrWrong.Take(6)) : ""));
+        Check(ddr.CapitalProvinceId > 0 && map.ProvinceToNation[ddr.CapitalProvinceId] == ddr.MapIndex &&
+              campaign.ProvinceController[ddr.CapitalProvinceId] == ddr.MapIndex, "East Berlin, the GDR's capital, is its own");
+        Check(campaign.LandArrangements.All(a => a.OwnerId != ddr.Id), "no arrangement hands GDR ground to anybody");
+
+        // The insurgencies of 1986 are at war on the first morning, with their patrons' armies beside them.
+        var factionTags = Factions.All.Where(f => f.Date.Length == 0).Select(f => f.Tag).ToList();
+        var unborn = factionTags.Where(tag => campaign.NationByTag(tag) is not { } n || !campaign.HasOwnedLand(n)).ToList();
+        Check(factionTags.Count >= 20 && unborn.Count == 0,
+            $"the {factionTags.Count} insurgencies of the first morning stand on ground of their own" + (unborn.Count > 0 ? ": not " + string.Join(", ", unborn) : ""));
+        var day0Wars = campaign.Wars.Where(w => !w.Ended).ToList();
+        Console.WriteLine($"INFO scenario 1986 seed {seed}: {day0Wars.Count} wars on the first morning: " + string.Join(", ", day0Wars.Select(w => w.Name)));
+        Check(day0Wars.Count >= 22, $"some twenty wars are open on the first morning ({day0Wars.Count})");
+        var afg = campaign.NationByTag("AFG");
+        var mujahideen = campaign.NationByTag("MJH");
+        var afghanWar = day0Wars.FirstOrDefault(w => w.Involves(afg.Id) && w.Involves(mujahideen.Id));
+        Check(afghanWar is not null && afghanWar.Opposes(afg.Id, mujahideen.Id) && afghanWar.Involves(sov.Id) && !afghanWar.Opposes(sov.Id, afg.Id) &&
+              afghanWar.Opposes(sov.Id, mujahideen.Id), "the Soviet-Afghan war is open, the Union fighting the mujahideen on Kabul's side");
+        bool InAfghanistan(Army army)
+        {
+            var column = Math.Clamp((int)((army.Longitude + 180f) / 360f * map.Width), 0, map.Width - 1);
+            var row = Math.Clamp((int)((90f - army.Latitude) / 180f * map.Height), 0, map.Height - 1);
+            var owner = map.ProvinceToNation[map.CellToProvince[row * map.Width + column]];
+            return owner == afg.MapIndex || owner == mujahideen.MapIndex;
+        }
+        var sovietInAfghanistan = campaign.Armies.Count(a => a.NationId == sov.Id && InAfghanistan(a));
+        Check(sovietInAfghanistan >= 4, $"Soviet formations stand in Afghanistan on the first morning ({sovietInAfghanistan})");
+        foreach (var (government, ally) in new[] { ("KHM", "VNM"), ("AGO", "CUB") })
+        {
+            var war = day0Wars.FirstOrDefault(w => w.CivilConflict && w.Involves(campaign.NationByTag(government).Id));
+            Check(war is not null && war.Involves(campaign.NationByTag(ally).Id), $"{ally} fights {government}'s civil war on the government's side");
+        }
+        var movements1986 = new[] { "solidarity", "anc_1986", "opm", "fretilin", "plo_1986" };
+        var missingMovements = movements1986.Where(id => !campaign.Nations.Any(n => n.Movement?.Id == id)).ToList();
+        Check(missingMovements.Count == 0, "Solidarity, the ANC, the OPM, FRETILIN and the PLO are movements" +
+                                           (missingMovements.Count > 0 ? ": missing " + string.Join(", ", missingMovements) : ""));
+        var leaked = campaign.Nations.Where(n => n.Movement?.Id is "tehrik_i_taliban_pakistan" or "iswap" or "chechen_republic_of_ichkeria" or "hamas")
+            .Select(n => n.Movement.Id).ToList();
+        Check(leaked.Count == 0, "2024's movements (the Pakistani Taliban, ISWAP, Ichkeria, Hamas) are not founded in 1986" +
+                                 (leaked.Count > 0 ? ": " + string.Join(", ", leaked) : ""));
+
+        // Every country, faction and movement of this world reads in Russian, in the names of 1986.
+        var spoken = Loc.Language;
+        try
+        {
+            Loc.Language = "russian";
+            var latin = campaign.Nations.Where(n => (n.Movement is { Dissolved: false } || campaign.HasOwnedLand(n)) && !n.DisplayName.Any(c => c is >= 'А' and <= 'я' or 'ё' or 'Ё'))
+                .Select(n => $"{n.Tag} '{n.DisplayName}'").ToList();
+            Check(latin.Count == 0, "every country, faction and movement has a Russian name" + (latin.Count > 0 ? ": " + string.Join(", ", latin.Take(12)) : ""));
+            Check(deu.DisplayName == "ФРГ" && ddr.DisplayName == "ГДР" && campaign.NationByTag("YEM").DisplayName == "Северный Йемен" &&
+                  campaign.NationByTag("COD").DisplayName == "Заир" && yug.DisplayName == "Югославия",
+                $"1986's names: {deu.DisplayName}, {ddr.DisplayName}, {campaign.NationByTag("YEM").DisplayName}, {campaign.NationByTag("COD").DisplayName}, {yug.DisplayName}");
+        }
+        finally { Loc.Language = spoken; }
+
+        // 6. January 1986 as it happened, then a year. Aden: on the 13th the party splits and the Ismail
+        // wing takes the state by the 24th. Kampala: the National Resistance Army takes it on the 26th.
         var alive = campaign.Nations.Count(n => n.Movement is null && campaign.HasOwnedLand(n));
         var started = DateTime.UtcNow;
-        var fault = ScenarioWorldCheck.Run(campaign, days);
+        var uga = campaign.NationByTag("UGA");
+        var early = ScenarioWorldCheck.Run(campaign, 12);
+        Check(early is null && campaign.Date.Day == 13 && campaign.Date.Month == 1, $"twelve days run to 13 January ({campaign.Date.Display()}): {early}");
+        var ysp = campaign.NationByTag("YSP");
+        Check(ysp is not null && campaign.HasOwnedLand(ysp) && ysp.SecededFromId == ymd.Id &&
+              campaign.Wars.Any(w => !w.Ended && w.CivilConflict && w.Name == "South Yemen Civil War" && w.Opposes(ymd.Id, ysp.Id)),
+            "on 13 January South Yemen's ruling party splits and its civil war opens");
+        var january = ScenarioWorldCheck.Run(campaign, 18);
+        Check(january is null, "January runs to its end without a fault: " + january);
+        Check(ysp is not null && campaign.HasOwnedLand(ysp) && !campaign.HasOwnedLand(ymd) && Rulers.HeadOfState(campaign, ysp).Name == "Ali Salim al-Beidh" &&
+              campaign.Wars.All(w => w.Ended || !(w.Involves(ymd.Id) && w.Involves(ysp.Id))),
+            "by the end of January the Ismail wing holds South Yemen and Ali Nasir's government is gone from it");
+        var nra = campaign.NationByTag("NRA");
+        Check(nra is not null && campaign.HasOwnedLand(nra) && !campaign.HasOwnedLand(uga) && Rulers.HeadOfState(campaign, nra).Name == "Yoweri Museveni",
+            "on 26 January the National Resistance Army takes Kampala and Museveni governs Uganda");
+        var day30Wars = campaign.Wars.Count(w => !w.Ended);
+        Console.WriteLine($"INFO scenario 1986 seed {seed}: {day30Wars} wars open on day 30");
+        Check(day30Wars >= 18, $"some twenty wars are still open on day 30 ({day30Wars})");
+        Check(campaign.Armies.Count(a => a.NationId == sov.Id && InAfghanistan(a)) >= 4, "the Soviet army is still in Afghanistan on day 30");
+        var fault = ScenarioWorldCheck.Run(campaign, Math.Max(0, days - 30));
         Check(fault is null, $"seed {seed}: {days} days run without a fault ({(DateTime.UtcNow - started).TotalSeconds:0} s): {fault}");
         var after = campaign.Nations.Count(n => n.Movement is null && campaign.HasOwnedLand(n));
         Console.WriteLine($"INFO scenario 1986 seed {seed}: fingerprint after {days} days {CampaignFingerprint.Of(campaign)}; " +
