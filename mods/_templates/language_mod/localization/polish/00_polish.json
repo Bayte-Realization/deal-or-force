@@ -1,0 +1,7 @@
+// The text. The key is the English line; the value is yours. A line you have not written yet
+// shows in English. Every line the game has: `loc polish template` in the console.
+{
+  "Settings": "Ustawienia",
+  "Quit to desktop": "Wyjdź do pulpitu",
+  "{0} of {1}": "{0} z {1}"
+}
