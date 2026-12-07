@@ -46,10 +46,9 @@ public static class StrategicDeploymentPlanner
             var border = borders.GetValueOrDefault((ushort)nation.MapIndex) ?? new List<int>();
             border.Sort();
 
-            var denseEasternFront = activeWar is not null &&
-                ((nation.Tag == "RUS" && activeWar.Involves(campaign.NationByTag("UKR")?.Id ?? -1)) ||
-                 (nation.Tag == "UKR" && activeWar.Involves(campaign.NationByTag("RUS")?.Id ?? -1)));
-            var wartimeShare = denseEasternFront ? 0.94f : campaign.Defines.WartimeFrontDeploymentShare;
+            // An opening war the scenario wrote a front for (the dense front of 2024's Ukraine) posts that share.
+            var wartimeShare = (activeWar is not null ? WarBootstrap.FrontShare(campaign, nation, activeWar) : null) ??
+                campaign.Defines.WartimeFrontDeploymentShare;
             var operationalCount = activeWar is not null && front.Count > 0
                 ? Math.Clamp((int)MathF.Round(armies.Length * wartimeShare), 1, armies.Length)
                 : border.Count > 0

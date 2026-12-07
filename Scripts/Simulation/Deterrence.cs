@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 
 namespace DealOrForce.Simulation;
@@ -66,16 +67,43 @@ public enum NuclearDoctrine
 public static class Deterrence
 {
     private static Dictionary<string, int> _holders;
+    private static HashSet<string> _undeclared;
+    /// <summary>The history the club was read for (<see cref="ScenarioHistory.Key"/>).</summary>
+    private static string _holdersKey;
 
-    /// <summary>Tag to authored tier, from `common/deterrence`. Empty means an era without one.</summary>
+    /// <summary>
+    /// Tag to authored tier, from `common/deterrence`. Empty means an era without one. A scenario with
+    /// a history of its own brings its own club in `history/deterrence/&lt;folder&gt;` (the same rows), and
+    /// without one opens with the game's.
+    /// </summary>
     public static IReadOnlyDictionary<string, int> Holders { get { Ensure(); return _holders; } }
+
+    /// <summary>Holders the scenario writes as undeclared (`"undeclared": true`): Israel in 1986. Read, not yet used.</summary>
+    public static IReadOnlyCollection<string> Undeclared { get { Ensure(); return _undeclared; } }
 
     public static void ResetCatalog() => _holders = null;
 
     private static void Ensure()
     {
-        if (_holders is not null) return;
+        if (_holders is not null && (ReferenceEquals(_holdersKey, ScenarioHistory.Key) || _holdersKey == ScenarioHistory.Key)) return;
+        _holdersKey = ScenarioHistory.Key;
         _holders = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        _undeclared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<string> own = ScenarioHistory.IsBase ? Array.Empty<string>() : ScenarioHistory.Files("deterrence");
+        if (own.Count > 0)
+        {
+            foreach (var file in own)
+                try
+                {
+                    using var document = StructuredData.ReadDocument(file);
+                    Merge(document.RootElement);
+                }
+                catch (Exception exception) when (exception is IOException or JsonException or InvalidDataException)
+                {
+                    DiagnosticLogs.Write("errors", $"DATA_FILE_REJECTED file={file} error={exception.Message}");
+                }
+            return;
+        }
         foreach (var document in GameDataLoader.DataDocuments("common", "deterrence"))
         using (document)
             Merge(document.RootElement);
@@ -100,6 +128,15 @@ public static class Deterrence
             {
                 if (tier > 0) _holders[row.Name] = tier;
                 else _holders.Remove(row.Name);
+            }
+            // A row may also be written out: {"tier": 1, "undeclared": true}.
+            else if (row.Value.ValueKind == JsonValueKind.Object && row.Value.TryGetProperty("tier", out var written) &&
+                     written.ValueKind == JsonValueKind.Number && written.TryGetInt32(out var writtenTier))
+            {
+                if (writtenTier > 0) _holders[row.Name] = writtenTier;
+                else _holders.Remove(row.Name);
+                if (row.Value.TryGetProperty("undeclared", out var hidden) && hidden.ValueKind == JsonValueKind.True) _undeclared.Add(row.Name);
+                else _undeclared.Remove(row.Name);
             }
         }
     }
