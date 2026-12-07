@@ -1,0 +1,15 @@
+{
+  "Waiting: this week's construction budget went to the older sites": "Bekliyor: bu haftanın inşaat bütçesi daha eski şantiyelere gitti",
+  "Building now: {0} a week, {1} of income · {2} of {3} open sites worked at once": "Şu an inşa edilen: haftalık {0}, gelirin {1} kadarı · {3} açık şantiyeden {2} tanesi eşzamanlı yürütülüyor",
+  "ceiling {0} a week ({1} of income)": "haftalık {0} tavan (gelirin {1} kadarı)",
+  "ceiling {0} a week: {1} of income and 1/{2} of the treasury": "haftalık {0} tavan: gelirin {1} kadarı ve hazinenin 1/{2} oranı",
+  "Building sites": "Şantiyeler",
+  "Demolition scrap": "Yıkım hurdası",
+  "Rebuilding and resettlement": "Yeniden inşa ve iskân",
+  "War damage rebuilt, a capital moved, land settled. A demolition returns part of a building's price as scrap. The building sites themselves have their own line.": "Savaş hasarı onarıldı, başkent taşındı, toprak iskân edildi. Bir yıkım, bina fiyatının bir kısmını hurda olarak geri verir. Şantiyelerin ise kendi satırı vardır.",
+  "The sites under construction, paid a day at a time as they progress. A site costs its price spread over its working days; more sites worked at once cost more a week and finish sooner.": "İlerledikçe günü gününe ödenen yürürlükteki şantiyeler. Bir şantiyenin bedeli çalışma günlerine yayılır; aynı anda daha fazla şantiye yürütmek haftalık maliyeti artırır ve daha erken bitirir.",
+  "The construction queue": "İnşaat sırası",
+  "Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.": "Aynı anda yürütülen şantiyeler: {0} artı her {1} sivil fabrika için bir tane ({2} mevcut), en fazla {3}.",
+  "{0} · {1} days · {2} a week": "{0} · {1} gün · haftalık {2}",
+  "This site: {0} a week while it is built.": "Bu şantiye: inşa sürerken haftalık {0}."
+}
