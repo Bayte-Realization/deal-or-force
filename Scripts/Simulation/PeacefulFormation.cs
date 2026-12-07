@@ -206,12 +206,28 @@ public static class PeacefulFormation
     {
         if (partner is null || partner.Id == founder.Id) return partner?.Id == founder.Id;
         if (!AtPeace(campaign, partner) || !FormableProclamationAi.EstablishedCountry(partner) || partner.Landless) return false;
-        // No foreign dependencies can be signed away by their nominal government.
-        if (partner.IsSubject && !partner.AnswersTo(founder.Id)) return false;
         if (HumanControlled(campaign, partner))
-            return campaign.HumanSeats.Count <= 1 && Consented(campaign, founder, partner, definition);
-        return Consented(campaign, founder, partner, definition) ||
-            (definition.SubjectIntegration && partner.AnswersTo(founder.Id) && partner.LibertyDesire <= campaign.Defines.UnionMaximumSubjectLiberty);
+            return campaign.HumanSeats.Count <= 1 && Consented(campaign, founder, partner, definition) &&
+                   (!partner.IsSubject || OverlordFollows(campaign, founder, partner, definition));
+        if (Consented(campaign, founder, partner, definition)) return !partner.IsSubject || OverlordFollows(campaign, founder, partner, definition);
+        // A dependency follows its overlord: the founder's own, and those of a country that has signed
+        // the accession treaty itself, go into the union with it - nobody asks them, as nobody asks a
+        // satellite where its foreign policy goes. They used to need their own signature, or a liberty
+        // desire under a quarter, and a sovereign's acceptance stalled on its own satellites. One already
+        // ready to fight for its independence (UnionMaximumSubjectLiberty, by default the revolt
+        // threshold) stays out; a person's country always answers for itself (above).
+        return definition.SubjectIntegration && partner.IsSubject &&
+               OverlordFollows(campaign, founder, partner, definition) &&
+               partner.LibertyDesire < campaign.Defines.UnionMaximumSubjectLiberty;
+    }
+
+    /// <summary>Whether a subject's overlord is in the union: the founder itself, or a partner taking part.</summary>
+    private static bool OverlordFollows(Campaign campaign, Nation founder, Nation subject, FormableNation definition)
+    {
+        if (subject.AnswersTo(founder.Id)) return true;
+        // No foreign dependency is signed away by a government that is not itself joining.
+        var overlord = campaign.NationById(subject.OverlordId);
+        return overlord is not null && overlord.Id != subject.Id && Participates(campaign, founder, overlord, definition);
     }
 
     /// <summary>Related peoples make a proposal easier, but never replace consent.</summary>

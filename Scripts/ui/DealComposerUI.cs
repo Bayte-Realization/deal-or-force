@@ -48,6 +48,7 @@ public partial class DealOrForceGame
         _dealCounterParentId = 0;
         _dealGiveRegions.Clear();
         _dealAskRegions.Clear();
+        ClearDealPactTerms();
         _dealConfirm = false;
         _dealCompleted = false;
         if (IsInstanceValid(_dealReturnFocus) && _dealReturnFocus.IsVisibleInTree()) _dealReturnFocus.GrabFocus();
@@ -55,7 +56,7 @@ public partial class DealOrForceGame
         if (IsNewShellActive && _hudLayer is { Visible: true }) { SyncNewShellModalState(); RefreshNewShell(force: true); }
     }
 
-    private Ultimatum.Side DealGiveSide() => new()
+    private Ultimatum.Side DealGiveSide() => WithDealPactTerms(new()
     {
         Regions = _dealGiveRegions.OrderBy(id => id).ToArray(),
         ReleaseRegions = _dealGiveRelease.ButtonPressed,
@@ -66,9 +67,9 @@ public partial class DealOrForceGame
         TechnologyTransfer = _dealGiveTech?.ButtonPressed == true,
         BaseAccessLease = _dealGiveBase?.ButtonPressed == true,
         SovereignCredit = _dealGiveCredit?.ButtonPressed == true
-    };
+    }, ours: true);
 
-    private Ultimatum.Side DealAskSide() => new()
+    private Ultimatum.Side DealAskSide() => WithDealPactTerms(new()
     {
         Regions = _dealAskRegions.OrderBy(id => id).ToArray(),
         ReleaseRegions = _dealAskRelease.ButtonPressed,
@@ -79,7 +80,7 @@ public partial class DealOrForceGame
         TechnologyTransfer = _dealAskTech?.ButtonPressed == true,
         BaseAccessLease = _dealAskBase?.ButtonPressed == true,
         SovereignCredit = _dealAskCredit?.ButtonPressed == true
-    };
+    }, ours: false);
 
     private Ultimatum.Deal ComposedDeal() => new(DealGiveSide(), DealAskSide())
     {
@@ -360,6 +361,12 @@ public partial class DealOrForceGame
             ? Loc.Format("deal.clause.sovereign_credit_fmt", Fmt.Money(creditAmt))
             : Loc.Get("deal.clause.sovereign_credit");
         credit = AddStrategicClause("Credit", "sovereign_credit", creditLabel, Loc.Get("deal.tip.sovereign_credit"));
+        var halfKey = ours ? "give" : "ask";
+        KeepDealPactBox(ours, "guarantee", AddStrategicClause("Guarantee", "guarantee",
+            Loc.Get($"deal.{halfKey}.guarantee"), Loc.Get("deal.tip.guarantee")));
+        KeepDealPactBox(ours, "renounce_claims", AddStrategicClause("RenounceClaims", "renounce_claims",
+            Loc.Get($"deal.{halfKey}.renounce_claims"), Loc.Get("deal.tip.renounce_claims")));
+        BuildDealSubjectTerms(half, owner, partner, ours);
 
         half.AddChild(new HSeparator());
         half.AddChild(Title("REGIONS TO TRANSFER", 13, Ui.Colour("text.accent")));
@@ -525,6 +532,14 @@ public partial class DealOrForceGame
             ToLiftEmbargo = deal.To.LiftEmbargo, ToNonAggression = deal.To.NonAggression,
             ToEnclaveCorridor = deal.To.EnclaveCorridor, ToTechnologyTransfer = deal.To.TechnologyTransfer,
             ToBaseAccessLease = deal.To.BaseAccessLease, ToSovereignCredit = deal.To.SovereignCredit,
+            FromSubjectTransfer = deal.From.SubjectTransfer, FromSubjectTransferId = deal.From.SubjectTransferId,
+            FromSubjectRelease = deal.From.SubjectRelease, FromSubjectReleaseId = deal.From.SubjectReleaseId,
+            FromBecomeSubject = deal.From.BecomeSubject, FromSubjectKind = deal.From.SubjectKind ?? "",
+            FromGuaranteeIndependence = deal.From.GuaranteeIndependence, FromRenounceClaims = deal.From.RenounceClaims,
+            ToSubjectTransfer = deal.To.SubjectTransfer, ToSubjectTransferId = deal.To.SubjectTransferId,
+            ToSubjectRelease = deal.To.SubjectRelease, ToSubjectReleaseId = deal.To.SubjectReleaseId,
+            ToBecomeSubject = deal.To.BecomeSubject, ToSubjectKind = deal.To.SubjectKind ?? "",
+            ToGuaranteeIndependence = deal.To.GuaranteeIndependence, ToRenounceClaims = deal.To.RenounceClaims,
             Trade = TradeTerms.Copy(deal.Trade),
             ChokepointTransit = deal.ChokepointTransit,
             CeasefireMediation = deal.CeasefireMediation

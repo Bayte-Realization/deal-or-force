@@ -471,6 +471,22 @@ internal static class ConsoleDebugCommands
         }
         System.IO.File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(table, written),
             new System.Text.UTF8Encoding(false));
+        // A language the game does not know yet also gets its descriptor, to fill in: what puts it
+        // on the language list with a flag (docs/MODDING_GUIDE.md, "Languages").
+        var descriptor = System.IO.Path.Combine(folder, LanguageDescriptor.FileStem + ".json");
+        if (Loc.Descriptor(language) is null && !System.IO.File.Exists(descriptor))
+            System.IO.File.WriteAllText(descriptor, System.Text.Json.JsonSerializer.Serialize(
+                new Dictionary<string, object>
+                {
+                    ["id"] = language,
+                    ["native_name"] = table["language.name"],
+                    ["english_name"] = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(language.Replace('_', ' ')),
+                    ["flag"] = "",
+                    ["culture"] = table["language.culture"],
+                    ["plural"] = table["language.plural"],
+                    ["fonts"] = Array.Empty<string>(),
+                    ["direction"] = "ltr"
+                }, written), new System.Text.UTF8Encoding(false));
         return ConsoleContext.EscapeBb($"Wrote {table.Count:N0} line(s) to {file} - {untranslated:N0} of them still in English. " +
                         "Set language.name, language.plural (one-other, slavic or single) and language.culture " +
                         "(such as de-DE) at the top, translate the rest, and restart: the language is on the selector.");

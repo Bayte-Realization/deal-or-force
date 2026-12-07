@@ -1,0 +1,5 @@
+// Changing a line of a language the game already has: the same key, your text, in a file of
+// your own in that language's folder. Mods load after the base game, so this one wins.
+{
+  "Quit to desktop": "Leave the game"
+}

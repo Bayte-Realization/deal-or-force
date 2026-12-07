@@ -181,6 +181,9 @@ public partial class MainMenuScene : Control
             GraphicsPresets.ApplyOnFirstBoot(DealOrForceGame.IsMobilePlatform, PresetRows.PhysicalMemory());
             var chosen = SettingsCatalog.Chosen("language");
             if (chosen.Length > 0) Loc.Language = chosen;
+            // Numbers, dates, the engine's text locale and the language's typefaces, here as in
+            // the campaign: the menu is the first screen a Chinese player reads.
+            InterfaceLanguage.Follow();
         }
         catch (Exception ex) { LogMenuError("SettingsInit", ex); }
 
@@ -372,8 +375,8 @@ public partial class MainMenuScene : Control
         quiet.AddThemeConstantOverride("v_separation", 8);
         rows.AddChild(quiet);
         var quietHeight = touch ? TouchQuietHeight : 34f;
-        _language = MenuAction(LanguageLabel(), CycleLanguage, quietHeight);
-        ChromePlateArt.ApplyMenuButtonIcon(_language, "icon_menu_language");
+        _language = MenuAction(LanguageLabel(), ShowLanguageSettings, quietHeight);
+        LanguageRows.MarkMenuButton(_language);
 
         var btnSettings = MenuAction("Settings", ShowSettings, quietHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnSettings, "icon_menu_settings");
@@ -920,7 +923,11 @@ public partial class MainMenuScene : Control
                 {
                     Loc.Language = language;
                     Relabel(this);
-                    if (_language is not null) _language.Text = LanguageLabel();
+                    if (_language is not null)
+                    {
+                        _language.Text = LanguageLabel();
+                        LanguageRows.MarkMenuButton(_language);
+                    }
                     foreach (var (category, tab) in _settingsTabs)
                         tab.Text = SettingsRows.CategoryName(category);
                     ShowSettingsCategory(_settingsCategory);
@@ -1226,19 +1233,16 @@ public partial class MainMenuScene : Control
         tree?.ChangeSceneToFile(MenuScene);
     }
 
-    private void CycleLanguage()
+    /// <summary>
+    /// The settings window, on the page with the language list at its head. The button used to
+    /// step to the next language on every press, which with twelve of them meant up to eleven
+    /// presses through scripts the player may not read to get back to his own.
+    /// </summary>
+    private void ShowLanguageSettings()
     {
-        var languages = Loc.Languages;
-        if (languages.Count == 0) return;
-        var at = 0;
-        for (var index = 0; index < languages.Count; index++)
-            if (string.Equals(languages[index], Loc.Language, StringComparison.OrdinalIgnoreCase))
-                at = index;
-        var next = languages[(at + 1) % languages.Count];
-        Loc.Language = next;
-        PlayerSettings.Set("language", next);
-        Relabel(this);
-        _language.Text = LanguageLabel();
+        _settingsCategory = LanguageRows.Category();
+        ShowSettings();
+        if (_settingsRows?.GetParent() is ScrollContainer scroll) scroll.ScrollVertical = 0;
     }
 
     private static string LanguageLabel() =>

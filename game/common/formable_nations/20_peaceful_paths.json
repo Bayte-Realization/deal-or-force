@@ -1,5 +1,6 @@
 // Opt-in routes: a signed treaty is valid for 730 days; reluctant sovereigns may refuse.
-// Subjects need liberty desire <=25% and peace. Only authored foundation land is integrated.
+// A subject of the founder, or of a partner that signed, goes in with its overlord unasked while its
+// liberty desire is under UnionMaximumSubjectLiberty (60%). Only authored foundation land is integrated.
 {
   "united_korea": {"peaceful_accession": true, "subject_integration": true, "ai_foundation": true},
   "central_asian_union": {"peaceful_accession": true, "subject_integration": true, "ai_foundation": true},

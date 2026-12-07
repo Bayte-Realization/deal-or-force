@@ -100,7 +100,7 @@ public static class ScenarioCatalog
     /// whoever this is, and anyone reading a balance number deserves to find the answer by
     /// searching for a name rather than by spotting a tag in an if.
     /// </summary>
-    private const string DefaultPlayerTag = "KOR";
+    private const string DefaultPlayerTag = "SRB";
 
     /// <summary>
     /// The seat a scenario's manifest says to open on, or empty if it does not say.

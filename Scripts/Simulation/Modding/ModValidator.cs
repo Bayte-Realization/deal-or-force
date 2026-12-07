@@ -833,6 +833,7 @@ public static class ModValidator
         if (!Directory.Exists(dir)) return map;
         foreach (var file in StructuredData.Files(dir, SearchOption.TopDirectoryOnly))
         {
+            if (LanguageDescriptor.IsDescriptorFile(file)) continue; // what the language is, not a table
             var rel = Path.GetRelativePath(modRoot, file).Replace('\\', '/');
             try
             {
@@ -1167,6 +1168,7 @@ public static class ModValidator
         if (!Directory.Exists(dir)) return map;
         foreach (var file in StructuredData.Files(dir, SearchOption.TopDirectoryOnly))
         {
+            if (LanguageDescriptor.IsDescriptorFile(file)) continue;
             try
             {
                 using var doc = JsonDocument.Parse(StructuredData.ReadJson(file), GameDataLoader.ForgivingJson);

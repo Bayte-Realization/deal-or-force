@@ -6,7 +6,11 @@ is on the selector in the main menu.
 
 1. `localization/<language>/` holds the translation, in as many files as you like, read in
    file-name order. The key of every line is the English source text; the value is yours.
-2. The three `language.*` lines at the top say what the language is:
+2. What the language is goes in `localization/<language>/_language.json` - its name in itself
+   and in English, its flag, culture, plural rule, typefaces and direction; see
+   `mods/_templates/language_mod/` and `docs/MODDING_GUIDE.md`, "Languages". German is one of the
+   base game's languages already, so this template's folder adds lines to it. The older way,
+   still read for a translation without a descriptor, is three `language.*` lines in a table:
    - `language.name` — its name in itself, as the selector shows it;
    - `language.plural` — how it counts: `one-other` (English and most), `slavic` (Russian,
      Polish, Czech) or `single` (Japanese, Chinese, Korean, Turkish). A line with a count in it

@@ -1,0 +1,14 @@
+// What this language is: its name in itself and in English, the flag on the language list,
+// the culture its numbers and dates are written in, how it counts, the typefaces for its
+// script and its direction. The tables beside this file hold the text; a line they do not
+// have yet shows in English. Format: docs/MODDING_GUIDE.md, "Languages".
+{
+  "id": "chinese_traditional",
+  "native_name": "繁體中文",
+  "english_name": "Chinese (Traditional)",
+  "flag": "TWN",
+  "culture": "zh-TW",
+  "plural": "single",
+  "fonts": ["Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", "PingFang TC"],
+  "direction": "ltr"
+}

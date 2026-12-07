@@ -36,6 +36,7 @@ public static class AnnexationRulesTests
         VoteTakesHeldGround();
         EveryWarEndsAfterFiveYears();
         ComputerAsksPersonForWholeCountry();
+        SubjectsFollowTheirOverlord();
         Sources();
         Console.WriteLine("annexation rules: " + _passed + " checks");
     }
@@ -218,6 +219,29 @@ public static class AnnexationRulesTests
         Check(sent && c.UltimatumPapers.Any(p => p.FromId == rus.Id && p.ToId == target.Id && p.Annex && p.Pending),
             $"the same demand is put to the person playing {target.Tag}, who answers it from the desk");
         Check(!c.Fallen.Contains(target.Id), "nothing is taken before the person answers");
+    }
+
+    static void SubjectsFollowTheirOverlord()
+    {
+        var c = World();
+        var union = FormableNations.Find("nordic_union");
+        Check(union is not null && union.SubjectIntegration, "the Nordic union takes subjects in");
+        if (union is null) return;
+        var (swe, nor, isl, fin) = (Tag(c, "SWE"), Tag(c, "NOR"), Tag(c, "ISL"), Tag(c, "FIN"));
+        Check(SubjectSystem.Subjugate(c, nor, isl, "puppet", out var a) && SubjectSystem.Subjugate(c, swe, fin, "puppet", out var b),
+            "Iceland made Norway's puppet, Finland Sweden's");
+        isl.LibertyDesire = 0.45f;
+        fin.LibertyDesire = 0.45f;
+        Check(!PeacefulFormation.Participates(c, swe, isl, union), "while Norway has not signed, its puppet does not join");
+        nor.DecisionAvailableDay[PeacefulFormation.ConsentKey(swe.Id, union.Id)] = c.ElapsedDays + 730;
+        Check(PeacefulFormation.Participates(c, swe, nor, union), "Norway has signed the accession treaty");
+        Check(PeacefulFormation.Participates(c, swe, isl, union), "so its puppet goes in with it, unasked (liberty 45 %)");
+        Check(PeacefulFormation.Participates(c, swe, fin, union), "the founder's own puppet goes in at 45 % liberty (it needed under 25 %)");
+        isl.LibertyDesire = 0.65f;
+        Check(!PeacefulFormation.Participates(c, swe, isl, union), "a puppet ready to rise for its independence stays out");
+        isl.LibertyDesire = 0.10f;
+        c.ConfigureSinglePlayer(isl.Id);
+        Check(!PeacefulFormation.Participates(c, swe, isl, union), "a person's puppet answers for itself and is not carried in");
     }
 
     static void Sources()

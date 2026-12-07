@@ -38,11 +38,13 @@ public static class FingerprintPartsTests
         // 27 November: AbandonDoctrineCommand, CancelDoctrineStudyCommand, and AbandonStrategicDoctrineCommand
         // joined Defines.FeatureCommands; removing only those three restores the exact prior baselines below.
         var noMapBefore = WithoutDoctrineCancelHash(Campaign.CreateBootstrap(42));
-        Check(noMapBefore == 7547532621690567159UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
+        // Moved on 7 December 2026 (0.10.0.5): the base scenario opens as Serbia instead of South Korea
+        // (game/scenarios/2024/scenario.json), and the human seat is part of the fingerprint.
+        Check(noMapBefore == 15894358259171863725UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 2576657751699567394UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
-        Check(noMapBaseline == 8509624130617695334UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 10804789925647161603UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(mappedBefore == 1710006210462583228UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(noMapBaseline == 15476982517201904408UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
+        Check(baseline == 6206975937939779497UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -142,6 +144,7 @@ public static class FingerprintPartsTests
         Check(CampaignFingerprint.Of(c) == baseline, "fingerprint is invariant to collection ordering");
 
         // 8. 30-day Seed 1 baseline parity (PortAlpha 0.8.8.6, post-warfare-core combat/retreat/occupation/frontline fixes, verified bit-exact across runs).
+        //    Moved again the same day: the base scenario opens as Serbia, not South Korea (the seat is fingerprinted).
         //    Moved on 7 December 2026 (0.9.4.4): a peace now carries its share of the loser's debt and the memory of the
         //    land taken (PeaceTransfers). With PeaceTransfers.After disabled the old values came back bit for bit.
         var s1 = Campaign.CreateBootstrap(1);
@@ -157,8 +160,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6682712733369152925UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 10729560960221393352UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 8128265241135771982UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 8140049569677816263UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)
