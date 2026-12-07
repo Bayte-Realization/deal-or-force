@@ -1,0 +1,15 @@
+{
+  "PARLIAMENT & CAUCUSES": "議會與黨團",
+  "Ruling Majority": "執政多數派",
+  "Opposition Coalition": "反對派聯盟",
+  "Anti-War Caucus": "反戰黨團",
+  "Peace Mandate Active": "和平授權生效緊",
+  "Military Budget Restraint": "軍費預算受限",
+  "Parliamentary Discontent": "議會不滿",
+  "Priority Demand: {0}": "優先要求：{0}",
+  "chronicle.parliament_peace_mandate": "{0}：議會通過反戰決議，要求即刻開和平談判。",
+  "chronicle.parliament_minister_supported": "{0}：議會獲得跨黨派支持，通過咗對 {3} 職位嘅任命。",
+  "chronicle.parliament_law_supported": "{0}：議會同各黨團傾掂共識之後，通過頒布「{3}」。",
+  "modifier.parliament_anti_war_budget": "議會限制軍費預算",
+  "modifier.parliament_peace_mandate": "議會和平授權"
+}

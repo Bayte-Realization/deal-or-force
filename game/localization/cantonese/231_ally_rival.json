@@ -1,0 +1,15 @@
+{
+  "chronicle.alliance_rival_guarantee": "{0} 而家當 {1} 係宿敵，因為之前份安全擔保俾人破壞咗。",
+  "chronicle.alliance_rival_friend": "{0} 而家當 {1} 係宿敵，因為其中一方正同另一方嘅友邦打緊仗。",
+  "chronicle.alliance_rival_land": "{0} 而家當 {1} 係宿敵，因為其中一方霸住另一方失去咗嘅土地。",
+  "chronicle.alliance_rival_opinion": "{0} 而家當 {1} 係宿敵，因為好感度跌穿咗夥伴關係底線。",
+  "paper.ally_rival_guarantee": "{0} 因為安全擔保被破壞本應當你係宿敵；一日你唔主動斬纜，夥伴關係仲會繼續維持，而且唔涉及任何領土變動。",
+  "paper.ally_rival_friend": "{0} 因為其中一邊正同另一邊嘅友邦打緊仗而本應當你係宿敵；一日你唔主動斬纜，夥伴關係照樣維持，而且唔會割讓任何土地。",
+  "paper.ally_rival_land": "{0} 因為其中一邊揸住另一邊失去咗嘅地而本應當你係宿敵；一日你唔主動斬纜，夥伴關係照樣維持，而且唔涉及領土轉手。",
+  "paper.ally_rival_opinion": "{0} 因為好感度跌穿夥伴關係底線而本應當你係宿敵；一日你唔主動斬纜，夥伴關係仲會繼續維持，而且唔會改變任何領土歸屬。",
+  "Broke their guarantee of us": "破壞咗對我哋嘅安全擔保",
+  "End the partnership": "結束夥伴關係",
+  "Keep the partnership": "維持夥伴關係",
+  "The partnership is over. No land changed hands.": "夥伴關係已經結束。冇任何領土轉手。",
+  "The partnership stays. No land changed hands.": "夥伴關係繼續保留。冇任何領土轉手。"
+}

@@ -1,0 +1,12 @@
+{
+  "chronicle.diplomats_expelled": "{0}驅逐咗{1}嘅外交官。",
+  "chronicle.joint_exercises": "{0}同{1}搞聯合軍演——擺明係俾{2}睇嘅訊號。",
+  "Joint exercises": "聯合軍演",
+  "Expel their diplomats": "驅逐佢哋外交官",
+  "Only with an ally or a friend who thinks well of us.": "只可以同盟友或者對我哋好感高嘅朋友搞。",
+  "Exercises with them: {0:0.##} political credit and {1}. Opinion between us +15; every rival we share hears the message - tension with both of us rises.": "同佢哋搞聯合演習：{0:0.##} 政治信用同 {1}。兩邊好感度 +15；大家共同嘅宿敵實會接收到呢個訊號——同我哋兩邊嘅緊張度一齊升高。",
+  "Expel their diplomats: free, and loud. Their opinion -25 and a grievance, tension between us up; the hawks at home applaud.": "趕走佢哋啲外交官：唔使錢又夠晒大聲。對方好感度 -25 兼記恨，兩邊緊張度升溫；國內鷹派即刻拍手讚好。",
+  "Expelled our diplomats": "趕走咗我哋外交官",
+  "Held exercises with us": "同我哋搞過聯合軍演",
+  "Rehearsed a war against us with others": "曾經同第個國家一齊演練打我哋"
+}
