@@ -1,0 +1,21 @@
+{
+  "Peace treaty: {0}": "Tratado de paz: {0}",
+  "Who deals with whom, on what terms, and what can be done about it today.": "Quién trata con quién, en qué condiciones y qué puede hacerse hoy al respecto.",
+  "Diplomatic actions": "Acciones diplomáticas",
+  "Find an action…": "Buscar una acción…",
+  "Search action names. Unavailable actions keep their explanations.": "Busca por nombre de acción. Las acciones no disponibles conservan su explicación.",
+  "No diplomatic actions match. Clear the search to see all actions.": "Ninguna acción diplomática coincide. Limpia la búsqueda para ver todas.",
+  "No countries match. Try a name, a country tag or another filter.": "Ningún país coincide. Prueba con un nombre, una etiqueta o otro filtro.",
+  "{0} actions · {1} available": "{0} acciones · {1} disponibles",
+  "Treaty terms": "Cláusulas del tratado",
+  "War leverage": "Peso negociador",
+  "Settlement cost": "Coste del acuerdo",
+  "LMB: claim · RMB: release · Shift: frame · WASD / MMB: move map": "Clic izq.: reclamar · Clic der.: soltar · Shift: cuadro · WASD / Rueda: mover mapa",
+  "{0} regions · {1} selectable": "{0} regiones · {1} seleccionables",
+  "Their weight": "Su valoración",
+  "You pay": "Pagas",
+  "They pay": "Pagan",
+  "Strength ratio": "Relación de fuerzas",
+  "Population share": "Cuota de población",
+  "Secession is turned off for this campaign.": "La secesión está desactivada en esta campaña."
+}
