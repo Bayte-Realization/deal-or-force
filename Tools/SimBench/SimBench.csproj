@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\ArmyOrderObservation.cs" />
+    <Compile Include="..\Shared\FrontCoverageAudit.cs" />
     <Compile Include="..\..\Scripts\Simulation\**\*.cs" />
     <Compile Include="..\..\Scripts\Modding\ModOperations.cs" />
     <Compile Include="..\..\Scripts\Modding\ModContracts.cs" />

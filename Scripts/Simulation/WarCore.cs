@@ -466,11 +466,38 @@ public static partial class Warfare
     /// pair of hostile neighbours is filed against whichever wars those two countries are
     /// fighting each other in.
     /// </summary>
-    public static void RebuildFronts(Campaign campaign)
+    public static void RebuildFronts(Campaign campaign) => DrawFronts(campaign, stamp: true);
+
+    /// <summary>
+    /// Whether the fronts were drawn from a map, or a list of belligerents, that has changed since.
+    ///
+    /// A capture marks its own war moved and the next step redraws every front. Ground that
+    /// changes hands any other way - a peace in another war, a rising, a transfer between allies,
+    /// a partisan region going back - marked nothing, and a front facing it waited for the
+    /// five-day redraw: measured over a year of seed 7, the Syrian front stood a province short
+    /// for a day after a neighbouring war's peace, and in a world with one war (a player's
+    /// usual one) nothing else would have redrawn it for five days.
+    /// </summary>
+    internal static bool FrontsBehind(Campaign campaign)
+    {
+        if (campaign?.ProvinceMap is null) return false;
+        var board = LiveBoardFor(campaign);
+        return board.FrontMapRevision != campaign.MapRevision || board.FrontWarRevision != campaign.WarRevision;
+    }
+
+    /// <param name="stamp">
+    /// Whether this is a war's redraw (it is no longer marked moved, and its five-day follow-ups
+    /// start again from today), or only the map's (FrontsBehind): the fronts are drawn again and
+    /// no war is told it has been looked at.
+    /// </param>
+    internal static void DrawFronts(Campaign campaign, bool stamp)
     {
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController ?? topology?.ProvinceToNation;
         if (topology is null || controllers is null) return;
+        var drawn = LiveBoardFor(campaign);
+        drawn.FrontMapRevision = campaign.MapRevision;
+        drawn.FrontWarRevision = campaign.WarRevision;
 
         // Which war, if any, two countries are fighting each other in.
         //
@@ -496,8 +523,11 @@ public static partial class Warfare
             if (war.Ended) continue;
             war.AttackerFront.Clear();
             war.DefenderFront.Clear();
-            war.FrontDirty = false;
-            war.LastFrontDay = campaign.ElapsedDays;
+            if (stamp)
+            {
+                war.FrontDirty = false;
+                war.LastFrontDay = campaign.ElapsedDays;
+            }
             // Every pair across the two sides, not just the two leaders. A coalition war
             // has a front wherever any of its members touches any of the other side's, and
             // filing only the leaders' pair left everybody else's border unmanned.
@@ -568,6 +598,8 @@ public static partial class Warfare
         /// <summary>The last war of the record when the board was built: a record replaced with one of the same length is another object.</summary>
         public StrategicWar Tail;
         public bool TailWasEnded;
+        /// <summary>The map and war revisions the fronts were last drawn from (FrontsBehind). Not saved: a loaded world redraws once.</summary>
+        public int FrontMapRevision = int.MinValue, FrontWarRevision = int.MinValue;
     }
 
     private static LiveBoard LiveBoardFor(Campaign campaign)
@@ -1471,4 +1503,12 @@ public sealed partial class Defines
 {
     /// <summary>The share of its people a losing offensive may cost a country before its staff calls it off.</summary>
     public float AiBleedingLossShare { get; set; } = 0.01f;
+
+    /// <summary>
+    /// Whether the war fronts are redrawn at the start of a day when ground changed hands, or a war
+    /// changed who is in it, without a capture marking a war moved (Warfare.FrontsBehind). Off, a
+    /// front facing ground handed over by a peace, a rising or a transfer waits for the five-day
+    /// redraw, as it did before 7 December 2026. A capture redraws at once either way.
+    /// </summary>
+    public bool FrontsFollowTheMap { get; set; } = true;
 }
