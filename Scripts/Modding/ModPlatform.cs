@@ -23,7 +23,7 @@ internal static class ModPlatform
     public static Func<string, string> GlobalizePath { get; set; } = path => path ?? "";
 
     public static Func<string> UserModsDirectory { get; set; } = () =>
-        GameFolders.For(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))?.Mods ?? "";
+        GameFolders.For(GameFolders.DesktopDocuments())?.Mods ?? "";
 
     /// <summary>A mods folder a person can reach where <see cref="UserModsDirectory"/> is sealed (a phone); empty elsewhere.</summary>
     public static Func<string> ReachableModsDirectory { get; set; } = () => "";
