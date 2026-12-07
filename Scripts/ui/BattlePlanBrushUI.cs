@@ -204,7 +204,7 @@ public partial class DealOrForceGame
             // The standing front on one border: say whose, and that it will keep to it.
             SetArmyFeedback(Simulation.Loc.Format(
                 "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.",
-                across.DisplayName, armies.Count, provinces.Count));
+                across.DisplayName, armies.Count, provinces.Count) + UnplannedHint());
             ShowSelectedArmies();
             return;
         }
@@ -216,8 +216,31 @@ public partial class DealOrForceGame
                                    ? " " + Tr("Press Execute when the plan is ready.") : "") +
                                (kind == FrontLineKind.AreaDefence
                                    ? " " + Tr("They will spread over the places worth holding rather than along an edge.")
-                                   : ""));
+                                   : "") +
+                               (kind == FrontLineKind.Defence ? UnplannedHint() : ""));
         ShowSelectedArmies();
+    }
+
+    /// <summary>
+    /// What of the war the player's fronts leave to nobody, and the button that takes it.
+    ///
+    /// A front drawn on one enemy's border is a front against one country. At war with a
+    /// coalition, the obvious front - along the enemy leader's border - left the border with its
+    /// allies, and with anybody who joined later, unheld, and nothing said so: on the 2024 map a
+    /// Ukrainian front on the Russian border left 21 provinces facing Belarus and Russia to nobody
+    /// once Belarus came in. Empty when every province facing an enemy is on one of the player's
+    /// lines.
+    /// </summary>
+    private string UnplannedHint()
+    {
+        if (_campaign?.Player is not { } player) return "";
+        var facing = new HashSet<int>();
+        var left = BorderFronts.Unplanned(_campaign, player.Id, facing);
+        if (left == 0) return "";
+        var names = string.Join(", ", facing.Select(id => _campaign.NationById(id)?.DisplayName)
+            .Where(name => !string.IsNullOrEmpty(name)).OrderBy(name => name, System.StringComparer.CurrentCulture).Take(4));
+        return " " + Simulation.Loc.Format(Simulation.Plural.Key(
+            "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.", left), left, names);
     }
 
     /// <summary>
@@ -246,11 +269,13 @@ public partial class DealOrForceGame
             SetArmyFeedback(Tr("No country at war with you shares a land border with you. Existing orders were kept."));
             return;
         }
-        var facing = line.Provinces.Select(province => BorderFronts.EnemyAt(_campaign, _campaign.Player.Id, province))
-            .Where(id => id >= 0).Distinct().Count();
+        // Every enemy next to the line, not the one with the lowest number at each post: a post
+        // in the corner between two enemies counted only one of them.
+        var faced = new HashSet<int>();
+        BorderFronts.EnemiesFacing(_campaign, _campaign.Player.Id, line.Provinces, faced);
         SetArmyFeedback(Simulation.Loc.Format(
             "Whole front: {0:N0} divisions on {1:N0} provinces facing {2:N0} enemy countries.",
-            line.ArmyIds.Count, line.Provinces.Count, facing));
+            line.ArmyIds.Count, line.Provinces.Count, faced.Count));
         ShowSelectedArmies();
     }
 
@@ -345,7 +370,7 @@ public partial class DealOrForceGame
                 return Simulation.Loc.Format(defensive.WholeBorder
                         ? "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other."
                         : "Front: a stretch of the border with {0} · {1:N0} posts.",
-                    across.DisplayName, defensive.Provinces.Count);
+                    across.DisplayName, defensive.Provinces.Count) + UnplannedHint();
         }
         if (line is not { Kind: FrontLineKind.Offensive } || line.Objectives.Count == 0)
             return Tr(IsTouchPrimaryUi ? "mobile.plan.idle_hint" : "plan.pc.idle_hint");

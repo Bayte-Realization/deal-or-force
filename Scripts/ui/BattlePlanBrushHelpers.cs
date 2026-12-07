@@ -167,7 +167,7 @@ public partial class DealOrForceGame
         var wholeFront = ArmyIconButton("Whole front", AssignWholeFront, 0, height, false, "plan_front");
         wholeFront.Name = "WholeFront";
         ArmyCommandTip(wholeFront, "Whole front",
-            "One front along every land border with every country at war with you. It grows and shrinks by itself as the line moves and as enemies join or leave the war; the selection spreads along all of it.");
+            "One front along every land border with every country at war with you: all wars, their allies and occupied ground. It grows and shrinks by itself as the line moves and as enemies join the war or make peace, and the selection spreads along all of it. Pressing it for another army group adds that group to the same front.");
         _planningBarRow.AddChild(wholeFront);
 
         AddPlanningDrawButton(_planningBarRow, "One border", "plan_front", FrontLineKind.Defence, height,

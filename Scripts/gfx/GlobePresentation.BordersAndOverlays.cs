@@ -600,7 +600,13 @@ public sealed partial class GlobePresentation
 
     private void PutBorderTarget(byte[] pixels, int province, int ownerId, int foreignId)
     {
-        var own = _campaign.NationById(ownerId)?.MapIndex ?? 0;
+        // The edge is drawn where the post's holder meets the enemy (planned_border). A front
+        // takes posts on an ally's ground too, and naming the player as their holder drew no
+        // edge there at all (WorldVisualState.CapturePlayerFronts does the same).
+        var control = _campaign.ProvinceController;
+        var own = control is not null && province < control.Length && control[province] != 0
+            ? control[province]
+            : _campaign.NationById(ownerId)?.MapIndex ?? 0;
         var other = _campaign.NationById(foreignId)?.MapIndex ?? 0;
         var write = province * 4;
         pixels[write] = (byte)(own & 255); pixels[write + 1] = (byte)(own >> 8);
