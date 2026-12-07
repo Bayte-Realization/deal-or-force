@@ -1,0 +1,20 @@
+{
+  "Choose training region on map": "मानचित्र पर प्रशिक्षण क्षेत्र चुनें",
+  "Keep this template, batch size and posture, then click an owned training region on the map.": "इस टेम्पलेट, बैच आकार और मुद्रा को बनाए रखें, फिर मानचित्र पर अपने स्वामित्व वाले प्रशिक्षण क्षेत्र पर क्लिक करें.",
+  "Place recruitment: {0}": "भर्ती स्थान चुनें: {0}",
+  "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "प्रशिक्षण की जाँच के लिए अपने स्वामित्व वाले क्षेत्र पर माउस ले जाएँ. एक बैच कतार में लगाने के लिए क्लिक करें; Escape या दायाँ-क्लिक स्थान चयन समाप्त करता है.",
+  "Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "पॉइंटर को मानचित्र पर ले जाएँ. प्रशिक्षण एक क्षेत्र से जुड़ा होता है; तैयार डिवीज़न उसी क्षेत्र के किसी नियंत्रित प्रांत में तैनात होते हैं.",
+  "Recruitment catalogue": "भर्ती सूची",
+  "Rapid call-up placement": "त्वरित भर्ती",
+  "Emergency mobilisation placement": "आपातकालीन लामबंदी",
+  "Standard training placement": "सामान्य प्रशिक्षण",
+  "{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}": "{0} × {1} · {2}\nअभी भुगतान करें: {3} · {4:N0} रंगरूट · {5} प्रशिक्षण दिन\nप्रशिक्षण बैच {6}/{7}",
+  "Click to begin training here": "यहाँ प्रशिक्षण शुरू करने के लिए क्लिक करें",
+  "Depot {0}: need {1:0.#}, have {2:0.#}": "डिपो {0}: आवश्यकता {1:0.#}, उपलब्ध {2:0.#}",
+  "Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}": "क्षेत्रीय बैच सीमा: {0}\nअनुपलब्ध डिपो भंडार खरीद: {1}\n{2}",
+  "Posture effects: stability −{0:P1}; regional unrest +{1:P1}; living standard −{2:P1}.": "मुद्रा प्रभाव: स्थिरता −{0:P1}; क्षेत्रीय अशांति +{1:P1}; जीवन स्तर −{2:P1}.",
+  "Wait for the current world update before choosing a training region.": "प्रशिक्षण क्षेत्र चुनने से पहले वर्तमान विश्व अद्यतन पूरा होने की प्रतीक्षा करें.",
+  "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} में प्रशिक्षण कतारबद्ध: {1} × {2}, भुगतान {3}, {4} प्रशिक्षण दिन. किसी अन्य क्षेत्र पर क्लिक करें या स्थान चयन समाप्त करें.",
+  "Recruitment order submitted. The host will validate this training region.": "भर्ती आदेश प्रस्तुत किया गया. होस्ट इस प्रशिक्षण क्षेत्र की पुष्टि करेगा.",
+  "Recruitment is disabled in this campaign.": "इस अभियान में भर्ती अक्षम है."
+}

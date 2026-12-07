@@ -1,0 +1,21 @@
+{
+  "Edit current world on map": "मानचित्र पर वर्तमान विश्व संपादित करें",
+  "Map & scenario editor": "मानचित्र एवं परिदृश्य संपादक",
+  "Back to scenarios": "परिदृश्यों पर वापस जाएँ",
+  "Open this editor from Scenarios & workshop after the map loads.": "मानचित्र लोड होने के बाद इसे परिदृश्य एवं कार्यशाला से खोलें.",
+  "Political map editor — independent draft. The current campaign is unchanged.": "राजनीतिक मानचित्र संपादक — स्वतंत्र प्रारूप. वर्तमान अभियान अपरिवर्तित रहता है.",
+  "Select province": "प्रांत चुनें",
+  "Paint ownership": "स्वामित्व रंगें",
+  "Fit world": "पूरा विश्व दिखाएँ",
+  "Focus target country": "लक्ष्य देश पर केंद्रित करें",
+  "Target country": "लक्ष्य देश",
+  "Find country…": "देश खोजें…",
+  "Target region": "लक्ष्य क्षेत्र",
+  "Select a province on the map to inspect it.": "निरीक्षण करने के लिए मानचित्र पर किसी प्रांत पर क्लिक करें.",
+  "Left drag: paint whole provinces. Wheel: zoom. Middle drag: pan. Borders are visible when zoomed in.": "बायाँ खींचें: पूरे प्रांत रंगें. व्हील: ज़ूम. मध्य खींचें: पैन. ज़ूम करने पर सीमाएँ दिखती हैं.",
+  "This brush does not split provinces or recalculate population, armies or the economy. Review those data in the content editor.": "यह ब्रश प्रांतों को विभाजित नहीं करता और जनसंख्या, सेनाओं या अर्थव्यवस्था की पुनः गणना नहीं करता. सामग्री संपादक में उस डेटा की समीक्षा करें.",
+  "Save scenario to mod": "परिदृश्य को मॉड में सहेजें",
+  "Unsaved draft": "असहेजा प्रारूप",
+  "No region available for this country.": "इस देश के लिए कोई क्षेत्र उपलब्ध नहीं है.",
+  "Could not save scenario": "परिदृश्य सहेजा नहीं जा सका"
+}

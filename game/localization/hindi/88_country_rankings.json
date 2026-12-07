@@ -1,0 +1,21 @@
+{
+  "Country rankings": "देश रैंकिंग",
+  "Compare the countries you can inspect. This index is not a prediction of victory.": "जिन देशों का आप निरीक्षण कर सकते हैं उनकी तुलना करें. यह सूचकांक विजय की भविष्यवाणी नहीं है.",
+  "Country rankings · no visible territorial statistics": "देश रैंकिंग · कोई दृश्य क्षेत्रीय आँकड़े उपलब्ध नहीं",
+  "Overall rank #{0} · index {1}/100": "विश्व रैंक #{0} · सूचकांक {1}/100",
+  "Ranking index": "सूचकांक",
+  "Refresh rankings": "ताज़ा करें",
+  "Ranking country dossier": "देश दस्तावेज़",
+  "Open the full country rankings": "पूर्ण देश रैंकिंग खोलें",
+  "Find a country or tag...": "देश या टैग खोजें...",
+  "Descending": "अवरोही",
+  "Ascending": "आरोही",
+  "Ground power": "थल शक्ति",
+  "Tech.": "तकनीक",
+  "Living std.": "जीवन स्तर",
+  "Overall index": "समग्र सूचकांक",
+  "{0} countries · page {1}/{2}": "{0} देश · पृष्ठ {1}/{2}",
+  "Select a country to inspect its position.": "उसकी स्थिति देखने के लिए एक देश चुनें.",
+  "Index: GDP {0}% · population {1}% · ground power {2}% · technology {3}%.": "सूचकांक: जीडीपी {0}% · जनसंख्या {1}% · थल शक्ति {2}% · प्रौद्योगिकी {3}%.",
+  "Each component is divided by the largest visible value. Ground power sums existing army power; fleets and aircraft are not included. Living standards are a separate comparison. Hidden and landless countries are not ranked. Weights are moddable in game/interface.": "प्रत्येक घटक को सबसे बड़े दृश्य मान से विभाजित किया जाता है. थल शक्ति मौजूदा सेना की शक्ति का योग है; बेड़े और विमान इसमें शामिल नहीं हैं. जीवन स्तर एक अलग तुलना है. छिपे हुए और भूमिहीन देशों को रैंक नहीं दिया जाता. भार game/interface में मॉड किए जा सकते हैं."
+}

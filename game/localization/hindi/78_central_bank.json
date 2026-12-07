@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "केंद्रीय बैंक",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "उधार की लागत क्या है, इसे कौन तय करता है, और इसका लक्ष्य क्या है. जब तक सरकार हस्तक्षेप न करे, बैंक अपने लक्ष्य के अनुसार दर बनाए रखता है – और जो सरकार दर को बैंक की इच्छा से नीचे रखती है, वह सस्ते धन की कीमत बढ़ती कीमतों के रूप में चुकाती है.",
+  "Key rate": "प्रमुख ब्याज दर",
+  "tightening": "सख्ती",
+  "loosening": "ढील",
+  "neutral": "तटस्थ",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "मुद्रास्फीति {0} · बैंक का लक्ष्य {1} · तटस्थ {2}",
+  "The government sets the rate": "सरकार ब्याज दर तय करती है",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "केंद्रीय बैंक से प्रमुख ब्याज दर का नियंत्रण लें. ऊपर का स्लाइडर सक्रिय हो जाता है – और उसकी कीमत भी: सरकार के आदेश से सस्ते किए गए धन के सस्ते बने रहने पर कोई विश्वास नहीं करता, इसलिए बैंक की चाही दर से नीचे दर रखने पर हर सप्ताह मुद्रास्फीति बढ़ती है.",
+  "The bank is raising the rate.": "बैंक ब्याज दर बढ़ा रहा है.",
+  "The bank is cutting the rate.": "बैंक ब्याज दर घटा रहा है.",
+  "The bank is holding. Prices are where it wants them.": "बैंक दर स्थिर रखे हुए है. कीमतें उसके वांछित स्तर पर हैं.",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "बैंक दर स्थिर रखे हुए है, और इस बीच युद्ध से बढ़ी कुछ कीमतों को समाहित कर रहा है.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "दर आपके नियंत्रण में है. बैंक {0} चाहता था, और आप उससे नीचे नहीं हैं, इसलिए इस विशेषाधिकार की कोई अतिरिक्त कीमत नहीं चुकानी पड़ रही.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "जहाँ बैंक {1} चाहता था वहाँ आपने {0} रखी है. अविश्वसनीय सस्ता धन जब तक चलता है, हर सप्ताह मुद्रास्फीति में {2} जोड़ता है.",
+  "The bank is not independent": "बैंक स्वतंत्र नहीं है"
+}
