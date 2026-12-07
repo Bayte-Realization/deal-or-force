@@ -1,0 +1,21 @@
+{
+  "Edit current world on map": "Mevcut dünyayı harita üzerinde düzenle",
+  "Map & scenario editor": "Harita ve senaryo düzenleyici",
+  "Back to scenarios": "Senaryolara dön",
+  "Open this editor from Scenarios & workshop after the map loads.": "Harita yüklendikten sonra bu düzenleyiciyi Senaryolar ve atölye üzerinden aç.",
+  "Political map editor — independent draft. The current campaign is unchanged.": "Siyasi harita düzenleyici — bağımsız taslak. Mevcut sefer değişmez.",
+  "Select province": "Vilayet seç",
+  "Paint ownership": "Sahiplik boya",
+  "Fit world": "Dünyayı sığdır",
+  "Focus target country": "Hedef ülkeye odaklan",
+  "Target country": "Hedef ülke",
+  "Find country…": "Ülke bul…",
+  "Target region": "Hedef bölge",
+  "Select a province on the map to inspect it.": "İncelemek için haritada bir vilayet seç.",
+  "Left drag: paint whole provinces. Wheel: zoom. Middle drag: pan. Borders are visible when zoomed in.": "Sol sürükle: tüm vilayetleri boya. Tekerlek: yakınlaştır. Orta sürükle: kaydır. Yakınlaşınca sınırlar görünür.",
+  "This brush does not split provinces or recalculate population, armies or the economy. Review those data in the content editor.": "Bu fırça vilayetleri bölmez; nüfusu, orduları veya ekonomiyi yeniden hesaplamaz. Bu verileri içerik düzenleyicide gözden geçir.",
+  "Save scenario to mod": "Senaryoyu moda kaydet",
+  "Unsaved draft": "Kaydedilmemiş taslak",
+  "No region available for this country.": "Bu ülke için uygun bölge yok.",
+  "Could not save scenario": "Senaryo kaydedilemedi"
+}

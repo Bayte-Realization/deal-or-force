@@ -1,0 +1,15 @@
+{
+  "The line was abandoned.": "Hat terk edildi.",
+  "RMB march or attack · Shift+RMB append a waypoint · Ctrl+RMB support the attack without taking the ground · Shift+click adds a division, Ctrl+click removes one.  H halt · Ctrl+H off the plan · Shift+H back on it · Ctrl+B rail them there · Ctrl+K consolidate · Ctrl+G guard an area · Ctrl+F plan cohesion.": "Sağ tık yürüyüş veya taarruz · Shift+Sağ tık ara nokta ekle · Ctrl+Sağ tık toprağı almadan saldırıyı destekle · Shift+tık tümen ekler, Ctrl+tık çıkarır.  H dur · Ctrl+H plandan çıkar · Shift+H plana geri ver · Ctrl+B demir yoluyla gönder · Ctrl+K birleştir · Ctrl+G alanı koru · Ctrl+F plan bütünlüğü.",
+  "That formation is foreign. Select one of your own divisions before issuing an order.": "Bu birlik yabancı. Emir vermeden önce kendi tümenlerinden birini seç.",
+  "None of the selected divisions is on a drawn plan, so there is no cohesion to set.": "Seçili tümenlerin hiçbiri çizilmiş bir planda değil, bu yüzden ayarlanacak bir bütünlük yok.",
+  "Select at least two formations of the same kind, standing together, to consolidate.": "Birleştirmek için aynı yerde duran aynı türden en az iki birlik seç.",
+  "Assign the selected divisions to ONE border front first, then draw the offensive objective in that country's territory.": "Seçili tümenleri önce TEK bir sınır cephesine ata, ardından o ülkenin topraklarında taarruz hedefini çiz.",
+  "Objective rejected: draw one connected land line in the front's target country. Existing orders were kept.": "Hedef reddedildi: cephenin hedef ülkesinde kesintisiz tek bir kara hattı çiz. Mevcut emirler korundu.",
+  "Back on the war's own front line.": "Savaşın kendi cephe hattına geri dönüldü.",
+  "Select divisions assigned to a border front before editing it.": "Düzenlemeden önce bir sınır cephesine atanmış tümenleri seç.",
+  "Start on a shared land border with another country.": "Başka bir ülkeyle ortak bir kara sınırından başla.",
+  "Alt+RMB edits an existing offensive objective. Use RMB to create one.": "Alt+Sağ tık mevcut bir taarruz hedefini düzenler. Yeni oluşturmak için sağ tık kullan.",
+  "The offer was refused. The war continues.": "Teklif reddedildi. Savaş devam eder.",
+  "The offer could not be signed.": "Teklif imzalanamadı."
+}

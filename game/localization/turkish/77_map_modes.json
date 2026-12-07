@@ -1,0 +1,11 @@
+{
+  "2D MAP": "2D HARİTA",
+  "Countries, who controls what, and every controlled province.": "Ülkeler, kimin neyi kontrol ettiği ve kontrol edilen her vilayet.",
+  "Who is allied to whom, who guarantees whom, and who answers to whom.": "Kimin kiminle müttefik olduğu, kimin kime garanti verdiği ve kimin kime bağlı olduğu.",
+  "Belligerents, the fronts between them and the ground that has changed hands.": "Savaşan taraflar, aralarındaki cepheler ve el değiştiren topraklar.",
+  "Where the people are. Dark is empty, bright is crowded.": "İnsanların nerede yaşadığı. Koyu yerler boş, parlak yerler kalabalık.",
+  "What each region produces, against what it needs.": "Her bölgenin ne ürettiği ve neye ihtiyaç duyduğu.",
+  "The ground itself, with no politics on it. Hover a province for what it does to a march and a battle.": "Üzerinde hiçbir siyaset olmayan yalın arazi. Yürüyüş ve muharebeye etkisini görmek için bir vilayetin üzerine gel.",
+  "Height and shade, from the moddable relief layer.": "Modlanabilir yer şekli katmanından yükseklik ve gölgelendirme.",
+  "Seen from {0}. Pick another country on the map to see it from theirs; close the panel to come back to your own.": "{0} gözünden görünüm. Onların gözünden görmek için haritada başka bir ülke seç; kendi görünümüne dönmek için paneli kapat."
+}
