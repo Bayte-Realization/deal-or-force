@@ -65,8 +65,13 @@ public static class ShardConsolidationTests
         var initialGdp = founder.Gdp;
         var initialPartnerGdp = partner.Gdp;
 
+        // The command is a proposal now (Consolidation.Propose): with no map, no neighbours and nobody's
+        // consent it merges nothing. The merger itself is what the rest of this checks.
         var cmd = new ConsolidateSplintersCommand { IssuerId = founder.Id, PartnerId = partner.Id };
         cmd.Apply(campaign);
+        Check(cmd.Answer == UnionAnswer.Refused && !campaign.Fallen.Contains(partner.Id),
+            "the command does not merge two states the rules do not let merge");
+        Consolidation.ExecuteShardConsolidation(campaign, founder, partner);
 
         Check(campaign.Fallen.Contains(partner.Id), "partner nation is recorded as fallen/absorbed");
         Check(founder.Gdp >= initialGdp + initialPartnerGdp * 0.99f, "partner GDP is transferred to the union founder");

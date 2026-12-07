@@ -64,6 +64,13 @@ public sealed class CampaignEventOption
     public int UnionFounderId { get; init; }
     public string UnionFormableId { get; init; } = "";
     public int ShardConsolidateFounderId { get; init; } = -1;
+    /// <summary>A union of one people proposed to a player (CultureUnion.Propose): the country that proposed it. -1 is none; nation 0 is valid.</summary>
+    public int CultureUnionFounderId { get; init; } = -1;
+    /// <summary>A country asking a player to take it under its wing (SubmissionSystem.Request), and by which route.</summary>
+    public int SubjectionRequesterId { get; init; } = -1;
+    public int SubjectionRoute { get; init; }
+    /// <summary>A player's country asked by its overlord to consent to integration (SubjectInteractions): the overlord.</summary>
+    public int IntegrationOverlordId { get; init; } = -1;
     /// <summary>A separate peace put to a player (SeparatePeace.Offer): the war, the member that leaves, the terms.</summary>
     public int SeparatePeaceWarId { get; init; } = -1;
     public int SeparatePeaceMemberId { get; init; } = -1;
@@ -665,7 +672,8 @@ public static class EventSystem
         foreach (var option in item.Options)
             if (option.DeclareWarOn != 0 || !string.IsNullOrEmpty(option.DeclareWarOnTag) ||
                 option.RenouncesClaimOn >= 0 || !string.IsNullOrEmpty(option.RenouncesClaimRegion) ||
-                !string.IsNullOrEmpty(option.UnionFormableId) || option.ShardConsolidateFounderId > 0 ||
+                !string.IsNullOrEmpty(option.UnionFormableId) || option.ShardConsolidateFounderId >= 0 ||
+                option.CultureUnionFounderId >= 0 || option.SubjectionRequesterId >= 0 || option.IntegrationOverlordId >= 0 ||
                 option.SeparatePeaceWarId >= 0 || option.SecessionTargetId >= 0) return false;
         return true;
     }
@@ -684,11 +692,22 @@ public static class EventSystem
                 return founder is not null && nation is not null &&
                        PeacefulFormation.Willingness(campaign, founder, nation) >= campaign.Defines.UnionAiAcceptance ? 0 : decline;
             }
-            if (option.ShardConsolidateFounderId > 0)
+            if (option.ShardConsolidateFounderId >= 0)
             {
                 var founder = campaign.NationById(option.ShardConsolidateFounderId);
                 return founder is not null && nation is not null &&
                        Consolidation.ShardWillingness(campaign, founder, nation) >= campaign.Defines.ShardConsolidationAcceptance ? 0 : decline;
+            }
+            if (option.CultureUnionFounderId >= 0)
+            {
+                var founder = campaign.NationById(option.CultureUnionFounderId);
+                return founder is not null && nation is not null && CultureUnion.Consents(campaign, founder, nation) ? 0 : decline;
+            }
+            if (option.SubjectionRequesterId >= 0)
+            {
+                var asker = campaign.NationById(option.SubjectionRequesterId);
+                return asker is not null && nation is not null &&
+                       SubmissionSystem.AiWouldTake(campaign, nation, asker, (SubmissionRoute)option.SubjectionRoute) ? 0 : decline;
             }
         }
         return 0;
@@ -710,12 +729,22 @@ public static class EventSystem
         if (!string.IsNullOrEmpty(option.UnionFormableId) && item.ExpiresDay > campaign.ElapsedDays)
             PeacefulFormation.Accept(campaign, campaign.NationById(option.UnionFounderId), nation,
                 FormableNations.Find(option.UnionFormableId));
-        if (option.ShardConsolidateFounderId > 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null)
-        {
-            var founder = campaign.NationById(option.ShardConsolidateFounderId);
-            if (founder is not null)
-                Consolidation.ExecuteShardConsolidation(campaign, founder, nation);
-        }
+        // A merger or a union answered "yes" is concluded only if it still could be: the proposal may have
+        // waited a month, and a war or a border lost since then ends it as surely as a "no".
+        if (option.ShardConsolidateFounderId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
+            campaign.NationById(option.ShardConsolidateFounderId) is { } shardFounder &&
+            Consolidation.ShardRefusal(campaign, shardFounder, nation, ignoreOfferCooldown: true).Length == 0)
+            Consolidation.ExecuteShardConsolidation(campaign, shardFounder, nation);
+        if (option.CultureUnionFounderId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
+            campaign.NationById(option.CultureUnionFounderId) is { } kin &&
+            CultureUnion.Refusal(campaign, kin, nation).Length == 0)
+            CultureUnion.Unite(campaign, kin, nation);
+        if (option.SubjectionRequesterId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
+            campaign.NationById(option.SubjectionRequesterId) is { } requester)
+            SubmissionSystem.Grant(campaign, nation, requester, (SubmissionRoute)option.SubjectionRoute, out _);
+        if (option.IntegrationOverlordId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
+            campaign.NationById(option.IntegrationOverlordId) is { } master)
+            SubjectInteractions.ConsentToIntegration(campaign, master, nation);
         if (option.SeparatePeaceWarId >= 0 && item.ExpiresDay > campaign.ElapsedDays &&
             Warfare.WarById(campaign, option.SeparatePeaceWarId) is { Ended: false } separateWar)
             SeparatePeace.Sign(campaign, separateWar, option.SeparatePeaceMemberId, (SeparatePeaceTerms)option.SeparatePeaceTermsId);

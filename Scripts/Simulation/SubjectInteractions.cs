@@ -327,6 +327,64 @@ public static class SubjectInteractions
         return false;
     }
 
+    /// <summary>A subject's player said yes to integration by this overlord; kept until it answers to nobody.</summary>
+    public static string IntegrationConsentKey(int overlordId) => "subject_integration_consent/" + overlordId;
+
+    /// <summary>This overlord asked a player's subject; not asked again within the year, whatever the answer.</summary>
+    public static string IntegrationAskedKey(int overlordId) => "subject_integration_asked/" + overlordId;
+
+    /// <summary>
+    /// A subject somebody plays is a person's country: its overlord does not take it into itself - by
+    /// integration, by annexation at the end of its term or by merging administrations - without the
+    /// player's own yes. A subject nobody plays is the overlord's business, as it always was.
+    /// </summary>
+    public static bool PlayedSubject(Campaign campaign, Nation subject) => PeacefulFormation.HumanControlled(campaign, subject);
+
+    public static bool IntegrationConsented(Campaign campaign, Nation overlord, Nation subject) =>
+        !PlayedSubject(campaign, subject) ||
+        subject.DecisionAvailableDay.GetValueOrDefault(IntegrationConsentKey(overlord.Id)) > campaign.ElapsedDays;
+
+    /// <summary>Put the question to the player: the integration starts only on their yes (ConsentToIntegration).</summary>
+    private static bool AskIntegrationConsent(Campaign campaign, Nation overlord, Nation subject, out string feedback)
+    {
+        subject.DecisionAvailableDay[IntegrationAskedKey(overlord.Id)] = campaign.ElapsedDays + 365;
+        var id = campaign.PendingEvents.Count == 0 ? 1 : campaign.PendingEvents.Max(e => e.Id) + 1;
+        campaign.PendingEvents.Add(new PendingCampaignEvent
+        {
+            Id = id,
+            NationId = subject.Id,
+            CreatedDay = campaign.ElapsedDays,
+            ExpiresDay = campaign.ElapsedDays + 30,
+            Title = Loc.Format("{0} proposes to integrate us", overlord.DisplayName),
+            Description = Loc.Format("{0} proposes to govern us as part of itself. Integration takes years; when it is complete our country joins {0} whole, and we govern the country it joins.", overlord.DisplayName),
+            Options = new[]
+            {
+                new CampaignEventOption
+                {
+                    Title = "Consent to integration",
+                    Consequence = "Integration begins; at its end our country joins theirs.",
+                    IntegrationOverlordId = overlord.Id
+                },
+                new CampaignEventOption
+                {
+                    Title = "Keep our own government",
+                    Consequence = "We remain their subject; they will not ask again this year."
+                }
+            }
+        });
+        campaign.MarkStrategicChange();
+        feedback = Loc.Format("{0} has been asked to consent to integration.", subject.DisplayName);
+        return true;
+    }
+
+    /// <summary>The player's yes: recorded, and the integration begins.</summary>
+    public static void ConsentToIntegration(Campaign campaign, Nation overlord, Nation subject)
+    {
+        if (campaign is null || overlord is null || subject is null || !subject.AnswersTo(overlord.Id)) return;
+        subject.DecisionAvailableDay[IntegrationConsentKey(overlord.Id)] = int.MaxValue;
+        if (!subject.SubjectIntegrating) Execute(campaign, overlord, subject, SubjectInteractionKind.ToggleIntegration, out _);
+    }
+
     public static bool CanInteract(Campaign campaign, Nation overlord, Nation subject, SubjectInteractionKind kind, out string refusal)
     {
         refusal = "";
@@ -383,6 +441,11 @@ public static class SubjectInteractions
         if (kind == SubjectInteractionKind.ReleaseFree) return true;
         if (kind == SubjectInteractionKind.CompleteAnnexation)
         {
+            if (!IntegrationConsented(campaign, overlord, subject))
+            {
+                refusal = Loc.Format("{0} is a player's country; it joins only by its own consent.", subject.DisplayName);
+                return false;
+            }
             var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
             if ((subject.SubjectIntegrationProgress >= 0.999f || (wasReleased && subject.SubjectIntegrationProgress >= 0.50f)) &&
                 (wasReleased || PeaceShape.Near(campaign, overlord, subject)))
@@ -396,6 +459,13 @@ public static class SubjectInteractions
             {
                 refusal = Loc.Format("{0} wants out ({1:P0}); calm it below 75% before beginning integration.",
                     subject.DisplayName, subject.LibertyDesire);
+                return false;
+            }
+            // A player's country is asked first (Execute puts the question); once a year at most.
+            if (!IntegrationConsented(campaign, overlord, subject) &&
+                subject.DecisionAvailableDay.GetValueOrDefault(IntegrationAskedKey(overlord.Id)) > campaign.ElapsedDays)
+            {
+                refusal = Loc.Format("{0} has been asked to consent to integration; the answer is theirs.", subject.DisplayName);
                 return false;
             }
             return true;
@@ -526,6 +596,8 @@ public static class SubjectInteractions
             }
 
             case SubjectInteractionKind.ToggleIntegration:
+                if (!subject.SubjectIntegrating && !IntegrationConsented(campaign, overlord, subject))
+                    return AskIntegrationConsent(campaign, overlord, subject, out feedback);
                 subject.SubjectIntegrating = !subject.SubjectIntegrating;
                 if (subject.SubjectIntegrating)
                 {
@@ -816,9 +888,10 @@ public static class SubjectInteractions
             }
         }
 
-        // Disloyal subject hostile actions against overlord (sabotage, withholding, armed rebellion)
+        // Disloyal subject hostile actions against overlord (sabotage, withholding, armed rebellion).
+        // Not for a subject somebody plays: a war of independence is the player's to declare.
         if (subject.LibertyDesire >= campaign.Defines.SubjectSabotageThreshold &&
-            campaign.ElapsedDays - subject.SubjectSinceDay > 180)
+            campaign.ElapsedDays - subject.SubjectSinceDay > 180 && !PlayedSubject(campaign, subject))
         {
             var roll = Escalation.Roll(campaign.Seed, subject.Id, 0x5B7, campaign.ElapsedDays, 0x4);
             var isLargeFedVassal = campaign.StatesOf(subject).Length >= 2 || subject.Population >= overlord.Population * 0.18f;

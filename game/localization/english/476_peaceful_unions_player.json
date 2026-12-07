@@ -1,0 +1,12 @@
+// Deal or Force - peaceful unions for the player: the labels of the country dossier's diplomacy
+// grid that are keys rather than text. Every other string of the feature is its own English.
+{
+  "shell.dip.act_propose_union": "Propose union",
+  "shell.dip.act_merge_splinters": "Propose merger",
+  "shell.dip.act_join_union": "Join their union",
+  "shell.dip.act_ask_protection": "Ask: protectorate",
+  "shell.dip.act_ask_client": "Ask: client state",
+  "shell.dip.act_ask_satellite": "Ask: satellite",
+  "shell.dip.willing_yes": "Likely to accept",
+  "shell.dip.willing_no": "Likely to refuse"
+}
