@@ -462,12 +462,15 @@ static class UltimatumTests
         // country its stability.
         {
             var (c, _, demander, target, _, _) = Setup();
-            demander.Government = "republic";
-            target.Government = "monarchy";
+            // Real forms of government: since step 1 of the parties design the change goes through
+            // PoliticsCore.SetRegime, which refuses an id common/governments does not know (the
+            // fixture used to say "republic" and "monarchy", which no catalogue has).
+            demander.Government = "parliamentary_republic";
+            target.Government = "absolute_monarchy";
             var stability = target.Stability;
             var outcome = Ultimatum.Resolve(c, demander, target,
                 new Ultimatum.Demand { ChangeGovernment = true }, Ultimatum.Answer.Yield);
-            Check(outcome.Accepted && target.Government == "republic" && target.Stability < stability,
+            Check(outcome.Accepted && target.Government == "parliamentary_republic" && target.Stability < stability,
                 "a government demand replaces the government and is paid for in stability");
             Check(CampaignDiplomacy.Get(c, demander.Id, target.Id).Reasons
                     .Any(r => string.Equals(r.Id, "imposed_our_government", StringComparison.OrdinalIgnoreCase)),

@@ -94,6 +94,17 @@ public static string SetRegime(Campaign c, Nation n, string government, string i
 (`:135`) становятся её обёртками. Напрямую поля пишут только загрузчики начального состояния:
 `HistoryDataLoader`, `ScenarioCatalog`, `CountryEditorDocument`.
 
+**Сделано на шаге 1 (7 декабря 2026).** `SetRegime` проверяет id, пишет только изменившиеся поля
+и больше ничего не делает: день смены, цена в стабильности, хроника и модификаторы пока остаются у
+вызывающих, поэтому отпечатки не сдвинулись. Добавлена причина `Uprising` — свержение улицей
+(`MovementPower.Topple`). Страны, основанные в игре (`Factions.Found`, `KinStatecraft`, `Movements`,
+`SecessionEvents.Found`), получают строй через `PoliticsCore.Founded` до `AddNation`. Напрямую поля
+пишут загрузчики начального состояния `HistoryDataLoader`, `ScenarioCatalog`, `ScenarioWorldBuilder`,
+`NewCountries`, `ModLoader.ApplyNationValue`, инициализаторы полей `Nation` и два предпросмотра
+(`Nation.FlagPoliticsPreview`, освобождение в `SubjectsAndReleaseUI`); `CountryEditorDocument` пишет
+только свой документ. Проверка — `FormableTests --regime-writers-only` (IL собранного кода и текст
+интерфейса) и `--set-regime-only`.
+
 ### 1.3 Детерминизм
 
 Новый код не берёт `campaign.Random`. Броски делает `Escalation.Roll(seed, a, b, day, salt)`

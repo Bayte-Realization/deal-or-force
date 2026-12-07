@@ -62,6 +62,7 @@ internal static class SimulationProbeReports
         var fingerprintDays = fingerprintAt + 1 < ctx.Args.Length && int.TryParse(ctx.Args[fingerprintAt + 1], out var fd) ? fd : 60;
         campaign.IsPaused = false;
         var firstDay = campaign.ElapsedDays;
+        var regimesBefore = (int[])PoliticsCore.RegimesWritten.Clone();
         for (var day = 1; day <= fingerprintDays; day++)
         {
             campaign.TickDay();
@@ -75,6 +76,10 @@ internal static class SimulationProbeReports
                 Console.WriteLine($"FINGERPRINT day {day}: {CampaignFingerprint.Of(campaign)} " +
                                   $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)})");
         }
+        var regimes = string.Join(", ", Enum.GetValues<RegimeCause>()
+            .Where(cause => PoliticsCore.RegimesWritten[(int)cause] > regimesBefore[(int)cause])
+            .Select(cause => $"{cause} {PoliticsCore.RegimesWritten[(int)cause] - regimesBefore[(int)cause]}"));
+        Console.WriteLine($"REGIMES written through SetRegime in {fingerprintDays} day(s): {(regimes.Length > 0 ? regimes : "none")}");
         LongCampaignReport.Census(campaign, $"after {fingerprintDays} day(s)");
         {
             long groups = 0, people = 0;

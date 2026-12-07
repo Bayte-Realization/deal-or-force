@@ -308,7 +308,7 @@ public static class GovernanceEvents
         var wasGovernment = nation.Government;
         var wasIdeology = nation.Ideology;
         bool changed;
-        using (SimProfiler.Measure("    gov:politics")) changed = campaign.ChangePolitics(nation.Id, chosen.Government, chosen.Ideology, out _);
+        using (SimProfiler.Measure("    gov:politics")) changed = campaign.ChangePolitics(nation.Id, chosen.Government, chosen.Ideology, RegimeCause.Transition, out _);
         if (!changed) return false;
         using (SimProfiler.Measure("    gov:ruler"))
         {

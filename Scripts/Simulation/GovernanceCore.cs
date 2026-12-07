@@ -107,7 +107,16 @@ public sealed partial class Campaign
     /// Returns false when the change was refused, so a screen can say why rather than
     /// leaving a button that appears to do nothing.
     /// </summary>
-    public bool ChangePolitics(int nationId, string government, string ideology, out string refusal)
+    public bool ChangePolitics(int nationId, string government, string ideology, out string refusal) =>
+        ChangePolitics(nationId, government, ideology, null, out refusal);
+
+    /// <summary>
+    /// <see cref="ChangePolitics(int, string, string, out string)"/> with the cause named: a
+    /// GovernanceEvents transition or the console. Without one, a new form of government is a
+    /// <see cref="RegimeCause.Reform"/> and a new creed alone a <see cref="RegimeCause.CourseChange"/>.
+    /// The fields themselves are written by <see cref="PoliticsCore.SetRegime"/>.
+    /// </summary>
+    public bool ChangePolitics(int nationId, string government, string ideology, RegimeCause? cause, out string refusal)
     {
         var nation = NationById(nationId);
         refusal = PoliticsCore.Refusal(this, nation, government, ideology);
@@ -119,8 +128,9 @@ public sealed partial class Campaign
                             !string.Equals(ideology, nation.Ideology, StringComparison.OrdinalIgnoreCase);
         var cost = PoliticsCore.ChangeCost(nation, government, ideology);
 
-        if (wantsGovernment) nation.Government = government;
-        if (wantsIdeology) nation.Ideology = ideology;
+        refusal = PoliticsCore.SetRegime(this, nation, wantsGovernment ? government : null, wantsIdeology ? ideology : null,
+            cause ?? (wantsGovernment ? RegimeCause.Reform : RegimeCause.CourseChange), nation.Id);
+        if (refusal.Length > 0) return false;
         nation.PoliticsChangedDay = ElapsedDays;
         nation.Stability = M.Clamp(nation.Stability - cost, 0.05f, 0.98f);
         foreach (var state in StatesOf(nation))

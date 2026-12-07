@@ -452,7 +452,7 @@ public static partial class Ultimatum
             }
             if (demand.ChangeGovernment)
             {
-                target.Government = demander.Government;
+                PoliticsCore.SetRegime(c, target, demander.Government, null, RegimeCause.Ultimatum, demander.Id);
                 target.Stability = M.Clamp01(target.Stability - 0.08f);
                 OpinionSystem.Remember(c, relation, "imposed_our_government");
             }

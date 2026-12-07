@@ -323,7 +323,7 @@ public static partial class ElectoralPolitics
             // coup and crisis (GovernanceEvents), not by the next election.
             if (IdeologyCatalog.Of(share.Ideology) is { } creed && creed.Authority > c.Defines.ElectionMaximumAuthority) continue;
             if (PoliticsCore.Refusal(c, n, "", share.Ideology).Length > 0) continue;
-            n.Ideology = share.Ideology;
+            PoliticsCore.SetRegime(c, n, null, share.Ideology, RegimeCause.Election);
             n.PoliticsChangedDay = c.ElapsedDays;
             return;
         }
@@ -334,7 +334,7 @@ public static partial class ElectoralPolitics
             if (string.Equals(candidate, n.Ideology, StringComparison.OrdinalIgnoreCase)) continue;
             if (IdeologyCatalog.Of(candidate) is { } creed && creed.Authority > c.Defines.ElectionMaximumAuthority) continue;
             if (PoliticsCore.Refusal(c, n, "", candidate).Length > 0) continue;
-            n.Ideology = candidate;
+            PoliticsCore.SetRegime(c, n, null, candidate, RegimeCause.Election);
             n.PoliticsChangedDay = c.ElapsedDays;
             return;
         }

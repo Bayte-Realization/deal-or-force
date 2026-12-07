@@ -317,7 +317,7 @@ public static class Coups
         c?.Caches.CoupNationMap.NationAt(c, mapIndex);
 
     /// <summary>The army takes power.</summary>
-    public static void Seize(Campaign c, Nation nation)
+    public static void Seize(Campaign c, Nation nation, RegimeCause cause = RegimeCause.Coup, int actorId = -1)
     {
         if (c is null || nation is null) return;
         var catalog = ReadCatalog();
@@ -325,9 +325,11 @@ public static class Coups
         var before = nation.Government;
         nation.CoupPlotDay = -1;
         nation.LastCoupDay = c.ElapsedDays;
-        nation.Government = GovernmentCatalog.All.Any(g => string.Equals(g.Id, catalog.InstallsGovernment, StringComparison.OrdinalIgnoreCase)) ? catalog.InstallsGovernment : nation.Government;
-        if (IdeologyCatalog.All.Any(i => string.Equals(i.Id, catalog.InstallsIdeology, StringComparison.OrdinalIgnoreCase)) && before != nation.Government)
-            nation.Ideology = catalog.InstallsIdeology;
+        var government = GovernmentCatalog.All.Any(g => string.Equals(g.Id, catalog.InstallsGovernment, StringComparison.OrdinalIgnoreCase)) ? catalog.InstallsGovernment : nation.Government;
+        var ideology = IdeologyCatalog.All.Any(i => string.Equals(i.Id, catalog.InstallsIdeology, StringComparison.OrdinalIgnoreCase)) && before != government
+            ? catalog.InstallsIdeology
+            : null;
+        PoliticsCore.SetRegime(c, nation, government, ideology, cause, actorId);
         nation.PoliticsChangedDay = c.ElapsedDays;
         nation.Stability = M.Clamp01(nation.Stability + defines.CoupStabilityGain);
         nation.WarSupport = M.Clamp01(nation.WarSupport + defines.CoupWarSupportGain);

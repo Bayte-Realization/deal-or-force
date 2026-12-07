@@ -483,9 +483,10 @@ public static class CovertOperations
                 // The officers we paid take power, and the new government looks to the ones who
                 // paid them: our creed, if it is not already theirs, and a debt of gratitude.
                 if (target.Stability >= d.CoupStabilityThreshold * 1.25f || target.IsSubject) return null;
-                Coups.Seize(c, target);
+                Coups.Seize(c, target, RegimeCause.CovertCoup, owner.Id);
                 var creed = PoliticsCore.IdeologyOf(owner);
-                if (creed is not null && !string.IsNullOrEmpty(creed.Id)) target.Ideology = creed.Id;
+                if (creed is not null && !string.IsNullOrEmpty(creed.Id))
+                    PoliticsCore.SetRegime(c, target, null, creed.Id, RegimeCause.CovertCoup, owner.Id);
                 if (CampaignDiplomacy.Get(c, target.Id, owner.Id) is { } grateful)
                     grateful.Opinion = MathF.Min(100f, grateful.Opinion + 40f * power);
                 return definition.Name;

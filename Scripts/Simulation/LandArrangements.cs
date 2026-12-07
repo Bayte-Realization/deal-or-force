@@ -746,8 +746,7 @@ public static class LandArrangementSystem
         var provinces = Enumerable.Range(1, map.ProvinceCount)
             .Where(p => !map.IsWater(p) && ids.Contains(map.ProvinceToState[p]) && map.ProvinceToNation[p] == owner.MapIndex).ToList();
         c.LandArrangements.Remove(presence);
-        born.Government = holder.Government;
-        born.Ideology = holder.Ideology;
+        PoliticsCore.SetRegime(c, born, holder.Government, holder.Ideology, RegimeCause.Secession, holder.Id);
         born.StartGovernment = born.Government;
         born.StartIdeology = born.Ideology;
         born.SecededFromId = owner.Id;

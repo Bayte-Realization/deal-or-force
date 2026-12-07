@@ -784,7 +784,7 @@ public static class SecessionEvents
             born.EducationSpending = parent.EducationSpending;
             born.Stability = SecessionCore.Weights.Stability;
             born.WarSupport = SecessionCore.Weights.WarSupport;
-            born.Government = "provisional_government";
+            PoliticsCore.SetRegime(campaign, born, "provisional_government", null, RegimeCause.Secession, parent.Id);
             born.PoliticsChangedDay = campaign.ElapsedDays;
             MovementRules.GraduateToStatehood(campaign, born);
             if (!(MovementFall.GovernmentInExile(born.Movement) && MovementFall.HadGovernment(campaign, born)) &&
@@ -1026,7 +1026,7 @@ public static class SecessionEvents
         var seatState = campaign.StateByMapIndex(seat.MapIndex);
         var theirs = NamedForItsPeople(campaign, culture, leaving);
 
-        var born = campaign.AddNation(new Nation
+        var born = campaign.AddNation(PoliticsCore.Founded(campaign, new Nation
         {
             Tag = tag,
             Iso = tag,
@@ -1060,11 +1060,9 @@ public static class SecessionEvents
             // the morning it declared itself is the highest it will ever be.
             Stability = weights.Stability,
             WarSupport = weights.WarSupport,
-            Government = "provisional_government",
-            Ideology = "nationalism",
             DeclaredCulture = culture ?? "",
             PoliticsChangedDay = campaign.ElapsedDays
-        });
+        }, "provisional_government", "nationalism", RegimeCause.Secession, parent.Id));
 
         if (!string.IsNullOrEmpty(culture) && !born.FoundedCultures.Contains(culture))
             born.FoundedCultures.Add(culture);

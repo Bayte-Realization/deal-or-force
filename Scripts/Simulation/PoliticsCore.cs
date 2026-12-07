@@ -356,10 +356,99 @@ public static class IdeologyCatalog
 }
 
 /// <summary>
+/// Why a country's form of government or ideology changed: the second argument of every
+/// <see cref="PoliticsCore.SetRegime"/> call. Later steps of the parties design read it for the
+/// chronicle line, the governing party and foreign backers; in step 1 it is only carried.
+/// </summary>
+public enum RegimeCause : byte
+{
+    /// <summary>An election swung the governing creed (ElectoralPolitics).</summary>
+    Election,
+    /// <summary>A coalition formed after a vote (parties, later steps).</summary>
+    Coalition,
+    /// <summary>The government changed its own creed (ChangePolitics with an ideology only).</summary>
+    CourseChange,
+    /// <summary>The state rearranged itself (ChangePolitics with a form of government).</summary>
+    Reform,
+    /// <summary>A provisional government's constituent vote (parties, later steps).</summary>
+    ConstituentElection,
+    /// <summary>The army took power (Coups.Seize).</summary>
+    Coup,
+    /// <summary>Officers paid from abroad took power and the payer's creed with them (CovertOperations).</summary>
+    CovertCoup,
+    /// <summary>A government imposed by an accepted ultimatum (UltimatumDemands).</summary>
+    Ultimatum,
+    /// <summary>An overlord's politics laid over its subject (SubjectCore, SubjectInteractions).</summary>
+    Overlord,
+    /// <summary>A side of a civil war, at its rising or its victory (CivilWarOutbreak, StateFailure, Factions).</summary>
+    CivilWar,
+    /// <summary>A government fallen to its capital (StateFailure.Revolution).</summary>
+    StateFailure,
+    /// <summary>A new head of state brought a new creed (Rulers).</summary>
+    Succession,
+    /// <summary>A transition of GovernanceEvents.</summary>
+    Transition,
+    /// <summary>A country or movement founded from another's ground or people: secession, release, a movement and its statehood, kin (SecessionEvents and others).</summary>
+    Secession,
+    /// <summary>The developer console.</summary>
+    Console,
+    /// <summary>A government toppled by a political movement in the street (MovementPower.Topple).</summary>
+    Uprising
+}
+
+/// <summary>
 /// What a country's politics do to it, and what other countries make of them.
 /// </summary>
 public static class PoliticsCore
 {
+    /// <summary>
+    /// The one way a country's form of government or ideology changes once it exists.
+    ///
+    /// A null or empty <paramref name="government"/> or <paramref name="ideology"/> keeps that
+    /// field. The value is written as given, only when it differs from the field (ordinally, as the
+    /// writers before it compared); an id the catalogues do not know is refused, nothing is written
+    /// and the reason comes back, in the words of <see cref="Refusal"/>. An empty string is success,
+    /// including "nothing to change". Step 1 of the parties design moved every writer here without
+    /// changing what any of them does, so the cooling-off day, the stability price, the chronicle
+    /// and the modifiers stay with the callers for now; <paramref name="cause"/>,
+    /// <paramref name="actorId"/> (the country that brought it about) and
+    /// <paramref name="partyId"/> are carried for the steps that read them.
+    /// No allocation: the refusals are constants.
+    /// </summary>
+    public static string SetRegime(Campaign c, Nation n, string government, string ideology,
+        RegimeCause cause, int actorId = -1, string partyId = null)
+    {
+        if (n is null) return "No such country.";
+        var setsGovernment = !string.IsNullOrEmpty(government) && !string.Equals(government, n.Government, StringComparison.Ordinal);
+        var setsIdeology = !string.IsNullOrEmpty(ideology) && !string.Equals(ideology, n.Ideology, StringComparison.Ordinal);
+        if (!setsGovernment && !setsIdeology) return "";
+        if (setsGovernment && !GovernmentCatalog.Knows(government)) return "No such form of government.";
+        if (setsIdeology && !IdeologyCatalog.Knows(ideology)) return "No such ideology.";
+        if (setsGovernment) n.Government = government;
+        if (setsIdeology) n.Ideology = ideology;
+        System.Threading.Interlocked.Increment(ref RegimesWritten[(int)cause]);
+        return "";
+    }
+
+    /// <summary>
+    /// Regimes written since the process started, by <see cref="RegimeCause"/>: a diagnostic for
+    /// SimBench (<c>--fingerprint</c> prints it), like <c>StateFailure.Tally</c>. The simulation
+    /// never reads it, so it is neither saved nor fingerprinted.
+    /// </summary>
+    public static readonly int[] RegimesWritten = new int[Enum.GetValues<RegimeCause>().Length];
+
+    /// <summary>
+    /// A country being founded in play, given its first regime through <see cref="SetRegime"/>
+    /// before <c>Campaign.AddNation</c> sees it, and returned so the founding stays one expression:
+    /// <c>campaign.AddNation(PoliticsCore.Founded(campaign, new Nation { ... }, government, ideology, cause))</c>.
+    /// </summary>
+    public static Nation Founded(Campaign c, Nation n, string government, string ideology,
+        RegimeCause cause, int actorId = -1)
+    {
+        SetRegime(c, n, government, ideology, cause, actorId);
+        return n;
+    }
+
     /// <summary>Days a government must live with a change before it may make another.</summary>
     public const int ChangeCooldownDays = 180;
 

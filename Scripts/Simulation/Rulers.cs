@@ -835,7 +835,7 @@ public static class Rulers
             var next = SuccessionDriftCreed(reform, startIdx + i);
             if (string.Equals(next, nation.Ideology, StringComparison.OrdinalIgnoreCase)) continue;
             if (PoliticsCore.Refusal(campaign, nation, "", next).Length > 0) continue;
-            nation.Ideology = next;
+            PoliticsCore.SetRegime(campaign, nation, null, next, RegimeCause.Succession);
             nation.PoliticsChangedDay = campaign.ElapsedDays;
             return;
         }

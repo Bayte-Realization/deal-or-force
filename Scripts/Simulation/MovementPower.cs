@@ -257,7 +257,7 @@ public static class MovementPower
         var national = definition is not null && definition.Homeland.Count > 0;
         if (!national && IdeologyCatalog.All.Any(i => string.Equals(i.Id, nation.Ideology, StringComparison.OrdinalIgnoreCase)))
         {
-            host.Ideology = nation.Ideology;
+            PoliticsCore.SetRegime(c, host, null, nation.Ideology, RegimeCause.Uprising, nation.Id);
             host.PoliticsChangedDay = c.ElapsedDays;
         }
         Coups.RegisterOutcome(c, host, "Popular uprising");
