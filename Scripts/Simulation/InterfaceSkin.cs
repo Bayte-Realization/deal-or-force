@@ -44,21 +44,21 @@ public static class InterfaceSkin
     {
         // Text - a five-step ramp from the brightest figure to the faintest footnote,
         // plus the gold that marks a heading and the caption grey above a control.
-        ("text.accent",         "#efe4c8"),
-        ("text.accent_dim",     "#c9c0a8"),
+        ("text.accent",         "#D8B774"),
+        ("text.accent_dim",     "#A68950"),
         ("icon.commodity",      "#d8cfb8"),
-        ("text.bright",         "#eef4fb"),
-        ("text.body",           "#e9eef5"),
-        ("text.body_soft",      "#c8d3e0"),
-        ("text.muted",          "#9dabbc"),
-        ("text.hint",           "#8797ac"),
-        ("text.faint",          "#7f8fa4"),
-        ("text.caption",        "#8e9daf"),
+        ("text.bright",         "#FBF8F1"),
+        ("text.body",           "#F2EFE6"),
+        ("text.body_soft",      "#D6CFC2"),
+        ("text.muted",          "#BDB7AA"),
+        ("text.hint",           "#A29C90"),
+        ("text.faint",          "#958F84"),
+        ("text.caption",        "#AFA99C"),
 
         // Semantic - reserved for meaning, never for decoration. Anything drawn in
         // state.negative is genuinely bad news for the player.
-        ("state.positive",      "#4fb477"),
-        ("state.negative",      "#c94f55"),
+        ("state.positive",      "#52B87A"),
+        ("state.negative",      "#CE555A"),
         ("support.air",         "#75bdff"),
         ("support.drone",       "#61e6cc"),
         ("support.air_defence", "#ff756b"),
@@ -84,23 +84,23 @@ public static class InterfaceSkin
         ("production.military_fill",  "#443b26"),
         ("production.hover",          "#2E2C29"),
         ("production.focus",          "#f5dfa2"),
-        ("state.warning",       "#e7b058"),
-        ("state.info",          "#77c9e8"),
+        ("state.warning",       "#E2AA52"),
+        ("state.info",          "#76C7E6"),
         // Deliberately not the soft salmon (#ef8c62) this used to be. On the ten-pixel tension
         // ramp a salmon step sat one shade from state.negative and the two read as the same bar,
         // so "armed clashes" and "at war" were told apart by nothing. The shipped data was moved
         // to a violet for that reason and this default was left behind, which meant a mod that
         // ships no skin of its own - or anything reading the compiled palette - still got the
         // colour the fix existed to remove. SimBench holds the two together; it was failing.
-        ("state.critical",      "#b473e0"),
+        ("state.critical",      "#B578DF"),
 
         // Surfaces
-        ("surface.background",  "#0A0A09"),
-        ("surface.panel_tint",  "#F2F0ECfa"),
-        ("surface.overlay",     "#171615"),
-        ("surface.inset",       "#0F0E0E"),
-        ("surface.line",        "#3D3B38"),
-        ("surface.line_faint",  "#2E2C29"),
+        ("surface.background",  "#0B0C0E"),
+        ("surface.panel_tint",  "#F2EFE6fa"),
+        ("surface.overlay",     "#141519"),
+        ("surface.inset",       "#101114"),
+        ("surface.line",        "#40434C"),
+        ("surface.line_faint",  "#2D3038"),
         // Named by screens written after this list, and missing from it. An unknown token comes
         // back magenta on purpose, but on a panel *ground* that is not a wrong pixel: the whole
         // full-screen workspace is filled with it, which is how the budget and the state-affairs
@@ -108,28 +108,28 @@ public static class InterfaceSkin
         // workspaces, `surface.raised` a card lifted off it, and `surface.panel` the neutral fill
         // the territory preview asks for. A ground that is still misspelt is now caught by
         // AtlasSurfaceSkin.Attach rather than shown.
-        ("surface.base",        "#191817"),
-        ("surface.raised",      "#252422"),
-        ("surface.panel",       "#1D1C1B"),
+        ("surface.base",        "#18191D"),
+        ("surface.raised",      "#262930"),
+        ("surface.panel",       "#202228"),
         ("brand.paper",         "#ECEAE4"),
 
         // Buttons
-        ("button.text",             "#F2F0EC"),
-        ("button.text_hover",       "#FAF9F6"),
-        ("button.text_pressed",     "#F2F0EC"),
-        ("button.text_disabled",    "#6E6B65"),
-        ("button.fill",             "#222120"),
-        ("button.fill_hover",       "#2E2D2B"),
-        ("button.fill_pressed",     "#111010"),
-        ("button.fill_disabled",    "#161514"),
-        ("button.border",           "#3D3B38"),
-        ("button.border_hover",     "#7E7971"),
-        ("button.border_pressed",   "#F2F0EC"),
-        ("button.border_disabled",  "#262523"),
-        ("button.primary_fill",         "#242321"),
-        ("button.primary_fill_hover",   "#302E2C"),
-        ("button.primary_fill_pressed", "#141312"),
-        ("button.primary_border",       "#9B958C"),
+        ("button.text",             "#F2EFE6"),
+        ("button.text_hover",       "#FBF8F1"),
+        ("button.text_pressed",     "#F2EFE6"),
+        ("button.text_disabled",    "#6B6861"),
+        ("button.fill",             "#23252C"),
+        ("button.fill_hover",       "#30333C"),
+        ("button.fill_pressed",     "#121317"),
+        ("button.fill_disabled",    "#17181C"),
+        ("button.border",           "#40434C"),
+        ("button.border_hover",     "#A68950"),
+        ("button.border_pressed",   "#F2EFE6"),
+        ("button.border_disabled",  "#292B32"),
+        ("button.primary_fill",         "#2B271F"),
+        ("button.primary_fill_hover",   "#3A3427"),
+        ("button.primary_fill_pressed", "#181510"),
+        ("button.primary_border",       "#D8B774"),
 
         // Map modes. A total conversion repainting the political map does it here.
         // The light edge of everything that stands on the map: unit counters, fleet chips, the
@@ -194,12 +194,12 @@ public static class InterfaceSkin
         //
         // shell.space is what the globe hangs against when a skin supplies no sky of its
         // own, which is why it is a shade deeper than globe.space rather than equal to it.
-        ("shell.background",    "#191817"),
-        ("shell.border",        "#3D3B38"),
-        ("shell.outliner_border", "#DEDBD4"),
-        ("shell.row",           "#1E1D1C"),
-        ("shell.row_alternate", "#252422"),
-        ("shell.space",         "#080808"),
+        ("shell.background",    "#18191D"),
+        ("shell.border",        "#40434C"),
+        ("shell.outliner_border", "#D8CEBC"),
+        ("shell.row",           "#1B1D22"),
+        ("shell.row_alternate", "#22252C"),
+        ("shell.space",         "#060709"),
 
         // Globe
         ("globe.space",                  "#030914"),
@@ -281,12 +281,12 @@ public static class InterfaceSkin
 
         // What panels are made of (InterfaceMaterials). Mirrors game/interface/10_materials.json,
         // which ships the same values and the roles that use them.
-        ("material.plate.top",     "#2a2520"),
-        ("material.plate.bottom",  "#1c1916"),
-        ("material.plate.border",  "#0e0c0a"),
-        ("material.plate.engrave", "#3a332b"),
-        ("material.well.fill",     "#15130f"),
-        ("accent.primary",         "#9B958C"),
+        ("material.plate.top",     "#26282F"),
+        ("material.plate.bottom",  "#1B1C21"),
+        ("material.plate.border",  "#0C0D10"),
+        ("material.plate.engrave", "#3D404A"),
+        ("material.well.fill",     "#121317"),
+        ("accent.primary",         "#D8B774"),
         ("icon.category.economy",   "#c9a65a"),
         ("icon.category.military",  "#9aa8b6"),
         ("icon.category.diplomacy", "#5fb3a6"),
@@ -300,8 +300,8 @@ public static class InterfaceSkin
         ("button.border_width",        1f),
         ("button.focus_width",         2f),
         ("panel.texture_margin",      16f),
-        ("shell.ornament_alpha",      0.62f),
-        ("shell.divider_alpha",       0.78f),
+        ("shell.ornament_alpha",      0.48f),
+        ("shell.divider_alpha",       0.72f),
         ("shell.button_texture_enabled", 1.0f),
         ("shell.plate_bevel_px",      2.0f),
         ("shell.outliner_border_width", 1.6f),

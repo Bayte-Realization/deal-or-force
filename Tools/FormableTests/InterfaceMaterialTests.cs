@@ -49,7 +49,7 @@ static class InterfaceMaterialTests
             "round buttons and the flag mount carry their shapes");
         Check(InterfaceMaterials.Resolve("no.such.role").Role == "plate" && InterfaceMaterials.Resolve(null).Role == "plate",
             "an unknown role draws as plate, never magenta");
-        Check(InterfaceMaterials.ColourOf("material.plate.top", "#000000") == "#2a2520" &&
+        Check(InterfaceMaterials.ColourOf("material.plate.top", "#000000") == "#26282F" &&
               InterfaceMaterials.ColourOf("no.such.token", "#123456") == "#123456",
             "material colours come from skin tokens, with the plate default for a token nobody declared");
 

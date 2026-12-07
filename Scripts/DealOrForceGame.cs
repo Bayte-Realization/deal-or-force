@@ -2551,7 +2551,7 @@ public partial class DealOrForceGame : Control
         var step = Ui.TypeStep(size);
         var label = new Label
         {
-            Text = upper ? Tr(text).ToUpperInvariant() : Tr(text),
+            Text = upper ? Tr(text).ToUpper(Loc.Culture) : Tr(text),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         label.SetMeta(LocSourceMeta, text);
@@ -2839,7 +2839,7 @@ public partial class DealOrForceGame : Control
             var source = node.GetMeta(LocSourceMeta).AsString();
             var applied = node.HasMeta(LocAppliedMeta) ? node.GetMeta(LocAppliedMeta).AsString() : null;
             var translated = Tr(source);
-            if (node.HasMeta(LocUpperMeta)) translated = translated.ToUpperInvariant();
+            if (node.HasMeta(LocUpperMeta)) translated = translated.ToUpper(Loc.Culture);
 
             switch (node)
             {

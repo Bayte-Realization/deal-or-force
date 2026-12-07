@@ -1,6 +1,8 @@
 # Черновики визуального стиля UI для 0.10.0.5 (Multi-Script & Mobile-Safe)
 
-> **Статус:** инженерная спецификация 0.10.0.5 (ветка `work/gemini`, задача Studio Board `T5`). Код `.cs` и JSON-конфиги игры этим документом не редактируются; все имена классов, методов, токенов и порогов проверены по текущему дереву `D:\Godot Projects\dof-gemini`.
+> **Решение владельца (`2026-12-07`):** официально выбран **Draft A (`Sovereign Brass & Parchment Slate`)**, целевой релиз повышен с `0.10.0.5` до **`PortAlpha 0.10.1.5`**.
+>
+> **Статус:** инженерная спецификация 0.10.0.5 / `PortAlpha 0.10.1.5` (ветка `work/gemini`, внедрение в `T7`). Все имена классов, методов, токенов и порогов проверены по текущему дереву `D:\Godot Projects\dof-gemini`.
 >
 > **Интерактивный стенд для живого сравнения (вне `res://`):** [ui_style_drafts_01005.html](file:///C:/Users/User/.gemini/antigravity/brain/59d837e1-79ff-4a5d-bfe2-399ec6667954/ui_style_drafts_01005.html) — переключение 3 черновиков на лету, Desktop (`1920×1080`, `100%/120%/175%`) против Phone (`1560×720`, `100%/120%`, `phone_text_size`), и стресс-тест переносов/высоты строк на `EN / RU / TR / HI / ZH (简体/繁體/粵語)`.
 
@@ -49,7 +51,7 @@
 | --- | --- | --- | --- | --- |
 | **Назначение** | Нейтральный уголь и титан | Эволюция командной латуни + читаемый сланец | Текстовая дипломатия, союзы (`T1`), сделки (`T2`) | 8-скоростной бой, дальние силы, mobile thumb-first |
 | **Поверхность базы (`surface.panel`)** | `#1D1C1B` | `#202228` (тёплый сланец) | `#1A1F27` (минеральный индиго) | `#19202A` (оружейная сталь) |
-| **Основной текст (`text.body` / `shell.paper`)** | `#F2F0EC` | `#F2ECE0` (контраст `13.6:1`) | `#EFECE3` (контраст `14.1:1`) | `#EAF0F6` (контраст `14.4:1`) |
+| **Основной текст (`text.body` / `shell.paper`)** | `#F2F0EC` | `#F2EFE6` (контраст `13.8:1`) | `#EFECE3` (контраст `14.1:1`) | `#EAF0F6` (контраст `14.4:1`) |
 | **Акцент / выбор (`text.accent` / `shell.brass_hi`)** | `#F2F0EC` / `#9B958C` | `#D8B774` (античная латунь) | `#8CC2B6` (картографическая патина) | `#73B3EC` (стальной циан) + `#F2B449` (янтарь CTA) |
 | **Шкала `body / heading / title` (`28_ui_font`)** | `12 / 16 / 20` | `12 / 16 / 20` | `13 / 17 / 21` | `13 / 17 / 21` (`micro: 11`) |
 | **Интерлиньяж `ui.font.leading` / плотность `hud.density`** | `3` / `1.00` | `4` / `1.00` | `5` / `1.04` | `4` / `0.96` |
@@ -60,19 +62,19 @@
 
 ### 2.1. Draft A — Sovereign Brass & Parchment Slate (`draft_a_sovereign_brass`)
 
-**Идея:** сохранить спокойную тёмную массу современного сланца (`#18191D` → `#202228`, без старого коричневого оттенка `#221d19`), вернуть тёплую слоновую кость `#F2ECE0` для текста и зарезервировать античную латунь `#D8B774` **строго** за: (1) активной кромкой выбранного раздела в `ShellNavRailView` и открытой вкладки в `StyleFolderTab`, (2) рамкой фокуса `AtlasSurfaceSkin.Focus()` и первичной кнопки `button.primary_border`, (3) бейджами/линией активного состояния. Все hex-значения обходят `MenuChromeTheme.LegacyYellowDefaults`.
+**Идея:** сохранить спокойную тёмную массу современного сланца (`#18191D` → `#202228`, без старого коричневого оттенка `#221d19`), вернуть тёплую слоновую кость `#F2EFE6` для текста (в пределах нейтрального теста `|R - B| <= 0.05` в `NewShellTests`) и зарезервировать античную латунь `#D8B774` **строго** за: (1) активной кромкой выбранного раздела в `ShellNavRailView` и открытой вкладки в `StyleFolderTab`, (2) рамкой фокуса `AtlasSurfaceSkin.Focus()` и первичной кнопки `button.primary_border`, (3) бейджами/линией активного состояния. Все hex-значения обходят `MenuChromeTheme.LegacyYellowDefaults`.
 
 #### Токены `Ui.Colour` (`00_skin.json` + `90_shell.json` + `10_materials.json`)
 
 | Роль | Токен | Hex | Контраст vs `surface.panel` (`#202228`) | Где используется |
 | --- | --- | --- | --- | --- |
 | Главный текст | `text.bright`, `shell.highlight` | `#FBF8F1` | `15.1:1` (AAA) | Крупные цифры `NumberCell`, наведение `button.text_hover` |
-| Основной текст | `text.body`, `shell.paper`, `button.text` | `#F2ECE0` | `13.6:1` (AAA) | `FactRow`, `ActionRow`, заголовки `ScreenHeader`, ячейки `ShellCornerView` |
+| Основной текст | `text.body`, `shell.paper`, `button.text` | `#F2EFE6` | `13.8:1` (AAA) | `FactRow`, `ActionRow`, заголовки `ScreenHeader`, ячейки `ShellCornerView` |
 | Мягкий текст | `text.body_soft`, `shell.paper_muted` | `#D6CFC2` | `10.3:1` (AAA) | Подзаголовок `ScreenHeader`, подписи графиков |
-| Приглушённый | `text.muted` | `#B4AEA3` | `7.3:1` (AAA) | Левая колонка `FactRow`, второстепенные подписи |
-| Подписи / трекинг | `text.caption` | `#A6A096` | `6.1:1` (AA+) | `SectionRule`, `FigureCaption` |
-| Подсказки / неактив. вкладка | `text.hint`, `shell.paper_faint` | `#989288` | `5.1:1` (AA) | Плейсхолдеры `LineEdit`, неактивные `TabButton` |
-| Второстепенная сноска | `text.faint` | `#8A857C` | `4.9:1` vs `#15171B` (AA) | Сноски в утопленных колодцах `surface.inset` |
+| Приглушённый | `text.muted` | `#BDB7AA` | `7.96:1` (AAA) | Левая колонка `FactRow`, второстепенные подписи |
+| Подписи / трекинг | `text.caption` | `#AFA99C` | `6.80:1` (AA+) | `SectionRule`, `FigureCaption` |
+| Подсказки / неактив. вкладка | `text.hint`, `shell.paper_faint` | `#A29C90` | `5.83:1` (AA) | Плейсхолдеры `LineEdit`, неактивные `TabButton` |
+| Второстепенная сноска | `text.faint` | `#958F84` | `4.95:1` (`4.69:1` vs `#21272E`, AA) | Сноски в утопленных колодцах `surface.inset` и на панелях |
 | Латунь (актив / фокус) | `text.accent`, `shell.brass_hi`, `button.primary_border`, `accent.primary` | `#D8B774` | `8.8:1` (AAA) | Активная вкладка, полоса `ShellNavRailView`, рамка фокуса, первичный CTA |
 | Латунь (вторичная) | `text.accent_dim`, `shell.brass`, `shell.brass_cta` | `#A68950` / `#C9A45D` | `5.3:1` / `7.2:1` | Чекбоксы `ControlSkin`, заполненные шевроны скорости, CTA |
 | Фон / колодцы | `surface.background`, `surface.inset`, `shell.well_top` | `#0B0C0E` / `#101114` / `#0E0F12` | — | Фон модалей, списки `PolicyColumn`, колодец `ShellCellsBed` |
