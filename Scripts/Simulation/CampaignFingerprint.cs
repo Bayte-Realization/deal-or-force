@@ -70,6 +70,7 @@ public static partial class CampaignFingerprint
         MixPartisansAndSecessionEvents(campaign, ref hash);
         MixWars(campaign, ref hash);
         MixTradeAttribution(campaign, ref hash);
+        MixOutletStocks(campaign, ref hash);
         MixLongRangeForces(campaign, ref hash);
         MixProvinceControllers(campaign, ref hash);
         return hash;

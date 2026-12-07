@@ -317,6 +317,9 @@ internal static class SimBenchReportRegistry
         Add("--gdp-watch", SimBenchPhase.AfterMap, 369, "GDP trajectory watch",
             ctx => ctx.Has("--gdp-watch") ? GdpWatchReport.Run(ctx.Campaign, ctx.Days, ctx.Args) : null);
 
+        Add("--production", SimBenchPhase.AfterMap, 371, "Plant utilisation, sold share, exports, stocks, prices, treasury",
+            ctx => ctx.Has("--production") ? ProductionOutletReport.Run(ctx.Campaign, ctx.Days, ctx.Args) : null);
+
         Add("--diagnose-snapshot", SimBenchPhase.AfterMap, 370, "Inspect NaN/Inf trap on snapshot save",
             ctx => ctx.IndexOf("--diagnose-snapshot") is var idx and >= 0 && idx + 1 < ctx.Args.Length
                 ? NanTrapReport.RunSnapshot(ctx.Campaign, ctx.Args[idx + 1],

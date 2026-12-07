@@ -238,6 +238,7 @@ public static class ProductionChains
     /// <summary>Back to what the game ships, before any mod is read.</summary>
     public static void ResetCatalog(List<string> errors = null)
     {
+        _catalogVersion++;
         Regional.Clear();
         National.Clear();
         ProductionMethods.ResetCatalog();
@@ -258,6 +259,7 @@ public static class ProductionChains
     /// </summary>
     public static void Merge(JsonElement root, List<string> errors = null)
     {
+        _catalogVersion++;
         EnsureSlotCapacity();
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -843,14 +845,39 @@ public static class ProductionChains
     internal static float SupplyResponse(Nation nation, MarketQuote quote, Defines defines = null)
     {
         var d = defines ?? _defines;
-        if (d is null || d.SupplyResponseElasticity <= 0f) return 1f;
-        var basePrice = CommodityCatalog.Get(quote.Commodity).BasePrice;
-        if (basePrice <= 0f || quote.Price <= 0f || !float.IsFinite(quote.Price)) return 1f;
-        var factor = MathF.Pow(quote.Price / basePrice, d.SupplyResponseElasticity);
-        return float.IsFinite(factor)
-            ? M.Clamp(factor, MathF.Min(1f, d.SupplyResponseMinimum), MathF.Max(1f, d.SupplyResponseMaximum))
-            : 1f;
+        // The outlet rule's factor for the week, where it has run (ProductionOutlet): never below
+        // the price response, and above it while the output pays and has somewhere to go.
+        if (d is not null && d.OutletEnabled && quote.Outlet > 0f) return quote.Outlet;
+        return ProductionOutlet.PriceResponse(d, quote);
     }
+
+    /// <summary>
+    /// The goods each good's recipes need or fall short of, by good: what its plants buy in, for
+    /// the outlet rule's margin. Built once per catalogue, on the market week's single thread.
+    /// </summary>
+    internal static Commodity[][] InputsByGood(int size)
+    {
+        if (_inputsByGood is not null && _inputsByGood.Length >= size && _inputsVersion == _catalogVersion) return _inputsByGood;
+        var sets = new List<Commodity>[size];
+        foreach (var list in new[] { Regional, National })
+            foreach (var recipe in list)
+            {
+                var g = (int)recipe.Good;
+                if ((uint)g >= (uint)size || recipe.Output.Length == 0) continue;
+                var set = sets[g] ??= new List<Commodity>();
+                foreach (var need in recipe.Needs) if (need.Good != recipe.Good && !set.Contains(need.Good)) set.Add(need.Good);
+                foreach (var lack in recipe.Shortfall) if (lack.Good != recipe.Good && !set.Contains(lack.Good)) set.Add(lack.Good);
+            }
+        var table = new Commodity[size][];
+        for (var g = 0; g < size; g++) table[g] = sets[g]?.ToArray() ?? Array.Empty<Commodity>();
+        _inputsByGood = table;
+        _inputsVersion = _catalogVersion;
+        return table;
+    }
+
+    private static Commodity[][] _inputsByGood;
+    private static int _inputsVersion = -1;
+    private static int _catalogVersion;
 
     /// <summary>
     /// How much of an input actually turned up, floored so that a chain starved of one thing

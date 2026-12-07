@@ -38,16 +38,16 @@ internal static class MinistryReports
     /// the production screen (the switch's own tooltip says how it decides); empty while production
     /// is the player's.
     /// </summary>
-    public static string Industry(Nation nation)
+    public static string Industry(Nation nation, bool outlet = false)
     {
         if (nation is null || !Delegation.Holds(nation, Delegation.Industry)) return "";
         if (nation.IndustryMonthDay < 0) return Loc.Get("The industry ministry lays out the programme on its first month.");
         return Loc.Format("Civilian pool: {0} · military pool: {1}.",
-            Pool(nation, nation.IndustryCivilianNote, ProductionPool.Civilian),
-            Pool(nation, nation.IndustryMilitaryNote, ProductionPool.Military));
+            Pool(nation, nation.IndustryCivilianNote, ProductionPool.Civilian, outlet),
+            Pool(nation, nation.IndustryMilitaryNote, ProductionPool.Military, outlet));
     }
 
-    private static string Pool(Nation nation, string note, ProductionPool pool)
+    private static string Pool(Nation nation, string note, ProductionPool pool, bool outlet)
     {
         if (note == "line")
             foreach (var line in nation.ProductionLines)
@@ -56,7 +56,9 @@ internal static class MinistryReports
                         Loc.Get(CommodityCatalog.Get(line.Good).Name));
         return Loc.Get(note switch
         {
-            "no_shortage" => "nothing is short",
+            // No line is needed, and the units are not idle: every unit works for every good of
+            // the pool, and what the home market does not take goes abroad or into the stock.
+            "no_shortage" => outlet ? "nothing is short; every unit works, the surplus goes to export and stock" : "nothing is short",
             "no_room" => "a line would only cost",
             _ => "no factories"
         });

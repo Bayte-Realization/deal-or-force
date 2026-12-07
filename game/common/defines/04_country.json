@@ -98,6 +98,24 @@
   "SupplyResponseElasticity": 0.5,
   "SupplyResponseMinimum": 0.5,
   "SupplyResponseMaximum": 1.15,
+  // The outlet rule (Scripts/Simulation/ProductionOutlet.cs): where a country's own plants already
+  // cover its home market and the world wants more than it is offered, they keep working at
+  // OutletKeepWorking of their rating while the output pays, and the extra goes abroad. Otherwise
+  // they follow the price as before. What is left unsold - it used to be lost - goes into the
+  // stock, up to OutletStockWeeks of home use; the stock is a reserve, drawn after the week's
+  // trade for OutletStockRelease of what the plants and imports left short.
+  // A unit pays when (price - OutletInputShare x base x the inputs' price index) / price is at
+  // least OutletMinimumMargin; the price is the better of the home price and what importers pay
+  // less OutletExportCost. OutletEnabled false is the old rule exactly, with no stocks.
+  "OutletEnabled": true,
+  "OutletStockWeeks": 4.0,
+  "OutletStockSpoilage": 0.02,
+  "OutletStockRelease": 0.75,
+  "OutletInputShare": 0.6,
+  "OutletMinimumMargin": 0.10,
+  "OutletKeepWorking": 1.0,
+  "OutletExportCost": 0.15,
+  "OutletUnstorableGoods": "Energy",
   "ShortageAnnualGrowthPenalty": 0.08,
   "GdpConvergenceRate": 0.10,
   // Days at the start in which GDP holds the scenario's figures while trade and prices settle.

@@ -268,6 +268,23 @@ public static partial class CampaignFingerprint
         }
     }
 
+    /// <summary>
+    /// The national stocks and the week's output factors (ProductionOutlet): next week's supply and
+    /// next week's plants. Mixed only where there are any, so a world without them hashes as before.
+    /// </summary>
+    private static void MixOutletStocks(Campaign campaign, ref ulong hash)
+    {
+        var mixed = false;
+        foreach (var nation in campaign.Nations.OrderBy(n => n.Id))
+            foreach (var quote in nation.Market.Values.OrderBy(q => (int)q.Commodity))
+            {
+                if (quote.Stock == 0f && quote.Outlet == 0f && quote.Drawn == 0f) continue;
+                if (!mixed) { MixText(ref hash, "outlet_stocks_v1"); mixed = true; }
+                Mix(ref hash, nation.Id); Mix(ref hash, (int)quote.Commodity);
+                MixFloat(ref hash, quote.Stock); MixFloat(ref hash, quote.Outlet); MixFloat(ref hash, quote.Drawn);
+            }
+    }
+
     private static void MixTradeAttribution(Campaign campaign, ref ulong hash)
     {
         // Previous-market attribution is input to supply diplomacy between weekly
