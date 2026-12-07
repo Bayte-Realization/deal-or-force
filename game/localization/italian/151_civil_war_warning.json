@@ -1,0 +1,21 @@
+{
+  "CIVIL-WAR WARNING": "ALLERTA GUERRA CIVILE",
+  "Weekly outbreak chance": "Rischio settimanale di scoppio",
+  "This is a weekly risk, not a countdown. Low stability, recent coups and defeats raise it. Armed opposition can take only connected governed territory; a foreign office does not grant land.": "È un rischio settimanale, non un conto alla rovescia. Bassa stabilità, colpi di Stato recenti e sconfitte lo fanno salire. L'opposizione armata può prendere solo territori governati contigui; una sede estera non conferisce terre.",
+  "An outbreak is possible. Restore institutional stability before the next weekly review.": "Uno scoppio è possibile. Ripristina la stabilità istituzionale prima della prossima verifica settimanale.",
+  "No governed country selected.": "Nessun paese governato selezionato.",
+  "Civil-war outbreaks are disabled.": "Gli scoppi di guerre civili sono disattivati.",
+  "Only an independent state can have a civil war.": "Solo uno Stato indipendente può avere una guerra civile.",
+  "Random outbreaks in player countries are disabled in campaign settings.": "Gli scoppi casuali nei paesi dei giocatori sono disattivati nelle impostazioni della campagna.",
+  "The campaign is still in its initial protection period.": "La campagna è ancora nel periodo di protezione iniziale.",
+  "The country is protected from another outbreak during recovery.": "Il paese è protetto da un nuovo scoppio durante la ripresa.",
+  "An existing civil war must end before another outbreak.": "Una guerra civile in corso deve terminare prima che ne possa scoppiare un'altra.",
+  "Too few residents or governed regions for a territorial civil war.": "Troppo pochi abitanti o regioni governate per una guerra civile territoriale.",
+  "Institutions remain above the civil-war instability threshold.": "Le istituzioni restano al di sopra della soglia di instabilità per la guerra civile.",
+  "Civil-war outbreaks in player countries": "Guerre civili nei paesi dei giocatori",
+  "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.": "Consente nel tuo paese gli stessi scoppi settimanali di guerra civile dovuti a instabilità degli altri Stati. La sezione crisi di Leggi e indirizzi mostra il rischio attuale esatto e la protezione durante la ripresa. Non è un conto alla rovescia garantito.",
+  "The weekly chance starts from how far stability sits below the line.": "Il rischio settimanale parte da quanto la stabilità si trova sotto la soglia.",
+  "A recent military coup doubles that chance.": "Un recente colpo di Stato militare raddoppia tale rischio.",
+  "A losing war abroad raises that chance.": "Una guerra in perdita all'estero aumenta tale rischio.",
+  "Imperial overstretch raises that chance.": "La sovraestensione imperiale aumenta tale rischio."
+}

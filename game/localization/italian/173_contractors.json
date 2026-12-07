@@ -1,0 +1,16 @@
+{
+  "chronicle.contractors_hired": "{0} ingaggia {2} formazione/i di compagnie militari private per la propria guerra.",
+  "Only a state signs contractors.": "Solo uno Stato può ingaggiare compagnie militari private.",
+  "Contractors are hired for a war, and there is none.": "Le compagnie militari private si ingaggiano per una guerra, e qui non ce n'è alcuna.",
+  "Choose how many formations.": "Scegli quante formazioni.",
+  "At most {0} contractor formations serve one country at once.": "Al massimo {0} formazioni a contratto possono servire uno stesso paese contemporaneamente.",
+  "There is no ground of ours left to land them on.": "Non ci rimane alcun territorio su cui farle sbarcare.",
+  "Signing costs {0}.": "La firma costa {0}.",
+  "{0}. {1} Contractors": "{0}. Compagnia privata {1}",
+  "PRIVATE MILITARY CONTRACTORS": "COMPAGNIE MILITARI PRIVATE",
+  "Veterans who arrive within days and draw no one from the reserve - for a price on signing, a fee every week and only while the war lasts.": "Veterani che arrivano in pochi giorni senza attingere agli effettivi della riserva — a fronte di un compenso alla firma, una quota settimanale e solo finché dura la guerra.",
+  "Sign the contract": "Firma il contratto",
+  "{0} formation(s) of {1:N0} veterans · signing {2} · {3} a week each · {4} days\nIn service: {5}{6}": "{0} formazione/i da {1:N0} veterani · firma {2} · {3} a settimana ciascuna · {4} giorni\nIn servizio: {5}{6}",
+  " · the first contract ends in {0} days": " · il primo contratto scade tra {0} giorni",
+  "Ready to sign.": "Pronto per la firma."
+}

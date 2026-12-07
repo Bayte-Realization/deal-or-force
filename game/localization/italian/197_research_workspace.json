@@ -1,0 +1,20 @@
+{
+  "Page {0} / {1}": "Pagina {0} / {1}",
+  "Once unlocked: {0} week(s) at this pace.": "Una volta sbloccato: {0} settimana/e a questo ritmo.",
+  "Catalogue": "Catalogo",
+  "Dependencies": "Dipendenze",
+  "Any status": "Qualsiasi stato",
+  "Ready or researching": "Pronte o in ricerca",
+  "Invested projects": "Progetti avviati",
+  "Reset filters": "Reimposta filtri",
+  "Current project: {0} · {1} / {2} points": "Progetto attuale: {0} · {1} / {2} punti",
+  "{0} matching technologies": "{0} tecnologie corrispondenti",
+  "Selected project and all prerequisites": "Progetto selezionato e tutti i prerequisiti",
+  "Lines connect prerequisites to discoveries": "Le linee collegano i prerequisiti alle scoperte",
+  "SELECTED PROJECT": "PROGETTO SELEZIONATO",
+  "Show dependency path": "Mostra percorso prerequisiti",
+  "Research is disabled in this campaign.": "La ricerca è disattivata in questa campagna.",
+  "No research progress at the current pace.": "Nessun avanzamento della ricerca al ritmo attuale.",
+  "Switching projects keeps invested points. Inspecting a technology does not start research.": "Cambiando progetto i punti investiti restano salvati. Esaminare una tecnologia non avvia la ricerca.",
+  "Future tiers represent possible development paths, not dated predictions.": "I livelli futuri rappresentano possibili percorsi di sviluppo, non previsioni datate."
+}

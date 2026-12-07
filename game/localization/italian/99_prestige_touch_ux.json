@@ -1,0 +1,23 @@
+{
+  "Prestige": "Prestigio",
+  "Unclaimed": "Non rivendicata",
+  "ui.compact_prov.touch_hint": "Le armate restano selezionate. Tocca Ordine 1× (o tieni premuta una provincia) per marciare, oppure tocca l'oceano per deselezionare.",
+  "ui.compact_prov.terrain_stats_fmt": "Rif {0} · Dif {1}",
+  "ui.compact_prov.pop_fmt": "Pop: {0}",
+  "ui.compact_prov.stab_fmt": "Stab: {0}",
+  "mobile.tap.select_short": "Seleziona",
+  "mobile.tap.order_once_short": "Ordine 1×",
+  "mobile.tap.order_lock_short": "Ordine fisso",
+  "mobile.tap.box_short": "Riquadro",
+  "mobile.tap.pan_short": "Sposta",
+  "mobile.tap.select_tip": "Seleziona — tocca per scegliere un paese, una regione o un'armata.\nTrascina per spostare la visuale · Tieni premuta una provincia per un ordine rapido.",
+  "mobile.tap.order_once_tip": "Ordine 1× — il prossimo tocco impartisce 1 ordine di marcia o azione contestuale\n(come il clic destro) e torna a Seleziona.\nTocca ancora mentre è attivo per fissare la modalità ordini multipli.",
+  "mobile.tap.order_lock_tip": "Ordine fisso — ogni tocco impartisce un ordine di marcia o azione contestuale\nsenza tornare a Seleziona.\nTocca di nuovo o scegli Seleziona per uscire.",
+  "mobile.tap.box_tip": "Riquadro — trascina un dito per tracciare un riquadro di selezione sulle armate.\nTrascina con due dita per spostare o ingrandire la mappa.",
+  "mobile.tap.pan_tip": "Sposta — muovi e ingrandisci la mappa in sicurezza.\nI tocchi non selezionano mai unità né impartiscono ordini.",
+  "ui.prestige.flag_tip_fmt": "Prestigio: {0} / 1.000",
+  "ui.prestige.eq_short_fmt": "eq. {0}",
+  "ui.prestige.dossier_tip_fmt": "Prestigio: {0} / 1.000 (equilibrio {1})\nCresce con economia, tenore di vita, tecnologia, grandi opere, alleati, Stati soggetti e deterrenza; cala con infamia, instabilità e trattati violati.",
+  "ui.prestige.ranking_formula_fmt": "Indice: PIL {0}% · popolazione {1}% · forza terrestre {2}% · tecnologia {3}% · prestigio {4}%.",
+  "ui.prestige.ranking_formula_tip": "Ogni componente è diviso per il valore visibile più alto. La forza terrestre è un aggregato pubblico nazionale, non un rapporto sulle posizioni delle unità. Flotte e velivoli non sono inclusi. Il prestigio riflette diplomazia, PIL, tecnologia e rilevanza. Il tenore di vita è un confronto separato. I paesi privi di territorio sono esclusi. I pesi sono modificabili in game/interface."
+}
