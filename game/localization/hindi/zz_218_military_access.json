@@ -1,0 +1,21 @@
+{
+  "Request military access": "सैन्य प्रवेश का अनुरोध करें",
+  "Grant military access": "सैन्य प्रवेश प्रदान करें",
+  "Revoke military access": "सैन्य प्रवेश रद्द करें",
+  "Renounce military access": "सैन्य प्रवेश त्यागें",
+  "Military access is already available.": "सैन्य प्रवेश पहले से उपलब्ध है.",
+  "A military access request awaits a reply.": "सैन्य प्रवेश अनुरोध उत्तर की प्रतीक्षा में है.",
+  "Wait before requesting military access again.": "पुनः सैन्य प्रवेश का अनुरोध करने से पहले प्रतीक्षा करें.",
+  "Military access request sent.": "सैन्य प्रवेश अनुरोध भेजा गया.",
+  "Military access refused.": "सैन्य प्रवेश अस्वीकार किया गया.",
+  "Military access granted.": "सैन्य प्रवेश प्रदान किया गया.",
+  "Military access ended.": "सैन्य प्रवेश समाप्त किया गया.",
+  "Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.": "सैन्य प्रवेश केवल आवागमन की अनुमति देता है, सैन्य कब्ज़े या गठबंधन की नहीं. खिलाड़ी द्वारा नियंत्रित सरकार को अनुरोध को स्पष्ट रूप से स्वीकृति देनी होगी.",
+  "Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them.": "उनकी सेनाओं को अपनी भूमि से गुज़रने की अनुमति दें. अनुमति वापस लेने पर अनधिकृत सैनिक नष्ट नहीं होते, बल्कि सुरक्षित अपने देश लौट जाते हैं.",
+  "Your access: {0} · Their access: {1}": "आपका प्रवेश: {0} · उनका प्रवेश: {1}",
+  "Passage allowed": "अनुमत",
+  "Passage unavailable": "स्वीकृत नहीं",
+  "{0} requests military access.": "{0} सैन्य प्रवेश का अनुरोध कर रहा है.",
+  "Interned on neutral ground; awaiting a safe return home.": "तटस्थ भूमि पर नज़रबंद; सुरक्षित स्वदेश वापसी की प्रतीक्षा में.",
+  "Regrouping: {0} day(s) before combat readiness.": "पुनर्गठन: युद्ध तत्परता से पहले {0} दिन शेष."
+}
