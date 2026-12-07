@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "中央银行",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "借贷成本几何、由谁敲定利率，以及调控目标为何。除非政府收归利率决定权，否则央行会依据自身通胀目标调控利率——而强行将利率压低至央行理想水平之下的政府，终将以物价飙升为廉价资金买单。",
+  "Key rate": "基准利率",
+  "tightening": "收紧中",
+  "loosening": "宽松中",
+  "neutral": "中性",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "通胀率 {0} · 央行目标 {1} · 中性利率 {2}",
+  "The government sets the rate": "由政府设定利率",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "从中央银行手中接管基准利率。上方滑块随之解锁——代价也将一同到来：靠行政命令强行压低的资金，没人相信它能长久维持低息，因此将利率压在央行合意值下方时，通胀每周都会随之推高。",
+  "The bank is raising the rate.": "中央银行正在加息。",
+  "The bank is cutting the rate.": "中央银行正在降息。",
+  "The bank is holding. Prices are where it wants them.": "中央银行按兵不动。当前物价正处于理想区间。",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "中央银行按兵不动，并对战时带来的部分物价上涨予以容忍。",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "当前利率由你掌控。央行期望值为 {0}，而你的利率并不低于该水平，因此无需为此承受额外通胀代价。",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "你将利率维持在 {0}，而央行期望值为 {1}。无人信赖的廉价资金每持续一周，便会额外推高 {2} 通胀。",
+  "The bank is not independent": "央行不具备独立性"
+}

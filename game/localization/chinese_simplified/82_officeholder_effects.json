@@ -1,0 +1,13 @@
+{
+  "Death and succession: {0}": "逝世与继任：{0}",
+  "Remove officeholder: {0}": "免除职务：{0}",
+  "Update officeholder: {0}": "变更公职人员：{0}",
+  "Portrait: {0}": "肖像：{0}",
+  "Head of state portrait": "国家元首肖像",
+  "Head of government portrait": "政府首脑肖像",
+  "Portrait preview": "肖像预览",
+  "Edit the country, then save to your mod. The editor writes the required files automatically and never changes the base game.": "编辑该国家，然后保存至你的模组。编辑器会自动写入所需文件，绝不会修改本体游戏。",
+  "Saved {0} files to your mod. Enable it and start a new campaign to use the changes.": "已将 {0} 个文件保存至你的模组。启用该模组并开始新战役即可应用更改。",
+  "Event scripts valid. The live campaign has not been changed.": "事件脚本校验通过。当前进行的战役未受改动。",
+  "Choose a portrait from enabled mods. Put PNG/JPEG/WebP images in gfx/leaders; their file names become choices after reloading the mod.": "从已启用的模组中选择肖像。将 PNG/JPEG/WebP 图片放入 gfx/leaders；重新加载模组后，文件名即会出现在可选列表中。"
+}
