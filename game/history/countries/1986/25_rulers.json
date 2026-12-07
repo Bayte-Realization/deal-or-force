@@ -1,0 +1,1762 @@
+{
+  "ABW": {
+    "head_of_state": "Beatrix",
+    "state_age": 47,
+    "state_trait": "diplomat",
+    "head_of_government": "Henny Eman",
+    "gov_age": 37,
+    "gov_trait": "reformer"
+  },
+  "AFG": {
+    "head_of_state": "Babrak Karmal",
+    "state_age": 56,
+    "state_trait": "ideologue",
+    "head_of_government": "Sultan Ali Keshtmand",
+    "gov_age": 50,
+    "gov_trait": "technocrat"
+  },
+  "AGO": {
+    "head_of_state": "Jose Eduardo dos Santos",
+    "state_age": 43,
+    "state_trait": "iron_hand"
+  },
+  "AIA": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Emile Gumbs",
+    "gov_age": 57,
+    "gov_trait": "diplomat"
+  },
+  "ALA": {
+    "head_of_state": "Mauno Koivisto",
+    "state_age": 62,
+    "state_trait": "diplomat",
+    "head_of_government": "Folke Woivalin",
+    "gov_age": 57,
+    "gov_trait": "diplomat"
+  },
+  "ALB": {
+    "head_of_state": "Ramiz Alia",
+    "state_age": 60,
+    "state_trait": "ideologue",
+    "head_of_government": "Adil Carcani",
+    "gov_age": 63,
+    "gov_trait": "technocrat"
+  },
+  "AND": {
+    "head_of_state": "Francois Mitterrand",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Josep Pintat-Solans",
+    "gov_age": 60,
+    "gov_trait": "technocrat"
+  },
+  "ANT": {
+    "head_of_state": "Beatrix",
+    "state_age": 47,
+    "state_trait": "diplomat",
+    "head_of_government": "Don Martina",
+    "gov_age": 50,
+    "gov_trait": "diplomat"
+  },
+  "ARE": {
+    "head_of_state": "Zayed bin Sultan Al Nahyan",
+    "state_age": 67,
+    "state_trait": "diplomat",
+    "head_of_government": "Rashid bin Saeed Al Maktoum",
+    "gov_age": 73,
+    "gov_trait": "industrialist"
+  },
+  "ARG": {
+    "head_of_state": "Raul Alfonsin",
+    "state_age": 58,
+    "state_trait": "reformer"
+  },
+  "ASM": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "head_of_government": "A. P. Lutali",
+    "gov_age": 66,
+    "gov_trait": "diplomat"
+  },
+  "ATG": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Vere Bird",
+    "gov_age": 75,
+    "gov_trait": "populist"
+  },
+  "AUS": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Bob Hawke",
+    "gov_age": 56,
+    "gov_trait": "populist"
+  },
+  "AUT": {
+    "head_of_state": "Rudolf Kirchschlager",
+    "state_age": 70,
+    "state_trait": "diplomat",
+    "head_of_government": "Fred Sinowatz",
+    "gov_age": 56,
+    "gov_trait": "welfare_architect"
+  },
+  "BDI": {
+    "head_of_state": "Jean-Baptiste Bagaza",
+    "state_age": 39,
+    "state_trait": "iron_hand"
+  },
+  "BEL": {
+    "head_of_state": "Baudouin",
+    "state_age": 55,
+    "state_trait": "diplomat",
+    "head_of_government": "Wilfried Martens",
+    "gov_age": 49,
+    "gov_trait": "diplomat"
+  },
+  "BEN": {
+    "head_of_state": "Mathieu Kerekou",
+    "state_age": 52,
+    "state_trait": "veteran_commander"
+  },
+  "BFA": {
+    "head_of_state": "Thomas Sankara",
+    "state_age": 36,
+    "state_trait": "reformer"
+  },
+  "BGD": {
+    "head_of_state": "Hussain Muhammad Ershad",
+    "state_age": 55,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Mizanur Rahman Chowdhury",
+    "gov_age": 57,
+    "gov_trait": "diplomat"
+  },
+  "BGR": {
+    "head_of_state": "Todor Zhivkov",
+    "state_age": 74,
+    "state_trait": "ideologue",
+    "head_of_government": "Grisha Filipov",
+    "gov_age": 66,
+    "gov_trait": "technocrat"
+  },
+  "BHR": {
+    "head_of_state": "Isa bin Salman Al Khalifa",
+    "state_age": 52,
+    "state_trait": "diplomat",
+    "head_of_government": "Khalifa bin Salman Al Khalifa",
+    "gov_age": 50,
+    "gov_trait": "technocrat"
+  },
+  "BHS": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Lynden Pindling",
+    "gov_age": 55,
+    "gov_trait": "populist"
+  },
+  "BLZ": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Manuel Esquivel",
+    "gov_age": 45,
+    "gov_trait": "technocrat"
+  },
+  "BMU": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "John Swan",
+    "gov_age": 50,
+    "gov_trait": "technocrat"
+  },
+  "BOL": {
+    "head_of_state": "Victor Paz Estenssoro",
+    "state_age": 78,
+    "state_trait": "reformer"
+  },
+  "BRA": {
+    "head_of_state": "Jose Sarney",
+    "state_age": 55,
+    "state_trait": "reformer"
+  },
+  "BRB": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Bernard St. John",
+    "gov_age": 54,
+    "gov_trait": "diplomat"
+  },
+  "BRN": {
+    "head_of_state": "Hassanal Bolkiah",
+    "state_age": 39,
+    "state_trait": "diplomat"
+  },
+  "BTN": {
+    "head_of_state": "Jigme Singye Wangchuck",
+    "state_age": 30,
+    "state_trait": "reformer"
+  },
+  "BWA": {
+    "head_of_state": "Quett Masire",
+    "state_age": 60,
+    "state_trait": "diplomat"
+  },
+  "CAF": {
+    "head_of_state": "Andre Kolingba",
+    "state_age": 49,
+    "state_trait": "veteran_commander"
+  },
+  "CAN": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Brian Mulroney",
+    "gov_age": 46,
+    "gov_trait": "diplomat"
+  },
+  "CHE": {
+    "head_of_state": "Alphons Egli",
+    "state_age": 61,
+    "state_trait": "diplomat"
+  },
+  "CHL": {
+    "head_of_state": "Augusto Pinochet",
+    "state_age": 70,
+    "state_trait": "iron_hand"
+  },
+  "CHN": {
+    "head_of_state": "Deng Xiaoping",
+    "state_age": 81,
+    "state_trait": "reformer",
+    "head_of_government": "Zhao Ziyang",
+    "gov_age": 66,
+    "gov_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 52,
+        "option": "trade_negotiator"
+      },
+      "defense": {
+        "name": "Shangkun Yang",
+        "age": 78,
+        "trait": "veteran_commander",
+        "option": "deep_battle_marshal"
+      },
+      "economy": {
+        "age": 52,
+        "option": "industrial_mobiliser"
+      },
+      "interior": {
+        "age": 52,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CIV": {
+    "head_of_state": "Felix Houphouet-Boigny",
+    "state_age": 80,
+    "state_trait": "diplomat"
+  },
+  "CMR": {
+    "head_of_state": "Paul Biya",
+    "state_age": 52,
+    "state_trait": "technocrat"
+  },
+  "COD": {
+    "head_of_state": "Mobutu Sese Seko",
+    "state_age": 55,
+    "state_trait": "iron_hand",
+    "head_of_government": "Kengo wa Dondo",
+    "gov_age": 50,
+    "gov_trait": "technocrat"
+  },
+  "COG": {
+    "head_of_state": "Denis Sassou Nguesso",
+    "state_age": 42,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Ange Edouard Poungui",
+    "gov_age": 43,
+    "gov_trait": "technocrat"
+  },
+  "COK": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Tom Davis",
+    "gov_age": 68,
+    "gov_trait": "technocrat"
+  },
+  "COL": {
+    "head_of_state": "Belisario Betancur",
+    "state_age": 62,
+    "state_trait": "diplomat"
+  },
+  "COM": {
+    "head_of_state": "Ahmed Abdallah",
+    "state_age": 66,
+    "state_trait": "iron_hand"
+  },
+  "CPV": {
+    "head_of_state": "Aristides Pereira",
+    "state_age": 62,
+    "state_trait": "diplomat",
+    "head_of_government": "Pedro Pires",
+    "gov_age": 51,
+    "gov_trait": "technocrat"
+  },
+  "CRI": {
+    "head_of_state": "Luis Alberto Monge",
+    "state_age": 60,
+    "state_trait": "diplomat"
+  },
+  "CSK": {
+    "head_of_state": "Gustav Husak",
+    "state_age": 72,
+    "state_trait": "ideologue",
+    "head_of_government": "Lubomir Strougal",
+    "gov_age": 61,
+    "gov_trait": "technocrat"
+  },
+  "CUB": {
+    "head_of_state": "Fidel Castro",
+    "state_age": 59,
+    "state_trait": "ideologue",
+    "ministers": {
+      "defense": {
+        "name": "Raul Castro",
+        "age": 54,
+        "trait": "veteran_commander"
+      }
+    }
+  },
+  "CYM": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Peter Lloyd",
+    "gov_age": 59,
+    "gov_trait": "technocrat"
+  },
+  "CYN": {
+    "head_of_state": "Rauf Denktas",
+    "state_age": 61,
+    "state_trait": "hawk",
+    "head_of_government": "Dervis Eroglu",
+    "gov_age": 47,
+    "gov_trait": "technocrat"
+  },
+  "CYP": {
+    "head_of_state": "Spyros Kyprianou",
+    "state_age": 53,
+    "state_trait": "diplomat"
+  },
+  "DDR": {
+    "head_of_state": "Erich Honecker",
+    "state_age": 73,
+    "state_trait": "ideologue",
+    "head_of_government": "Willi Stoph",
+    "gov_age": 71,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "age": 52,
+        "option": "realpolitik_envoy"
+      },
+      "defense": {
+        "age": 52,
+        "option": "deep_battle_marshal"
+      },
+      "economy": {
+        "age": 52,
+        "option": "industrial_mobiliser"
+      },
+      "interior": {
+        "name": "Erich Mielke",
+        "age": 78,
+        "trait": "iron_hand",
+        "option": "security_chief"
+      }
+    }
+  },
+  "DEU": {
+    "head_of_state": "Richard von Weizsacker",
+    "state_age": 65,
+    "state_trait": "diplomat",
+    "head_of_government": "Helmut Kohl",
+    "gov_age": 55,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "name": "Hans-Dietrich Genscher",
+        "age": 58,
+        "trait": "diplomat",
+        "option": "coalition_builder"
+      },
+      "defense": {
+        "name": "Manfred Worner",
+        "age": 51,
+        "trait": "hawk",
+        "option": "quartermaster_general"
+      },
+      "economy": {
+        "name": "Gerhard Stoltenberg",
+        "age": 57,
+        "trait": "technocrat",
+        "option": "orthodox_treasurer"
+      },
+      "interior": {
+        "age": 52,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "DJI": {
+    "head_of_state": "Hassan Gouled Aptidon",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Barkat Gourad Hamadou",
+    "gov_age": 55,
+    "gov_trait": "technocrat"
+  },
+  "DMA": {
+    "head_of_state": "Clarence Seignoret",
+    "state_age": 66,
+    "state_trait": "diplomat",
+    "head_of_government": "Eugenia Charles",
+    "gov_age": 66,
+    "gov_trait": "iron_hand"
+  },
+  "DNK": {
+    "head_of_state": "Margrethe II",
+    "state_age": 45,
+    "state_trait": "diplomat",
+    "head_of_government": "Poul Schluter",
+    "gov_age": 56,
+    "gov_trait": "technocrat"
+  },
+  "DOM": {
+    "head_of_state": "Salvador Jorge Blanco",
+    "state_age": 59,
+    "state_trait": "reformer"
+  },
+  "DZA": {
+    "head_of_state": "Chadli Bendjedid",
+    "state_age": 56,
+    "state_trait": "reformer",
+    "head_of_government": "Abdelhamid Brahimi",
+    "gov_age": 49,
+    "gov_trait": "technocrat"
+  },
+  "ECU": {
+    "head_of_state": "Leon Febres Cordero",
+    "state_age": 54,
+    "state_trait": "populist"
+  },
+  "EGY": {
+    "head_of_state": "Hosni Mubarak",
+    "state_age": 57,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Ali Lutfi",
+    "gov_age": 50,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "name": "Boutros Boutros-Ghali",
+        "age": 63,
+        "trait": "diplomat"
+      }
+    }
+  },
+  "ESH": {
+    "head_of_state": "Mohamed Abdelaziz",
+    "state_age": 38,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Mahfoud Ali Beiba",
+    "gov_age": 32,
+    "gov_trait": "diplomat"
+  },
+  "ESP": {
+    "head_of_state": "Juan Carlos I",
+    "state_age": 47,
+    "state_trait": "reformer",
+    "head_of_government": "Felipe Gonzalez",
+    "gov_age": 43,
+    "gov_trait": "reformer"
+  },
+  "ETH": {
+    "head_of_state": "Mengistu Haile Mariam",
+    "state_age": 48,
+    "state_trait": "iron_hand",
+    "head_of_government": "Fikre Selassie Wogderess",
+    "gov_age": 40,
+    "gov_trait": "technocrat"
+  },
+  "FIN": {
+    "head_of_state": "Mauno Koivisto",
+    "state_age": 62,
+    "state_trait": "diplomat",
+    "head_of_government": "Kalevi Sorsa",
+    "gov_age": 55,
+    "gov_trait": "welfare_architect"
+  },
+  "FJI": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Kamisese Mara",
+    "gov_age": 65,
+    "gov_trait": "diplomat"
+  },
+  "FLK": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Gordon Jewkes",
+    "gov_age": 54,
+    "gov_trait": "diplomat"
+  },
+  "FRA": {
+    "head_of_state": "Francois Mitterrand",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Laurent Fabius",
+    "gov_age": 39,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "name": "Roland Dumas",
+        "age": 63,
+        "trait": "diplomat",
+        "option": "coalition_builder"
+      },
+      "defense": {
+        "age": 52,
+        "option": "quartermaster_general"
+      },
+      "economy": {
+        "age": 52,
+        "option": "welfare_economist"
+      },
+      "interior": {
+        "age": 52,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "FRO": {
+    "head_of_state": "Margrethe II",
+    "state_age": 45,
+    "state_trait": "diplomat",
+    "head_of_government": "Atli Dam",
+    "gov_age": 53,
+    "gov_trait": "welfare_architect"
+  },
+  "GAB": {
+    "head_of_state": "Omar Bongo",
+    "state_age": 50,
+    "state_trait": "diplomat",
+    "head_of_government": "Leon Mebiame",
+    "gov_age": 51,
+    "gov_trait": "technocrat"
+  },
+  "GBR": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Margaret Thatcher",
+    "gov_age": 60,
+    "gov_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "name": "Geoffrey Howe",
+        "age": 59,
+        "trait": "diplomat",
+        "option": "realpolitik_envoy"
+      },
+      "defense": {
+        "name": "Michael Heseltine",
+        "age": 52,
+        "trait": "industrialist",
+        "option": "quartermaster_general"
+      },
+      "economy": {
+        "name": "Nigel Lawson",
+        "age": 53,
+        "trait": "technocrat",
+        "option": "orthodox_treasurer"
+      },
+      "interior": {
+        "age": 52,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GGY": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Alexander Boswell",
+    "gov_age": 57,
+    "gov_trait": "veteran_commander"
+  },
+  "GHA": {
+    "head_of_state": "Jerry Rawlings",
+    "state_age": 38,
+    "state_trait": "reformer",
+    "head_of_government": "Paul Victor Obeng",
+    "gov_age": 38,
+    "gov_trait": "technocrat"
+  },
+  "GIB": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Joshua Hassan",
+    "gov_age": 70,
+    "gov_trait": "diplomat"
+  },
+  "GIN": {
+    "head_of_state": "Lansana Conte",
+    "state_age": 51,
+    "state_trait": "veteran_commander"
+  },
+  "GMB": {
+    "head_of_state": "Dawda Jawara",
+    "state_age": 61,
+    "state_trait": "diplomat"
+  },
+  "GNB": {
+    "head_of_state": "Joao Bernardo Vieira",
+    "state_age": 46,
+    "state_trait": "veteran_commander"
+  },
+  "GNQ": {
+    "head_of_state": "Teodoro Obiang Nguema",
+    "state_age": 43,
+    "state_trait": "iron_hand",
+    "head_of_government": "Cristino Seriche Bioko",
+    "gov_age": 45,
+    "gov_trait": "veteran_commander"
+  },
+  "GRC": {
+    "head_of_state": "Christos Sartzetakis",
+    "state_age": 56,
+    "state_trait": "diplomat",
+    "head_of_government": "Andreas Papandreou",
+    "gov_age": 66,
+    "gov_trait": "populist"
+  },
+  "GRD": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Herbert Blaize",
+    "gov_age": 67,
+    "gov_trait": "diplomat"
+  },
+  "GRL": {
+    "head_of_state": "Margrethe II",
+    "state_age": 45,
+    "state_trait": "diplomat",
+    "head_of_government": "Jonathan Motzfeldt",
+    "gov_age": 47,
+    "gov_trait": "populist"
+  },
+  "GTM": {
+    "head_of_state": "Oscar Humberto Mejia Victores",
+    "state_age": 55,
+    "state_trait": "veteran_commander"
+  },
+  "GUM": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "head_of_government": "Ricardo Bordallo",
+    "gov_age": 58,
+    "gov_trait": "populist"
+  },
+  "GUY": {
+    "head_of_state": "Desmond Hoyte",
+    "state_age": 56,
+    "state_trait": "technocrat",
+    "head_of_government": "Hamilton Green",
+    "gov_age": 51,
+    "gov_trait": "populist"
+  },
+  "HKG": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Edward Youde",
+    "gov_age": 61,
+    "gov_trait": "diplomat"
+  },
+  "HND": {
+    "head_of_state": "Roberto Suazo Cordova",
+    "state_age": 58,
+    "state_trait": "diplomat"
+  },
+  "HTI": {
+    "head_of_state": "Jean-Claude Duvalier",
+    "state_age": 34,
+    "state_trait": "iron_hand"
+  },
+  "HUN": {
+    "head_of_state": "Pal Losonczi",
+    "state_age": 73,
+    "state_trait": "diplomat",
+    "head_of_government": "Gyorgy Lazar",
+    "gov_age": 61,
+    "gov_trait": "technocrat"
+  },
+  "IDN": {
+    "head_of_state": "Suharto",
+    "state_age": 64,
+    "state_trait": "iron_hand"
+  },
+  "IMN": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Laurence New",
+    "gov_age": 53,
+    "gov_trait": "veteran_commander"
+  },
+  "IND": {
+    "head_of_state": "Zail Singh",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Rajiv Gandhi",
+    "gov_age": 41,
+    "gov_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 52,
+        "option": "coalition_builder"
+      },
+      "defense": {
+        "age": 52,
+        "option": "quartermaster_general"
+      },
+      "economy": {
+        "name": "Vishwanath Pratap Singh",
+        "age": 54,
+        "trait": "technocrat",
+        "option": "welfare_economist"
+      },
+      "interior": {
+        "age": 52,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "IRL": {
+    "head_of_state": "Patrick Hillery",
+    "state_age": 62,
+    "state_trait": "diplomat",
+    "head_of_government": "Garret FitzGerald",
+    "gov_age": 59,
+    "gov_trait": "reformer"
+  },
+  "IRN": {
+    "head_of_state": "Ruhollah Khomeini",
+    "state_age": 83,
+    "state_trait": "ideologue",
+    "head_of_government": "Mir-Hossein Mousavi",
+    "gov_age": 43,
+    "gov_trait": "populist",
+    "ministers": {
+      "foreign": {
+        "age": 52,
+        "option": "realpolitik_envoy"
+      },
+      "defense": {
+        "age": 52,
+        "option": "offensive_strategist"
+      },
+      "economy": {
+        "age": 52,
+        "option": "industrial_mobiliser"
+      },
+      "interior": {
+        "age": 52,
+        "option": "security_chief"
+      }
+    }
+  },
+  "IRQ": {
+    "head_of_state": "Saddam Hussein",
+    "state_age": 48,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "name": "Tariq Aziz",
+        "age": 49,
+        "trait": "diplomat",
+        "option": "realpolitik_envoy"
+      },
+      "defense": {
+        "age": 52,
+        "option": "offensive_strategist"
+      },
+      "economy": {
+        "age": 52,
+        "option": "industrial_mobiliser"
+      },
+      "interior": {
+        "age": 52,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ISL": {
+    "head_of_state": "Vigdis Finnbogadottir",
+    "state_age": 55,
+    "state_trait": "diplomat",
+    "head_of_government": "Steingrimur Hermannsson",
+    "gov_age": 57,
+    "gov_trait": "populist"
+  },
+  "ISR": {
+    "head_of_state": "Chaim Herzog",
+    "state_age": 67,
+    "state_trait": "diplomat",
+    "head_of_government": "Shimon Peres",
+    "gov_age": 62,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "name": "Yitzhak Shamir",
+        "age": 70,
+        "trait": "hawk",
+        "option": "realpolitik_envoy"
+      },
+      "defense": {
+        "name": "Yitzhak Rabin",
+        "age": 63,
+        "trait": "veteran_commander",
+        "option": "offensive_strategist"
+      },
+      "economy": {
+        "age": 52,
+        "option": "orthodox_treasurer"
+      },
+      "interior": {
+        "age": 52,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ITA": {
+    "head_of_state": "Francesco Cossiga",
+    "state_age": 57,
+    "state_trait": "diplomat",
+    "head_of_government": "Bettino Craxi",
+    "gov_age": 51,
+    "gov_trait": "populist",
+    "ministers": {
+      "foreign": {
+        "name": "Giulio Andreotti",
+        "age": 66,
+        "trait": "diplomat"
+      }
+    }
+  },
+  "JAM": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Edward Seaga",
+    "gov_age": 55,
+    "gov_trait": "technocrat"
+  },
+  "JEY": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "William Pillar",
+    "gov_age": 61,
+    "gov_trait": "veteran_commander"
+  },
+  "JOR": {
+    "head_of_state": "Hussein of Jordan",
+    "state_age": 50,
+    "state_trait": "diplomat",
+    "head_of_government": "Zaid al-Rifai",
+    "gov_age": 49,
+    "gov_trait": "technocrat"
+  },
+  "JPN": {
+    "head_of_state": "Hirohito",
+    "state_age": 84,
+    "state_trait": "diplomat",
+    "head_of_government": "Yasuhiro Nakasone",
+    "gov_age": 67,
+    "gov_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "name": "Shintaro Abe",
+        "age": 61,
+        "trait": "diplomat",
+        "option": "trade_negotiator"
+      },
+      "defense": {
+        "age": 52,
+        "option": "quartermaster_general"
+      },
+      "economy": {
+        "name": "Noboru Takeshita",
+        "age": 61,
+        "trait": "technocrat",
+        "option": "orthodox_treasurer"
+      },
+      "interior": {
+        "age": 52,
+        "option": "science_director"
+      }
+    }
+  },
+  "KEN": {
+    "head_of_state": "Daniel arap Moi",
+    "state_age": 61,
+    "state_trait": "iron_hand"
+  },
+  "KHM": {
+    "head_of_state": "Heng Samrin",
+    "state_age": 51,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Hun Sen",
+    "gov_age": 33,
+    "gov_trait": "iron_hand"
+  },
+  "KIR": {
+    "head_of_state": "Ieremia Tabai",
+    "state_age": 35,
+    "state_trait": "reformer"
+  },
+  "KNA": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Kennedy Simmonds",
+    "gov_age": 49,
+    "gov_trait": "diplomat"
+  },
+  "KOR": {
+    "head_of_state": "Chun Doo-hwan",
+    "state_age": 54,
+    "state_trait": "iron_hand",
+    "head_of_government": "Lho Shin-yong",
+    "gov_age": 55,
+    "gov_trait": "technocrat"
+  },
+  "KWT": {
+    "head_of_state": "Jaber Al-Ahmad Al-Sabah",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Saad Al-Salim Al-Sabah",
+    "gov_age": 55,
+    "gov_trait": "diplomat"
+  },
+  "LAO": {
+    "head_of_state": "Souphanouvong",
+    "state_age": 76,
+    "state_trait": "ideologue",
+    "head_of_government": "Kaysone Phomvihane",
+    "gov_age": 65,
+    "gov_trait": "ideologue"
+  },
+  "LBN": {
+    "head_of_state": "Amine Gemayel",
+    "state_age": 43,
+    "state_trait": "diplomat",
+    "head_of_government": "Rashid Karami",
+    "gov_age": 64,
+    "gov_trait": "diplomat"
+  },
+  "LBR": {
+    "head_of_state": "Samuel Doe",
+    "state_age": 34,
+    "state_trait": "iron_hand"
+  },
+  "LBY": {
+    "head_of_state": "Muammar Gaddafi",
+    "state_age": 43,
+    "state_trait": "populist",
+    "head_of_government": "Jadallah Azzuz at-Talhi",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  },
+  "LCA": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "John Compton",
+    "gov_age": 60,
+    "gov_trait": "diplomat"
+  },
+  "LIE": {
+    "head_of_state": "Franz Joseph II",
+    "state_age": 79,
+    "state_trait": "diplomat",
+    "head_of_government": "Hans Brunhart",
+    "gov_age": 40,
+    "gov_trait": "technocrat"
+  },
+  "LKA": {
+    "head_of_state": "J. R. Jayewardene",
+    "state_age": 79,
+    "state_trait": "hawk",
+    "head_of_government": "Ranasinghe Premadasa",
+    "gov_age": 61,
+    "gov_trait": "populist"
+  },
+  "LSO": {
+    "head_of_state": "Moshoeshoe II",
+    "state_age": 47,
+    "state_trait": "diplomat",
+    "head_of_government": "Leabua Jonathan",
+    "gov_age": 71,
+    "gov_trait": "iron_hand"
+  },
+  "LUX": {
+    "head_of_state": "Jean of Luxembourg",
+    "state_age": 64,
+    "state_trait": "diplomat",
+    "head_of_government": "Jacques Santer",
+    "gov_age": 48,
+    "gov_trait": "diplomat"
+  },
+  "MAC": {
+    "head_of_state": "Antonio Ramalho Eanes",
+    "state_age": 50,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Vasco Almeida e Costa",
+    "gov_age": 53,
+    "gov_trait": "veteran_commander"
+  },
+  "MAR": {
+    "head_of_state": "Hassan II",
+    "state_age": 56,
+    "state_trait": "iron_hand",
+    "head_of_government": "Mohammed Karim Lamrani",
+    "gov_age": 66,
+    "gov_trait": "technocrat"
+  },
+  "MCO": {
+    "head_of_state": "Rainier III",
+    "state_age": 62,
+    "state_trait": "diplomat",
+    "head_of_government": "Jean Ausseil",
+    "gov_age": 60,
+    "gov_trait": "diplomat"
+  },
+  "MDG": {
+    "head_of_state": "Didier Ratsiraka",
+    "state_age": 49,
+    "state_trait": "iron_hand",
+    "head_of_government": "Desire Rakotoarijaona",
+    "gov_age": 51,
+    "gov_trait": "veteran_commander"
+  },
+  "MDV": {
+    "head_of_state": "Maumoon Abdul Gayoom",
+    "state_age": 48,
+    "state_trait": "iron_hand"
+  },
+  "MEX": {
+    "head_of_state": "Miguel de la Madrid",
+    "state_age": 51,
+    "state_trait": "technocrat"
+  },
+  "MLI": {
+    "head_of_state": "Moussa Traore",
+    "state_age": 49,
+    "state_trait": "veteran_commander"
+  },
+  "MLT": {
+    "head_of_state": "Agatha Barbara",
+    "state_age": 62,
+    "state_trait": "reformer",
+    "head_of_government": "Karmenu Mifsud Bonnici",
+    "gov_age": 52,
+    "gov_trait": "welfare_architect"
+  },
+  "MMR": {
+    "head_of_state": "San Yu",
+    "state_age": 67,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Maung Maung Kha",
+    "gov_age": 65,
+    "gov_trait": "technocrat"
+  },
+  "MNG": {
+    "head_of_state": "Jambyn Batmonkh",
+    "state_age": 59,
+    "state_trait": "technocrat",
+    "head_of_government": "Dumaagiin Sodnom",
+    "gov_age": 52,
+    "gov_trait": "technocrat"
+  },
+  "MNP": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "head_of_government": "Pedro Tenorio",
+    "gov_age": 51,
+    "gov_trait": "technocrat"
+  },
+  "MOZ": {
+    "head_of_state": "Samora Machel",
+    "state_age": 52,
+    "state_trait": "veteran_commander"
+  },
+  "MRT": {
+    "head_of_state": "Maaouya Ould SidAhmed Taya",
+    "state_age": 44,
+    "state_trait": "veteran_commander"
+  },
+  "MSR": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "John Osborne",
+    "gov_age": 49,
+    "gov_trait": "populist"
+  },
+  "MUS": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Anerood Jugnauth",
+    "gov_age": 55,
+    "gov_trait": "reformer"
+  },
+  "MWI": {
+    "head_of_state": "Hastings Banda",
+    "state_age": 87,
+    "state_trait": "iron_hand"
+  },
+  "MYS": {
+    "head_of_state": "Iskandar of Johor",
+    "state_age": 53,
+    "state_trait": "diplomat",
+    "head_of_government": "Mahathir Mohamad",
+    "gov_age": 60,
+    "gov_trait": "industrialist"
+  },
+  "NCL": {
+    "head_of_state": "Francois Mitterrand",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Dick Ukeiwe",
+    "gov_age": 57,
+    "gov_trait": "diplomat"
+  },
+  "NER": {
+    "head_of_state": "Seyni Kountche",
+    "state_age": 54,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Hamid Algabid",
+    "gov_age": 44,
+    "gov_trait": "technocrat"
+  },
+  "NFK": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "David Buffett",
+    "gov_age": 43,
+    "gov_trait": "diplomat"
+  },
+  "NGA": {
+    "head_of_state": "Ibrahim Babangida",
+    "state_age": 44,
+    "state_trait": "veteran_commander"
+  },
+  "NIC": {
+    "head_of_state": "Daniel Ortega",
+    "state_age": 40,
+    "state_trait": "ideologue"
+  },
+  "NIU": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Robert Rex",
+    "gov_age": 76,
+    "gov_trait": "diplomat"
+  },
+  "NLD": {
+    "head_of_state": "Beatrix",
+    "state_age": 47,
+    "state_trait": "diplomat",
+    "head_of_government": "Ruud Lubbers",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  },
+  "NOR": {
+    "head_of_state": "Olav V",
+    "state_age": 82,
+    "state_trait": "diplomat",
+    "head_of_government": "Kare Willoch",
+    "gov_age": 57,
+    "gov_trait": "technocrat"
+  },
+  "NPL": {
+    "head_of_state": "Birendra of Nepal",
+    "state_age": 40,
+    "state_trait": "diplomat",
+    "head_of_government": "Lokendra Bahadur Chand",
+    "gov_age": 45,
+    "gov_trait": "diplomat"
+  },
+  "NRU": {
+    "head_of_state": "Hammer DeRoburt",
+    "state_age": 63,
+    "state_trait": "diplomat"
+  },
+  "NZL": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "David Lange",
+    "gov_age": 43,
+    "gov_trait": "reformer"
+  },
+  "OMN": {
+    "head_of_state": "Qaboos bin Said",
+    "state_age": 45,
+    "state_trait": "reformer"
+  },
+  "PAK": {
+    "head_of_state": "Muhammad Zia-ul-Haq",
+    "state_age": 61,
+    "state_trait": "iron_hand",
+    "head_of_government": "Muhammad Khan Junejo",
+    "gov_age": 53,
+    "gov_trait": "diplomat"
+  },
+  "PAN": {
+    "head_of_state": "Eric Arturo Delvalle",
+    "state_age": 48,
+    "state_trait": "technocrat",
+    "head_of_government": "Manuel Noriega",
+    "gov_age": 51,
+    "gov_trait": "iron_hand"
+  },
+  "PCI": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "head_of_government": "Janet McCoy",
+    "gov_age": 69,
+    "gov_trait": "diplomat"
+  },
+  "PCN": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Brian Young",
+    "gov_age": 31,
+    "gov_trait": "diplomat"
+  },
+  "PER": {
+    "head_of_state": "Alan Garcia",
+    "state_age": 36,
+    "state_trait": "populist",
+    "head_of_government": "Luis Alva Castro",
+    "gov_age": 43,
+    "gov_trait": "populist"
+  },
+  "PHL": {
+    "head_of_state": "Ferdinand Marcos",
+    "state_age": 68,
+    "state_trait": "iron_hand",
+    "head_of_government": "Cesar Virata",
+    "gov_age": 55,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "defense": {
+        "name": "Fidel Ramos",
+        "age": 57,
+        "trait": "veteran_commander"
+      }
+    }
+  },
+  "PNG": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Paias Wingti",
+    "gov_age": 34,
+    "gov_trait": "reformer"
+  },
+  "POL": {
+    "head_of_state": "Wojciech Jaruzelski",
+    "state_age": 62,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Zbigniew Messner",
+    "gov_age": 56,
+    "gov_trait": "technocrat"
+  },
+  "PRI": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "head_of_government": "Rafael Hernandez Colon",
+    "gov_age": 49,
+    "gov_trait": "diplomat"
+  },
+  "PRK": {
+    "head_of_state": "Kim Il-sung",
+    "state_age": 73,
+    "state_trait": "iron_hand",
+    "head_of_government": "Kang Song-san",
+    "gov_age": 54,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "interior": {
+        "name": "Jong-il Kim",
+        "age": 44,
+        "trait": "ideologue"
+      }
+    }
+  },
+  "PRT": {
+    "head_of_state": "Antonio Ramalho Eanes",
+    "state_age": 50,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Anibal Cavaco Silva",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  },
+  "PRY": {
+    "head_of_state": "Alfredo Stroessner",
+    "state_age": 73,
+    "state_trait": "iron_hand"
+  },
+  "PYF": {
+    "head_of_state": "Francois Mitterrand",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Gaston Flosse",
+    "gov_age": 54,
+    "gov_trait": "populist"
+  },
+  "QAT": {
+    "head_of_state": "Khalifa bin Hamad Al Thani",
+    "state_age": 53,
+    "state_trait": "diplomat"
+  },
+  "ROU": {
+    "head_of_state": "Nicolae Ceausescu",
+    "state_age": 67,
+    "state_trait": "iron_hand",
+    "head_of_government": "Constantin Dascalescu",
+    "gov_age": 62,
+    "gov_trait": "technocrat"
+  },
+  "RWA": {
+    "head_of_state": "Juvenal Habyarimana",
+    "state_age": 48,
+    "state_trait": "veteran_commander"
+  },
+  "SAU": {
+    "head_of_state": "Fahd bin Abdulaziz Al Saud",
+    "state_age": 64,
+    "state_trait": "iron_hand"
+  },
+  "SDN": {
+    "head_of_state": "Abdel Rahman Swar al-Dahab",
+    "state_age": 51,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Al-Jazuli Dafalla",
+    "gov_age": 50,
+    "gov_trait": "diplomat"
+  },
+  "SEN": {
+    "head_of_state": "Abdou Diouf",
+    "state_age": 50,
+    "state_trait": "reformer"
+  },
+  "SGP": {
+    "head_of_state": "Wee Kim Wee",
+    "state_age": 70,
+    "state_trait": "diplomat",
+    "head_of_government": "Lee Kuan Yew",
+    "gov_age": 62,
+    "gov_trait": "technocrat"
+  },
+  "SHN": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Francis Baker",
+    "gov_age": 56,
+    "gov_trait": "diplomat"
+  },
+  "SLB": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Peter Kenilorea",
+    "gov_age": 42,
+    "gov_trait": "diplomat"
+  },
+  "SLE": {
+    "head_of_state": "Joseph Saidu Momoh",
+    "state_age": 48,
+    "state_trait": "veteran_commander"
+  },
+  "SLV": {
+    "head_of_state": "Jose Napoleon Duarte",
+    "state_age": 60,
+    "state_trait": "reformer"
+  },
+  "SMR": {
+    "head_of_state": "Giordano Bruno Reffi",
+    "state_age": 64,
+    "state_trait": "diplomat"
+  },
+  "SOM": {
+    "head_of_state": "Siad Barre",
+    "state_age": 66,
+    "state_trait": "iron_hand"
+  },
+  "SOV": {
+    "head_of_state": "Mikhail Gorbachev",
+    "state_age": 54,
+    "state_trait": "reformer",
+    "head_of_government": "Nikolai Ryzhkov",
+    "gov_age": 56,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "name": "Andrey Gromyko",
+        "age": 76,
+        "trait": "diplomat",
+        "option": "realpolitik_envoy"
+      },
+      "defense": {
+        "name": "Sergei Akhromeyev",
+        "age": 62,
+        "trait": "veteran_commander",
+        "option": "deep_battle_marshal"
+      },
+      "economy": {
+        "age": 52,
+        "option": "industrial_mobiliser"
+      },
+      "interior": {
+        "name": "Boris Yeltsin",
+        "age": 54,
+        "trait": "populist",
+        "option": "security_chief"
+      }
+    }
+  },
+  "SPM": {
+    "head_of_state": "Francois Mitterrand",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Bernard Le Soavec",
+    "gov_age": 40,
+    "gov_trait": "technocrat"
+  },
+  "STP": {
+    "head_of_state": "Manuel Pinto da Costa",
+    "state_age": 48,
+    "state_trait": "ideologue"
+  },
+  "SUR": {
+    "head_of_state": "Fred Ramdat Misier",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Desi Bouterse",
+    "gov_age": 40,
+    "gov_trait": "iron_hand"
+  },
+  "SWE": {
+    "head_of_state": "Carl XVI Gustaf",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "head_of_government": "Olof Palme",
+    "gov_age": 58,
+    "gov_trait": "welfare_architect"
+  },
+  "SWZ": {
+    "head_of_state": "Ntfombi of Eswatini",
+    "state_age": 35,
+    "state_trait": "diplomat",
+    "head_of_government": "Bhekimpi Dlamini",
+    "gov_age": 61,
+    "gov_trait": "diplomat"
+  },
+  "SYC": {
+    "head_of_state": "France-Albert Rene",
+    "state_age": 50,
+    "state_trait": "ideologue"
+  },
+  "SYR": {
+    "head_of_state": "Hafez al-Assad",
+    "state_age": 55,
+    "state_trait": "iron_hand",
+    "head_of_government": "Abdul Rauf al-Kasm",
+    "gov_age": 53,
+    "gov_trait": "technocrat"
+  },
+  "TCA": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Nathaniel Francis",
+    "gov_age": 73,
+    "gov_trait": "populist"
+  },
+  "TCD": {
+    "head_of_state": "Hissene Habre",
+    "state_age": 43,
+    "state_trait": "veteran_commander"
+  },
+  "TGO": {
+    "head_of_state": "Gnassingbe Eyadema",
+    "state_age": 50,
+    "state_trait": "iron_hand"
+  },
+  "THA": {
+    "head_of_state": "Bhumibol Adulyadej",
+    "state_age": 58,
+    "state_trait": "diplomat",
+    "head_of_government": "Prem Tinsulanonda",
+    "gov_age": 65,
+    "gov_trait": "veteran_commander"
+  },
+  "TON": {
+    "head_of_state": "Taufaahau Tupou IV",
+    "state_age": 67,
+    "state_trait": "diplomat",
+    "head_of_government": "Fatafehi Tuipelhake",
+    "gov_age": 63,
+    "gov_trait": "diplomat"
+  },
+  "TTO": {
+    "head_of_state": "Ellis Clarke",
+    "state_age": 68,
+    "state_trait": "diplomat",
+    "head_of_government": "George Chambers",
+    "gov_age": 57,
+    "gov_trait": "technocrat"
+  },
+  "TUN": {
+    "head_of_state": "Habib Bourguiba",
+    "state_age": 82,
+    "state_trait": "reformer",
+    "head_of_government": "Mohamed Mzali",
+    "gov_age": 60,
+    "gov_trait": "technocrat"
+  },
+  "TUR": {
+    "head_of_state": "Kenan Evren",
+    "state_age": 68,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Turgut Ozal",
+    "gov_age": 58,
+    "gov_trait": "reformer"
+  },
+  "TUV": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Tomasi Puapua",
+    "gov_age": 47,
+    "gov_trait": "diplomat"
+  },
+  "TWN": {
+    "head_of_state": "Chiang Ching-kuo",
+    "state_age": 75,
+    "state_trait": "reformer",
+    "head_of_government": "Yu Kuo-hwa",
+    "gov_age": 71,
+    "gov_trait": "technocrat"
+  },
+  "TZA": {
+    "head_of_state": "Ali Hassan Mwinyi",
+    "state_age": 60,
+    "state_trait": "reformer",
+    "head_of_government": "Joseph Warioba",
+    "gov_age": 45,
+    "gov_trait": "diplomat"
+  },
+  "UGA": {
+    "head_of_state": "Tito Okello",
+    "state_age": 71,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Abraham Waligo",
+    "gov_age": 57,
+    "gov_trait": "technocrat"
+  },
+  "URY": {
+    "head_of_state": "Julio Maria Sanguinetti",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "USA": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "name": "George Shultz",
+        "age": 65,
+        "trait": "diplomat",
+        "option": "coalition_builder"
+      },
+      "defense": {
+        "name": "Caspar Weinberger",
+        "age": 68,
+        "trait": "hawk",
+        "option": "offensive_strategist"
+      },
+      "economy": {
+        "name": "James Baker",
+        "age": 55,
+        "trait": "technocrat",
+        "option": "orthodox_treasurer"
+      },
+      "interior": {
+        "age": 52,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "VAT": {
+    "head_of_state": "John Paul II",
+    "state_age": 65,
+    "state_trait": "diplomat",
+    "head_of_government": "Agostino Casaroli",
+    "gov_age": 71,
+    "gov_trait": "diplomat"
+  },
+  "VCT": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "James Fitz-Allen Mitchell",
+    "gov_age": 54,
+    "gov_trait": "reformer"
+  },
+  "VEN": {
+    "head_of_state": "Jaime Lusinchi",
+    "state_age": 61,
+    "state_trait": "populist"
+  },
+  "VGB": {
+    "head_of_state": "Elizabeth II",
+    "state_age": 59,
+    "state_trait": "diplomat",
+    "head_of_government": "Cyril Romney",
+    "gov_age": 54,
+    "gov_trait": "technocrat"
+  },
+  "VIR": {
+    "head_of_state": "Ronald Reagan",
+    "state_age": 74,
+    "state_trait": "hawk",
+    "head_of_government": "Juan Francisco Luis",
+    "gov_age": 45,
+    "gov_trait": "populist"
+  },
+  "VNM": {
+    "head_of_state": "Le Duan",
+    "state_age": 78,
+    "state_trait": "ideologue",
+    "head_of_government": "Pham Van Dong",
+    "gov_age": 79,
+    "gov_trait": "veteran_commander"
+  },
+  "VUT": {
+    "head_of_state": "Ati George Sokomanu",
+    "state_age": 48,
+    "state_trait": "diplomat",
+    "head_of_government": "Walter Lini",
+    "gov_age": 43,
+    "gov_trait": "ideologue"
+  },
+  "WLF": {
+    "head_of_state": "Francois Mitterrand",
+    "state_age": 69,
+    "state_trait": "diplomat",
+    "head_of_government": "Falakiko Gata",
+    "gov_age": 37,
+    "gov_trait": "diplomat"
+  },
+  "WSM": {
+    "head_of_state": "Malietoa Tanumafili II",
+    "state_age": 72,
+    "state_trait": "diplomat",
+    "head_of_government": "Vaai Kolone",
+    "gov_age": 74,
+    "gov_trait": "diplomat"
+  },
+  "YEM": {
+    "head_of_state": "Ali Abdullah Saleh",
+    "state_age": 38,
+    "state_trait": "hawk",
+    "head_of_government": "Abdul Aziz Abdul Ghani",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  },
+  "YMD": {
+    "head_of_state": "Ali Nasir Muhammad",
+    "state_age": 46,
+    "state_trait": "reformer",
+    "head_of_government": "Haidar Abu Bakr al-Attas",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  },
+  "YUG": {
+    "head_of_state": "Radovan Vlajkovic",
+    "state_age": 63,
+    "state_trait": "diplomat",
+    "head_of_government": "Milka Planinc",
+    "gov_age": 61,
+    "gov_trait": "technocrat"
+  },
+  "ZAF": {
+    "head_of_state": "P. W. Botha",
+    "state_age": 69,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "name": "Pik Botha",
+        "age": 53,
+        "trait": "diplomat"
+      }
+    }
+  },
+  "ZMB": {
+    "head_of_state": "Kenneth Kaunda",
+    "state_age": 61,
+    "state_trait": "ideologue",
+    "head_of_government": "Kebby Musokotwane",
+    "gov_age": 39,
+    "gov_trait": "technocrat"
+  },
+  "ZWE": {
+    "head_of_state": "Canaan Banana",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "head_of_government": "Robert Mugabe",
+    "gov_age": 61,
+    "gov_trait": "iron_hand"
+  }
+}

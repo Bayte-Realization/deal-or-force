@@ -1,0 +1,280 @@
+rule_type,match_key,owner_1986,controller_1986,rule_priority,notes_source
+tag_merge,ABW,ABW,ABW,10,2024 tag ABW persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,AFG,AFG,AFG,10,2024 tag AFG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,AGO,AGO,AGO,10,2024 tag AGO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,AIA,AIA,AIA,10,2024 tag AIA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ALA,ALA,ALA,10,2024 tag ALA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ALB,ALB,ALB,10,2024 tag ALB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,AND,AND,AND,10,2024 tag AND persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ARE,ARE,ARE,10,2024 tag ARE persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ARG,ARG,ARG,10,2024 tag ARG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ASM,ASM,ASM,10,2024 tag ASM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ATG,ATG,ATG,10,2024 tag ATG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,AUS,AUS,AUS,10,2024 tag AUS persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,AUT,AUT,AUT,10,2024 tag AUT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BDI,BDI,BDI,10,2024 tag BDI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BEL,BEL,BEL,10,2024 tag BEL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BEN,BEN,BEN,10,2024 tag BEN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BFA,BFA,BFA,10,2024 tag BFA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BGD,BGD,BGD,10,2024 tag BGD persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BGR,BGR,BGR,10,2024 tag BGR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BHR,BHR,BHR,10,2024 tag BHR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BHS,BHS,BHS,10,2024 tag BHS persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BLZ,BLZ,BLZ,10,2024 tag BLZ persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BMU,BMU,BMU,10,2024 tag BMU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BOL,BOL,BOL,10,2024 tag BOL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BRA,BRA,BRA,10,2024 tag BRA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BRB,BRB,BRB,10,2024 tag BRB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BRN,BRN,BRN,10,2024 tag BRN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BTN,BTN,BTN,10,2024 tag BTN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,BWA,BWA,BWA,10,2024 tag BWA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CAF,CAF,CAF,10,2024 tag CAF persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CAN,CAN,CAN,10,2024 tag CAN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CHE,CHE,CHE,10,2024 tag CHE persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CHL,CHL,CHL,10,2024 tag CHL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CHN,CHN,CHN,10,2024 tag CHN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CIV,CIV,CIV,10,2024 tag CIV persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CMR,CMR,CMR,10,2024 tag CMR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,COD,COD,COD,10,2024 tag COD persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,COG,COG,COG,10,2024 tag COG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,COK,COK,COK,10,2024 tag COK persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,COL,COL,COL,10,2024 tag COL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,COM,COM,COM,10,2024 tag COM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CPV,CPV,CPV,10,2024 tag CPV persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CRI,CRI,CRI,10,2024 tag CRI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CUB,CUB,CUB,10,2024 tag CUB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CYM,CYM,CYM,10,2024 tag CYM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CYN,CYN,CYN,10,2024 tag CYN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,CYP,CYP,CYP,10,2024 tag CYP persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,DEU,DEU,DEU,10,2024 tag DEU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,DJI,DJI,DJI,10,2024 tag DJI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,DMA,DMA,DMA,10,2024 tag DMA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,DNK,DNK,DNK,10,2024 tag DNK persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,DOM,DOM,DOM,10,2024 tag DOM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,DZA,DZA,DZA,10,2024 tag DZA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ECU,ECU,ECU,10,2024 tag ECU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,EGY,EGY,EGY,10,2024 tag EGY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ESH,ESH,ESH,10,2024 tag ESH persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ESP,ESP,ESP,10,2024 tag ESP persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ETH,ETH,ETH,10,2024 tag ETH persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,FIN,FIN,FIN,10,2024 tag FIN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,FJI,FJI,FJI,10,2024 tag FJI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,FLK,FLK,FLK,10,2024 tag FLK persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,FRA,FRA,FRA,10,2024 tag FRA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,FRO,FRO,FRO,10,2024 tag FRO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GAB,GAB,GAB,10,2024 tag GAB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GBR,GBR,GBR,10,2024 tag GBR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GGY,GGY,GGY,10,2024 tag GGY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GHA,GHA,GHA,10,2024 tag GHA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GIB,GIB,GIB,10,2024 tag GIB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GIN,GIN,GIN,10,2024 tag GIN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GMB,GMB,GMB,10,2024 tag GMB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GNB,GNB,GNB,10,2024 tag GNB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GNQ,GNQ,GNQ,10,2024 tag GNQ persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GRC,GRC,GRC,10,2024 tag GRC persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GRD,GRD,GRD,10,2024 tag GRD persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GRL,GRL,GRL,10,2024 tag GRL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GTM,GTM,GTM,10,2024 tag GTM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GUM,GUM,GUM,10,2024 tag GUM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,GUY,GUY,GUY,10,2024 tag GUY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,HKG,HKG,HKG,10,2024 tag HKG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,HND,HND,HND,10,2024 tag HND persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,HTI,HTI,HTI,10,2024 tag HTI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,HUN,HUN,HUN,10,2024 tag HUN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,IDN,IDN,IDN,10,2024 tag IDN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,IMN,IMN,IMN,10,2024 tag IMN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,IND,IND,IND,10,2024 tag IND persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,IRL,IRL,IRL,10,2024 tag IRL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,IRN,IRN,IRN,10,2024 tag IRN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,IRQ,IRQ,IRQ,10,2024 tag IRQ persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ISL,ISL,ISL,10,2024 tag ISL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ISR,ISR,ISR,10,2024 tag ISR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ITA,ITA,ITA,10,2024 tag ITA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,JAM,JAM,JAM,10,2024 tag JAM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,JEY,JEY,JEY,10,2024 tag JEY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,JOR,JOR,JOR,10,2024 tag JOR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,JPN,JPN,JPN,10,2024 tag JPN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,KEN,KEN,KEN,10,2024 tag KEN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,KHM,KHM,KHM,10,2024 tag KHM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,KIR,KIR,KIR,10,2024 tag KIR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,KNA,KNA,KNA,10,2024 tag KNA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,KOR,KOR,KOR,10,2024 tag KOR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,KWT,KWT,KWT,10,2024 tag KWT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LAO,LAO,LAO,10,2024 tag LAO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LBN,LBN,LBN,10,2024 tag LBN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LBR,LBR,LBR,10,2024 tag LBR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LBY,LBY,LBY,10,2024 tag LBY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LCA,LCA,LCA,10,2024 tag LCA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LIE,LIE,LIE,10,2024 tag LIE persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LKA,LKA,LKA,10,2024 tag LKA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LSO,LSO,LSO,10,2024 tag LSO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,LUX,LUX,LUX,10,2024 tag LUX persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MAC,MAC,MAC,10,2024 tag MAC persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MAR,MAR,MAR,10,2024 tag MAR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MCO,MCO,MCO,10,2024 tag MCO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MDG,MDG,MDG,10,2024 tag MDG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MDV,MDV,MDV,10,2024 tag MDV persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MEX,MEX,MEX,10,2024 tag MEX persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MLI,MLI,MLI,10,2024 tag MLI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MLT,MLT,MLT,10,2024 tag MLT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MMR,MMR,MMR,10,2024 tag MMR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MNG,MNG,MNG,10,2024 tag MNG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MNP,MNP,MNP,10,2024 tag MNP persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MOZ,MOZ,MOZ,10,2024 tag MOZ persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MRT,MRT,MRT,10,2024 tag MRT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MSR,MSR,MSR,10,2024 tag MSR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MUS,MUS,MUS,10,2024 tag MUS persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MWI,MWI,MWI,10,2024 tag MWI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,MYS,MYS,MYS,10,2024 tag MYS persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NCL,NCL,NCL,10,2024 tag NCL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NER,NER,NER,10,2024 tag NER persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NFK,NFK,NFK,10,2024 tag NFK persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NGA,NGA,NGA,10,2024 tag NGA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NIC,NIC,NIC,10,2024 tag NIC persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NIU,NIU,NIU,10,2024 tag NIU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NLD,NLD,NLD,10,2024 tag NLD persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NOR,NOR,NOR,10,2024 tag NOR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NPL,NPL,NPL,10,2024 tag NPL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NRU,NRU,NRU,10,2024 tag NRU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,NZL,NZL,NZL,10,2024 tag NZL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,OMN,OMN,OMN,10,2024 tag OMN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PAK,PAK,PAK,10,2024 tag PAK persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PAN,PAN,PAN,10,2024 tag PAN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PCN,PCN,PCN,10,2024 tag PCN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PER,PER,PER,10,2024 tag PER persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PHL,PHL,PHL,10,2024 tag PHL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PNG,PNG,PNG,10,2024 tag PNG persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,POL,POL,POL,10,2024 tag POL persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PRI,PRI,PRI,10,2024 tag PRI persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PRK,PRK,PRK,10,2024 tag PRK persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PRT,PRT,PRT,10,2024 tag PRT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PRY,PRY,PRY,10,2024 tag PRY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,PYF,PYF,PYF,10,2024 tag PYF persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,QAT,QAT,QAT,10,2024 tag QAT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ROU,ROU,ROU,10,2024 tag ROU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,RWA,RWA,RWA,10,2024 tag RWA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SAU,SAU,SAU,10,2024 tag SAU persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SDN,SDN,SDN,10,2024 tag SDN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SEN,SEN,SEN,10,2024 tag SEN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SGP,SGP,SGP,10,2024 tag SGP persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SHN,SHN,SHN,10,2024 tag SHN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SLB,SLB,SLB,10,2024 tag SLB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SLE,SLE,SLE,10,2024 tag SLE persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SLV,SLV,SLV,10,2024 tag SLV persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SMR,SMR,SMR,10,2024 tag SMR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SOM,SOM,SOM,10,2024 tag SOM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SPM,SPM,SPM,10,2024 tag SPM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,STP,STP,STP,10,2024 tag STP persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SUR,SUR,SUR,10,2024 tag SUR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SWE,SWE,SWE,10,2024 tag SWE persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SWZ,SWZ,SWZ,10,2024 tag SWZ persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SYC,SYC,SYC,10,2024 tag SYC persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,SYR,SYR,SYR,10,2024 tag SYR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TCA,TCA,TCA,10,2024 tag TCA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TCD,TCD,TCD,10,2024 tag TCD persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TGO,TGO,TGO,10,2024 tag TGO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,THA,THA,THA,10,2024 tag THA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TON,TON,TON,10,2024 tag TON persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TTO,TTO,TTO,10,2024 tag TTO persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TUN,TUN,TUN,10,2024 tag TUN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TUR,TUR,TUR,10,2024 tag TUR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TUV,TUV,TUV,10,2024 tag TUV persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TWN,TWN,TWN,10,2024 tag TWN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,TZA,TZA,TZA,10,2024 tag TZA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,UGA,UGA,UGA,10,2024 tag UGA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,URY,URY,URY,10,2024 tag URY persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,USA,USA,USA,10,2024 tag USA persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VAT,VAT,VAT,10,2024 tag VAT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VCT,VCT,VCT,10,2024 tag VCT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VEN,VEN,VEN,10,2024 tag VEN persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VGB,VGB,VGB,10,2024 tag VGB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VIR,VIR,VIR,10,2024 tag VIR persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VNM,VNM,VNM,10,2024 tag VNM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,VUT,VUT,VUT,10,2024 tag VUT persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,WLF,WLF,WLF,10,2024 tag WLF persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,WSM,WSM,WSM,10,2024 tag WSM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,YEM,YEM,YEM,10,2024 tag YEM persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ZAF,ZAF,ZAF,10,2024 tag ZAF persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ZMB,ZMB,ZMB,10,2024 tag ZMB persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ZWE,ZWE,ZWE,10,2024 tag ZWE persisted in 1986 (subject to state/province overrides where applicable)
+tag_merge,ABK,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,ARM,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,ATF,FRA,FRA,10,"French Southern and Antarctic Lands administered by FRA; Wikidata Q129003 CC0"
+tag_merge,AZE,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,BIH,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,BLM,FRA,FRA,10,"Commune of Guadeloupe overseas department of France until 2007; Wikidata Q25362/Q126125 CC0"
+tag_merge,BLR,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,BRT,none,none,10,"Bir Tawil unclaimed by Egypt and Sudan; factual border"
+tag_merge,CNM,CYP,CYP,10,"UN Cyprus buffer zone (UNFICYP, established 1974), Republic of Cyprus de jure"
+tag_merge,CUW,ANT,ANT,10,"Netherlands Antilles constituent islands after Aruba Status Aparte on 1986-01-01; Wikidata Q25227 CC0"
+tag_merge,CZE,CSK,CSK,10,"Czechoslovak Socialist Republic merged into CSK on 1986-01-01; Wikidata Q33946 CC0"
+tag_merge,ERI,ETH,ETH,10,"Eritrea was part of Ethiopia until 1993; Wikidata Q986 CC0"
+tag_merge,ESB,GBR,GBR,10,"Dhekelia Sovereign Base Area retained by GBR; Wikidata Q37362 CC0"
+tag_merge,EST,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,FSM,PCI,PCI,10,"Trust Territory of the Pacific Islands (US UN Trusteeship) on 1986-01-01; Wikidata Q503799 CC0"
+tag_merge,GEO,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,HMD,AUS,AUS,10,"Heard Island and McDonald Islands administered by AUS; Wikidata Q131198 CC0"
+tag_merge,HRV,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,IOA,AUS,AUS,10,"Christmas and Cocos (Keeling) Islands administered by AUS; Wikidata Q31063 CC0"
+tag_merge,IOT,GBR,GBR,10,"British Indian Ocean Territory administered by GBR; Wikidata Q43448 CC0"
+tag_merge,KAS,IND,IND,10,"Siachen Glacier held by India since Operation Meghdoot (April 1984); factual treaty/control"
+tag_merge,KAZ,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,KGZ,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,KOS,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,LTU,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,LVA,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,MAF,FRA,FRA,10,"Commune of Guadeloupe overseas department of France until 2007; Wikidata Q25362/Q126125 CC0"
+tag_merge,MDA,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,MHL,PCI,PCI,10,"Trust Territory of the Pacific Islands (US UN Trusteeship) on 1986-01-01; Wikidata Q503799 CC0"
+tag_merge,MKD,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,MNE,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,NAM,ZAF,ZAF,10,"South West Africa administered/controlled by South Africa on 1986-01-01 (UN Res 435; SWAPO insurgency); Wikidata Q1030 CC0"
+tag_merge,OST,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,PLW,PCI,PCI,10,"Trust Territory of the Pacific Islands (US UN Trusteeship) on 1986-01-01; Wikidata Q503799 CC0"
+tag_merge,PMR,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,PSE,JOR,ISR,10,"West Bank claimed by Jordan until 1988, militarily occupied by Israel since 1967; Wikidata Q23792 CC0"
+tag_merge,RUS,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,SGS,GBR,GBR,10,"South Georgia and the South Sandwich Islands administered by GBR; Wikidata Q35086 CC0"
+tag_merge,SOL,SOM,SOM,10,"Somaliland was part of Somalia until 1991; Wikidata Q1045 CC0"
+tag_merge,SPI,ARG,ARG,10,Southern Patagonian Ice Field pocket mapped to ARG (matches 2024 zz_micro_entities)
+tag_merge,SRB,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,SSD,SDN,SDN,10,"South Sudan was part of Sudan until 2011; Wikidata Q1049 CC0"
+tag_merge,SVK,CSK,CSK,10,"Czechoslovak Socialist Republic merged into CSK on 1986-01-01; Wikidata Q33946 CC0"
+tag_merge,SVN,YUG,YUG,10,"SFR Yugoslavia constituent unit merged into YUG on 1986-01-01; Wikidata Q83286 CC0"
+tag_merge,SXM,ANT,ANT,10,"Netherlands Antilles constituent islands after Aruba Status Aparte on 1986-01-01; Wikidata Q25227 CC0"
+tag_merge,TJK,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,TKM,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,TLS,IDN,IDN,10,"East Timor annexed/controlled by Indonesia as Timor Timur since 1976 (FRETILIN insurgency); Wikidata Q574 CC0"
+tag_merge,UKR,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,UMI,USA,USA,10,"US Minor Outlying Islands administered by USA; Wikidata Q16645 CC0"
+tag_merge,UZB,SOV,SOV,10,"USSR union republic/breakaway merged into SOV on 1986-01-01; Wikidata Q15180 CC0"
+tag_merge,WSB,GBR,GBR,10,"Akrotiri Sovereign Base Area retained by GBR; Wikidata Q37362 CC0"
+state_override,91,DDR,DDR,20,"Saxony (DE-SN) part of GDR on 1986-01-01; Wikidata Q16957 CC0"
+state_override,351,DDR,DDR,20,"Brandenburg (DE-BB) part of GDR on 1986-01-01 (West Berlin prov 14419 overridden below); Wikidata Q16957 CC0"
+state_override,353,DDR,DDR,20,"Mecklenburg-Vorpommern (DE-MV) part of GDR on 1986-01-01; Wikidata Q16957 CC0"
+state_override,1452,DDR,DDR,20,"Thuringia (DE-TH) part of GDR on 1986-01-01; Wikidata Q16957 CC0"
+state_override,1453,DDR,DDR,20,"Saxony-Anhalt (DE-ST) part of GDR on 1986-01-01; Wikidata Q16957 CC0"
+state_override,729,YMD,YMD,20,"Hadhramaut incl. Socotra (YE-HD) part of PDRY South Yemen on 1986-01-01; Wikidata Q199841 CC0"
+state_override,731,YMD,YMD,20,"Al Mahrah (YE-MR) part of PDRY South Yemen on 1986-01-01; Wikidata Q199841 CC0"
+state_override,1033,YMD,YMD,20,"Lahij/Aden (YE-LA) part of PDRY South Yemen on 1986-01-01 (Taiz prov 29542 overridden to YEM); Wikidata Q199841 CC0"
+state_override,1034,YMD,YMD,20,"Abyan (YE-AB) part of PDRY South Yemen on 1986-01-01; Wikidata Q199841 CC0"
+state_override,1035,YMD,YMD,20,"Shabwah (YE-SH) part of PDRY South Yemen on 1986-01-01; Wikidata Q199841 CC0"
+province_override,14419,DEU,DEU,30,"West Berlin (12.97-13.66E 51.78-52.53N, contains berlin_deu) aligned with FRG (DEU) exclave surrounded by DDR; factual 1986 Cold War status"
+province_override,29542,YEM,YEM,30,"Taiz/Ibb highland province (43.28-44.16E 13.22-13.91N) belonged to Yemen Arab Republic (North Yemen YEM); factual 1986 border"
+province_override,22435,SYR,ISR,30,"Mount Hermon / Golan Heights border patch (35.8125E 33.375N, s=67): Syrian sovereign ground under Israeli military occupation since 1967; UNSC Res 497"
+province_override,22728,JOR,ISR,30,"West Bank (s=19, PS-WBK): Jordanian legal claim until July 1988, Israeli military occupation since June 1967; UNSC Res 242"
+province_override,23042,ISR,ISR,30,"Gaza Strip (s=1740, PS-GZA): Israeli military occupation (Egypt renounced claims in 1979 treaty); factual 1986 status"
+province_override,25673,TCD,LBY,30,"Aouzou Strip (Tibesti north, 23.08N 15.86E): Chadian territory occupied by Libya in 1986; ICJ 1994 ruling / factual 1986 front"
+province_override,25788,TCD,LBY,30,"Aouzou Strip (Tibesti north, 22.88N 16.56E): Chadian territory occupied by Libya in 1986"
+province_override,25831,TCD,LBY,30,"Aouzou Strip (Tibesti north, 22.73N 15.22E): Chadian territory occupied by Libya in 1986"
+province_override,25877,TCD,LBY,30,"Aouzou Strip (Tibesti north, 22.38N 17.10E): Chadian territory occupied by Libya in 1986"
+province_override,25921,TCD,LBY,30,"Aouzou Strip (Tibesti north, 22.48N 15.65E): Chadian territory occupied by Libya in 1986"
+province_override,25922,TCD,LBY,30,"Aouzou Strip (Tibesti north, 22.27N 16.25E): Chadian territory occupied by Libya in 1986"
+province_override,26002,TCD,LBY,30,"Aouzou Strip (Tibesti northeast, 22.19N 17.70E): Chadian territory occupied by Libya in 1986"
+province_override,26090,TCD,LBY,30,"Aouzou Strip (Tibesti northeast, 21.94N 18.25E): Chadian territory occupied by Libya in 1986"
+province_override,18847,SOV,SOV,30,Abkhazia coastal pocket (40.65625E 43.09375N from zz_abkhazia_coastal_pockets.csv): USSR (SOV) on 1986-01-01
+province_override,18872,SOV,SOV,30,Abkhazia coastal pocket (40.90625E 43.03125N from zz_abkhazia_coastal_pockets.csv): USSR (SOV) on 1986-01-01
+province_override,21699,IND,IND,30,Siachen Glacier (77.16E 35.41N from zz_micro_entities.csv): held by India since April 1984 Operation Meghdoot
+province_override,33935,IND,IND,30,Siachen Glacier east cell (77.72E 35.47N from zz_micro_entities.csv): held by India since April 1984 Operation Meghdoot
+province_override,33900,ARG,ARG,30,Southern Patagonian Ice Field (-73.09E -49.28N from zz_micro_entities.csv): mapped to ARG
+province_override,26237,none,none,30,Bir Tawil (33.66E 21.91N from zz_micro_entities.csv): unclaimed territory
