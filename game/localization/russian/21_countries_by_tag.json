@@ -320,5 +320,20 @@
   "country.TNM.name": "Техас",
   "country.YCA.name": "Калифорния",
   "country.KAU.name": "Гавайи",
-  "country.RAS.name": "Силезия"
+  "country.RAS.name": "Силезия",
+
+  "country.GZA.name": "Правительство ХАМАС в Газе",
+  "country.ISI.name": "Исламское государство",
+  "country.ISK.name": "Вилаят Хорасан Исламского государства",
+  "country.ISS.name": "Вилаят Сахель Исламского государства",
+  "country.ISM.name": "Вилаят Мозамбик Исламского государства",
+  "country.JAS.name": "Боко Харам (JAS)",
+  "country.EMC.name": "Центральный генеральный штаб (диссиденты ФАРК)",
+  "country.NPA.name": "Новая народная армия",
+  "country.DIS.name": "Даула Исламия",
+  "country.BRV.name": "Барисан Револуси Насионал",
+  "country.JAA.name": "Джейш аль-Адль",
+  "country.KTH.name": "Катаиб Хезболла",
+  "country.KNO.name": "Национальная организация куки",
+  "country.CPC.name": "Коалиция патриотов за перемены"
 }

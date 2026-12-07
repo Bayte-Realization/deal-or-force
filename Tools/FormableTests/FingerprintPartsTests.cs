@@ -40,11 +40,15 @@ public static class FingerprintPartsTests
         var noMapBefore = WithoutDoctrineCancelHash(Campaign.CreateBootstrap(42));
         // Moved on 7 December 2026 (0.10.0.5): the base scenario opens as Serbia instead of South Korea
         // (game/scenarios/2024/scenario.json), and the human seat is part of the fingerprint.
-        Check(noMapBefore == 15894358259171863725UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
+        // Moved again on 7 December 2026 (work/conflicts-2024) by the conflicts of 1 January 2024: thirteen armed
+        // movements (common/movements/43_conflicts_2024.json) move the unmapped world too; the Gaza faction, Idlib
+        // under its 2020 ceasefire and the frozen conflicts' tensions move the mapped one. work/cores without them
+        // gives the values these replaced bit for bit (docs/CONFLICTS_2024_AUDIT_RU.md).
+        Check(noMapBefore == 6196944549897098019UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 1710006210462583228UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
-        Check(noMapBaseline == 15476982517201904408UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 6206975937939779497UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(mappedBefore == 10225279083949173806UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(noMapBaseline == 3274945665040818386UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
+        Check(baseline == 14428700986118603999UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -154,6 +158,7 @@ public static class FingerprintPartsTests
         //    when the map moved under them without a capture (Warfare.FrontsBehind, work/fronts-0101): with
         //    Defines.FrontsFollowTheMap = false this branch gives the work/cores values above bit for bit, so the
         //    rest of the move below is the redraw alone.
+        //    And on 7 December 2026 by the conflicts of 1 January 2024 (see the day-0 note above).
         var s1 = Campaign.CreateBootstrap(1);
         MapRasterCatalog.ResetCatalog();
         HydrologyCatalog.ResetCatalog();
@@ -167,8 +172,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6041990355024039324UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 15383027920163059497UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 3057999949470289178UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 11318654475122042319UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)

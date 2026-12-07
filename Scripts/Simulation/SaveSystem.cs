@@ -1359,6 +1359,10 @@ public static partial class SaveSystem
         public List<ArmsShipmentRequest> ArmsShipmentRequests = new();
         public List<ArmsShipmentCooldown> ArmsShipmentCooldowns = new();
         public int NextArmsShipmentRequestId = 1;
+        // Absent from saves written before 0.10: the lists come back empty, as they did then.
+        public List<WarInterventionRequest> InterventionRequests = new();
+        public List<WarInterventionCooldown> InterventionCooldowns = new();
+        public int NextInterventionRequestId = 1;
         public Dictionary<int, List<int>> Homelands = new();
         public List<int> Fallen = new();
         public int NextOrganizationId = 1;
@@ -1493,6 +1497,9 @@ public static partial class SaveSystem
             save.ArmsShipmentRequests = CopyList(campaign.ArmsShipmentRequests, global::DealOrForce.Simulation.ArmsShipmentRequests.Copy);
             save.ArmsShipmentCooldowns = CopyList(campaign.ArmsShipmentCooldowns, global::DealOrForce.Simulation.ArmsShipmentRequests.Copy);
             save.NextArmsShipmentRequestId = campaign.NextArmsShipmentRequestId;
+            save.InterventionRequests = CopyList(campaign.InterventionRequests, WarInterventions.Copy);
+            save.InterventionCooldowns = CopyList(campaign.InterventionCooldowns, WarInterventions.Copy);
+            save.NextInterventionRequestId = campaign.NextInterventionRequestId;
             save.Homelands = CopyHomelands(campaign.Homelands);
             save.Fallen = SortedFallen(campaign.Fallen);
             save.NextOrganizationId = campaign.NextOrganizationId;
@@ -1620,6 +1627,8 @@ public static partial class SaveSystem
                 SaveSnapshotCloner.IsolateListElements(AssistanceCooldowns, visited);
                 SaveSnapshotCloner.IsolateListElements(ArmsShipmentRequests, visited);
                 SaveSnapshotCloner.IsolateListElements(ArmsShipmentCooldowns, visited);
+                SaveSnapshotCloner.IsolateListElements(InterventionRequests, visited);
+                SaveSnapshotCloner.IsolateListElements(InterventionCooldowns, visited);
                 SaveSnapshotCloner.IsolateListElements(Coalitions, visited);
                 SaveSnapshotCloner.IsolateListElements(FrontLines, visited);
                 SaveSnapshotCloner.IsolateListElements(Battles, visited);
@@ -1790,6 +1799,7 @@ public static partial class SaveSystem
             ForeignAssistance.Restore(campaign, AssistanceRequests, AssistanceCooldowns,
                 NextAssistanceRequestId, AssistanceLastTickDay);
             global::DealOrForce.Simulation.ArmsShipmentRequests.Restore(campaign, ArmsShipmentRequests, ArmsShipmentCooldowns, NextArmsShipmentRequestId);
+            WarInterventions.Restore(campaign, InterventionRequests, InterventionCooldowns, NextInterventionRequestId);
             campaign.CivilWarBudget = CivilWarBudget?.Copy(campaign.ElapsedDays) ??
                 CivilWarBudgetState.FromLegacy(campaign);
             if (CivilWarBudget is null) CivilWarOutbreak.RestoreMilitaryCoupMemory(campaign);

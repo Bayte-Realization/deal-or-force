@@ -23,5 +23,11 @@
     "color": "#f2c94c",
     "capital_name": "Raqqa",
     "capital_city": "ar_raqqah_syr"
+  },
+  "GZA": {
+    "name": "Hamas government in Gaza",
+    "color": "#3f8f4f",
+    "capital_name": "Gaza City",
+    "capital_city": "gaza_city_psx"
   }
 }

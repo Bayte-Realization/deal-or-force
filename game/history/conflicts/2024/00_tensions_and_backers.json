@@ -26,6 +26,9 @@
     { "between": ["ISR", "LBN"], "structural": 40, "tension": 76, "grievance": [0, 10] },
     // Air strikes, and the Golan.
     { "between": ["ISR", "SYR"], "structural": 35, "tension": 55, "grievance": [0, 15] },
+    // The West Bank: nightly raids into Jenin and Tulkarm, settler violence, Palestinian Authority
+    // revenues withheld since October. Gaza's war is history/factions (GZA).
+    { "between": ["ISR", "PSE"], "structural": 50, "tension": 62, "grievance": [10, 45] },
     { "between": ["IRN", "USA"], "structural": 40, "tension": 65 },
     // On 16 and 18 January 2024 the two struck each other's territory.
     { "between": ["IRN", "PAK"], "structural": 15, "tension": 42 },
@@ -43,8 +46,13 @@
     { "between": ["RUS", "DEU"], "structural": 25, "tension": 55 },
     { "between": ["RUS", "FRA"], "structural": 20, "tension": 50 },
     { "between": ["RUS", "MDA"], "structural": 25, "tension": 50, "grievance": [0, 10] },
+    // Transnistria: the war of 1992, a Russian garrison at Cobasna, customs duties from 1 January 2024.
+    { "between": ["MDA", "PMR"], "structural": 30, "tension": 38, "grievance": [25, 10] },
     // The 2008 war and the two breakaways.
     { "between": ["RUS", "GEO"], "structural": 30, "tension": 45, "grievance": [0, 40] },
+    // The breakaways themselves: Russian bases on both, the lines borderised fence by fence.
+    { "between": ["GEO", "ABK"], "structural": 40, "tension": 42, "grievance": [40, 15] },
+    { "between": ["GEO", "OST"], "structural": 40, "tension": 44, "grievance": [40, 15] },
     { "between": ["BLR", "POL"], "structural": 25, "tension": 55 },
     { "between": ["BLR", "LTU"], "structural": 20, "tension": 50 },
     { "between": ["BLR", "UKR"], "structural": 30, "tension": 62, "grievance": [0, 20] },
@@ -52,6 +60,8 @@
     { "between": ["SRB", "KOS"], "structural": 45, "tension": 60, "grievance": [40, 10] },
     { "between": ["GRC", "TUR"], "structural": 20, "tension": 25 },
     { "between": ["CYP", "TUR"], "structural": 35, "tension": 40, "grievance": [20, 0] },
+    // The Green Line since 1974; talks frozen since Crans-Montana in 2017.
+    { "between": ["CYP", "CYN"], "structural": 35, "tension": 35, "grievance": [30, 10] },
     { "between": ["TUR", "SYR"], "structural": 30, "tension": 50 },
     // Venezuela voted in December 2023 to annex most of Guyana, and sent ships towards the
     // disputed Essequibo in the new year. The two armies are not in contact; the claim is.

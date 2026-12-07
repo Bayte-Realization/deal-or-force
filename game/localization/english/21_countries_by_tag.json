@@ -320,5 +320,20 @@
   "country.TNM.name": "Texas",
   "country.YCA.name": "California",
   "country.KAU.name": "Hawaii",
-  "country.RAS.name": "Silesia"
+  "country.RAS.name": "Silesia",
+
+  "country.GZA.name": "Hamas government in Gaza",
+  "country.ISI.name": "Islamic State",
+  "country.ISK.name": "Islamic State Khorasan Province",
+  "country.ISS.name": "Islamic State Sahel Province",
+  "country.ISM.name": "Islamic State Mozambique Province",
+  "country.JAS.name": "Boko Haram (JAS)",
+  "country.EMC.name": "Central General Staff (FARC dissidents)",
+  "country.NPA.name": "New People's Army",
+  "country.DIS.name": "Dawlah Islamiyah",
+  "country.BRV.name": "Barisan Revolusi Nasional",
+  "country.JAA.name": "Jaish al-Adl",
+  "country.KTH.name": "Kata'ib Hezbollah",
+  "country.KNO.name": "Kuki National Organisation",
+  "country.CPC.name": "Coalition of Patriots for Change"
 }

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Reflection;
 using DealOrForce.Simulation;
 
@@ -23,6 +24,45 @@ static class RescueTests
         APlayerIsNotAskedFromHere();
         OnlyTheDefenderAsks();
         LapsedClocksDoNotFillTheList();
+        ThePleaSurvivesASave();
+    }
+
+    // A plea waiting for a reply and the wait before the next one are campaign state: neither was
+    // written to a save, so every load emptied the player's inbox of them and let the computer
+    // ask again at once - and a reloaded world went another way from the one that played on.
+    static void ThePleaSurvivesASave()
+    {
+        var c = Campaign.CreateBootstrap(41);
+        // A save needs the map attached.
+        MapRasterCatalog.ResetCatalog();
+        TerrainCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var map, out var mapMessage), mapMessage);
+        c.AttachProvinceTopology(map);
+        c.InterventionRequests.Add(new WarInterventionRequest
+        {
+            Id = 7, RequesterId = 1, DonorId = 2, WarId = 0, CreatedDay = 3, ExpiresDay = 33,
+            State = WarInterventionState.Pending, Pretext = "alliance", HumanConsent = true, Reason = "waiting"
+        });
+        c.InterventionCooldowns.Add(new WarInterventionCooldown { RequesterId = 1, DonorId = 2, ReadyOnDay = 93 });
+        c.NextInterventionRequestId = 8;
+        var folder = Path.Combine(Path.GetTempPath(), "dof-plea-save-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        SaveLoadResult result;
+        try
+        {
+            SaveSystem.Save(folder, "plea", c, "");
+            result = SaveSystem.Load(folder, "plea", "");
+        }
+        finally { Directory.Delete(folder, true); }
+        var loaded = result.Campaign;
+        Check(result.Success, $"the campaign with a plea saves and loads ({result.Warning})");
+        var request = loaded?.InterventionRequests.Count == 1 ? loaded.InterventionRequests[0] : null;
+        var clock = loaded?.InterventionCooldowns.Count == 1 ? loaded.InterventionCooldowns[0] : null;
+        Check(request is { Id: 7, RequesterId: 1, DonorId: 2, ExpiresDay: 33, HumanConsent: true, Pretext: "alliance" } &&
+              request.State == WarInterventionState.Pending && clock is { RequesterId: 1, DonorId: 2, ReadyOnDay: 93 } &&
+              loaded.NextInterventionRequestId == 8,
+            "a plea awaiting a reply and its cooldown survive a save and load");
     }
 
     // Ukraine (map 2) held provinces 1-3 and lost province 4 to Russia (map 3) in this war.

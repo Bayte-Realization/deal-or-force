@@ -45,13 +45,20 @@ internal static class WarStuckReport
         private readonly Dictionary<int, int> started = new();
         private readonly Dictionary<int, int> ended = new();
         private readonly HashSet<int> initial = new();
+        private readonly Dictionary<int, string> names = new();
         private ushort[] control;
         private long changes;
 
         public Tally(Campaign c)
         {
             control = (ushort[])c.ProvinceController?.Clone();
-            foreach (var war in c.Wars) if (!war.Ended) { initial.Add(war.Id); started[war.Id] = war.StartedDay; }
+            foreach (var war in c.Wars) if (!war.Ended) { initial.Add(war.Id); started[war.Id] = war.StartedDay; Name(c, war); }
+        }
+
+        private void Name(Campaign c, StrategicWar war)
+        {
+            if (!names.ContainsKey(war.Id))
+                names[war.Id] = $"{c.NationById(war.AttackerId)?.Tag}->{c.NationById(war.DefenderId)?.Tag} '{war.Name}'";
         }
 
         public void Observe(Campaign c)
@@ -60,6 +67,7 @@ internal static class WarStuckReport
             foreach (var war in c.Wars)
             {
                 if (!started.ContainsKey(war.Id)) started[war.Id] = war.StartedDay;
+                Name(c, war);
                 if (war.Ended) { if (!ended.ContainsKey(war.Id)) ended[war.Id] = war.EndedDay >= 0 ? war.EndedDay : c.ElapsedDays; }
                 else live.Add(war.Id);
             }
@@ -79,6 +87,11 @@ internal static class WarStuckReport
                 $"ended={lengths.Length} median_days={(lengths.Length > 0 ? lengths[lengths.Length / 2] : 0)} " +
                 $"ended_within_30={lengths.Count(x => x <= 30)} ended_within_90={lengths.Count(x => x <= 90)} " +
                 $"open={open.Length} open_over_year={open.Count(x => x >= 365)} control_changes={changes}");
+            // Each war by name: what the opening had, what began and what ended, for reading a run
+            // against another rather than only counting.
+            foreach (var id in started.Keys.OrderBy(id => started[id]).ThenBy(id => id))
+                Console.WriteLine($"WAR_LINE {(initial.Contains(id) ? "opening" : "begun")} day={started[id]} " +
+                                  $"{(ended.TryGetValue(id, out var end) ? $"ended={end}" : "open")} {names.GetValueOrDefault(id, "?")}");
         }
     }
 
