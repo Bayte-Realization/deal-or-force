@@ -1,0 +1,9 @@
+{
+  "a city of {0} that you choose": "eine Stadt von {0}, die du wählst",
+  "Move the capital to a city of {0}": "Hauptstadt in eine Stadt von {0} verlegen",
+  "{0} from the treasury · {1} of stability": "{0} aus der Staatskasse · {1} Stabilität",
+  "Move the government to {0}.": "Die Regierung nach {0} verlegen.",
+  "That city does not stand on ground we govern in this region.": "Diese Stadt liegt nicht auf Boden, den wir in dieser Region regieren.",
+  "Move the capital to {0}": "Hauptstadt nach {0} verlegen",
+  "Confirm: move the capital to {0} ({1})": "Bestätigen: Hauptstadt nach {0} ({1}) verlegen"
+}

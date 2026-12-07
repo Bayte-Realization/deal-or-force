@@ -1,0 +1,21 @@
+{
+  "Request military access": "Militärzugang erbitten",
+  "Grant military access": "Militärzugang gewähren",
+  "Revoke military access": "Militärzugang widerrufen",
+  "Renounce military access": "Auf Militärzugang verzichten",
+  "Military access is already available.": "Militärzugang ist bereits verfügbar.",
+  "A military access request awaits a reply.": "Eine Anfrage auf Militärzugang wartet auf Antwort.",
+  "Wait before requesting military access again.": "Warte, bevor du erneut um Militärzugang ersuchst.",
+  "Military access request sent.": "Anfrage auf Militärzugang gesendet.",
+  "Military access refused.": "Militärzugang verweigert.",
+  "Military access granted.": "Militärzugang gewährt.",
+  "Military access ended.": "Militärzugang beendet.",
+  "Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.": "Der Militärzugang erlaubt den Durchmarsch, aber keine Besetzung und kein Bündnis. Eine von einem Spieler geführte Regierung muss der Anfrage ausdrücklich zustimmen.",
+  "Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them.": "Gewähre ihren Truppen den Durchmarsch durch dein Land. Ein Widerruf schickt unbefugte Besucher sicher nach Hause und vernichtet sie nicht.",
+  "Your access: {0} · Their access: {1}": "Dein Zugang: {0} · Ihr Zugang: {1}",
+  "Passage allowed": "Erlaubt",
+  "Passage unavailable": "Nicht gewährt",
+  "{0} requests military access.": "{0} ersucht um Militärzugang.",
+  "Interned on neutral ground; awaiting a safe return home.": "Auf neutralem Boden interniert; wartet auf eine sichere Rückkehr nach Hause.",
+  "Regrouping: {0} day(s) before combat readiness.": "Umgruppierung: noch {0} Tag(e) bis zur Gefechtsbereitschaft."
+}
