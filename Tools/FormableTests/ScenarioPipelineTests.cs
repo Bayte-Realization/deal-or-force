@@ -223,8 +223,32 @@ public static class ScenarioPipelineTests
         Check(entry is not null, "the skeleton is found");
         var campaign = ScenarioLibrary.Create(entry!, 1986);
         // As the game does after building a world from history: the content catalogues are read again,
-        // under the scenario's own rules, with the mods over them (none here).
-        new ModLoader().ApplyCampaignData(campaign);
+        // under the scenario's own rules, with the mods over them - here one that writes for 1986 and for 2024.
+        var modRoot = Path.Combine(Path.GetTempPath(), "dof-skeleton-mod-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var mod = Path.Combine(modRoot, "reach_1986");
+            void Write(string relative, string text)
+            {
+                var path = Path.Combine(mod, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, text);
+            }
+            Write("manifest.json", "{ \"id\": \"reach_1986\", \"name\": \"Reach 1986\" }");
+            Write("history/countries/test_1986_skeleton/90_reach.json", "{ \"DDR\": { \"war_support\": 0.93 } }");
+            Write("history/countries/2024/90_reach.json", "{ \"FRA\": { \"war_support\": 0.11 } }");
+            Write("common/deterrence/90_reach.json", "{ \"holders\": { \"IND\": 1 } }");
+            var loader = new ModLoader();
+            loader.Discover(new[] { modRoot }, new ContentSelection(), includeDlc: false);
+            loader.ApplyCampaignData(campaign);
+            Check(loader.Packages.Any(p => p.Manifest.Id == "reach_1986"), "a mod is laid over the skeleton");
+            Check(Math.Abs(campaign.NationByTag("DDR").WarSupport - 0.93f) < 1e-4f,
+                "a mod's history/countries/<the scenario's folder> reaches the scenario's own countries");
+            Check(Math.Abs(campaign.NationByTag("FRA").WarSupport - 0.11f) > 1e-4f, "and its 2024 folder is not read into 1986");
+            Check(Deterrence.Holders.ContainsKey("IND") && Deterrence.Holders.ContainsKey("SOV"),
+                "a mod's common/deterrence is laid over the scenario's own nuclear club");
+        }
+        finally { if (Directory.Exists(modRoot)) Directory.Delete(modRoot, true); }
         Check(ScenarioCatalog.LastWorldErrors.Count == 0, "the skeleton builds without a complaint: " + string.Join("; ", ScenarioCatalog.LastWorldErrors));
 
         // 2. Its history and its rules.
