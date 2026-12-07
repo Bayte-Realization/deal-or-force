@@ -27,6 +27,10 @@ public sealed class SeparatePeaceRecord
     public bool SwitchedSides;
     public float Payment;
     public int ProvincesCeded;
+    /// <summary>Provinces the country leaving took from the other side (SeparatePeace.SignWritten).</summary>
+    public int ProvincesGained;
+    /// <summary>The treaty in one sentence, in the language it was signed in; empty in older saves.</summary>
+    public string Summary = "";
 }
 
 public sealed partial class StrategicWar
@@ -74,7 +78,7 @@ public sealed partial class Defines
 /// wavering ally to stay; and a member losing badly beside a coalition it no longer believes in
 /// can change sides. One path for players and for governments nobody plays (AI parity).
 /// </summary>
-public static class SeparatePeace
+public static partial class SeparatePeace
 {
     public static bool IsLeader(StrategicWar war, int nationId) => war.AttackerId == nationId || war.DefenderId == nationId;
 
@@ -85,7 +89,12 @@ public static class SeparatePeace
         if (war is null || war.Ended) return Loc.Get("That war is over.");
         var member = c.NationById(memberId);
         if (member is null || !war.Involves(memberId)) return Loc.Get("Not in that war.");
-        if (IsLeader(war, memberId)) return Loc.Get("A war's leader ends it with a peace for its whole side.");
+        // A leader may go too, when somebody on its side carries the war on (France in 1940); a civil
+        // war, and a side with nobody else in it, end only with a peace for the whole side.
+        if (IsLeader(war, memberId) && (!d.SeparatePeaceLeaderMayLeave || war.CivilConflict))
+            return Loc.Get("A war's leader ends it with a peace for its whole side.");
+        if (Successor(c, war, memberId) < 0)
+            return Loc.Get("Nobody on its side would carry the war on: it ends with a peace for the whole side.");
         if (c?.Defines is { ForcePeaceOnTotalOccupationOrFullScore: true } && PeaceNegotiation.IsTotallyOccupiedInWar(c, war, member))
             return "";
         if (c.ElapsedDays - war.StartedDay < Math.Max(0, d.SeparatePeaceMinimumDays))
@@ -144,13 +153,16 @@ public static class SeparatePeace
     /// </summary>
     public static float Wish(Campaign c, StrategicWar war, Nation member)
     {
-        if (member is null || war is null || war.Ended || !war.Involves(member.Id) || IsLeader(war, member.Id)) return 0f;
+        if (member is null || war is null || war.Ended || !war.Involves(member.Id)) return 0f;
+        var leading = IsLeader(war, member.Id);
+        if (leading && (c?.Defines is not { SeparatePeaceLeaderMayLeave: true } || war.CivilConflict)) return 0f;
         if (c?.Defines is { ForcePeaceOnTotalOccupationOrFullScore: true } && PeaceNegotiation.IsTotallyOccupiedInWar(c, war, member))
             return 100f;
         var attacking = war.IsAttacking(member.Id);
         var sideScore = attacking ? war.WarScore : -war.WarScore;
         var leaderId = attacking ? war.AttackerId : war.DefenderId;
-        var bond = CampaignDiplomacy.Peek(c, member.Id, leaderId);
+        // A leader is bound by nothing but its own war: no leader to be loyal to, and the war is its own.
+        var bond = leading ? null : CampaignDiplomacy.Peek(c, member.Id, leaderId);
         var years = (c.ElapsedDays - war.StartedDay) / 365f;
         var wish = (1f - Math.Clamp(member.WarSupport, 0f, 1f)) * 40f
                  + Math.Clamp(-sideScore * .5f, 0f, 30f)
@@ -165,14 +177,19 @@ public static class SeparatePeace
         // And a war it can no longer pay for.
         if (member.Treasury < 0f) wish += 10f;
         if (bond?.Stance == DiplomaticStance.Allied) wish -= 10f;
-        if (InternationalOrganizations.DefencePartners(c, member.Id).Contains(leaderId)) wish -= 8f;
+        if (!leading && InternationalOrganizations.DefencePartners(c, member.Id).Contains(leaderId)) wish -= 8f;
+        if (leading) wish -= Math.Max(0f, c.Defines.SeparatePeaceLeaderWishPenalty);
         // A war the member is fighting for its own ground is not somebody else's war.
         if (war.ClaimedStateMapIndex >= 0 && c.States.Find(s => s.MapIndex == war.ClaimedStateMapIndex) is { } goal &&
             goal.NationMapIndex == member.MapIndex) wish -= 25f;
         return Math.Clamp(wish, 0f, 100f);
     }
 
-    /// <summary>How willing the other side's leader is to let this member go on these terms, 0-100.</summary>
+    /// <summary>
+    /// How willing the other side's leader is to let this member go on these terms, 0-100: the standing
+    /// terms written out as a treaty (Draft) and weighed the way every separate peace is weighed
+    /// (OtherSideBalance), 50 being the line where it signs.
+    /// </summary>
     public static float Acceptance(Campaign c, StrategicWar war, int memberId, SeparatePeaceTerms terms)
     {
         if (Refusal(c, war, memberId).Length > 0) return 0f;
@@ -182,24 +199,8 @@ public static class SeparatePeace
             return 100f;
         var enemyLeader = c.NationById(war.EnemyLeaderOf(memberId));
         if (member is null || enemyLeader is null) return 0f;
-        var holds = OccupiedShare(c, war, member);
-        // Splitting a coalition is worth something in itself, the more the stronger the member.
-        var value = 40f + Weight(c, war, memberId) * 60f + terms switch
-        {
-            SeparatePeaceTerms.Concede => holds > 0.001f ? 25f + holds * 30f : 2f,
-            SeparatePeaceTerms.Indemnity => 15f,
-            SeparatePeaceTerms.Bought => -15f,
-            _ => 0f
-        };
-        // Letting go an enemy that holds nothing of ours and has nothing of ours to return costs
-        // nothing: an island state in a world war on the far side of the planet is waved out.
-        if (terms != SeparatePeaceTerms.Bought && !HoldsEnemyGround(c, war, member)) value += 15f;
-        // A war the other side started to take this member's ground is not given up for nothing.
-        if (war.ClaimedStateMapIndex >= 0 && c.States.Find(s => s.MapIndex == war.ClaimedStateMapIndex) is { } goal &&
-            goal.NationMapIndex == member.MapIndex && terms != SeparatePeaceTerms.Concede) value -= 30f;
-        var relation = CampaignDiplomacy.Peek(c, memberId, enemyLeader.Id);
-        value += Math.Clamp((relation?.Opinion ?? 0f) / 5f, -10f, 10f);
-        value = Math.Clamp(value, 0f, 100f);
+        var rounded = Round(c, war, Draft(c, war, memberId, terms));
+        var value = Math.Clamp(50f + OtherSideBalance(c, war, rounded), 0f, 100f);
         return enemyLeader.IsHuman ? value : AiTemper.Accepting(c, value);
     }
 
@@ -223,160 +224,15 @@ public static class SeparatePeace
     };
 
     /// <summary>
-    /// The member leaves the war on these terms; with <paramref name="switchSides"/> it joins the other
-    /// side of the same war straight away.
+    /// The member leaves the war on these standing terms; with <paramref name="switchSides"/> it joins the
+    /// other side of the same war straight away. The terms are written out as a treaty (Draft) and signed
+    /// the way every separate peace is (SignWritten). The caller has already had the answer - a player's
+    /// yes, or a government's own weighing - so the treaty is not weighed again here.
     /// </summary>
     public static bool Sign(Campaign c, StrategicWar war, int memberId, SeparatePeaceTerms terms, bool switchSides = false)
     {
-        if (Refusal(c, war, memberId).Length > 0) return false;
-        var d = c.Defines;
-        var member = c.NationById(memberId);
-        var attacking = war.IsAttacking(memberId);
-        var enemyLeader = c.NationById(war.EnemyLeaderOf(memberId));
-        var formerLeaderId = attacking ? war.AttackerId : war.DefenderId;
-        if (member is null || enemyLeader is null) return false;
-        var enemies = war.EnemiesOf(memberId).ToArray();
-        var allies = war.Side(attacking).Where(id => id != memberId).ToArray();
-        var weight = Weight(c, war, memberId);
-        var record = new SeparatePeaceRecord
-            { NationId = memberId, WithId = enemyLeader.Id, Day = c.ElapsedDays, Terms = terms, SwitchedSides = switchSides };
-
-        // ---- the ground between it and the other side.
-        var map = c.ProvinceMap;
-        var controls = c.ProvinceController;
-        if (map is not null && controls is not null)
-        {
-            var byMap = c.NationsByMapIndex();
-            var kept = new Dictionary<int, List<int>>();
-            foreach (var (province, was) in war.OriginalController.ToArray())
-            {
-                if (province <= 0 || province >= controls.Length) continue;
-                var owner = map.ProvinceToNation[province];
-                var controller = controls[province];
-                byMap.TryGetValue(controller, out var holder);
-                byMap.TryGetValue(owner, out var ownerNation);
-                var leaverHolds = controller == member.MapIndex && ownerNation is not null && war.Opposes(memberId, ownerNation.Id);
-                var leaverLand = owner == member.MapIndex && controller != member.MapIndex;
-                if (!leaverHolds && !leaverLand) continue;
-                if (leaverLand && terms == SeparatePeaceTerms.Concede && holder is not null && war.Opposes(memberId, holder.Id))
-                {
-                    if (!kept.TryGetValue(holder.Id, out var list)) kept[holder.Id] = list = new List<int>();
-                    list.Add(province);
-                    continue;
-                }
-                c.SetProvinceController(province, was);
-                war.OriginalController.Remove(province);
-            }
-            foreach (var (holderId, held) in kept)
-            {
-                var holder = c.NationById(holderId);
-                var tidied = PeaceShape.SettleProvinces(c, war, PeaceConference.Tidy(c, war, held, holder.MapIndex), holder);
-                foreach (var province in held)
-                {
-                    if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
-                        c.SetProvinceController(province, was);
-                    war.OriginalController.Remove(province);
-                }
-                if (tidied.Count == 0) continue;
-                var people = PeaceTransfers.Before(c, tidied);
-                StatePartition.Annex(c, tidied, holder);
-                PeaceTransfers.After(c, people, holder);
-                record.ProvincesCeded += tidied.Count;
-            }
-        }
-
-        // ---- money.
-        if (terms is SeparatePeaceTerms.Indemnity or SeparatePeaceTerms.Bought)
-        {
-            var payer = terms == SeparatePeaceTerms.Indemnity ? member : enemyLeader;
-            var receiver = terms == SeparatePeaceTerms.Indemnity ? enemyLeader : member;
-            var share = terms == SeparatePeaceTerms.Indemnity ? d.SeparatePeaceIndemnityShare : d.SeparatePeaceBribeShare;
-            var payment = MathF.Min(MathF.Max(0f, payer.Treasury), MathF.Max(0.05f, payer.Gdp * share));
-            { var ledgerBefore = payer.Treasury; payer.Treasury -= payment; MoneyLedger.Book(payer, MoneyFlow.Reparations, payer.Treasury - ledgerBefore); }
-            { var ledgerBefore = receiver.Treasury; receiver.Treasury += payment; MoneyLedger.Book(receiver, MoneyFlow.Reparations, receiver.Treasury - ledgerBefore); }
-            record.Payment = payment;
-        }
-
-        // ---- out of the war.
-        war.AttackerAllies.Remove(memberId);
-        war.DefenderAllies.Remove(memberId);
-        war.SeparatePeaces.Add(record);
-        var truceUntil = c.ElapsedDays + Math.Max(30, d.SeparatePeaceTruceDays);
-        foreach (var enemyId in enemies)
-        {
-            if (enemyId == memberId) continue;
-            var relation = CampaignDiplomacy.Get(c, memberId, enemyId);
-            if (relation.Stance == DiplomaticStance.Allied) c.NoteAllianceChange();
-            relation.Stance = DiplomaticStance.Truce;
-            relation.TruceUntil = truceUntil;
-            relation.LastActionDay = c.ElapsedDays;
-            relation.Opinion = Math.Min(relation.Opinion, -10f);
-            OpinionSystem.Remember(c, relation, "left_the_war_against_us");
-        }
-
-        // ---- the allies it left.
-        foreach (var allyId in allies)
-        {
-            var bond = CampaignDiplomacy.Get(c, memberId, allyId);
-            OpinionSystem.Remember(c, bond, switchSides ? "switched_sides_against_us" : "separate_peace_betrayal");
-            if (bond.Stance == DiplomaticStance.Allied)
-            {
-                bond.Stance = DiplomaticStance.Neutral;
-                c.NoteAllianceChange();
-                OpinionSystem.Forget(c, bond, "alliance");
-            }
-            if (bond.GuaranteedBy(memberId))
-            {
-                if (memberId == bond.A) bond.GuaranteeByA = false; else bond.GuaranteeByB = false;
-                c.NoteAllianceChange();
-                OpinionSystem.Forget(c, bond, "guaranteed_us");
-            }
-            bond.LastActionDay = c.ElapsedDays;
-        }
-        foreach (var org in InternationalOrganizations.Memberships(c, memberId))
-            if (InternationalOrganizations.Charter(org.CharterId)?.Defence == true && allies.Any(org.Members.Contains))
-                org.Cohesion = Math.Max(0f, org.Cohesion - .06f);
-        if (attacking) war.AttackerWarSupport = Math.Clamp(war.AttackerWarSupport - weight * d.SeparatePeaceCoalitionMorale, 0f, 1f);
-        else war.DefenderWarSupport = Math.Clamp(war.DefenderWarSupport - weight * d.SeparatePeaceCoalitionMorale, 0f, 1f);
-        // A home front that wanted out is glad of it; one that still believed resents it.
-        member.Stability = Math.Clamp(member.Stability + (member.WarSupport < .5f ? d.SeparatePeaceStabilityShift : -d.SeparatePeaceStabilityShift * .5f), 0f, 1f);
-
-        // ---- its armies leave the war; those standing on ground they may no longer be on go home (MilitaryAccess.Tick).
-        var released = new List<Army>();
-        var leavingArmies = new HashSet<int>();
-        foreach (var army in c.Armies)
-        {
-            if (army.NationId != memberId) continue;
-            leavingArmies.Add(army.Id);
-            if (army.AssignedWarId != war.Id) continue;
-            army.AssignedWarId = -1;
-            army.OrderKind = ArmyOrder.Manual;
-            army.Route.Clear();
-            army.PlannedRoute.Clear();
-            army.MoveProgress = 0f;
-            released.Add(army);
-        }
-        foreach (var battle in c.Battles.Where(b => b.WarId == war.Id && !b.Ended).ToArray())
-        {
-            battle.Attackers.RemoveAll(leavingArmies.Contains);
-            battle.Defenders.RemoveAll(leavingArmies.Contains);
-            foreach (var army in c.Armies)
-                if (leavingArmies.Contains(army.Id) && army.BattleId == battle.Id) army.BattleId = -1;
-            if (battle.Attackers.Count == 0 || battle.Defenders.Count == 0)
-                Warfare.EndBattleWithoutVictory(c, battle, "Separate peace");
-        }
-        Warfare.RebuildFronts(c);
-        FrontPlanner.ReassignAi(c, war);
-        BorderFronts.ReturnToWholeFronts(c, released);
-
-        c.Chronicle.Record(c, switchSides ? "switched_sides" : "separate_peace", memberId, enemyLeader.Id,
-            subject: c.NationById(formerLeaderId)?.DisplayName ?? "");
-        if (switchSides)
-            CampaignDiplomacy.JoinWar(c, war, memberId, defending: attacking, "switched_sides_against_us");
-        c.MarkWarsChanged();
-        c.MarkStrategicChange();
-        c.MarkMapChanged();
-        return true;
+        if (c is null || war is null || Refusal(c, war, memberId).Length > 0) return false;
+        return SignWritten(c, war, Draft(c, war, memberId, terms, switchSides), checkWillingness: false);
     }
 
     /// <summary>A war leader pays a wavering ally to stay in: cash for its treasury, a little resolve for its public.</summary>
@@ -422,7 +278,14 @@ public static class SeparatePeace
             var hasMinDays = c.ElapsedDays - war.StartedDay >= Math.Max(0, d.SeparatePeaceMinimumDays);
             if (!hasMinDays && !forcePeace) continue;
 
-            foreach (var memberId in war.AttackerAllies.Concat(war.DefenderAllies).OrderBy(id => id).ToArray())
+            // Every member, and the two leaders when a leader may make its own peace: a leader that has
+            // lost its war goes only near the end (SeparatePeaceSwitchThreshold), and only when somebody
+            // on its side carries the war on (Refusal).
+            var candidates = new List<int>(war.AttackerAllies.Count + war.DefenderAllies.Count + 2);
+            candidates.AddRange(war.AttackerAllies);
+            candidates.AddRange(war.DefenderAllies);
+            if (d.SeparatePeaceLeaderMayLeave && !war.CivilConflict) { candidates.Add(war.AttackerId); candidates.Add(war.DefenderId); }
+            foreach (var memberId in candidates.Distinct().OrderBy(id => id).ToArray())
             {
                 if (war.Ended || !war.Involves(memberId)) continue;
                 var member = c.NationById(memberId);
@@ -431,6 +294,7 @@ public static class SeparatePeace
                 if (!weekly && !totallyOccupied) continue;
                 if (!hasMinDays && !totallyOccupied) continue;
 
+                var leading = IsLeader(war, memberId);
                 var wish = Wish(c, war, member);
                 var attacking = war.IsAttacking(memberId);
                 var leader = c.NationById(attacking ? war.AttackerId : war.DefenderId);
@@ -440,6 +304,8 @@ public static class SeparatePeace
 
                 if (totallyOccupied)
                 {
+                    // An overrun leader is the whole war's business: the peace that ends it (PeaceNegotiation).
+                    if (leading) continue;
                     if (enemyLeader.IsHuman && !c.NobodyPlays)
                         PeaceAnnexation.OfferTotallyOccupiedSeparatePeace(c, war, enemyLeader, member, cooldownKey, d.SeparatePeaceCooldownDays);
                     else Sign(c, war, memberId, SeparatePeaceTerms.Concede);
@@ -447,41 +313,53 @@ public static class SeparatePeace
                 }
 
                 // The leader holds a wavering ally with money before it goes.
-                if (!leader.IsHuman && wish >= d.SeparatePeaceAiThreshold - 15f && leader.Treasury > leader.Gdp * .02f)
+                if (!leading && !leader.IsHuman && wish >= d.SeparatePeaceAiThreshold - 15f && leader.Treasury > leader.Gdp * .02f)
                     Subsidise(c, war, leader.Id, memberId);
 
                 if (member.DecisionAvailableDay.GetValueOrDefault(cooldownKey) > c.ElapsedDays) continue;
 
                 // The other side buys out a member that is close to going anyway.
-                if (!enemyLeader.IsHuman && wish >= d.SeparatePeaceAiThreshold - 20f &&
+                if (!leading && !enemyLeader.IsHuman && wish >= d.SeparatePeaceAiThreshold - 20f &&
                     enemyLeader.Treasury > enemyLeader.Gdp * d.SeparatePeaceBribeShare * 2f &&
                     Acceptance(c, war, memberId, SeparatePeaceTerms.Bought) >= 50f)
                 {
                     member.DecisionAvailableDay[cooldownKey] = c.ElapsedDays + d.SeparatePeaceCooldownDays;
                     if (member.IsHuman && !c.NobodyPlays) { Offer(c, war, member, enemyLeader, SeparatePeaceTerms.Bought, fromMember: false); continue; }
-                    if (wish + MemberGain(SeparatePeaceTerms.Bought) >= d.SeparatePeaceAiThreshold)
-                    { Sign(c, war, memberId, SeparatePeaceTerms.Bought); continue; }
+                    if (SignWritten(c, war, Draft(c, war, memberId, SeparatePeaceTerms.Bought))) continue;
                 }
 
-                if (member.IsHuman && !c.NobodyPlays) continue;
+                // A player who is losing badly is put the other side's terms in writing, as a computer
+                // government would be: the ground they stand on, and money once the country is desperate.
+                if (member.IsHuman && !c.NobodyPlays)
+                {
+                    // A leader is put the whole war's peace instead (PeaceOffers from PeaceNegotiation).
+                    if (!leading && !enemyLeader.IsHuman && wish >= d.SeparatePeaceDemandWish && PutDemand(c, war, member, enemyLeader))
+                        member.DecisionAvailableDay[cooldownKey] = c.ElapsedDays + d.SeparatePeaceCooldownDays;
+                    continue;
+                }
                 wish = Wish(c, war, member);
-                if (wish < d.SeparatePeaceAiThreshold) continue;
+                if (wish < (leading ? d.SeparatePeaceSwitchThreshold : d.SeparatePeaceAiThreshold)) continue;
                 member.DecisionAvailableDay[cooldownKey] = c.ElapsedDays + d.SeparatePeaceCooldownDays;
 
                 // Changing sides: the side it is on losing badly, and the other one nearer to it.
                 var sideScore = attacking ? war.WarScore : -war.WarScore;
                 var toLeader = CampaignDiplomacy.Peek(c, memberId, leader.Id)?.Opinion ?? 0f;
                 var toEnemy = CampaignDiplomacy.Peek(c, memberId, enemyLeader.Id)?.Opinion ?? 0f;
-                var switchSides = wish >= d.SeparatePeaceSwitchThreshold && sideScore < -35f && toEnemy > toLeader + 30f &&
+                var switchSides = !leading && wish >= d.SeparatePeaceSwitchThreshold && sideScore < -35f && toEnemy > toLeader + 30f &&
                                   PoliticsCore.IdeologicalDistance(member, enemyLeader) < PoliticsCore.IdeologicalDistance(member, leader);
 
+                var settled = false;
                 foreach (var terms in PreferredTerms(c, war, member))
                 {
-                    if (enemyLeader.IsHuman && !c.NobodyPlays) { Offer(c, war, enemyLeader, member, terms, fromMember: true); break; }
+                    if (enemyLeader.IsHuman && !c.NobodyPlays) { Offer(c, war, enemyLeader, member, terms, fromMember: true); settled = true; break; }
                     if (Acceptance(c, war, memberId, terms) < 50f) continue;
-                    Sign(c, war, memberId, terms, switchSides);
+                    settled = Sign(c, war, memberId, terms, switchSides);
                     break;
                 }
+                // Nothing it asked for was enough: the other side writes its own terms, Brest-Litovsk
+                // fashion, and the member signs them if it is beaten enough to.
+                if (!settled && !enemyLeader.IsHuman && wish >= d.SeparatePeaceDemandWish)
+                    DemandAndSign(c, war, member, enemyLeader);
             }
         }
     }
@@ -588,10 +466,9 @@ public sealed class SeparatePeaceCommand : ICampaignCommand
         }
         if (!war.Opposes(IssuerId, MemberId)) return;
         if (member.IsHuman && !campaign.NobodyPlays) { SeparatePeace.Offer(campaign, war, member, campaign.NationById(IssuerId), Terms, fromMember: false); return; }
-        if (SeparatePeace.Wish(campaign, war, member) + SeparatePeace.MemberGain(Terms) >= campaign.Defines.SeparatePeaceAiThreshold &&
-            SeparatePeace.Acceptance(campaign, war, MemberId, Terms) >= 50f)
-            SeparatePeace.Sign(campaign, war, MemberId, Terms);
-        else war.LastNegotiation = Loc.Format("{0} will not leave its allies.", member.DisplayName);
+        // The other side's offer, written out and weighed by the member as any separate peace is.
+        if (!SeparatePeace.SignWritten(campaign, war, SeparatePeace.Draft(campaign, war, MemberId, Terms, proposerId: IssuerId)))
+            war.LastNegotiation = Loc.Format("{0} will not leave its allies.", member.DisplayName);
     }
 }
 

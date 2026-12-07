@@ -16,14 +16,19 @@ public partial class DealOrForceGame
             ObserverUiRules.IsObserving(_campaign, _observerMode) || war.Ended || !war.Involves(player.Id)) return;
         var attacking = war.IsAttacking(player.Id);
         var leader = SeparatePeace.IsLeader(war, player.Id);
-        var enemyMembers = war.EnemiesOf(player.Id).Where(id => !SeparatePeace.IsLeader(war, id)).ToList();
+        // A leader may make its own peace too, when somebody on its side would carry the war on.
+        var leadersMayLeave = _campaign.Defines.SeparatePeaceLeaderMayLeave && !war.CivilConflict;
+        var enemyMembers = war.EnemiesOf(player.Id)
+            .Where(id => !SeparatePeace.IsLeader(war, id) || (leadersMayLeave && SeparatePeace.Successor(_campaign, war, id) >= 0))
+            .ToList();
         var ownMembers = war.Side(attacking).Where(id => id != player.Id && !SeparatePeace.IsLeader(war, id)).ToList();
-        if (leader && enemyMembers.Count == 0 && ownMembers.Count == 0 && war.SeparatePeaces.Count == 0) return;
+        var mayLeave = !leader || (leadersMayLeave && SeparatePeace.Successor(_campaign, war, player.Id) >= 0);
+        if (!mayLeave && enemyMembers.Count == 0 && ownMembers.Count == 0 && war.SeparatePeaces.Count == 0) return;
 
         _warDetailActions.AddChild(RowLabel("SEPARATE PEACE", 12, Ui.Colour("text.caption")));
 
-        // ---- our own way out, when we came into somebody else's war.
-        if (!leader)
+        // ---- our own way out: a member of somebody else's war, or a leader whose side would fight on.
+        if (mayLeave)
         {
             var refusal = SeparatePeace.Refusal(_campaign, war, player.Id);
             var wish = SeparatePeace.Wish(_campaign, war, player);
@@ -38,6 +43,7 @@ public partial class DealOrForceGame
             foreach (var terms in new[] { SeparatePeaceTerms.WhiteExit, SeparatePeaceTerms.Indemnity, SeparatePeaceTerms.Concede })
                 row.AddChild(SeparatePeaceButton(war, player.Id, player.Id, terms, false, refusal));
             row.AddChild(SeparatePeaceButton(war, player.Id, player.Id, SeparatePeaceTerms.WhiteExit, true, refusal));
+            row.AddChild(SeparatePeaceTableButton(war, player.Id, refusal));
         }
 
         // ---- the other side's coalition, one member at a time.
@@ -57,6 +63,7 @@ public partial class DealOrForceGame
                 row.AddChild(name);
                 row.AddChild(SeparatePeaceButton(war, player.Id, memberId, SeparatePeaceTerms.WhiteExit, false, refusal, "Let them go"));
                 row.AddChild(SeparatePeaceButton(war, player.Id, memberId, SeparatePeaceTerms.Bought, false, refusal, "Pay them to leave"));
+                row.AddChild(SeparatePeaceTableButton(war, memberId, refusal));
             }
 
         // ---- our own allies: who is wavering, and money to keep them.
@@ -91,6 +98,9 @@ public partial class DealOrForceGame
                 ? Simulation.Loc.Format("{0} changed sides on {1}.", who, LandArrangementSystem.DateOfDay(_campaign, left.Day))
                 : Simulation.Loc.Format("{0} made a separate peace with {1} on {2}: {3}.", who, with,
                     LandArrangementSystem.DateOfDay(_campaign, left.Day), SeparatePeace.TermsName(left.Terms));
+            // A written treaty says what it did: who took which regions, who paid whom.
+            if (!string.IsNullOrEmpty(left.Summary))
+                text = LandArrangementSystem.DateOfDay(_campaign, left.Day) + ". " + left.Summary;
             var label = RowLabel(text, 11, Ui.Colour("text.caption"));
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _warDetailActions.AddChild(label);
@@ -110,6 +120,21 @@ public partial class DealOrForceGame
         if (switchSides)
             tip += "\n" + Tr("We leave this war and join the other side of it at once. The allies we leave behind become our enemies, and will not forget it.");
         button.TooltipText = Ui.Tip(tip);
+        return button;
+    }
+
+    /// <summary>
+    /// The table for this country's separate peace: the player's own way out, or the terms on which the
+    /// player's side lets one of the other side's countries go - ground, money, a subject arrangement,
+    /// changing sides - written as any peace is written.
+    /// </summary>
+    private Button SeparatePeaceTableButton(StrategicWar war, int memberId, string refusal)
+    {
+        var captured = memberId;
+        var button = ActionButton("Write the terms…", () => OpenPeaceConference(war, captured), 148, 30);
+        button.Disabled = refusal.Length > 0;
+        button.TooltipText = Ui.Tip(refusal.Length > 0 ? refusal
+            : Tr("Open the peace table for this separate peace: provinces, money, disarmament, a subject arrangement or changing sides, priced the way any peace is."));
         return button;
     }
 

@@ -1340,6 +1340,9 @@ public sealed partial class GlobePresentation : SubViewportContainer
             {
                 if (province <= 0 || province > topology.ProvinceCount) continue;
                 var write = province * 4;
+                if (_peacePreviewOwners.Count > 0)
+                    packed = _peacePreviewOwners.TryGetValue(province, out var receiver) &&
+                             _colorByMapIndex.TryGetValue(receiver, out var receiverColor) ? receiverColor : 0xE7C966FFu;
                 pixels[write] = (byte)((packed >> 24) & 0xFF);
                 pixels[write + 1] = (byte)((packed >> 16) & 0xFF);
                 pixels[write + 2] = (byte)((packed >> 8) & 0xFF);

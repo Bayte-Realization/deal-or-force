@@ -87,6 +87,19 @@ public sealed class PeaceDemand
     /// <summary>Proposer offers a ten-year protected truce.</summary>
     public bool OfferLongTruce;
 
+    /// <summary>
+    /// The country this treaty takes out of the war while everybody else fights on, or -1 for a
+    /// peace that ends the whole war. A separate peace is written with the same terms as any other
+    /// (SeparatePeace.SignWritten): what the other side takes from the country leaving, what the
+    /// country leaving takes or gives, and who receives each province.
+    /// </summary>
+    public int SeparateMemberId = -1;
+
+    /// <summary>In a separate peace: the country leaving joins the other side of the same war at once.</summary>
+    public bool SwitchSides;
+
+    public bool IsSeparate => SeparateMemberId >= 0;
+
     public bool HasDemands => Provinces.Count > 0 || Reparations || TradeConcessions ||
                               Demilitarise || Humiliate || LongTruce || Subjugate.Length > 0;
 
@@ -117,12 +130,12 @@ public static class PeaceConference
             .OrderBy(nation => nation.Id).ToArray());
     }
 
-    private static bool EligibleBeneficiary(Campaign campaign, Nation nation) =>
+    internal static bool EligibleBeneficiary(Campaign campaign, Nation nation) =>
         campaign.ProvinceMap is not null && nation is { Population: > 0, MapIndex: > 0 } &&
         !nation.Landless && nation.Movement is not { Dissolved: true } &&
         !campaign.Fallen.Contains(nation.Id) && campaign.HasOwnedLand(nation);
 
-    private static string BeneficiaryBlock(Campaign campaign, StrategicWar war, PeaceDemand demand)
+    internal static string BeneficiaryBlock(Campaign campaign, StrategicWar war, PeaceDemand demand)
     {
         // Missing recipient fields on old saves and old callers keep the original self-award semantics.
         if (demand is null || demand.BeneficiaryId == -1) return "";
@@ -278,6 +291,9 @@ public static class PeaceConference
         out PeaceDemand approved)
     {
         approved = null;
+        // A separate peace has rules of its own: one country leaves, the war goes on, and an empty
+        // treaty is the plainest one there is (leaving on the old lines).
+        if (demand is { IsSeparate: true }) return SeparatePeace.BlockReason(campaign, war, demand, out approved);
         if (war is null || war.Ended) return Loc.Get("There is no war to end");
         if (demand is null || demand.IsEmpty) return Loc.Get("The demand is empty; offer a white peace instead");
         if (!war.Involves(demand.ProposerId)) return Loc.Get("You are not a belligerent in this war");
@@ -409,25 +425,8 @@ public static class PeaceConference
     public static PeaceDemand Round(Campaign campaign, StrategicWar war, PeaceDemand demand)
     {
         if (demand is null) return null;
-        var rounded = new PeaceDemand
-        {
-            WarId = demand.WarId,
-            ProposerId = demand.ProposerId,
-            BeneficiaryId = demand.BeneficiaryId,
-            Subjugate = demand.Subjugate,
-            ReleaseRegions = demand.ReleaseRegions,
-            Reparations = demand.Reparations,
-            LongTruce = demand.LongTruce,
-            TradeConcessions = demand.TradeConcessions,
-            Demilitarise = demand.Demilitarise,
-            Humiliate = demand.Humiliate,
-            Unconditional = demand.Unconditional,
-            OfferReparations = demand.OfferReparations,
-            OfferTradeConcessions = demand.OfferTradeConcessions,
-            OfferDemilitarise = demand.OfferDemilitarise,
-            OfferDropClaims = demand.OfferDropClaims,
-            OfferLongTruce = demand.OfferLongTruce
-        };
+        if (demand.IsSeparate) return SeparatePeace.Round(campaign, war, demand);
+        var rounded = CopyTerms(demand);
         foreach (var op in demand.OfferProvinces) rounded.OfferProvinces.Add(op);
         var proposer = campaign?.NationById(demand.ProposerId);
         var beneficiary = Beneficiary(campaign, demand);
@@ -447,6 +446,32 @@ public static class PeaceConference
         foreach (var province in territory)
             rounded.Provinces.Add(province);
         return rounded;
+    }
+
+    /// <summary>Every term of a demand but its two province lists, copied.</summary>
+    internal static PeaceDemand CopyTerms(PeaceDemand demand)
+    {
+        return new PeaceDemand
+        {
+            WarId = demand.WarId,
+            ProposerId = demand.ProposerId,
+            BeneficiaryId = demand.BeneficiaryId,
+            Subjugate = demand.Subjugate,
+            ReleaseRegions = demand.ReleaseRegions,
+            Reparations = demand.Reparations,
+            LongTruce = demand.LongTruce,
+            TradeConcessions = demand.TradeConcessions,
+            Demilitarise = demand.Demilitarise,
+            Humiliate = demand.Humiliate,
+            Unconditional = demand.Unconditional,
+            OfferReparations = demand.OfferReparations,
+            OfferTradeConcessions = demand.OfferTradeConcessions,
+            OfferDemilitarise = demand.OfferDemilitarise,
+            OfferDropClaims = demand.OfferDropClaims,
+            OfferLongTruce = demand.OfferLongTruce,
+            SeparateMemberId = demand.SeparateMemberId,
+            SwitchSides = demand.SwitchSides
+        };
     }
 
     /// <summary>
@@ -503,6 +528,8 @@ public static class PeaceConference
 
     public static bool Resolve(Campaign campaign, StrategicWar war, PeaceDemand demand)
     {
+        // One country leaving while the war goes on: signed by its own rules (SeparatePeace).
+        if (demand is { IsSeparate: true }) return SeparatePeace.SignWritten(campaign, war, demand);
         // A forged or stale recipient must not change even negotiation metadata, let alone a border.
         if (BeneficiaryBlock(campaign, war, demand).Length > 0) return false;
         // Validate before indexing provinces in Round, and leave a refused draft intact.
@@ -945,6 +972,14 @@ public sealed class PeaceLedger
     private Dictionary<(int Region, int Holder), LandPriceTerms> _demandLandTerms;
     private bool _surveyed;
     private float _resistance = -1f;
+
+    /// <summary>
+    /// A separate peace's ledger (SeparatePeace.Ledger): the givers are one side of a pair rather than
+    /// the whole enemy coalition, "held" means held by anybody on the proposer's side, and the budget
+    /// is not a war score, so the two clauses that cap a bill at the war's budget do not apply.
+    /// </summary>
+    private readonly bool _separate;
+    private readonly HashSet<ushort> _heldBy;
     [ThreadStatic] private static Dictionary<int, (int Province, float Distance)> _surveyCapitalsScratch;
 
     /// <summary>How much fight the loser still has (PeaceConference.Resistance), read once per ledger.</summary>
@@ -962,6 +997,27 @@ public sealed class PeaceLedger
             foreach (var enemyId in war.EnemiesOf(proposerId))
                 if (campaign.NationById(enemyId) is { } enemy) _enemies[enemy.MapIndex] = enemy;
         Budget = PeaceConference.Budget(campaign, war, proposerId);
+    }
+
+    /// <summary>The ledger of a separate peace. See <see cref="_separate"/>.</summary>
+    internal PeaceLedger(Campaign campaign, StrategicWar war, int proposerId, int beneficiaryId, int loserId,
+        IEnumerable<int> givers, IEnumerable<int> heldBy, float resistance)
+    {
+        _campaign = campaign;
+        _war = war;
+        _separate = true;
+        _proposer = campaign.NationById(proposerId);
+        _beneficiary = campaign.NationById(beneficiaryId == -1 ? proposerId : beneficiaryId);
+        _loser = campaign.NationById(loserId);
+        if (givers is not null)
+            foreach (var id in givers)
+                if (campaign.NationById(id) is { } giver) _enemies[giver.MapIndex] = giver;
+        _heldBy = new HashSet<ushort>();
+        if (heldBy is not null)
+            foreach (var id in heldBy)
+                if (campaign.NationById(id) is { } holder) _heldBy.Add((ushort)holder.MapIndex);
+        _resistance = M.Clamp01(resistance);
+        Budget = 0f;
     }
 
     /// <summary>
@@ -1042,7 +1098,9 @@ public sealed class PeaceLedger
         string reason;
 
         var held = _campaign.ProvinceController is not null &&
-                   _campaign.ProvinceController[province] == (ushort)_proposer.MapIndex;
+                   (_heldBy is not null
+                       ? _heldBy.Contains(_campaign.ProvinceController[province])
+                       : _campaign.ProvinceController[province] == (ushort)_proposer.MapIndex);
         var secured = _campaign.ProvinceOccupation is not null &&
                       _campaign.ProvinceOccupation[province] >= defines.OccupationSecureThreshold;
         if (held && secured) { cost *= defines.PeaceCostSecuredFactor; reason = explain ? "occupied and secure" : ""; }
@@ -1179,10 +1237,10 @@ public sealed class PeaceLedger
             : _war.IsAttacking(_proposer.Id) ? _war.WarScore : -_war.WarScore;
         var share = Math.Clamp(_campaign.Defines.AiPeaceBudgetShare, 0.05f, 1f);
         var ceiling = Budget * share;
-        if (Budget > 0f && score >= 0f && heldBill > ceiling)
+        if (!_separate && Budget > 0f && score >= 0f && heldBill > ceiling)
             heldBill = MathF.Max(0.01f, ceiling);
         var total = heldBill + otherBill;
-        if (total > Budget && demand.Provinces.Count > 0 && demand.Subjugate.Length == 0 && !demand.ReleaseRegions &&
+        if (!_separate && total > Budget && demand.Provinces.Count > 0 && demand.Subjugate.Length == 0 && !demand.ReleaseRegions &&
             _loser is not null && Reintegration.CanAnnexWhole(_campaign, _war, beneficiary, _loser))
         {
             var loserGround = Reintegration.Everything(_campaign, _loser);
@@ -1238,6 +1296,11 @@ public sealed class PeaceLedger
 
     internal float NetBalance(PeaceDemand demand, out float cost)
     {
+        if (_separate)
+        {
+            cost = Cost(demand);
+            return Budget - cost;
+        }
         var score = _war is null || _proposer is null ? 0f
             : _war.IsAttacking(_proposer.Id) ? _war.WarScore : -_war.WarScore;
         var enemyAdvantageFloor = demand is { HasOffers: true } && score < 0f ? -score * 0.65f : 0f;
@@ -1318,6 +1381,9 @@ public sealed class BilateralPeaceCommand : ICampaignCommand
     public string Subjugate = "";
     public int[] OfferProvinces = Array.Empty<int>();
     public bool OfferReparations, OfferTradeConcessions, OfferDemilitarise, OfferDropClaims, OfferLongTruce;
+    /// <summary>A separate peace: the country that leaves, or -1 (PeaceDemand.SeparateMemberId).</summary>
+    public int SeparateMemberId = -1;
+    public bool SwitchSides;
     public bool Delivered { get; private set; }
     public string Note { get; private set; } = "";
 
@@ -1339,7 +1405,9 @@ public sealed class BilateralPeaceCommand : ICampaignCommand
         OfferTradeConcessions = d.OfferTradeConcessions,
         OfferDemilitarise = d.OfferDemilitarise,
         OfferDropClaims = d.OfferDropClaims,
-        OfferLongTruce = d.OfferLongTruce
+        OfferLongTruce = d.OfferLongTruce,
+        SeparateMemberId = d.SeparateMemberId,
+        SwitchSides = d.SwitchSides
     };
 
     public void Apply(Campaign c)
@@ -1367,7 +1435,9 @@ public sealed class BilateralPeaceCommand : ICampaignCommand
             OfferTradeConcessions = OfferTradeConcessions,
             OfferDemilitarise = OfferDemilitarise,
             OfferDropClaims = OfferDropClaims,
-            OfferLongTruce = OfferLongTruce
+            OfferLongTruce = OfferLongTruce,
+            SeparateMemberId = SeparateMemberId,
+            SwitchSides = SwitchSides
         };
         foreach (var p in Provinces ?? Array.Empty<int>()) draft.Provinces.Add(p);
         foreach (var op in OfferProvinces ?? Array.Empty<int>()) draft.OfferProvinces.Add(op);
@@ -1375,12 +1445,17 @@ public sealed class BilateralPeaceCommand : ICampaignCommand
         Note = PeaceConference.BlockReason(c, war, draft);
         if (Note.Length > 0) return;
         var proposer = c.NationById(IssuerId);
-        var opponent = c.NationById(war.EnemyLeaderOf(IssuerId));
-        Note = PeaceOffers.DeliveryBlockReason(c, war, proposer, opponent);
+        var opponent = draft.IsSeparate ? SeparatePeace.Counterparty(c, war, draft) : c.NationById(war.EnemyLeaderOf(IssuerId));
+        Note = PeaceOffers.DeliveryBlockReason(c, war, proposer, opponent, draft);
         if (Note.Length > 0) return;
         Delivered = PeaceOffers.Put(c, war, proposer, opponent, draft);
+        // A separate peace signed at once ends nothing but one country's part in the war: say what it did.
+        var leftNow = draft.IsSeparate && !war.Involves(draft.SeparateMemberId);
         Note = Delivered
-            ? (war.Ended ? war.PeaceSummary : Loc.Get("The peace offer is awaiting their answer."))
+            ? (war.Ended ? war.PeaceSummary
+                : leftNow ? war.SeparatePeaces.LastOrDefault()?.Summary ?? ""
+                : Loc.Get("The peace offer is awaiting their answer."))
+            : draft.IsSeparate && war.LastNegotiation.Length > 0 ? war.LastNegotiation
             : Loc.Get("The offer cannot bypass a human coalition member or replace a pending offer.");
     }
 }

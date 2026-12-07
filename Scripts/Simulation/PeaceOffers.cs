@@ -27,10 +27,27 @@ public static class PeaceOffers
     public const int OfferStandsForDays = 60;
 
     /// <summary>The authority and pending-offer guard shared by execution and the conference preview.</summary>
-    public static string DeliveryBlockReason(Campaign campaign, StrategicWar war, Nation proposer, Nation opponent)
+    public static string DeliveryBlockReason(Campaign campaign, StrategicWar war, Nation proposer, Nation opponent) =>
+        DeliveryBlockReason(campaign, war, proposer, opponent, null);
+
+    /// <summary>
+    /// The same, knowing the paper. A separate peace is addressed to one country - the one leaving,
+    /// or the leader of the side it leaves - and takes nobody else out of the war, so the rule that
+    /// keeps a computer from settling a coalition war over a human ally's head does not apply to it.
+    /// </summary>
+    public static string DeliveryBlockReason(Campaign campaign, StrategicWar war, Nation proposer, Nation opponent,
+        PeaceDemand demand)
     {
         if (campaign is null || war is null || war.Ended || proposer is null || opponent is null)
             return Loc.Get("There is no war to end");
+        if (demand is { IsSeparate: true })
+        {
+            if (SeparatePeace.Counterparty(campaign, war, demand)?.Id != opponent.Id)
+                return Loc.Get("A separate peace is put to the country leaving, or to the leader of the side it leaves.");
+            if (opponent.IsHuman && (war.PendingOffer is not null || war.PendingOfferFromId >= 0))
+                return Loc.Get("The offer cannot bypass a human coalition member or replace a pending offer.");
+            return "";
+        }
         if (!CanAddress(campaign, war, proposer, opponent) ||
             (opponent.IsHuman && (war.PendingOffer is not null || war.PendingOfferFromId >= 0)))
             return Loc.Get("The offer cannot bypass a human coalition member or replace a pending offer.");
@@ -47,7 +64,7 @@ public static class PeaceOffers
     {
         if (campaign is null || war is null || war.Ended || proposer is null || opponent is null) return false;
         if (demand is null || demand.ProposerId != proposer.Id || demand.WarId != war.Id) return false;
-        if (DeliveryBlockReason(campaign, war, proposer, opponent).Length > 0) return false;
+        if (DeliveryBlockReason(campaign, war, proposer, opponent, demand).Length > 0) return false;
         if (!opponent.IsHuman) return PeaceConference.Resolve(campaign, war, demand);
         if (PeaceConference.BlockReason(campaign, war, demand, out var rounded).Length > 0) return false;
 
@@ -62,7 +79,9 @@ public static class PeaceOffers
         war.PendingOfferExpiresDay = campaign.ElapsedDays + OfferStandsForDays;
         war.LastPeaceProposalDay = campaign.ElapsedDays;
         if (!proposer.IsHuman) war.LastOfferToPlayerDay = campaign.ElapsedDays;
-        war.LastNegotiation = $"{proposer.Name} has put a settlement to you";
+        war.LastNegotiation = demand.IsSeparate
+            ? Loc.Format("{0} has put a separate peace to you", proposer.DisplayName)
+            : $"{proposer.Name} has put a settlement to you";
         campaign.MarkStrategicChange();
         return true;
     }
@@ -156,7 +175,9 @@ public static class PeaceOffers
         if (refusedWritten != written) return true;
         if (!written) return refusedTerms != terms;
         if (refused is null || offer is null) return (refused is null) != (offer is null);
-        if (refused.BeneficiaryId != offer.BeneficiaryId || refused.ReleaseRegions != offer.ReleaseRegions ||
+        if (refused.SeparateMemberId != offer.SeparateMemberId || refused.SwitchSides != offer.SwitchSides ||
+            refused.OfferReparations != offer.OfferReparations ||
+            refused.BeneficiaryId != offer.BeneficiaryId || refused.ReleaseRegions != offer.ReleaseRegions ||
             refused.Reparations != offer.Reparations || refused.TradeConcessions != offer.TradeConcessions ||
             refused.Demilitarise != offer.Demilitarise || refused.Humiliate != offer.Humiliate ||
             refused.LongTruce != offer.LongTruce || (refused.Subjugate ?? "") != (offer.Subjugate ?? ""))
@@ -190,7 +211,21 @@ public static class PeaceOffers
     /// <summary>Whether this war is waiting on an answer from this country.</summary>
     public static bool AwaitingAnswer(StrategicWar war, int nationId) =>
         war is { Ended: false } && war.PendingOfferFromId >= 0 &&
-        war.Opposes(war.PendingOfferFromId, nationId);
+        (war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true } separate
+            ? Addressee(war, separate) == nationId
+            : war.Opposes(war.PendingOfferFromId, nationId));
+
+    /// <summary>
+    /// Who answers a separate peace: the country leaving, when the other side wrote it; the leader of
+    /// the side it leaves, when the country leaving wrote it. -1 when it has left already.
+    /// </summary>
+    public static int Addressee(StrategicWar war, PeaceDemand separate)
+    {
+        if (war is null || separate is not { IsSeparate: true } || !war.Involves(separate.SeparateMemberId)) return -1;
+        return separate.ProposerId == separate.SeparateMemberId
+            ? war.EnemyLeaderOf(separate.SeparateMemberId)
+            : separate.SeparateMemberId;
+    }
 
     // The current offer has one recipient, not a multilateral consent ballot.
     // Do not let AI settle over a human coalition ally's head. Such coalitions
@@ -227,6 +262,7 @@ public static class PeaceOffers
         var demand = war.PendingOffer;
         var topology = campaign.ProvinceMap;
         if (demand is null || topology is null) return $"{name} proposes a settlement.";
+        if (demand.IsSeparate) return SeparatePeace.Describe(campaign, war, demand);
 
         var lines = new List<string>();
         var beneficiary = PeaceConference.Beneficiary(campaign, demand);
@@ -294,7 +330,9 @@ public static class PeaceOffers
         {
             var proposer = campaign?.NationById(proposerId);
             var opponent = campaign?.NationById(answeringNationId);
-            if (proposer is null || opponent is null || !CanAddress(campaign, war, proposer, opponent))
+            var separate = written && demand is { IsSeparate: true };
+            if (proposer is null || opponent is null ||
+                (separate ? PeaceOffers.Addressee(war, demand) != opponent.Id : !CanAddress(campaign, war, proposer, opponent)))
             {
                 war.LastNegotiation = Loc.Get("The offer cannot bypass a human coalition member or replace a pending offer.");
                 return false;

@@ -33,6 +33,14 @@ public partial class DealOrForceGame
         var player = _campaign.Player;
         _peaceDemand.ReleaseRegions = false;
         _peaceDemand.Subjugate = "";
+        if (PeaceIsSeparate)
+        {
+            // A separate peace has one country to take from: all of its ground at once.
+            foreach (var province in SeparatePeace.Claimable(_campaign, _peaceWar, _peaceDemand))
+                _peaceDemand.Provinces.Add(province);
+            RefreshPeaceConference();
+            return;
+        }
         var enemyLeader = _campaign.NationById(_peaceWar.EnemyLeaderOf(player.Id));
         var leaderProvinces = new List<int>();
         if (enemyLeader is not null)
