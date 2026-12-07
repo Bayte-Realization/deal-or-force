@@ -45,7 +45,7 @@ function godot() {
       if (path) candidates.push(path);
     } catch { /* a malformed config is not a reason to fail the tool */ }
   }
-  const fallback = 'C:\\GodotEngineNet 4.8-RC1\\Godot_v4.8-rc1_mono_win64_console.exe';
+  const fallback = 'C:\\GodotEngineNet 4.8-RC2\\Godot_v4.8-rc2_mono_win64_console.exe';
   candidates.push(fallback);
   for (const cand of candidates) {
     if (!cand || !existsSync(cand)) continue;

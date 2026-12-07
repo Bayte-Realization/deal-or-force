@@ -8,13 +8,15 @@
 //   proposer_gives_any   - the sender puts at least one of these on the table
 //   only                 - every term on the table, on either side, is one of these
 //   recipient_gives_none - the addressed country is asked for nothing at all
-// term ids: regions, release_regions, cash, lift_embargo, non_aggression, trade_agreement
+// term ids: regions, release_regions, cash, lift_embargo, non_aggression, trade_agreement,
+//           subject_transfer, subject_release, become_subject, guarantee, renounce_claims
 //           (lease_region and cash_stream are accepted for terms the table does not have yet)
 //
 // modes: ask (the paper waits), beneficial (signed when the game's own count puts it at least
 // AutoAcceptMargin points in the player's favour - defines/58_deals.json), decline.
-// "beneficial" is refused at load for any kind that could make the player give up land, and the
-// rule checks the terms again when it answers: no rule ever gives land away.
+// "beneficial" is refused at load for any kind that could make the player give up land or one of the
+// sovereignty terms (a subject, the country itself, a guarantee, a title), and the rule checks the terms
+// again when it answers: no rule ever gives land or sovereignty away, nor takes on a subject to defend.
 // A mod adds a kind by id, changes one by repeating its id, or removes one with "remove": true.
 {
   "answer_kinds": [

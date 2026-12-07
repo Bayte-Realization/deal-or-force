@@ -19,6 +19,9 @@ public sealed class UltimatumPaper
     public bool TradeAgreement, EmbargoThird, BreakNamed, CancelGuarantee, JoinAlliance, AcceptGuarantee, MilitaryAccess;
     public bool WhitePeace, CedeOccupied, Humiliate, ReleaseNamed, Liberate;
     public int EmbargoOnId, BreakWithId, CancelGuaranteeId, ReleaseSubjectId, LiberateRegion;
+    /// <summary>Hand one subject over to the demander; give up every title to the demander's land.</summary>
+    public bool TransferNamed, RenounceClaims;
+    public int TransferSubjectId;
     public UltimatumPaperState State;
     public string Reason = "";
 
@@ -38,7 +41,8 @@ public sealed class UltimatumPaper
         CancelGuaranteeId = CancelGuaranteeId, JoinAlliance = JoinAlliance, AcceptGuarantee = AcceptGuarantee,
         MilitaryAccess = MilitaryAccess, WhitePeace = WhitePeace, CedeOccupied = CedeOccupied,
         Humiliate = Humiliate, ReleaseNamed = ReleaseNamed, ReleaseSubjectId = ReleaseSubjectId,
-        Liberate = Liberate, LiberateRegion = LiberateRegion
+        Liberate = Liberate, LiberateRegion = LiberateRegion,
+        TransferNamed = TransferNamed, TransferSubjectId = TransferSubjectId, RenounceClaims = RenounceClaims
     };
 
     [JsonIgnore] public bool Pending => State == UltimatumPaperState.Pending;
@@ -75,6 +79,7 @@ public static partial class Ultimatum
         WhitePeace = paper.WhitePeace, CedeOccupied = paper.CedeOccupied, Humiliate = paper.Humiliate,
         ReleaseNamed = paper.ReleaseNamed, ReleaseSubjectId = paper.ReleaseSubjectId,
         Liberate = paper.Liberate, LiberateRegion = paper.LiberateRegion,
+        TransferNamed = paper.TransferNamed, TransferSubjectId = paper.TransferSubjectId, RenounceClaims = paper.RenounceClaims,
         State = paper.State, Reason = paper.Reason ?? ""
     };
 
@@ -108,6 +113,7 @@ public static partial class Ultimatum
             WhitePeace = demand.WhitePeace, CedeOccupied = demand.CedeOccupied, Humiliate = demand.Humiliate,
             ReleaseNamed = demand.ReleaseNamed, ReleaseSubjectId = demand.ReleaseSubjectId,
             Liberate = demand.Liberate, LiberateRegion = demand.LiberateRegion,
+            TransferNamed = demand.TransferNamed, TransferSubjectId = demand.TransferSubjectId, RenounceClaims = demand.RenounceClaims,
             State = UltimatumPaperState.Pending
         };
         c.UltimatumPapers.Add(paper);

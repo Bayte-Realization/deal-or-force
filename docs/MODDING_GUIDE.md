@@ -1911,9 +1911,10 @@ shows`: it fails if a caption from the sources did not reach it, and prints each
 coverage. Captions assembled on the fly — a country name, a number, a date — are not keys and are
 not expected in the index.
 
-The language is switched with the button in the main menu; the list is collected from every
-loaded table, modded ones included. The console command `loc <language>` switches the language
-and shows how many keys are translated and which are left.
+The language is chosen in Settings → Interface, on a list of every language the base game and
+the enabled mods have (see *Languages* below); the menu's "Language: …" button opens it. The
+console command `loc <language>` switches the language and shows how many keys are translated and
+which are left.
 
 **Plurals.** Russian counts in threes — 1 division, 2 divisions, 5 divisions — and English in
 twos, and no translation can fix that if the form was chosen in the source. So the number chooses
@@ -1964,8 +1965,9 @@ translates is kept, the rest arrives in English, and `language.name`, `language.
 and the language is on the selector. An existing file is never overwritten.
 
 **Letters the shipped face lacks.** Chinese, Japanese, Arabic and Hindi need a face that has them.
-The translation mod declares one as the `ui.default` role in its own `fonts/` folder (the format is
-in `game/fonts/00_fonts.json`) and ships the font file beside it.
+List the system families or your own font file under `fonts` in the language's `_language.json`
+(see *Languages* below); to replace the interface face for every language instead, declare the
+`ui.default` role in the mod's own `fonts/` folder (the format is in `game/fonts/00_fonts.json`).
 
 **What the bench checks.** Every loaded language, on every run — `SimBench --loc` runs the check
 alone in seconds: the language names itself (`language.name`); its plural rule and its culture
@@ -1973,6 +1975,63 @@ exist; and no translated line asks `string.Format` for an argument its English l
 or has a brace that does not close. None of those is a crash — `Loc.Format` catches them — which
 is exactly why they are checked: the player would read `{2}` or the raw pattern, and nobody would
 find out.
+
+### Languages
+
+A language is a folder: `localization/<id>/`, the folder name being the language's id. Beside
+its tables lies a small `_language.json` that says what the language *is*:
+
+```json
+{
+  "id": "french",
+  "native_name": "Français",
+  "english_name": "French",
+  "flag": "FRA",
+  "culture": "fr-FR",
+  "plural": "one-other",
+  "fonts": [],
+  "direction": "ltr"
+}
+```
+
+| Field | What it does |
+|---|---|
+| `native_name` | the name on the language list, in the language itself |
+| `english_name` | the smaller line under it, so a player who cannot read the script still finds his own |
+| `flag` | a country tag whose `gfx/flags/flag_<tag>.png` stands beside the name |
+| `culture` | numbers and dates (`fr-FR` writes 1 234,5 and 07/12/2026) |
+| `plural` | `one-other`, `slavic` or `single` — see *Plurals* above |
+| `fonts` | typefaces for the script, first choice first: system families (`"Microsoft YaHei UI"`) or font files next to the descriptor (`"fonts/MyScript.ttf"`) |
+| `direction` | `ltr`, or `rtl` to mirror the interface for Arabic or Hebrew |
+
+Every field is optional, and the base game ships twelve: English, Русский, Français, Español,
+Deutsch, Italiano, Português, Türkçe, हिन्दी, 简体中文, 繁體中文 and 粵語. A language whose folder holds
+only the descriptor is already on the list and reads English everywhere — the game's fallback for
+any line a language has not written — so a translation is usable from its first line.
+
+**Adding a language from a mod.** Drop `localization/<id>/_language.json` and any number of tables
+into the mod; no code, no manifest entry. The worked example is `mods/_templates/language_mod/`
+(Polish). `loc <id> template` in the console writes every line the game has to translate.
+
+**Changing an existing language.** A table in `localization/french/` of your mod overrides the lines
+it names; mods load after the base game, later mods after earlier ones. A `_language.json` there
+changes only the fields it names — `{ "flag": "BEL" }` gives French a Belgian flag and leaves
+the rest alone. The older `language.name`, `language.culture` and `language.plural` rows in a table
+still work for a translation without a descriptor; where both speak, the descriptor wins.
+
+**Typefaces.** The interface faces carry Latin and Cyrillic. For any other letter the game uses the
+current language's `fonts` first and then the system's own choice, made by the language's culture
+— on Android that is the only way (it ships Noto Sans CJK and Noto Sans Devanagari, reached by
+locale, not by name). The game ships no CJK or Devanagari file of its own.
+
+**Numbers and casing.** The interface writes numbers and dates the language's way, while casing and
+sorting stay invariant for every language: under Turkish, `"ita".ToUpper()` is still `ITA`, not `İTA`.
+Text a mod wants cased in the reader's language asks for `Loc.Culture` by name.
+
+**Checking.** `Tools/audit-localization.ps1` reports every language against English: lines missing,
+lines translated twice differently, placeholder mismatches (`{0}` dropped or `{2}` invented),
+empty values. `-Fail` makes it fail on the last three; an unfinished language fails only when
+`-Complete <id>` names it.
 
 ### Interface: colours as data
 

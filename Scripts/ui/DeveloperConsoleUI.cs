@@ -101,6 +101,7 @@ public partial class DealOrForceGame
         var caption = LanguageButtonLabel();
         _languageButton.Text = caption;
         _languageButton.SetMeta(LocAppliedMeta, caption);
+        LanguageRows.MarkMenuButton(_languageButton);
     }
 
     // ExportVerification and graphics probes invoke ConsoleTag / ConsoleAdvance via Node.Call().

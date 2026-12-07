@@ -1,0 +1,11 @@
+{
+  "id": "example_language_polish",
+  "name": "Example: a new language, and one line of English changed",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 100,
+  "dependencies": [],
+  "gdscript_entry": "",
+  "csharp_assembly": ""
+}

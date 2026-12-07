@@ -69,9 +69,23 @@ public static partial class Ultimatum
         public bool BaseAccessLease;
         /// <summary>DIP-01: underwrite a sovereign credit / debt-relief package from this side's treasury.</summary>
         public bool SovereignCredit;
+        /// <summary>Hand one of this side's subjects (<see cref="SubjectTransferId"/>) to the other side, as the
+        /// same kind of dependency (SubjectTransfers). The bool is the term: id 0 is a real country.</summary>
+        public bool SubjectTransfer;
+        public int SubjectTransferId;
+        /// <summary>Release one of this side's subjects (<see cref="SubjectReleaseId"/>) to full independence.</summary>
+        public bool SubjectRelease;
+        public int SubjectReleaseId;
+        /// <summary>This side becomes the other side's subject, of kind <see cref="SubjectKind"/> (by its own choice).</summary>
+        public bool BecomeSubject;
+        public string SubjectKind = "";
+        /// <summary>This side guarantees the other side's independence (the ordinary guarantee).</summary>
+        public bool GuaranteeIndependence;
+        /// <summary>This side renounces every title it holds to land the other side holds: the border is recognised.</summary>
+        public bool RenounceClaims;
         public bool IsEmpty => (Regions?.Length ?? 0) == 0 && Cash <= 0 && !LiftEmbargo && !NonAggression &&
                                !TradeAgreement && !EnclaveCorridor && !TechnologyTransfer &&
-                               !BaseAccessLease && !SovereignCredit;
+                               !BaseAccessLease && !SovereignCredit && !HasPactTerms(this);
     }
 
     /// <summary>
@@ -100,7 +114,7 @@ public static partial class Ultimatum
         if (TradeOf(deal) is null || deal.ChokepointTransit || deal.CeasefireMediation) return false;
         static bool Bare(Side s) => s is null || ((s.Regions?.Length ?? 0) == 0 && s.Cash <= 0f &&
             !s.LiftEmbargo && !s.NonAggression && !s.EnclaveCorridor && !s.TechnologyTransfer &&
-            !s.BaseAccessLease && !s.SovereignCredit);
+            !s.BaseAccessLease && !s.SovereignCredit && !HasPactTerms(s));
         return Bare(deal.From) && Bare(deal.To);
     }
 
@@ -205,6 +219,9 @@ public static partial class Ultimatum
                     receiver.DecisionAvailableDay.TryGetValue($"deal_mediation/{lo}/{hi}", out var d2) && d2 > c.ElapsedDays ? d2 - c.ElapsedDays : 0);
                 return left > 0 ? Loc.Format("deal.refuse.clause_cooldown_fmt", left) : "";
             }
+            case "guarantee":
+            case "renounce_claims":
+                return PactTermRefusal(c, giver, receiver, clauseId);
             default:
                 return "";
         }
@@ -368,6 +385,8 @@ public static partial class Ultimatum
             treaties += v;
             breakdown?.Add((Loc.Get("deal.clause.ceasefire_mediation"), v));
         }
+        // Subjects, guarantees and recognised borders (DealPactTerms), priced by the same yardsticks.
+        ValuePactTerms(c, recipient, counterparty, receive, give, trust, ref land, ref treaties, breakdown);
 
         // A trade agreement is one shared term, counted by this country from its own seat - the
         // same count the button, the computer and the standing answers use (TradeTermsValue). It
@@ -468,7 +487,8 @@ public static partial class Ultimatum
         var hasSideClause = deal.From.EnclaveCorridor || deal.To.EnclaveCorridor ||
                             deal.From.TechnologyTransfer || deal.To.TechnologyTransfer ||
                             deal.From.BaseAccessLease || deal.To.BaseAccessLease ||
-                            deal.From.SovereignCredit || deal.To.SovereignCredit;
+                            deal.From.SovereignCredit || deal.To.SovereignCredit ||
+                            HasPactTerms(deal.From) || HasPactTerms(deal.To);
         if (deal.From.Cash == deal.To.Cash && (deal.From.Regions?.Length ?? 0) == 0 &&
             (deal.To.Regions?.Length ?? 0) == 0 && !deal.From.LiftEmbargo && !deal.To.LiftEmbargo &&
             !deal.From.NonAggression && !deal.To.NonAggression && !hasSideClause && trade is null && !hasSharedClause)
@@ -512,6 +532,7 @@ public static partial class Ultimatum
         if (deal.To.SovereignCredit && (reason = ClauseRefusal(c, to, from, "sovereign_credit")).Length > 0) return false;
         if (deal.ChokepointTransit && (reason = ClauseRefusal(c, from, to, "chokepoint_transit")).Length > 0) return false;
         if (deal.CeasefireMediation && (reason = ClauseRefusal(c, from, to, "ceasefire_mediation")).Length > 0) return false;
+        if ((reason = PactTermsRefusal(c, from, to, deal)).Length > 0) return false;
         if (trade is not null)
         {
             if (trade.Renewal ? relation?.TradeAgreement != true : relation?.TradeAgreement == true)
@@ -842,6 +863,7 @@ public static partial class Ultimatum
         }
         ApplyStrategicHalf(from, to, deal.From);
         ApplyStrategicHalf(to, from, deal.To);
+        ApplyPactTerms(c, from, to, deal);
         var pairLo = Math.Min(from.Id, to.Id);
         var pairHi = Math.Max(from.Id, to.Id);
         if (deal.ChokepointTransit)
@@ -908,6 +930,7 @@ public static partial class Ultimatum
             if (side.TechnologyTransfer) parts.Add(Loc.Format("deal.summary.tech_fmt", giver.DisplayName, receiver.DisplayName));
             if (side.BaseAccessLease) parts.Add(Loc.Format("deal.summary.base_fmt", giver.DisplayName, receiver.DisplayName));
             if (side.SovereignCredit) parts.Add(Loc.Format("deal.summary.credit_fmt", giver.DisplayName, Fmt.Money(SovereignCreditAmount(giver, receiver)), receiver.DisplayName));
+            DescribePactTerms(c, giver, receiver, side, parts);
         }
         Half(from, to, deal.From);
         Half(to, from, deal.To);
@@ -949,6 +972,14 @@ public sealed class ProposeDealCommand : ICampaignCommand
     public bool ToTechnologyTransfer;
     public bool ToBaseAccessLease;
     public bool ToSovereignCredit;
+    // Subjects, guarantees and recognised borders (DealPactTerms). A recorded command from before
+    // these existed never sets them, which is what "not on the table" already means.
+    public bool FromSubjectTransfer, FromSubjectRelease, FromBecomeSubject, FromGuaranteeIndependence, FromRenounceClaims;
+    public int FromSubjectTransferId, FromSubjectReleaseId;
+    public string FromSubjectKind = "";
+    public bool ToSubjectTransfer, ToSubjectRelease, ToBecomeSubject, ToGuaranteeIndependence, ToRenounceClaims;
+    public int ToSubjectTransferId, ToSubjectReleaseId;
+    public string ToSubjectKind = "";
     /// <summary>The trade agreement on the table, a term of the pair (TradeTerms). The two side
     /// ticks above are the old way of saying "the ordinary terms" and are read as that.</summary>
     public TradeTerms Trade;
@@ -969,12 +1000,20 @@ public sealed class ProposeDealCommand : ICampaignCommand
                 ReleaseRegions = FromReleaseRegions,
                 LiftEmbargo = FromLiftEmbargo, NonAggression = FromNonAggression, TradeAgreement = FromTradeAgreement,
                 EnclaveCorridor = FromEnclaveCorridor, TechnologyTransfer = FromTechnologyTransfer,
-                BaseAccessLease = FromBaseAccessLease, SovereignCredit = FromSovereignCredit },
+                BaseAccessLease = FromBaseAccessLease, SovereignCredit = FromSovereignCredit,
+                SubjectTransfer = FromSubjectTransfer, SubjectTransferId = FromSubjectTransferId,
+                SubjectRelease = FromSubjectRelease, SubjectReleaseId = FromSubjectReleaseId,
+                BecomeSubject = FromBecomeSubject, SubjectKind = FromSubjectKind ?? "",
+                GuaranteeIndependence = FromGuaranteeIndependence, RenounceClaims = FromRenounceClaims },
             new Ultimatum.Side { Regions = ToRegions ?? Array.Empty<int>(), Cash = ToCash,
                 ReleaseRegions = ToReleaseRegions,
                 LiftEmbargo = ToLiftEmbargo, NonAggression = ToNonAggression, TradeAgreement = ToTradeAgreement,
                 EnclaveCorridor = ToEnclaveCorridor, TechnologyTransfer = ToTechnologyTransfer,
-                BaseAccessLease = ToBaseAccessLease, SovereignCredit = ToSovereignCredit })
+                BaseAccessLease = ToBaseAccessLease, SovereignCredit = ToSovereignCredit,
+                SubjectTransfer = ToSubjectTransfer, SubjectTransferId = ToSubjectTransferId,
+                SubjectRelease = ToSubjectRelease, SubjectReleaseId = ToSubjectReleaseId,
+                BecomeSubject = ToBecomeSubject, SubjectKind = ToSubjectKind ?? "",
+                GuaranteeIndependence = ToGuaranteeIndependence, RenounceClaims = ToRenounceClaims })
         { Trade = TradeTerms.Copy(Trade), ChokepointTransit = ChokepointTransit, CeasefireMediation = CeasefireMediation };
         if (to?.IsHuman == true || ParentOfferId != 0)
         {

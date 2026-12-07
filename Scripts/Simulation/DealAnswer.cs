@@ -85,9 +85,19 @@ public static class DealAnswerKinds
     /// <summary>Term ids a match may name. The last two are terms the table does not have yet
     /// (a lease, a stream of payments); naming them is allowed and simply never matches today.</summary>
     public static readonly string[] Terms =
-        { "regions", "release_regions", "cash", "lift_embargo", "non_aggression", "trade_agreement", "lease_region", "cash_stream" };
+        { "regions", "release_regions", "cash", "lift_embargo", "non_aggression", "trade_agreement", "lease_region", "cash_stream",
+          "subject_transfer", "subject_release", "become_subject", "guarantee", "renounce_claims" };
 
     public static readonly string[] LandTerms = { "regions", "release_regions", "lease_region" };
+
+    /// <summary>
+    /// Terms no standing rule ever gives for a player, whatever the data says: a subject handed over or
+    /// let go, the country itself placed under another, a promise to go to war for somebody, a title to
+    /// land given up. Like land, each is a decision only the player's own hand makes.
+    /// </summary>
+    public static readonly string[] SovereignTerms = { "subject_transfer", "subject_release", "become_subject", "guarantee", "renounce_claims" };
+
+    static bool NeverByRuleTerm(string term) => Array.IndexOf(LandTerms, term) >= 0 || Array.IndexOf(SovereignTerms, term) >= 0;
 
     private static readonly Dictionary<string, DealAnswerKind> Entries = new(StringComparer.Ordinal);
     private static DealAnswerKind[] _ordered = Array.Empty<DealAnswerKind>();
@@ -172,8 +182,8 @@ public static class DealAnswerKinds
                 // answering country gives up land never signs on its own. A gift-shaped match cannot
                 // contain land (the recipient gives nothing), and an "only" match can only if it names
                 // a land term; anything else that names land for the recipient is land.
-                var mayGiveLand = recipientGives.Any(t => Array.IndexOf(LandTerms, t) >= 0) ||
-                    only.Any(t => Array.IndexOf(LandTerms, t) >= 0) ||
+                var mayGiveLand = recipientGives.Any(NeverByRuleTerm) ||
+                    only.Any(NeverByRuleTerm) ||
                     (!givesNone && only.Length == 0 && recipientGives.Length == 0);
                 if (mayGiveLand && modes.Contains(AutoAnswerMode.Beneficial))
                 {
@@ -223,6 +233,11 @@ public static class DealAnswerKinds
         if (side.LiftEmbargo) terms.Add("lift_embargo");
         if (side.NonAggression) terms.Add("non_aggression");
         if (side.TradeAgreement) terms.Add("trade_agreement");
+        if (side.SubjectTransfer) terms.Add("subject_transfer");
+        if (side.SubjectRelease) terms.Add("subject_release");
+        if (side.BecomeSubject) terms.Add("become_subject");
+        if (side.GuaranteeIndependence) terms.Add("guarantee");
+        if (side.RenounceClaims) terms.Add("renounce_claims");
         return terms;
     }
 
@@ -297,6 +312,18 @@ public static class DealAnswer
     /// <summary>Whether the addressed country gives up or releases a region under these terms.</summary>
     public static bool RecipientGivesLand(Ultimatum.Deal deal) => (deal?.To?.Regions?.Length ?? 0) > 0;
 
+    /// <summary>
+    /// Whether the addressed country's sovereignty is on the table: it hands over or lets go a subject,
+    /// answers to the other side, promises to fight for it or gives up a title - or takes on a subject,
+    /// whose defence it then owes. No standing rule signs any of that (<see cref="DealAnswerKinds.SovereignTerms"/>).
+    /// </summary>
+    public static bool RecipientGivesSovereignty(Ultimatum.Deal deal) =>
+        deal?.To is { } gives && (Ultimatum.HasPactTerms(gives) ||
+            deal.From is { SubjectTransfer: true } || deal.From is { BecomeSubject: true });
+
+    /// <summary>Whether a standing rule may never sign these terms: land, or sovereignty.</summary>
+    public static bool NeverByRule(Ultimatum.Deal deal) => RecipientGivesLand(deal) || RecipientGivesSovereignty(deal);
+
     public static float Margin(Campaign c) =>
         c?.Defines is { } d && float.IsFinite(d.AutoAcceptMargin) ? Math.Clamp(d.AutoAcceptMargin, 0f, 1000f) : 5f;
 
@@ -324,8 +351,8 @@ public static class DealAnswer
                 return new(DealVerdict.Decline, kind, mode, known, margin,
                     "Declined by your foreign ministry under a standing rule. Nothing was transferred.");
             case AutoAnswerMode.Beneficial:
-                // Checked on the terms as well as by the data: no rule gives land away.
-                if (RecipientGivesLand(terms))
+                // Checked on the terms as well as by the data: no rule gives land or sovereignty away.
+                if (NeverByRule(terms))
                     return new(DealVerdict.Wait, kind, AutoAnswerMode.Ask, known, margin, "");
                 var assessment = known ?? Ultimatum.AssessNegotiatedDeal(c, proposer, recipient, terms);
                 if (!assessment.Valid) return new(DealVerdict.Wait, kind, mode, assessment, margin, assessment.Reason);

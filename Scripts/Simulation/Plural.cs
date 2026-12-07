@@ -25,22 +25,33 @@ public static class Plural
     /// <summary>The three forms any of the supported rules can ask for.</summary>
     public enum Form { One, Few, Many }
 
-    /// <summary>The key a table row carries for a count, given the singular key.</summary>
-    public static string Key(string singular, long count) => Of(count) switch
-    {
-        Form.One => singular,
-        Form.Few => singular + "|few",
-        _ => singular + "|many"
-    };
+    /// <summary>
+    /// The key a table row carries for a count, given the singular key.
+    ///
+    /// Counted by the rule of the language the line will actually be read in: a line the
+    /// language has not translated yet shows in English, and English grammar has to choose its
+    /// form - a Chinese table counts every number with one form ("single"), and with that rule an
+    /// untranslated English line read "5 division".
+    /// </summary>
+    public static string Key(string singular, long count) =>
+        Of(count, Loc.PluralRuleOf(Loc.IsTranslated(singular) ? Loc.Language : Loc.DefaultLanguage)) switch
+        {
+            Form.One => singular,
+            Form.Few => singular + "|few",
+            _ => singular + "|many"
+        };
 
     /// <summary>The same, for the common case of a plain <see cref="int"/> count.</summary>
     public static string Key(string singular, int count) => Key(singular, (long)count);
 
     /// <summary>Which form this count takes in the language currently loaded.</summary>
-    public static Form Of(long count)
+    public static Form Of(long count) => Of(count, Loc.PluralRuleOf(Loc.Language));
+
+    /// <summary>Which form this count takes under a named rule (<see cref="Loc.PluralRules"/>).</summary>
+    public static Form Of(long count, string rule)
     {
         var magnitude = count < 0 ? -count : count;
-        return Loc.GetOr("language.plural", "one-other").Trim().ToLowerInvariant() switch
+        return (rule ?? "").Trim().ToLowerInvariant() switch
         {
             // Russian, Ukrainian, Polish, Czech and their neighbours. The eleven-to-fourteen
             // exception is the whole reason this cannot be done with a single modulo: 21 is

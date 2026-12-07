@@ -88,7 +88,8 @@ public static partial class CampaignFingerprint
     {
         if (!demand.TradeAgreement && !demand.EmbargoThird && !demand.BreakNamed && !demand.CancelGuarantee &&
             !demand.JoinAlliance && !demand.AcceptGuarantee && !demand.MilitaryAccess && !demand.WhitePeace &&
-            !demand.CedeOccupied && !demand.Humiliate && !demand.ReleaseNamed && !demand.Liberate) return;
+            !demand.CedeOccupied && !demand.Humiliate && !demand.ReleaseNamed && !demand.Liberate &&
+            !demand.TransferNamed && !demand.RenounceClaims) return;
         MixText(ref hash, "ultimatum_settlement");
         if (demand.TradeAgreement) Mix(ref hash, 1);
         if (demand.EmbargoThird) { MixText(ref hash, "embargo"); Mix(ref hash, demand.EmbargoOnId); }
@@ -102,6 +103,8 @@ public static partial class CampaignFingerprint
         if (demand.Humiliate) MixText(ref hash, "humiliate");
         if (demand.ReleaseNamed) { MixText(ref hash, "release"); Mix(ref hash, demand.ReleaseSubjectId); }
         if (demand.Liberate) { MixText(ref hash, "liberate"); Mix(ref hash, demand.LiberateRegion); }
+        if (demand.TransferNamed) { MixText(ref hash, "transfer_subject"); Mix(ref hash, demand.TransferSubjectId); }
+        if (demand.RenounceClaims) MixText(ref hash, "renounce_claims");
     }
 
     private static void MixRelationsAndDiplomacyTables(Campaign campaign, ref ulong hash)

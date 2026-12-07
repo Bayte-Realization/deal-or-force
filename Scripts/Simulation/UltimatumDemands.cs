@@ -25,6 +25,8 @@ namespace DealOrForce.Simulation;
 ///   TECHNOLOGY: its current research, handed over for two years.
 ///   CHANGE GOVERNMENT: its government is replaced with one of your kind.
 ///   FLEET: half its fleet, struck or surrendered.
+///   HAND OVER A SUBJECT: one country answering to it answers to you instead, as the same kind.
+///   RECOGNISE OUR BORDER: it gives up every title it holds to land you hold.
 ///
 /// THE TARGET ASSESSES: what it costs to accept vs what it costs to refuse (the
 /// demander's strength, the target's stability, how angry the target is). A target
@@ -125,6 +127,11 @@ public static partial class Ultimatum
         public int ReleaseSubjectId { get; init; }
         public bool Liberate { get; init; }
         public int LiberateRegion { get; init; }
+        /// <summary>One of its subjects (<see cref="TransferSubjectId"/>) answers to us instead, as the same kind.</summary>
+        public bool TransferNamed { get; init; }
+        public int TransferSubjectId { get; init; }
+        /// <summary>It gives up every title (homeland or claim) it holds to land we hold.</summary>
+        public bool RenounceClaims { get; init; }
     }
 
     public sealed record Assessment(bool Valid, string Reason, Answer Response, float StrengthRatio, float TerritoryShare);
@@ -139,7 +146,8 @@ public static partial class Ultimatum
          demand.ReleaseSubjects || demand.TechnologyTransfer || demand.ChangeGovernment || demand.FleetTransfer ||
          demand.TradeAgreement || demand.EmbargoThird || demand.BreakNamed || demand.CancelGuarantee ||
          demand.JoinAlliance || demand.AcceptGuarantee || demand.MilitaryAccess || demand.WhitePeace ||
-         demand.CedeOccupied || demand.Humiliate || demand.ReleaseNamed || demand.Liberate);
+         demand.CedeOccupied || demand.Humiliate || demand.ReleaseNamed || demand.Liberate ||
+         demand.TransferNamed || demand.RenounceClaims);
 
     /// <param name="asIfComputer">
     /// Weigh the demand as a computer government in the target's place would, even when a person plays
@@ -171,6 +179,9 @@ public static partial class Ultimatum
         if (demand.Disarm) burden += .5f;
         if (demand.BreakAlliances || demand.BreakNamed) burden += .35f;
         if (demand.ReleaseSubjects || demand.ReleaseNamed) burden += .45f;
+        // A subject handed to the demander is a release with a new master: dearer than either.
+        if (demand.TransferNamed) burden += .6f;
+        if (demand.RenounceClaims) burden += .3f;
         if (demand.TechnologyTransfer) burden += .25f;
         if (demand.ChangeGovernment) burden += .8f;
         if (demand.FleetTransfer) burden += .35f;
@@ -230,14 +241,14 @@ public static partial class Ultimatum
         if (demand.Annex && (ids.Count > 0 || demand.Vassalise || demand.ReleaseSubjects || demand.ReleaseNamed ||
                              demand.Liberate || demand.Disarm || demand.ChangeGovernment || demand.FleetTransfer ||
                              demand.TradeAgreement || demand.JoinAlliance || demand.WhitePeace || demand.CedeOccupied ||
-                             demand.MilitaryAccess || demand.AcceptGuarantee))
+                             demand.MilitaryAccess || demand.AcceptGuarantee || demand.TransferNamed || demand.RenounceClaims))
             return Rejected("Annexation is the whole demand: nothing else is left to ask for.", out reason);
         if (demand.Annex && target.IsSubject && target.OverlordId != demander.Id)
             return Rejected("They answer to somebody else: their overlord is the one to ask.", out reason);
         if (demand.Annex && !UltimatumAnnexation.Eligible(c, target))
             return Rejected("Full annexation requires a living country at peace with all its territory under its own control.", out reason);
         if (endingWar && (ids.Count > 0 || demand.Annex || demand.Vassalise || demand.Liberate || demand.ReleaseNamed ||
-                          demand.ReleaseSubjects || HasTreatyTerm(demand)))
+                          demand.ReleaseSubjects || demand.TransferNamed || HasTreatyTerm(demand)))
             return Rejected("End the war on its own. Do not add another settlement to the same paper.", out reason);
         if (endingWar && !PeaceBetween(c, demander, target, demand.CedeOccupied ? PeaceTerms.StatusQuo : PeaceTerms.WhitePeace, out reason))
             return false;
@@ -279,6 +290,17 @@ public static partial class Ultimatum
             if (heldSubject is null || !heldSubject.AnswersTo(target.Id))
                 return Rejected("They do not hold that subject.", out reason);
         }
+        if (demand.TransferNamed)
+        {
+            if (demand.ReleaseNamed && demand.ReleaseSubjectId == demand.TransferSubjectId)
+                return Rejected("One subject cannot be both handed over and released in the same deal.", out reason);
+            if (demand.ReleaseSubjects)
+                return Rejected("Every subject released leaves none to hand over.", out reason);
+            var why = SubjectTransfers.TransferRefusal(c, target, demander, demand.TransferSubjectId);
+            if (why.Length > 0) return Rejected(why, out reason);
+        }
+        if (demand.RenounceClaims && !HoldsTitleTo(c, target, demander))
+            return Rejected("They hold no title to our land.", out reason);
         if (demand.Liberate && !CountryRelease.CanRelease(c, target, new CountryRelease.ReleaseOptions
             {
                 AsSubject = false,
@@ -338,6 +360,8 @@ public static partial class Ultimatum
         if (demand.CedeOccupied) parts.Add(Loc.Get("Keep the ground each side holds"));
         if (demand.Humiliate) parts.Add(Loc.Get("Public humiliation"));
         if (demand.ReleaseNamed) parts.Add(Loc.Format("Release {0}", c?.NationById(demand.ReleaseSubjectId)?.DisplayName ?? "?"));
+        if (demand.TransferNamed) parts.Add(Loc.Format("Hand {0} over to us", c?.NationById(demand.TransferSubjectId)?.DisplayName ?? "?"));
+        if (demand.RenounceClaims) parts.Add(Loc.Get("Renounce their claims on our land"));
         if (demand.Liberate) parts.Add(Loc.Format("Liberate {0}", c?.States.Find(s => s.MapIndex == demand.LiberateRegion)?.Name ?? "?"));
         if (demand.Vassalise && !string.IsNullOrWhiteSpace(demand.SubjectKind))
             parts.Add(Loc.Format("Subject: {0}", Loc.Get(SubjectCatalog.Of(demand.SubjectKind)?.Name ?? demand.SubjectKind)));
@@ -407,6 +431,10 @@ public static partial class Ultimatum
             if (demand.ReleaseSubjects)
                 foreach (var other in c.Nations.ToArray())
                     if (other.AnswersTo(target.Id)) SubjectSystem.Release(c, other);
+            if (demand.TransferNamed)
+                SubjectTransfers.Transfer(c, target, demander, c.NationById(demand.TransferSubjectId));
+            // Given up at gunpoint: the border stands in law, and nobody is grateful for it.
+            if (demand.RenounceClaims) RenounceTitles(c, target, demander, remember: false);
             if (demand.Liberate)
                 CountryRelease.Release(c, target, new CountryRelease.ReleaseOptions
                 {
@@ -506,7 +534,8 @@ public static partial class Ultimatum
         demand.Reparations > 0f || demand.LiftEmbargo || demand.NonAggression || demand.TradeAgreement ||
         demand.EmbargoThird || demand.BreakNamed || demand.BreakAlliances || demand.CancelGuarantee ||
         demand.JoinAlliance || demand.AcceptGuarantee || demand.MilitaryAccess || demand.Humiliate ||
-        demand.Disarm || demand.TechnologyTransfer || demand.ChangeGovernment || demand.FleetTransfer;
+        demand.Disarm || demand.TechnologyTransfer || demand.ChangeGovernment || demand.FleetTransfer ||
+        demand.RenounceClaims;
 
     static bool LeadersOnly(StrategicWar war, int left, int right) =>
         ((war.AttackerId == left && war.DefenderId == right) || (war.AttackerId == right && war.DefenderId == left)) &&

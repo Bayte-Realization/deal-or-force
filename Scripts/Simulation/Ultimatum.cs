@@ -107,6 +107,9 @@ public sealed class IssueUltimatumCommand : ICampaignCommand
     public int ReleaseSubjectId { get; init; }
     public bool Liberate { get; init; }
     public int LiberateRegion { get; init; }
+    public bool TransferNamed { get; init; }
+    public int TransferSubjectId { get; init; }
+    public bool RenounceClaims { get; init; }
     public Ultimatum.Outcome Result { get; private set; } = new(false, "No ultimatum was issued.");
     public Ultimatum.Answer? Response { get; private set; }
 
@@ -130,7 +133,8 @@ public sealed class IssueUltimatumCommand : ICampaignCommand
             CancelGuaranteeId = CancelGuaranteeId, JoinAlliance = JoinAlliance, AcceptGuarantee = AcceptGuarantee,
             MilitaryAccess = MilitaryAccess, WhitePeace = WhitePeace, CedeOccupied = CedeOccupied,
             Humiliate = Humiliate, ReleaseNamed = ReleaseNamed, ReleaseSubjectId = ReleaseSubjectId,
-            Liberate = Liberate, LiberateRegion = LiberateRegion
+            Liberate = Liberate, LiberateRegion = LiberateRegion,
+            TransferNamed = TransferNamed, TransferSubjectId = TransferSubjectId, RenounceClaims = RenounceClaims
         };
         // Older commands without a region chose the largest eligible one.
         if (!Ultimatum.HasAnyTerm(demand) && target is not null)

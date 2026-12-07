@@ -3,7 +3,7 @@
 # The worktree needs an import cache (.godot/imported) and a built game assembly. Read the result with:
 #   dotnet run --project Tools/HeapStat -c Release -- tmp_logs\heap-game.nettrace 40 1000000
 param(
-    [string]$Godot = 'C:\GodotEngineNet 4.8-RC1\Godot_v4.8-rc1_mono_win64_console.exe',
+    [string]$Godot = 'C:\GodotEngineNet 4.8-RC2\Godot_v4.8-rc2_mono_win64_console.exe',
     [string]$MapPack = 'world_compact',
     [string]$Step = '',
     # The line of the probe's log the heap is walked after; a late save (-Step '--verify-late-save <copy under TEMP>')

@@ -222,9 +222,18 @@ public sealed class CountryEditorDocument
                 writer.WriteString("gov_portrait", HeadOfGovernmentPortrait.Trim());
             });
 
+        Names.TryGetValue(Loc.DefaultLanguage, out var englishNames);
         foreach (var (language, (name, adjective)) in Names.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             if (name.Trim().Length == 0 && adjective.Trim().Length == 0) continue;
+            // A language that only repeats the English words would read them anyway - English is
+            // every language's fallback - and writing them down would pin them over the
+            // language's own translation of this country when one ships later.
+            if (!string.Equals(language, Loc.DefaultLanguage, StringComparison.OrdinalIgnoreCase) &&
+                englishNames.Name is not null &&
+                string.Equals(name.Trim(), englishNames.Name.Trim(), StringComparison.Ordinal) &&
+                (adjective.Trim().Length == 0 || string.Equals(adjective.Trim(), (englishNames.Adjective ?? "").Trim(), StringComparison.Ordinal)))
+                continue;
             using var buffer = new MemoryStream();
             using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions
                    { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
