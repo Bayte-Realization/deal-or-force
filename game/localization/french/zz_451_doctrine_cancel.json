@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} abandonne sa doctrine de guerre : {2}.",
+  "chronicle.strategy_abandoned": "{0} abandonne sa grande stratégie : {2}.",
+  "doctrine.err.not_held": "Cette doctrine n'est pas en vigueur.",
+  "doctrine.err.abandon_cost": "Abandonner cette doctrine coûte {0} points politiques.",
+  "doctrine.err.not_studying": "Aucun article n'est actuellement à l'étude dans cette doctrine.",
+  "doctrine.err.no_strategy": "Aucune orientation stratégique n'est actuellement en vigueur.",
+  "doctrine.ui.abandon_doctrine_btn": "Abandonner la doctrine",
+  "doctrine.ui.abandon_short_btn": "Abandonner",
+  "doctrine.ui.cancel_first_study_btn": "Annuler l'étude",
+  "doctrine.ui.confirm_abandon_pp_fmt": "Confirmer l'abandon (−{0} pts pol.) ?",
+  "doctrine.ui.confirm_abandon_free": "Confirmer l'abandon ?",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "Abandonner {0} : efface tous les articles assimilés de ce livre, coûte {1} points politiques et impose {2} jours de réinstruction. Clique encore pour confirmer.",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "Abandonner {0} : efface tous les articles assimilés de ce livre et impose {1} jours de réinstruction. Clique encore pour confirmer.",
+  "doctrine.ui.cancel_first_study_tip_fmt": "Annuler l'étude initiale de {0} avant l'entrée en vigueur du livre (gratuit, sans réinstruction). L'expérience déjà dépensée n'est pas remboursée.",
+  "doctrine.ui.cancel_study_btn": "Annuler l'étude",
+  "doctrine.ui.cancel_study_tip": "Annuler l'article actuellement à l'étude. Les articles assimilés sont conservés ; l'expérience déjà dépensée n'est pas remboursée.",
+  "doctrine.ui.abandon_course_btn": "Abandonner le cap",
+  "doctrine.ui.abandon_course_tip": "Abandonner le cap stratégique actif (0 point politique). Ses modificateurs cessent aussitôt ; adopter un nouveau cap plus tard coûtera son plein prix politique. Clique encore pour confirmer.",
+  "doctrine.ui.adopt_paid_fmt": "Choisir ce cap ({0})",
+  "doctrine.ui.inspect_shelf_manage_tip": "Ouvrir cette étagère dans le Livre de guerre pour étudier des articles, annuler une étude ou abandonner une doctrine active."
+}

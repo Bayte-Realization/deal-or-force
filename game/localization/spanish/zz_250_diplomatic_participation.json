@@ -1,0 +1,18 @@
+{
+  "New organization…": "Nueva organización…",
+  "Invalid political capital or founding cost.": "Capital político o coste de fundación no válido.",
+  "Not enough political capital to found an organization.": "No hay suficiente capital político para fundar una organización.",
+  "Another membership application can be submitted in {0} days.": "Se podrá presentar otra solicitud de ingreso en {0} días.",
+  "Your country has no pending membership application here.": "Tu país no tiene ninguna solicitud de ingreso pendiente aquí.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "Coste de fundación: {0} al fondo común y {1:0.#} de capital político.",
+  "Observer mode cannot issue diplomatic orders.": "El modo observador no puede emitir órdenes diplomáticas.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "Tu solicitud de ingreso aguarda a la asamblea. La votación cierra en {0} días.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "Solicita el ingreso para iniciar la votación de la asamblea. La aprobación otorga una invitación, no ingreso automático; luego podrás aceptar o declinar.",
+  "Withdraw application": "Retirar solicitud",
+  "Apply for membership": "Solicitar ingreso",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "Una gran potencia puede mediar en esta crisis o disuadir a un agresor respaldando a un bando. La intervención no es una declaración de guerra.",
+  "Offer mediation ({0})": "Ofrecer mediación ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "Mediación abierta. Se pagó su coste y se redujeron las tensiones.",
+  "Deter aggression against {0}": "Disuadir agresión contra {0}",
+  "Great Power intervention recorded. No war was declared.": "Intervención de gran potencia registrada. No se declaró ninguna guerra."
+}

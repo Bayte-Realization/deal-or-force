@@ -1,0 +1,18 @@
+{
+  "New organization…": "Nouvelle organisation…",
+  "Invalid political capital or founding cost.": "Capital politique ou coût de fondation invalide.",
+  "Not enough political capital to found an organization.": "Capital politique insuffisant pour fonder une organisation.",
+  "Another membership application can be submitted in {0} days.": "Une nouvelle demande d'adhésion pourra être déposée dans {0} jours.",
+  "Your country has no pending membership application here.": "Ton pays n'a aucune demande d'adhésion en attente ici.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "Coût de fondation : {0} au fonds commun et {1:0.#} de capital politique.",
+  "Observer mode cannot issue diplomatic orders.": "Le mode observateur ne peut pas donner d'ordres diplomatiques.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "Ta demande d'adhésion attend l'assemblée. Le vote s'achève dans {0} jours.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "Dépose une demande d'adhésion pour ouvrir un vote de l'assemblée. L'approbation donne une invitation, non une adhésion automatique ; tu pourras ensuite accepter ou décliner.",
+  "Withdraw application": "Retirer la demande",
+  "Apply for membership": "Demander l'adhésion",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "Une grande puissance peut arbitrer cette crise ou dissuader un agresseur en soutenant l'un ou l'autre camp. L'intervention n'est pas une déclaration de guerre.",
+  "Offer mediation ({0})": "Proposer une médiation ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "Médiation ouverte. Son coût a été réglé et les tensions ont diminué.",
+  "Deter aggression against {0}": "Dissuader toute agression contre {0}",
+  "Great Power intervention recorded. No war was declared.": "Intervention de grande puissance enregistrée. Aucune guerre n'a été déclarée."
+}

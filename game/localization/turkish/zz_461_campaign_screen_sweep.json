@@ -1,0 +1,12 @@
+{
+  "Grand project progress: {0} days": "Büyük proje ilerlemesi: {0} gün",
+  "Stockpile ({0})": "Stok ({0})",
+  "Observer mode cannot issue orders.": "Gözlemci modu emir veremez.",
+  "Open the diplomacy dossier for this country.": "Bu ülkenin diplomasi dosyasını aç.",
+  "Peacetime force limit reached: {0} divisions.": "Barış zamanı kuvvet sınırına ulaşıldı: {0} tümen.",
+  "State visit: {0:0.##} political credit and {1}.": "Devlet ziyareti: {0:0.##} siyasi kredi ve {1}.",
+  "Unresolved territorial claims": "Çözülmemiş toprak hak iddiaları",
+  "Workshop": "Atölye",
+  "{0} Army {1}": "{0} {1}. Ordu",
+  "Army Group {0}": "Ordu Grubu {0}"
+}

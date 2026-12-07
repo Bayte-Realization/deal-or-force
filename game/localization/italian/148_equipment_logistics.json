@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "I rimpiazzi dell'equipaggiamento sono disattivati.",
+  "Equipment establishment is complete.": "La dotazione organica di equipaggiamento è al completo.",
+  "No funded national equipment delivery.": "Nessuna consegna nazionale di equipaggiamento finanziata.",
+  "Equipment deliveries resume after landing.": "Le consegne di equipaggiamento riprenderanno dopo lo sbarco.",
+  "No supply route for equipment replacements.": "Nessuna via di rifornimento per i rimpiazzi dell'equipaggiamento.",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "Equipaggiamento e personale vengono reintegrati separatamente. Le munizioni sono un bene di consumo, non un indice di completezza dei mezzi.",
+  "Equipment deliveries await depot materials: {0}.": "Le consegne di equipaggiamento attendono materiali dal deposito: {0}.",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "Limite di consegna equipaggiamento: +{0:0.0} p.p./giorno; le consegne effettive ripartiscono le scorte di deposito per priorità di rinforzo.",
+  "Durable materials at that ceiling: {0}.": "Materiali durevoli richiesti a quel limite: {0}.",
+  "Equipment deliveries continue in combat at a reduced rate.": "Le consegne di equipaggiamento proseguono in combattimento a ritmo ridotto.",
+  "{0}: {1:0.###}": "{0}: {1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "Deposito strategico {0}: {1:0.0} su {2:0.0} di capienza ({3:P0})\nAfflusso giornaliero da industria e import: +{4:0.00}\nOperazioni quotidiane: -{5:0.00}\nRimpiazzi giornalieri di equipaggiamento durevole: -{6:0.00}\nPerdite di personale, equipaggiamento durevole e munizioni sono voci distinte. Le consegne consumano scorte reali dal deposito."
+}

@@ -1,0 +1,122 @@
+tag,source,name_key,color,capital,culture,religion,notes_source
+HAB,new,country.HAB,#d8ae3b,vienna_aut,german,catholic,Habsburg Hereditary Lands / Archduchy of Austria (Ferdinand II / Matthias died Mar 1619); Wikidata CC0
+BOH,new,country.BOH,#a64d3c,prague_cze,czech,protestant,Kingdom of Bohemia / Bohemian Estates Revolt (since May 1618 Defenestration of Prague); Wikidata CC0
+BAV,new,country.BAV,#5c9cd9,munich_deu,german,catholic,"Duchy of Bavaria (Maximilian I, head of Catholic League); Wikidata CC0"
+PAL,new,country.PAL,#4a7ab0,heidelberg_deu,german,protestant,"Electoral Palatinate (Frederick V, head of Protestant Union); Wikidata CC0"
+SAX,new,country.SAX,#549654,dresden_deu,german,protestant,Electorate of Saxony (John George I); Wikidata CC0
+BRG,new,country.BRG,#2b4466,berlin_deu,german,protestant,Brandenburg-Prussia (united 1618 under John Sigismund); Wikidata CC0
+HES,new,country.HES,#8d539c,frankfurt_deu,german,protestant,Landgraviate of Hesse-Kassel & Darmstadt; Wikidata CC0
+WUR,new,country.WUR,#9a3a4a,stuttgart_deu,german,protestant,Duchy of Wurttemberg; Wikidata CC0
+BAD,new,country.BAD,#c87e3a,karlsruhe_deu,german,protestant,Margraviate of Baden-Durlach; Wikidata CC0
+BRU,new,country.BRU,#7a6345,braunschweig_deu,german,protestant,Duchy of Brunswick-Luneburg; Wikidata CC0
+MEK,new,country.MEK,#3c7a89,schwerin_deu,german,protestant,Duchy of Mecklenburg; Wikidata CC0
+POM,new,country.POM,#6a8ba6,szczecin_pol,german,protestant,Duchy of Pomerania; Wikidata CC0
+MAI,new,country.MAI,#8f3939,mainz_deu,german,catholic,Electorate of Mainz; Wikidata CC0
+KOL,new,country.KOL,#4d6f8c,cologne_deu,german,catholic,Electorate of Cologne; Wikidata CC0
+TRI,new,country.TRI,#7a5248,koblenz_deu,german,catholic,Electorate of Trier (Koblenz seat); Wikidata CC0
+MNS,new,country.MNS,#634f7a,munster_deu,german,catholic,Prince-Bishopric of Munster; Wikidata CC0
+WBG,new,country.WBG,#7d4d63,wurzburg_deu,german,catholic,Prince-Bishopric of Wurzburg; Wikidata CC0
+SLZ,new,country.SLZ,#9e8c3f,salzburg_aut,german,catholic,Prince-Archbishopric of Salzburg; Wikidata CC0
+HAM,new,country.HAM,#b53a3a,hamburg_deu,german,protestant,Free Imperial City of Hamburg; Wikidata CC0
+BRE,new,country.BRE,#a8444a,bremen_deu,german,protestant,Free Imperial City of Bremen; Wikidata CC0
+AUG,new,country.AUG,#8a6c4f,augsburg_deu,german,catholic,Free Imperial City of Augsburg; Wikidata CC0
+HOL,new,country.HOL,#b15c82,kiel_deu,german,protestant,"Duchy of Holstein (personal union DNK, HRE estate); Wikidata CC0"
+MAG,new,country.MAG,#69839c,magdeburg_deu,german,protestant,Archbishopric of Magdeburg (Protestant Administrator); Wikidata CC0
+REG,new,country.REG,#9c6e4b,regensburg_deu,german,protestant,Free Imperial City of Regensburg (Reichstag seat); Wikidata CC0
+ULC,new,country.ULC,#706b5c,ulm_deu,german,protestant,Free Imperial City of Ulm; Wikidata CC0
+STR,new,country.STR,#7e639c,strasbourg_fra,german,protestant,Free Imperial City of Strasbourg; Wikidata CC0
+LOR,new,country.LOR,#9c834f,nancy_fra,french,catholic,Duchy of Lorraine; Wikidata CC0
+CHE,2024,country.CHE,#c9403f,zurich_che,swiss_german,protestant,Old Swiss Confederacy; Wikidata CC0
+ESP,2024,country.ESP,#d9a22e,madrid_esp,spanish,catholic,"Spanish Monarchy (Philip III; Iberian Union incl. Portugal, Naples, Milan, Spanish Netherlands, Americas); Wikidata CC0"
+PRT,2024,country.PRT,#2f6b4f,lisbon_prt,portuguese,catholic,Kingdom of Portugal (Iberian Union personal_union under ESP; Brazil & Angola); Wikidata CC0
+FRA,2024,country.FRA,#4f83c4,paris_fra,french,catholic,Kingdom of France (Louis XIII); Wikidata CC0
+ENG,new,country.ENG,#8a2f42,london_gbr,english,protestant,Kingdom of England (James I; Virginia & Bermuda); Wikidata CC0
+SCO,new,country.SCO,#4c6fa3,edinburgh_gbr,scottish,protestant,Kingdom of Scotland (Union of Crowns with ENG); Wikidata CC0
+IRL,2024,country.IRL,#1f9d63,dublin_irl,irish,catholic,Kingdom of Ireland (personal union under ENG); Wikidata CC0
+NLD,2024,country.NLD,#d4762e,amsterdam_nld,dutch,protestant,Dutch Republic (Maurice of Nassau; Twelve Years Truce until 1621-04-09); Wikidata CC0
+VEN,2024,country.VEN,#b53f4f,venice_ita,italian,catholic,Most Serene Republic of Venice; Wikidata CC0
+SAV,new,country.SAV,#4a7ec9,turin_ita,italian,catholic,Duchy of Savoy (Charles Emmanuel I); Wikidata CC0
+PAP,new,country.PAP,#d4b84a,rome_ita,italian,catholic,Papal States (Paul V); Wikidata CC0
+TUS,new,country.TUS,#9c4c6b,florence_ita,italian,catholic,Grand Duchy of Tuscany (Cosimo II de Medici); Wikidata CC0
+GEN,new,country.GEN,#a8444a,genoa_ita,italian,catholic,Republic of Genoa (Corsica); Wikidata CC0
+MOD,new,country.MOD,#6b8f5c,modena_ita,italian,catholic,Duchy of Modena; Wikidata CC0
+PRM,new,country.PRM,#7398a6,parma_ita,italian,catholic,Duchy of Parma; Wikidata CC0
+MLT,2024,country.MLT,#9c3a3a,valletta_mlt,maltese,catholic,Order of Saint John / Knights of Malta; Wikidata CC0
+SMR,2024,country.SMR,#459669,san_marino_smr,italian,catholic,Most Serene Republic of San Marino; Wikidata CC0
+MCO,2024,country.MCO,#ba3c8d,monaco_mco,french,catholic,Principality of Monaco (Honore II); Wikidata CC0
+AND,2024,country.AND,#8c2f3b,andorra_and,catalan,catholic,Principality of Andorra; Wikidata CC0
+RAG,new,country.RAG,#4f8f7a,dubrovnik_hrv,croatian,catholic,Republic of Ragusa (Ottoman tributary maritime republic); Wikidata CC0
+DNK,2024,country.DNK,#b13ba1,kbenhavn_dnk,danish,protestant,"Denmark-Norway (Christian IV; Scania, Norway, Schleswig-Holstein); Wikidata CC0"
+SWE,2024,country.SWE,#4a6fbf,stockholm_swe,swedish,protestant,"Kingdom of Sweden (Gustavus Adolphus; Finland, Estonia); Wikidata CC0"
+PLC,new,country.PLC,#a64d6b,warsaw_pol,polish,catholic,Polish-Lithuanian Commonwealth (Sigismund III Vasa); Wikidata CC0
+RUS,2024,country.RUS,#2b6e3f,moscow_rus,russian,orthodox,Tsardom of Russia (Michael I Romanov; Truce of Deulino); Wikidata CC0
+CRI,2024,country.CRI,#4f7a58,simferopol_rus,crimean_tatar,sunni,Crimean Khanate (Ottoman vassal); Wikidata CC0
+NOG,new,country.NOG,#6f854d,atyrau_kaz,tatar,sunni,Nogai Horde; Wikidata CC0
+KTL,new,country.KTL,#8a4b5c,tbilisi_geo,georgian,orthodox,Kingdom of Kartli (Safavid frontier); Wikidata CC0
+IME,new,country.IME,#6b4b8a,kutaisi_geo,georgian,orthodox,Kingdom of Imereti (western Georgia); Wikidata CC0
+TRA,new,country.TRA,#5878a3,cluj_napoca_rou,hungarian,protestant,"Principality of Transylvania (Bethlen Gabor, Ottoman vassal joining Bohemian war Aug 1619); Wikidata CC0"
+MOL,new,country.MOL,#498299,iasi_rou,romanian,orthodox,Principality of Moldavia (Ottoman vassal); Wikidata CC0
+WAL,new,country.WAL,#c26b4c,bucharest_rou,romanian,orthodox,Principality of Wallachia (Ottoman vassal); Wikidata CC0
+OTT,new,country.OTT,#5ba349,istanbul_tur,turkish,sunni,"Ottoman Empire (Osman II; Egypt, Levant, Mesopotamia, Hejaz, Balkans); Wikidata CC0"
+IRN,2024,country.IRN,#3f7a4a,isfahan_irn,persian,shia,"Safavid Empire (Shah Abbas I, capital Isfahan; Treaty of Serav 1618); Wikidata CC0"
+EGY,2024,country.EGY,#c9a23a,cairo_egy,arab_egyptian,sunni,Ottoman Egypt Eyalet (vassal/province representation); Wikidata CC0
+TUN,2024,country.TUN,#bf4f27,tunis_tun,arab_maghrebi,sunni,Ottoman Regency of Tunis; Wikidata CC0
+DZA,2024,country.DZA,#b69629,algiers_dza,arab_maghrebi,sunni,Regency of Algiers (Ottoman vassal corsair republic); Wikidata CC0
+MAR,2024,country.MAR,#5e6cc9,marrakesh_mar,arab_maghrebi,sunni,Saadian Sultanate of Morocco (Zaydan al-Nasir); Wikidata CC0
+OMN,2024,country.OMN,#459669,muscat_omn,omani_arab,ibadi,Nabhani / Yaaruba Interior Oman (Muscat Portuguese fort until 1650); Wikidata CC0
+ZAY,new,country.ZAY,#8d40b0,sanaa_yem,arab_yemeni,shia,Qasimi Zaydi Imamate / Yemen Ottoman Revolt; Wikidata CC0
+BUK,new,country.BUK,#7a599c,bukhara_uzb,uzbek,sunni,Khanate of Bukhara (Janid/Astrakhanid); Wikidata CC0
+KHI,new,country.KHI,#5a8f9a,koneurgench_tkm,uzbek,sunni,Khanate of Khiva (Arabshahid); Wikidata CC0
+KZH,new,country.KZH,#6f9c88,turkistan_kaz,kazakh,sunni,Kazakh Khanate (Esim Khan); Wikidata CC0
+ZUN,new,country.ZUN,#4d7a9c,urumqi_chn,mongol,vajrayana,Four Oirat Confederation (Kharkhul / Dzungar precursor); Wikidata CC0
+CHA,new,country.CHA,#7d9c4d,hohhot_chn,mongol,vajrayana,Northern Yuan / Chahar Mongols (Ligdan Khan); Wikidata CC0
+KHA,new,country.KHA,#48a284,ulaanbaatar_mng,mongol,vajrayana,Khalkha Mongolia; Wikidata CC0
+MIG,new,country.MIG,#d9b32e,beijing_chn,han,mahayana,Great Ming Empire (Wanli Emperor); Wikidata CC0
+LJN,new,country.LJN,#b58a24,liaoyang_chn,manchu,folk,Later Jin Khanate (Nurhaci; active war vs Ming 1618-1619); Wikidata CC0
+TIB,new,country.TIB,#a67f48,lhasa_chn,tibetan,vajrayana,Tsangpa Dynasty Tibet; Wikidata CC0
+KOR,2024,country.KOR,#5a9bc9,seoul_kor,korean,mahayana,Joseon Korea (Gwanghaegun); Wikidata CC0
+RYU,new,country.RYU,#4f9c9c,naha_jpn,ryukyuan,folk,"Ryukyu Kingdom (Sho Nei, dual Ming-Satsuma tributary); Wikidata CC0"
+JPN,2024,country.JPN,#c9505f,tokyo_jpn,japanese,shinto,Tokugawa Shogunate (Tokugawa Hidetada); Wikidata CC0
+MUG,new,country.MUG,#3c8c4a,agra_ind,persian,sunni,"Mughal Empire (Jahangir, Agra/Delhi); Wikidata CC0"
+AHM,new,country.AHM,#7a529c,pune_ind,marathi,shia,Ahmadnagar Sultanate (Malik Ambar fighting MUG); Wikidata CC0
+BIJ,new,country.BIJ,#58789c,hubballi_ind,kannada,shia,Bijapur Sultanate (Adil Shahi); Wikidata CC0
+GOL,new,country.GOL,#6f8f58,hyderabad_ind,telugu,shia,Golconda Sultanate (Qutb Shahi); Wikidata CC0
+VIJ,new,country.VIJ,#c48c38,chennai_ind,telugu,hindu,Vijayanagara Empire (Chandragiri rump); Wikidata CC0
+MYS,2024,country.MYS,#c46f38,bengaluru_ind,kannada,hindu,Kingdom of Mysore (Wadiyar); Wikidata CC0
+MEW,new,country.MEW,#d98a4a,udaipur_ind,rajasthani,hindu,Kingdom of Mewar (Mughal vassal since 1615); Wikidata CC0
+MRW,new,country.MRW,#cf9c4e,jodhpur_ind,rajasthani,hindu,Kingdom of Marwar; Wikidata CC0
+AMB,new,country.AMB,#d4a05c,jaipur_ind,rajasthani,hindu,Kingdom of Amber / Kachwaha Rajput (Mughal vassal); Wikidata CC0
+TVN,new,country.TVN,#8a5f3c,thiruvananthapuram_ind,malayali,hindu,Kingdom of Venad / Travancore; Wikidata CC0
+KOC,new,country.KOC,#6b854f,kochi_ind,malayali,hindu,Kingdom of Cochin (Portuguese Malabar ally); Wikidata CC0
+ASU,new,country.ASU,#3f7a4f,guwahati_ind,assamese,hindu,"Ahom Kingdom (Pratap Singha, resisting MUG); Wikidata CC0"
+KND,new,country.KND,#6b8f9c,kandy_lka,sinhalese,theravada,Kingdom of Kandy (Senarat resisting PRT); Wikidata CC0
+NPL,2024,country.NPL,#bd58a3,kathmandu_npl,nepali,hindu,Malla Kingdoms (Kathmandu Valley) & Gorkha; Wikidata CC0
+ARK,new,country.ARK,#7d526b,sittwe_mmr,rakhine,theravada,Kingdom of Mrauk U (Arakan); Wikidata CC0
+TAU,new,country.TAU,#c7575a,yangon_mmr,burmese,theravada,Restored Toungoo Dynasty Burma (Anaukpetlun); Wikidata CC0
+THA,2024,country.THA,#c42b40,bangkok_tha,thai,theravada,Ayutthaya Kingdom of Siam (Songtham); Wikidata CC0
+LAN,new,country.LAN,#5e6cc9,vientiane_lao,lao,theravada,Kingdom of Lan Xang; Wikidata CC0
+KHM,2024,country.KHM,#68a44b,phnom_penh_khm,khmer,theravada,Kingdom of Cambodia (Chey Chettha II); Wikidata CC0
+DAI,new,country.DAI,#8e9136,hanoi_vnm,vietnamese,mahayana,Dai Viet (Le-Trinh North vs Nguyen South); Wikidata CC0
+ATJ,new,country.ATJ,#6b8f4c,banda_aceh_idn,malay,sunni,Sultanate of Aceh (Iskandar Muda peak); Wikidata CC0
+JOH,new,country.JOH,#32814c,malacca_mys,malay,sunni,Johor Sultanate; Wikidata CC0
+MTR,new,country.MTR,#a34f3a,surakarta_idn,javanese,sunni,Sultanate of Mataram (Sultan Agung Java campaigns); Wikidata CC0
+BAN,new,country.BAN,#8c6b3a,jakarta_idn,sundanese,sunni,Sultanate of Banten (Dutch/English competition at Jayakarta 1619); Wikidata CC0
+MAK,new,country.MAK,#52809c,makassar_idn,buginese,sunni,Sultanate of Gowa / Makassar; Wikidata CC0
+BRN,2024,country.BRN,#bd58a3,bandar_seri_begawan_brn,bruneian_malay,sunni,Bruneian Sultanate; Wikidata CC0
+SUL,new,country.SUL,#5b729c,zamboanga_phl,moro,sunni,Sultanate of Sulu; Wikidata CC0
+ETH,2024,country.ETH,#b33262,gondar_eth,amhara,ethiopian_orthodox,Solomonic Ethiopia (Emperor Susenyos I); Wikidata CC0
+FUN,new,country.FUN,#8a6b3f,khartoum_sdn,arab_sudanese,sunni,Funj Sultanate of Sennar; Wikidata CC0
+AJU,new,country.AJU,#4f8899,mogadishu_som,somali,sunni,Ajuran Sultanate (declining late period); Wikidata CC0
+BOR,new,country.BOR,#4f7a66,maiduguri_nga,kanuri,sunni,Bornu Empire (Idris Alooma successors); Wikidata CC0
+JOL,new,country.JOL,#68a44b,dakar_sen,wolof,sunni,Jolof Kingdoms (Senegambia); Wikidata CC0
+DND,new,country.DND,#7a6f42,niamey_ner,songhai,sunni,Dendi Kingdom (Songhai rump state); Wikidata CC0
+BNI,new,country.BNI,#a3483a,benin_city_nga,edo,animist,Kingdom of Benin; Wikidata CC0
+OYO,new,country.OYO,#8c5238,ibadan_nga,yoruba,animist,Oyo Empire; Wikidata CC0
+KON,new,country.KON,#3e9d9d,luanda_ago,bakongo,catholic,Kingdom of Kongo (Alvaro III); Wikidata CC0
+NDO,new,country.NDO,#5a7a63,luanda_ago,mbundu,animist,Kingdom of Ndongo (Ngola Mbandi / Queen Njinga fighting PRT); Wikidata CC0
+MUT,new,country.MUT,#547cc4,harare_zwe,shona,animist,Kingdom of Mutapa (Gatsi Rusere); Wikidata CC0
+IMR,new,country.IMR,#c59639,antananarivo_mdg,malagasy,animist,Kingdom of Imerina (Andrianjaka founding Antananarivo); Wikidata CC0
+IRO,new,country.IRO,#4a7a5c,syracuse_usa,native_american,animist,Haudenosaunee (Iroquois Confederacy); Wikidata CC0
+POW,new,country.POW,#7a5c3f,richmond_usa,native_american,animist,Powhatan Confederacy (Opchanacanough); Wikidata CC0
+CRE,new,country.CRE,#8c6b4f,montgomery_usa,native_american,animist,Muscogee / Creek Confederacy; Wikidata CC0
+MAP,new,country.MAP,#3659c4,concepcion_chl,mapuche,animist,Mapuche Wallmapu (resisting ESP in Arauco War); Wikidata CC0

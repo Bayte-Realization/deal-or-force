@@ -1,0 +1,8 @@
+{
+  "AI diplomacy detail": "AI कूटनीति विवरण",
+  "How often distant minor countries without shared interests re-evaluate diplomacy with each other. Full checks every pair weekly. World significance treats every country equally by borders, treaties, great powers, GDP and live crises. Balanced also keeps all player diplomacy at full frequency. Player-centric focuses weekly budget on your sphere, great powers and active treaties (and falls back to World significance in Observer mode).": "साझा हितों के बिना दूरस्थ छोटे देश आपस में कूटनीति की समीक्षा कितनी बार करते हैं. पूर्ण हर जोड़ी की साप्ताहिक जाँच करता है. विश्व महत्व सीमाओं, संधियों, महाशक्तियों, जीडीपी और सक्रिय संकटों के अनुसार हर देश को समान मानता है. संतुलित खिलाड़ी की सारी कूटनीति भी पूर्ण आवृत्ति पर रखता है. खिलाड़ी-केंद्रित साप्ताहिक बजट को आपके क्षेत्र, महाशक्तियों और सक्रिय संधियों पर केंद्रित करता है (प्रेक्षक मोड में विश्व महत्व पर लौटता है).",
+  "Full (no simplification)": "पूर्ण (कोई सरलीकरण नहीं)",
+  "World significance (player-independent)": "विश्व महत्व (खिलाड़ी-निरपेक्ष)",
+  "Balanced (player + world)": "संतुलित (खिलाड़ी + विश्व)",
+  "Player-centric (maximum speed)": "खिलाड़ी-केंद्रित (अधिकतम गति)"
+}

@@ -1,0 +1,21 @@
+{
+  "Request military access": "要求軍事通行權",
+  "Grant military access": "批出軍事通行權",
+  "Revoke military access": "撤銷軍事通行權",
+  "Renounce military access": "放棄軍事通行權",
+  "Military access is already available.": "軍事通行權一早已經開通咗。",
+  "A military access request awaits a reply.": "軍事通行權請求仲等緊回覆。",
+  "Wait before requesting military access again.": "要等陣先可以再申請多一次軍事通行權。",
+  "Military access request sent.": "軍事通行權請求已經送出。",
+  "Military access refused.": "軍事通行權唔獲批。",
+  "Military access granted.": "軍事通行權已經批出。",
+  "Military access ended.": "軍事通行權已經結束。",
+  "Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.": "軍事通行權只准過境借道，唔等於佔領或者結盟。人類操作嘅政府一定要親手撳批准先算數。",
+  "Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them.": "俾對方軍隊行過你嘅領土。撤銷通行權只會安全送走冇授權嘅外軍，唔會消滅佢哋。",
+  "Your access: {0} · Their access: {1}": "我方通行權：{0} · 對方通行權：{1}",
+  "Passage allowed": "已批准",
+  "Passage unavailable": "未批出",
+  "{0} requests military access.": "{0} 要求借道軍事通行。",
+  "Interned on neutral ground; awaiting a safe return home.": "喺中立國境內暫時被拘留，等緊安全送返去本國。",
+  "Regrouping: {0} day(s) before combat readiness.": "重新集結緊：仲有 {0} 日恢復戰備。"
+}

@@ -1,0 +1,23 @@
+{
+  "All matching initiatives": "所有符合條件的倡議",
+  "Cabinet": "內閣",
+  "RISING POLITICIANS & CANDIDATE POOL": "新銳政要與候選人才庫",
+  "Scout new candidates": "物色新候選人",
+  "Appoint to cabinet": "任命入閣",
+  "Install as leader": "推舉為領袖",
+  "Scouted a new slate of rising politicians.": "已物色到一批新的新銳政要人選。",
+  "Generate a fresh set of politician candidates from your country's cultural name pool.": "自本國文化姓名庫中產生一批新的從政候選人。",
+  "Appointment order submitted.": "人事任命命令已送出。",
+  "Appointment cost: {0}": "任命花費：{0}",
+  "Insufficient treasury for this appointment.": "國庫資金不足以支應此項任命。",
+  "chronicle.minister_died": "在{3}逝世後，{0}的內閣空出一個職位。",
+  "chronicle.government_head_died": "{0}政府首腦逝世；由{3}繼任其職。",
+  "{0} initiatives · {1} ready": "{0} 項倡議 · {1} 項可執行",
+  "No active diplomatic ties.": "目前沒有有效的外交聯繫。",
+  "Subject status": "從屬狀態",
+  "Comparison": "國力對比",
+  "Relations": "雙邊關係",
+  "Actions": "外交行動",
+  "Liberty desire": "獨立傾向",
+  "{0} initiatives · scroll to browse": "{0} 項倡議 · 捲動以瀏覽全部"
+}

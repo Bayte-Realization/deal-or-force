@@ -1,0 +1,19 @@
+{
+  "Working": "施工中",
+  "Stopped: the treasury cannot pay it": "已停工：國庫無力支付",
+  "Stopped: its accounts are invalid": "已停工：帳務數據無效",
+  "Waiting: the treasury cannot pay {0} ahead of it": "等候中：國庫無力支付排在其前的 {0}",
+  "Waiting for a free site": "等待空餘工程工位",
+  "Waiting for a free site, behind {0}": "等待空餘工程工位，排在「{0}」之後",
+  "Starts on the next construction day": "將於下一個工程日動工",
+  "No date while the treasury is empty": "國庫見底期間無法預估完工日",
+  "Done in about {0} days": "預計約 {0} 天後完工",
+  "Starts in about {0} days, done in about {1}": "預計約 {0} 天後動工，約 {1} 天後完工",
+  "All construction has stopped": "所有建設皆已停擺",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "國庫無力支付最舊的工程項目，導致這 {0} 項建設全數停擺。請提高收入、削減支出或取消部分工程。",
+  "chronicle.army_raised_by_staff": "{0}：陸軍參謀部於{3}動用國庫 {2} 編組了一個師。",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "已排入{0}的建造佇列。合約：{1}；{2}。點選其他地區或完成配置。",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "每條產線都會替單一商品保留工廠單位，並一併接手所有閒置產能，因此新開產線絕不會降低該商品自身的產量；它只會從同池的其他商品抽調產能單位。",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "尚無工廠。請在「經濟」畫面興建「{0}」：此地每座約需 {1} 天，若有其他工程排在前方則需更久。",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "全部 {0} 個民用產能單位均已轉為軍用。請先轉回部分產能，再開啟民用產線。"
+}

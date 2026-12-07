@@ -1,0 +1,13 @@
+{
+  "Supplier stress test": "आपूर्तिकर्ता तनाव परीक्षण",
+  "What if one supplier stopped selling to this country? Today's figures, with no replacement found.": "क्या होगा यदि एक आपूर्तिकर्ता इस देश को बेचना बंद कर दे? आज के आँकड़े, बिना किसी विकल्प के.",
+  "Choose a supplier — baseline only": "एक आपूर्तिकर्ता चुनें — केवल आधार रेखा",
+  "Stress test unavailable until the next market calculation.": "अगली बाज़ार गणना तक तनाव परीक्षण अनुपलब्ध है.",
+  "Goods left out for lack of data: {0}": "डेटा की कमी के कारण छोड़ी गई वस्तुएँ: {0}",
+  "No measurable imports from this supplier in the current snapshot.": "वर्तमान स्थिति में इस आपूर्तिकर्ता से कोई मापने योग्य आयात नहीं है.",
+  "Current supply: {0:P0}": "वर्तमान आपूर्ति: {0:P0}",
+  "Without supplier: {0:P0}": "आपूर्तिकर्ता के बिना: {0:P0}",
+  "Imports removed: {0:0.##} units · additional unmet demand: {1:0.##} units": "हटाया गया आयात: {0:0.##} इकाइयाँ · अतिरिक्त अपूर्ण माँग: {1:0.##} इकाइयाँ",
+  "Current production and remaining imports cover the lost supply without increasing the shortfall.": "वर्तमान उत्पादन और शेष आयात बिना कमी बढ़ाए खोई हुई आपूर्ति की भरपाई करते हैं.",
+  "Baseline import details": "आधार आयात विवरण"
+}

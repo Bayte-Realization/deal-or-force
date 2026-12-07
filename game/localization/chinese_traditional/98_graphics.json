@@ -1,0 +1,9 @@
+{
+  "Graphics renderer": "圖形算繪引擎",
+  "Automatic": "自動",
+  "Direct3D 12": "Direct3D 12",
+  "Vulkan": "Vulkan",
+  "OpenGL": "OpenGL",
+  "OpenGL (ANGLE)": "OpenGL (ANGLE)",
+  "What draws the game. Automatic uses the best the machine has and, if the picture stays black, steps down by itself at the next start. OpenGL draws on nearly anything; OpenGL through Direct3D 11 (ANGLE) is for old or non-standard graphics drivers.": "決定遊戲畫面的繪圖後端。「自動」會選用本機支援的最佳方案；若啟動後畫面持續全黑，下次開啟時便會自動降級切換。OpenGL 幾乎可在任何硬體上運作；透過 Direct3D 11 執行的 OpenGL（ANGLE）則適用於老舊或非標準的顯示卡驅動程式。"
+}

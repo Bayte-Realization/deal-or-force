@@ -1,0 +1,12 @@
+{
+  "Choose your own country or one of your direct subjects.": "Kendi ülkeni veya doğrudan bağımlı devletlerinden birini seç.",
+  "Country names must contain at most 96 printable characters.": "Ülke adları en fazla 96 yazdırılabilir karakter içermelidir.",
+  "Choose a flag sprite ID, not a file path.": "Bir dosya yolu değil, bir bayrak görsel kimliği seç.",
+  "Map colours must be written as #rgb or #rrggbb.": "Harita renkleri #rgb veya #rrggbb biçiminde yazılmalıdır.",
+  "The original map colour is invalid and cannot be restored.": "Özgün harita rengi geçersiz ve geri yüklenemiyor.",
+  "The current map colour is invalid and cannot be backed up.": "Mevcut harita rengi geçersiz ve yedeklenemiyor.",
+  "Custom flag designs must fit within 64 KiB.": "Özel bayrak tasarımları 64 KiB sınırına sığmalıdır.",
+  "A custom flag must contain exactly one design in a flag_designs object.": "Özel bir bayrak, flag_designs nesnesi içinde tam olarak bir tasarım içermelidir.",
+  "The custom flag contains invalid or excessive design elements.": "Özel bayrak geçersiz veya aşırı sayıda tasarım öğesi içeriyor.",
+  "Invalid custom flag design.": "Geçersiz özel bayrak tasarımı."
+}

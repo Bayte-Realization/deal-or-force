@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "自動突擊",
+  "Already in battle; readiness is checked before a new assault.": "已投入戰鬥；發起新攻勢前將重新檢核戰備度。",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "已達自動突擊最低戰備門檻；仍須有可觸及的敵方設防目標方會開打。此狀態並非勝利保證。",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "明確的直接命令將覆蓋自動戰備下限。低補給或低士氣依然會削弱攻勢威力。",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "進攻計畫已暫停。「執行」可恢復攻勢；「準備」則會讓部隊留守目前戰線。",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "休整恢復中：距離下次自動突擊尚須 {0:N0} 天。",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "等待士氣恢復：目前 {0:P1}，須高於 {1:P1}。請固守戰線或調入預備隊休整恢復。",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "等待補給恢復：目前 {0:P1}，須高於 {1:P1}。請減少兵力擁擠或改善補給走廊。",
+  "This formation has no automatic assault order.": "此編隊未接到任何自動突擊指令。",
+  "No current formation is available for an assault.": "目前沒有可供發起突擊的編隊。",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "此為自動突擊的最低條件，並非勝率評估。指令、通路可及性、敵軍兵力與戰場寬度同樣舉足輕重。",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "自動突擊：{1:N0} 支編隊中有 {0:N0} 支符合最低條件。",
+  "Already fighting: {0:N0}": "交戰中：{0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "直接命令：{0:N0} 支；不適用自動狀態下限。",
+  "Plans paused: {0:N0}": "計畫已暫停：{0:N0}",
+  "Recovering: {0:N0}": "恢復中：{0:N0}",
+  "Waiting for organisation: {0:N0}": "等待士氣恢復：{0:N0}",
+  "Waiting for supply: {0:N0}": "等待補給恢復：{0:N0}"
+}

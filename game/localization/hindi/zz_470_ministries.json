@@ -1,0 +1,17 @@
+{
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "बिना लाइन वाली इकाइयाँ अपने समूह की हर वस्तु के लिए काम करती हैं; एक लाइन एक वस्तु को प्राथमिकता देती है और बाकियों से इकाइयाँ ले लेती है.",
+  "The treasury sets the budget on its first month.": "वित्त मंत्रालय अपने पहले महीने में बजट तय करता है.",
+  "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "बिल बकाया हैं या ऋण संकट में है, इसलिए वित्त मंत्रालय अधिशेष का लक्ष्य रखता है.",
+  "Reserves are under comfort, so the treasury aims for a small surplus.": "भंडार आरामदायक स्तर से नीचे हैं, इसलिए वित्त मंत्रालय छोटे अधिशेष का लक्ष्य रखता है.",
+  "At war, the treasury spends the reserves down over two years.": "युद्ध में वित्त मंत्रालय दो वर्षों में भंडार खर्च करता है.",
+  "Reserves are past comfort, so the treasury spends the excess over three years.": "भंडार आरामदायक स्तर से अधिक हैं, इसलिए वित्त मंत्रालय तीन वर्षों में अतिरिक्त राशि खर्च करता है.",
+  "The treasury aims to balance the budget.": "वित्त मंत्रालय बजट संतुलित रखने का लक्ष्य रखता है.",
+  "On its last month every line was already where it aims.": "पिछले महीने हर मद पहले से वहीं थी जहाँ इसका लक्ष्य है.",
+  "On its last month it moved: {0}.": "पिछले महीने इसने बदला: {0}.",
+  "The industry ministry lays out the programme on its first month.": "उद्योग मंत्रालय अपने पहले महीने में कार्यक्रम तैयार करता है.",
+  "Civilian pool: {0} · military pool: {1}.": "नागरिक समूह: {0} · सैन्य समूह: {1}.",
+  "{0} first": "{0} पहले",
+  "nothing is short": "कोई कमी नहीं",
+  "a line would only cost": "एक लाइन केवल नुकसान करती",
+  "no factories": "कोई कारखाना नहीं"
+}

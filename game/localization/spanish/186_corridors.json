@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "Una parte del país está aislada",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "{0} provincias están aisladas del resto. {1} controla la vía más corta, {2} provincias, por unos {3}.",
+  "{0} provinces are cut off from the rest. {1}": "{0} provincias están aisladas del resto. {1}",
+  "No short way through a neighbour can be bought.": "No se puede comprar ninguna vía corta a través de un vecino.",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "La parte no está unida al resto por tierra. Una compra pide las regiones por las que pasa la vía, no una guerra.",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "Pedirlo no cuesta nada hasta que acepten. La parte separada en sí no se ofrece en venta.",
+  "There is nothing to send just now. The piece stays where it is.": "No hay nada que enviar ahora mismo. La parte sigue donde está.",
+  "Cut off": "Aislados",
+  "The way": "La vía",
+  "Ask for the way through": "Pedir paso por el corredor",
+  "See why it cannot be asked": "Ver por qué no se puede pedir",
+  "The ask has been sent.": "La petición se ha enviado.",
+  "Joining detached land is switched off.": "La unión de tierras separadas está desactivada.",
+  "The country is in one piece.": "El país forma una sola pieza.",
+  "The way through is not a country that can sell it.": "La vía de paso no pertenece a un país que pueda venderla.",
+  "They cannot be asked just now.": "No se les puede pedir ahora mismo.",
+  "There is no price they would take.": "No hay precio que aceptarían.",
+  "The way through costs more than this country will spend.": "La vía de paso cuesta más de lo que este país gastará."
+}

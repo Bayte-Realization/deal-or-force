@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "Disputas de otros países, más allá de lo que nos concierne",
+  "Stood up to our rival": "Plantó cara a nuestro rival",
+  "Apologised and made amends": "Se disculpó y reparó el daño",
+  "Sent us humanitarian aid": "Nos envió ayuda humanitaria",
+  "There is nothing between us to apologise for.": "No hay nada entre nosotros por lo que pedir disculpas.",
+  "They are not in need of help.": "No necesitan ayuda.",
+  "Apologise and make amends": "Disculparse y reparar",
+  "Send humanitarian aid": "Enviar ayuda humanitaria",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "Disculpa oficial con {0} de indemnización y {1:0.##} de crédito político. Todo agravio menguante entre nosotros se reduce a la mitad, y los debidos a disputas ajenas a la cuarta parte; opinión +10 durante tres años. Las condiciones permanentes —embargo, frontera o temor a nuestra fuerza— quedan intactas.",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "Envía {0} de ayuda a un país necesitado —inestable, en guerra o mucho más pobre que nosotros—. Opinión +12 durante tres años piensen lo que piensen hoy de nosotros, y sus rencores por disputas ajenas se atenúan.",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "Cada semana también desgasta viejos agravios entre nosotros, sobre todo los nacidos de disputas ajenas.",
+  "chronicle.apology": "{0} presenta disculpas oficiales a {1} y paga {2} de indemnización.",
+  "chronicle.humanitarian_aid": "{0} envía a {1} ayuda humanitaria por valor de {2}."
+}

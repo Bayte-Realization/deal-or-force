@@ -1,0 +1,11 @@
+{
+  "layout.panel.hud.country_card": "所選國家 / 外交行動",
+  "layout.panel.hud.region_card": "所選地區同省份",
+  "Relations and treaties": "關係同條約",
+  "Influence and protection": "影響力同庇護",
+  "Subject administration": "附庸國管治",
+  "War and peace": "戰爭同和平",
+  "Negotiate peace": "談判議和",
+  "White peace": "無條件停戰",
+  "Open negotiations for {0}. Review the terms before proposing peace; opening this window does not end the war.": "打開同 {0} 嘅和談視窗。遞交和約之前可以先逐條睇清楚；打開視窗本身唔會即刻停戰。"
+}

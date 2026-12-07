@@ -1,0 +1,11 @@
+{
+  "One border": "單一國界",
+  "Front on one border": "沿單一國界劃設戰線",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "點選與某國相連的陸地邊界：所選部隊將接管整條該國邊界、原地築壕固守，並隨邊界推進始終緊貼該國而不觸及他國。亦可按住滑鼠右鍵拖曳，僅劃設其中一段。",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "已沿著與{0}的整條邊界建立常駐戰線：{1:N0} 個師駐守 {2:N0} 個省份。戰線將隨此邊界移動，不跨及其他國家。",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "單一國界：點選國界以駐守整條邊線；右鍵拖曳可只劃一段。Esc 取消。",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "點選：於與{0}的整條國界建立常駐戰線（{1:N0} 處防區）。右鍵拖曳：僅取其中一段。",
+  "Whole front: every border with an enemy · {0:N0} posts.": "全線部署：涵蓋每一道與敵國相鄰的邊界 · 共 {0:N0} 處防區。",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "常駐戰線：沿與{0}相連的整條邊界 · {1:N0} 處防區 · 隨該邊界推進，不牽涉他國。",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "戰線：與{0}邊界中的一段 · {1:N0} 處防區。"
+}

@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "装备补充已禁用。",
+  "Equipment establishment is complete.": "装备已按编制配齐。",
+  "No funded national equipment delivery.": "尚无国家出资的装备补充配额。",
+  "Equipment deliveries resume after landing.": "装备运补将在部队登陆后恢复。",
+  "No supply route for equipment replacements.": "没有可供运送装备补给的路线。",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "装备与兵员分别补充。弹药属于消耗品，不计入装备齐装率。",
+  "Equipment deliveries await depot materials: {0}.": "装备运补正在等待仓库物资到位：{0}。",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "装备运补速度上限：每天 +{0:0.0} 个百分点；实际交付会按增援优先级分配库存。",
+  "Durable materials at that ceiling: {0}.": "达到该上限所需的耐用品物资：{0}。",
+  "Equipment deliveries continue in combat at a reduced rate.": "交战期间装备仍会继续运补，但速率有所降低。",
+  "{0}: {1:0.###}": "{0}：{1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "{0}战略仓库：{1:0.0} / {2:0.0} 容量（{3:P0}）\n每日工业与进口补入：+{4:0.00}\n每日作战消耗：-{5:0.00}\n每日耐用装备补充：-{6:0.00}\n兵员伤亡、耐用装备与弹药分开核算。运补会真实消耗仓库物资。"
+}

@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "已經取消戰後指令：{0}。交戰緊嘅部隊會繼續作戰。",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "戰鬥中：按 H 可以即刻撤出戰鬥。喺部隊所在省份撳滑鼠右掣會中止進攻並就地轉入防守。其他地圖指令會排隊等完戰；Alt+H 淨係取消排隊中嘅戰後指令。",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H：停低行軍或者即刻撤出戰鬥。喺部隊所在省份撳滑鼠右掣會煞停行軍或者中止進攻並就地轉入防守。Alt+H 淨係取消排隊中嘅戰後指令。",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "喺第 #{0} 號戰鬥交鋒緊 · 有 {1} 個戰後行軍點；Alt+H 取消排隊；H 撤出戰鬥。",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "戰後指令：{0} 個行軍點。Alt+H 取消排隊；H 撤出戰鬥。",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "已經煞停行軍或者取消排隊指令：{0}。交戰緊嘅部隊會繼續作戰。",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "戰鬥中：地圖指令會等到場仗完咗先執行。按 H 取消排隊指令；撳「撤退」先會撤出戰鬥。",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H：停低行軍。戰鬥期間淨係取消排隊指令而唔會撤退。想主動撤離戰場請撳「撤出戰鬥」。",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "喺第 #{0} 號戰鬥交鋒緊 · 有 {1} 個戰後行軍點；按「停駐」取消排隊。",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "戰後指令：{0} 個行軍點。按「停駐」取消排隊。",
+  "post-battle queue is full (32 waypoints)": "戰後行軍隊列已滿（上限 32 個點）",
+  "Withdraw the last defenders?": "要撤走最後一批守軍？",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "咁做會令呢個省份冇晒我方守軍，隨時拱手讓俾敵軍。普通地圖指令會排隊等戰鬥完結，唔會令部隊撤退。",
+  "In the firing line": "火線交鋒中",
+  "Battle reserve": "戰場預備隊",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "地形：{0} · 戰場寬度 {1:0}/{2:0} · 前線交火 {3}/{4} 對 {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} 名兵員 · {1} 支部隊 · {2} 支喺前線"
+}

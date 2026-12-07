@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "Barışta bir eksklavda: komşu üzerinden beslenir ve aç kalmaz",
+  "At today's draw the stores last {0} days.": "Bugünkü tüketimle erzak {0} gün yeter.",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "Ülkesi barışta: erzak harcanmıyor ve buradaki hiçbir şey onu yok edemez.",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "Erzak sürdüğü müddetçe gücünü korur. Tükendiğinde zayıflar — erlerinin {0:P0} ve moralinin {1:P0} düzeyine iner — ve artık saldıramaz.",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "Açlık tek başına onu asla yok etmez: yalnızca geri çekilecek yolu yokken bir taarruz moralini sıfıra indirdiğinde yok olur.",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "Aç kalıyor: {0} gün içinde saldıramayacak kadar zayıflayacak. Erlerinin {1:P0} ve moralinin {2:P0} düzeyine iner, daha aşağı düşmez.",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "Taban sınırına kadar aç kalmış (erlerin {0:P0}, moral {1:P0}): savunur ama saldıramaz ve erleri yavaşça firar ediyor.",
+  "In a pocket: stores for {0} days": "Cepte: {0} günlük erzak",
+  "In a pocket: the stores are gone": "Cepte: erzak tükendi",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "Topraktan besleniyor: {0} halkı {1:0.#} tümeni besliyor; burada {2:0.#} tümen var.",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "Ona ulaşan bir yol yok ama kesilmiş de değil. Yiyecek ve fişek ulaşıyor, yeni teçhizat gelmiyor.",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "Topraktan besleniyor: yiyecek ve fişek ulaşıyor, yeni teçhizat ulaşmıyor.",
+  "chronicle.fighters_went_to_ground": "{0}: {3} içinde çıkışsız yenilen {2} savaşçı tüfeklerini saklayıp evine döndü. Kimseye esir düşmediler.",
+  "chronicle.enemy_went_to_ground": "{0}: {1} savaşçıları {3} içinde yenildi; yaklaşık {2} kadarı teslim olmak yerine halkın arasına karıştı.",
+  "chronicle.fighters_came_back": "{0}: {3} içinde yeraltına çekilen {2} savaşçı yeniden silahlandı.",
+  "chronicle.enemy_came_back": "{0}: {1} savaşçıları nöbetçinin bulunmadığı {3} bölgesinde yeniden sahada — {2} kişi.",
+  "They will not sign away the last of their ground while they still have an army in the field": "Sahada hâlâ bir orduları varken son topraklarını imzayla vermeyecekler"
+}

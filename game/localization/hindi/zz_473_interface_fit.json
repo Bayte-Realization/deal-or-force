@@ -1,0 +1,4 @@
+{
+  "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.": "इंटरफ़ेस जो कुछ भी बनाता है, वह बड़ा या छोटा. 4K स्क्रीन पर बढ़ाना और छोटी स्क्रीन पर घटाना उपयोगी है. स्लाइडर छोड़ते ही नया आकार लागू हो जाता है.",
+  "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.": "यह स्क्रीन इंटरफ़ेस को {0} तक ले जाती है: इससे बड़े आकार में विंडो के पास अपनी सामग्री दिखाने की जगह नहीं बचेगी."
+}

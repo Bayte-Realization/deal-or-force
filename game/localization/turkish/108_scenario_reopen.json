@@ -1,0 +1,10 @@
+{
+  "Edit selected scenario on map": "Seçili senaryoyu haritada düzenle",
+  "Could not open scenario": "Senaryo açılamadı",
+  "Generated scenarios: use Edit current world on map to create a copy.": "Üretilmiş senaryolar: kopya oluşturmak için Mevcut dünyayı haritada düzenle seçeneğini kullan.",
+  "Workspace scenarios save in place; base and mod scenarios become independent copies.": "Çalışma alanı senaryoları yerinde kaydedilir; temel oyun ve mod senaryoları bağımsız kopyalara dönüşür.",
+  "Editing a saved workspace scenario. Saving updates this scenario with backups.": "Kayıtlı bir çalışma alanı senaryosu düzenleniyor. Kaydetmek bu senaryoyu yedekleriyle birlikte günceller.",
+  "New independent copy. Saving creates a new scenario; the source is not overwritten.": "Yeni bağımsız kopya. Kaydetmek yeni bir senaryo oluşturur; kaynak dosyanın üzerine yazılmaz.",
+  "Save scenario changes": "Senaryo değişikliklerini kaydet",
+  "Save new scenario copy": "Yeni senaryo kopyasını kaydet"
+}

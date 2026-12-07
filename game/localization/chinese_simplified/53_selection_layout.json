@@ -1,0 +1,11 @@
+{
+  "layout.panel.hud.country_card": "所选国家 / 外交行动",
+  "layout.panel.hud.region_card": "所选地区与省份",
+  "Relations and treaties": "关系与条约",
+  "Influence and protection": "影响与保护",
+  "Subject administration": "附庸国治理",
+  "War and peace": "战争与和平",
+  "Negotiate peace": "谈判议和",
+  "White peace": "无条件和约",
+  "Open negotiations for {0}. Review the terms before proposing peace; opening this window does not end the war.": "开启与{0}的和谈窗口。提出和约前请先核对条款；打开此窗口不会立即结束战争。"
+}

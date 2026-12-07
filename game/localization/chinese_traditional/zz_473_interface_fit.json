@@ -1,0 +1,4 @@
+{
+  "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.": "將所有介面繪製內容等比放大或縮小。4K 螢幕可調大、小螢幕可調小。放開滑桿後即刻套用新尺寸。",
+  "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.": "在此畫面下介面尺寸上限為 {0}：若再放大，各視窗將沒有足夠空間容納內容。"
+}

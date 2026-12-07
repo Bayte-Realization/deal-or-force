@@ -1,0 +1,13 @@
+{
+  "Observed combat readiness": "प्रेक्षित युद्ध तत्परता",
+  "Organisation is spent": "कम मनोबल",
+  "Short of supply": "आपूर्ति की कमी",
+  "No formations currently observed.": "वर्तमान में कोई सैन्य टुकड़ी प्रेक्षित नहीं है.",
+  "Division-weighted average of observed formations.": "प्रेक्षित सैन्य टुकड़ियों का डिवीज़न-भारित औसत.",
+  "Observed formations only; unseen reinforcements are not included.": "केवल प्रेक्षित सैन्य टुकड़ियाँ; अनदेखी कुमक शामिल नहीं है.",
+  "Observed organisation": "प्रेक्षित मनोबल",
+  "Observed equipment": "प्रेक्षित उपकरण",
+  "Division-weighted average of the foreign formations you can see here. Hidden reserves are not counted and no order or route is revealed.": "यहाँ दिखने वाली विदेशी सैन्य टुकड़ियों का डिवीज़न-भारित औसत. छिपे रिज़र्व इसमें नहीं गिने जाते और कोई आदेश या मार्ग उजागर नहीं होता.",
+  "Organisation {0:P0} · equipment {1:P0} · supply {2:P0}": "मनोबल {0:P0} · उपकरण {1:P0} · आपूर्ति {2:P0}",
+  "{0:0.0} div · org {1:P0} · eq {2:P0}": "{0:0.0} डिवी. · मनोबल {1:P0} · उपक. {2:P0}"
+}

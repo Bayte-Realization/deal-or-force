@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "已取消战后后续指令：{0}。正在交战的部队将继续战斗。",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "交战中：按 H 立即脱离战斗。右键点击部队当前所在省份可中止进攻并转入坚守防御。下达至其他省份的指令将排队等待；Alt+H 仅取消待执行队列。",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H：停止行军或立即脱离战斗。右键点击部队当前所在省份可停止行军或中止进攻并原地转入坚守防御。Alt+H 仅取消战后待执行的队列指令。",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "正在参与第 #{0} 号战斗 · 已排入 {1} 个战后路径点；Alt+H 取消队列；H 脱离战斗。",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "战后指令：已排入 {0} 个路径点。Alt+H 取消队列；H 脱离战斗。",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "已停止行军或取消队列指令：{0}。正在交战的部队将继续战斗。",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "交战中：地图指令将等待战斗结束后执行。按 H 取消队列指令；「撤退」可主动脱离战斗。",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H：停止行军。交战期间按 H 仅取消排队指令而不撤退。如需明确撤军，请使用「脱离战斗」。",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "正在参与第 #{0} 号战斗 · 已排入 {1} 个战后路径点；点击「停止」取消队列。",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "战后指令：已排入 {0} 个路径点。点击「停止」取消队列。",
+  "post-battle queue is full (32 waypoints)": "战后指令队列已满（上限 32 个路径点）",
+  "Withdraw the last defenders?": "是否撤出最后一批守军？",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "此举将使该省份失去我方守军并可能落入敌手。普通地图指令只会排队等待战斗结束，不会触发撤退。",
+  "In the firing line": "处于交火线",
+  "Battle reserve": "战斗预备队",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "地形：{0} · 战宽 {1:0}/{2:0} · 投入火线 {3}/{4} 对阵 {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} 人 · {1} 支编队 · {2} 支在火线"
+}

@@ -1,0 +1,6 @@
+{
+  "TERRITORIAL PACKAGE": "PACOTE TERRITORIAL",
+  "Select regions to see their actual location before signing.": "Selecione regiões para ver sua localização real no mapa antes de assinar.",
+  "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.": "Dourado: você entrega. Verde: você pede. Hachura: independência, não anexação. Apenas prévia; nenhuma fronteira muda até o acordo.",
+  "How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}": "Como eles avaliam, em pontos\nO dinheiro: {0}\nA terra: {1}\nOs tratados: {2}\nCoesão da fronteira: {6}\nVelhas queixas: {3}\nNo total: {4} — assinam com 0 ou mais\n\nComo nós avaliamos: {5}"
+}

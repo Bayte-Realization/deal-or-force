@@ -1,0 +1,7 @@
+{
+  "Report a problem": "回報問題",
+  "Report saved": "報告已經存檔",
+  "Report failed": "報告存檔失敗",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "將目前版本資料、執行紀錄檔、設定同存檔打包成一個 zip 壓縮檔，方便跟進排查問題。",
+  "Open the folder that holds saves, settings, logs and mods.": "打開擺存檔、設定、紀錄檔同模組嘅資料夾。"
+}

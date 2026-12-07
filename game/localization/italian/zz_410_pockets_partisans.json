@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "In un'enclave in pace: riceve rifornimenti attraverso il vicino e non soffre la fame",
+  "At today's draw the stores last {0} days.": "Al consumo attuale le scorte durano {0} giorni.",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "Il suo paese è in pace: le scorte non vengono consumate e nulla qui può distruggerla.",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "Finché durano le scorte mantiene la sua forza. Quando si esauriscono s'indebolisce fino al {0:P0} dei suoi uomini e al {1:P0} di morale, e non può più attaccare.",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "La fame da sola non la distrugge mai: viene distrutta quando un attacco porta il suo morale a zero senza via di ritirata.",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "Alla fame: tra {0} giorno/i sarà troppo debole per attaccare. S'indebolisce fino al {1:P0} dei suoi uomini e al {2:P0} di morale, non oltre.",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "Affamata fino al limite minimo ({0:P0} dei suoi uomini, {1:P0} di morale): difende ma non può attaccare, e i suoi uomini disertano lentamente.",
+  "In a pocket: stores for {0} days": "In sacca: scorte per {0} giorni",
+  "In a pocket: the stores are gone": "In sacca: le scorte sono esaurite",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "Vive sul territorio: gli abitanti di {0} sostengono {1:0.#} divisione/i; qui ne stazionano {2:0.#}.",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "Nessuna strada la raggiunge, ma non è tagliata fuori. Viveri e munizioni arrivano; l'equipaggiamento sostitutivo no.",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "Vive sul territorio: viveri e munizioni la raggiungono, l'equipaggiamento sostitutivo no.",
+  "chronicle.fighters_went_to_ground": "{0}: sconfitti in {3} senza via d'uscita, {2} combattenti hanno nascosto i fucili e sono tornati a casa. Nessuno li ha fatti prigionieri.",
+  "chronicle.enemy_went_to_ground": "{0}: i combattenti di {1} sono stati sconfitti in {3} — e circa {2} di loro si sono dispersi tra la popolazione invece di arrendersi.",
+  "chronicle.fighters_came_back": "{0}: {2} combattenti che erano entrati in clandestinità in {3} hanno ripreso le armi.",
+  "chronicle.enemy_came_back": "{0}: i combattenti di {1} sono tornati in campo in {3} — {2} di loro, dove nessuno montava la guardia.",
+  "They will not sign away the last of their ground while they still have an army in the field": "Non cederanno l'ultimo lembo della loro terra finché avranno ancora un esercito in campo"
+}

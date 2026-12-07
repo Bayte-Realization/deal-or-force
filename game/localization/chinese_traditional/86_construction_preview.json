@@ -1,0 +1,8 @@
+{
+  "Hover over a region to inspect it before building. Click to queue one project; Escape or right-click finishes placement.": "建造前將游標懸停於地區上即可檢視概況。點選可排入一項工程；按 Escape 或滑鼠右鍵結束配置。",
+  "Move the pointer over the map to compare sites. This is a regional project, not an exact building footprint.": "移動游標瀏覽地圖以比較選址。此為地區級工程，並非單一精確的建築地基。",
+  "Contract {0} · {1} working days · sites {2}/{3}": "合約 {0} · {1} 個工作日 · 工地 {2}/{3}",
+  "The contract is paid over time. Working days exclude waiting for a free site or funding; materials and future conditions can change the result.": "工程款依進度分期支付。工作日不含等待空餘工地或經費的時間；建材與未來局勢變動亦可能影響結果。",
+  "Click to build here": "點選此處動工興建",
+  "Estimate at current prices, staffing and supply, not guaranteed GDP or profit.": "此為依目前價格、人力與供給所作的估算，不保證實際 GDP 或利潤。"
+}

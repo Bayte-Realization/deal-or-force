@@ -1,0 +1,21 @@
+{
+  "CIVIL-WAR WARNING": "内战预警",
+  "Weekly outbreak chance": "每周爆发概率",
+  "This is a weekly risk, not a countdown. Low stability, recent coups and defeats raise it. Armed opposition can take only connected governed territory; a foreign office does not grant land.": "这是每周爆发风险，而非固定倒计时。低稳定度、近期政变与战败都会推高风险。武装反对派只能夺取相互连通的实控领土；海外流亡据点无法赋予立国土地。",
+  "An outbreak is possible. Restore institutional stability before the next weekly review.": "内战有可能爆发。请在下一次周度评估前恢复体制稳定。",
+  "No governed country selected.": "未选择受管辖的国家。",
+  "Civil-war outbreaks are disabled.": "内战爆发机制已禁用。",
+  "Only an independent state can have a civil war.": "只有独立主权国家才会爆发内战。",
+  "Random outbreaks in player countries are disabled in campaign settings.": "战役设置中已关闭玩家国家随机爆发内战。",
+  "The campaign is still in its initial protection period.": "战役仍处于开局初期保护期内。",
+  "The country is protected from another outbreak during recovery.": "国家正处于战后恢复保护期，暂不会再次爆发内战。",
+  "An existing civil war must end before another outbreak.": "必须先结束当前内战，才可能再次爆发新的内战。",
+  "Too few residents or governed regions for a territorial civil war.": "人口或实控地区过少，不足以触发领土型内战。",
+  "Institutions remain above the civil-war instability threshold.": "体制稳定度尚高于内战触发阈值。",
+  "Civil-war outbreaks in player countries": "玩家国家爆发内战",
+  "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.": "允许你的国家与其他国家一样，因局势动荡而每周面临内战爆发风险。“法律与议程”中的危机面板会显示当前准确概率与恢复期保护状态。这并非必然触发的倒计时。",
+  "The weekly chance starts from how far stability sits below the line.": "稳定度低于阈值线越多，每周爆发概率就越高。",
+  "A recent military coup doubles that chance.": "近期发生过军事政变会使该概率翻倍。",
+  "A losing war abroad raises that chance.": "对外战争失利会推高该概率。",
+  "Imperial overstretch raises that chance.": "帝国过度扩张会推高该概率。"
+}

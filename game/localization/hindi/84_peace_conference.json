@@ -1,0 +1,13 @@
+{
+  "There is no war to end": "समाप्त करने के लिए कोई युद्ध नहीं है",
+  "The demand is empty; offer a white peace instead": "माँग खाली है; इसके बजाय श्वेत शांति का प्रस्ताव रखें",
+  "You are not a belligerent in this war": "आप इस युद्ध में युद्धरत पक्ष नहीं हैं",
+  "The map is not ready": "मानचित्र तैयार नहीं है",
+  "The demand includes ground that is not theirs to give": "माँग में ऐसी भूमि शामिल है जो उनकी देने के लिए नहीं है",
+  "There is no such arrangement as '{0}'": "'{0}' जैसी कोई व्यवस्था नहीं है",
+  "There is nobody left to answer to you": "आपके अधीन करने के लिए कोई शेष नहीं है",
+  "{0} already answers to you": "{0} पहले से आपके अधीन है",
+  "{0} answers to somebody else; that has to end first": "{0} किसी अन्य के अधीन है; पहले वह संबंध समाप्त होना आवश्यक है",
+  "A country you are annexing whole cannot also answer to you": "जिस देश का आप पूर्ण विलय कर रहे हैं, वह साथ ही आपका अधीनस्थ राज्य नहीं बन सकता",
+  "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "वे हस्ताक्षर नहीं करेंगे: माँग का मूल्य {0:0} है और युद्ध स्कोर {1:0} है"
+}

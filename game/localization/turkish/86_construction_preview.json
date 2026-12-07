@@ -1,0 +1,8 @@
+{
+  "Hover over a region to inspect it before building. Click to queue one project; Escape or right-click finishes placement.": "İnşa etmeden önce incelemek için bir bölgenin üzerine gel. Tıklamak bir projeyi sıraya ekler; Escape veya sağ tık yerleştirmeyi bitirir.",
+  "Move the pointer over the map to compare sites. This is a regional project, not an exact building footprint.": "Alanları karşılaştırmak için imleci harita üzerinde gezdir. Bu, kesin bir bina taban alanı değil bölgesel bir projedir.",
+  "Contract {0} · {1} working days · sites {2}/{3}": "Sözleşme {0} · {1} iş günü · şantiyeler {2}/{3}",
+  "The contract is paid over time. Working days exclude waiting for a free site or funding; materials and future conditions can change the result.": "Sözleşme zaman içinde ödenir. İş günleri boş şantiye veya ödenek beklemeyi kapsamaz; malzemeler ve gelecekteki koşullar sonucu değiştirebilir.",
+  "Click to build here": "Burada inşa etmek için tıkla",
+  "Estimate at current prices, staffing and supply, not guaranteed GDP or profit.": "Mevcut fiyatlar, kadro ve ikmal üzerinden yapılan tahmindir; garanti edilen GSYİH veya kâr değildir."
+}

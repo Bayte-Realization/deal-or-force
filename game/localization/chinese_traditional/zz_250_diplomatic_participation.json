@@ -1,0 +1,18 @@
+{
+  "New organization…": "新組織…",
+  "Invalid political capital or founding cost.": "政治點數或創立費用無效。",
+  "Not enough political capital to found an organization.": "政治點數不足，無法創立組織。",
+  "Another membership application can be submitted in {0} days.": "可於 {0} 天後再次提交入會申請。",
+  "Your country has no pending membership application here.": "貴國在此組織並無待審議的入會申請。",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "創立費用：向共同基金注入 {0}，並消耗 {1:0.#} 點政治點數。",
+  "Observer mode cannot issue diplomatic orders.": "觀察者模式無法下達外交指令。",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "貴國的入會申請正待大會表決。投票將於 {0} 天後截止。",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "申請入會以啟動大會表決。核准後將發出邀請而非自動入會；屆時可選擇接受或婉拒。",
+  "Withdraw application": "撤回申請",
+  "Apply for membership": "申請加入",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "大國可調解此危機，或藉由支持任一方來嚇阻侵略者。干預並不等同於宣戰。",
+  "Offer mediation ({0})": "提議調解（{0}）",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "調解已啟動。相關費用已付清，緊張局勢隨之降溫。",
+  "Deter aggression against {0}": "嚇阻針對{0}的侵略",
+  "Great Power intervention recorded. No war was declared.": "大國干預已記錄在案。並未宣戰。"
+}

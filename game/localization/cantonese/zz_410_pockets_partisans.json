@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "和平時期喺飛地入面：靠隔籬鄰國通到糧食，唔會斷糧",
+  "At today's draw the stores last {0} days.": "跟而家咁食法，存糧仲夠頂 {0} 日。",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "佢個國家而家和平緊：唔會燒存糧，呢度亦冇人消滅到佢。",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "仲有存糧喺手就保得住戰力；一斷糧就會跌落去只剩 {0:P0} 人同 {1:P0} 士氣，到時再攻唔郁人。",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "淨係餓係永遠餓唔死佢：一定要敵人開打將佢士氣打到零、又完全無路可退先至會全滅。",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "餓緊：{0} 日後會弱到進攻唔到。最盡會跌到 {1:P0} 兵員同 {2:P0} 士氣，唔會再跌落去。",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "已經餓到見底線（{0:P0} 兵員、{1:P0} 士氣）：只可以死守攻唔到，而且啲兵慢慢走緊佬。",
+  "In a pocket: stores for {0} days": "被圍困：存糧夠頂 {0} 日",
+  "In a pocket: the stores are gone": "被圍困：存糧清零",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "靠當地民間供養：{0} 啲居民頂到 {1:0.#} 個師食飯；呢度企住 {2:0.#} 個師。",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "冇路去到佢嗰度，但未算俾人切斷。有糧食同子彈，淨係冇新裝備補上嚟。",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "靠當地供養：糧食同子彈去得到，替補裝備去唔到。",
+  "chronicle.fighters_went_to_ground": "{0}：喺 {3} 打輸又無路退後，{2} 個戰士收埋枝槍返晒屋企。佢哋唔係任何一方嘅俘虜。",
+  "chronicle.enemy_went_to_ground": "{0}：{1} 啲戰士喺 {3} 打輸咗——但大約有 {2} 個人冇投降，散晒入去人群之中。",
+  "chronicle.fighters_came_back": "{0}：先前喺 {3} 匿埋落民間嗰 {2} 個戰士重新拎返武器出山。",
+  "chronicle.enemy_came_back": "{0}：{1} 啲戰士趁 {3} 冇兵駐守又再上返戰場——一共 {2} 個人。",
+  "They will not sign away the last of their ground while they still have an army in the field": "只要野外仲有自己部隊，佢哋點都唔會簽字放棄最後一塊地"
+}

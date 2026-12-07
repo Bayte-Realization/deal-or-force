@@ -1,0 +1,13 @@
+{
+  "Slower": "Più lento",
+  "Faster": "Più veloce",
+  "One step slower (minus key). A paused clock stays paused.": "Un passo più lento (tasto meno). Un orologio in pausa resta in pausa.",
+  "One step faster (plus key). A paused clock stays paused.": "Un passo più veloce (tasto più). Un orologio in pausa resta in pausa.",
+  "Keys 1 to 5, or a click on a mark, set the speed and let time run; plus and minus step it.": "I tasti da 1 a 5, o un clic su una tacca, impostano la velocità e avviano il tempo; più e meno la regolano di un passo.",
+  "Pause menu (Esc): save, load, settings, the handbook, the index of every screen, the music and the way back to the main menu. F5 quick-saves, F9 loads, F10 flies the camera.": "Menu di pausa (Esc): salva, carica, impostazioni, manuale, indice di tutte le schermate, musica e ritorno al menu principale. F5 salvataggio rapido, F9 caricamento, F10 telecamera libera.",
+  "Find  [Ctrl+K]": "Cerca  [Ctrl+K]",
+  "layout.panel.hud.date_plate": "Data e velocità",
+  "Find all": "Cerca tutto",
+  "Type to filter the navigation rail. Enter searches every screen and place in the campaign for the same words (Ctrl+K).": "Scrivi per filtrare la barra laterale. Invio cerca le stesse parole in ogni schermata e luogo della campagna (Ctrl+K).",
+  "Find all: every screen and place in the campaign, searchable (Ctrl+K). Enter in the field opens it with what you typed.": "Cerca tutto: ogni schermata e luogo della campagna, ricercabile (Ctrl+K). Invio nel campo lo apre con quanto hai scritto."
+}

@@ -1,0 +1,4 @@
+{
+  "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.": "Arayüzün çizdiği her şey daha büyük veya daha küçük. 4K ekranda yükseltmeye, küçük ekranda düşürmeye değer. Yeni boyut sürgüyü bıraktığında uygulanır.",
+  "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.": "Bu ekran arayüzü {0} düzeyine kadar büyütür: daha büyük bir boyut pencerelere gösterdikleri içerik için yer bırakmaz."
+}

@@ -1,0 +1,8 @@
+{
+  "Compare all territorial countries. National ranking statistics are public; unit positions and orders remain hidden.": "Confronta tutti i paesi territoriali. Le statistiche della classifica nazionale sono pubbliche; posizioni e ordini delle unità restano nascosti.",
+  "Each component is divided by the largest world value. Ground power is a public national aggregate, not a report of unit locations. Fleets and aircraft are not included. Living standards are a separate comparison. Landless countries are excluded. Weights are moddable in game/interface.": "Ogni componente è diviso per il valore mondiale più alto. La forza terrestre è un aggregato pubblico nazionale, non un rapporto sulle posizioni delle unità. Flotte e velivoli non sono inclusi. Il tenore di vita è un confronto separato. I paesi privi di territorio sono esclusi. I pesi sono modificabili in game/interface.",
+  "Flag fabric": "Tessuto delle bandiere",
+  "Subtle woven texture and fold lighting on interface flags. Does not change the flag design.": "Leggera trama tessile e ombreggiatura delle pieghe sulle bandiere dell'interfaccia. Non altera il disegno della bandiera.",
+  "Animated flags": "Bandiere animate",
+  "Gently wave interface flags. Turn off for still flags; fabric shading can remain enabled.": "Fa ondeggiare dolcemente le bandiere dell'interfaccia. Disattiva per bandiere ferme; l'ombreggiatura del tessuto può restare attiva."
+}

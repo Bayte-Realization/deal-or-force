@@ -1,0 +1,12 @@
+{
+  "Choose an existing country to receive the peace terms.": "Choisis un pays existant pour recevoir les clauses de paix.",
+  "The beneficiary must be a belligerent on your side of this war.": "Le bénéficiaire doit être un belligérant de ton camp dans cette guerre.",
+  "The beneficiary must be a surviving country with territory of its own.": "Le bénéficiaire doit être un pays existant doté d'un territoire propre.",
+  "Awarding peace terms to an ally is disabled in this campaign.": "Attribuer des clauses de paix à un allié est désactivé dans cette campagne.",
+  "An independent country cannot be awarded to a peace beneficiary.": "Un pays indépendant ne peut être remis à un bénéficiaire de la paix.",
+  "{0} already answers to {1}": "{0} relève déjà de {1}",
+  "{0} received {1} in reparations": "{0} a reçu {1} en réparations",
+  "a trade agreement was imposed between {0} and {1}": "un accord commercial a été imposé entre {0} et {1}",
+  "Peace beneficiary: {0}.": "Bénéficiaire de la paix : {0}.",
+  "your country to answer to {0} as a {1}": "que ton pays relève de {0} en tant que {1}"
+}

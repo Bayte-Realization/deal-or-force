@@ -1,0 +1,5 @@
+{
+  "Find a country by name or tag. Ctrl+F focuses this field; Enter opens the first result.": "Trouve un pays par son nom ou son code. Ctrl+F place le curseur ici ; Entrée ouvre le premier résultat.",
+  "Ctrl+Shift+F focuses diplomatic action search.": "Ctrl+Maj+F place le curseur sur la recherche d'actions diplomatiques.",
+  "Diplomatic inbox": "Courrier diplomatique"
+}

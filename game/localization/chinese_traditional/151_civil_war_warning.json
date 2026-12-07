@@ -1,0 +1,21 @@
+{
+  "CIVIL-WAR WARNING": "內戰風險警報",
+  "Weekly outbreak chance": "每週爆發機率",
+  "This is a weekly risk, not a countdown. Low stability, recent coups and defeats raise it. Armed opposition can take only connected governed territory; a foreign office does not grant land.": "此為每週結算風險，並非倒數計時。低穩定度、近期政變與戰敗均會推升風險。武裝反對派僅能奪取連成一片的管轄領土；外國辦事處並不會直接賦予土地。",
+  "An outbreak is possible. Restore institutional stability before the next weekly review.": "隨時可能爆發內戰。請於下次每週結算前恢復體制穩定度。",
+  "No governed country selected.": "尚未選取任何受管轄國家。",
+  "Civil-war outbreaks are disabled.": "已停用內戰爆發機制。",
+  "Only an independent state can have a civil war.": "唯有獨立國家才會爆發內戰。",
+  "Random outbreaks in player countries are disabled in campaign settings.": "戰役設定中已停用玩家國家的隨機內戰爆發。",
+  "The campaign is still in its initial protection period.": "戰役尚處於開局保護期間。",
+  "The country is protected from another outbreak during recovery.": "我國正處於戰後恢復期，暫受保護而不會再度爆發內戰。",
+  "An existing civil war must end before another outbreak.": "必須先結束眼前的內戰，才會爆發下一場內戰。",
+  "Too few residents or governed regions for a territorial civil war.": "居民或管轄地區過少，不足以爆發領土性內戰。",
+  "Institutions remain above the civil-war instability threshold.": "體制穩定度仍高於內戰爆發門檻。",
+  "Civil-war outbreaks in player countries": "玩家國家內戰爆發機制",
+  "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.": "允許玩家國家與其他國家一樣，因局勢不穩而承擔每週內戰爆發風險。「法律與方針」危機頁面會顯示目前確切風險與恢復期保護狀態。這並非保證觸發的倒數計時。",
+  "The weekly chance starts from how far stability sits below the line.": "每週風險取決於穩定度低於警戒線的幅度。",
+  "A recent military coup doubles that chance.": "近期發生軍事政變將使該機率翻倍。",
+  "A losing war abroad raises that chance.": "對外戰事失利將提高該機率。",
+  "Imperial overstretch raises that chance.": "帝國過度擴張將提高該機率。"
+}

@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "Ülkenin bir parçası kopuk kalmış",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "{0} vilayet geri kalanından kopuk. En kısa yolu — {2} vilayet — yaklaşık {3} karşılığında {1} elinde tutuyor.",
+  "{0} provinces are cut off from the rest. {1}": "{0} vilayet geri kalanından kopuk. {1}",
+  "No short way through a neighbour can be bought.": "Bir komşu üzerinden kısa bir geçiş yolu satın alınamaz.",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "Bu parça geri kalanına karadan bağlı değil. Satın alma girişimi savaş değil, yolun geçtiği bölgeleri ister.",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "Karşı taraf kabul edene kadar istemek hiçbir şey harcamaz. Kopuk parçanın kendisi satışa çıkarılmaz.",
+  "There is nothing to send just now. The piece stays where it is.": "Şu anda gönderilecek bir şey yok. Parça olduğu yerde kalır.",
+  "Cut off": "Hattı kesik",
+  "The way": "Yol",
+  "Ask for the way through": "Geçiş yolu iste",
+  "See why it cannot be asked": "Neden istenemediğini gör",
+  "The ask has been sent.": "İstek gönderildi.",
+  "Joining detached land is switched off.": "Kopuk toprakları birleştirme kapalı.",
+  "The country is in one piece.": "Ülke tek parça hâlinde.",
+  "The way through is not a country that can sell it.": "Geçiş yolu bunu satabilecek bir ülkeden geçmiyor.",
+  "They cannot be asked just now.": "Şu anda kendilerinden istenemez.",
+  "There is no price they would take.": "Kabul edecekleri hiçbir bedel yok.",
+  "The way through costs more than this country will spend.": "Geçiş yolu bu ülkenin harcayabileceğinden daha pahalı."
+}

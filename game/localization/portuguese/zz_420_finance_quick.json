@@ -1,0 +1,11 @@
+{
+  "Repay all we can": "Quitar tudo o que pudermos",
+  "Pay all overdue bills": "Pagar todas as contas em atraso",
+  "Borrow the most we can": "Tomar o máximo possível",
+  "Nothing to repay, or no cash to repay it with.": "Nada a quitar, ou sem caixa para fazê-lo.",
+  "No overdue bills, or no cash to pay them with.": "Sem contas em atraso, ou sem caixa para pagá-las.",
+  "No new credit is available this week.": "Não há novo crédito disponível esta semana.",
+  "Repay {0} of principal at once: all the cash allows, or all that is owed. Review, then press Repay debt to confirm.": "Quitar {0} do principal de uma vez: tudo o que o caixa permite, ou tudo o que é devido. Revise e clique em “Pagar dívida” para confirmar.",
+  "Pay {0} of overdue bills at once. Review, then press Pay overdue bills to confirm.": "Pagar {0} de contas em atraso de uma vez. Revise e clique em “Pagar contas atrasadas” para confirmar.",
+  "Issue {0} of bonds: all the credit available this week. Review, then press Issue bonds to confirm.": "Emitir {0} em títulos: todo o crédito disponível esta semana. Revise e clique em “Emitir títulos” para confirmar."
+}

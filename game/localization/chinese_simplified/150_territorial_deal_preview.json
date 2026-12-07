@@ -1,0 +1,6 @@
+{
+  "TERRITORIAL PACKAGE": "领土一揽子方案",
+  "Select regions to see their actual location before signing.": "选中地区即可在签署前预览其在地图上的实际位置。",
+  "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.": "金色：你方割让。绿色：你方索取。斜线：独立建国而非吞并。仅为预览；正式同意前边界不会改变。",
+  "How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}": "对方对协议的评分明细（点数）\n资金条款：{0}\n领土条款：{1}\n条约条款：{2}\n边界连贯性：{6}\n历史宿怨：{3}\n总计：{4} — 达到 0 分及以上即会签署\n\n我方评估：{5}"
+}

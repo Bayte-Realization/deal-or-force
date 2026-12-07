@@ -1,0 +1,13 @@
+{
+  "Founding component {0} secured: {1}/{2}": "Kurucu bileşen {0} güvence altında: {1}/{2}",
+  "Editing mod: {0}": "Düzenlenen mod: {0}",
+  "Create / select mod": "Mod oluştur / seç",
+  "Packages are saved to your Documents mods folder. Enable a new mod in the launcher before starting a new campaign.": "Paketler Belgeler içindeki mods klasörüne kaydedilir. Yeni bir sefer başlatmadan önce başlatıcıda yeni bir modu etkinleştir.",
+  "Use selected mod": "Seçili modu kullan",
+  "New mod ID": "Yeni mod kimliği",
+  "New mod name": "Yeni mod adı",
+  "Create mod": "Mod oluştur",
+  "Use a lowercase mod ID: letters, digits and underscores, starting with a letter.": "Küçük harfli bir mod kimliği kullan: bir harfle başlayan harfler, rakamlar ve alt çizgiler.",
+  "Enter a mod name (1–120 characters).": "Bir mod adı gir (1–120 karakter).",
+  "This mod folder already exists. Select it instead; nothing was overwritten.": "Bu mod klasörü zaten var. Bunun yerine onu seç; hiçbir şeyin üzerine yazılmadı."
+}

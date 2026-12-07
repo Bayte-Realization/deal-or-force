@@ -1,0 +1,19 @@
+{
+  "Restore the country": "光復國家",
+  "Only a country that still has a government can be restored.": "唯有仍保有政府的國家方能復國。",
+  "This is not a government in exile.": "此並非流亡政府。",
+  "A country can only be restored to its own homeland.": "國家只能在其固有故土上復國。",
+  "That ground is already ours.": "那片土地早已屬於我國所有。",
+  "The country already stands on its own ground.": "該國家早已立國於自身領土之上。",
+  "Another country already bears this name.": "已有另一國家使用這個國名。",
+  "The holder will not hand it back, and we do not hold it.": "實控國拒絕交還，而我國也未能控有該地。",
+  "The government has returned to {0}: {1} stands again.": "該政府已返抵 {0}：{1} 重建重立。",
+  "Gave us our country back": "歸還我國故土",
+  "Authorise a return": "授權返鄉復國",
+  "Revoke return permission": "撤銷返國許可",
+  "Permit this exiled government to recover one homeland region you hold. This can transfer an entire region. Friendship alone grants no permission; it expires after one year or one return.": "准許該流亡政府收回你目前持有的一個故土核心地區。此舉可能移交整座地區。僅憑邦交友好不會授與此項許可；該許可將於一年後或完成一次歸還後失效。",
+  "Withdraw permission for a future return. Existing borders are not reversed.": "撤回對未來返鄉復國的許可。既有的領土邊界不會倒轉變更。",
+  "{0} authorises one return to a homeland region it holds.": "{0}已授權一次返回其所持有的故土核心地區。",
+  "{0} withdraws permission for a future return.": "{0}已撤回對未來返鄉復國的許可。",
+  "Return to a homeland region fully under your control, or obtain its holder's explicit permission. Friendship alone does not transfer land.": "須返回完全由我國控制的故土核心地區，或取得持有國的明確授權。僅憑友好關係不會移交領土。"
+}

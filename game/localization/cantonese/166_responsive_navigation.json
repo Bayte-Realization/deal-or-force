@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "音效 / 美術",
+  "Cloud layer": "雲層",
+  "Fog-of-war mist": "戰爭迷霧薄霧",
+  "CLOUDS": "雲層",
+  "FOG": "迷霧",
+  "Clouds": "雲層",
+  "Hide or show clouds without changing what your country can see.": "隱藏或顯示雲層，唔會改變你嘅國家實際睇到啲咩。",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "隱藏或顯示視覺迷霧。未偵察到嘅省份依然保持未知狀態。",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "裝飾性雲朵同陰影效果。「雲層與迷霧」總開關可以一併停用呢兩個視覺圖層。",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "覆蓋未知地域嘅裝飾性薄霧。熄咗佢並唔會揭露省份或者敵軍動向；情報遮罩依然不變。",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "遠望地球時見到嘅雲層。撳一下可以收埋或者顯示。",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "近距離時飄喺你嘅國家睇唔到嘅地面上空嘅薄霧。撳一下收埋或者顯示；睇唔到嘅嘢依然係睇唔到。",
+  "MAP LAYERS": "地圖圖層",
+  "OTHER SCREENS": "其他畫面",
+  "Navigation category": "導覽分類",
+  "Choose a group of screens. Every destination remains available on small displays.": "揀選一組介面畫面。就算用細螢幕，所有頁面依然全部開啟得到。",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "揀選地圖圖層。呢度會顯示目前啟用緊嘅圖層名稱；所有圖層都喺側欄清單入面搵到。",
+  "Hover a layer for its meaning. Esc returns to the map.": "滑鼠停喺圖層上面可睇說明。按 Esc 返回地圖。",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "唔使離開戰役，都可以隨時聽配樂、試聽音效同欣賞遊戲美術插畫。"
+}

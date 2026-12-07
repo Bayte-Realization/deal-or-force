@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "Contese di altri paesi, oltre ciò che ci riguarda",
+  "Stood up to our rival": "Ha tenuto testa al nostro rivale",
+  "Apologised and made amends": "Si è scusato e ha risarcito",
+  "Sent us humanitarian aid": "Ci ha inviato aiuti umanitari",
+  "There is nothing between us to apologise for.": "Non c'è nulla tra noi di cui scusarsi.",
+  "They are not in need of help.": "Non hanno bisogno di aiuto.",
+  "Apologise and make amends": "Scusati e risarcisci",
+  "Send humanitarian aid": "Invia aiuti umanitari",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "Scuse formali con {0} di risarcimento e {1:0.##} di credito politico. Ogni attrito in calo fra noi si dimezza, quelli per contese di altri paesi scendono a un quarto; opinione +10 per tre anni. Le condizioni permanenti — embargo, confine, timore della nostra forza — restano invariate.",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "Invia {0} di aiuti a un paese bisognoso — instabile, in guerra o molto più povero di noi. Opinione +12 per tre anni qualunque cosa pensino di noi oggi, e i rancori per contese di altri paesi si attenuano.",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "Ogni settimana logora anche vecchi rancori fra noi, soprattutto quelli legati a contese di altri paesi.",
+  "chronicle.apology": "{0} porge scuse formali a {1} e versa {2} di risarcimento.",
+  "chronicle.humanitarian_aid": "{0} invia a {1} aiuti umanitari per {2}."
+}

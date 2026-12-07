@@ -60,30 +60,30 @@ internal static class MenuChromeTheme
         return color;
     }
 
-    internal static Color PlateTop => Token("shell.plate_top", "#222120");
-    internal static Color PlateBottom => Token("shell.plate_bottom", "#171615");
-    internal static Color PlateHover => Token("shell.plate_hover", "#2D2B29");
-    internal static Color BodyTop => Token("shell.body_top", "#1D1C1B");
-    internal static Color BodyBottom => Token("shell.body_bottom", "#141312");
-    internal static Color WellTop => Token("shell.well_top", "#0D0C0B");
-    internal static Color WellBottom => Token("shell.well_bottom", "#151413");
-    internal static Color BrassHi => Token("shell.brass_hi", "#9B958C");
-    internal static Color Brass => Token("shell.brass", "#746F68");
-    internal static Color BrassShadow => Token("shell.brass_shadow", "#413E3A");
-    internal static Color BorderDark => Token("shell.border", "#0A0A09");
-    internal static Color RuleDark => Token("shell.rule_dark", "#090908");
-    internal static Color RuleLight => Token("shell.rule", "#3A3734");
-    internal static Color JournalRule => Token("shell.journal_rule", "#4E4B45");
-    internal static Color Paper => Token("shell.paper", "#F2F0EC");
-    internal static Color PaperDim => Token("shell.paper_muted", "#C6C1B8");
-    internal static Color PaperFaint => Token("shell.paper_faint", "#9B958C");
-    internal static Color PaperGhost => Token("shell.paper_ghost", "#68645E");
-    internal static Color Highlight => Token("shell.highlight", "#F8F7F4");
-    internal static Color PauseAmber => Token("shell.pause_amber", "#C48A45");
-    internal static Color Positive => Token("shell.state.positive", "#4fb477");
-    internal static Color Negative => Token("shell.state.negative", "#c94f55");
-    internal static Color Warning => Token("shell.state.warning", "#d99b4e");
-    internal static Color Info => Token("shell.state.info", "#77c9e8");
+    internal static Color PlateTop => Token("shell.plate_top", "#23252C");
+    internal static Color PlateBottom => Token("shell.plate_bottom", "#181A1F");
+    internal static Color PlateHover => Token("shell.plate_hover", "#2E313A");
+    internal static Color BodyTop => Token("shell.body_top", "#1E2025");
+    internal static Color BodyBottom => Token("shell.body_bottom", "#15171B");
+    internal static Color WellTop => Token("shell.well_top", "#0E0F12");
+    internal static Color WellBottom => Token("shell.well_bottom", "#15171C");
+    internal static Color BrassHi => Token("shell.brass_hi", "#D8B774");
+    internal static Color Brass => Token("shell.brass", "#A68950");
+    internal static Color BrassShadow => Token("shell.brass_shadow", "#433824");
+    internal static Color BorderDark => Token("shell.border", "#0C0D10");
+    internal static Color RuleDark => Token("shell.rule_dark", "#08090B");
+    internal static Color RuleLight => Token("shell.rule", "#33363E");
+    internal static Color JournalRule => Token("shell.journal_rule", "#7A756D");
+    internal static Color Paper => Token("shell.paper", "#F2EFE6");
+    internal static Color PaperDim => Token("shell.paper_muted", "#D6CFC2");
+    internal static Color PaperFaint => Token("shell.paper_faint", "#A29C90");
+    internal static Color PaperGhost => Token("shell.paper_ghost", "#6B6861");
+    internal static Color Highlight => Token("shell.highlight", "#FBF8F1");
+    internal static Color PauseAmber => Token("shell.pause_amber", "#E2AA52");
+    internal static Color Positive => Token("shell.state.positive", "#52B87A");
+    internal static Color Negative => Token("shell.state.negative", "#CE555A");
+    internal static Color Warning => Token("shell.state.warning", "#E2AA52");
+    internal static Color Info => Token("shell.state.info", "#76C7E6");
     internal static Color VeilColor => WellTop with { A = 0.82f };
     internal static Color BackdropColor => new(WellTop.R * 0.85f, WellTop.G * 0.85f, WellTop.B * 0.85f, 1f);
 
@@ -122,14 +122,26 @@ internal static class MenuChromeTheme
         return FontCache[key] = font;
     }
 
+    private static bool SupportsCapsTracking()
+    {
+        var active = (Loc.Language ?? "").Trim();
+        if (active.Equals("hindi", StringComparison.OrdinalIgnoreCase)
+            || active.StartsWith("chinese", StringComparison.OrdinalIgnoreCase)
+            || active.Equals("cantonese", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var iso = Loc.Culture.TwoLetterISOLanguageName;
+        return iso is not ("hi" or "zh" or "yue");
+    }
+
     internal static Font TrackedCaps()
     {
-        const string key = "shell.sans:tracked";
+        var tracking = SupportsCapsTracking() ? 1 : 0;
+        var key = $"shell.sans:tracked:{tracking}";
         if (FontCache.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
         var variation = new FontVariation
         {
             BaseFont = SansBody(),
-            SpacingGlyph = 1
+            SpacingGlyph = tracking
         };
         return FontCache[key] = variation;
     }

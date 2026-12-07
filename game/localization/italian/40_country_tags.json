@@ -1,0 +1,6 @@
+{
+  "Show country tags": "Mostra codici paese",
+  "Show country IDs beside map names and in country headers. Useful for console commands, saves and modding. Can also be toggled with tags or tdebug.": "Mostra i codici dei paesi accanto ai nomi sulla mappa e nelle intestazioni. Utile per comandi da console, salvataggi e mod. Si attiva anche con tags o tdebug.",
+  "Country tags: on": "Codici paese: attivi",
+  "Country tags: off": "Codici paese: disattivi"
+}

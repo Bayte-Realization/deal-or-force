@@ -16,7 +16,7 @@
   "{0} young · {1} work · {2} old": "{0} мол. · {1} труд. · {2} стар.",
   "{0} · {1} old": "{0} · {1} стар.",
   "{0:+0.00%;-0.00%;0.00%}/yr (+{1} / −{2})": "{0:+0.00%;-0.00%;0.00%}/год (+{1} / −{2})",
-  "Annual natural population change from births and mortality. Hover for the factor-by-factor breakdown.": "Годовой естественный прирост или убыль населения от рождаемости и смертности. Наведите курсор для пофакторной расшифровки.",
+  "Annual natural population change from births and mortality. Hover for the factor-by-factor breakdown.": "Годовой естественный прирост или убыль населения от рождаемости и смертности. Наведи курсор для пофакторной расшифровки.",
   "Share of residents below working age, of working age, and past retirement. High old-age share depresses births and raises mortality.": "Доля жителей младше трудоспособного возраста, трудоспособных и пожилых. Высокая доля стариков снижает рождаемость и повышает смертность.",
   "Share of residents below working age, of working age, and past retirement.": "Доля жителей младше трудоспособного возраста, трудоспособных и пожилых.",
   "Literacy, urbanisation, welfare and age structure shape the birth rate; living conditions, medicine, war damage and old-age share shape the death rate.": "Грамотность, урбанизация, соцзащита и возрастная пирамида определяют рождаемость; уровень жизни, медицина, военная разруха и доля пожилых определяют смертность.",

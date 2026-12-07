@@ -1,0 +1,20 @@
+{
+  "Choose training region on map": "Ausbildungsregion auf Karte wählen",
+  "Keep this template, batch size and posture, then click an owned training region on the map.": "Behalte diese Vorlage, Seriengröße und Haltung und klicke auf eine eigene Ausbildungsregion auf der Karte.",
+  "Place recruitment: {0}": "Rekrutierung platzieren: {0}",
+  "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "Fahre über eine eigene Region, um die Ausbildung zu prüfen. Klick reiht eine Serie ein; Escape oder Rechtsklick beendet das Platzieren.",
+  "Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "Bewege den Zeiger über die Karte. Die Ausbildung gehört zu einer Region; fertige Divisionen rücken in einer kontrollierten Provinz dieser Region ein.",
+  "Recruitment catalogue": "Rekrutierungskatalog",
+  "Rapid call-up placement": "Schnelleinberufung",
+  "Emergency mobilisation placement": "Notmobilmachung",
+  "Standard training placement": "Standardausbildung",
+  "{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}": "{0} × {1} · {2}\nJetzt zahlen: {3} · {4:N0} Rekruten · {5} Ausbildungstage\nAusbildungsserien {6}/{7}",
+  "Click to begin training here": "Klicken, um hier Ausbildung zu beginnen",
+  "Depot {0}: need {1:0.#}, have {2:0.#}": "Depot {0}: benötigt {1:0.#}, vorhanden {2:0.#}",
+  "Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}": "Regionales Serienlimit: {0}\nBeschaffung fehlender Depotbestände: {1}\n{2}",
+  "Posture effects: stability −{0:P1}; regional unrest +{1:P1}; living standard −{2:P1}.": "Auswirkungen: Stabilität −{0:P1}; regionale Unruhe +{1:P1}; Lebensstandard −{2:P1}.",
+  "Wait for the current world update before choosing a training region.": "Warte auf Abschluss der aktuellen Weltaktualisierung, bevor du eine Ausbildungsregion wählst.",
+  "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "Ausbildung in {0} eingereiht: {1} × {2}, bezahlt {3}, {4} Ausbildungstage. Wähle eine weitere Region oder beende das Platzieren.",
+  "Recruitment order submitted. The host will validate this training region.": "Rekrutierungsbefehl übermittelt. Der Host prüft diese Ausbildungsregion.",
+  "Recruitment is disabled in this campaign.": "Rekrutierung ist in dieser Kampagne deaktiviert."
+}

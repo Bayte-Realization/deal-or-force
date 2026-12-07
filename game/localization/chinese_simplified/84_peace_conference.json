@@ -1,0 +1,13 @@
+{
+  "There is no war to end": "当前没有需要结束的战争",
+  "The demand is empty; offer a white peace instead": "要求清单为空；请改为提出无条件和平",
+  "You are not a belligerent in this war": "你并非这场战争的交战方",
+  "The map is not ready": "地图尚未就绪",
+  "The demand includes ground that is not theirs to give": "要求中包含了对方无权割让的土地",
+  "There is no such arrangement as '{0}'": "不存在名为「{0}」的协议类型",
+  "There is nobody left to answer to you": "已无人可向你臣服",
+  "{0} already answers to you": "{0}已臣服于你",
+  "{0} answers to somebody else; that has to end first": "{0}已臣服于他国；必须先解除该从属关系",
+  "A country you are annexing whole cannot also answer to you": "被你全面吞并的国家无法同时作为你的附庸",
+  "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "对方拒绝签署：要求总价为 {0:0}，而战争分数仅为 {1:0}"
+}

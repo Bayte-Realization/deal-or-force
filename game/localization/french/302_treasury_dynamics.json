@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "Une crise financière éclate chez {0} : des banques s'effondrent, l'État les renfloue, une récession commence (gravité {2} %).",
+  "chronicle.crisis_contagion": "La crise se propage de {1} à {0} via leurs échanges commerciaux (gravité {2} %).",
+  "chronicle.pandemic": "Une pandémie balaie le monde ; {0} est le pays le plus durement touché. Les économies partout se contractent.",
+  "chronicle.disaster_earthquake": "Un séisme frappe {3} ({0}) : {2} de dégâts.",
+  "chronicle.disaster_flood": "Des inondations ravagent {3} ({0}) : {2} de dégâts.",
+  "chronicle.disaster_storm": "Un ouragan frappe {3} ({0}) : {2} de dégâts.",
+  "chronicle.disaster_drought": "La sécheresse s'abat sur {3} ({0}) : {2} de pertes.",
+  "chronicle.disaster_epidemic": "Une épidémie éclate dans {3} ({0}) : elle coûte {2}.",
+  "chronicle.disaster_industrial_accident": "Une catastrophe industrielle dans {3} ({0}) : {2} de dégâts.",
+  "Recession: output -{0}": "Récession : production −{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "Une crise financière, sa contagion ou une pandémie contracte l'économie jusqu'au {0}.",
+  "Treasury overflowing": "Trésor débordant",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "Les réserves dépassant {0} du PIB fondent chaque semaine — aides et baisses d'impôts là où gouvernent les électeurs, fuites là où nul n'a de comptes à leur rendre. Investis-les, ou regarde-les filer.",
+  "Earthquake": "Séisme",
+  "Floods": "Inondations",
+  "Hurricane": "Ouragan",
+  "Drought": "Sécheresse",
+  "Epidemic": "Épidémie",
+  "Industrial disaster": "Catastrophe industrielle"
+}

@@ -1,0 +1,9 @@
+{
+  "Offices and foreign support do not grant a territorial mandate here.": "Büros und ausländische Unterstützung verleihen hier kein Gebietsmandat.",
+  "The campaign data is damaged, so this cannot be done.": "Die Kampagnendaten sind beschädigt, daher ist dies nicht möglich.",
+  "Simulation stopped at {0}. The last good save is unchanged. Load it before continuing.": "Simulation bei {0} gestoppt. Der letzte intakte Spielstand bleibt unverändert. Lade ihn vor dem Fortfahren.",
+  "Saving stopped: invalid simulation values. The last good save is unchanged.": "Speichern abgebrochen: ungültige Simulationswerte. Der letzte intakte Spielstand bleibt unverändert.",
+  "A diagnostic snapshot could not be written; see the error log.": "Ein Diagnoseschnappschuss konnte nicht geschrieben werden; siehe Fehlerprotokoll.",
+  "Diagnostic snapshot (not a playable save): {0}": "Diagnoseschnappschuss (kein spielbarer Spielstand): {0}",
+  "Campaign integrity": "Kampagnenintegrität"
+}

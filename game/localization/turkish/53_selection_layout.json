@@ -1,0 +1,11 @@
+{
+  "layout.panel.hud.country_card": "Seçili ülke / diplomatik eylemler",
+  "layout.panel.hud.region_card": "Seçili bölge ve vilayet",
+  "Relations and treaties": "İlişkiler ve antlaşmalar",
+  "Influence and protection": "Nüfuz ve himaye",
+  "Subject administration": "Bağımlı devlet yönetimi",
+  "War and peace": "Savaş ve barış",
+  "Negotiate peace": "Barış müzakere et",
+  "White peace": "Beyaz barış",
+  "Open negotiations for {0}. Review the terms before proposing peace; opening this window does not end the war.": "{0} için müzakereleri aç. Barış teklif etmeden önce koşulları incele; bu pencereyi açmak savaşı bitirmez."
+}

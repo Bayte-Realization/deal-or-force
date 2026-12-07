@@ -1,0 +1,9 @@
+{
+  "Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries.": "Araştırma hızı ekonomiye, okuryazarlığa, eğitime, üniversitelere, laboratuvarlara, istikrara ve önceki keşiflere bağlıdır.",
+  "Effective cost: {0} research points.": "Etkin maliyet: {0} araştırma puanı.",
+  "Knowledge spread: world {0}, neighbours {1}, partners {2}; total discount {3}.": "Bilgi yayılımı: dünya {0}, komşular {1}, ortaklar {2}; toplam indirim {3}.",
+  "Field use is off.": "Saha kullanımı kapalı.",
+  "Field use: {0} / {1} points. The ceiling is reached.": "Saha kullanımı: {0} / {1} puan. Üst sınıra ulaşıldı.",
+  "Field use: {0} / {1} points. It is not in use, so it does not grow.": "Saha kullanımı: {0} / {1} puan. Kullanımda değil, bu yüzden artmıyor.",
+  "Field use: {0} / {1} points. In use; this week it takes {2} from the laboratories.": "Saha kullanımı: {0} / {1} puan. Kullanımda; bu hafta laboratuvarlardan {2} devralıyor."
+}

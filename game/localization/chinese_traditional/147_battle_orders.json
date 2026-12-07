@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "已取消戰後指令：{0}。交戰中的部隊將繼續作戰。",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "交戰中：按 H 立即脫離戰鬥。在編隊目前所在省份按右鍵可中止進攻並轉為固守防禦。其他地圖指令將暫候執行；Alt+H 僅取消佇列指令。",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H：停止行軍或立即脫離戰鬥。在編隊目前所在省份按右鍵可停止行軍或中止進攻，並轉為固守防禦。Alt+H 僅取消戰後佇列指令。",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "正在參與第 #{0} 場戰鬥 · {1} 個戰後行軍點；Alt+H 取消佇列；H 脫離戰鬥。",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "戰後路線：{0} 個行軍點。Alt+H 取消佇列；H 脫離戰鬥。",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "已停止行軍或取消佇列指令：{0}。交戰中的部隊將繼續作戰。",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "交戰中：地圖指令將等待戰鬥結束。H 可取消佇列指令；點選「撤退」可脫離戰鬥。",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H：停止行軍。交戰期間僅取消佇列指令而不撤退。如需主動撤退，請使用「脫離戰鬥」。",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "正在參與第 #{0} 場戰鬥 · {1} 個戰後行軍點；「停止」可取消佇列。",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "戰後路線：{0} 個行軍點；「停止」可取消佇列。",
+  "post-battle queue is full (32 waypoints)": "戰後路線佇列已滿（上限 32 個航點）",
+  "Withdraw the last defenders?": "確定撤出最後的守軍？",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "這將使該省份失去我方守軍，並可能拱手讓給敵軍。一般地圖指令會排隊等待戰鬥結束，不會立即撤退。",
+  "In the firing line": "處於交火前線",
+  "Battle reserve": "戰鬥預備隊",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "地形：{0} · 戰場寬度 {1:0}/{2:0} · 投入戰線 {3}/{4} 對 {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} 名官兵 · {1} 支編隊 · {2} 支投入第一線"
+}

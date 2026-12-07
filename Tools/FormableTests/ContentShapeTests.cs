@@ -19,6 +19,8 @@ static class ContentShapeTests
     private static readonly Regex SnakeCaseIdRule = new(@"^[a-z0-9_]+(\.[a-z0-9_]+)*$", RegexOptions.Compiled);
     private static readonly Regex EraSkinFileRule = new(@"^skins/[a-z0-9_]+/skin\.json$", RegexOptions.Compiled);
     private static readonly Regex MapPackJsonFileRule = new(@"^maps/[a-z0-9_]+/(map|compiled)\.json$", RegexOptions.Compiled);
+    private static readonly Regex TradeModelFileRule = new(@"^gfx/models/trade/[a-z0-9_]+\.json$", RegexOptions.Compiled);
+    private static readonly Regex ScenarioContentPrefixRule = new(@"^scenarios/(?:_eras/)?[a-z0-9_]+/content/(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly HashSet<string> SkippedMetaNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -191,7 +193,7 @@ static class ContentShapeTests
                 continue;
 
             var relFromTree = Path.GetRelativePath(root, path).Replace('\\', '/');
-            var dataRel = isTemplateTree ? StripTemplatePrefix(relFromTree) : relFromTree;
+            var dataRel = isTemplateTree ? StripTemplatePrefix(relFromTree) : StripScenarioContentPrefix(relFromTree);
             if (ShouldSkipNonDataFile(dataRel, isTemplateTree)) continue;
 
             count++;
@@ -205,6 +207,12 @@ static class ContentShapeTests
     {
         var slash = relFromTemplates.IndexOf('/');
         return slash > 0 ? relFromTemplates[(slash + 1)..] : relFromTemplates;
+    }
+
+    internal static string StripScenarioContentPrefix(string relFromGame)
+    {
+        var match = ScenarioContentPrefixRule.Match(relFromGame);
+        return match.Success ? match.Groups[1].Value : relFromGame;
     }
 
     private static bool ShouldSkipNonDataFile(string dataRel, bool isTemplateTree)
@@ -241,6 +249,8 @@ static class ContentShapeTests
                 CountException(acceptedExceptions, "filename:maps/<id>/(map|compiled).json");
             else if (StateIsoFileRule.IsMatch(dataRel))
                 CountException(acceptedExceptions, "filename:history/states/<TAG>");
+            else if (TradeModelFileRule.IsMatch(dataRel))
+                CountException(acceptedExceptions, "filename:gfx/models/trade/<id>.json");
             else if (!isTemplateTree && LegacyGameFileNames.Contains(dataRel))
                 CountException(acceptedExceptions, "filename:legacy_game");
             else if (isTemplateTree && LegacyTemplateFileNames.Contains(relFromTree))
@@ -382,21 +392,30 @@ static class ContentShapeTests
         AssertRejects("common/governments/90_legacy_del2.json", "{\"theocracy\":{\"removed\":true}}", "forbidden");
         AssertAccepts("common/governments/90_good_remove.json", "{\"theocracy\":{\"remove\":true}}");
         AssertAccepts("skins/classic/skin.json", "{\"id\":\"classic\",\"name\":\"Classic\"}");
+        AssertAccepts(
+            "scenarios/_eras/modern_history/content/gfx/models/trade/galleon.json",
+            "{\"name\":\"Galleon\",\"role\":\"ship\",\"positions\":[0,0,0]}",
+            StripScenarioContentPrefix("scenarios/_eras/modern_history/content/gfx/models/trade/galleon.json"));
+        AssertRejects(
+            "scenarios/_eras/modern_history/content/common/governments/bad_name.json",
+            "{\"valid_id\":{\"name\":\"Ok\"}}",
+            "NN_topic",
+            StripScenarioContentPrefix("scenarios/_eras/modern_history/content/common/governments/bad_name.json"));
         Console.WriteLine("PASS content shape: negative self-tests reject bad filename, bad key, wrapper, scalar, legacy delete");
     }
 
-    private static void AssertRejects(string rel, string json, string expectedFragment)
+    private static void AssertRejects(string rel, string json, string expectedFragment, string dataRel = null)
     {
         var violations = new List<string>();
-        ValidateDataFile(rel, rel, isTemplateTree: false, json, new Dictionary<string, int>(), violations);
+        ValidateDataFile(rel, dataRel ?? rel, isTemplateTree: false, json, new Dictionary<string, int>(), violations);
         if (!violations.Any(v => v.Contains(expectedFragment, StringComparison.OrdinalIgnoreCase)))
             throw new Exception($"content shape self-test: expected rejection containing '{expectedFragment}' for {rel}, got: {string.Join("; ", violations)}");
     }
 
-    private static void AssertAccepts(string rel, string json)
+    private static void AssertAccepts(string rel, string json, string dataRel = null)
     {
         var violations = new List<string>();
-        ValidateDataFile(rel, rel, isTemplateTree: false, json, new Dictionary<string, int>(), violations);
+        ValidateDataFile(rel, dataRel ?? rel, isTemplateTree: false, json, new Dictionary<string, int>(), violations);
         if (violations.Count > 0)
             throw new Exception($"content shape self-test: unexpected violation for {rel}: {string.Join("; ", violations)}");
     }

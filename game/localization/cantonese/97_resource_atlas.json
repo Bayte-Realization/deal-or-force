@@ -1,0 +1,18 @@
+{
+  "Resources": "資源",
+  "Resource survey": "資源普查",
+  "layout.panel.hud.resource_atlas": "資源圖譜",
+  "Regional resource potential. Choose a raw material and locate its deposits.": "各地區資源潛力。揀一種原材料並喺地圖搵出佢啲礦藏分佈。",
+  "Geological and plantation potential, not current production or measured reserves.": "指地質同種植潛力，唔係目前實際產量或者已探明儲量。",
+  "Dark: no deposit · green: lower potential · gold: highest potential": "深色：無蘊藏 · 綠色：潛力較低 · 金色：潛力最高",
+  "Search regions or countries…": "搜尋地區或者國家…",
+  "Only our regions": "淨係睇我哋嘅地區",
+  "Previous": "上一頁",
+  "Next": "下一頁",
+  "World potential {0:0.##} · {1} regions\nMatches {2} · page {3}/{4}": "全球總潛力 {0:0.##} · {1} 個地區\n符合條件 {2} · 第 {3}/{4} 頁",
+  "{0}\n{1} · potential {2:0.##}": "{0}\n{1} · 潛力 {2:0.##}",
+  "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\n潛力 {2:0.##}（佔全球總量 {3:P1}）。定位呢個地區；唔會發出任何指令。",
+  "{0} · resource potential {1:0.##}": "{0} · 資源潛力 {1:0.##}",
+  "Map is loading. Region locations will be available when it is ready.": "地圖載入緊。準備好之後就可以定位地區。",
+  "No matching deposits. Choose another resource or clear the filters.": "搵唔到符合條件嘅礦藏。請揀另一種資源或者清除篩選。"
+}

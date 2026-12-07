@@ -1,0 +1,15 @@
+{
+  "The line was abandoned.": "La linea è stata abbandonata.",
+  "RMB march or attack · Shift+RMB append a waypoint · Ctrl+RMB support the attack without taking the ground · Shift+click adds a division, Ctrl+click removes one.  H halt · Ctrl+H off the plan · Shift+H back on it · Ctrl+B rail them there · Ctrl+K consolidate · Ctrl+G guard an area · Ctrl+F plan cohesion.": "Tasto destro marcia o attacca · Shift+tasto destro accoda una tappa · Ctrl+tasto destro sostiene l'attacco senza occupare terreno · Shift+clic aggiunge una divisione, Ctrl+clic ne rimuove una.  H alt · Ctrl+H sgancia dal piano · Shift+H riassegna · Ctrl+B sposta per ferrovia · Ctrl+K accorpa · Ctrl+G presidia zona · Ctrl+F coesione del piano.",
+  "That formation is foreign. Select one of your own divisions before issuing an order.": "Questa formazione è straniera. Seleziona una delle tue divisioni prima di dare un ordine.",
+  "None of the selected divisions is on a drawn plan, so there is no cohesion to set.": "Nessuna delle divisioni selezionate è su un piano tracciato, quindi non c'è coesione da impostare.",
+  "Select at least two formations of the same kind, standing together, to consolidate.": "Seleziona almeno due formazioni dello stesso tipo, ferme nello stesso posto, per accorparle.",
+  "Assign the selected divisions to ONE border front first, then draw the offensive objective in that country's territory.": "Assegna prima le divisioni selezionate a UN solo fronte di confine, poi traccia l'obiettivo offensivo nel territorio di quel paese.",
+  "Objective rejected: draw one connected land line in the front's target country. Existing orders were kept.": "Obiettivo respinto: traccia una singola linea terrestre continua nel paese bersaglio del fronte. Gli ordini precedenti sono stati mantenuti.",
+  "Back on the war's own front line.": "Tornate sulla linea del fronte propria della guerra.",
+  "Select divisions assigned to a border front before editing it.": "Seleziona le divisioni assegnate a un fronte di confine prima di modificarlo.",
+  "Start on a shared land border with another country.": "Inizia su un confine terrestre condiviso con un altro paese.",
+  "Alt+RMB edits an existing offensive objective. Use RMB to create one.": "Alt+tasto destro modifica un obiettivo offensivo esistente. Usa il tasto destro per crearne uno.",
+  "The offer was refused. The war continues.": "L'offerta è stata respinta. La guerra continua.",
+  "The offer could not be signed.": "Non è stato possibile firmare l'offerta."
+}

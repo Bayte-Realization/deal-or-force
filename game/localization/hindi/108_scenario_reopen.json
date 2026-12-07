@@ -1,0 +1,10 @@
+{
+  "Edit selected scenario on map": "चुना गया परिदृश्य मानचित्र पर संपादित करें",
+  "Could not open scenario": "परिदृश्य खोला नहीं जा सका",
+  "Generated scenarios: use Edit current world on map to create a copy.": "उत्पन्न किए गए परिदृश्य: प्रतिलिपि बनाने के लिए मानचित्र पर वर्तमान विश्व संपादित करें का उपयोग करें.",
+  "Workspace scenarios save in place; base and mod scenarios become independent copies.": "कार्यक्षेत्र परिदृश्य अपने स्थान पर ही सहेजे जाते हैं; मूल गेम और मॉड परिदृश्य स्वतंत्र प्रतियाँ बन जाते हैं.",
+  "Editing a saved workspace scenario. Saving updates this scenario with backups.": "सहेजे गए कार्यक्षेत्र परिदृश्य का संपादन हो रहा है. सहेजने पर यह परिदृश्य बैकअप सहित अद्यतन हो जाएगा.",
+  "New independent copy. Saving creates a new scenario; the source is not overwritten.": "नई स्वतंत्र प्रतिलिपि. सहेजने पर एक नया परिदृश्य बनेगा; मूल स्रोत ओवरराइट नहीं होगा.",
+  "Save scenario changes": "परिदृश्य परिवर्तन सहेजें",
+  "Save new scenario copy": "नए परिदृश्य की प्रति सहेजें"
+}

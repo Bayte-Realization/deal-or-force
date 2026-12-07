@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "Annetti",
+  "peace.annex.conference_tip": "Rivendica tutte le province del leader nemico della guerra per l'annessione totale. Azzera le clausole di liberazione e sottomissione.",
+  "peace.annex.war_detail_desc_fmt": "Annetti tutto il territorio di {0} e concludi la guerra.",
+  "mobile.override.peace_brush_tip": "Colora provincia per provincia: tocca per rivendicare, tieni premuto o usa la modalità Rilascia per rinunciare.",
+  "mobile.override.peace_frame_tip": "Trascina un rettangolo: rivendica tutto ciò che vi è dentro, o vi rinuncia in modalità Rilascia."
+}

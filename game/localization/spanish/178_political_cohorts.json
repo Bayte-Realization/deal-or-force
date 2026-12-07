@@ -1,0 +1,13 @@
+{
+  "Law approval": "Aprobación de leyes",
+  "Government approval": "Aprobación gubernamental",
+  "Political divergence": "Divergencia política",
+  "Share of the region that accepts the laws it lives under. It moves with living standards and shortages, not with a button.": "Proporción de la región que acepta las leyes bajo las que vive. Cambia con el nivel de vida y las escaseces, no con un botón.",
+  "Share of the region that accepts the government over it. A low figure with a still-orderly state is a scandal. A low figure with a failing state feeds coups and breaks.": "Proporción de la región que acepta al gobierno que la rige. Una cifra baja en un Estado aún ordenado es un escándalo. Una cifra baja en un Estado en declive alimenta golpes y rupturas.",
+  "How far this region's politics have moved from the centre. High divergence is a state with its own mind. It is not a foreign people, and it does not by itself draw a border.": "Cuánto se ha alejado del centro la política de esta región. Una divergencia alta es un territorio con criterio propio. No es un pueblo extranjero y por sí sola no traza una frontera.",
+  "Political opinion has not been reviewed yet. It is read with the country, once a day.": "La opinión política aún no se ha leído. Se lee junto con el país, una vez al día.",
+  "The governed do not accept the government": "Los gobernados no aceptan al gobierno",
+  "Laws {0:P0} · government {1:P0} · divergence {2:P0}": "Leyes {0:P0} · gobierno {1:P0} · divergencia {2:P0}",
+  "chronicle.political_scandal": "{0} guarda orden sin afecto: las leyes se cumplen, y quienes viven bajo ellas no las quieren.",
+  "Reading the world's conflicts.": "Leyendo los conflictos del mundo."
+}

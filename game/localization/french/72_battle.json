@@ -1,0 +1,16 @@
+{
+  "{0}  score {1:+0;-0;0}  support {2:P0}": "{0}  score {1:+0;-0;0}  soutien {2:P0}",
+  "⚔ province {0:N0} · {1}": "⚔ province {0:N0} · {1}",
+  "IN ACTION": "AU COMBAT",
+  "{0:N0} hulls · strength {1:P0} · cohesion {2:P0} · stores {3:P0}": "{0:N0} coques · force {1:P0} · cohésion {2:P0} · réserves {3:P0}",
+  "Production {0:0.0}, demand {1:0.0}, imports {2:0.0}, exports {3:0.0}": "Production {0:0.0}, demande {1:0.0}, importations {2:0.0}, exportations {3:0.0}",
+  "Day {0:N0}: {1} · losses {2:N0}/{3:N0}": "Jour {0:N0} : {1} · pertes {2:N0}/{3:N0}",
+  "Combat width: {0:0}/{1:0}": "Largeur de front : {0:0}/{1:0}",
+  "Committed formations: {0:N0}/{1:N0}": "Formations engagées : {0:N0}/{1:N0}",
+  "Attacker: {0}": "Attaquant : {0}",
+  "Defender: {0}": "Défenseur : {0}",
+  "none": "aucun",
+  "Effective power: {0:0.0}/{1:0.0} · planning {2:P0}": "Puissance effective : {0:0.0}/{1:0.0} · planification {2:P0}",
+  "Reinforcements: +{0:N0}/+{1:N0}": "Renforts : +{0:N0}/+{1:N0}",
+  "Losses: {0:N0}/{1:N0}": "Pertes : {0:N0}/{1:N0}"
+}

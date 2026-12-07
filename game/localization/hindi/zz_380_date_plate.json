@@ -1,0 +1,13 @@
+{
+  "Slower": "धीमा",
+  "Faster": "तेज़",
+  "One step slower (minus key). A paused clock stays paused.": "एक चरण धीमा (घटा कुंजी). रुकी हुई घड़ी रुकी रहती है.",
+  "One step faster (plus key). A paused clock stays paused.": "एक चरण तेज़ (जमा कुंजी). रुकी हुई घड़ी रुकी रहती है.",
+  "Keys 1 to 5, or a click on a mark, set the speed and let time run; plus and minus step it.": "1 से 5 तक कुंजियाँ या किसी चिह्न पर क्लिक गति तय कर समय चलाता है; जमा और घटा एक-एक चरण बदलते हैं.",
+  "Pause menu (Esc): save, load, settings, the handbook, the index of every screen, the music and the way back to the main menu. F5 quick-saves, F9 loads, F10 flies the camera.": "विराम मेनू (Esc): सहेजें, लोड करें, सेटिंग्स, पुस्तिका, हर स्क्रीन की सूची, संगीत और मुख्य मेनू में वापसी. F5 त्वरित सहेजता है, F9 लोड करता है, F10 कैमरा उड़ाता है.",
+  "Find  [Ctrl+K]": "खोजें  [Ctrl+K]",
+  "layout.panel.hud.date_plate": "तिथि और गति",
+  "Find all": "सभी खोजें",
+  "Type to filter the navigation rail. Enter searches every screen and place in the campaign for the same words (Ctrl+K).": "नेविगेशन पट्टी फ़िल्टर करने के लिए टाइप करें. Enter अभियान की हर स्क्रीन और स्थान में उन्हीं शब्दों को खोजता है (Ctrl+K).",
+  "Find all: every screen and place in the campaign, searchable (Ctrl+K). Enter in the field opens it with what you typed.": "सभी खोजें: अभियान की हर स्क्रीन और स्थान खोजने योग्य (Ctrl+K). फ़ील्ड में Enter दबाने पर यह आपके लिखे शब्दों के साथ खुलता है."
+}

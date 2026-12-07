@@ -34,6 +34,6 @@ static class AtlasSurfaceTests
         var before = CampaignFingerprint.Of(campaign);
         foreach (var sample in samples) _ = AtlasSurfaceLighting.Light(sample, sample);
         Check(before == CampaignFingerprint.Of(campaign), "material sampling never changes the world fingerprint");
-        Check(InterfaceSkin.Metric("atlas.relief", -1) == .65f && InterfaceSkin.Metric("atlas.grain", -1) == .018f, "shipped material controls load from the moddable skin");
+        Check(InterfaceSkin.Metric("atlas.relief", -1) == .62f && InterfaceSkin.Metric("atlas.grain", -1) == .016f, "shipped material controls load from the moddable skin");
     }
 }

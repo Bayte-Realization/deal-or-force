@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "和平时期处于飞地之中：由邻国借道供养，不会陷入断粮",
+  "At today's draw the stores last {0} days.": "按当前消耗速度，存粮还能撑 {0} 天。",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "所属国家正处于和平状态：不会消耗库存，在此处也没有任何力量能消灭该部队。",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "只要存粮尚未耗尽，部队便能维持战斗力；一旦断粮，实力将逐步跌至兵员 {0:P0}、士气 {1:P0}，届时便再也无法发起进攻。",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "单靠饥饿永远无法消灭一支部队：唯有敌军在战斗中将其士气打到归零，且它又无路可退时，才会彻底覆灭。",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "正在挨饿：{0} 天后将衰弱到无法发起进攻。其战力最低会跌至兵员 {1:P0}、士气 {2:P0}，不会再继续下滑。",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "已饿至极限下限（兵员 {0:P0}、士气 {1:P0}）：只能固守防御、无法进攻，士兵也正悄然逃散。",
+  "In a pocket: stores for {0} days": "陷入包围圈：存粮尚够 {0} 天",
+  "In a pocket: the stores are gone": "陷入包围圈：存粮已耗尽",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "就地征粮自给：{0}的民众供养着 {1:0.#} 个师；目前共有 {2:0.#} 个师驻留在此。",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "虽无陆路可通，但尚未被完全切断。粮弹可继，唯缺重装备补充。",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "就地征粮自给：粮食与弹药可以送达，但重装备补充运不进来。",
+  "chronicle.fighters_went_to_ground": "{0}：在{3}战败且退路断绝后，{2} 名战士藏起枪支各自返乡。他们没有沦为任何人的俘虏。",
+  "chronicle.enemy_went_to_ground": "{0}：{1}的战士在{3}被击败——但约有 {2} 人未曾投降，而是分散隐入民间。",
+  "chronicle.fighters_came_back": "{0}：此前在{3}转入地下的 {2} 名战士重新拿起武器集结。",
+  "chronicle.enemy_came_back": "{0}：{1}的战士在无人驻守的{3}重新现身野外——共有 {2} 人。",
+  "They will not sign away the last of their ground while they still have an army in the field": "只要手中仍有军队在野，他们绝不会在割让最后疆土的条约上签字"
+}

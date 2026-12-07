@@ -1,0 +1,9 @@
+{
+  "Embarked: this formation cannot launch a land assault until it disembarks.": "乘船航渡中：此部隊在登陸前無法發動陸上突擊。",
+  "Support fire only: this order helps a battle but does not occupy empty ground.": "僅限火力支援：此命令可協助作戰，但不會佔領無人防守的地域。",
+  "March order: {0:N0} route step(s) remain. Arrival at the assigned position is still pending.": "行軍命令：尚餘 {0:N0} 段路線。部隊仍在前往指定陣地的途中。",
+  "The AI has not started this offensive plan ({0:P0} prepared). Readiness and strategy still determine when it can attack.": "AI 尚未啟動此進攻計畫（整備度 {0:P0}）。實際何時發起攻擊仍取決於戰備與戰略判斷。",
+  "Embarked: {0:N0}": "航渡中：{0:N0}",
+  "Support fire only: {0:N0}": "僅限火力支援：{0:N0}",
+  "Marching: {0:N0}": "行軍中：{0:N0}"
+}

@@ -1,0 +1,10 @@
+{
+  "Bikol": "Bikol",
+  "Hiligaynon": "Hiligaynon",
+  "Waray": "Waray",
+  "Sri Lankan Moor": "Sri-lankische Mauren",
+  "Map edge smoothing": "Kartenkantenglättung",
+  "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.": "Die Silhouette des Planeten und die darauf stehenden Markierungen sind die einzigen harten geometrischen Kanten der Karte, und ihre Glättung kostet etwas Füllrate. Aus zeigt Treppenstufen und kostet nichts; vier Abtastungen sind am glattesten. Wirkt beim Laden einer Kampagne.",
+  "Report a problem": "Problem melden",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "Schreibt ein ZIP-Archiv mit Build, Protokollen, Einstellungen und Spielstand, damit ein Problem untersucht werden kann."
+}

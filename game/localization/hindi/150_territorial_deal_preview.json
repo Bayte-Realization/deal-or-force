@@ -1,0 +1,6 @@
+{
+  "TERRITORIAL PACKAGE": "क्षेत्रीय पैकेज",
+  "Select regions to see their actual location before signing.": "हस्ताक्षर करने से पहले उनकी वास्तविक स्थिति देखने के लिए क्षेत्र चुनें.",
+  "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.": "सुनहरा: आप देते हैं. हरा: आप माँगते हैं. धारीदार रेखाएँ: स्वतंत्रता, विलय नहीं. केवल पूर्वावलोकन; समझौते तक कोई सीमा नहीं बदलती.",
+  "How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}": "अंकों में उनका आकलन\nधन: {0}\nभूमि: {1}\nसंधियाँ: {2}\nसीमा एकजुटता: {6}\nपुरानी शिकायतें: {3}\nकुल: {4} – वे 0 या अधिक पर हस्ताक्षर करते हैं\n\nहमारा आकलन: {5}"
+}

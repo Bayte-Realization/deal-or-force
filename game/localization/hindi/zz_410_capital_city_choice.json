@@ -1,0 +1,9 @@
+{
+  "a city of {0} that you choose": "{0} का कोई शहर जिसे आप चुनें",
+  "Move the capital to a city of {0}": "राजधानी को {0} के किसी शहर में स्थानांतरित करें",
+  "{0} from the treasury · {1} of stability": "राजकोष से {0} · {1} स्थिरता",
+  "Move the government to {0}.": "सरकार को {0} में स्थानांतरित करें.",
+  "That city does not stand on ground we govern in this region.": "यह शहर उस भूमि पर नहीं है जिस पर हम इस क्षेत्र में शासन करते हैं.",
+  "Move the capital to {0}": "राजधानी को {0} ले जाएँ",
+  "Confirm: move the capital to {0} ({1})": "पुष्टि करें: राजधानी को {0} ({1}) स्थानांतरित करें"
+}

@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} gibt seine Kriegsdoktrin auf: {2}.",
+  "chronicle.strategy_abandoned": "{0} gibt seine Großstrategie auf: {2}.",
+  "doctrine.err.not_held": "Diese Doktrin ist nicht in Kraft.",
+  "doctrine.err.abandon_cost": "Das Aufgeben dieser Doktrin kostet {0} Politikpunkte.",
+  "doctrine.err.not_studying": "In dieser Doktrin wird derzeit kein Artikel studiert.",
+  "doctrine.err.no_strategy": "Derzeit ist kein strategischer Kurs in Kraft.",
+  "doctrine.ui.abandon_doctrine_btn": "Doktrin aufgeben",
+  "doctrine.ui.abandon_short_btn": "Aufgeben",
+  "doctrine.ui.cancel_first_study_btn": "Studium abbrechen",
+  "doctrine.ui.confirm_abandon_pp_fmt": "Aufgabe bestätigen (−{0} PP)?",
+  "doctrine.ui.confirm_abandon_free": "Aufgabe bestätigen?",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "{0} aufgeben: löscht alle gelernten Artikel dieses Buches, kostet {1} Politikpunkte und verhängt {2} Tage Umschulung. Zum Bestätigen erneut klicken.",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "{0} aufgeben: löscht alle gelernten Artikel dieses Buches und verhängt {1} Tage Umschulung. Zum Bestätigen erneut klicken.",
+  "doctrine.ui.cancel_first_study_tip_fmt": "Das Anfangsstudium von {0} abbrechen, bevor das Buch greift (kostenlos, keine Umschulung). Bereits ausgegebene Erfahrung wird nicht erstattet.",
+  "doctrine.ui.cancel_study_btn": "Studium abbrechen",
+  "doctrine.ui.cancel_study_tip": "Das Studium des aktuell bearbeiteten Artikels abbrechen. Gelernte Artikel bleiben erhalten; bereits ausgegebene Erfahrung wird nicht erstattet.",
+  "doctrine.ui.abandon_course_btn": "Kurs aufgeben",
+  "doctrine.ui.abandon_course_tip": "Den aktiven strategischen Kurs aufgeben (0 Politikpunkte). Seine Modifikatoren enden sofort; die spätere Wahl eines neuen Kurses kostet den vollen politischen Preis. Zum Bestätigen erneut klicken.",
+  "doctrine.ui.adopt_paid_fmt": "Diesen Kurs wählen ({0})",
+  "doctrine.ui.inspect_shelf_manage_tip": "Dieses Regal im Buch des Krieges öffnen, um Artikel zu studieren, ein Studium abzubrechen oder eine aktive Doktrin aufzugeben."
+}

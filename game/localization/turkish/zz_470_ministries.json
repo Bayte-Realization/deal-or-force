@@ -1,0 +1,17 @@
+{
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Hattı olmayan birimler havuzlarındaki her mal için çalışır; bir hat ise tek bir malı öne alır ve diğerlerinden birim çeker.",
+  "The treasury sets the budget on its first month.": "Hazine bütçeyi ilk ayında belirler.",
+  "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Ödenmemiş faturalar var veya borç sıkıntıda; bu yüzden hazine bütçe fazlası hedefliyor.",
+  "Reserves are under comfort, so the treasury aims for a small surplus.": "Rezervler rahat eşiğinin altında; bu yüzden hazine küçük bir bütçe fazlası hedefliyor.",
+  "At war, the treasury spends the reserves down over two years.": "Savaşta hazine rezervleri iki yıla yayarak harcar.",
+  "Reserves are past comfort, so the treasury spends the excess over three years.": "Rezervler rahat eşiğinin üzerinde; bu yüzden hazine fazlayı üç yıla yayarak harcar.",
+  "The treasury aims to balance the budget.": "Hazine bütçeyi dengelemeyi hedefler.",
+  "On its last month every line was already where it aims.": "Geçen ay her kalem zaten hedeflediği yerdeydi.",
+  "On its last month it moved: {0}.": "Geçen ay değiştirdikleri: {0}.",
+  "The industry ministry lays out the programme on its first month.": "Sanayi bakanlığı programı ilk ayında hazırlar.",
+  "Civilian pool: {0} · military pool: {1}.": "Sivil havuz: {0} · askerî havuz: {1}.",
+  "{0} first": "önce {0}",
+  "nothing is short": "kıtlık yok",
+  "a line would only cost": "hat açmak yalnızca kayıp yaratırdı",
+  "no factories": "fabrika yok"
+}

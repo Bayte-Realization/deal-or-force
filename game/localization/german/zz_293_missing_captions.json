@@ -1,0 +1,19 @@
+{
+  "+5": "+5",
+  "←": "←",
+  "A player could not join: {0}": "Ein Spieler konnte nicht beitreten: {0}",
+  "DEFCON 5": "DEFCON 5",
+  "Different game version: the host runs {0}, this game {1}. Install the same version as the host.": "Unterschiedliche Spielversion: Der Host nutzt {0}, dieses Spiel {1}. Installiere dieselbe Version wie der Host.",
+  "Different map data: the host has {0}, this game {1}. Install the same version as the host.": "Unterschiedliche Kartendaten: Der Host hat {0}, dieses Spiel {1}. Installiere dieselbe Version wie der Host.",
+  "Different network protocol: the host speaks {0}, this game {1}. Install the same version as the host.": "Unterschiedliches Netzwerkprotokoll: Der Host spricht {0}, dieses Spiel {1}. Installiere dieselbe Version wie der Host.",
+  "JSON / YAML": "JSON / YAML",
+  "That game is a different version. Install the same version as the host.": "Dieses Spiel hat eine andere Version. Installiere dieselbe Version wie der Host.",
+  "{0} days remaining": "Noch {0} Tage",
+  "{0} left; the AI runs {1} until a player takes it again.": "{0} hat das Spiel verlassen; die KI steuert {1}, bis ein Spieler es wieder übernimmt.",
+  "{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.": "{0} wurde aus einem seiner Teile wieder zusammengesetzt: Der Nachfolger, der den Großteil des alten Gebiets hält, übernimmt Namen und Flagge, und der Reststaat, der sich noch {0} nennt, wird zur rivalisierenden Regierung, die durch Vertrag oder Gewalt eingebunden werden muss.",
+  "chronicle.mass_protests": "{0} wird von Massenprotesten erschüttert.",
+  "chronicle.military_intervention": "{0} greift in {2} an der Seite von {1} ein.",
+  "chronicle.movement_trait_gained": "{0} nimmt einen neuen Charakter an: {2}.",
+  "chronicle.movement_trait_lost": "{0} ist nicht mehr {2}.",
+  "treasury {0}": "Staatskasse {0}"
+}

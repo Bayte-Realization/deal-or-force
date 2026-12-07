@@ -1,0 +1,11 @@
+{
+  "layout.panel.hud.country_card": "चयनित देश / कूटनीतिक कार्रवाइयाँ",
+  "layout.panel.hud.region_card": "चयनित क्षेत्र और प्रांत",
+  "Relations and treaties": "संबंध और संधियाँ",
+  "Influence and protection": "प्रभाव और संरक्षण",
+  "Subject administration": "अधीनस्थ राज्य प्रशासन",
+  "War and peace": "युद्ध और शांति",
+  "Negotiate peace": "शांति वार्ता करें",
+  "White peace": "श्वेत शांति",
+  "Open negotiations for {0}. Review the terms before proposing peace; opening this window does not end the war.": "{0} के लिए वार्ता खोलें. शांति प्रस्ताव रखने से पहले शर्तों की समीक्षा करें; यह विंडो खोलने से युद्ध समाप्त नहीं होता."
+}

@@ -1,0 +1,10 @@
+{
+  "Click a country to watch it, then F7 takes control of it.": "點選國家即可觀戰，接著按 F7 即可接管控制。",
+  "Observing · F7 returns the controls · Ctrl+F9 hides the interface": "觀察中 · F7 恢復控制面板 · Ctrl+F9 隱藏介面",
+  "Observing the world · click a country to watch it · Ctrl+F9 hides the interface": "全球觀察中 · 點選國家即可追蹤觀察 · Ctrl+F9 隱藏介面",
+  "Watching {0} · F4 back to the world · F7 takes control · Ctrl+F9 hides the interface": "正在觀察 {0} · F4 返回世界視角 · F7 接管控制 · Ctrl+F9 隱藏介面",
+  "Watching · {0}": "觀察 · {0}",
+  "run by the computer": "由電腦操控",
+  "Tension {0}": "張力 {0}",
+  "Run by the computer · you are watching": "由電腦操控 · 你正旁觀中"
+}

@@ -1,0 +1,11 @@
+{
+  "This command is disabled in this campaign.": "यह आदेश इस अभियान में अक्षम है.",
+  "Withdraw {0:0} division(s); {1:0} remain in combat.": "{0:0} डिवीज़न वापस बुलाएँ; {1:0} युद्ध में बने रहेंगे.",
+  "Stop this attack without moving or healing the formation.": "सैन्य टुकड़ी को हिलाए या स्वस्थ किए बिना यह आक्रमण रोकें.",
+  "Retreat destination: {0}.": "पीछे हटने का गंतव्य: {0}.",
+  "Retreat costs recovery time; it does not restore men or equipment.": "पीछे हटने से विश्राम समय लगता है; इससे सैनिक या उपकरण बहाल नहीं होते.",
+  "Hide formations": "सैन्य टुकड़ियाँ छिपाएँ",
+  "Show formations": "सैन्य टुकड़ियाँ दिखाएँ",
+  "Encircled defenders are holding": "घिरे हुए रक्षक डटे हुए हैं",
+  "The last combat round continued despite spent organisation. Losses and supply still matter.": "मनोबल समाप्त होने के बावजूद पिछला युद्ध चरण जारी रहा. क्षति और आपूर्ति अब भी मायने रखते हैं."
+}

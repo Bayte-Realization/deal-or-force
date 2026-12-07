@@ -1,0 +1,5 @@
+{
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.": "{0:N0} provincia en la frontera con el enemigo ({1}) no pertenece a ninguno de tus frentes. Todo el frente cubre la línea frente a cada enemigo.",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|few": "{0:N0} provincias en la frontera con el enemigo ({1}) no pertenecen a ninguno de tus frentes. Todo el frente cubre la línea frente a cada enemigo.",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|many": "{0:N0} provincias en la frontera con el enemigo ({1}) no pertenecen a ninguno de tus frentes. Todo el frente cubre la línea frente a cada enemigo."
+}

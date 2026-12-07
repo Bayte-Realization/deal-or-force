@@ -1,0 +1,16 @@
+{
+  "chronicle.contractors_hired": "{0} 為呢場戰爭僱用咗 {2} 支私人軍事承包商編隊。",
+  "Only a state signs contractors.": "只有主權國家先可以簽約僱用私人軍事承包商。",
+  "Contractors are hired for a war, and there is none.": "僱用軍事承包商要為應付戰事，但而家並冇打緊仗。",
+  "Choose how many formations.": "請揀要僱用幾多支編隊。",
+  "At most {0} contractor formations serve one country at once.": "同一時間每個國家最多只可以有 {0} 支承包商編隊效力。",
+  "There is no ground of ours left to land them on.": "已經冇屬於我方嘅領土可以俾佢哋著陸部署。",
+  "Signing costs {0}.": "簽約費用需要 {0}。",
+  "{0}. {1} Contractors": "第 {0} 號 · {1} 承包商",
+  "PRIVATE MILITARY CONTRACTORS": "私人軍事承包商",
+  "Veterans who arrive within days and draw no one from the reserve - for a price on signing, a fee every week and only while the war lasts.": "幾日內就可以趕到前線嘅身經百戰老兵，而且完全唔消耗國家後備兵員——代價係簽約時先交一筆簽約費，之後每週照樣收費，並只會效力至戰事結束。",
+  "Sign the contract": "簽署合約",
+  "{0} formation(s) of {1:N0} veterans · signing {2} · {3} a week each · {4} days\nIn service: {5}{6}": "{0} 支編隊（每隊 {1:N0} 名老兵）· 簽約費 {2} · 每隊每週 {3} · 合約期 {4} 日\n現役：{5}{6}",
+  " · the first contract ends in {0} days": " · 最近一份合約將於 {0} 日後到期",
+  "Ready to sign.": "條件齊備，可以簽約。"
+}

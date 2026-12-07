@@ -1,0 +1,6 @@
+{
+  "Show country tags": "顯示國家代碼",
+  "Show country IDs beside map names and in country headers. Useful for console commands, saves and modding. Can also be toggled with tags or tdebug.": "在地圖國名旁與國家標頭中顯示國家識別代碼，便於使用控制台指令、檢視存檔與製作模組。亦可透過 tags 或 tdebug 指令切換。",
+  "Country tags: on": "國家代碼：開啟",
+  "Country tags: off": "國家代碼：關閉"
+}

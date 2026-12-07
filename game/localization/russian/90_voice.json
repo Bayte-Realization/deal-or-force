@@ -1,13 +1,13 @@
 {
-  "Another government has put a settlement to you and is waiting on an answer.": "Другое правительство предложило вам мир и ждёт ответа.",
-  "Essential goods are in shortage. Open Economy for production, demand, imports and prices.": "Не хватает жизненно важных товаров. Откройте экономику: производство, спрос, импорт и цены.",
+  "Another government has put a settlement to you and is waiting on an answer.": "Другое правительство предложило тебе мир и ждёт ответа.",
+  "Essential goods are in shortage. Open Economy for production, demand, imports and prices.": "Не хватает жизненно важных товаров. Открой экономику: производство, спрос, импорт и цены.",
   "Prices are rising well past the comfortable rate. The policy rate in the budget is the lever.": "Цены растут заметно выше комфортного уровня. Рычаг — ключевая ставка в бюджете.",
   "Nothing needs attention.": "Ничего не требует внимания.",
   "Nothing being built": "Ничего не строится",
   "Open the fleet's orders and focus it.": "Открыть приказы флоту и найти его на карте.",
-  "Choose a world. Shape its future.": "Выберите мир. Определите его будущее.",
+  "Choose a world. Shape its future.": "Выбери мир. Определи его будущее.",
   "Every decision leaves its mark on the map.": "Каждое решение оставляет свой след на карте.",
-  "Click to select every independent division in this province.": "Щёлкните, чтобы выбрать все отдельные дивизии в этой провинции.",
+  "Click to select every independent division in this province.": "Щёлкни, чтобы выбрать все отдельные дивизии в этой провинции.",
   "Foreign formation — orders and route are not available.": "Чужое соединение — приказы и маршрут недоступны.",
   "Detailed foreign combat reports unavailable.": "Подробных донесений о чужом бое нет — только то, что видно со стороны.",
   "River terrain · crossings affect march and attack": "Речная местность · переправы влияют на марш и атаку",
@@ -16,7 +16,7 @@
   "no eligible divisions.": "подходящих дивизий нет.",
   "already there": "уже на месте",
   "route blocked": "маршрут перекрыт",
-  "not under your control": "не под вашим контролем",
+  "not under your control": "не под твоим контролем",
   "formation no longer exists": "соединения больше не существует",
   "neutral territory: no military access or active war": "нейтральная территория: нет ни прохода войск, ни войны"
 }

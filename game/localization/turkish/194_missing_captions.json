@@ -1,0 +1,10 @@
+{
+  "Bikol": "Bikol",
+  "Hiligaynon": "Hiligaynon",
+  "Waray": "Varay",
+  "Sri Lankan Moor": "Sri Lanka Moru",
+  "Map edge smoothing": "Harita kenar yumuşatma",
+  "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.": "Gezegenin silüeti ve üzerindeki işaretler haritadaki tek sert geometrik kenarlardır; bunları yumuşatmak biraz doldurma hızı gerektirir. Kapalı seçeneği basamaklı kenarları gösterir ve hiçbir maliyeti yoktur; dört örnek en pürüzsüzüdür. Sefer yüklendiğinde geçerli olur.",
+  "Report a problem": "Sorun bildir",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "Bir sorunun incelenebilmesi için sürümü, günlükleri, ayarları ve kaydı içeren bir zip dosyası oluştur."
+}

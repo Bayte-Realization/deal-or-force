@@ -1,0 +1,11 @@
+{
+  "One border": "एक सीमा",
+  "Front on one border": "एक सीमा पर मोर्चा",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "किसी देश के साथ स्थलीय सीमा पर क्लिक करें: चयनित टुकड़ियाँ उस पूरी सीमा को सँभालती हैं, मोर्चाबंदी करती हैं, और सीमा खिसकने पर भी उसी के साथ रहती हैं — किसी अन्य देश पर नहीं. या केवल एक हिस्सा लेने के लिए दायाँ बटन दबाकर खींचें.",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "{0} के साथ पूरी सीमा पर स्थायी मोर्चा: {2:N0} प्रांतों में {1:N0} डिवीज़न. सीमा खिसकने पर यह उसी का अनुसरण करता है और किसी अन्य सीमा को नहीं लेता.",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "एक सीमा: सीमा पर क्लिक करें — पूरी सीमा पर स्थायी मोर्चा. दाएँ क्लिक से खींचें — एक खंड. Esc रद्द करता है.",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "क्लिक: {0} के साथ पूरी सीमा पर स्थायी मोर्चा ({1:N0} चौकियाँ). दाएँ क्लिक से खींचें: एक खंड.",
+  "Whole front: every border with an enemy · {0:N0} posts.": "संपूर्ण मोर्चा: शत्रु के साथ हर सीमा · {0:N0} चौकियाँ.",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "स्थायी मोर्चा: {0} के साथ पूरी सीमा · {1:N0} चौकियाँ · इसी सीमा का अनुसरण करता है, अन्य किसी को नहीं.",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "मोर्चा: {0} के साथ सीमा का एक खंड · {1:N0} चौकियाँ."
+}

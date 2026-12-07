@@ -1,0 +1,18 @@
+{
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "Tıkla: seç · Ctrl: ekle/çıkar · Shift: aralık · sürükle: grup · sağ tık: üs değiştir",
+  "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "Tıklamak birini seçer. Ctrl değiştirir; Shift aralık seçer. Görevler için emir çubuğunu kullan.",
+  "Standby / recover": "Yedek / toparlanma",
+  "Fire support": "Ateş desteği",
+  "Air superiority": "Hava üstünlüğü",
+  "Interdiction": "Derin darbe",
+  "Not enough posts for the whole selection.": "Tüm seçim için yeterli konuşlanma noktası yok.",
+  "Need {0} posts · {1} free · {2} reserved for training.": "{0} konuşlanma noktası gerekiyor · {1} boş · {2} eğitim için ayrılmış.",
+  "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "{0} konuşlanma noktası gerekiyor · {1} boş · {2} eğitim için ayrılmış. Hiçbir birlik taşınmadı.",
+  "Click to rebase the whole group. Esc cancels.": "Tüm grubun üssünü değiştirmek için tıkla. Esc iptal eder.",
+  "{0}: ordered {1} of {2} selected.": "{0}: seçili {2} birlikten {1} tanesine emir verildi.",
+  "Readiness {0:P0} · reach {1:0} km": "Hazırlık {0:P0} · menzil {1:0} km",
+  "FIRE": "ATEŞ",
+  "AIR": "HAVA",
+  "RAID": "AKIN",
+  "REST": "İHTİYAT"
+}

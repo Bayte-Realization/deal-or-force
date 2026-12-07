@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "शांति में एक अंतःक्षेत्र में: पड़ोसी से आपूर्ति पाती है और भूखी नहीं रहती",
+  "At today's draw the stores last {0} days.": "आज की खपत पर भंडार {0} दिन चलेंगे.",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "इसका देश शांति में है: भंडार खर्च नहीं हो रहे और यहाँ कुछ भी इसे नष्ट नहीं कर सकता.",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "जब तक भंडार चलते हैं यह अपनी शक्ति बनाए रखती है. समाप्त होने पर यह कमज़ोर होती है — अपने {0:P0} सैनिकों और {1:P0} मनोबल तक — और फिर आक्रमण नहीं कर सकती.",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "केवल भूख इसे कभी नष्ट नहीं करती: यह तभी नष्ट होती है जब कोई आक्रमण इसके मनोबल को शून्य कर दे और पीछे हटने का कोई रास्ता न हो.",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "भूखी है: {0} दिन में यह आक्रमण करने के लिए बहुत कमज़ोर हो जाएगी. यह अपने {1:P0} सैनिकों और {2:P0} मनोबल तक घटती है, उससे नीचे नहीं.",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "न्यूनतम स्तर तक भूख से क्षीण ({0:P0} सैनिक, {1:P0} मनोबल): यह रक्षा करती है और आक्रमण नहीं कर सकती, और इसके सैनिक धीरे-धीरे भाग रहे हैं.",
+  "In a pocket: stores for {0} days": "घेरे में: {0} दिनों का भंडार",
+  "In a pocket: the stores are gone": "घेरे में: भंडार समाप्त हो गए",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "ज़मीन से गुज़ारा: {0} के लोग {1:0.#} डिवीज़न को भोजन देते हैं; यहाँ {2:0.#} खड़े हैं.",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "कोई सड़क उस तक नहीं पहुँचती, फिर भी वह कटी हुई नहीं है. भोजन और कारतूस हैं, प्रतिस्थापन उपकरण नहीं.",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "ज़मीन से गुज़ारा: भोजन और कारतूस उस तक पहुँचते हैं, प्रतिस्थापन उपकरण नहीं.",
+  "chronicle.fighters_went_to_ground": "{0}: {3} में बिना किसी निकास के पराजित, {2} लड़ाकों ने अपनी राइफ़लें छिपा लीं और घर लौट गए. वे किसी के बंदी नहीं बने.",
+  "chronicle.enemy_went_to_ground": "{0}: {1} के लड़ाके {3} में हार गए — और उनमें से लगभग {2} आत्मसमर्पण करने के बजाय लोगों के बीच बिखर गए.",
+  "chronicle.fighters_came_back": "{0}: {3} में भूमिगत हुए {2} लड़ाकों ने फिर से हथियार उठा लिए हैं.",
+  "chronicle.enemy_came_back": "{0}: {1} के लड़ाके {3} में फिर मैदान में आ गए हैं — {2} की संख्या में, जहाँ कोई पहरेदारी नहीं थी.",
+  "They will not sign away the last of their ground while they still have an army in the field": "जब तक मैदान में उनकी सेना बाकी है, वे अपनी अंतिम भूमि नहीं सौंपेंगे"
+}

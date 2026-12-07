@@ -1,0 +1,13 @@
+{
+  "There is no war to end": "Bitirilecek bir savaş yok",
+  "The demand is empty; offer a white peace instead": "Talep boş; bunun yerine beyaz barış teklif et",
+  "You are not a belligerent in this war": "Bu savaşta savaşan taraf değilsin",
+  "The map is not ready": "Harita henüz hazır değil",
+  "The demand includes ground that is not theirs to give": "Talep, onların veremeyeceği toprakları içeriyor",
+  "There is no such arrangement as '{0}'": "'{0}' adında bir düzenleme yok",
+  "There is nobody left to answer to you": "Sana bağlanabilecek kimse kalmadı",
+  "{0} already answers to you": "{0} zaten sana bağlı",
+  "{0} answers to somebody else; that has to end first": "{0} başka birine bağlı; önce bunun bitmesi gerekir",
+  "A country you are annexing whole cannot also answer to you": "Tamamını ilhak ettiğin bir ülke aynı anda sana bağlı olamaz",
+  "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "İmzalamazlar: talep {0:0} değerinde, savaş ise {1:0} değerinde"
+}

@@ -1,0 +1,19 @@
+{
+  "Working": "Çalışılıyor",
+  "Stopped: the treasury cannot pay it": "Durdu: hazine bunu ödeyemiyor",
+  "Stopped: its accounts are invalid": "Durdu: hesapları geçersiz",
+  "Waiting: the treasury cannot pay {0} ahead of it": "Bekliyor: hazine önündeki {0} inşaatını ödeyemiyor",
+  "Waiting for a free site": "Boş bir şantiye ekibi bekliyor",
+  "Waiting for a free site, behind {0}": "{0} arkasında boş şantiye ekibi bekliyor",
+  "Starts on the next construction day": "Bir sonraki inşaat gününde başlar",
+  "No date while the treasury is empty": "Hazine boşken tarih yok",
+  "Done in about {0} days": "Yaklaşık {0} günde biter",
+  "Starts in about {0} days, done in about {1}": "Yaklaşık {0} günde başlar, {1} günde biter",
+  "All construction has stopped": "Tüm inşaatlar durdu",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "Hazine en eski şantiyeyi ödeyemediği için {0} şantiyenin hiçbiri inşa edilmiyor. Gelirleri artır, harcamaları kıs veya şantiyeleri iptal et.",
+  "chronicle.army_raised_by_staff": "{0}: kara kurmay heyeti hazineden {2} harcayarak {3} bölgesinde bir tümen kurdu.",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "{0} için sıraya alındı. Sözleşme: {1}; {2}. Başka bir bölge seç veya yerleştirmeyi bitir.",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "Bir hat, fabrika birimlerini tek bir mal için ayırır. Kimsenin sahiplenmediği tüm birimleri de alır; bu yüzden bir hat açmak o malın üretimini asla düşürmez, yalnızca aynı havuzdaki diğer mallardan birim çeker.",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "Henüz fabrika yok. Ekonomi ekranında {0} inşa et: burada her biri yaklaşık {1} gün sürer, önündeki şantiyeler varsa daha uzun olur.",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "Tüm {0} sivil birim askerî üretime dönüştürüldü. Sivil bir hat açmak için bir kısmını geri dönüştür."
+}

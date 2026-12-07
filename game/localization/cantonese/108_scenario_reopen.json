@@ -1,0 +1,10 @@
+{
+  "Edit selected scenario on map": "喺地圖上編輯揀咗嘅劇本",
+  "Could not open scenario": "開唔到呢個劇本",
+  "Generated scenarios: use Edit current world on map to create a copy.": "系統生成嘅劇本：請用「喺地圖上面編輯現有世界」嚟建立複本。",
+  "Workspace scenarios save in place; base and mod scenarios become independent copies.": "工作區劇本會原地覆寫儲存；原版或者其他模組劇本就會存成獨立複本。",
+  "Editing a saved workspace scenario. Saving updates this scenario with backups.": "編輯緊工作區入面已儲存嘅劇本。儲存會連同備份檔一齊更新呢個劇本。",
+  "New independent copy. Saving creates a new scenario; the source is not overwritten.": "全新獨立複本。儲存會建立一個新劇本，唔會覆寫原本個檔。",
+  "Save scenario changes": "儲存劇本改動",
+  "Save new scenario copy": "另存新劇本複本"
+}

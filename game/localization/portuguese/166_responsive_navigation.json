@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "Som / Arte",
+  "Cloud layer": "Camada de nuvens",
+  "Fog-of-war mist": "Bruma da névoa de guerra",
+  "CLOUDS": "NUVENS",
+  "FOG": "NÉVOA",
+  "Clouds": "Nuvens",
+  "Hide or show clouds without changing what your country can see.": "Oculta ou exibe as nuvens sem alterar o que seu país consegue ver.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "Oculta ou exibe a bruma visual. Províncias não vistas continuam ocultas.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "Nuvens decorativas e suas sombras. A chave geral Nuvens e névoa pode desativar ambas as camadas visuais.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "Bruma decorativa sobre terreno não visto. Desligá-la não revela províncias nem forças inimigas; a máscara de inteligência permanece inalterada.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "Nuvens sobre o mundo, vistas à distância. Pressione para ocultá-las ou exibi-las.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "A bruma flutuante sobre o terreno que seu país não consegue ver, de perto. Pressione para ocultá-la ou exibi-la; o que está oculto continua oculto.",
+  "MAP LAYERS": "CAMADAS DO MAPA",
+  "OTHER SCREENS": "OUTRAS TELAS",
+  "Navigation category": "Categoria de navegação",
+  "Choose a group of screens. Every destination remains available on small displays.": "Escolha um grupo de telas. Todos os destinos continuam acessíveis em telas pequenas.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "Escolha uma camada do mapa. A camada ativa aparece aqui; todas as camadas ficam disponíveis no painel.",
+  "Hover a layer for its meaning. Esc returns to the map.": "Passe o cursor sobre uma camada para ver seu significado. Esc retorna ao mapa.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "Ouça a trilha sonora, teste efeitos sonoros e inspecione a arte sem sair da campanha."
+}

@@ -1,0 +1,13 @@
+{
+  "Observed combat readiness": "Prontidão de combate observada",
+  "Organisation is spent": "Moral baixo",
+  "Short of supply": "Com falta de suprimentos",
+  "No formations currently observed.": "Nenhuma formação observada no momento.",
+  "Division-weighted average of observed formations.": "Média ponderada por divisões das formações observadas.",
+  "Observed formations only; unseen reinforcements are not included.": "Somente formações observadas; reforços ocultos não estão incluídos.",
+  "Observed organisation": "Moral observado",
+  "Observed equipment": "Equipamento observado",
+  "Division-weighted average of the foreign formations you can see here. Hidden reserves are not counted and no order or route is revealed.": "Média ponderada por divisões das formações estrangeiras visíveis aqui. Reservas ocultas não são contadas e nenhuma ordem ou rota é revelada.",
+  "Organisation {0:P0} · equipment {1:P0} · supply {2:P0}": "Moral {0:P0} · equipamento {1:P0} · suprimentos {2:P0}",
+  "{0:0.0} div · org {1:P0} · eq {2:P0}": "{0:0.0} div · moral {1:P0} · eq {2:P0}"
+}

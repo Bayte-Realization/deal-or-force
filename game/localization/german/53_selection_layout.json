@@ -1,0 +1,11 @@
+{
+  "layout.panel.hud.country_card": "Gewähltes Land / diplomatische Aktionen",
+  "layout.panel.hud.region_card": "Gewählte Region und Provinz",
+  "Relations and treaties": "Beziehungen und Verträge",
+  "Influence and protection": "Einfluss und Schutz",
+  "Subject administration": "Untertanenverwaltung",
+  "War and peace": "Krieg und Frieden",
+  "Negotiate peace": "Frieden verhandeln",
+  "White peace": "Weißer Frieden",
+  "Open negotiations for {0}. Review the terms before proposing peace; opening this window does not end the war.": "Verhandlungen für {0} öffnen. Prüfe die Bedingungen vor einem Friedensangebot; das Öffnen dieses Fensters beendet den Krieg nicht."
+}

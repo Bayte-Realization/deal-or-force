@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "Muharebe sonrası emirler iptal edildi: {0}. Çarpışan birlikler savaşmaya devam eder.",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "Muharebede: H tuşu muharebeden hemen çıkarır. Birliğin bulunduğu vilayete Sağ tık taarruzu keser ve savunmayı tutar. Diğer harita emirleri bekler; Alt+H yalnızca sırayı iptal eder.",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H: yürüyüşü durdur veya muharebeden hemen çık. Birliğin bulunduğu vilayete Sağ tık yürüyüşü durdurur ya da taarruzu kesip savunmayı tutar. Alt+H yalnızca sıradaki muharebe sonrası emirleri iptal eder.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "#{0} numaralı muharebede · {1} muharebe sonrası ara nokta; Alt+H sırayı iptal eder; H muharebeden çıkar.",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "Muharebe sonrası: {0} ara nokta. Alt+H sırayı iptal eder; H muharebeden çıkar.",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "Yürüyüş durduruldu veya sıradaki emirler iptal edildi: {0}. Çarpışan birlikler savaşmaya devam eder.",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "Muharebede: harita emirleri muharebe bitene kadar bekler. H sıradaki emirleri iptal eder; Geri çekil muharebeden çıkarır.",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H: yürüyüşü durdur. Muharebedeyken geri çekilmeden sıradaki emirleri iptal et. Açık bir geri çekilme için Muharebeden çık seçeneğini kullan.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "#{0} numaralı muharebede · {1} muharebe sonrası ara nokta; Dur sırayı iptal eder.",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "Muharebe sonrası: {0} ara nokta. Dur sırayı iptal eder.",
+  "post-battle queue is full (32 waypoints)": "muharebe sonrası sıra dolu (32 ara nokta)",
+  "Withdraw the last defenders?": "Son savunmacılar geri çekilsin mi?",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "Bu durum vilayeti savunmacısız bırakır ve düşmana geçmesine yol açabilir. Olağan harita emirleri çarpışma bitene kadar sıraya alınır; geri çekilme başlatmaz.",
+  "In the firing line": "Ateş hattında",
+  "Battle reserve": "Muharebe ihtiyatı",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "Arazi: {0} · cephe genişliği {1:0}/{2:0} · hatta {3}/{4} - {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} asker · {1} birlik · {2} hatta"
+}

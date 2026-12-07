@@ -1,0 +1,13 @@
+{
+  "Supplier stress test": "供應方壓力測試",
+  "What if one supplier stopped selling to this country? Today's figures, with no replacement found.": "假設某一供應方停止向我國供貨會如何？依今日數據推算，且未計入替代來源。",
+  "Choose a supplier — baseline only": "選取供應方——目前僅顯示基準數據",
+  "Stress test unavailable until the next market calculation.": "下次市場結算前暫時無法進行壓力測試。",
+  "Goods left out for lack of data: {0}": "因缺乏數據而未計入的商品：{0}",
+  "No measurable imports from this supplier in the current snapshot.": "目前數據快照中未見來自此供應方的可觀進口量。",
+  "Current supply: {0:P0}": "目前供應水準：{0:P0}",
+  "Without supplier: {0:P0}": "失去該供應方後：{0:P0}",
+  "Imports removed: {0:0.##} units · additional unmet demand: {1:0.##} units": "減少進口：{0:0.##} 單位 · 新增未滿足需求：{1:0.##} 單位",
+  "Current production and remaining imports cover the lost supply without increasing the shortfall.": "現有產量與其餘進口足以補足短缺，不會擴大供給缺口。",
+  "Baseline import details": "基準進口明細"
+}

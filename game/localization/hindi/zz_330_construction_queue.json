@@ -1,0 +1,19 @@
+{
+  "Working": "कार्य जारी",
+  "Stopped: the treasury cannot pay it": "रुका हुआ: राजकोष इसका भुगतान नहीं कर सकता",
+  "Stopped: its accounts are invalid": "रुका हुआ: इसके खाते अमान्य हैं",
+  "Waiting: the treasury cannot pay {0} ahead of it": "प्रतीक्षारत: राजकोष इससे आगे के {0} का भुगतान नहीं कर सकता",
+  "Waiting for a free site": "खाली निर्माण स्थल की प्रतीक्षा में",
+  "Waiting for a free site, behind {0}": "{0} के पीछे खाली निर्माण स्थल की प्रतीक्षा में",
+  "Starts on the next construction day": "अगले निर्माण दिवस पर शुरू होगा",
+  "No date while the treasury is empty": "राजकोष खाली रहने तक कोई तिथि नहीं",
+  "Done in about {0} days": "लगभग {0} दिनों में पूर्ण",
+  "Starts in about {0} days, done in about {1}": "लगभग {0} दिनों में शुरू, लगभग {1} दिनों में पूर्ण",
+  "All construction has stopped": "सारा निर्माण रुक गया है",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "राजकोष सबसे पुराने स्थल का भुगतान नहीं कर सकता, इसलिए {0} स्थलों में से किसी पर भी निर्माण नहीं हो रहा है. आय बढ़ाएँ, खर्च घटाएँ या स्थल रद्द करें.",
+  "chronicle.army_raised_by_staff": "{0}: सेना स्टाफ़ ने राजकोष से {2} खर्च कर {3} में एक डिवीज़न गठित किया.",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "{0} में कतारबद्ध. अनुबंध: {1}; {2}. कोई अन्य क्षेत्र चुनें या तैनाती पूरी करें.",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "एक उत्पादन लाइन एक वस्तु के लिए कारखाना इकाइयाँ आरक्षित करती है. यह हर उस इकाई को भी रखती है जिस पर किसी ने दावा नहीं किया, इसलिए लाइन खोलने से उस वस्तु का उत्पादन कभी नहीं घटता; यह केवल अपने समूह की अन्य वस्तुओं से इकाइयाँ हटाती है.",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "अभी कोई कारखाने नहीं हैं. अर्थव्यवस्था स्क्रीन पर {0} बनाएँ: यहाँ प्रत्येक में लगभग {1} दिन लगेंगे, अन्य स्थलों के पीछे रहने पर अधिक समय.",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "सभी {0} नागरिक इकाइयाँ सैन्य में परिवर्तित हो चुकी हैं. नागरिक लाइन खोलने के लिए कुछ को वापस बदलें."
+}

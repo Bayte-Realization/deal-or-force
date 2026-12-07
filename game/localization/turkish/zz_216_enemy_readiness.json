@@ -1,0 +1,13 @@
+{
+  "Observed combat readiness": "Gözlemlenen muharebe hazırlığı",
+  "Organisation is spent": "Düşük moral",
+  "Short of supply": "İkmal yetersiz",
+  "No formations currently observed.": "Şu anda gözlemlenen birlik yok.",
+  "Division-weighted average of observed formations.": "Gözlemlenen birliklerin tümen sayısına göre ağırlıklı ortalaması.",
+  "Observed formations only; unseen reinforcements are not included.": "Yalnızca gözlemlenen birlikler; görülmeyen takviyeler dâhil değildir.",
+  "Observed organisation": "Gözlemlenen moral",
+  "Observed equipment": "Gözlemlenen teçhizat",
+  "Division-weighted average of the foreign formations you can see here. Hidden reserves are not counted and no order or route is revealed.": "Burada gördüğün yabancı birliklerin tümen sayısına göre ağırlıklı ortalaması. Gizli ihtiyatlar sayılmaz ve hiçbir emir veya rota açığa çıkmaz.",
+  "Organisation {0:P0} · equipment {1:P0} · supply {2:P0}": "Moral {0:P0} · teçhizat {1:P0} · ikmal {2:P0}",
+  "{0:0.0} div · org {1:P0} · eq {2:P0}": "{0:0.0} tüm. · moral {1:P0} · teçh. {2:P0}"
+}

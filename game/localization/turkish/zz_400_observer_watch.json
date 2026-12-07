@@ -1,0 +1,10 @@
+{
+  "Click a country to watch it, then F7 takes control of it.": "İzlemek için bir ülkeye tıkla, ardından F7 ile kontrolü devral.",
+  "Observing · F7 returns the controls · Ctrl+F9 hides the interface": "Gözlem · F7 kontrolleri geri getirir · Ctrl+F9 arayüzü gizler",
+  "Observing the world · click a country to watch it · Ctrl+F9 hides the interface": "Dünyayı gözlemleme · izlemek için bir ülkeye tıkla · Ctrl+F9 arayüzü gizler",
+  "Watching {0} · F4 back to the world · F7 takes control · Ctrl+F9 hides the interface": "{0} izleniyor · F4 dünyaya dön · F7 kontrolü al · Ctrl+F9 arayüzü gizle",
+  "Watching · {0}": "İzleniyor · {0}",
+  "run by the computer": "bilgisayar tarafından yönetiliyor",
+  "Tension {0}": "Gerilim {0}",
+  "Run by the computer · you are watching": "Bilgisayar tarafından yönetiliyor · izliyorsun"
+}

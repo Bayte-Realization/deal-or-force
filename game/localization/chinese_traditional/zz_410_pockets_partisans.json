@@ -1,0 +1,19 @@
+{
+  "In an enclave at peace: it is fed through the neighbour and does not go hungry": "和平時期位於飛地內：可經由鄰國獲得補給而不會斷糧",
+  "At today's draw the stores last {0} days.": "以目前消耗速度計算，存糧可支撐 {0} 天。",
+  "Its country is at peace: the stores are not drawn and nothing here can destroy it.": "所屬國家處於和平狀態：庫存不會耗損，且在此地不會遭到任何消滅。",
+  "While the stores last it keeps its strength. When they run out it weakens, down to {0:P0} of its men and {1:P0} morale, and can no longer attack.": "存糧尚足時部隊可維持既有戰力；一旦耗盡，戰力將跌至兵員 {0:P0} 與士氣 {1:P0}，屆時便無法再發起進攻。",
+  "Hunger alone never destroys it: it is destroyed when an attack drives its morale to zero with no road to retreat along.": "單憑飢餓永遠不會消滅該編隊：唯有在敵軍進攻使其士氣歸零且無路可退時，才會遭到殲滅。",
+  "Going hungry: in {0} day(s) it will be too weak to attack. It weakens down to {1:P0} of its men and {2:P0} morale, and no further.": "饑饉之中：{0} 天後將衰弱至無法進攻。最多會跌至兵員 {1:P0} 與士氣 {2:P0} 為止。",
+  "Starved to its floor ({0:P0} of its men, {1:P0} morale): it defends and cannot attack, and its men are slowly deserting.": "已餓至下限（兵員 {0:P0}、士氣 {1:P0}）：僅能防禦而無法進攻，官兵亦在緩慢逃亡。",
+  "In a pocket: stores for {0} days": "身陷包圍圈：存糧足供 {0} 天",
+  "In a pocket: the stores are gone": "身陷包圍圈：存糧已耗盡",
+  "Living off the land: the people of {0} feed {1:0.#} division(s); {2:0.#} stand here.": "就地徵糧維生：{0}的居民可供養 {1:0.#} 個師；此處駐紮 {2:0.#} 個師。",
+  "No road reaches it, and it is not cut off. Food and cartridges, no replacement equipment.": "沒有道路連通，但亦未遭切斷。糧食與彈藥無虞，唯缺替補裝備。",
+  "Living off the land: food and cartridges reach it, replacement equipment does not.": "就地徵糧維生：糧食與彈藥送得進來，替補裝備則進不來。",
+  "chronicle.fighters_went_to_ground": "{0}：在{3}戰敗且無路可退後，{2} 名戰士藏好步槍返鄉。他們並未成為任何人的戰俘。",
+  "chronicle.enemy_went_to_ground": "{0}：{1}的戰士於{3}被擊潰——然而約有 {2} 人並未投降，而是散入民間。",
+  "chronicle.fighters_came_back": "{0}：曾於{3}潛伏藏匿的 {2} 名戰士再度舉起武器。",
+  "chronicle.enemy_came_back": "{0}：{1}的戰士再度於無人駐防的{3}現身——總計 {2} 人。",
+  "They will not sign away the last of their ground while they still have an army in the field": "只要野戰大軍尚存，他們絕不會簽字讓出最後一寸領土"
+}

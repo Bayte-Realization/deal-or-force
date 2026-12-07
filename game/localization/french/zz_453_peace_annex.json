@@ -1,0 +1,7 @@
+{
+  "peace.annex.btn": "Annexer",
+  "peace.annex.conference_tip": "Revendiquer chaque province du chef de guerre ennemi pour une annexion totale. Efface les clauses de libération et de soumission.",
+  "peace.annex.war_detail_desc_fmt": "Annexer tout le territoire de {0} et mettre fin à la guerre.",
+  "mobile.override.peace_brush_tip": "Peindre province par province : toucher pour revendiquer, maintenir ou utiliser le mode Libérer pour renoncer.",
+  "mobile.override.peace_frame_tip": "Glisser un rectangle : revendique tout ce qui s'y trouve, ou libère en mode Libérer."
+}

@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "Guerre de mouvement",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "La guerre se gagne en arrivant le premier : colonnes, carburant et flanc découvert, non par la ligne fortifiée.",
+  "War of attrition": "Guerre d'usure",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "La guerre est une facture présentée à l'adversaire jusqu'à ce qu'il ne puisse plus payer : renforts, obus et patience.",
+  "Defence of the homeland": "Défense de la patrie",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "La guerre se mène là où vivent les soldats : la ligne tient, les cantons s'arment et l'ennemi s'épuise.",
+  "Professional cadre": "Armée de métier",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "Peu de divisions, toutes aguerries, entretenues dès le temps de paix : ce que l'armée sait avant même le premier coup de feu.",
+  "Universal levy": "Levée universelle",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "La nation elle-même forme la réserve : chaque canton lève sa compagnie, et les renforts s'y trouvent déjà en rangs.",
+  "Command of the air": "Maîtrise du ciel",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "La guerre se décide au-dessus des têtes : qui tient le ciel paie moins de sang pour le même terrain.",
+  "Command of the sea": "Maîtrise des mers",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "La guerre se joue sur l'eau : le commerce passe ou ne passe pas, et rien sur terre ne survit à une mer fermée.",
+  "chronicle.strategy_adopted": "{0} proclame sa stratégie : {2}.",
+  "chronicle.strategy_changed": "{0} change de grande stratégie : {2}.",
+  "No such strategy is written.": "Aucune stratégie de ce nom n'est écrite.",
+  "This is already the country's strategy.": "C'est déjà la stratégie du pays.",
+  "Changing the grand strategy costs {0} political points.": "Changer de grande stratégie coûte {0} points politiques."
+}

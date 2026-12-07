@@ -1,7 +1,7 @@
 {
-  "Choose your own country or one of your direct subjects.": "Выберите свою страну или одну из своих прямых зависимых стран.",
+  "Choose your own country or one of your direct subjects.": "Выбери свою страну или одну из своих прямых зависимых стран.",
   "Country names must contain at most 96 printable characters.": "Название страны должно содержать не более 96 печатных символов.",
-  "Choose a flag sprite ID, not a file path.": "Выберите идентификатор изображения флага, а не путь к файлу.",
+  "Choose a flag sprite ID, not a file path.": "Выбери идентификатор изображения флага, а не путь к файлу.",
   "Map colours must be written as #rgb or #rrggbb.": "Цвет на карте должен быть записан как #rgb или #rrggbb.",
   "The original map colour is invalid and cannot be restored.": "Исходный цвет на карте некорректен и не может быть восстановлен.",
   "The current map colour is invalid and cannot be backed up.": "Текущий цвет на карте некорректен и не может быть сохранён для восстановления.",

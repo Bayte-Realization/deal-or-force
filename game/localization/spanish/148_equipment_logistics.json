@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "Los reemplazos de equipo están desactivados.",
+  "Equipment establishment is complete.": "La dotación de equipo está completa.",
+  "No funded national equipment delivery.": "No hay entregas nacionales de equipo financiadas.",
+  "Equipment deliveries resume after landing.": "Las entregas de equipo se reanudarán tras el desembarco.",
+  "No supply route for equipment replacements.": "No hay ruta de suministros para reemplazos de equipo.",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "El equipo y el personal se reponen por separado. La munición es un consumible, no parte de la dotación de equipo.",
+  "Equipment deliveries await depot materials: {0}.": "Las entregas de equipo esperan materiales en el depósito: {0}.",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "Límite de entrega de equipo: +{0:0.0} puntos porcentuales/día; las entregas reales reparten las existencias del depósito según la prioridad de refuerzo.",
+  "Durable materials at that ceiling: {0}.": "Materiales duraderos en ese límite: {0}.",
+  "Equipment deliveries continue in combat at a reduced rate.": "Las entregas de equipo continúan en combate a ritmo reducido.",
+  "{0}: {1:0.###}": "{0}: {1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "Depósito estratégico de {0}: {1:0.0} de {2:0.0} de capacidad ({3:P0})\nReposición diaria por industria e importaciones: +{4:0.00}\nOperaciones diarias: -{5:0.00}\nReemplazo diario de equipo duradero: -{6:0.00}\nLas bajas de personal, el equipo duradero y la munición van por separado. Las entregas consumen materiales reales del depósito."
+}

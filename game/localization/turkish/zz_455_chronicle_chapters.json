@@ -1,0 +1,19 @@
+{
+  "chapter.title": "Bölüm {0}: {1}",
+  "chapter.years": "{0}–{1}",
+  "chapter.world": "Haritadaki ülkeler: {0}, önce {1} idi. Dünyadaki insanlar: {2}, önce {3} idi.",
+  "chapter.risen": "Vilayet bazında en çok toprak kazananlar: {0}.",
+  "chapter.declined": "Vilayet bazında en çok toprak kaybedenler: {0}.",
+  "chapter.gain": "{0} (+{1})",
+  "chapter.loss": "{0} (−{1})",
+  "chapter.fallen": "Haritadan silinenler: {0}.",
+  "chapter.born": "Haritada yeni çıkanlar: {0}.",
+  "chapter.borders_still": "Hiçbir ülke toprak kazanmadı veya kaybetmedi.",
+  "chapter.richer": "Dünya ekonomisindeki payını büyütenler: {0}.",
+  "chapter.share": "{0} ({1} → {2})",
+  "chapter.wars": "Başlayan savaş: {0}. Biten: {1}. Hâlâ süren: {2}.",
+  "chapter.war_ended": "{0}, {1}–{2}. Kayıplar: {3}.",
+  "chapter.war_year": "{0}, {1}. Kayıplar: {2}.",
+  "chapter.war_open": "{0}, {1} yılından beri. Kayıplar: {2}.",
+  "chapter.war_land": "El değiştiren vilayetler: {0}."
+}

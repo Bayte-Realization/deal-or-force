@@ -1,0 +1,21 @@
+{
+  "Country rankings": "國家排名",
+  "Compare the countries you can inspect. This index is not a prediction of victory.": "比較你所能檢視的各國數據。此指數並非對戰爭勝負的預測。",
+  "Country rankings · no visible territorial statistics": "國家排名 · 尚無可見的領土統計資料",
+  "Overall rank #{0} · index {1}/100": "世界第 {0} 名 · 指數 {1}/100",
+  "Ranking index": "指數",
+  "Refresh rankings": "重新整理",
+  "Ranking country dossier": "國家檔案",
+  "Open the full country rankings": "開啟完整國家排名",
+  "Find a country or tag...": "搜尋國家或代碼...",
+  "Descending": "降序",
+  "Ascending": "升序",
+  "Ground power": "陸軍實力",
+  "Tech.": "科技",
+  "Living std.": "生活水準",
+  "Overall index": "綜合指數",
+  "{0} countries · page {1}/{2}": "共 {0} 個國家 · 第 {1}/{2} 頁",
+  "Select a country to inspect its position.": "選取一個國家以檢視其排名位次。",
+  "Index: GDP {0}% · population {1}% · ground power {2}% · technology {3}%.": "指數權重：GDP {0}% · 人口 {1}% · 陸軍實力 {2}% · 科技 {3}%。",
+  "Each component is divided by the largest visible value. Ground power sums existing army power; fleets and aircraft are not included. Living standards are a separate comparison. Hidden and landless countries are not ranked. Weights are moddable in game/interface.": "各項指標皆以目前可見的最大值作為基準進行換算。陸軍實力合計現有陸軍戰力，不含艦隊與軍機。生活水準另行單獨比較。被迷霧遮蔽或無領土之國家不列入排名。各項權重可在 game/interface 中透過模組修改。"
+}

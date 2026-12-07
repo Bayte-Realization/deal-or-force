@@ -175,6 +175,7 @@ public static class Loc
             idx = runEnd;
         }
 
+        if (WritesFrench(language)) FrenchTypography.ApplyToTable(table);
         Tables[language] = table;
         sources.Clear();
         LoadedLanguages.Add(language);
@@ -245,7 +246,10 @@ public static class Loc
             PluralRuleOf(id),
             descriptor?.Fonts ?? Array.Empty<string>(),
             descriptor?.RightToLeft ?? false,
-            descriptor is not null);
+            descriptor is not null)
+        {
+            Coverage = descriptor is { Coverage: >= 0 } declaredCoverage ? declaredCoverage.Coverage : 100
+        };
     }
 
     /// <summary>
@@ -438,7 +442,38 @@ public static class Loc
     }
 
     /// <summary>The plural rules <see cref="Plural"/> knows, by the name `language.plural` gives them.</summary>
-    public static readonly IReadOnlyList<string> PluralRules = new[] { "one-other", "slavic", "single" };
+    public static readonly IReadOnlyList<string> PluralRules = new[] { "one-other", "slavic", "single", "zero-one" };
+
+    /// <summary>
+    /// Whether a language is set the French way (<see cref="FrenchTypography"/>): its descriptor's
+    /// culture is French, or it is the base game's `french`. Reads the descriptor directly, so it
+    /// is safe while the catalogue lock is held.
+    /// </summary>
+    internal static bool WritesFrench(string language)
+    {
+        if (string.IsNullOrWhiteSpace(language)) return false;
+        if (string.Equals(language, "french", StringComparison.OrdinalIgnoreCase)) return true;
+        return Descriptors.TryGetValue(language, out var descriptor) &&
+            string.Equals(descriptor.TryCulture()?.TwoLetterISOLanguageName, "fr", StringComparison.Ordinal);
+    }
+
+    private static int _readingFrenchRevision = -1;
+    private static bool _readingFrench;
+
+    /// <summary>Whether the language being read is set the French way; kept until the catalogue changes.</summary>
+    private static bool ReadingFrench
+    {
+        get
+        {
+            var revision = Revision;
+            if (_readingFrenchRevision != revision)
+            {
+                _readingFrench = WritesFrench(_language);
+                _readingFrenchRevision = revision;
+            }
+            return _readingFrench;
+        }
+    }
 
     private static readonly Regex Placeholder = new(@"(?<!\{)\{(\d+)[^{}]*\}", RegexOptions.Compiled);
 
@@ -649,6 +684,7 @@ public static class Loc
                 : new Dictionary<string, string>(StringComparer.Ordinal);
             if (MergeFileContentIntoLocked(language, ref table, json, errors))
             {
+                if (WritesFrench(language)) FrenchTypography.ApplyToTable(table);
                 Tables[language] = table;
                 DiscoveredLanguages.Add(language);
                 LazyDisplayNameHints.Remove(language);
@@ -794,6 +830,7 @@ public static class Loc
     {
         var text = Get(key);
         if (arguments is null || arguments.Length == 0) return text;
+        if (ReadingFrench) text = FrenchTypography.Elide(text, arguments);
         try { return string.Format(CultureInfo.CurrentCulture, text, arguments); }
         catch (FormatException) { return text; }
     }

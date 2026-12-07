@@ -1,0 +1,17 @@
+{
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "未編入產線的工廠單位會平均支援同池內所有商品；設定產線後則優先產製該項商品並自其餘品項抽調單位。",
+  "The treasury sets the budget on its first month.": "財政部將於運作首月擬定預算配置。",
+  "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "因存在未付帳單或債務壓力，財政部正設法維持盈餘。",
+  "Reserves are under comfort, so the treasury aims for a small surplus.": "因儲備低於安全水位，財政部目前設定小幅盈餘目標。",
+  "At war, the treasury spends the reserves down over two years.": "值此戰時，財政部正於兩年內逐步動用儲備應戰。",
+  "Reserves are past comfort, so the treasury spends the excess over three years.": "由於儲備高於安全水位，財政部將於三年內逐步釋出超額資金。",
+  "The treasury aims to balance the budget.": "財政部正以收支平衡為目標。",
+  "On its last month every line was already where it aims.": "上個月各項財政科目皆已合乎預期基準。",
+  "On its last month it moved: {0}.": "上個月已調整以下項目：{0}。",
+  "The industry ministry lays out the programme on its first month.": "工業部將於運作首月規劃生產配置。",
+  "Civilian pool: {0} · military pool: {1}.": "民用產能池：{0} · 軍用產能池：{1}。",
+  "{0} first": "{0}優先",
+  "nothing is short": "無任何短缺",
+  "a line would only cost": "開線將得不償失",
+  "no factories": "尚無工廠"
+}

@@ -1,0 +1,448 @@
+{
+  "//": "Historical evolution corridors for SimBench --scenario --era-trace (ERAS_AND_CHARACTERS_DESIGN_RU.md Section 6 L1205 & Section 10.4). Target bands define acceptable model trajectories from 1619 through 2024; source fields trace each metric back to W0 verified/registered datasets.",
+  "baseline": { "era_set": "modern_history", "year": 1619 },
+  "measures": {
+    "world_population_billions": {
+      "scripted_value": "world.population_billions",
+      "unit": "billions",
+      "source": "HYDE v3.5 (CC BY 4.0) (1700-1950); UN WPP 2024 (CC BY 3.0 IGO) (1950-2024); Maddison Project Database 2023 (CC BY 4.0) cross-check",
+      "license": "CC BY 4.0 (MPD 2023, HYDE v3.5); CC BY 3.0 IGO (UN WPP 2024)"
+    },
+    "urbanisation_share": {
+      "scripted_value": "world.mean.urbanisation",
+      "unit": "share_0_1",
+      "source": "HYDE v3.5 (CC BY 4.0) (1700-1950); UN World Urbanization Prospects 2018 (CC BY 3.0 IGO) / World Bank Open Data WDI (CC BY 4.0) (1950-2024)",
+      "license": "CC BY 4.0 (HYDE v3.5, World Bank WDI); CC BY 3.0 IGO (UN WUP 2018)"
+    },
+    "literacy_mean": {
+      "scripted_value": "world.mean.literacy",
+      "unit": "share_0_1",
+      "source": "World Bank Open Data WDI (CC BY 4.0) (1960-2024); UNESCO UIS literacy benchmarks (CC BY-SA 3.0 IGO, to confirm); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4",
+      "license": "CC BY 4.0 (World Bank WDI); CC BY-SA 3.0 IGO (UNESCO UIS, to confirm); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4"
+    },
+    "gdp_per_capita_vs_1619": {
+      "scripted_value": "world.gdp_per_capita_vs_1619",
+      "unit": "multiplier_vs_1619",
+      "source": "Maddison Project Database 2023 (Bolt & van Zanden, CC BY 4.0); World Bank Open Data WDI (CC-BY 4.0) (2000-2024)",
+      "license": "CC BY 4.0 (Maddison Project Database 2023)"
+    },
+    "colonial_population_share": {
+      "scripted_value": "world.subject_land_share",
+      "unit": "share_0_1",
+      "source": "Wikidata CC0 sovereign/dependency statuses; Maddison Project Database 2023 (CC BY 4.0) / HYDE v3.5 (CC BY 4.0) population weights",
+      "license": "CC0 1.0 (Wikidata); CC BY 4.0 (MPD 2023)"
+    },
+    "electoral_countries_share": {
+      "scripted_value": "world.electoral_countries_share",
+      "unit": "share_0_1",
+      "source": "Wikidata CC0 constitutional/parliamentary regimes; ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4",
+      "license": "CC0 1.0 (Wikidata); ERAS_AND_CHARACTERS_DESIGN_RU.md §10.4"
+    },
+    "conquest_taboo": {
+      "scripted_value": "world.norm.conquest_taboo",
+      "unit": "norm_0_1",
+      "source": "ERAS_AND_CHARACTERS_DESIGN_RU.md §3.6, §10.4 & §5.2-5.4 historical norm calibration (UN Charter / Westphalian-to-Post-1945 treaty baseline)",
+      "license": "Project design data (Bayte Realization, GPL-3.0-or-later)"
+    },
+    "era_window": {
+      "scripted_value": "world.era",
+      "unit": "era_id_range",
+      "source": "ERAS_AND_CHARACTERS_DESIGN_RU.md §1.2 & §10.4 era ladder calibration",
+      "license": "Project design data (Bayte Realization, GPL-3.0-or-later)"
+    }
+  },
+  "checkpoints": {
+    "1700": {
+      "world_population_billions": {
+        "min": 0.50,
+        "max": 0.75,
+        "historical_estimate": 0.61,
+        "scripted_value": "world.population_billions",
+        "source": "HYDE v3.5 (CC BY 4.0); MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.03,
+        "max": 0.10,
+        "historical_estimate": 0.055,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "HYDE v3.5 (CC BY 4.0); design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.05,
+        "max": 0.18,
+        "historical_estimate": 0.10,
+        "scripted_value": "world.mean.literacy",
+        "source": "design §10.4; historical literacy benchmarks"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 0.90,
+        "max": 1.30,
+        "historical_estimate": 1.05,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.02,
+        "max": 0.10,
+        "historical_estimate": 0.05,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.00,
+        "max": 0.05,
+        "historical_estimate": 0.02,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.00,
+        "max": 0.20,
+        "historical_estimate": 0.08,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "design §10.4"
+      },
+      "era_window": {
+        "allowed": ["confessional", "absolutism"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    },
+    "1800": {
+      "world_population_billions": {
+        "min": 0.80,
+        "max": 1.15,
+        "historical_estimate": 0.98,
+        "scripted_value": "world.population_billions",
+        "source": "HYDE v3.5 (CC BY 4.0); MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.04,
+        "max": 0.12,
+        "historical_estimate": 0.073,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "HYDE v3.5 (CC BY 4.0); design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.07,
+        "max": 0.22,
+        "historical_estimate": 0.12,
+        "scripted_value": "world.mean.literacy",
+        "source": "design §10.4; historical literacy benchmarks"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 1.00,
+        "max": 1.50,
+        "historical_estimate": 1.18,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.05,
+        "max": 0.25,
+        "historical_estimate": 0.14,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.00,
+        "max": 0.08,
+        "historical_estimate": 0.03,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.00,
+        "max": 0.25,
+        "historical_estimate": 0.10,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "design §10.4"
+      },
+      "era_window": {
+        "allowed": ["absolutism", "revolutions"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    },
+    "1850": {
+      "world_population_billions": {
+        "min": 1.05,
+        "max": 1.45,
+        "historical_estimate": 1.26,
+        "scripted_value": "world.population_billions",
+        "source": "HYDE v3.5 (CC BY 4.0); MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.05,
+        "max": 0.15,
+        "historical_estimate": 0.095,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "HYDE v3.5 (CC BY 4.0); design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.10,
+        "max": 0.28,
+        "historical_estimate": 0.16,
+        "scripted_value": "world.mean.literacy",
+        "source": "design §10.4; historical literacy benchmarks"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 1.10,
+        "max": 1.80,
+        "historical_estimate": 1.38,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.10,
+        "max": 0.30,
+        "historical_estimate": 0.20,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.03,
+        "max": 0.15,
+        "historical_estimate": 0.08,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.10,
+        "max": 0.30,
+        "historical_estimate": 0.15,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "design §10.4 & §5.3"
+      },
+      "era_window": {
+        "allowed": ["revolutions", "industrial"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    },
+    "1900": {
+      "world_population_billions": {
+        "min": 1.40,
+        "max": 1.90,
+        "historical_estimate": 1.65,
+        "scripted_value": "world.population_billions",
+        "source": "HYDE v3.5 (CC BY 4.0); MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.10,
+        "max": 0.25,
+        "historical_estimate": 0.16,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "HYDE v3.5 (CC BY 4.0); design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.15,
+        "max": 0.35,
+        "historical_estimate": 0.23,
+        "scripted_value": "world.mean.literacy",
+        "source": "design §6 L1205 & §10.4"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 1.80,
+        "max": 3.50,
+        "historical_estimate": 2.35,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.20,
+        "max": 0.45,
+        "historical_estimate": 0.32,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.08,
+        "max": 0.25,
+        "historical_estimate": 0.15,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.10,
+        "max": 0.35,
+        "historical_estimate": 0.20,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "design §10.4"
+      },
+      "era_window": {
+        "allowed": ["industrial", "imperialism"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    },
+    "1950": {
+      "world_population_billions": {
+        "min": 2.20,
+        "max": 2.90,
+        "historical_estimate": 2.52,
+        "scripted_value": "world.population_billions",
+        "source": "UN WPP 2024 (CC BY 3.0 IGO); MPD 2023 (CC BY 4.0); design §10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.22,
+        "max": 0.38,
+        "historical_estimate": 0.296,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "UN WPP 2024 (CC BY 3.0 IGO); HYDE v3.5 (CC BY 4.0); design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.40,
+        "max": 0.65,
+        "historical_estimate": 0.46,
+        "scripted_value": "world.mean.literacy",
+        "source": "design §10.4; UNESCO historical literacy benchmarks"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 2.50,
+        "max": 5.00,
+        "historical_estimate": 3.55,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.05,
+        "max": 0.20,
+        "historical_estimate": 0.11,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; UN WPP 2024 (CC BY 3.0 IGO); design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.20,
+        "max": 0.45,
+        "historical_estimate": 0.30,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.40,
+        "max": 1.00,
+        "historical_estimate": 0.50,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "UN Charter (1945); design §10.4"
+      },
+      "era_window": {
+        "allowed": ["total_war", "cold_war"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    },
+    "2000": {
+      "world_population_billions": {
+        "min": 5.30,
+        "max": 6.80,
+        "historical_estimate": 6.14,
+        "scripted_value": "world.population_billions",
+        "source": "UN WPP 2024 (CC BY 3.0 IGO); World Bank Open Data WDI (CC-BY 4.0); design §10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.40,
+        "max": 0.55,
+        "historical_estimate": 0.467,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "World Bank WDI / UN WPP 2024 (CC BY 3.0 IGO); design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.72,
+        "max": 0.88,
+        "historical_estimate": 0.81,
+        "scripted_value": "world.mean.literacy",
+        "source": "World Bank Open Data WDI (CC-BY 4.0); design §10.4"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 7.00,
+        "max": 15.00,
+        "historical_estimate": 9.90,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.00,
+        "max": 0.05,
+        "historical_estimate": 0.002,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; UN WPP 2024 (CC BY 3.0 IGO); design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.45,
+        "max": 0.70,
+        "historical_estimate": 0.56,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.55,
+        "max": 1.00,
+        "historical_estimate": 0.72,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "design §10.4"
+      },
+      "era_window": {
+        "allowed": ["late_cold_war", "globalisation"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    },
+    "2024": {
+      "world_population_billions": {
+        "min": 6.50,
+        "max": 9.00,
+        "historical_estimate": 8.12,
+        "scripted_value": "world.population_billions",
+        "source": "UN WPP 2024 (CC BY 3.0 IGO); game/history/countries/2024; design §10.3-10.4"
+      },
+      "urbanisation_share": {
+        "min": 0.45,
+        "max": 0.65,
+        "historical_estimate": 0.575,
+        "scripted_value": "world.mean.urbanisation",
+        "source": "World Bank Open Data WDI (CC-BY 4.0); game/history/countries/2024/10_statistics.json; design §10.4"
+      },
+      "literacy_mean": {
+        "min": 0.75,
+        "max": 0.92,
+        "historical_estimate": 0.87,
+        "scripted_value": "world.mean.literacy",
+        "source": "World Bank Open Data WDI (CC-BY 4.0); game/history/countries/2024/10_statistics.json; design §10.4"
+      },
+      "gdp_per_capita_vs_1619": {
+        "min": 8.00,
+        "max": 25.00,
+        "historical_estimate": 15.20,
+        "scripted_value": "world.gdp_per_capita_vs_1619",
+        "source": "Maddison Project Database 2023 (CC BY 4.0); game/history/countries/2024/15_gdp_2024_calibration.json; design §10.4"
+      },
+      "colonial_population_share": {
+        "min": 0.00,
+        "max": 0.05,
+        "historical_estimate": 0.001,
+        "scripted_value": "world.subject_land_share",
+        "source": "Wikidata CC0; game/history/diplomacy/2024/20_subjects.json; design §10.4"
+      },
+      "electoral_countries_share": {
+        "min": 0.35,
+        "max": 0.65,
+        "historical_estimate": 0.49,
+        "scripted_value": "world.electoral_countries_share",
+        "source": "Wikidata CC0; game/history/countries/2024/20_politics.json; design §10.4"
+      },
+      "conquest_taboo": {
+        "min": 0.60,
+        "max": 1.00,
+        "historical_estimate": 0.75,
+        "scripted_value": "world.norm.conquest_taboo",
+        "source": "design §6 L1227 (equivalent_2024=0.75) & §10.4"
+      },
+      "era_window": {
+        "allowed": ["globalisation", "multipolar"],
+        "scripted_value": "world.era",
+        "source": "design §10.4"
+      }
+    }
+  }
+}

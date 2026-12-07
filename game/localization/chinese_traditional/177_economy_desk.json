@@ -1,0 +1,11 @@
+{
+  "Week {0}": "第 {0} 週",
+  "Treasury {0}": "國庫 {0}",
+  "Sites {0}/{1}": "工地 {0}/{1}",
+  "Open the week's taxes and spending.": "開啟本週稅賦與政府支出。",
+  "Open the treasury and the debt.": "開啟國庫與國債頁面。",
+  "Open this good on the market.": "在市場中檢視此商品。",
+  "Open the construction queue.": "開啟建設排程佇列。",
+  "Winter roads carry {0:P0} of fair-weather traffic.": "冬季道路僅具備晴朗天候 {0:P0} 的通行運能。",
+  "Winter roads there carry {0:P0} of fair-weather traffic.": "當地冬季道路僅具備晴朗天候 {0:P0} 的通行運能。"
+}

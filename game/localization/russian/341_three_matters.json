@@ -1,7 +1,7 @@
 {
   "matter.more": "Ещё · {0}",
   "matter.less": "Свернуть остальное",
-  "matter.more_tip": "Все остальные дела, самое важное сверху. Нажмите, чтобы раскрыть или свернуть список.",
+  "matter.more_tip": "Все остальные дела, самое важное сверху. Нажми, чтобы раскрыть или свернуть список.",
   "matter.hidden": "Показать скрытые подсказки · {0}",
   "matter.after.other": "Осталось дней: {0}.",
   "matter.after.event": "Осталось дней: {0}. Потом ответ выберут без нас.",
@@ -69,13 +69,13 @@
   "director.stop": "Остановить режиссёрскую камеру",
   "director.more": "Режиссёрская камера",
   "director.more_on": "Стоп: режиссёр",
-  "director.tip": "Камера сама летит к самому крупному новому событию мира: война, падение столицы, ядерный удар, новая или исчезнувшая страна. Пока Вы трогаете карту, она стоит.",
-  "director.active_tip": "Камера сама выбирает, куда смотреть. Тронете карту — она Ваша; через несколько секунд режиссёр продолжит.",
+  "director.tip": "Камера сама летит к самому крупному новому событию мира: война, падение столицы, ядерный удар, новая или исчезнувшая страна. Пока ты трогаешь карту, она стоит.",
+  "director.active_tip": "Камера сама выбирает, куда смотреть. Тронешь карту — она твоя; через несколько секунд режиссёр продолжит.",
   "director.observer_only": "Режиссёрская камера работает у наблюдателя. F7 — начать наблюдение.",
   "director.caption": "Режиссёр · {0}",
   "Director's camera": "Режиссёрская камера",
-  "While the world is watched, the camera flies by itself to the largest new event: a war declared, a capital fallen, a nuclear strike, a country founded or gone. It never moves while the map is touched, nor for a few seconds after. The switch is also on the map bar (F).": "Пока Вы наблюдаете за миром, камера сама летит к самому крупному новому событию: объявлена война, пала столица, нанесён ядерный удар, страна появилась или исчезла. Пока карту трогают и ещё несколько секунд после этого камера не двигается. Переключатель есть и на панели карты (F).",
+  "While the world is watched, the camera flies by itself to the largest new event: a war declared, a capital fallen, a nuclear strike, a country founded or gone. It never moves while the map is touched, nor for a few seconds after. The switch is also on the map bar (F).": "Пока ты наблюдаешь за миром, камера сама летит к самому крупному новому событию: объявлена война, пала столица, нанесён ядерный удар, страна появилась или исчезла. Пока карту трогают и ещё несколько секунд после этого камера не двигается. Переключатель есть и на панели карты (F).",
   "Director's camera: seconds at one place": "Режиссёрская камера: секунд на одном месте",
   "How long the director's camera stays with one event before it looks for the next.": "Сколько режиссёрская камера стоит у одного события, прежде чем искать следующее.",
-  "Let the camera follow the world's largest events while watching": "Дать камере следить за самыми крупными событиями мира, пока Вы наблюдаете"
+  "Let the camera follow the world's largest events while watching": "Дать камере следить за самыми крупными событиями мира, пока ты наблюдаешь"
 }

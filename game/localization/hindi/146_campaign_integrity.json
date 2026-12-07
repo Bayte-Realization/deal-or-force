@@ -1,0 +1,9 @@
+{
+  "Offices and foreign support do not grant a territorial mandate here.": "कार्यालय और विदेशी समर्थन यहाँ क्षेत्रीय जनादेश प्रदान नहीं करते.",
+  "The campaign data is damaged, so this cannot be done.": "अभियान डेटा क्षतिग्रस्त है, इसलिए यह कार्य नहीं किया जा सकता.",
+  "Simulation stopped at {0}. The last good save is unchanged. Load it before continuing.": "सिमुलेशन {0} पर रुक गया. अंतिम सही सेव अपरिवर्तित है. आगे बढ़ने से पहले उसे लोड करें.",
+  "Saving stopped: invalid simulation values. The last good save is unchanged.": "सहेजना रोक दिया गया: अमान्य सिमुलेशन मान. अंतिम सही सेव अपरिवर्तित है.",
+  "A diagnostic snapshot could not be written; see the error log.": "नैदानिक स्नैपशॉट लिखा नहीं जा सका; त्रुटि लॉग देखें.",
+  "Diagnostic snapshot (not a playable save): {0}": "नैदानिक स्नैपशॉट (खेलने योग्य सेव नहीं): {0}",
+  "Campaign integrity": "अभियान अखंडता"
+}

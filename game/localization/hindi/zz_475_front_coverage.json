@@ -1,0 +1,5 @@
+{
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.": "शत्रु ({1}) की सीमा पर स्थित {0:N0} प्रांत आपके किसी भी मोर्चे में नहीं है. संपूर्ण मोर्चा हर शत्रु के विरुद्ध पंक्ति संभालता है.",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|few": "शत्रु ({1}) की सीमा पर स्थित {0:N0} प्रांत आपके किसी भी मोर्चे में नहीं हैं. संपूर्ण मोर्चा हर शत्रु के विरुद्ध पंक्ति संभालता है.",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|many": "शत्रु ({1}) की सीमा पर स्थित {0:N0} प्रांत आपके किसी भी मोर्चे में नहीं हैं. संपूर्ण मोर्चा हर शत्रु के विरुद्ध पंक्ति संभालता है."
+}

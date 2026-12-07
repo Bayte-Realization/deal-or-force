@@ -1,0 +1,21 @@
+{
+  "Country rankings": "Ülke sıralamaları",
+  "Compare the countries you can inspect. This index is not a prediction of victory.": "İnceleyebildiğin ülkeleri karşılaştır. Bu endeks bir zafer tahmini değildir.",
+  "Country rankings · no visible territorial statistics": "Ülke sıralamaları · görünür toprak istatistiği yok",
+  "Overall rank #{0} · index {1}/100": "Dünya sırası #{0} · endeks {1}/100",
+  "Ranking index": "Endeks",
+  "Refresh rankings": "Yenile",
+  "Ranking country dossier": "Ülke dosyası",
+  "Open the full country rankings": "Tam ülke sıralamalarını aç",
+  "Find a country or tag...": "Ülke veya etiket ara...",
+  "Descending": "Azalan",
+  "Ascending": "Artan",
+  "Ground power": "Kara gücü",
+  "Tech.": "Tekn.",
+  "Living std.": "Yaşam std.",
+  "Overall index": "Genel endeks",
+  "{0} countries · page {1}/{2}": "{0} ülke · sayfa {1}/{2}",
+  "Select a country to inspect its position.": "Konumunu incelemek için bir ülke seç.",
+  "Index: GDP {0}% · population {1}% · ground power {2}% · technology {3}%.": "Endeks: GSYİH %{0} · nüfus %{1} · kara gücü %{2} · teknoloji %{3}.",
+  "Each component is divided by the largest visible value. Ground power sums existing army power; fleets and aircraft are not included. Living standards are a separate comparison. Hidden and landless countries are not ranked. Weights are moddable in game/interface.": "Her bileşen görülebilen en büyük değere bölünür. Kara gücü mevcut ordu gücünü toplar; donanmalar ve uçaklar dâhil değildir. Yaşam standardı ayrı bir karşılaştırmadır. Gizli ve topraksız ülkeler sıralanmaz. Ağırlıklar game/interface içinde modlanabilir."
+}

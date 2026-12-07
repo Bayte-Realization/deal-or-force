@@ -1,0 +1,11 @@
+{
+  "2D MAP": "MAPPA 2D",
+  "Countries, who controls what, and every controlled province.": "Paesi, chi controlla cosa e ogni provincia controllata.",
+  "Who is allied to whom, who guarantees whom, and who answers to whom.": "Chi è alleato con chi, chi garantisce chi e chi risponde a chi.",
+  "Belligerents, the fronts between them and the ground that has changed hands.": "Belligeranti, i fronti tra loro e il territorio che ha cambiato mano.",
+  "Where the people are. Dark is empty, bright is crowded.": "Dove vive la popolazione. Scuro è vuoto, chiaro è affollato.",
+  "What each region produces, against what it needs.": "Ciò che ogni regione produce, rispetto a ciò di cui ha bisogno.",
+  "The ground itself, with no politics on it. Hover a province for what it does to a march and a battle.": "Il terreno stesso, senza politica sopra. Passa su una provincia per vedere come incide su marcia e battaglia.",
+  "Height and shade, from the moddable relief layer.": "Altitudine e ombreggiatura, dal livello di rilievo modificabile.",
+  "Seen from {0}. Pick another country on the map to see it from theirs; close the panel to come back to your own.": "Visto da {0}. Seleziona un altro paese sulla mappa per vederlo dal suo punto di vista; chiudi il pannello per tornare al tuo."
+}

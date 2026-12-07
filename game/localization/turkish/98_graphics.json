@@ -1,0 +1,9 @@
+{
+  "Graphics renderer": "Grafik işleyici",
+  "Automatic": "Otomatik",
+  "Direct3D 12": "Direct3D 12",
+  "Vulkan": "Vulkan",
+  "OpenGL": "OpenGL",
+  "OpenGL (ANGLE)": "OpenGL (ANGLE)",
+  "What draws the game. Automatic uses the best the machine has and, if the picture stays black, steps down by itself at the next start. OpenGL draws on nearly anything; OpenGL through Direct3D 11 (ANGLE) is for old or non-standard graphics drivers.": "Oyunu neyin çizdiği. Otomatik, makinenin sahip olduğu en iyi seçeneği kullanır ve görüntü siyah kalırsa bir sonraki açılışta kendiliğinden bir alt basamağa iner. OpenGL neredeyse her donanımda çalışır; Direct3D 11 üzerinden OpenGL (ANGLE) eski veya standart dışı grafik sürücüleri içindir."
+}
