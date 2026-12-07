@@ -102,6 +102,16 @@ public static partial class CampaignFingerprint
                     MixFloat(ref hash, side.Cash); Mix(ref hash, side.ReleaseRegions ? 1 : 0); Mix(ref hash, side.LiftEmbargo ? 1 : 0);
                     Mix(ref hash, side.NonAggression ? 1 : 0); Mix(ref hash, side.TradeAgreement ? 1 : 0);
                     foreach (var region in side.Regions ?? Array.Empty<int>()) Mix(ref hash, region);
+                    // Mixed only when on the paper, so a world that never writes them keeps its baselines.
+                    if (Ultimatum.HasPactTerms(side))
+                    {
+                        MixText(ref hash, "deal_pact_terms_v1");
+                        if (side.SubjectTransfer) { MixText(ref hash, "transfer"); Mix(ref hash, side.SubjectTransferId); }
+                        if (side.SubjectRelease) { MixText(ref hash, "release"); Mix(ref hash, side.SubjectReleaseId); }
+                        if (side.BecomeSubject) { MixText(ref hash, "become"); MixText(ref hash, side.SubjectKind ?? ""); }
+                        if (side.GuaranteeIndependence) MixText(ref hash, "guarantee");
+                        if (side.RenounceClaims) MixText(ref hash, "renounce");
+                    }
                     Mix(ref hash, -101);
                 }
             }

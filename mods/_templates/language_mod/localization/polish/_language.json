@@ -1,0 +1,12 @@
+// What the language is. The folder's name ("polish") is its id; this file puts it on the
+// language list with its flag. Every field is optional. Format: docs/MODDING_GUIDE.md, "Languages".
+{
+  "id": "polish",
+  "native_name": "Polski",
+  "english_name": "Polish",
+  "flag": "POL",
+  "culture": "pl-PL",
+  "plural": "slavic",
+  "fonts": [],
+  "direction": "ltr"
+}

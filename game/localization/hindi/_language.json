@@ -1,0 +1,14 @@
+// What this language is: its name in itself and in English, the flag on the language list,
+// the culture its numbers and dates are written in, how it counts, the typefaces for its
+// script and its direction. The tables beside this file hold the text; a line they do not
+// have yet shows in English. Format: docs/MODDING_GUIDE.md, "Languages".
+{
+  "id": "hindi",
+  "native_name": "हिन्दी",
+  "english_name": "Hindi",
+  "flag": "IND",
+  "culture": "hi-IN",
+  "plural": "one-other",
+  "fonts": ["Nirmala UI", "Noto Sans Devanagari UI", "Noto Sans Devanagari", "Mangal", "Kohinoor Devanagari"],
+  "direction": "ltr"
+}

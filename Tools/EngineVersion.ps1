@@ -1,7 +1,7 @@
 # The Godot build that DealOrForce.csproj was written against, as `godot --version` prints it.
 #
 #   Godot.NET.Sdk/4.8.0-beta.5  ->  4.8.beta5.
-#   Godot.NET.Sdk/4.8.0-rc.1    ->  4.8.rc1.
+#   Godot.NET.Sdk/4.8.0-rc.2    ->  4.8.rc2.
 #   Godot.NET.Sdk/4.8.0         ->  4.8.stable.
 #   Godot.NET.Sdk/4.8.1         ->  4.8.1.stable.
 #
@@ -25,7 +25,7 @@ function Get-ExpectedEngineVersionPrefix([string]$CsprojPath) {
 function Resolve-MatchingGodot(
     [string]$ProjectRoot,
     [string]$ExplicitGodot = '',
-    [string]$DefaultFallback = 'C:\GodotEngineNet 4.8-RC1\Godot_v4.8-rc1_mono_win64_console.exe'
+    [string]$DefaultFallback = 'C:\GodotEngineNet 4.8-RC2\Godot_v4.8-rc2_mono_win64_console.exe'
 ) {
     $csproj = Join-Path $ProjectRoot 'DealOrForce.csproj'
     $wanted = if (Test-Path -LiteralPath $csproj) { Get-ExpectedEngineVersionPrefix $csproj } else { '' }

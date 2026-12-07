@@ -11,7 +11,7 @@ its own runs this on its own folder (--ground), or leaves the file out and is dr
 a phone.
 
 Needs Pillow and the editor build of Godot (its encoders do the packing):
-  python Tools/TerrainCompiler/bake_ground_phone.py --godot "C:\\...\\Godot_v4.8-rc1_mono_win64_console.exe"
+  python Tools/TerrainCompiler/bake_ground_phone.py --godot "C:\\...\\Godot_v4.8-rc2_mono_win64_console.exe"
 """
 import argparse
 import shutil

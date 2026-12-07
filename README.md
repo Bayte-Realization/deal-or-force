@@ -13,16 +13,17 @@ are being closed one at a time, peace first. Version **PortAlpha 0.9.4.3**.
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)
 [![itch.io](https://img.shields.io/badge/play-itch.io-fa5c5c?logo=itchdotio&logoColor=white)](https://bayte-realization.itch.io/deal-or-force)
 
-![The main menu: a live planet wearing the game's own map](docs/screenshots/0.8.3.2/menu-planet.jpg)
+![Europe and its neighbours on the opening day, 1 January 2024, from a high camera with the interface hidden](docs/screenshots/0.9.4.3/europe-opening-day.jpg)
+
+*Europe and its neighbours on the opening day, 1 January 2024, from a high camera with the interface hidden.*
 
 | | |
 |---|---|
-| ![The 0.8.5.3 campaign globe with relief and NewShell](docs/screenshots/0.8.5.3/map-globe.jpg) | ![The country picker](docs/screenshots/0.8.5.3/country-picker.jpg) |
-| ![The flat map over Europe in 0.8.5.3](docs/screenshots/0.8.5.3/map-flat.jpg) | ![Ukraine and Crimea close-up with relief, borders and coastal water](docs/screenshots/0.8.5.3/frontlines-relief.jpg) |
-| ![Relief map style across Eurasia](docs/screenshots/0.8.5.3/map-globe-relief.jpg) | ![Tactical zoom with occupation stripes and naval patrols](docs/screenshots/0.8.5.3/tactical-zoom.jpg) |
-| ![Country rankings ledger with Prestige weight](docs/screenshots/0.8.5.3/country-rankings.jpg) | ![Visual region dossier with terrain and telemetry gauges](docs/screenshots/0.8.3.2/region-dossier.jpg) |
-| ![Regional demographics, employment and stacked identity bars](docs/screenshots/0.8.3.2/region-population.jpg) | ![Global War Ledger with frontlines and casualties](docs/screenshots/0.8.3.2/war-ledger.jpg) |
-| ![Live campaign Pause Desk with ornate ruler portrait](docs/screenshots/0.8.3.2/pause-desk.jpg) | ![Long-Range Forces panel opened directly from the left navigation rail](docs/screenshots/0.8.3.2/long-range-forces.jpg) |
+| ![The main menu](docs/screenshots/0.9.4.3/main-menu.jpg)<br>The main menu; the globe behind it wears the campaign's own map. | ![South Korea played on the opening day](docs/screenshots/0.9.4.3/campaign-south-korea.jpg)<br>South Korea played on the opening day: the country's figures along the top, the diplomatic inbox on the right, its three armies along the bottom. |
+| ![The front in Ukraine in July 2024](docs/screenshots/0.9.4.3/war-front-ukraine.jpg)<br>The front in Ukraine in July 2024, watched as an observer: armies with their strength, battle markers and the front line. | ![The Diplomacy window](docs/screenshots/0.9.4.3/diplomacy.jpg)<br>Diplomacy: how South Korea sees North Korea (standoffs, allies, claims) and the actions it can take today. |
+| ![The Production window](docs/screenshots/0.9.4.3/production.jpg)<br>Production: civilian and military industry, production lines and the methods each kind of building runs. | ![Laws and national agenda](docs/screenshots/0.9.4.3/laws.jpg)<br>Laws and national agenda: the categories, the alternatives to the law in force and what a change costs. |
+| ![The event editor](docs/screenshots/0.9.4.3/event-editor.jpg)<br>The event editor: conditions and effects picked from a catalogue, chains of events drawn as a graph. | ![World mechanics, armed forces](docs/screenshots/0.9.4.3/world-mechanics.jpg)<br>World mechanics: long-range forces switched off, and the window marks the four kinds of forces that need them. |
+| ![The campaign in the phone layout](docs/screenshots/0.9.4.3/phone-campaign.jpg)<br>The same campaign laid out for a 2340×1080 phone screen. | ![The Economy window in the phone layout](docs/screenshots/0.9.4.3/phone-economy.jpg)<br>The Economy window on the same phone screen: budget, revenue and spending. |
 
 ## Play it
 
@@ -55,11 +56,6 @@ Follow the project: [YouTube](https://www.youtube.com/@BayteRealization) ·
 Built on **Godot 4.8 RC 1 .NET** and **.NET 10**; the publication branch is **PortAlpha** (the
 historical `EntertAlpha` and `ReimAlpha` branches are kept). The full notes are in the
 [0.9.3.6 changelog](docs/CHANGELOG_0.9.3.6_EN.md).
-
-| | |
-|---|---|
-| ![World mechanics: every switch with what it adds and what it needs](docs/screenshots/0.9.3.6/world-mechanics.jpg) | ![The event editor: conditions and effects picked from a catalogue, chains as a graph](docs/screenshots/0.9.3.6/event-editor.jpg) |
-| ![Ready settings: the ancient world chosen in one press](docs/screenshots/0.9.3.6/world-mechanics-sets.jpg) | ![The launcher with the 0.9.3.6 release notes](docs/screenshots/0.9.3.6/launcher-news.jpg) |
 
 - **World mechanics.** Before a campaign, the country picker opens a window with 78 mechanics in
   nine groups: what each one adds, what stays when it is switched off, and what it needs. Seven
