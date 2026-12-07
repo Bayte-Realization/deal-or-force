@@ -1,0 +1,11 @@
+{
+  "One border": "單一條邊界",
+  "Front on one border": "沿單一條邊界擺戰線",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "撳同一個國家接壤嗰條陸界：揀中嘅部隊會擺晒成條呢條邊界兼挖好戰壕，邊界郁佢就跟住郁——而且唔會搭埋其他國家嗰邊。亦都可以按實右掣拉一小段。",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "已經沿住同 {0} 成條邊界擺好常駐戰線：{1:N0} 個師守 {2:N0} 個省份。條戰線會跟實呢條邊界走，唔會踩過第二國。",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "單一條邊界：撳條邊界就成條擺防線；按實右掣拉就淨係擺一段。Esc 取消。",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "撳一下：沿住同 {0} 成條邊界擺常駐戰線（{1:N0} 個駐位）。按實右掣拉：淨係揀一段。",
+  "Whole front: every border with an enemy · {0:N0} posts.": "全條戰線：頂住所有同敵國接壤嘅邊界 · 一共 {0:N0} 個駐位。",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "常駐戰線：同 {0} 成條邊界 · {1:N0} 個駐位 · 跟實呢條邊界走，唔管其他國家。",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "戰線：同 {0} 邊界入面嘅其中一段 · {1:N0} 個駐位。"
+}

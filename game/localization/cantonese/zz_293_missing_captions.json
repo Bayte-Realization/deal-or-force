@@ -1,0 +1,19 @@
+{
+  "+5": "+5",
+  "←": "←",
+  "A player could not join: {0}": "有玩家入唔到局：{0}",
+  "DEFCON 5": "DEFCON 5",
+  "Different game version: the host runs {0}, this game {1}. Install the same version as the host.": "遊戲版本唔夾：房主行緊 {0}，你呢度係 {1}。裝返同房主一模一樣嘅版本先連到。",
+  "Different map data: the host has {0}, this game {1}. Install the same version as the host.": "地圖資料唔夾：房主用緊 {0}，你呢度係 {1}。裝返同房主相同嘅版本啦。",
+  "Different network protocol: the host speaks {0}, this game {1}. Install the same version as the host.": "聯機協議唔夾：房主用 {0}，你呢度用 {1}。裝返同房主相同嘅版本啦。",
+  "JSON / YAML": "JSON / YAML",
+  "That game is a different version. Install the same version as the host.": "嗰局用緊唔同遊戲版本。裝返同房主一樣嘅版本啦。",
+  "{0} days remaining": "仲有 {0} 日",
+  "{0} left; the AI runs {1} until a player takes it again.": "{0} 離咗場；有人接返手之前，{1} 會由 AI 代打。",
+  "{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.": "{0} 由自己其中一塊碎塊重新統一返：揸住最多舊土嗰個繼承政權攞返個國名同國旗，而仲嗌自己做 {0} 嘅殘餘勢力就變做敵對政府，要靠條約或者打仗去收返。",
+  "chronicle.mass_protests": "{0} 爆發大規模抗議浪潮。",
+  "chronicle.military_intervention": "{0} 介入咗 {2}，撐 {1} 嗰邊。",
+  "chronicle.movement_trait_gained": "{0} 養成咗新特質：{2}。",
+  "chronicle.movement_trait_lost": "{0} 已經唔再「{2}」。",
+  "treasury {0}": "國庫 {0}"
+}

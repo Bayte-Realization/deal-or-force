@@ -1,0 +1,19 @@
+{
+  "Working": "開工中",
+  "Stopped: the treasury cannot pay it": "停咗工：國庫唔夠錢找數",
+  "Stopped: its accounts are invalid": "停咗工：盤數出咗錯",
+  "Waiting: the treasury cannot pay {0} ahead of it": "等緊：國庫連排喺前面單「{0}」都未找得起",
+  "Waiting for a free site": "等緊有空位開工",
+  "Waiting for a free site, behind {0}": "等緊有空位開工，排喺「{0}」後面",
+  "Starts on the next construction day": "下一個開工日就郁手",
+  "No date while the treasury is empty": "國庫冇錢嗰陣唔會估到幾時起好",
+  "Done in about {0} days": "大約 {0} 日後起好",
+  "Starts in about {0} days, done in about {1}": "大約 {0} 日後開工，大約 {1} 日後起好",
+  "All construction has stopped": "所有工程全部停晒手",
+  "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "國庫連排頭最舊嗰單工程都出唔起錢，所以全部 {0} 單工程都停晒工。要加多啲收入、斬走啲開支或者取消幾單工程先得。",
+  "chronicle.army_raised_by_staff": "{0}：陸軍幕僚部喺 {3} 動用國庫 {2} 拉起咗一個新師。",
+  "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "已經喺 {0} 排好隊起樓。合約：{1}；{2}。撳另一個地區或者撳完成收工。",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "一條產線會鎖定啲工廠單位畀一隻貨，仲會攞埋所有冇人要嘅空餘單位，所以開條新線永遠唔會拉低隻貨本身產量；佢淨係會喺同一個產能池其他貨嗰度抽啲單位過嚟。",
+  "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "未有工廠住。去「經濟」畫面起「{0}」：呢度每座大概要 {1} 日，前面排緊隊嘅話會耐啲。",
+  "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "全部 {0} 個民用單位都轉晒去造軍火。轉返啲返嚟先可以開民用產線。"
+}

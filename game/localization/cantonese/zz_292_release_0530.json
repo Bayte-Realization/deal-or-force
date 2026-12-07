@@ -1,0 +1,13 @@
+{
+  "Founding component {0} secured: {1}/{2}": "立國組成區域 {0} 已經揸實：{1}/{2}",
+  "Editing mod: {0}": "編輯緊模組：{0}",
+  "Create / select mod": "開立 / 揀選模組",
+  "Packages are saved to your Documents mods folder. Enable a new mod in the launcher before starting a new campaign.": "打包好嘅模組會存去你「文件」入面嘅 mods 資料夾。開新戰役之前，記得喺啟動器開咗個新模組先。",
+  "Use selected mod": "用揀中嗰個模組",
+  "New mod ID": "新模組 ID",
+  "New mod name": "新模組名",
+  "Create mod": "開立模組",
+  "Use a lowercase mod ID: letters, digits and underscores, starting with a letter.": "用細楷模組 ID：只可以有細楷英文字母、數字同底線，同埋要由英文字母開頭。",
+  "Enter a mod name (1–120 characters).": "請輸入模組名稱（1 至 120 個字元）。",
+  "This mod folder already exists. Select it instead; nothing was overwritten.": "呢個模組資料夾一早存在咗。直接揀返佢就得；冇蓋寫過任何檔案。"
+}
