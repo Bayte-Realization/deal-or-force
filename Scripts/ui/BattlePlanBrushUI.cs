@@ -227,9 +227,8 @@ public partial class DealOrForceGame
     /// A front drawn on one enemy's border is a front against one country. At war with a
     /// coalition, the obvious front - along the enemy leader's border - left the border with its
     /// allies, and with anybody who joined later, unheld, and nothing said so: on the 2024 map a
-    /// Ukrainian front on the Russian border left 21 provinces facing Belarus and Russia to nobody
-    /// once Belarus came in. Empty when every province facing an enemy is on one of the player's
-    /// lines.
+    /// Ukrainian front on the Russian border left the 15 provinces facing Belarus to nobody once
+    /// Belarus came in. Empty when every province facing an enemy is on one of the player's lines.
     /// </summary>
     private string UnplannedHint()
     {

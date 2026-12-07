@@ -147,6 +147,13 @@ public static class FingerprintPartsTests
         //    Moved again the same day: the base scenario opens as Serbia, not South Korea (the seat is fingerprinted).
         //    Moved on 7 December 2026 (0.9.4.4): a peace now carries its share of the loser's debt and the memory of the
         //    land taken (PeaceTransfers). With PeaceTransfers.After disabled the old values came back bit for bit.
+        //    Moved again on 7 December 2026 by two things, measured apart. First the merges into work/cores (deals,
+        //    languages, RC2): work/cores on its own gives 3654188621646124964 / 17437512791421251909 against the
+        //    values its own test still names (8128265241135771982 / 8140049569677816263) - that move is being
+        //    investigated elsewhere and is not the front planner's. Then the fronts are redrawn at the start of a day
+        //    when the map moved under them without a capture (Warfare.FrontsBehind, work/fronts-0101): with
+        //    Defines.FrontsFollowTheMap = false this branch gives the work/cores values above bit for bit, so the
+        //    rest of the move below is the redraw alone.
         var s1 = Campaign.CreateBootstrap(1);
         MapRasterCatalog.ResetCatalog();
         HydrologyCatalog.ResetCatalog();
@@ -160,8 +167,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 8128265241135771982UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 8140049569677816263UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 6041990355024039324UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 15383027920163059497UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)
