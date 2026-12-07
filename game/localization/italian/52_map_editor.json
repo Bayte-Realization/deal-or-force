@@ -1,0 +1,21 @@
+{
+  "Edit current world on map": "Modifica mondo attuale sulla mappa",
+  "Map & scenario editor": "Editor mappa e scenari",
+  "Back to scenarios": "Torna agli scenari",
+  "Open this editor from Scenarios & workshop after the map loads.": "Apri questo editor da Scenari e officina dopo il caricamento della mappa.",
+  "Political map editor — independent draft. The current campaign is unchanged.": "Editor mappa politica — bozza indipendente. La campagna attuale non cambia.",
+  "Select province": "Seleziona provincia",
+  "Paint ownership": "Dipingi proprietà",
+  "Fit world": "Adatta al mondo",
+  "Focus target country": "Inquadra paese bersaglio",
+  "Target country": "Paese bersaglio",
+  "Find country…": "Trova paese…",
+  "Target region": "Regione bersaglio",
+  "Select a province on the map to inspect it.": "Seleziona una provincia sulla mappa per esaminarla.",
+  "Left drag: paint whole provinces. Wheel: zoom. Middle drag: pan. Borders are visible when zoomed in.": "Trascina tasto sinistro: assegna intere province. Rotella: zoom. Tasto centrale: sposta. I confini sono visibili avvicinandosi.",
+  "This brush does not split provinces or recalculate population, armies or the economy. Review those data in the content editor.": "Questo pennello non divide province né ricalcola popolazione, armate o economia. Rivedi quei dati nell'editor dei contenuti.",
+  "Save scenario to mod": "Salva scenario nella mod",
+  "Unsaved draft": "Bozza non salvata",
+  "No region available for this country.": "Nessuna regione disponibile per questo paese.",
+  "Could not save scenario": "Impossibile salvare lo scenario"
+}

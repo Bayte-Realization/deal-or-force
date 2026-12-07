@@ -1,0 +1,20 @@
+{
+  "Choose training region on map": "Scegli regione di addestramento sulla mappa",
+  "Keep this template, batch size and posture, then click an owned training region on the map.": "Mantieni questo modello, la dimensione del lotto e la postura, poi clicca su una regione di addestramento posseduta sulla mappa.",
+  "Place recruitment: {0}": "Posiziona reclutamento: {0}",
+  "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "Passa su una regione posseduta per esaminare l'addestramento. Clicca per mettere in coda un lotto; Esc o clic destro terminano il posizionamento.",
+  "Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "Sposta il puntatore sulla mappa. L'addestramento appartiene a una regione; le divisioni completate si schierano in una provincia controllata di quella regione.",
+  "Recruitment catalogue": "Catalogo di reclutamento",
+  "Rapid call-up placement": "Richiamo rapido",
+  "Emergency mobilisation placement": "Mobilitazione d'emergenza",
+  "Standard training placement": "Addestramento standard",
+  "{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}": "{0} × {1} · {2}\nPaga ora: {3} · {4:N0} reclute · {5} giorni di addestramento\nLotti in addestramento {6}/{7}",
+  "Click to begin training here": "Clicca per avviare l'addestramento qui",
+  "Depot {0}: need {1:0.#}, have {2:0.#}": "Deposito {0}: servono {1:0.#}, disponibili {2:0.#}",
+  "Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}": "Limite regionale dei lotti: {0}\nApprovvigionamento scorte mancanti dal deposito: {1}\n{2}",
+  "Posture effects: stability −{0:P1}; regional unrest +{1:P1}; living standard −{2:P1}.": "Effetti della postura: stabilità −{0:P1}; disordini regionali +{1:P1}; tenore di vita −{2:P1}.",
+  "Wait for the current world update before choosing a training region.": "Attendi il completamento dell'aggiornamento del mondo in corso prima di scegliere una regione di addestramento.",
+  "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "Addestramento accodato in {0}: {1} × {2}, pagato {3}, {4} giorni di addestramento. Clicca un'altra regione o termina il posizionamento.",
+  "Recruitment order submitted. The host will validate this training region.": "Ordine di reclutamento inviato. L'host convaliderà questa regione di addestramento.",
+  "Recruitment is disabled in this campaign.": "Il reclutamento è disattivato in questa campagna."
+}
