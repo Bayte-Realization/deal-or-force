@@ -50,8 +50,6 @@ internal static class ConsoleDebugCommands
             a => MapMode(ctx, a), "mm");
         add("camera", "MAP", "camera 55.7 37.6 [7]", "Point the camera at a latitude and longitude, from a distance if one is given.",
             a => Focus(ctx, a), "focus");
-        add("goto", "MAP", "goto bavaria", "Fly to a country or a region by name, and select it.",
-            a => Goto(ctx, a), "fly");
         add("ground", "MAP", "ground [auto|plain|sharp|old]",
             "A phone's ground: what it is drawn from now, or switch it (the setting 'Ground on a phone').",
             a => Ground(ctx, a));
@@ -100,12 +98,9 @@ internal static class ConsoleDebugCommands
         add("decision", "CONTENT", "decision ID", "Enact one by id if eligible (checks prerequisites and costs).",
             a => Decision(ctx, a));
         add("events", "CONTENT", "events [filter]", "The event catalogue, by id.", Events);
-        add("event", "CONTENT", "event [ID]",
-            "Raise an event now - a named one, or whatever the catalogue offers this country.",
+        add("event", "CONTENT", "event [ID] [TAG]",
+            "Raise an event now - a named one, or whatever the catalogue offers - for your country or the one named.",
             a => EventCmd(ctx, a));
-        add("formable", "CONTENT", "formable",
-            "Every state this country could proclaim itself, and for each one it cannot, what is missing.",
-            _ => Formable(ctx));
         add("secession", "CONTENT", "secession [DEU]",
             "Which regions are pulling away, how hard, and which are close to going.",
             a => Secession(ctx, a), "discontent");
@@ -287,34 +282,6 @@ internal static class ConsoleDebugCommands
             ctx.Globe?.ApplyMapVisualStyle();
         }
         return $"Relief strength: {GlobePresentation.ReliefStrength() * 100f:0}%.";
-    }
-
-    private static string Goto(ConsoleContext ctx, string argument)
-    {
-        var campaign = ctx.Campaign;
-        var globe = ctx.Globe;
-        if (campaign is null || globe is null) return "No campaign.";
-        var text = argument.Trim();
-        if (text.Length == 0) return "Usage: goto bavaria";
-
-        var state = ctx.ResolveState(text);
-        if (state is not null)
-        {
-            var owner = campaign.Nations.FirstOrDefault(nation => nation.MapIndex == state.NationMapIndex);
-            ctx.SetSelectedState(state);
-            if (owner is not null) ctx.SetSelectedNation(owner);
-            var seat = campaign.ProvinceMap is null ? (0f, 0f) : ctx.StateCentre(state);
-            globe.FocusOn(Math.Clamp(seat.Item1, -89f, 89f), seat.Item2, 9f);
-            ctx.Refresh();
-            return ConsoleContext.EscapeBb($"{state.Name} · {owner?.Tag ?? "unowned"} · {Fmt.People(state.Population)}");
-        }
-
-        var nation = ctx.ResolveNation(text);
-        if (nation is null) return $"Nothing called '{ConsoleContext.EscapeBb(text)}' on the map.";
-        ctx.SetSelectedNation(nation);
-        globe.FocusOn(nation.CapitalLatitude, nation.CapitalLongitude, 8f);
-        ctx.Refresh();
-        return ConsoleContext.EscapeBb($"{nation.Name} ({nation.Tag}) · capital {nation.CapitalName}");
     }
 
     private static string Province(ConsoleContext ctx, string argument)
@@ -624,13 +591,26 @@ internal static class ConsoleDebugCommands
     {
         var campaign = ctx.Campaign;
         if (campaign?.Player is null) return "No campaign.";
-        var id = (argument ?? "").Trim();
+        // event · event ID · event TAG · event ID TAG
+        var words = ConsoleContext.Words(argument);
+        var nation = campaign.Player;
+        var id = "";
+        if (words.Length >= 2 && campaign.NationByTag(words[^1]) is { } named)
+        {
+            nation = named;
+            id = string.Join(' ', words[..^1]);
+        }
+        else if (words.Length == 1 && !EventCatalog.All.Any(candidate => string.Equals(candidate.Id, words[0], StringComparison.OrdinalIgnoreCase)) &&
+                 campaign.NationByTag(words[0]) is { } only)
+            nation = only;
+        else id = string.Join(' ', words);
+
         if (id.Length == 0)
         {
-            var drawn = EventSystem.Raise(campaign, campaign.Player.Id);
-            if (drawn is null) return "Nothing in the event catalogue matches this country right now.";
+            var drawn = EventSystem.Raise(campaign, nation.Id);
+            if (drawn is null) return $"Nothing in the event catalogue matches {nation.Tag} right now.";
             ctx.RefreshEvents();
-            return $"Raised '{ConsoleContext.EscapeBb(drawn.Title)}'.";
+            return $"Raised '{ConsoleContext.EscapeBb(drawn.Title)}' for {nation.Tag}.";
         }
 
         var definition = EventCatalog.All.FirstOrDefault(candidate =>
@@ -638,8 +618,8 @@ internal static class ConsoleDebugCommands
         if (definition is null) return $"No event called '{ConsoleContext.EscapeBb(id)}'. Try `events`.";
         campaign.PendingEvents.Add(new PendingCampaignEvent
         {
-            Id = campaign.ElapsedDays * 1000 + campaign.Player.Id,
-            NationId = campaign.Player.Id,
+            Id = campaign.ElapsedDays * 1000 + nation.Id,
+            NationId = nation.Id,
             Title = definition.Title,
             Description = definition.Description,
             CreatedDay = campaign.ElapsedDays,
@@ -647,23 +627,7 @@ internal static class ConsoleDebugCommands
             Options = definition.Options
         });
         ctx.RefreshEvents();
-        return $"Raised '{ConsoleContext.EscapeBb(definition.Title)}' past its own trigger.";
-    }
-
-    private static string Formable(ConsoleContext ctx)
-    {
-        var campaign = ctx.Campaign;
-        if (campaign?.Player is null) return "No campaign.";
-        var nation = campaign.Player;
-        var rows = FormableNations.All.Select(definition =>
-        {
-            var eligible = FormableNations.Eligible(nation, definition);
-            var mark = eligible ? ConsoleContext.Bb("state.positive") + ">" : ConsoleContext.Bb("text.muted") + " ";
-            return $"  {mark} {definition.Id}[/color] · {ConsoleContext.EscapeBb(definition.Name)}";
-        }).ToArray();
-        return rows.Length == 0
-            ? "No formable states are declared."
-            : $"{nation.Tag} against {rows.Length} formable state(s):\n" + string.Join("\n", rows);
+        return $"Raised '{ConsoleContext.EscapeBb(definition.Title)}' for {nation.Tag}, past its own trigger.";
     }
 
     private static string Secession(ConsoleContext ctx, string argument)
