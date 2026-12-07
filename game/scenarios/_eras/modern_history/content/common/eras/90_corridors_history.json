@@ -1,9 +1,6 @@
 {
   "//": "Historical evolution corridors for SimBench --scenario --era-trace (ERAS_AND_CHARACTERS_DESIGN_RU.md Section 6 L1205 & Section 10.4). Target bands define acceptable model trajectories from 1619 through 2024; source fields trace each metric back to W0 verified/registered datasets.",
-  "corridors_meta": {
-    "era_set": "modern_history",
-    "baseline_year": 1619
-  },
+  "baseline": { "era_set": "modern_history", "year": 1619 },
   "measures": {
     "world_population_billions": {
       "scripted_value": "world.population_billions",

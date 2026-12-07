@@ -30675,3 +30675,10 @@ province;owner;controller
 34136;ECU;ECU
 34137;MDV;MDV
 34138;MDV;MDV
+# West Berlin: the western sectors of the city, an island of the Federal Republic inside the GDR.
+# Rows by point (@longitude,latitude), as in the 1986 skeleton; they come last, so they win over the rows above.
+@13.30,52.52;DEU
+@13.20,52.54;DEU
+@13.24,52.44;DEU
+@13.38,52.47;DEU
+@13.42,52.48;DEU
