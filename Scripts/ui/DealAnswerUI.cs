@@ -232,6 +232,7 @@ public partial class DealOrForceGame
         var player = _campaign.Player;
         if (paper is null || !paper.Pending || paper.ToId != player.Id) return "";
         if (DealAnswer.RecipientGivesLand(paper.Terms)) return Tr("Land: you decide");
+        if (DealAnswer.RecipientGivesSovereignty(paper.Terms)) return Tr("Sovereignty: you decide");
         var from = _campaign.NationById(paper.FromId);
         var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, from, player, paper.Terms);
         if (!assessment.Valid) return "";
@@ -288,6 +289,8 @@ public partial class DealOrForceGame
             ? Tr("No standing answer covers this offer: it always waits for you.")
             : DealAnswer.RecipientGivesLand(paper.Terms)
                 ? Simulation.Loc.Format("Kind: {0}. No rule gives land away: this offer waits for you.", DealAnswerKindName(kind.Id))
+            : DealAnswer.RecipientGivesSovereignty(paper.Terms)
+                ? Simulation.Loc.Format("Kind: {0}. No rule gives a subject, the country itself, a guarantee or a claim away, nor takes on a subject: this offer waits for you.", DealAnswerKindName(kind.Id))
                 : Simulation.Loc.Format("Kind: {0}. Your standing answer: {1}.", DealAnswerKindName(kind.Id),
                     DealAnswerModeName(DealAnswer.ModeFor(player, kind)));
         _dealInboxDetail.AddChild(WrappedUltimatumText(rule, 13));
