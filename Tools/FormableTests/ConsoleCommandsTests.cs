@@ -349,7 +349,12 @@ public static class ConsoleCommandsTests
         Check(relation.Stance != DiplomaticStance.Allied, "`… alliance off` breaks it");
         desk.Run("treaty FRA DEU pact");
         desk.Run("treaty FRA DEU trade");
-        Check(relation.NonAggressionPact && relation.TradeAgreement, "`treaty … pact` and `… trade` sign them");
+        Check(relation.NonAggressionPact && relation.TradeAgreement && relation.Trade is not null,
+            "`treaty … pact` and `… trade` sign them, the trade agreement with its terms");
+        desk.Run("treaty FRA DEU trade off");
+        desk.Run("treaty FRA DEU pact off");
+        Check(!relation.TradeAgreement && relation.Trade is null && !relation.NonAggressionPact, "`… trade off` and `… pact off` end them");
+        desk.Run("treaty FRA DEU trade");
         desk.Run("treaty FRA LUX guarantee");
         desk.Run("treaty DEU FRA embargo");
         Check(CampaignDiplomacy.Get(c, fra.Id, lux.Id).GuaranteedBy(fra.Id) && relation.EmbargoBy(deu.Id) && !relation.EmbargoBy(fra.Id),

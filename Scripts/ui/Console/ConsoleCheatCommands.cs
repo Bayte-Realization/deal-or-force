@@ -290,8 +290,12 @@ internal static class ConsoleCheatCommands
                 case "alliance":
                     if (!AllianceSystem.Break(campaign, first, second, out var refusal)) return L("Refused: {0}", Escape(refusal));
                     break;
-                case "pact": relation.NonAggressionPact = on; break;
-                case "trade": relation.TradeAgreement = on; break;
+                // Pacts and trade agreements go through AgreementSystem, the one writer of the trade
+                // flag and its terms: a trade agreement without terms would be dropped by the daily sweep.
+                case "pact" when on: AgreementSystem.Sign(campaign, relation, AgreementKind.NonAggressionPact); break;
+                case "pact": relation.NonAggressionPact = false; break;
+                case "trade" when on: AgreementSystem.Sign(campaign, relation, AgreementKind.TradeAgreement); break;
+                case "trade": AgreementSystem.End(campaign, relation, AgreementSystem.TradeEnd.Cancelled); break;
                 case "guarantee":
                     if (relation.A == first.Id) relation.GuaranteeByA = on; else relation.GuaranteeByB = on;
                     break;
