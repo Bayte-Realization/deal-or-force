@@ -1089,16 +1089,23 @@ static class HighPerfLibraryTests
             $"OrganizationDynamics.Target grants outsider defence bonus with HashSet war check ({baseTarget:0.000} -> {outsiderTarget:0.000})");
 
         // 4. Staged StepFor determinism across fine yield points vs eager TickDay.
+        // One topology read for both worlds, and the two compared before a step is taken: the map cache
+        // under Documents is shared by every worktree's stand (TestFastBootMatchesRawRasterTopology moves
+        // and rewrites files in it), and two worlds that started apart would otherwise be reported as a
+        // staged step that went wrong. On a failure the message names both fingerprints and both clocks.
+        // StagedStepParityTests is the seat-explicit, seeded-yield version of this check.
+        var stageMap = ResolveBootOrSourceTopology();
         Campaign MakeStageCampaign()
         {
             var sc = Campaign.CreateBootstrap(79104);
-            var map = ResolveBootOrSourceTopology();
-            sc.AttachProvinceTopology(map.CloneForOverrides());
+            sc.AttachProvinceTopology(stageMap.CloneForOverrides());
             sc.IsPaused = false;
             return sc;
         }
         var eager = MakeStageCampaign();
         var staged = MakeStageCampaign();
+        Check(CampaignFingerprint.Of(eager) == CampaignFingerprint.Of(staged),
+            $"the eager and the staged world start identical ({CampaignFingerprint.Of(eager):X16})");
         var prevSlice = Campaign.StageSliceMilliseconds;
         try
         {
@@ -1112,7 +1119,10 @@ static class HighPerfLibraryTests
             staged.FinishStep();
             Check(staged.ElapsedDays == 5 && eager.ElapsedHours == staged.ElapsedHours &&
                   CampaignFingerprint.Of(eager) == CampaignFingerprint.Of(staged),
-                $"Fine StageOverdue yield points preserve exact 5-day CampaignFingerprint (frames={guardFrames}, {CampaignFingerprint.Of(eager):X16})");
+                $"Fine StageOverdue yield points preserve exact 5-day CampaignFingerprint (frames={guardFrames}, {CampaignFingerprint.Of(eager):X16}" +
+                (CampaignFingerprint.Of(eager) == CampaignFingerprint.Of(staged) && eager.ElapsedHours == staged.ElapsedHours
+                    ? ")"
+                    : $", staged {CampaignFingerprint.Of(staged):X16}, hours {eager.ElapsedHours}/{staged.ElapsedHours}, seat {eager.Player?.Tag})"));
         }
         finally
         {
