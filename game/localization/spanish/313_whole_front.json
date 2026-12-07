@@ -1,0 +1,7 @@
+{
+  "Whole front": "Todo el frente",
+  "One front along every land border with every country at war with you: all wars, their allies and occupied ground. It grows and shrinks by itself as the line moves and as enemies join the war or make peace, and the selection spreads along all of it. Pressing it for another army group adds that group to the same front.": "Un único frente a lo largo de todas las fronteras terrestres con todos los países en guerra contigo: todas las guerras, sus aliados y el territorio ocupado. Crece y se encoge por sí solo conforme avanza la línea y conforme entran enemigos en la guerra o firman la paz, y la selección se reparte por todo él. Pulsarlo para otro grupo de ejércitos añade ese grupo al mismo frente.",
+  "Select the divisions or the army group to put on the front first.": "Selecciona primero las divisiones o el grupo de ejércitos que asignar al frente.",
+  "No country at war with you shares a land border with you. Existing orders were kept.": "Ningún país en guerra contigo comparte frontera terrestre contigo. Se mantuvieron las órdenes anteriores.",
+  "Whole front: {0:N0} divisions on {1:N0} provinces facing {2:N0} enemy countries.": "Todo el frente: {0:N0} divisiones en {1:N0} provincias frente a {2:N0} países enemigos."
+}

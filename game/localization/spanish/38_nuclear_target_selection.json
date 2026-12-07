@@ -1,0 +1,21 @@
+{
+  "Plan strike on armed forces": "Planear ataque contra fuerzas armadas",
+  "Plan strike on cities": "Planear ataque contra ciudades",
+  "Nuclear strike planning": "Planificación de ataque nuclear",
+  "Choose the country explicitly. No order is sent while you are choosing or reviewing.": "Elige el país explícitamente. No se envía ninguna orden mientras eliges o revisas.",
+  "Nuclear target country": "País objetivo",
+  "Choose a target country…": "Elige un país objetivo…",
+  "Only opponents in active interstate wars are listed. Selecting a country does not start a war or bypass readiness, cost or cooldown.": "Solo figuran adversarios en guerras interestatales activas. Seleccionar un país no inicia una guerra ni omite la preparación, el coste ni el tiempo de espera.",
+  "Type of strike": "Tipo de ataque",
+  "Enemy armed forces": "Fuerzas armadas enemigas",
+  "Enemy cities": "Ciudades enemigas",
+  "Review nuclear strike": "Revisar ataque nuclear",
+  "Choose a target country before reviewing the order.": "Elige un país objetivo antes de revisar la orden.",
+  "Target country: {0}\nTarget region: {1}\nOrder cost: {2:0} political credit": "País objetivo: {0}\nRegión objetivo: {1}\nCoste de la orden: {2:0} de crédito político",
+  "No eligible target": "Ningún objetivo elegible",
+  "Give the order against {0}": "Dar la orden contra {0}",
+  "Check the named country and strike type. Confirming gives the order; Escape cancels.": "Comprueba el país indicado y el tipo de ataque. Confirmar da la orden; Escape cancela.",
+  "Order sent to the host. Awaiting confirmation.": "Orden enviada al anfitrión. Esperando confirmación.",
+  "The selected country is not an opponent in an active interstate war.": "El país seleccionado no es adversario en una guerra interestatal activa.",
+  "No eligible city target exists in the selected country.": "No existe ninguna ciudad objetivo elegible en el país seleccionado."
+}

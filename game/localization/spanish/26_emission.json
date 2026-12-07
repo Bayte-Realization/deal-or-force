@@ -1,0 +1,9 @@
+{
+  "Printing money": "Impresión de dinero",
+  "Have the bank print money and hand it to the treasury, as a share of a year's output. The money is real and arrives at once. What it costs is that nobody believes there is a limit any more - and that belief does not come back when the press stops.": "Ordena al banco imprimir dinero y entregarlo al Tesoro, como proporción de la producción anual. El dinero es real y llega al instante. Lo que cuesta es que ya nadie cree que exista un límite, y esa confianza no vuelve cuando se detiene la imprenta.",
+  "The bank is independent. It will not print for a government that does not own it.": "El banco es independiente. No imprimirá para un gobierno al que no pertenece.",
+  "Nothing is being printed.": "No se está imprimiendo nada.",
+  "The press has stopped. It is still costing {0} on prices, because stopping is not the same as never having started.": "La imprenta se ha detenido. Sigue costando {0} en precios, porque detenerse no equivale a no haber empezado nunca.",
+  "{0} a week into the treasury, and {1} on prices - {2} of that is what people remember rather than what you are doing now.": "{0} a la semana al Tesoro, y {1} en precios: {2} de ello es lo que la gente recuerda más que lo que haces ahora.",
+  "Money printed to order": "Dinero impreso por encargo"
+}

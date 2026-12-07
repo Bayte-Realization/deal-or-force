@@ -1,0 +1,8 @@
+{
+  "Text size on a phone": "Tamaño del texto en el teléfono",
+  "Phones and tablets only. The interface was drawn for a monitor, and on a phone its small captions come out about a millimetre tall. A larger size lifts the small text and leaves the headings alone; where the bigger words have no room, they are shortened. Takes effect after the game restarts.": "Solo para teléfonos y tabletas. La interfaz se diseñó para monitor y en un teléfono sus rótulos pequeños miden apenas un milímetro. Un tamaño mayor amplía el texto pequeño y deja igual los títulos; donde las palabras más grandes no caben, se acortan. Surte efecto al reiniciar el juego.",
+  "phone_text.pc": "Como en PC",
+  "phone_text.larger": "Más grande",
+  "phone_text.large": "Grande",
+  "phone_text.largest": "Máximo"
+}

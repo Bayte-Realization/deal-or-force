@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "Estalla una crisis financiera en {0}: los bancos quiebran, el Estado los rescata y comienza una recesión (gravedad del {2} %).",
+  "chronicle.crisis_contagion": "La crisis se propaga de {1} a {0} a través de su comercio (gravedad del {2} %).",
+  "chronicle.pandemic": "Una pandemia azota el mundo; {0} es el país más golpeado. Las economías de todo el mundo se contraen.",
+  "chronicle.disaster_earthquake": "Un terremoto sacude {3} en {0}: daños por {2}.",
+  "chronicle.disaster_flood": "Inundaciones arrasan {3} en {0}: daños por {2}.",
+  "chronicle.disaster_storm": "Un huracán azota {3} en {0}: daños por {2}.",
+  "chronicle.disaster_drought": "La sequía atenaza {3} en {0}: pérdidas de {2}.",
+  "chronicle.disaster_epidemic": "Estalla una epidemia en {3}, {0}: cuesta {2}.",
+  "chronicle.disaster_industrial_accident": "Un desastre industrial en {3}, {0}: daños por {2}.",
+  "Recession: output -{0}": "Recesión: producción -{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "Una crisis financiera, su contagio o una pandemia hacen que la economía se contraiga hasta {0}.",
+  "Treasury overflowing": "Tesoro desbordado",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "Las reservas por encima de {0} del PIB se gastan cada semana: ayudas y recortes fiscales donde mandan los votantes, fugas donde nadie responde ante ellos. Inviértelas o míralas esfumarse.",
+  "Earthquake": "Terremoto",
+  "Floods": "Inundaciones",
+  "Hurricane": "Huracán",
+  "Drought": "Sequía",
+  "Epidemic": "Epidemia",
+  "Industrial disaster": "Desastre industrial"
+}
