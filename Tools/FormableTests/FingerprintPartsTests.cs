@@ -147,6 +147,12 @@ public static class FingerprintPartsTests
         //    Moved again the same day: the base scenario opens as Serbia, not South Korea (the seat is fingerprinted).
         //    Moved on 7 December 2026 (0.9.4.4): a peace now carries its share of the loser's debt and the memory of the
         //    land taken (PeaceTransfers). With PeaceTransfers.After disabled the old values came back bit for bit.
+        //    Moved on 7 December 2026 (merge of work/pacts-0100): on day 10 Bosnia, whose land Serbia claims, offers
+        //    Serbia money to renounce the claim (AiStatecraft.TryRecogniseBorder, AiDealTerms.cs), and the paper
+        //    waits on the human seat's desk (DealOffers is fingerprinted). With Defines.AiBorderRecognitionDeals
+        //    off the old values (8128265241135771982 / 8140049569677816263) came back bit for bit; the other two
+        //    new terms (AiSubjectDeals, AiShelterDeals) move nothing here. Not a staged-step divergence: with
+        //    seed 1 a world stepped in seeded yield slices matches the eager one after every step of 30 days.
         var s1 = Campaign.CreateBootstrap(1);
         MapRasterCatalog.ResetCatalog();
         HydrologyCatalog.ResetCatalog();
@@ -160,9 +166,6 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        // Moved on 7 December 2026 by the deal and ultimatum terms (work/pacts-0100, merged into work/cores at
-        // e0513e72): measured on work/cores 41313bbe itself, before the scenario pipeline, and equal to
-        // SimBench 90 1 --fingerprint 90 on day 30. Was 8128265241135771982 / 8140049569677816263.
         Check(s1Day30Before == 3654188621646124964UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
         Check(s1Day30 == 17437512791421251909UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
