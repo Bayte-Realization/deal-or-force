@@ -9,7 +9,7 @@
 
   "studio.open_btn": "Студия модов",
   "studio.window_title": "Студия контента модов",
-  "studio.window_subtitle": "Создавайте проверенный контент для модов через понятные формы, предпросмотр JSON и автоматические файлы локализации EN+RU.",
+  "studio.window_subtitle": "Создавай проверенный контент для модов через понятные формы, предпросмотр JSON и автоматические файлы локализации EN+RU.",
   "studio.categories_hdr": "ШАБЛОНЫ КОНТЕНТА",
   "studio.open_raw_editor": "Текстовый редактор",
   "studio.tab_form": "Форма",
@@ -20,7 +20,7 @@
   "studio.save_to_mod": "Сохранить в мой мод",
   "studio.target_path_fmt": "Целевой файл: {0}",
   "studio.status_valid": "Проверка пройдена — можно сохранять в мод.",
-  "studio.status_invalid": "Исправьте отмеченные ошибки перед сохранением.",
+  "studio.status_invalid": "Исправь отмеченные ошибки перед сохранением.",
   "studio.saved_fmt": "Контент мода сохранён: {0}",
 
   "studio.cat.event": "Событие",
@@ -115,7 +115,7 @@
   "studio.ref_filter_placeholder": "Поиск ключей ScriptedEffects и триггеров (напр. income_share, prestige, state.)…",
   "studio.save_and_reload": "Сохранить и перезагрузить каталоги",
   "studio.loaded_fmt": "Открыт файл мода: {0}",
-  "studio.duplicated_fmt": "Создана копия черновика '{0}'. Проверьте поля и сохраните.",
+  "studio.duplicated_fmt": "Создана копия черновика '{0}'. Проверь поля и сохрани.",
   "studio.reloaded_fmt": "Сохранено в {0}, перезагружено файлов модов: {1}.",
   "studio.reloaded_errors_fmt": "Сохранено в {0}; при перезагрузке ошибок: {1}: {2}",
 
@@ -154,7 +154,7 @@
   "studio.field.hard_attack": "Бронебойная атака",
   "studio.field.defense": "Множитель обороны",
   "studio.field.breakthrough": "Прорыв",
-  "studio.field.organisation": "Организация",
+  "studio.field.organisation": "Боевой дух",
   "studio.field.speed": "Множитель скорости",
   "studio.field.combat_width": "Ширина фронта",
   "studio.field.supply_use": "Расход снабжения",
@@ -202,9 +202,9 @@
   "country_editor.starting_war_support": "Начальная поддержка войны (0–1)",
   "country_editor.starting_war_support_tip": "Необязательная стартовая поддержка войны (0.00–1.00). Пусто — значение сценария.",
 
-  "map_editor.live.mode_inspect": "РЕЖИМ ОСМОТРА — Нажмите на любую провинцию для просмотра и правки страны или региона.",
-  "map_editor.live.mode_paint_fmt": "РЕЖИМ КИСТИ — Ведите по суше для передачи провинций: {0} ({1}). Esc — отмена, Ctrl+Z — назад.",
-  "map_editor.live.mode_paint_no_region": "РЕЖИМ КИСТИ — Сначала выберите страну, у которой есть хотя бы один регион.",
+  "map_editor.live.mode_inspect": "РЕЖИМ ОСМОТРА — Нажми на любую провинцию для просмотра и правки страны или региона.",
+  "map_editor.live.mode_paint_fmt": "РЕЖИМ КИСТИ — Веди по суше для передачи провинций: {0} ({1}). Esc — отмена, Ctrl+Z — назад.",
+  "map_editor.live.mode_paint_no_region": "РЕЖИМ КИСТИ — Сначала выбери страну, у которой есть хотя бы один регион.",
   "map_editor.live.hover_water_fmt": "Морская провинция #{0}",
   "map_editor.live.hover_land_fmt": "Пров. #{0} · {1} · {2}",
   "map_editor.live.audit_fmt": "Карта: {0}/{1} суши · {2} стран · {3} рег. · {4} без земли",

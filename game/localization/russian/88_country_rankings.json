@@ -15,7 +15,7 @@
   "Living std.": "Жизнь",
   "Overall index": "Общий индекс",
   "{0} countries · page {1}/{2}": "Стран: {0} · страница {1}/{2}",
-  "Select a country to inspect its position.": "Выберите страну, чтобы посмотреть её место в рейтинге.",
+  "Select a country to inspect its position.": "Выбери страну, чтобы посмотреть её место в рейтинге.",
   "Index: GDP {0}% · population {1}% · ground power {2}% · technology {3}%.": "Индекс: ВВП {0}% · население {1}% · сух. сила {2}% · технологии {3}%.",
   "Each component is divided by the largest visible value. Ground power sums existing army power; fleets and aircraft are not included. Living standards are a separate comparison. Hidden and landless countries are not ranked. Weights are moddable in game/interface.": "Каждая составляющая делится на наибольшее доступное значение. Сухопутная сила — сумма силы армий, без флота и авиации. Уровень жизни сравнивается отдельно. Страны без территории и скрытая статистика не учитываются. Веса можно изменить в game/interface."
 }

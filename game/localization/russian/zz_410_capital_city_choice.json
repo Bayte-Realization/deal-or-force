@@ -1,7 +1,7 @@
 // Выбор города при переносе столицы (Scripts/ui/CapitalCityChooserUI.cs, CapitalCore.Candidates).
 // Название города подставляется после двоеточия, чтобы не склонять его.
 {
-  "a city of {0} that you choose": "город по вашему выбору, регион {0}",
+  "a city of {0} that you choose": "город по твоему выбору, регион {0}",
   "Move the capital to a city of {0}": "Перенос столицы. Регион: {0}",
   "{0} from the treasury · {1} of stability": "{0} из казны · {1} стабильности",
   "Move the government to {0}.": "Перенести правительство: {0}.",

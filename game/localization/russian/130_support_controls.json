@@ -9,7 +9,7 @@
   "Not enough posts for the whole selection.": "Недостаточно мест для всей группы.",
   "Need {0} posts · {1} free · {2} reserved for training.": "Нужно мест: {0} · свободно: {1} · занято подготовкой: {2}.",
   "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "Нужно мест: {0} · свободно: {1} · занято подготовкой: {2}. Никто не перебазирован.",
-  "Click to rebase the whole group. Esc cancels.": "Щёлкните для перебазирования всей группы. Esc — отмена.",
+  "Click to rebase the whole group. Esc cancels.": "Щёлкни для перебазирования всей группы. Esc — отмена.",
   "{0}: ordered {1} of {2} selected.": "{0}: приказ получили {1} из {2} выбранных.",
   "Readiness {0:P0} · reach {1:0} km": "Готовность {0:P0} · радиус {1:0} км",
   "FIRE": "ОГОНЬ",

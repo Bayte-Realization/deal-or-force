@@ -3,7 +3,7 @@
   "Edit target region…": "Изменить регион…",
   "Scenario country": "Страна в сценарии",
   "Scenario region": "Регион в сценарии",
-  "Choose a target country and region first.": "Сначала выберите страну и регион.",
+  "Choose a target country and region first.": "Сначала выбери страну и регион.",
   "Edits apply only to this draft. Identity IDs and country ownership links are protected.": "Изменения применяются только к черновику. Идентификаторы и связи владения защищены.",
   "Map colour": "Цвет на карте",
   "GDP ($B)": "ВВП (млрд $)",
@@ -16,7 +16,7 @@
   "Standard of living (%)": "Уровень жизни (%)",
   "Stored value": "Значение в файле",
   "Flag in this scenario": "Флаг в этом сценарии",
-  "Population figures do not redistribute population groups or recalculate the economy. Review those records in JSON.": "Численность не перераспределяет группы населения и не пересчитывает экономику. Эти записи проверяйте в JSON.",
+  "Population figures do not redistribute population groups or recalculate the economy. Review those records in JSON.": "Численность не перераспределяет группы населения и не пересчитывает экономику. Эти записи проверяй в JSON.",
   "Advanced JSON exposes all stored fields, including flags, population, economy and research. Switching tabs keeps the data in sync.": "В JSON доступны все сохранённые поля: флаги, население, экономика и исследования. Вкладки синхронизируются без потери введённых данных.",
   "Could not switch tabs. Your input is preserved.": "Не удалось переключить вкладку. Введённые данные сохранены.",
   "Could not apply changes": "Не удалось применить изменения",
@@ -26,8 +26,8 @@
   "Delete selected property": "Удалить выбранное поле",
   "Delete property": "Удаление поля",
   "This removes the selected property and its children. Undo is available in the JSON tab.": "Поле и его вложенные значения будут удалены. Изменение можно отменить во вкладке JSON.",
-  "The document changed. Select the property again before deleting it.": "Документ изменился. Выберите поле заново перед удалением.",
-  "Select a property first.": "Сначала выберите поле.",
+  "The document changed. Select the property again before deleting it.": "Документ изменился. Выбери поле заново перед удалением.",
+  "Select a property first.": "Сначала выбери поле.",
   "Document array": "Массив документа",
   "Refresh file list": "Обновить список файлов"
 }

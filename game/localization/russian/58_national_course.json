@@ -69,12 +69,12 @@
   "Sponsor: {0} · {1}/{2} days · {3} per week": "Плательщик: {0} · {1}/{2} дней · {3} в неделю",
   "End contribution": "Прекратить вклад",
   "Ending an unfulfilled promise costs trust. Past payments are not refunded.": "Прекращение неисполненного обязательства снижает доверие. Прошлые платежи не возвращаются.",
-  "{0} days · {1} per week · up to {2:P0} earned trust. First payment now; trust arrives weekly. Only your treasury pays.": "{0} дней · {1} в неделю · до {2:P0} заработанного доверия. Первый платёж сразу, доверие постепенно. Расходуется только ваша казна.",
+  "{0} days · {1} per week · up to {2:P0} earned trust. First payment now; trust arrives weekly. Only your treasury pays.": "{0} дней · {1} в неделю · до {2:P0} заработанного доверия. Первый платёж сразу, доверие поступает еженедельно. Расходуется только твоя казна.",
   "An existing alliance is required.": "Нужен существующий альянс.",
   "Alliance maintenance is disabled.": "Поддержание альянсов отключено.",
   "This alliance already has a funded programme.": "В этом альянсе уже есть финансируемая программа.",
   "The previous commitment is still on cooldown.": "После предыдущего обязательства ещё нужен перерыв.",
-  "Resolve sanctions or hostilities before funding joint work.": "Перед совместной работой прекратите санкции или вражду.",
+  "Resolve sanctions or hostilities before funding joint work.": "Перед совместной работой прекрати санкции или вражду.",
   "The treasury cannot meet the first weekly payment.": "Казна не покрывает первый недельный платёж.",
   "This proclamation has not already been made": "Это государство ещё не провозглашалось"
 }
