@@ -1945,6 +1945,17 @@ public static partial class AiStatecraft
             yield break;
         }
 
+        // Nobody shelters us for free: offer the most willing power money for a guarantee (AiDealTerms).
+        using (SimProfiler.Measure("    dip:buy_shelter"))
+        if (worstRival is not null && worstOpinion <= defines.AiRivalryThreshold &&
+            GetWorstRivalStrength() > Strength(campaign, nation) * defines.AiCounterweightFear &&
+            TryBuyShelter(campaign, nation, worstRival, out var shelterPatronId))
+        {
+            mutatedNations?.Add(nation.Id);
+            if (shelterPatronId >= 0) mutatedNations?.Add(shelterPatronId);
+            yield break;
+        }
+
         // Still frightened, and no patron came: buy the bully's peace outright. A weak
         // country cannot out-build the gap, but it can pay for a pact with the neighbour
         // it fears - the deal table's own rule that the strong side does not sell what it
@@ -1969,6 +1980,16 @@ public static partial class AiStatecraft
             yield break;
         }
 
+        // A stronger rival claims our land: offer money for the claim, before it becomes a war (AiDealTerms).
+        using (SimProfiler.Measure("    dip:recognise_border"))
+        if (worstRival is not null && worstRivalRelation is not { Stance: DiplomaticStance.AtWar } &&
+            TryRecogniseBorder(campaign, nation, worstRival))
+        {
+            mutatedNations?.Add(nation.Id);
+            mutatedNations?.Add(worstRival.Id);
+            yield break;
+        }
+
         // A week spent on our own people across the fence, before a week spent on being liked.
         // The cheque is the deal table's. A player on the other side of it still has to sign.
         using (SimProfiler.Measure("    dip:kindred"))
@@ -1976,6 +1997,24 @@ public static partial class AiStatecraft
         {
             mutatedNations?.Add(nation.Id);
             if (kindredSellerId >= 0) mutatedNations?.Add(kindredSellerId);
+            yield break;
+        }
+
+        // A subject that wants out bargains for its freedom; our own people held as somebody else's
+        // subject are bargained for like our own people's land (AiDealTerms).
+        using (SimProfiler.Measure("    dip:subject_deals"))
+        if (TryBuyFreedom(campaign, nation, out var freedomOverlordId))
+        {
+            mutatedNations?.Add(nation.Id);
+            if (freedomOverlordId >= 0) mutatedNations?.Add(freedomOverlordId);
+            yield break;
+        }
+        using (SimProfiler.Measure("    dip:subject_deals"))
+        if (TryKindredSubject(campaign, nation, out var subjectHolderId, out var bargainedSubjectId))
+        {
+            mutatedNations?.Add(nation.Id);
+            if (subjectHolderId >= 0) mutatedNations?.Add(subjectHolderId);
+            if (bargainedSubjectId >= 0) mutatedNations?.Add(bargainedSubjectId);
             yield break;
         }
 
@@ -2529,6 +2568,8 @@ public static partial class AiStatecraft
             using (SimProfiler.Measure("    war:ultimatum")) asked = TryUltimatumFirst(campaign, nation, target);
             mutatedNations?.Add(nation.Id);
             mutatedNations?.Add(target.Id);
+            // A subject demanded of the target is a third country whose master may have changed (AiDealTerms).
+            if (TakeUltimatumSubject() is var demandedSubject and >= 0) mutatedNations?.Add(demandedSubject);
             if (Campaign.StageOverdue()) yield return 0;
             if (asked)
             {
@@ -2658,7 +2699,8 @@ public static partial class AiStatecraft
         if (best is null)
         {
             Count("ultimatum_no_region");
-            return TryAnnexUltimatum(campaign, nation, target, key);
+            // A subject of ours held by them before the whole country (AiDealTerms).
+            return TrySubjectUltimatum(campaign, nation, target, key) || TryAnnexUltimatum(campaign, nation, target, key);
         }
 
         var demand = new Ultimatum.Demand { Regions = new[] { best.MapIndex } };

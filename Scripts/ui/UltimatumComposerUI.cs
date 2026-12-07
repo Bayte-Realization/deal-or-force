@@ -66,7 +66,10 @@ public partial class DealOrForceGame
         ReleaseNamed = TermPressed("release_named"),
         ReleaseSubjectId = Pick("release_named"),
         Liberate = TermPressed("liberate"),
-        LiberateRegion = Pick("liberate")
+        LiberateRegion = Pick("liberate"),
+        TransferNamed = TermPressed("transfer_named"),
+        TransferSubjectId = Pick("transfer_named"),
+        RenounceClaims = TermPressed("renounce_claims")
     };
 
     private int Pick(string id) =>
@@ -271,6 +274,12 @@ public partial class DealOrForceGame
         AddNationChoice(terms, target, "release_named", "Release one subject", "They do not hold that subject.",
             id => new Ultimatum.Demand { ReleaseNamed = true, ReleaseSubjectId = id },
             _campaign.Nations.Where(n => n.AnswersTo(target.Id)));
+        AddNationChoice(terms, target, "transfer_named", "Hand one subject over to us", "They do not hold that subject.",
+            id => new Ultimatum.Demand { TransferNamed = true, TransferSubjectId = id },
+            _campaign.Nations.Where(n => n.AnswersTo(target.Id)));
+        AddChoice(terms, target, "renounce_claims", "Renounce their claims on our land",
+            "They give up every title they hold to land we hold, homelands and claims alike.",
+            new Ultimatum.Demand { RenounceClaims = true });
         AddNationChoice(terms, target, "liberate", "Liberate one region", "Select at least one non-capital region to release.",
             id => new Ultimatum.Demand { Liberate = true, LiberateRegion = id },
             CountryRelease.ReleasableStates(_campaign, target).Select(s => new Nation { Id = s.MapIndex, Name = s.Name, CustomName = s.Name }));
@@ -381,7 +390,9 @@ public partial class DealOrForceGame
             MilitaryAccess = demand.MilitaryAccess, WhitePeace = demand.WhitePeace,
             CedeOccupied = demand.CedeOccupied, Humiliate = demand.Humiliate,
             ReleaseNamed = demand.ReleaseNamed, ReleaseSubjectId = demand.ReleaseSubjectId,
-            Liberate = demand.Liberate, LiberateRegion = demand.LiberateRegion };
+            Liberate = demand.Liberate, LiberateRegion = demand.LiberateRegion,
+            TransferNamed = demand.TransferNamed, TransferSubjectId = demand.TransferSubjectId,
+            RenounceClaims = demand.RenounceClaims };
         _campaign.Commands.Enqueue(command);
         _campaign.Commands.ApplyAll(_campaign);
         _ultimatumCompleted = true;

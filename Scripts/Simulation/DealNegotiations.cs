@@ -74,7 +74,14 @@ public static class DealNegotiations
         EnclaveCorridor = side?.EnclaveCorridor ?? false,
         TechnologyTransfer = side?.TechnologyTransfer ?? false,
         BaseAccessLease = side?.BaseAccessLease ?? false,
-        SovereignCredit = side?.SovereignCredit ?? false
+        SovereignCredit = side?.SovereignCredit ?? false,
+        SubjectTransfer = side?.SubjectTransfer ?? false, SubjectTransferId = side?.SubjectTransferId ?? 0,
+        SubjectRelease = side?.SubjectRelease ?? false, SubjectReleaseId = side?.SubjectReleaseId ?? 0,
+        BecomeSubject = side?.BecomeSubject ?? false,
+        // A kind is an id of a row in common/subjects; anything longer than an id is not one.
+        SubjectKind = side?.SubjectKind is { Length: > 0 and <= 80 } kind ? kind : "",
+        GuaranteeIndependence = side?.GuaranteeIndependence ?? false,
+        RenounceClaims = side?.RenounceClaims ?? false
     };
 
     public static DealOffer Copy(DealOffer offer) => new()

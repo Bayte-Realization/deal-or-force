@@ -1,0 +1,10 @@
+// What the further deal and ultimatum terms leave behind (Scripts/Simulation/DealPactTerms.cs,
+// SubjectTransfers.cs). A subject sold to another master remembers the seller and does not thank the
+// buyer; a subject bargained free by a third country remembers that; a border recognised is a grievance
+// settled. A subject that chose its master is remembered by the submission's own "chose_to_answer_to_us".
+{
+  "handed_us_over": { "name": "Handed us over to another power", "opinion": -30, "days": 3650, "decays": true, "max_stacks": 1 },
+  "took_us_over": { "name": "Took us over from another power", "opinion": -10, "days": 1825, "decays": true, "max_stacks": 1 },
+  "won_our_freedom": { "name": "Bargained for our freedom", "opinion": 20, "days": 3650, "decays": true, "max_stacks": 1 },
+  "recognised_our_border": { "name": "Recognised our border", "opinion": 15, "days": 3650, "decays": true, "max_stacks": 1 }
+}

@@ -255,8 +255,10 @@ static class ArmyGroupTidyTests
         Check(founded.Id > struckId, $"the group founded for it takes a new id ({founded.Id}), not the struck-off {struckId}");
         Check(founded.Commander != struckCommander, $"so a new officer leads it ({founded.Commander}, not {struckCommander})");
 
-        // The player's default names: the lowest number he does not have.
-        var player = c.Player;
+        // The player's default names: the lowest number he does not have. A country with armies to spare
+        // is chosen by name: the base scenario's default seat moved from Korea to Serbia, which has fewer.
+        var player = c.NationByTag("KOR");
+        c.ConfigureSinglePlayer(player.Id);
         for (var i = 0; i < 3; i++) new CreateArmyGroupCommand { IssuerId = player.Id }.Apply(c);
         var made = c.ArmyGroups.Where(g => g.NationId == player.Id && g.Name.StartsWith("Army Group ")).OrderBy(g => g.Id).ToArray();
         Check(made.Select(g => g.Name).SequenceEqual(new[] { "Army Group 1", "Army Group 2", "Army Group 3" }),
