@@ -150,30 +150,19 @@ public static class PoliticalMood
     public static IReadOnlyList<PoliticalMoodShare> Shares(Campaign c, Nation nation)
     {
         if (c is null || nation is null) return Array.Empty<PoliticalMoodShare>();
-        var (economic, authority) = PopularPosition(c, nation);
         var governing = IdeologyCatalog.Knows(nation.Ideology) ? nation.Ideology : "";
-        var floor = MathF.Max(.05f, c.Defines.PoliticalMoodTemperature);
         var all = IdeologyCatalog.All;
         var count = all.Count;
         if (count == 0) return Array.Empty<PoliticalMoodShare>();
         var appeals = System.Buffers.ArrayPool<float>.Shared.Rent(count);
         try
         {
-            var total = 0f;
-            for (var i = 0; i < count; i++)
-            {
-                var ideology = all[i];
-                var distance = MathF.Abs(economic - ideology.Economic) + MathF.Abs(authority - ideology.Authority);
-                var appeal = MathF.Exp(-distance / floor);
-                appeals[i] = appeal;
-                total += appeal;
-            }
-            if (total <= 0f) return Array.Empty<PoliticalMoodShare>();
+            if (!SharesInto(c, nation, appeals.AsSpan(0, count))) return Array.Empty<PoliticalMoodShare>();
             var shares = new PoliticalMoodShare[count];
             for (var i = 0; i < count; i++)
             {
                 var ideology = all[i];
-                shares[i] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i] / total,
+                shares[i] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i],
                     string.Equals(ideology.Id, governing, StringComparison.OrdinalIgnoreCase));
             }
             Array.Sort(shares, CompareMoodShareDesc);
@@ -183,6 +172,34 @@ public static class PoliticalMood
         {
             System.Buffers.ArrayPool<float>.Shared.Return(appeals);
         }
+    }
+
+    /// <summary>
+    /// The numbers <see cref="Shares"/> returns, written into <paramref name="into"/> in the order of
+    /// <see cref="IdeologyCatalog.All"/> instead of a new sorted array: no allocation, for the
+    /// weekly popularity of the parties (PartyPolitics), which starts from exactly these shares.
+    /// False, with nothing written, when there is nothing to share out.
+    /// </summary>
+    public static bool SharesInto(Campaign c, Nation nation, Span<float> into)
+    {
+        if (c is null || nation is null) return false;
+        var all = IdeologyCatalog.All;
+        var count = all.Count;
+        if (count == 0 || into.Length < count) return false;
+        var (economic, authority) = PopularPosition(c, nation);
+        var floor = MathF.Max(.05f, c.Defines.PoliticalMoodTemperature);
+        var total = 0f;
+        for (var i = 0; i < count; i++)
+        {
+            var ideology = all[i];
+            var distance = MathF.Abs(economic - ideology.Economic) + MathF.Abs(authority - ideology.Authority);
+            var appeal = MathF.Exp(-distance / floor);
+            into[i] = appeal;
+            total += appeal;
+        }
+        if (total <= 0f) return false;
+        for (var i = 0; i < count; i++) into[i] /= total;
+        return true;
     }
 
     /// <summary>
@@ -197,19 +214,36 @@ public static class PoliticalMood
     public static (float Economic, float Authority) RegionPositionWithLaws(Campaign c, ScenarioState region,
         Nation nation, bool atWar)
     {
+        if (c is null || region is null || nation is null || region.LawApproval < 0f) return RegionPosition(c, region, atWar);
+        return RegionPositionWithLaws(c, region, GoverningOf(nation), atWar);
+    }
+
+    /// <summary>
+    /// The same position, with the government's ideology looked up once by the caller rather than
+    /// once per region (<see cref="GoverningOf"/>; null when the country's ideology is none the data
+    /// knows, which leaves the laws out exactly as the overload above does).
+    /// </summary>
+    public static (float Economic, float Authority) RegionPositionWithLaws(Campaign c, ScenarioState region,
+        IdeologyDefinition governing, bool atWar)
+    {
         var (economic, authority) = RegionPosition(c, region, atWar);
-        if (c is null || region is null || nation is null || region.LawApproval < 0f) return (economic, authority);
-        IdeologyDefinition governing = null;
+        if (c is null || region is null || governing is null || region.LawApproval < 0f) return (economic, authority);
+        var pull = M.Clamp01(1f - region.LawApproval) * MathF.Max(0f, c.Defines.PoliticalMoodLawWeight);
+        return (M.Clamp(economic - governing.Economic * pull, -1f, 1f),
+            M.Clamp(authority - governing.Authority * pull, -1f, 1f));
+    }
+
+    /// <summary>The definition of the country's ideology, or null when the data knows no such ideology.</summary>
+    public static IdeologyDefinition GoverningOf(Nation nation)
+    {
+        if (nation is null) return null;
         var all = IdeologyCatalog.All;
         for (var i = 0; i < all.Count; i++)
         {
             var ideology = all[i];
-            if (string.Equals(ideology.Id, nation.Ideology, StringComparison.OrdinalIgnoreCase)) { governing = ideology; break; }
+            if (string.Equals(ideology.Id, nation.Ideology, StringComparison.OrdinalIgnoreCase)) return ideology;
         }
-        if (governing is null) return (economic, authority);
-        var pull = M.Clamp01(1f - region.LawApproval) * MathF.Max(0f, c.Defines.PoliticalMoodLawWeight);
-        return (M.Clamp(economic - governing.Economic * pull, -1f, 1f),
-            M.Clamp(authority - governing.Authority * pull, -1f, 1f));
+        return null;
     }
 
     /// <summary>

@@ -372,4 +372,81 @@ internal static class ShellCountryTelemetryView
         BuildingKind.Smelter or BuildingKind.ElectronicsPlant or BuildingKind.Shipyard => true,
         _ => false
     };
+
+    /// <summary>
+    /// What the country's people lean towards (PartyPolitics.PopularityOf; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
+    /// I.1 and I.6), read-only: one bar in the ideologies' own colours, the five largest named with
+    /// their shares. Before a country's first weekly review it shows what it leans towards today.
+    /// </summary>
+    internal static void AddPopularityBar(ShellContext ctx, VBoxContainer card, Campaign world, Nation nation)
+    {
+        var shares = PartyPolitics.PopularityOf(world, nation, out _);
+        if (shares.Count == 0) return;
+        var header = ShellCountryDossierView.MakeLabel(ctx, Loc.Get("shell.ideology_popularity"), "shell.sans", 11, "shell.paper_muted", clip: true);
+        header.Name = "ShellSocietyPopularityHeader";
+        header.TooltipText = Loc.Get("shell.ideology_popularity_hint");
+        header.MouseFilter = Control.MouseFilterEnum.Pass;
+        card.AddChild(header);
+        var fallback = Ui.Colour("shell.paper_faint");
+        var segments = new List<(string Name, float Share, Color Colour)>(shares.Count);
+        foreach (var (ideology, share) in shares)
+        {
+            // The ideology's own colour from data; a colour the data does not spell falls back.
+            var colour = string.IsNullOrWhiteSpace(ideology.Colour) ? fallback : Color.FromString(ideology.Colour.Trim(), fallback);
+            segments.Add((Loc.Get(ideology.Name), share, colour));
+        }
+        AddShareBar(ctx, card, segments, legendRows: 5);
+    }
+
+    /// <summary>
+    /// A stacked bar of shares in their own colours (from data, not the palette) with the first
+    /// <paramref name="legendRows"/> named under it; the segments come largest first.
+    /// </summary>
+    private static void AddShareBar(
+        ShellContext ctx, VBoxContainer parent, List<(string Name, float Share, Color Colour)> segments, int legendRows)
+    {
+        var bar = new Control
+        {
+            Name = "ShellSocietyPopularityBar",
+            CustomMinimumSize = new Vector2(0, 10),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        bar.Draw += () =>
+        {
+            var sz = bar.Size;
+            if (sz.X <= 4f) return;
+            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.well"));
+            var x = 0f;
+            for (var i = 0; i < segments.Count; i++)
+            {
+                var w = sz.X * Math.Clamp(segments[i].Share, 0f, 1f);
+                if (x + w > sz.X) w = sz.X - x;
+                if (w > 0.5f) bar.DrawRect(new Rect2(x, 0, w, sz.Y), segments[i].Colour);
+                x += w;
+                if (x >= sz.X) break;
+            }
+            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.engrave"), filled: false, width: 1f);
+        };
+        parent.AddChild(bar);
+
+        for (var i = 0; i < Math.Min(legendRows, segments.Count); i++)
+        {
+            var seg = segments[i];
+            var row = new HBoxContainer { ClipContents = true };
+            row.AddThemeConstantOverride("separation", 6);
+            row.AddChild(new ColorRect
+            {
+                CustomMinimumSize = new Vector2(8, 8),
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                Color = seg.Colour,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+            row.AddChild(ShellCountryDossierView.MakeLabel(ctx, seg.Name, "shell.sans", 11, "shell.paper_muted", clip: true, expand: true));
+            var pct = ShellCountryDossierView.MakeLabel(ctx, Fmt.Percent(seg.Share), "shell.sans", 11, "shell.paper", tabular: true);
+            pct.HorizontalAlignment = HorizontalAlignment.Right;
+            row.AddChild(pct);
+            parent.AddChild(row);
+        }
+    }
 }

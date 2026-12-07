@@ -219,6 +219,7 @@ internal static class ShellCountryDossierView
             var faithId = faiths is { Count: > 0 } ? faiths[0].Religion : null;
             var primaryFaith = !string.IsNullOrEmpty(faithId) ? DemographyCatalog.ReligionName(faithId) : "—";
             ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_faith", Loc.Get("shell.dominant_faith"), primaryFaith);
+            ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation);
 
             // National demographic composition visual stacked bars (read-only)
             var cultTotals = new Dictionary<string, long>(StringComparer.Ordinal);

@@ -1,0 +1,6 @@
+// Deal or Force - the popularity of ideologies in the dossier's Society tab (PartyPolitics,
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, step 4).
+{
+  "shell.ideology_popularity": "Popularity of ideologies",
+  "shell.ideology_popularity_hint": "What the people lean towards. Conditions move it slowly, week by week; wars, crises and scandals push it."
+}

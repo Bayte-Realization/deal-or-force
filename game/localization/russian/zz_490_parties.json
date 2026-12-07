@@ -1,0 +1,6 @@
+// Deal or Force - популярность идеологий во вкладке «Общество» досье (PartyPolitics,
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, шаг 4).
+{
+  "shell.ideology_popularity": "Популярность идеологий",
+  "shell.ideology_popularity_hint": "К чему склоняются люди. Условия сдвигают доли медленно, неделя за неделей; войны, кризисы и скандалы их толкают."
+}

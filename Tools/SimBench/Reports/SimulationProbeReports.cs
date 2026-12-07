@@ -74,7 +74,8 @@ internal static class SimulationProbeReports
             }
             if (day % 30 == 0 || day == fingerprintDays)
                 Console.WriteLine($"FINGERPRINT day {day}: {CampaignFingerprint.Of(campaign)} " +
-                                  $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)})");
+                                  $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)}; " +
+                                  $"without the popularity of ideologies {CampaignFingerprint.Of(campaign, longCampaignClock: true, parties: false)})");
         }
         var regimes = string.Join(", ", Enum.GetValues<RegimeCause>()
             .Where(cause => PoliticsCore.RegimesWritten[(int)cause] > regimesBefore[(int)cause])

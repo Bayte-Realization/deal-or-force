@@ -6,6 +6,37 @@ namespace DealOrForce.Simulation;
 
 public static partial class CampaignFingerprint
 {
+    /// <summary>The order the popularity arrays are written in (Campaign.PartyIdeologyOrder), once it exists.</summary>
+    private static void MixPartyIdeologyOrder(Campaign campaign, ref ulong hash)
+    {
+        if (campaign.PartyIdeologyOrder is not { } order) return;
+        MixText(ref hash, "party_ideology_order");
+        Mix(ref hash, order.Length);
+        foreach (var id in order) MixText(ref hash, id);
+    }
+
+    /// <summary>
+    /// A country's popularity of ideologies (PartyPolitics), once it has been reviewed: the shares
+    /// and the unspent pushes to 0.001, as docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md (I.7) asks, and the
+    /// day of the last review.
+    /// </summary>
+    private static void MixNationParties(Nation nation, ref ulong hash)
+    {
+        if (nation.Parties is not { } parties) return;
+        MixText(ref hash, "parties");
+        Mix(ref hash, parties.Initialized ? 1 : 0);
+        Mix(ref hash, parties.LastReviewDay);
+        MixThousandths(ref hash, parties.Popularity);
+        MixThousandths(ref hash, parties.Shock);
+    }
+
+    private static void MixThousandths(ref ulong hash, float[] values)
+    {
+        if (values is null) { Mix(ref hash, -1); return; }
+        Mix(ref hash, values.Length);
+        foreach (var value in values) Mix(ref hash, float.IsFinite(value) ? (long)MathF.Round(value * 1000f) : long.MinValue);
+    }
+
     private static void MixCivilWarOutbreakBudget(Campaign campaign, ref ulong hash)
     {
         var outbreakBudget = CivilWarOutbreak.Budget(campaign);

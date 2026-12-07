@@ -1,0 +1,26 @@
+// Deal or Force - the popularity of ideologies (Scripts/Simulation/PartyPolitics.cs;
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.1 and I.5). The parties themselves add their
+// numbers here in the next steps of the same design.
+//
+// Every country keeps a share for each ideology. Each week, on the country's own day, the share
+// moves towards what its regions' conditions and the laws they live under call for, bent by the
+// ideology's `drivers` (common/ideologies), and takes the pushes the public lines of the chronicle
+// gave it (`shocks`). The same rules for every country, played or not.
+{
+  // How many days the share takes to close the whole gap to what the conditions call for, read
+  // linearly: a weekly review closes 7/140 of it, about half the gap in fourteen weeks. A very large
+  // number freezes popularity where it started (the ablation run of the design).
+  "PopularityResponseDays": 140,
+  // No ideology falls below half a percent, so one that has all but gone can come back.
+  "PopularityFloor": 0.005,
+  // What is left of a push from the chronicle after each review: 0.75 spends a push over a few
+  // weeks and gives four times its size in all.
+  "ShockKeep": 0.75,
+  // Days between two reviews of one country: each is reviewed on its own day, (day + id) % 7 == 0,
+  // so a seventh of the world is looked at every day.
+  "PopularityReviewDays": 7,
+  // `war_lost_recent` reads 1 for two years after a peace signed on the losing side, then fades to
+  // 0 over two more.
+  "WarLostRecentDays": 730,
+  "WarLostFadeDays": 730
+}

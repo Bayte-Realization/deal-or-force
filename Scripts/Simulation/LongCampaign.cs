@@ -237,6 +237,8 @@ public static class LongCampaign
         "DomesticCrisis", "Elections", "Parliament", "Agenda", "Promises", "PolicyRates", "PolicyReadyOnDay",
         "DecisionAvailableDay", "EventMemory", "Modifiers", "MilitiaReadiness", "MilitiaQuietSince",
         "DomesticImage", "PublicImages",
+        // The popularity of ideologies (PartyPolitics): a country that comes back is filled again from its people.
+        "Parties",
         // Non-historical cabinet & portrait allocations for dead states that will no longer serve.
         "Cabinet", "CabinetPeople", "PersonPortraits",
         // What it remembered of its seats; an expulsion forgets the same two (OrganizationDiscipline).

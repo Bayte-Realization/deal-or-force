@@ -172,13 +172,21 @@ public static class FingerprintPartsTests
         s1.AttachProvinceTopology(s1Map);
         s1.IsPaused = false;
         for (var d = 0; d < 30; d++) s1.TickDay();
+        //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
+        //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
+        //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
+        //    gives the step-3 values 6482109321895862427 / 2714336462383325198 bit for bit, because no
+        //    other system reads it yet (SimBench --fingerprint 365, seeds 1-5, says the same at every 30 days).
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6482109321895862427UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 2714336462383325198UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(WithoutDoctrineCancelHash(s1, parties: false) == 6482109321895862427UL &&
+              CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) == 2714336462383325198UL,
+            "seed 1 day 30 without the popularity of ideologies restores the step-3 baselines exactly");
+        Check(s1Day30Before == 2359131736181931883UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 2130078105403613274UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
-    private static ulong WithoutDoctrineCancelHash(Campaign campaign)
+    private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)
     {
         var cmds = campaign.Defines.FeatureCommands;
         var had1 = cmds.TryGetValue("AbandonDoctrineCommand", out var v1);
@@ -187,7 +195,7 @@ public static class FingerprintPartsTests
         cmds.Remove("AbandonDoctrineCommand");
         cmds.Remove("CancelDoctrineStudyCommand");
         cmds.Remove("AbandonStrategicDoctrineCommand");
-        try { return CampaignFingerprint.Of(campaign); }
+        try { return CampaignFingerprint.Of(campaign, longCampaignClock: true, parties); }
         finally
         {
             if (had1) cmds["AbandonDoctrineCommand"] = v1;

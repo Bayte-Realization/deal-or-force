@@ -106,6 +106,15 @@ static class SaveReplay
         _gen0 = GC.CollectionCount(0); _gen1 = GC.CollectionCount(1); _gen2 = GC.CollectionCount(2);
         _allocated = GC.GetAllocatedBytesForCurrentThread();
         var start = c.ElapsedDays;
+        // The popularity of ideologies of a save from before it (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
+        // I.7 and I.9): the first week, day by day (PopularityWeek).
+        var migrating = c.Nations.All(n => n.Parties is null);
+        var sharesAtLoad = new Dictionary<int, IReadOnlyList<PoliticalMoodShare>>();
+        if (migrating)
+            foreach (var n in c.ActiveNations)
+                if (n.Population > 0 && n.Movement is null) sharesAtLoad[n.Id] = PoliticalMood.Shares(c, n);
+        var shocksAtLoad = PartyPolitics.ShocksApplied;
+        var migration = new PopularityWeek();
         for (var day = 0; day < days; day++)
         {
             var dayClock = System.Diagnostics.Stopwatch.StartNew();
@@ -135,6 +144,11 @@ static class SaveReplay
                 Console.WriteLine($"REPLAY_FAULT day={c.ElapsedDays} fault={c.SimulationFault}");
                 throw new Exception(c.SimulationFault);
             }
+            if (migrating && day < 14)
+            {
+                migration.Day(c, sharesAtLoad);
+                if (day == 13 || day == days - 1) migration.Print(PartyPolitics.ShocksApplied - shocksAtLoad);
+            }
         }
 
         pace.Stop();
@@ -161,10 +175,82 @@ static class SaveReplay
         // The top-30 table cannot see a pass that costs a few milliseconds a day, which is
         // exactly the passes a slice or a parallel gate gets judged on. Named dumps instead.
         foreach (var sample in SimProfiler.All
-                     .Where(s => s.Name.Contains("tally:") || s.Name.Contains("mod:") || s.Name.Contains("mkt:"))
+                     .Where(s => s.Name.Contains("tally:") || s.Name.Contains("mod:") || s.Name.Contains("mkt:") || s.Name == "parties")
                      .OrderByDescending(s => s.TotalMilliseconds))
             Console.WriteLine($"REPLAY_EXACT {sample.Name,-32} runs={sample.Runs,-6} total_ms={sample.TotalMilliseconds,10:0.0} " +
                               $"mean_ms={sample.MeanMilliseconds,8:0.00} alloc_mb={sample.AllocatedBytes / 1048576.0,8:0.0}");
+    }
+
+    /// <summary>
+    /// The first week of a save from before the popularity of ideologies (I.7, I.9). Each country is
+    /// filled by its first review, on its own day of the week, from that day's PoliticalMood.Shares;
+    /// the risk the check answers is a jump, so on every day of the week after its fill each kept
+    /// share is held against the shares it started from: within 0.02 unless the chronicle pushed it.
+    /// Beside it, how far the old instantaneous Shares moved by itself - from the save to the fill
+    /// and over the week - which the kept popularity, having memory, no longer shows at once.
+    /// </summary>
+    sealed class PopularityWeek
+    {
+        readonly Dictionary<int, (int Day, Dictionary<string, float> Shares)> _atFill = new();
+        float _worst, _fillGap, _loadDrift, _sharesMove, _worstPushed;
+        string _worstLine = "";
+        readonly HashSet<int> _beyond = new();
+        readonly HashSet<(int, string)> _pushed = new();
+        int _weeksSeen;
+
+        public void Day(Campaign c, Dictionary<int, IReadOnlyList<PoliticalMoodShare>> atLoad)
+        {
+            foreach (var (id, loaded) in atLoad)
+            {
+                var n = c.NationById(id);
+                if (n?.Parties is not { Initialized: true }) continue;
+                var today = PoliticalMood.Shares(c, n);
+                if (!_atFill.TryGetValue(id, out var started))
+                {
+                    var fill = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var share in today)
+                    {
+                        fill[share.Ideology] = share.Share;
+                        _fillGap = MathF.Max(_fillGap, MathF.Abs(PartyPolitics.PopularityOf(c, n, share.Ideology) - share.Share));
+                        foreach (var then in loaded)
+                            if (then.Ideology == share.Ideology) _loadDrift = MathF.Max(_loadDrift, MathF.Abs(then.Share - share.Share));
+                    }
+                    _atFill[id] = started = (c.ElapsedDays, fill);
+                }
+                var since = c.ElapsedDays - started.Day;
+                if (since > 7) continue;
+                if (since == 7) _weeksSeen++;
+                foreach (var share in today)
+                {
+                    if (!started.Shares.TryGetValue(share.Ideology, out var was)) continue;
+                    _sharesMove = MathF.Max(_sharesMove, MathF.Abs(share.Share - was));
+                    var kept = PartyPolitics.PopularityOf(c, n, share.Ideology);
+                    if (kept < 0f) continue;
+                    var deviation = MathF.Abs(kept - was);
+                    // A push from the chronicle leaves a share's Shock above zero for months (it keeps
+                    // 0.75 a week), so a share the week's news moved is told apart from one that drifted.
+                    var index = Array.IndexOf(c.PartyIdeologyOrder ?? Array.Empty<string>(), share.Ideology);
+                    if (index >= 0 && n.Parties.Shock is { } shock && index < shock.Length && shock[index] != 0f)
+                    {
+                        _pushed.Add((id, share.Ideology));
+                        _worstPushed = MathF.Max(_worstPushed, deviation);
+                        continue;
+                    }
+                    if (deviation > 0.02f) _beyond.Add(id);
+                    if (deviation > _worst)
+                    {
+                        _worst = deviation;
+                        _worstLine = $"{n.Tag} {share.Ideology} day {c.ElapsedDays} kept={kept:0.000} started={was:0.000}";
+                    }
+                }
+            }
+        }
+
+        public void Print(long pushes) =>
+            Console.WriteLine($"REPLAY_POPULARITY migrated={_atFill.Count} whole_weeks_watched={_weeksSeen} fill_vs_shares={_fillGap:0.0000} " +
+                              $"week_max_deviation={_worst:0.0000} ({_worstLine}) beyond_0.02={_beyond.Count} | chronicle_pushes={pushes} " +
+                              $"shares_pushed={_pushed.Count} their_max_deviation={_worstPushed:0.0000} | " +
+                              $"old Shares by itself: save_to_fill={_loadDrift:0.0000} over_the_week={_sharesMove:0.0000}");
     }
 
     /// <summary>

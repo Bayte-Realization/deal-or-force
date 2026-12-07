@@ -56,6 +56,8 @@ public static partial class ScriptVocabulary
         ["market_access"] = "Economy", ["research"] = "Economy", ["income_share"] = "Economy", ["gdp_share"] = "Economy",
         ["income_penalty"] = "Economy", ["grand_project_progress"] = "Economy", ["weekly_balance"] = "Economy",
         ["tax_rate"] = "Economy", ["military_spending"] = "Economy", ["welfare_spending"] = "Economy", ["education_spending"] = "Economy",
+        ["unemployment"] = "Economy", ["debt_ratio"] = "Economy", ["urbanisation"] = "Society",
+        ["war_lost_recent"] = "Diplomacy and war", ["occupied_share"] = "Diplomacy and war",
         ["stability"] = "Politics", ["war_support"] = "Politics", ["political_points"] = "Politics", ["prestige"] = "Politics",
         ["notoriety"] = "Politics", ["union_cohesion"] = "Politics", ["imperial_overstretch"] = "Politics",
         ["standard_of_living"] = "Society", ["literacy"] = "Society", ["brain_drain"] = "Society", ["population"] = "Society",

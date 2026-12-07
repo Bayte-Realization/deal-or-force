@@ -700,8 +700,18 @@ public static class IdeologyCatalog
     public static void Validate(JsonElement root, List<string> problems) =>
         DataCatalogLoader.ValidateNamedDefinitions(root, (id, element) => Read(id, element, problems));
 
-    private static void Sort() =>
+    /// <summary>
+    /// Bumped every time the catalogue is read again or a mod merges into it: what was worked out
+    /// from the list (the order and the reactions of the parties' popularity, PartyPolitics) is
+    /// worked out again when this moves.
+    /// </summary>
+    public static int Revision { get; private set; }
+
+    private static void Sort()
+    {
         DataCatalogLoader.RebuildSortedById(Definitions, ById, d => d.Order, d => d.Id);
+        Revision++;
+    }
 
     private static IdeologyDefinition Read(string id, JsonElement element, List<string> errors)
     {
