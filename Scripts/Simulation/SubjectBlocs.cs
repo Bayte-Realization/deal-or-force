@@ -68,6 +68,9 @@ public static class SubjectBlocs
             keep.Id == absorb.Id) { refusal = Loc.Get("Choose two different subjects."); return false; }
         if (!keep.AnswersTo(owner.Id) || !absorb.AnswersTo(owner.Id))
         { refusal = Loc.Get("Both administrations must answer to the same overlord."); return false; }
+        // Dissolving one is taking it in: not a player's country, which joins only by its own consent.
+        if (SubjectInteractions.PlayedSubject(campaign, absorb))
+        { refusal = Loc.Format("{0} is a player's country; it joins only by its own consent.", absorb.DisplayName); return false; }
         if (campaign.Fallen.Contains(keep.Id) || campaign.Fallen.Contains(absorb.Id) ||
             keep.SubjectIntegrating || absorb.SubjectIntegrating ||
             keep.SubjectConspiring || absorb.SubjectConspiring)

@@ -4,6 +4,13 @@ using System.Linq;
 
 namespace DealOrForce.Simulation;
 
+/// <summary>
+/// What became of a peaceful request between two countries - a union proposed, a merger, an accession
+/// offered, a request to be taken under another's wing: refused before it could be put (the reason says
+/// why), put to a player and waiting on their desk, declined by a government nobody plays, or done.
+/// </summary>
+public enum UnionAnswer { Refused, Asked, Declined, Accepted }
+
 /// <summary>Accession is a treaty before it is a border change. Consent is stored in the
 /// existing saved cooldown ledger, and expires: an invitation is not a permanent claim.</summary>
 public static class PeacefulFormation
@@ -184,8 +191,11 @@ public static class PeacefulFormation
     // country answers it the way any government nobody plays would. Asked, it was handed a
     // window it could not see - and observer mode then took the first option, which signed
     // Spain into a Mexican union nobody had chosen.
-    private static bool HumanControlled(Campaign campaign, Nation nation) =>
-        !campaign.NobodyPlays && (nation.IsHuman || nation.IsPlayer || campaign.HumanSeats.Contains(nation.Id));
+    // The one test every peaceful request asks before it answers for a country: a person sits at
+    // this desk, so the question goes on it instead of being answered by the computer.
+    public static bool HumanControlled(Campaign campaign, Nation nation) =>
+        campaign is not null && nation is not null &&
+        (nation.IsHuman || nation.IsPlayer || campaign.HumanSeats.Contains(nation.Id)) && !campaign.NobodyPlays;
 
     public static bool Consented(Campaign campaign, Nation founder, Nation partner, FormableNation definition) =>
         definition.PeacefulAccession && partner.DecisionAvailableDay.Count > 0 &&
@@ -240,7 +250,10 @@ public static class PeacefulFormation
             (founder.Stability - campaign.Defines.UnionStabilityBaseline) * campaign.Defines.UnionStabilityWeight, 0f, 100f);
     }
 
-    public static string Refusal(Campaign campaign, Nation founder, Nation partner, FormableNation definition)
+    /// <param name="ignoreOfferCooldown">The partner offering accession itself: the founder's own recent
+    /// invitation, which the partner may have turned down, does not stop the partner changing its mind.</param>
+    public static string Refusal(Campaign campaign, Nation founder, Nation partner, FormableNation definition,
+        bool ignoreOfferCooldown = false)
     {
         if (campaign is null || founder is null || partner is null || definition is null) return "Choose a founding country and a partner.";
         if (!definition.PeacefulAccession) return "This proclamation has no peaceful accession route.";
@@ -281,7 +294,7 @@ public static class PeacefulFormation
                     return "The partner is considering the invitation.";
             }
         }
-        if (partner.DecisionAvailableDay.Count > 0 &&
+        if (!ignoreOfferCooldown && partner.DecisionAvailableDay.Count > 0 &&
             partner.DecisionAvailableDay.GetValueOrDefault(OfferKey(founder.Id, definition.Id)) > campaign.ElapsedDays)
             return "This partner was approached recently.";
         if ((CampaignDiplomacy.Peek(campaign, founder.Id, partner.Id)?.Opinion ?? 0f) < campaign.Defines.UnionMinimumOpinion)
@@ -332,6 +345,119 @@ public static class PeacefulFormation
         campaign.Chronicle.Record(campaign, "accession_signed", partner.Id, founder.Id, subject: definition.Name);
         campaign.MarkStrategicChange();
         return true;
+    }
+
+    /// <summary>
+    /// The union a country could ask to join: one another country may lead and has not proclaimed yet,
+    /// open to peaceful accession, holding ground of both. The founder's own project first
+    /// (Consolidation), then the one it holds most of. Null when there is none.
+    /// </summary>
+    public static FormableNation AccessionTarget(Campaign campaign, Nation partner, Nation founder)
+    {
+        if (campaign?.ProvinceMap is null || partner is null || founder is null || partner.Id == founder.Id ||
+            !campaign.FeatureEnabled("formable_nations")) return null;
+        FormableNation best = null;
+        var bestShare = 0f;
+        foreach (var definition in FormableNations.AvailableIn(campaign))
+        {
+            if (!definition.PeacefulAccession || !FormableNations.Eligible(campaign, founder, definition) ||
+                !FormableNations.CompatibleProclamation(founder, definition) || Proclaimed(campaign, definition.Id)) continue;
+            var (theirs, ours, total) = Holdings(campaign, definition, founder, partner);
+            if (theirs == 0 || ours == 0 || total == 0) continue;
+            var share = theirs / (float)total;
+            if (string.Equals(founder.ConsolidationProject, definition.Id, StringComparison.OrdinalIgnoreCase)) share += 1f;
+            if (best is not null && (share < bestShare || (share == bestShare &&
+                string.CompareOrdinal(definition.Id, best.Id) >= 0))) continue;
+            best = definition;
+            bestShare = share;
+        }
+        return best;
+    }
+
+    private static bool Proclaimed(Campaign campaign, string definitionId)
+    {
+        foreach (var nation in campaign.Nations)
+            if (string.Equals(nation.FormedNationId, definitionId, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static (int Founder, int Partner, int Total) Holdings(Campaign campaign, FormableNation definition, Nation founder, Nation partner)
+    {
+        var map = campaign.ProvinceMap;
+        int theirs = 0, ours = 0, total = 0;
+        foreach (var p in Territory(campaign, definition))
+        {
+            if (p <= 0 || p > map.ProvinceCount || map.WaterByProvince[p]) continue;
+            total++;
+            var owner = map.ProvinceToNation[p];
+            if (owner == founder.MapIndex) theirs++;
+            else if (owner == partner.MapIndex) ours++;
+        }
+        return (theirs, ours, total);
+    }
+
+    /// <summary>
+    /// Why this country cannot offer to join that founder's union, or empty. The same checks an
+    /// invitation from the founder would have to pass - the partner's side is what is asked here - with
+    /// two of the partner's own: an invitation already on its desk is answered there, and the founder's
+    /// recent invitation does not stop it changing its mind.
+    /// </summary>
+    public static string AccessionOfferRefusal(Campaign campaign, Nation partner, Nation founder, FormableNation definition)
+    {
+        if (campaign is null || partner is null || founder is null || definition is null || partner.Id == founder.Id)
+            return "Choose a country whose union you would join.";
+        if (!campaign.FeatureEnabled("formable_nations")) return "Formable nations are disabled in this scenario.";
+        if (Proclaimed(campaign, definition.Id)) return "This union has been proclaimed already.";
+        foreach (var e in campaign.PendingEvents)
+        {
+            if (e.NationId != partner.Id || e.ExpiresDay <= campaign.ElapsedDays) continue;
+            foreach (var o in e.Options)
+                if (o.UnionFounderId == founder.Id && o.UnionFormableId == definition.Id)
+                    return "Their invitation is already waiting for an answer; answer it there.";
+        }
+        return Refusal(campaign, founder, partner, definition, ignoreOfferCooldown: true);
+    }
+
+    /// <summary>
+    /// A country asks to join another's union: it signs the accession treaty exactly as it would sign one
+    /// it had been invited to (<see cref="Accept"/>), and the consent counts when the founder proclaims.
+    /// A founder nobody plays needs no answer - it weighs the signature when it decides to proclaim; a
+    /// founder somebody plays is told.
+    /// </summary>
+    public static UnionAnswer OfferAccession(Campaign campaign, Nation partner, Nation founder, FormableNation definition,
+        out string result)
+    {
+        var refusal = AccessionOfferRefusal(campaign, partner, founder, definition);
+        if (refusal.Length > 0) { result = Loc.Get(refusal); return UnionAnswer.Refused; }
+        if (!Accept(campaign, founder, partner, definition))
+        {
+            result = Loc.Get("The accession treaty could not be signed.");
+            return UnionAnswer.Refused;
+        }
+        if (HumanControlled(campaign, founder)) TellFounder(campaign, founder, partner, definition);
+        DiagnosticLogs.Write("simulation",
+            $"ACCESSION_OFFERED by={partner.Tag} to={founder.Tag} union={definition.Id} day={campaign.ElapsedDays}");
+        result = Loc.Format("The accession treaty for {0} is signed: it counts when {1} proclaims it, for {2} days.",
+            Loc.Get(definition.Name), founder.DisplayName, Math.Max(1, campaign.Defines.UnionConsentDays));
+        return UnionAnswer.Accepted;
+    }
+
+    private static void TellFounder(Campaign campaign, Nation founder, Nation partner, FormableNation definition)
+    {
+        var id = campaign.PendingEvents.Count == 0 ? 1 : campaign.PendingEvents.Max(e => e.Id) + 1;
+        campaign.PendingEvents.Add(new PendingCampaignEvent
+        {
+            Id = id, NationId = founder.Id, CreatedDay = campaign.ElapsedDays,
+            ExpiresDay = campaign.ElapsedDays + Math.Max(1, campaign.Defines.UnionInvitationExpiryDays),
+            Title = Loc.Format("{0} asks to join {1}", partner.DisplayName, Loc.Get(definition.Name)),
+            Description = Loc.Format("{0} has signed the accession treaty for {1}. Its consent lasts {2} days: proclaim the union in that time and its share of the territory joins it.",
+                partner.DisplayName, Loc.Get(definition.Name), Math.Max(1, campaign.Defines.UnionConsentDays)),
+            Options = new[]
+            {
+                new CampaignEventOption { Title = "Noted", Consequence = "Nothing changes until the union is proclaimed." }
+            }
+        });
+        campaign.MarkStrategicChange();
     }
 
     public static void Integrate(Campaign campaign, Nation founder, FormableNation definition)
@@ -495,5 +621,26 @@ public sealed class InviteFormationCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         PeacefulFormation.Invite(campaign, campaign.NationById(IssuerId),
             campaign.NationById(PartnerId), FormableNations.Find(FormableId));
+    }
+}
+
+/// <summary>
+/// Ask to join another country's union (PeacefulFormation.OfferAccession): the issuer signs the
+/// accession treaty for the founder's formable, the way it would sign one it had been invited to.
+/// </summary>
+public sealed class OfferAccessionCommand : ICampaignCommand
+{
+    public int IssuerId { get; init; }
+    public int FounderId { get; init; }
+    public string FormableId { get; init; } = "";
+    public UnionAnswer Answer { get; private set; } = UnionAnswer.Refused;
+    public string Result { get; private set; } = "";
+
+    public void Apply(Campaign campaign)
+    {
+        if (!MechanicFeatures.Allows(campaign, this)) return;
+        Answer = PeacefulFormation.OfferAccession(campaign, campaign.NationById(IssuerId), campaign.NationById(FounderId),
+            FormableNations.Find(FormableId), out var result);
+        Result = result;
     }
 }

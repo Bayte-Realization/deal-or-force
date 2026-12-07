@@ -100,7 +100,8 @@ public enum SubmissionRoute
 /// The smaller country decides, and it decides the way an alliance is decided: by named terms
 /// the interface can show - how it regards the asker, how much stronger the asker is, what the
 /// kind of dependency would cost it, and then the route's own reason. A player is never made a
-/// subject this way; that is always their decision.
+/// subject this way; that is always their decision - which they make by asking (Request), the same
+/// three routes from the other side, answered by the stronger country.
 /// </summary>
 public static class SubmissionSystem
 {
@@ -440,8 +441,7 @@ public static class SubmissionSystem
             if (asker.IsHuman || asker.IsSubject || asker.Population <= 0) continue;
             if (campaign.ElapsedDays % 30 != (Math.Abs(asker.Id) + 11) % 30) continue;
             if (Chance(asker.Id, month) >= defines.SubmissionAiChancePerMonth) continue;
-            if (Warfare.OpenWars(campaign).Any(war => !war.Ended && war.Involves(asker.Id))) continue;
-            if (SubjectSystem.SubjectsOf(campaign, asker).Count >= defines.SubmissionAiMaxSubjects) continue;
+            if (!AiSeeksSubjects(campaign, asker)) continue;
 
             Nation best = null;
             var bestRoute = SubmissionRoute.Protection;
@@ -451,16 +451,11 @@ public static class SubmissionSystem
             {
                 if (++probed % 64 == 0 || Campaign.StageOverdue()) yield return 0;
                 if (target.Id == asker.Id || target.IsHuman) continue;
-                // Only countries that already like the asker are worth the walk across the room.
-                var relation = CampaignDiplomacy.Peek(campaign, asker.Id, target.Id);
-                if (relation is null || relation.Opinion < 25f) continue;
-                // Nor across the world: the computer offers its protection where it can protect.
-                if (Reach(campaign, target, asker) <= -defines.SubmissionDistancePenalty * 0.99f) continue;
+                if (!AiConsiders(campaign, asker, target)) continue;
                 foreach (var route in Enum.GetValues<SubmissionRoute>())
                 {
                     if (Refusal(campaign, asker, target, route).Length > 0) continue;
-                    // The computer does not spend more than a quarter of its treasury on one.
-                    if (Cost(campaign, target, route) > asker.Treasury * 0.25f) continue;
+                    if (!AiAffords(campaign, asker, target, route)) continue;
                     var margin = Willingness(campaign, target, asker, route) - defines.SubmissionWillingness;
                     if (margin <= bestMargin) continue;
                     bestMargin = margin;
@@ -470,6 +465,184 @@ public static class SubmissionSystem
             }
             if (best is not null) Offer(campaign, asker, best, bestRoute, out _);
         }
+    }
+
+    /// <summary>A government nobody plays takes subjects at all: at peace, and short of SubmissionAiMaxSubjects.</summary>
+    private static bool AiSeeksSubjects(Campaign campaign, Nation asker) =>
+        !Warfare.OpenWars(campaign).Any(war => !war.Ended && war.Involves(asker.Id)) &&
+        SubjectSystem.SubjectsOf(campaign, asker).Count < campaign.Defines.SubmissionAiMaxSubjects;
+
+    /// <summary>
+    /// And this one: only countries that already like the asker are worth the walk across the room, and not
+    /// across the world - the computer offers its protection where it can protect.
+    /// </summary>
+    private static bool AiConsiders(Campaign campaign, Nation asker, Nation target)
+    {
+        var relation = CampaignDiplomacy.Peek(campaign, asker.Id, target.Id);
+        if (relation is null || relation.Opinion < 25f) return false;
+        return !(Reach(campaign, target, asker) <= -campaign.Defines.SubmissionDistancePenalty * 0.99f);
+    }
+
+    /// <summary>The computer does not spend more than a quarter of its treasury on one.</summary>
+    private static bool AiAffords(Campaign campaign, Nation asker, Nation target, SubmissionRoute route) =>
+        !(Cost(campaign, target, route) > asker.Treasury * 0.25f);
+
+    /// <summary>
+    /// Whether a government nobody plays takes this country under its wing by this route: the overlord's
+    /// side of the judgement its own monthly search makes before it offers (Tick) - at peace, short of
+    /// its subject limit, liked by the country, within reach, and the price no more than a quarter of its
+    /// treasury. The country's own willingness is not asked: it is the one asking.
+    /// </summary>
+    public static bool AiWouldTake(Campaign campaign, Nation overlord, Nation subject, SubmissionRoute route) =>
+        campaign is not null && overlord is not null && subject is not null && overlord.Population > 0 &&
+        !overlord.IsSubject && AiSeeksSubjects(campaign, overlord) && AiConsiders(campaign, overlord, subject) &&
+        AiAffords(campaign, overlord, subject, route);
+
+    /// <summary>A request from this country, remembered on the country asked: not asked again within the year.</summary>
+    public static string RequestKey(int askerId) => "subjection_request/" + askerId;
+
+    private static bool RequestPending(Campaign campaign, Nation asker, Nation overlord)
+    {
+        foreach (var e in campaign.PendingEvents)
+        {
+            if (e.NationId != overlord.Id || e.ExpiresDay <= campaign.ElapsedDays) continue;
+            foreach (var o in e.Options)
+                if (o.SubjectionRequesterId == asker.Id) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Why this country cannot ask that one to take it as a subject, or empty: the conditions of an offer
+    /// (Refusal) seen from the other side. It is the one place a player's country may become a subject:
+    /// by its own request, never by anybody else's offer.
+    /// </summary>
+    public static string RequestRefusal(Campaign campaign, Nation asker, Nation overlord, SubmissionRoute route,
+        bool refreshAssessment = true, bool answering = false)
+    {
+        if (campaign is null || asker is null || overlord is null || asker.Id == overlord.Id)
+            return Loc.Get("No such country.");
+        if (!campaign.FeatureEnabled("subjects")) return Loc.Get("Dependencies are disabled in this scenario.");
+        if (!SubjectCatalog.Knows(KindOf(campaign, route)))
+            return Loc.Format("No kind of dependency called '{0}' is defined.", KindOf(campaign, route));
+        if (asker.IsSubject)
+            return Loc.Format("{0} already answers to {1}.", asker.DisplayName,
+                SubjectSystem.OverlordOf(campaign, asker)?.DisplayName ?? Loc.Get("Somebody"));
+        if (overlord.IsSubject) return Loc.Get("A country that answers to somebody cannot take subjects of its own.");
+        if (asker.Population <= 0 || campaign.StatesOf(asker).Length == 0 ||
+            overlord.Population <= 0 || campaign.StatesOf(overlord).Length == 0)
+            return Loc.Get("There is nobody there to ask.");
+        if (SubjectSystem.SubjectsOf(campaign, asker).Count > 0)
+            return Loc.Format("{0} has subjects of its own, and answers to nobody.", asker.DisplayName);
+        if (CampaignDiplomacy.AtWar(campaign, asker.Id, overlord.Id)) return Loc.Get("They are at war with each other.");
+        if (!answering)
+        {
+            if (RequestPending(campaign, asker, overlord))
+                return Loc.Format("{0} is considering the request.", overlord.DisplayName);
+            var until = overlord.DecisionAvailableDay.GetValueOrDefault(RequestKey(asker.Id));
+            if (until > campaign.ElapsedDays)
+                return Loc.Format("{0} said no; it will not be asked again for {1:N0} day(s).", overlord.DisplayName,
+                    until - campaign.ElapsedDays);
+        }
+        if (StrengthRatio(campaign, overlord, asker, refreshAssessment) < campaign.Defines.SubmissionMinimumStrengthRatio)
+            return Loc.Format("{0} is not so much stronger that answering to it is worth discussing.", overlord.DisplayName);
+        var cost = Cost(campaign, asker, route);
+        if (overlord.Treasury < cost)
+            return Loc.Format("{0} would pay {1:0.00} for it; its treasury holds {2:0.00}.", overlord.DisplayName, cost, overlord.Treasury);
+        return "";
+    }
+
+    /// <summary>
+    /// Ask to be taken under another country's wing (item 66 from the other side). A government nobody
+    /// plays answers at once by <see cref="AiWouldTake"/>; a player finds the request on their desk. A "no"
+    /// is remembered for SubmissionRefusalDays.
+    /// </summary>
+    public static UnionAnswer Request(Campaign campaign, Nation asker, Nation overlord, SubmissionRoute route, out string answer)
+    {
+        answer = RequestRefusal(campaign, asker, overlord, route);
+        if (answer.Length > 0) return UnionAnswer.Refused;
+        // Whatever the answer, the same country does not ask the same question again inside the year.
+        overlord.DecisionAvailableDay[RequestKey(asker.Id)] = campaign.ElapsedDays + Math.Max(1, campaign.Defines.SubmissionRefusalDays);
+        if (PeacefulFormation.HumanControlled(campaign, overlord))
+        {
+            RaiseRequest(campaign, asker, overlord, route);
+            answer = Loc.Format("The request is with {0}.", overlord.DisplayName);
+            return UnionAnswer.Asked;
+        }
+        if (!AiWouldTake(campaign, overlord, asker, route))
+        {
+            campaign.MarkStrategicChange();
+            DiagnosticLogs.Write("simulation",
+                $"SUBMISSION_REQUEST_DECLINED by={overlord.Tag} to={asker.Tag} route={route} day={campaign.ElapsedDays}");
+            answer = Loc.Format("{0} declines.", overlord.DisplayName);
+            return UnionAnswer.Declined;
+        }
+        return Grant(campaign, overlord, asker, route, out answer) ? UnionAnswer.Accepted : UnionAnswer.Refused;
+    }
+
+    /// <summary>
+    /// The overlord says yes to a request: the request's conditions are asked once more (an answer may
+    /// come a month later), then the country answers to it, and money changes hands as the route's offer
+    /// would have paid it - to the client, or to the government it backs - with no notoriety: it was asked.
+    /// </summary>
+    public static bool Grant(Campaign campaign, Nation overlord, Nation asker, SubmissionRoute route, out string answer)
+    {
+        answer = RequestRefusal(campaign, asker, overlord, route, answering: true);
+        if (answer.Length > 0) return false;
+        var kind = KindOf(campaign, route);
+        var cost = Cost(campaign, asker, route);
+        if (!SubjectSystem.Subjugate(campaign, overlord, asker, kind, out var refusal))
+        {
+            answer = refusal;
+            return false;
+        }
+        if (cost > 0f)
+        {
+            { var ledgerBefore = overlord.Treasury; overlord.Treasury -= cost; MoneyLedger.Book(overlord, MoneyFlow.Diplomacy, overlord.Treasury - ledgerBefore); }
+            { var ledgerBefore = asker.Treasury; asker.Treasury += cost; MoneyLedger.Book(asker, MoneyFlow.Diplomacy, asker.Treasury - ledgerBefore); }
+        }
+        var relation = CampaignDiplomacy.Get(campaign, overlord.Id, asker.Id);
+        relation.LastActionDay = campaign.ElapsedDays;
+        OpinionSystem.Remember(campaign, relation, "chose_to_answer_to_us");
+        DiagnosticLogs.Write("simulation",
+            $"SUBMISSION_REQUEST_GRANTED by={overlord.Tag} to={asker.Tag} route={route} kind={kind} day={campaign.ElapsedDays}");
+        answer = Loc.Format("{0} now answers to {1}.", asker.DisplayName, overlord.DisplayName);
+        return true;
+    }
+
+    private static void RaiseRequest(Campaign campaign, Nation asker, Nation overlord, SubmissionRoute route)
+    {
+        var kind = SubjectCatalog.Of(KindOf(campaign, route));
+        var kindName = Loc.Get(kind?.Name ?? KindOf(campaign, route)).ToLowerInvariant();
+        var cost = Cost(campaign, asker, route);
+        var id = campaign.PendingEvents.Count == 0 ? 1 : campaign.PendingEvents.Max(e => e.Id) + 1;
+        campaign.PendingEvents.Add(new PendingCampaignEvent
+        {
+            Id = id,
+            NationId = overlord.Id,
+            CreatedDay = campaign.ElapsedDays,
+            ExpiresDay = campaign.ElapsedDays + 30,
+            Title = Loc.Format("{0} asks to answer to us", asker.DisplayName),
+            Description = cost > 0f
+                ? Loc.Format("{0} asks to become our {1}: its foreign policy would answer to us, and it would pay us tribute. Taking it costs {2:0.00} from the treasury.", asker.DisplayName, kindName, cost)
+                : Loc.Format("{0} asks to become our {1}: its foreign policy would answer to us, and it would pay us tribute.", asker.DisplayName, kindName),
+            Options = new[]
+            {
+                new CampaignEventOption
+                {
+                    Title = "Take them under our wing",
+                    Consequence = "They become our subject.",
+                    SubjectionRequesterId = asker.Id,
+                    SubjectionRoute = (int)route
+                },
+                new CampaignEventOption
+                {
+                    Title = "Decline the request",
+                    Consequence = "They stay independent; they will not ask again this year."
+                }
+            }
+        });
+        campaign.MarkStrategicChange();
     }
 
     private static float Chance(int nation, int month)
@@ -496,6 +669,27 @@ public sealed class OfferSubmissionCommand : ICampaignCommand
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         Accepted = SubmissionSystem.Offer(campaign, campaign.NationById(IssuerId), campaign.NationById(TargetId),
+            Route, out var answer);
+        Answer = answer;
+    }
+}
+
+/// <summary>
+/// Ask a stronger country to take this one as its protectorate, client or satellite (SubmissionSystem.Request):
+/// the only way a player's country becomes a subject without a war.
+/// </summary>
+public sealed class RequestSubjectionCommand : ICampaignCommand
+{
+    public int IssuerId { get; init; }
+    public int OverlordId { get; init; }
+    public SubmissionRoute Route { get; init; }
+    public UnionAnswer Outcome { get; private set; } = UnionAnswer.Refused;
+    public string Answer { get; private set; } = "";
+
+    public void Apply(Campaign campaign)
+    {
+        if (!MechanicFeatures.Allows(campaign, this)) return;
+        Outcome = SubmissionSystem.Request(campaign, campaign?.NationById(IssuerId), campaign?.NationById(OverlordId),
             Route, out var answer);
         Answer = answer;
     }

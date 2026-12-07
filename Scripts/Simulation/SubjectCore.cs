@@ -403,6 +403,9 @@ public static class SubjectSystem
     {
         if (campaign is null || subject is null || !subject.IsSubject) return;
         var overlord = campaign.NationById(subject.OverlordId);
+        // A player's consent to integration was given to this overlord for this dependency, not for good.
+        if (subject.DecisionAvailableDay.Count > 0)
+            subject.DecisionAvailableDay.Remove(SubjectInteractions.IntegrationConsentKey(subject.OverlordId));
         subject.OverlordId = 0;
         subject.SubjectType = "";
         subject.SubjectSinceDay = -9999;
@@ -441,6 +444,12 @@ public static class SubjectSystem
         if (!subject.AnswersTo(overlord.Id))
         {
             if (formatRefusal) refusal = $"{subject.Tag} does not answer to {overlord.Tag}";
+            return false;
+        }
+        // A player's country is taken in only on its player's yes (SubjectInteractions.ConsentToIntegration).
+        if (!SubjectInteractions.IntegrationConsented(campaign, overlord, subject))
+        {
+            if (formatRefusal) refusal = Loc.Format("{0} is a player's country; it joins only by its own consent.", subject.DisplayName);
             return false;
         }
         var type = SubjectCatalog.Of(subject.SubjectType);
@@ -717,7 +726,9 @@ public static class SubjectSystem
         {
             if (!subject.IsSubject) continue;
             var overlord = campaign.NationById(subject.OverlordId);
-            if (overlord is not null && (subject.SubjectConspiring || subject.SubjectForeignBackers.Count > 0))
+            // A subject somebody plays walks out without a war: a war of independence is theirs to declare.
+            if (overlord is not null && (subject.SubjectConspiring || subject.SubjectForeignBackers.Count > 0) &&
+                !SubjectInteractions.PlayedSubject(campaign, subject))
             {
                 using (SimProfiler.Measure("  sub:rebel"))
                     SubjectInteractions.TriggerSubjectRebellion(campaign, overlord, subject);

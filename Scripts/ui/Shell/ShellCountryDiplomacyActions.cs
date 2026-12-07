@@ -204,7 +204,11 @@ internal static class ShellCountryDiplomacyActions
                 onMutated?.Invoke();
             });
 
-        // 9. War / Peace + Full Diplomacy
+        // 9. Peaceful unions, each only where it could apply: one people in two countries, two splinters,
+        // a union of theirs holding our ground, a country far stronger than ours. Disabled with the reason.
+        AddUnionActions(ctx, grid, world, player, nation, observing, ShowFeedback, onMutated);
+
+        // 10. War / Peace + Full Diplomacy
         if (atWar)
         {
             AddActionBtn(ctx, grid, "ShellDipAct_Peace", "icon_treaty",
@@ -233,6 +237,128 @@ internal static class ShellCountryDiplomacyActions
             tip: Loc.Get("shell.sub_dip"),
             primary: false, willingHint: null,
             () => ctx.OpenDiplomacyFor?.Invoke(nation));
+    }
+
+    /// <summary>
+    /// The four peaceful roads into another country, the player's as the computer's (CultureUnion,
+    /// Consolidation, PeacefulFormation.OfferAccession, SubmissionSystem.Request). A button appears only
+    /// where its road exists at all, and is disabled with the rules' own reason when they say no. The pip
+    /// is the answer a government nobody plays would give; a player answers for themselves.
+    /// </summary>
+    private static void AddUnionActions(
+        ShellContext ctx, GridContainer grid, Campaign world, Nation player, Nation nation, bool observing,
+        Action<string> showFeedback, Action onMutated)
+    {
+        var readOnly = observing ? Loc.Get("shell.obs.readonly_banner") : "";
+        var played = PeacefulFormation.HumanControlled(world, nation);
+
+        // The grid's own words for an answer ("Likely to accept"), without a figure where the rule has none.
+        string Verdict(bool? willing) => played
+            ? Loc.Get("A player answers this for themselves.")
+            : willing is null ? "" : Loc.Get(willing.Value ? "shell.dip.willing_yes" : "shell.dip.willing_no");
+
+        // One people in two countries.
+        if (world.FeatureEnabled("culture_union") && CultureUnion.SamePeople(player, nation))
+        {
+            var refusal = readOnly.Length > 0 ? readOnly : CultureUnion.Refusal(world, player, nation);
+            bool? willing = refusal.Length > 0 || played ? null : CultureUnion.Consents(world, player, nation);
+            var theyJoin = nation.Population <= player.Population;
+            var what = theyJoin
+                ? Loc.Format("Propose that {0} and you become one country: its land, treasury and armies join yours.", nation.DisplayName)
+                : Loc.Format("Propose that you and {0} become one country: your land, treasury and armies join it, and you govern the union.", nation.DisplayName);
+            AddActionBtn(ctx, grid, "ShellDipAct_CultureUnion", "icon_alliance", Loc.Get("shell.dip.act_propose_union"),
+                disabled: refusal.Length > 0,
+                tip: AppendRefusal(AppendRefusal(what, refusal.Length > 0 ? "" : Verdict(willing)), refusal),
+                primary: false, willingHint: willing,
+                () =>
+                {
+                    var cmd = new CultureUnionCommand { IssuerId = player.Id, PartnerId = nation.Id };
+                    RunCommand(world, cmd);
+                    showFeedback(cmd.Result);
+                    onMutated?.Invoke();
+                });
+        }
+
+        // Two splinters of the game's own risings and releases.
+        if (Consolidation.IsSplinterOrShard(world, player) && Consolidation.IsSplinterOrShard(world, nation))
+        {
+            var refusal = readOnly.Length > 0 ? readOnly : Consolidation.ShardRefusal(world, player, nation);
+            bool? willing = null;
+            var verdict = played ? Verdict(null) : "";
+            if (refusal.Length == 0 && !played)
+            {
+                var score = Consolidation.ShardWillingness(world, player, nation);
+                var needed = world.Defines.ShardConsolidationAcceptance;
+                willing = score >= needed;
+                verdict = Loc.Format(willing.Value ? "shell.dip.willing_yes_fmt" : "shell.dip.willing_no_fmt", MathF.Round(score - needed));
+            }
+            AddActionBtn(ctx, grid, "ShellDipAct_SplinterMerger", "icon_treaty", Loc.Get("shell.dip.act_merge_splinters"),
+                disabled: refusal.Length > 0,
+                tip: AppendRefusal(AppendRefusal(Loc.Format("Propose that {0} merge into your state: its land, treasury and armies join yours.",
+                    nation.DisplayName), refusal.Length > 0 ? "" : verdict), refusal),
+                primary: false, willingHint: willing,
+                () =>
+                {
+                    var cmd = new ConsolidateSplintersCommand { IssuerId = player.Id, PartnerId = nation.Id };
+                    RunCommand(world, cmd);
+                    showFeedback(cmd.Result);
+                    onMutated?.Invoke();
+                });
+        }
+
+        // A union of theirs that holds some of our ground: we sign its accession treaty.
+        if (PeacefulFormation.AccessionTarget(world, player, nation) is { } union)
+        {
+            var refusal = readOnly.Length > 0 ? readOnly : Loc.Get(PeacefulFormation.AccessionOfferRefusal(world, player, nation, union));
+            AddActionBtn(ctx, grid, "ShellDipAct_JoinUnion", "icon_shell_treaty", Loc.Get("shell.dip.act_join_union"),
+                disabled: refusal.Length > 0,
+                tip: AppendRefusal(Loc.Format("Sign the accession treaty for {0}: when {1} proclaims it, your share of its territory joins it. The signature lasts {2} days.",
+                    Loc.Get(union.Name), nation.DisplayName, Math.Max(1, world.Defines.UnionConsentDays)), refusal),
+                primary: false, willingHint: null,
+                () =>
+                {
+                    var cmd = new OfferAccessionCommand { IssuerId = player.Id, FounderId = nation.Id, FormableId = union.Id };
+                    RunCommand(world, cmd);
+                    showFeedback(cmd.Result);
+                    onMutated?.Invoke();
+                });
+        }
+
+        // A country far stronger than ours: we may ask to answer to it, by one of the three routes.
+        if (world.FeatureEnabled("subjects") && !player.IsSubject && !nation.IsSubject && !nation.AnswersTo(player.Id) &&
+            SubmissionSystem.StrengthRatio(world, nation, player, refreshAssessment: false) >= world.Defines.SubmissionMinimumStrengthRatio)
+        {
+            foreach (var (route, name, label) in new[]
+                     {
+                         (SubmissionRoute.Protection, "ShellDipAct_AskProtection", "shell.dip.act_ask_protection"),
+                         (SubmissionRoute.Economic, "ShellDipAct_AskClient", "shell.dip.act_ask_client"),
+                         (SubmissionRoute.Political, "ShellDipAct_AskSatellite", "shell.dip.act_ask_satellite")
+                     })
+            {
+                var refusal = readOnly.Length > 0 ? readOnly
+                    : SubmissionSystem.RequestRefusal(world, player, nation, route, refreshAssessment: false);
+                bool? willing = refusal.Length > 0 || played ? null : SubmissionSystem.AiWouldTake(world, nation, player, route);
+                var paid = Fmt.Money(SubmissionSystem.Cost(world, player, route));
+                var what = route switch
+                {
+                    SubmissionRoute.Protection => Loc.Format("Ask {0} to take your country as its protectorate: your foreign policy answers to it, and you pay it tribute.", nation.DisplayName),
+                    SubmissionRoute.Economic => Loc.Format("Ask {0} to take your country as its client state: it pays you {1} once; your foreign policy answers to it, and you pay it tribute.", nation.DisplayName, paid),
+                    _ => Loc.Format("Ask {0} to back your government as its satellite: it pays you {1} once; your foreign policy and your politics follow its own.", nation.DisplayName, paid)
+                };
+                var captured = route;
+                AddActionBtn(ctx, grid, name, "icon_diplomacy", Loc.Get(label),
+                    disabled: refusal.Length > 0,
+                    tip: AppendRefusal(AppendRefusal(what, refusal.Length > 0 ? "" : Verdict(willing)), refusal),
+                    primary: false, willingHint: willing,
+                    () =>
+                    {
+                        var cmd = new RequestSubjectionCommand { IssuerId = player.Id, OverlordId = nation.Id, Route = captured };
+                        RunCommand(world, cmd);
+                        showFeedback(cmd.Answer);
+                        onMutated?.Invoke();
+                    });
+            }
+        }
     }
 
     private static void AddAgreementActionBtn(

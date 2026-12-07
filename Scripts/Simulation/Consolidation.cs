@@ -431,44 +431,20 @@ public static class Consolidation
         // If partner is substantially larger than founder and not a rebel tag, let the larger one initiate
         if (partner.Population > founder.Population * 1.5f && !partner.Tag.StartsWith("R_")) return;
 
-        var offerKey = "shard_offer/" + founder.Id + "/" + partner.Id;
+        var offerKey = ShardOfferKey(founder.Id, partner.Id);
         if (partner.DecisionAvailableDay.GetValueOrDefault(offerKey) > c.ElapsedDays) return;
 
         var willing = bestWilling;
         if (willing >= c.Defines.ShardConsolidationAcceptance)
         {
-            partner.DecisionAvailableDay[offerKey] = c.ElapsedDays + 60;
+            partner.DecisionAvailableDay[offerKey] = c.ElapsedDays + ShardOfferDays;
             if (!partner.IsHuman || c.NobodyPlays)
             {
                 ExecuteShardConsolidation(c, founder, partner);
                 return;
             }
 
-            var id = c.PendingEvents.Count == 0 ? 1 : c.PendingEvents.Max(e => e.Id) + 1;
-            c.PendingEvents.Add(new PendingCampaignEvent
-            {
-                Id = id,
-                NationId = partner.Id,
-                CreatedDay = c.ElapsedDays,
-                ExpiresDay = c.ElapsedDays + 30,
-                Title = Loc.Format("Unification Proposal from {0}", founder.DisplayName),
-                Description = Loc.Format("{0} invites our kindred peoples to merge our lands, armed forces, and institutions into a single unified sovereign state.", founder.DisplayName),
-                Options = new[]
-                {
-                    new CampaignEventOption
-                    {
-                        Title = "Agree to national unification",
-                        Consequence = "Integrate our territory and army into the union.",
-                        ShardConsolidateFounderId = founder.Id
-                    },
-                    new CampaignEventOption
-                    {
-                        Title = "Remain an independent state",
-                        Consequence = "Decline the unification proposal."
-                    }
-                }
-            });
-            c.MarkStrategicChange();
+            RaiseShardProposal(c, founder, partner);
             return;
         }
 
@@ -496,6 +472,106 @@ public static class Consolidation
         }
     }
 
+    /// <summary>The proposal one splinter has made to another, remembered on the one asked.</summary>
+    public static string ShardOfferKey(int founder, int partner) => "shard_offer/" + founder + "/" + partner;
+
+    /// <summary>How long a splinter that was asked is not asked again by the same one.</summary>
+    public const int ShardOfferDays = 60;
+
+    /// <summary>
+    /// Why these two splinters cannot merge, or empty: the conditions the computer's own review
+    /// (ReviewShardConsolidation) asks, for whoever proposes. Both are splinters or shards born in play,
+    /// neighbours, at peace, kindred (affinity 0.5 or more) and not too far apart in politics (0.65 at
+    /// most); the larger leads; and the one asked was not asked by the same splinter in the last
+    /// <see cref="ShardOfferDays"/> days - which an answer to that very proposal ignores.
+    /// </summary>
+    public static string ShardRefusal(Campaign c, Nation founder, Nation partner, bool ignoreOfferCooldown = false)
+    {
+        if (c is null || founder is null || partner is null || founder.Id == partner.Id)
+            return Loc.Get("Choose a kindred splinter state to merge with.");
+        if (!MechanicFeatures.SystemEnabled(c, nameof(Consolidation)) || c.ProvinceMap is null || c.ProvinceController is null)
+            return Loc.Get("Mergers of splinter states are disabled in this scenario.");
+        if (c.ElapsedDays < c.Defines.ShardConsolidationEarliestDay)
+            return Loc.Format("No mergers before day {0}: the new map settles first.", c.Defines.ShardConsolidationEarliestDay);
+        if (!IsSplinterOrShard(c, founder) || !IsSplinterOrShard(c, partner))
+            return Loc.Get("Only small states born of risings and releases merge this way.");
+        if (InLiveWar(c, founder.Id) || InLiveWar(c, partner.Id))
+            return Loc.Get("A merger is a peace-time act; neither state may be at war.");
+        // The same neighbours the review walks (CampaignDiplomacy.Neighbours).
+        if (!CampaignDiplomacy.SharesLandBorder(c, founder.MapIndex, partner.MapIndex))
+            return Loc.Get("The two states must be neighbours.");
+        if (PeacefulFormation.CulturalAffinity(founder, partner) < 0.5f)
+            return Loc.Get("A merger needs kindred peoples.");
+        if (PoliticsCore.IdeologicalDistance(founder, partner) > 0.65f)
+            return Loc.Get("Their politics are too far from ours for one state.");
+        if (partner.Population > founder.Population * 1.5f && !partner.Tag.StartsWith("R_"))
+            return Loc.Get("The larger state leads a merger; it is theirs to propose.");
+        if (!ignoreOfferCooldown && partner.DecisionAvailableDay.GetValueOrDefault(ShardOfferKey(founder.Id, partner.Id)) > c.ElapsedDays)
+            return Loc.Get("This state was asked recently; give it time.");
+        return "";
+    }
+
+    /// <summary>
+    /// Propose a merger of two splinters, as the computer's review proposes one: a splinter somebody plays
+    /// finds the proposal on its desk (the same one the review sends); one nobody plays merges when its
+    /// willingness reaches ShardConsolidationAcceptance. Either way the one asked is not asked again for
+    /// <see cref="ShardOfferDays"/> days.
+    /// </summary>
+    public static UnionAnswer Propose(Campaign c, Nation founder, Nation partner, out string result)
+    {
+        result = ShardRefusal(c, founder, partner);
+        if (result.Length != 0) return UnionAnswer.Refused;
+        partner.DecisionAvailableDay[ShardOfferKey(founder.Id, partner.Id)] = c.ElapsedDays + ShardOfferDays;
+        if (partner.IsHuman && !c.NobodyPlays)
+        {
+            RaiseShardProposal(c, founder, partner);
+            result = Loc.Format("The proposal is with {0}.", partner.DisplayName);
+            return UnionAnswer.Asked;
+        }
+        if (ShardWillingness(c, founder, partner) >= c.Defines.ShardConsolidationAcceptance)
+        {
+            var name = partner.DisplayName;
+            ExecuteShardConsolidation(c, founder, partner);
+            result = Loc.Format("{0} has merged with us.", name);
+            return UnionAnswer.Accepted;
+        }
+        c.MarkStrategicChange();
+        DiagnosticLogs.Write("simulation",
+            $"SHARD_MERGER_DECLINED founder={founder.Tag} partner={partner.Tag} day={c.ElapsedDays}");
+        result = Loc.Format("{0} declines the merger.", partner.DisplayName);
+        return UnionAnswer.Declined;
+    }
+
+    /// <summary>The merger proposal on a player's desk; the review and a proposal by command send the same one.</summary>
+    private static void RaiseShardProposal(Campaign c, Nation founder, Nation partner)
+    {
+        var id = c.PendingEvents.Count == 0 ? 1 : c.PendingEvents.Max(e => e.Id) + 1;
+        c.PendingEvents.Add(new PendingCampaignEvent
+        {
+            Id = id,
+            NationId = partner.Id,
+            CreatedDay = c.ElapsedDays,
+            ExpiresDay = c.ElapsedDays + 30,
+            Title = Loc.Format("Unification Proposal from {0}", founder.DisplayName),
+            Description = Loc.Format("{0} invites our kindred peoples to merge our lands, armed forces, and institutions into a single unified sovereign state.", founder.DisplayName),
+            Options = new[]
+            {
+                new CampaignEventOption
+                {
+                    Title = "Agree to national unification",
+                    Consequence = "Integrate our territory and army into the union.",
+                    ShardConsolidateFounderId = founder.Id
+                },
+                new CampaignEventOption
+                {
+                    Title = "Remain an independent state",
+                    Consequence = "Decline the unification proposal."
+                }
+            }
+        });
+        c.MarkStrategicChange();
+    }
+
     /// <summary>Executes the diplomatic consolidation of two kindred splinter nations.</summary>
     public static void ExecuteShardConsolidation(Campaign c, Nation founder, Nation partner)
     {
@@ -514,13 +590,21 @@ public static class Consolidation
     }
 }
 
+/// <summary>
+/// Propose a merger of two kindred splinter states (Consolidation.Propose). It merges nothing without
+/// the other side's consent: a splinter nobody plays answers at once, a player's finds it on their desk.
+/// </summary>
 public sealed class ConsolidateSplintersCommand : ICampaignCommand
 {
     public int IssuerId { get; init; }
     public int PartnerId { get; init; }
+    public UnionAnswer Answer { get; private set; } = UnionAnswer.Refused;
+    public string Result { get; private set; } = "";
+
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
-        Consolidation.ExecuteShardConsolidation(campaign, campaign.NationById(IssuerId), campaign.NationById(PartnerId));
+        Answer = Consolidation.Propose(campaign, campaign?.NationById(IssuerId), campaign?.NationById(PartnerId), out var result);
+        Result = result;
     }
 }

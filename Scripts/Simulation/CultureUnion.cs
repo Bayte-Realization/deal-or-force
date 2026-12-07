@@ -43,6 +43,21 @@ public static class CultureUnion
     public static string CooldownKey(int initiator) => "culture_union:" + initiator;
 
     /// <summary>
+    /// The computer's proposal to a player, remembered on the player's country for
+    /// <see cref="PlayerOfferDays"/>: the same question is not put to the same person every month.
+    /// </summary>
+    public static string OfferKey(int initiator) => "culture_union_offer:" + initiator;
+
+    /// <summary>How long a country nobody plays waits before proposing to the same player again.</summary>
+    public const int PlayerOfferDays = 365;
+
+    /// <summary>How long a country that said no is not asked again by the same country (Refusal reports it).</summary>
+    public const int DeclineDays = 180;
+
+    /// <summary>How long a proposal waits on a player's desk.</summary>
+    public const int ProposalExpiryDays = 30;
+
+    /// <summary>
     /// The same people is the whole premise: the main people of both. Sharing any one of their
     /// peoples made every country of several a bridge - Switzerland, German, French and Italian,
     /// joined France, and the union then took Germany and Italy as kin of its own.
@@ -100,6 +115,110 @@ public static class CultureUnion
         if (partner.DecisionAvailableDay.TryGetValue(CooldownKey(initiator.Id), out var until) && until > c.ElapsedDays)
             return Loc.Get("This country declined recently; give it time.");
         return "";
+    }
+
+    /// <summary>
+    /// Whether the country asked says yes - the rule the computer has always used for itself, now asked
+    /// of whoever is asked. The smaller of the two is the one that signs itself away (Unite): it signs when
+    /// relations are warm, or at mere neutrality when it is failing and the kin state is steady. The larger
+    /// gives nothing up and says yes to any union the rules allow.
+    /// </summary>
+    public static bool Consents(Campaign c, Nation asker, Nation answerer)
+    {
+        if (c is null || asker is null || answerer is null || asker.Id == answerer.Id) return false;
+        // Unite: the one asked joins unless it is the larger.
+        if (answerer.Population <= asker.Population)
+        {
+            var opinion = CampaignDiplomacy.Peek(c, asker.Id, answerer.Id)?.Opinion ?? 0f;
+            var wantsIt = opinion >= c.Defines.CultureUnionAcceptanceOpinion ||
+                (answerer.Stability < 0.35f && asker.Stability > 0.55f);
+            if (!wantsIt) return false;
+        }
+        return Refusal(c, asker, answerer).Length == 0;
+    }
+
+    /// <summary>
+    /// Propose a union. A country somebody plays finds the proposal on its desk (the answer re-checks
+    /// <see cref="Refusal"/>); one nobody plays answers at once by <see cref="Consents"/>, and a "no" is
+    /// remembered for <see cref="DeclineDays"/>, which Refusal then reports.
+    /// </summary>
+    public static UnionAnswer Propose(Campaign c, Nation initiator, Nation partner, out string result)
+    {
+        result = Refusal(c, initiator, partner);
+        if (result.Length != 0) return UnionAnswer.Refused;
+        if (PeacefulFormation.HumanControlled(c, partner))
+        {
+            if (Proposed(c, initiator, partner))
+            {
+                result = Loc.Format("{0} is considering the proposal.", partner.DisplayName);
+                return UnionAnswer.Refused;
+            }
+            RaiseProposal(c, initiator, partner);
+            result = Loc.Format("The proposal is with {0}.", partner.DisplayName);
+            return UnionAnswer.Asked;
+        }
+        if (Consents(c, initiator, partner))
+        {
+            var joined = partner.Population > initiator.Population ? initiator : partner;
+            var name = joined.DisplayName;
+            if (Unite(c, initiator, partner))
+            {
+                result = Loc.Format("{0} has joined the union.", name);
+                return UnionAnswer.Accepted;
+            }
+            result = Loc.Get("The union could not be concluded.");
+            return UnionAnswer.Refused;
+        }
+        partner.DecisionAvailableDay[CooldownKey(initiator.Id)] = c.ElapsedDays + DeclineDays;
+        c.MarkStrategicChange();
+        DiagnosticLogs.Write("simulation",
+            $"CULTURE_UNION_DECLINED initiator={initiator.Tag} partner={partner.Tag} day={c.ElapsedDays}");
+        result = Loc.Format("{0} declines the union.", partner.DisplayName);
+        return UnionAnswer.Declined;
+    }
+
+    private static bool Proposed(Campaign c, Nation initiator, Nation partner)
+    {
+        foreach (var e in c.PendingEvents)
+        {
+            if (e.NationId != partner.Id || e.ExpiresDay <= c.ElapsedDays) continue;
+            foreach (var o in e.Options)
+                if (o.CultureUnionFounderId == initiator.Id) return true;
+        }
+        return false;
+    }
+
+    private static void RaiseProposal(Campaign c, Nation initiator, Nation partner)
+    {
+        var weJoin = partner.Population <= initiator.Population;
+        var id = c.PendingEvents.Count == 0 ? 1 : c.PendingEvents.Max(e => e.Id) + 1;
+        c.PendingEvents.Add(new PendingCampaignEvent
+        {
+            Id = id,
+            NationId = partner.Id,
+            CreatedDay = c.ElapsedDays,
+            ExpiresDay = c.ElapsedDays + ProposalExpiryDays,
+            Title = Loc.Format("{0} proposes one country for one people", initiator.DisplayName),
+            Description = weJoin
+                ? Loc.Format("{0} and we are one people. It proposes that we become one country: our land, treasury, armies and institutions would join it, and we would govern the united country from its capital.", initiator.DisplayName)
+                : Loc.Format("{0} and we are one people. It proposes to join us: its land, treasury, armies and institutions would become ours.", initiator.DisplayName),
+            Options = new[]
+            {
+                new CampaignEventOption
+                {
+                    Title = "Become one country",
+                    Consequence = weJoin ? "Our country joins theirs, and we govern the union." : "Their country joins ours.",
+                    CultureUnionFounderId = initiator.Id
+                },
+                new CampaignEventOption
+                {
+                    Title = "Remain two countries",
+                    Consequence = "Decline the union."
+                }
+            }
+        });
+        partner.DecisionAvailableDay[OfferKey(initiator.Id)] = c.ElapsedDays + PlayerOfferDays;
+        c.MarkStrategicChange();
     }
 
     /// <summary>The smaller country joins the larger; the tags and books of the joiner retire.</summary>
@@ -165,6 +284,10 @@ public static class CultureUnion
                 bornInPlayByCulture[culture] = list = new List<Nation>();
             list.Add(partner);
         }
+        // A person's country born in play is proposed to as well: the proposal goes on its desk, once a
+        // year at most from the same country. With nobody playing nothing is added, and the world runs
+        // exactly as it always has.
+        var played = c.NobodyPlays ? null : AddPlayedKin(c, bornInPlayByCulture);
         if (bornInPlayByCulture.Count == 0) yield break;
 
         var ticked = 0;
@@ -181,15 +304,47 @@ public static class CultureUnion
                 var partner = partners[j];
                 if (partner.Id == initiator.Id || c.Fallen.Contains(partner.Id)) continue;
                 if (partner.Population > initiator.Population) continue;
+                if (played is not null && played.Contains(partner.Id))
+                {
+                    // The person answers for their country; the computer only decides whether to ask.
+                    if (partner.DecisionAvailableDay.GetValueOrDefault(OfferKey(initiator.Id)) > c.ElapsedDays) continue;
+                    if (Propose(c, initiator, partner, out _) == UnionAnswer.Asked) break;
+                    continue;
+                }
                 var opinion = CampaignDiplomacy.Peek(c, initiator.Id, partner.Id)?.Opinion ?? 0f;
                 if (opinion < c.Defines.CultureUnionMinimumOpinion) continue;
-                var wantsIt = opinion >= c.Defines.CultureUnionAcceptanceOpinion ||
-                    (partner.Stability < 0.35f && initiator.Stability > 0.55f);
-                if (!wantsIt) continue;
-                if (Refusal(c, initiator, partner).Length != 0) continue;
+                // The partner's answer, by the rule every proposal is answered by.
+                if (!Consents(c, initiator, partner)) continue;
                 if (Unite(c, initiator, partner)) break;
             }
         }
+    }
+
+    /// <summary>
+    /// The countries people play that may be proposed to: sovereign, at peace, born in play. Added to the
+    /// partner lists after the computer's own, so a person is asked only by a country that found no
+    /// partner of its own this month. Returns their ids.
+    /// </summary>
+    private static HashSet<int> AddPlayedKin(Campaign c, Dictionary<string, List<Nation>> byCulture)
+    {
+        var played = new HashSet<int>();
+        var liveWars = Warfare.LiveWars(c);
+        foreach (var seat in c.HumanSeats)
+        {
+            var n = c.NationById(seat);
+            if (n is null || played.Contains(n.Id) || !PeacefulFormation.HumanControlled(c, n) || n.IsSubject ||
+                n.Movement is not null || n.Population <= 0 || c.Fallen.Contains(n.Id) || !BornInPlay(n)) continue;
+            var fighting = false;
+            for (var wi = 0; wi < liveWars.Count && !fighting; wi++)
+                fighting = !liveWars[wi].Ended && liveWars[wi].Involves(n.Id);
+            if (fighting) continue;
+            var culture = DemographyCatalog.PrimaryCulture(n.Tag);
+            if (string.IsNullOrWhiteSpace(culture)) continue;
+            if (!byCulture.TryGetValue(culture, out var list)) byCulture[culture] = list = new List<Nation>();
+            list.Add(n);
+            played.Add(n.Id);
+        }
+        return played;
     }
 
     /// <summary>Independent AI countries, the largest first - the large propose, the small answer.</summary>
@@ -224,22 +379,23 @@ public static class CultureUnion
     }
 }
 
-/// <summary>Propose - or carry out - the union of two kindred countries, by consent.</summary>
+/// <summary>
+/// Propose the union of two kindred countries (CultureUnion.Propose). Nothing is concluded without the
+/// other side's consent: a country nobody plays answers at once, a player's finds it on their desk.
+/// </summary>
 public sealed class CultureUnionCommand : ICampaignCommand
 {
     public int IssuerId { get; init; }
     public int PartnerId { get; init; }
-    public bool Changed { get; private set; }
+    public UnionAnswer Answer { get; private set; } = UnionAnswer.Refused;
+    /// <summary>Whether the two became one country now.</summary>
+    public bool Changed => Answer == UnionAnswer.Accepted;
     public string Result { get; private set; } = "";
 
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
-        var initiator = campaign?.NationById(IssuerId);
-        var partner = campaign?.NationById(PartnerId);
-        if (initiator is null || partner is null) { Result = "No such country"; return; }
-        if (CultureUnion.Refusal(campaign, initiator, partner) is { Length: > 0 } refusal) { Result = refusal; return; }
-        Changed = CultureUnion.Unite(campaign, initiator, partner);
-        Result = Changed ? "United" : "The union could not be concluded";
+        Answer = CultureUnion.Propose(campaign, campaign?.NationById(IssuerId), campaign?.NationById(PartnerId), out var result);
+        Result = result;
     }
 }
