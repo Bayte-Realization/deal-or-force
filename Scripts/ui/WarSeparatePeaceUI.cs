@@ -98,8 +98,9 @@ public partial class DealOrForceGame
                 ? Simulation.Loc.Format("{0} changed sides on {1}.", who, LandArrangementSystem.DateOfDay(_campaign, left.Day))
                 : Simulation.Loc.Format("{0} made a separate peace with {1} on {2}: {3}.", who, with,
                     LandArrangementSystem.DateOfDay(_campaign, left.Day), SeparatePeace.TermsName(left.Terms));
-            // A written treaty says what it did: who took which regions, who paid whom.
-            if (!string.IsNullOrEmpty(left.Summary))
+            // A written treaty says what it did: who took which regions, who paid whom - in the language it
+            // was signed in, so a screen in another language keeps its own short line.
+            if (!string.IsNullOrEmpty(left.Summary) && left.SummaryLanguage == Simulation.Loc.Language)
                 text = LandArrangementSystem.DateOfDay(_campaign, left.Day) + ". " + left.Summary;
             var label = RowLabel(text, 11, Ui.Colour("text.caption"));
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;

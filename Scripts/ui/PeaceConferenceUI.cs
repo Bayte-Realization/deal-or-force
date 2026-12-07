@@ -543,12 +543,17 @@ public partial class DealOrForceGame
         if (war is null || war.Ended) return;
         if (PeaceIsSeparate)
         {
-            // Leaving on the old lines: the plainest separate peace, an empty treaty.
+            // Leaving on the old lines: the plainest separate peace, an empty treaty. The table goes back to
+            // the treaty being drawn, and keeps saying what became of the exit.
             var keep = _peaceDemand;
             _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id, SeparateMemberId = _peaceSeparateMember };
             ProposeWrittenPeace();
-            if (_peaceDemand is not null) _peaceDemand = keep;
-            if (_peaceLayer is { Visible: true }) RefreshPeaceConference();
+            if (_peaceDemand is null || _peaceLayer is not { Visible: true }) return;
+            var note = _peaceVerdict.Text;
+            _peaceDemand = keep;
+            _separateExitCache = (int.MinValue, -1, -1, "", 0f);
+            RefreshPeaceConference();
+            if (note.Length > 0) _peaceVerdict.Text = note;
             return;
         }
         ProposePeace(war, PeaceTerms.WhitePeace);

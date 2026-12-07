@@ -44,5 +44,9 @@
   "{0} receives {1} provinces.": "{0} receives {1} provinces.",
   "Write the terms…": "Write the terms…",
   "Open the peace table for this separate peace: provinces, money, disarmament, a subject arrangement or changing sides, priced the way any peace is.": "Open the peace table for this separate peace: provinces, money, disarmament, a subject arrangement or changing sides, priced the way any peace is.",
-  "{0} offer a separate peace": "{0} offer a separate peace"
+  "{0} offers a separate peace": "{0} offers a separate peace",
+  "{0} is played by a person who is not at this table: its ground is theirs to give.": "{0} is played by a person who is not at this table: its ground is theirs to give.",
+  "A separate peace does not take the whole of {0}, which fights on.": "A separate peace does not take the whole of {0}, which fights on.",
+  "{0} changed sides and joined the war against its old allies": "{0} changed sides and joined the war against its old allies",
+  "{0} received {1} provinces in {2}": "{0} received {1} provinces in {2}"
 }

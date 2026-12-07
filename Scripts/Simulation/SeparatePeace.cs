@@ -31,6 +31,8 @@ public sealed class SeparatePeaceRecord
     public int ProvincesGained;
     /// <summary>The treaty in one sentence, in the language it was signed in; empty in older saves.</summary>
     public string Summary = "";
+    /// <summary>That language (Loc.Language), so a screen in another language falls back to its own words.</summary>
+    public string SummaryLanguage = "";
 }
 
 public sealed partial class StrategicWar
@@ -91,7 +93,9 @@ public static partial class SeparatePeace
         if (member is null || !war.Involves(memberId)) return Loc.Get("Not in that war.");
         // A leader may go too, when somebody on its side carries the war on (France in 1940); a civil
         // war, and a side with nobody else in it, end only with a peace for the whole side.
-        if (IsLeader(war, memberId) && (!d.SeparatePeaceLeaderMayLeave || war.CivilConflict))
+        // The leader may be the member itself, or a dependency that would leave with it (Bloc).
+        if ((!d.SeparatePeaceLeaderMayLeave || war.CivilConflict) &&
+            (IsLeader(war, memberId) || Bloc(c, war, memberId).Any(id => IsLeader(war, id))))
             return Loc.Get("A war's leader ends it with a peace for its whole side.");
         if (Successor(c, war, memberId) < 0)
             return Loc.Get("Nobody on its side would carry the war on: it ends with a peace for the whole side.");
@@ -171,7 +175,8 @@ public static partial class SeparatePeace
                  + WarWeariness.Weariness(c, war) * .2f
                  - Math.Clamp((bond?.Opinion ?? 0f) / 4f, -10f, 25f);
         // Somebody else's war far from home: no border with any enemy and none of its own ground lost.
-        if (!war.EnemiesOf(member.Id).Any(enemy => c.NationById(enemy) is { } e &&
+        // A leader's war is its own, wherever it is fought.
+        if (!leading && !war.EnemiesOf(member.Id).Any(enemy => c.NationById(enemy) is { } e &&
                 CampaignDiplomacy.SharesLandBorder(c, member.MapIndex, e.MapIndex)) && OccupiedShare(c, war, member) <= 0f)
             wish += 12f;
         // And a war it can no longer pay for.
@@ -345,7 +350,8 @@ public static partial class SeparatePeace
                 var sideScore = attacking ? war.WarScore : -war.WarScore;
                 var toLeader = CampaignDiplomacy.Peek(c, memberId, leader.Id)?.Opinion ?? 0f;
                 var toEnemy = CampaignDiplomacy.Peek(c, memberId, enemyLeader.Id)?.Opinion ?? 0f;
-                var switchSides = !leading && wish >= d.SeparatePeaceSwitchThreshold && sideScore < -35f && toEnemy > toLeader + 30f &&
+                var switchSides = !leading && !war.CivilConflict && !war.Limited &&
+                                  wish >= d.SeparatePeaceSwitchThreshold && sideScore < -35f && toEnemy > toLeader + 30f &&
                                   PoliticsCore.IdeologicalDistance(member, enemyLeader) < PoliticsCore.IdeologicalDistance(member, leader);
 
                 var settled = false;

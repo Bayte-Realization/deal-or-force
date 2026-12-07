@@ -173,7 +173,7 @@ public partial class DealOrForceGame
         var proposer = _campaign.NationById(war.PendingOfferFromId);
         var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
         _peaceOfferTitle.Text = separate
-            ? Simulation.Loc.Format("{0} offer a separate peace", proposer?.DisplayName ?? Tr("They"))
+            ? Simulation.Loc.Format("{0} offers a separate peace", proposer?.DisplayName ?? Tr("They"))
             : Simulation.Loc.Format("{0} offer terms", proposer?.DisplayName ?? Tr("They"));
         _peaceOfferBody.Text = Tr("The border shown on the map is a proposal. Nothing changes ownership until you sign it.") +
             "\n\n" + PeaceOffers.Describe(_campaign, war);

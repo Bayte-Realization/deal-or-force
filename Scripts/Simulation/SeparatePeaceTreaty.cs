@@ -49,7 +49,9 @@ public static partial class SeparatePeace
     /// <summary>
     /// The country leaving and every dependency fighting beside it on its orders, the country first and
     /// the rest by id. They leave together: a dependency that came on its overlord's orders cannot stay
-    /// behind any more than it could leave alone (Refusal).
+    /// behind any more than it could leave alone (Refusal). A dependency a person plays is not carried
+    /// out of a war, or its ground signed away, by somebody else's treaty: it stays, and once its
+    /// overlord has gone it may make its own peace.
     /// </summary>
     public static List<int> Bloc(Campaign c, StrategicWar war, int memberId)
     {
@@ -58,7 +60,8 @@ public static partial class SeparatePeace
         bloc.Add(memberId);
         var followers = new List<int>();
         foreach (var id in war.Side(war.IsAttacking(memberId)))
-            if (id != memberId && c.NationById(id) is { } nation && nation.OverlordId == memberId && FollowsOverlord(war, nation))
+            if (id != memberId && c.NationById(id) is { } nation && nation.OverlordId == memberId && FollowsOverlord(war, nation) &&
+                !(nation.IsHuman && !c.NobodyPlays))
                 followers.Add(id);
         followers.Sort();
         bloc.AddRange(followers);
@@ -97,6 +100,9 @@ public static partial class SeparatePeace
         }
         return best;
     }
+
+    /// <summary>A country a person plays, in a campaign somebody plays.</summary>
+    internal static bool Played(Campaign c, Nation nation) => nation is { IsHuman: true } && !c.NobodyPlays;
 
     /// <summary>Whether the country leaving wrote this treaty itself.</summary>
     public static bool MemberProposes(PeaceDemand demand) => demand is { IsSeparate: true } && demand.ProposerId == demand.SeparateMemberId;
@@ -177,24 +183,49 @@ public static partial class SeparatePeace
         var memberProposes = MemberProposes(demand);
         var bloc = Bloc(c, war, memberId);
         var enemies = war.EnemiesOf(memberId).ToList();
+        // Resistance only prices ground nobody stands on, and most drafts have none: worked out when asked.
         return new PeaceLedger(c, war, demand.ProposerId,
             beneficiaryId: memberProposes ? memberId : demand.BeneficiaryId,
             loserId: memberProposes ? war.EnemyLeaderOf(memberId) : memberId,
             givers: memberProposes ? enemies : bloc,
             heldBy: memberProposes ? bloc : enemies,
-            resistance: memberProposes ? PeaceConference.Resistance(c, war, memberId) : MemberResistance(c, war, memberId));
+            resistance: memberProposes ? () => PeaceConference.Resistance(c, war, memberId) : () => MemberResistance(c, war, memberId));
     }
 
-    /// <summary>What each half of the pair hands the other under these terms, priced as the conference prices.</summary>
-    public readonly record struct Exchange(float ToOtherSide, float ToMember);
+    /// <summary>
+    /// What each half of the pair hands the other under these terms, priced as the conference prices, and
+    /// how much of what the country leaving gives is ground the other side already stands on.
+    /// </summary>
+    public readonly record struct Exchange(float ToOtherSide, float ToMember, float HeldOfToOtherSide);
 
-    public static Exchange Exchanged(Campaign c, StrategicWar war, PeaceDemand rounded)
+    public static Exchange Exchanged(Campaign c, StrategicWar war, PeaceDemand rounded, PeaceLedger ledger = null)
     {
         if (c is null || war is null || rounded is not { IsSeparate: true }) return default;
-        var ledger = Ledger(c, war, rounded);
+        ledger ??= Ledger(c, war, rounded);
         var taken = ledger.DemandCost(rounded);
         var given = ledger.OfferCredit(rounded);
-        return MemberProposes(rounded) ? new Exchange(given, taken) : new Exchange(taken, given);
+        var memberProposes = MemberProposes(rounded);
+        // The country's own ground the other side stands on, in what it gives up.
+        var held = 0f;
+        var controls = c.ProvinceController;
+        if (controls is not null)
+        {
+            var enemies = MapIndices(c, war.EnemiesOf(rounded.SeparateMemberId));
+            if (memberProposes)
+            {
+                foreach (var province in rounded.OfferProvinces)
+                    if (province > 0 && province < controls.Length && enemies.Contains(controls[province]))
+                        held += ledger.OfferProvinceCredit(province);
+            }
+            else
+            {
+                foreach (var province in rounded.Provinces)
+                    if (province > 0 && province < controls.Length && enemies.Contains(controls[province]))
+                        held += ledger.Price(province).Cost;
+                held = M.Min(held, taken);
+            }
+        }
+        return memberProposes ? new Exchange(given, taken, held) : new Exchange(taken, given, held);
     }
 
     /// <summary>Whether the other side gives the country leaving anything: ground, money, trade.</summary>
@@ -232,8 +263,20 @@ public static partial class SeparatePeace
         var enemyLeader = c?.NationById(war?.EnemyLeaderOf(memberId) ?? -1);
         if (member is null || enemyLeader is null) return -100f;
         var weight = Weight(c, war, memberId);
-        var value = weight * 60f - 10f;
-        if (!OtherSideGives(rounded) && !HoldsEnemyGround(c, war, member)) value += 15f;
+        float value;
+        if (IsLeader(war, memberId))
+        {
+            // A leader walking out takes most of its side's war with it: the other side prices that the
+            // way the whole war's peace is priced, by the score. Ahead, it wants what the war is worth to
+            // it; behind, it is glad to see the strongest enemy go.
+            var otherScore = war.IsAttacking(memberId) ? -war.WarScore : war.WarScore;
+            value = -10f - M.Max(0f, otherScore) + M.Max(0f, -otherScore) * .5f;
+        }
+        else
+        {
+            value = weight * 60f - 10f;
+            if (!OtherSideGives(rounded) && !HoldsEnemyGround(c, war, member)) value += 15f;
+        }
         var relation = CampaignDiplomacy.Peek(c, memberId, enemyLeader.Id);
         value += M.Clamp((relation?.Opinion ?? 0f) / 5f, -10f, 10f);
         value -= OccupiedShare(c, war, member) * M.Max(0f, c.Defines.SeparatePeaceHoldExpectation);
@@ -245,9 +288,10 @@ public static partial class SeparatePeace
 
     /// <summary>
     /// How willing the country leaving is before the terms are counted: how badly it wants out (Wish)
-    /// past the line where a government nobody plays starts asking, and the land the other side already
-    /// stands on, which is lost whatever it signs. Turning on its allies costs it. Overrun entirely, under
-    /// the rule that a country overrun signs, it signs anything.
+    /// past the line where a government nobody plays starts asking. Turning on its allies costs it.
+    /// Overrun entirely, under the rule that a country overrun signs, it signs anything. (The ground the
+    /// other side already stands on is lost whatever it signs, so it weighs on the country at a quarter
+    /// of its price: MemberBalance.)
     /// </summary>
     public static float MemberAllowance(Campaign c, StrategicWar war, PeaceDemand rounded)
     {
@@ -255,28 +299,31 @@ public static partial class SeparatePeace
         if (member is null || war is null) return -100f;
         if (c.Defines.ForcePeaceOnTotalOccupationOrFullScore && PeaceNegotiation.IsTotallyOccupiedInWar(c, war, member))
             return 1000f;
-        var value = Wish(c, war, member) - (c.Defines.SeparatePeaceAiThreshold - 5f) + OccupiedShare(c, war, member) * 40f;
+        var value = Wish(c, war, member) - (c.Defines.SeparatePeaceAiThreshold - 5f);
         if (rounded.SwitchSides) value -= 20f;
         return value;
     }
 
     /// <summary>The side being left's answer: 0 and above, it signs (a computer government through AiTemper).</summary>
-    public static float OtherSideBalance(Campaign c, StrategicWar war, PeaceDemand rounded)
+    public static float OtherSideBalance(Campaign c, StrategicWar war, PeaceDemand rounded, PeaceLedger ledger = null)
     {
-        var exchange = Exchanged(c, war, rounded);
+        var exchange = Exchanged(c, war, rounded, ledger);
         return OtherSideAllowance(c, war, rounded) + exchange.ToOtherSide - exchange.ToMember;
     }
 
-    /// <summary>The country leaving's answer: 0 and above, it signs.</summary>
-    public static float MemberBalance(Campaign c, StrategicWar war, PeaceDemand rounded)
+    /// <summary>
+    /// The country leaving's answer: 0 and above, it signs. Ground the other side already stands on is lost
+    /// whatever it signs, so it costs the country a quarter of its price.
+    /// </summary>
+    public static float MemberBalance(Campaign c, StrategicWar war, PeaceDemand rounded, PeaceLedger ledger = null)
     {
-        var exchange = Exchanged(c, war, rounded);
-        return MemberAllowance(c, war, rounded) + exchange.ToMember - exchange.ToOtherSide;
+        var exchange = Exchanged(c, war, rounded, ledger);
+        return MemberAllowance(c, war, rounded) + exchange.ToMember - (exchange.ToOtherSide - exchange.HeldOfToOtherSide * .75f);
     }
 
     /// <summary>The answer of whoever has to say yes to this treaty (Counterparty).</summary>
-    public static float Balance(Campaign c, StrategicWar war, PeaceDemand rounded) =>
-        MemberProposes(rounded) ? OtherSideBalance(c, war, rounded) : MemberBalance(c, war, rounded);
+    public static float Balance(Campaign c, StrategicWar war, PeaceDemand rounded, PeaceLedger ledger = null) =>
+        MemberProposes(rounded) ? OtherSideBalance(c, war, rounded, ledger) : MemberBalance(c, war, rounded, ledger);
 
     /// <summary>The counterparty's willingness before the terms, for the table's leverage figure.</summary>
     public static float Allowance(Campaign c, StrategicWar war, PeaceDemand rounded) =>
@@ -342,22 +389,24 @@ public static partial class SeparatePeace
         var map = c?.ProvinceMap;
         if (map is null || war is null || rounded is not { IsSeparate: true }) return result;
         var memberId = rounded.SeparateMemberId;
+        var counterpartyId = Counterparty(c, war, rounded)?.Id ?? -1;
         if (MemberProposes(rounded))
         {
             foreach (var province in rounded.Provinces) result[province] = memberId;
-            ToHolders(c, war, rounded.OfferProvinces, war.EnemyLeaderOf(memberId), memberId, result);
+            ToHolders(c, war, rounded.OfferProvinces, war.EnemyLeaderOf(memberId), memberId, result, rounded.ProposerId, counterpartyId);
         }
         else
         {
             if (!rounded.ReleaseRegions)
-                ToHolders(c, war, rounded.Provinces, PeaceConference.Beneficiary(c, rounded)?.Id ?? rounded.ProposerId, memberId, result);
+                ToHolders(c, war, rounded.Provinces, PeaceConference.Beneficiary(c, rounded)?.Id ?? rounded.ProposerId, memberId, result,
+                    rounded.ProposerId, counterpartyId);
             foreach (var province in rounded.OfferProvinces) result[province] = memberId;
         }
         return result;
     }
 
     private static void ToHolders(Campaign c, StrategicWar war, IEnumerable<int> provinces, int fallbackId, int memberId,
-        Dictionary<int, int> result)
+        Dictionary<int, int> result, int proposerId = -1, int counterpartyId = -1)
     {
         var map = c.ProvinceMap;
         var controls = c.ProvinceController;
@@ -368,8 +417,10 @@ public static partial class SeparatePeace
             var counts = new Dictionary<int, int>();
             if (controls is not null && c.Defines.PeaceAlliedBenefits)
                 foreach (var province in region)
+                    // A person not at this table is not handed ground (and its debt) by somebody else's treaty.
                     if (province < controls.Length && byMap.TryGetValue(controls[province], out var holder) &&
-                        war.Opposes(memberId, holder.Id) && PeaceConference.EligibleBeneficiary(c, holder))
+                        war.Opposes(memberId, holder.Id) && PeaceConference.EligibleBeneficiary(c, holder) &&
+                        (!Played(c, holder) || holder.Id == proposerId || holder.Id == counterpartyId))
                         counts[holder.Id] = counts.GetValueOrDefault(holder.Id) + 1;
             var receiver = counts.Count == 0 ? fallbackId
                 : counts.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).First().Key;
@@ -434,6 +485,24 @@ public static partial class SeparatePeace
                 return Loc.Get("The demand includes ground that is not theirs to give");
 
         rounded = Round(c, war, demand);
+
+        // Nobody signs away the ground of a person who is not at this table, as no whole-war peace may be
+        // settled over a player's head (PeaceOffers.CanAddress).
+        var tableCounterpartyId = Counterparty(c, war, demand)?.Id ?? -1;
+        var byMap = c.NationsByMapIndex();
+        foreach (var owner in demand.Provinces.Concat(rounded.Provinces).Select(province => map.ProvinceToNation[province]).Distinct())
+            if (byMap.TryGetValue(owner, out var giver) && Played(c, giver) && giver.Id != proposer.Id && giver.Id != tableCounterpartyId)
+                return Loc.Format("{0} is played by a person who is not at this table: its ground is theirs to give.", giver.DisplayName);
+        // The country leaving does not take the whole of a country that fights on.
+        if (memberProposes)
+            foreach (var owner in rounded.Provinces.Select(province => map.ProvinceToNation[province]).Distinct())
+            {
+                var keeps = false;
+                for (var province = 1; province <= map.ProvinceCount && !keeps; province++)
+                    keeps = map.ProvinceToNation[province] == owner && !rounded.Provinces.Contains(province);
+                if (!keeps && byMap.TryGetValue(owner, out var whole))
+                    return Loc.Format("A separate peace does not take the whole of {0}, which fights on.", whole.DisplayName);
+            }
 
         if (demand.ReleaseRegions)
         {
@@ -572,16 +641,22 @@ public static partial class SeparatePeace
             if (withGoal) foreach (var province in goalGround) demand.Provinces.Add(province);
             return demand;
         }
-        if (wish >= 90f && goalGround.Count > 0) yield return Make(true, true);
-        if (wish >= 80f) yield return Make(false, true);
+        // Money only from a country that has it: a broke one pays nothing (SignWritten) and must not be priced as if it did.
+        var canPay = member.Treasury > member.Gdp * c.Defines.SeparatePeaceIndemnityShare;
+        if (wish >= 90f && goalGround.Count > 0) yield return Make(true, canPay);
+        if (wish >= 80f && canPay) yield return Make(false, true);
         if (held.Count > 0) yield return Make(false, false);
     }
 
     /// <summary>A government nobody plays writes its terms for a beaten country nobody plays, and both sign if both want it.</summary>
     private static bool DemandAndSign(Campaign c, StrategicWar war, Nation member, Nation enemyLeader)
     {
+        // The ground alone is the standing "Concede", already asked this week once the country is that desperate.
+        var concedeTried = Wish(c, war, member) >= 75f && OccupiedShare(c, war, member) > .05f;
         foreach (var demand in Demands(c, war, member.Id, enemyLeader.Id))
         {
+            if (concedeTried && !demand.Reparations && demand.Provinces.Count > 0 &&
+                demand.Provinces.SetEquals(HeldGround(c, war, member.Id))) continue;
             var rounded = Round(c, war, demand);
             if (rounded.Provinces.Count == 0 && !rounded.Reparations) continue;
             if (OtherSideBalance(c, war, rounded) < 0f) continue;
@@ -684,7 +759,7 @@ public static partial class SeparatePeace
                 TransferGround(c, war, provinces, receiver);
                 foreach (var province in provinces) war.OriginalController.Remove(province);
                 if (receiver.Id == memberId) record.ProvincesGained += provinces.Count; else record.ProvincesCeded += provinces.Count;
-                parts.Add(Loc.Format("{0} took {1} provinces in {2}", receiver.DisplayName, provinces.Count, RegionNames(c, provinces)));
+                parts.Add(Loc.Format("{0} received {1} provinces in {2}", receiver.DisplayName, provinces.Count, RegionNames(c, provinces)));
                 groundMoved = true;
             }
             if (rounded.ReleaseRegions && rounded.Provinces.Count > 0)
@@ -767,9 +842,11 @@ public static partial class SeparatePeace
             war.FrontDirty = true;
             parts.Add(Loc.Format("{0} leads the war on", c.NationById(successor)?.DisplayName ?? "?"));
         }
-        if (war.PendingOfferFromId >= 0 && (blocSet.Contains(war.PendingOfferFromId) ||
-                                            (war.PendingOffer is { IsSeparate: true } pending && blocSet.Contains(pending.SeparateMemberId)) ||
-                                            (leaderLeaves && war.PendingOffer is not { IsSeparate: true })))
+        // An offer written to, by or about a country that has gone is void, and when the lead changes so is
+        // every offer made under the old one: the new leader agreed to none of them.
+        if (war.PendingOfferFromId >= 0 && (leaderLeaves || blocSet.Contains(war.PendingOfferFromId) ||
+                                            (war.PendingOffer is { IsSeparate: true } pending &&
+                                             (blocSet.Contains(pending.SeparateMemberId) || blocSet.Contains(PeaceOffers.Addressee(war, pending))))))
         {
             war.PendingOffer = null;
             war.PendingOfferIsWritten = false;
@@ -777,7 +854,12 @@ public static partial class SeparatePeace
             war.PendingOfferDay = -1;
             war.PendingOfferExpiresDay = -1;
         }
+        c.PendingEvents.RemoveAll(item => item.Options.Any(option => option.SeparatePeaceWarId == war.Id &&
+            (leaderLeaves || blocSet.Contains(item.NationId) || blocSet.Contains(option.SeparatePeaceMemberId))));
+        if (rounded.SwitchSides)
+            parts.Add(Loc.Format("{0} changed sides and joined the war against its old allies", member.DisplayName));
         record.Summary = Sentence(Loc.Format("{0} made a separate peace with {1}", member.DisplayName, enemyLeader.DisplayName), parts);
+        record.SummaryLanguage = Loc.Language;
         war.SeparatePeaces.Add(record);
 
         var truceDays = rounded.LongTruce || rounded.OfferLongTruce ? 3650 : Math.Max(30, d.SeparatePeaceTruceDays);
@@ -972,6 +1054,8 @@ public static partial class SeparatePeace
             lines.Add(Loc.Format("{0} is given a trade agreement on its own terms.", member.DisplayName));
         if (memberProposes ? rounded.OfferDemilitarise : rounded.Demilitarise)
             lines.Add(Loc.Format("{0}'s armed forces give up their equipment.", member.DisplayName));
+        if (!memberProposes && rounded.OfferDemilitarise)
+            lines.Add(Loc.Format("{0}'s armed forces give up their equipment.", proposer.DisplayName));
         if (!memberProposes && rounded.Humiliate) lines.Add(Loc.Format("The terms are read out in public in {0}.", member.DisplayName));
         if (!memberProposes && rounded.Subjugate.Length > 0)
             lines.Add(Loc.Format("{0} is to answer to {1} as a {2}.", member.DisplayName,

@@ -32,8 +32,11 @@ public static class PeaceOffers
 
     /// <summary>
     /// The same, knowing the paper. A separate peace is addressed to one country - the one leaving,
-    /// or the leader of the side it leaves - and takes nobody else out of the war, so the rule that
-    /// keeps a computer from settling a coalition war over a human ally's head does not apply to it.
+    /// or the leader of the side it leaves - and takes out of the war only that country and the
+    /// dependencies a computer plays that came in on its orders. Its own rules keep it off a person who
+    /// is not at the table: such a dependency stays (SeparatePeace.Bloc), and such a country's ground
+    /// cannot be written in (SeparatePeace.BlockReason). So the whole-war rule against settling over a
+    /// human ally's head is not needed here.
     /// </summary>
     public static string DeliveryBlockReason(Campaign campaign, StrategicWar war, Nation proposer, Nation opponent,
         PeaceDemand demand)

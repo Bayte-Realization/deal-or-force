@@ -19,15 +19,26 @@ public partial class DealOrForceGame
         ? SeparatePeace.Ledger(_campaign, _peaceWar, _peaceDemand)
         : new PeaceLedger(_campaign, _peaceWar, _peaceDemand.ProposerId, _peaceDemand.BeneficiaryId);
 
-    /// <summary>The map colours of everybody on the player's side of the war at the table.</summary>
+    /// <summary>
+    /// The map colours whose occupation counts as "held" at this table, the same set the separate ledger
+    /// prices as held (SeparatePeace.Ledger): the leaving country and its own dependencies when the player
+    /// is the one leaving - the allies it leaves behind keep what they stand on - and the whole other side
+    /// when the player lets a country go.
+    /// </summary>
     private HashSet<ushort> PeaceSideMapIndices()
     {
         var side = new HashSet<ushort>();
-        if (_peaceWar is null || _campaign?.Player is null) return side;
-        foreach (var id in _peaceWar.Side(_peaceWar.IsAttacking(_campaign.Player.Id)))
+        if (_peaceWar is null || _campaign?.Player is null || !PeaceIsSeparate) return side;
+        var holders = _peaceSeparateMember == _campaign.Player.Id
+            ? SeparatePeace.Bloc(_campaign, _peaceWar, _peaceSeparateMember)
+            : _peaceWar.EnemiesOf(_peaceSeparateMember).ToList();
+        foreach (var id in holders)
             if (_campaign.NationById(id) is { MapIndex: > 0 } nation) side.Add((ushort)nation.MapIndex);
         return side;
     }
+
+    /// <summary>The leave-on-the-old-lines figures, which no brush stroke changes: worked out once a day.</summary>
+    private (int Day, int War, int Member, string Block, float Acceptance) _separateExitCache = (int.MinValue, -1, -1, "", 0f);
 
     /// <summary>Put a translatable caption on a label or button so the language sweep keeps it.</summary>
     private static void Recaption(Control node, string source, bool upper = false)
@@ -85,22 +96,31 @@ public partial class DealOrForceGame
             ? Simulation.Loc.Format("Separate peace with {0}", enemyLeader?.DisplayName ?? "?")
             : Simulation.Loc.Format("Separate peace: {0}", member?.DisplayName ?? "?");
 
-        // Leaving on the old lines, or letting them go on the old lines: the empty treaty.
-        var exit = new PeaceDemand { WarId = war.Id, ProposerId = player.Id, SeparateMemberId = _peaceSeparateMember };
-        var exitBlock = PeaceConference.BlockReason(_campaign, war, exit);
+        // Leaving on the old lines, or letting them go on the old lines: the empty treaty. Its figures do not
+        // depend on the brush, so they are worked out once a day rather than on every stroke.
+        if (_separateExitCache.Day != _campaign.ElapsedDays || _separateExitCache.War != war.Id || _separateExitCache.Member != _peaceSeparateMember)
+        {
+            var exit = new PeaceDemand { WarId = war.Id, ProposerId = player.Id, SeparateMemberId = _peaceSeparateMember };
+            var exitBlock = PeaceConference.BlockReason(_campaign, war, exit);
+            if (exitBlock.Length == 0)
+                exitBlock = PeaceOffers.DeliveryBlockReason(_campaign, war, player, SeparatePeace.Counterparty(_campaign, war, exit), exit);
+            var exitAcceptance = exitBlock.Length > 0 ? 0f
+                : Math.Clamp(50f + SeparatePeace.Balance(_campaign, war, SeparatePeace.Round(_campaign, war, exit)), 0f, 100f);
+            _separateExitCache = (_campaign.ElapsedDays, war.Id, _peaceSeparateMember, exitBlock, exitAcceptance);
+        }
         Recaption(_conferenceWhitePeaceButton, leaving ? "Leave on the old lines" : "Let them go on the old lines");
-        _conferenceWhitePeaceButton.Disabled = exitBlock.Length > 0;
-        var exitRounded = SeparatePeace.Round(_campaign, war, exit);
-        _conferenceWhitePeaceButton.TooltipText = Ui.Tip(exitBlock.Length > 0
-            ? exitBlock
+        _conferenceWhitePeaceButton.Disabled = _separateExitCache.Block.Length > 0;
+        _conferenceWhitePeaceButton.TooltipText = Ui.Tip(_separateExitCache.Block.Length > 0
+            ? _separateExitCache.Block
             : Tr("Every occupation between you and them goes back, and a five-year truce.") + "\n" +
-              Simulation.Loc.Format("Acceptance {0}%.", Math.Clamp(50f + SeparatePeace.Balance(_campaign, war, exitRounded), 0f, 100f).ToString("0")));
+              Simulation.Loc.Format("Acceptance {0}%.", _separateExitCache.Acceptance.ToString("0")));
 
+        // One ledger for the table (built when it opened or the recipient changed), not one per figure.
         var signed = PeaceConference.Round(_campaign, war, _peaceDemand);
         var allowance = SeparatePeace.Allowance(_campaign, war, signed);
         var cost = _peaceLedgerModel.Cost(signed);
         var offerCredit = _peaceLedgerModel.OfferCredit(signed);
-        var balance = SeparatePeace.Balance(_campaign, war, signed);
+        var balance = SeparatePeace.Balance(_campaign, war, signed, _peaceLedgerModel);
         Recaption(_peaceLeverageCaption, "Their willingness", upper: true);
         Recaption(_peaceDemandCaption, "Terms", upper: true);
         _peaceBudget.AddThemeFontOverride("font", PresentationFonts.Tabular());

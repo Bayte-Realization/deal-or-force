@@ -17,9 +17,9 @@
   "{0} made a separate peace with {1}": "{0} — сепаратный мир со страной {1}",
   "{0} on the old lines.": "{0}: по старым границам.",
   "and {0} more": "и ещё {0}",
-  "{0} asks for a separate peace: it leaves the war against {1} while its allies fight on.": "{0} просит сепаратного мира: выходит из войны со страной {1}, пока её союзники продолжают воевать.",
-  "{0} offers {1} a separate peace: {1} leaves the war while its allies fight on.": "{0} предлагает стране {1} сепаратный мир: {1} выходит из войны, а её союзники продолжают воевать.",
-  "{0} takes {1} provinces: {2}.": "{0}: провинций к передаче — {1} ({2}).",
+  "{0} asks for a separate peace: it leaves the war against {1} while its allies fight on.": "{0} просит сепаратного мира со страной {1}: выйти из войны, пока союзники продолжают воевать.",
+  "{0} offers {1} a separate peace: {1} leaves the war while its allies fight on.": "{0} предлагает стране {1} сепаратный мир: {1} выходит из войны, союзники продолжают воевать.",
+  "{0} takes {1} provinces: {2}.": "{0}: получает провинций — {1} ({2}).",
   "{0} pays an indemnity.": "{0}: выплачивает контрибуцию.",
   "{0} is paid to leave.": "{0}: получает плату за выход.",
   "{0} signs a trade agreement it did not want.": "{0}: подписывает навязанное торговое соглашение.",
@@ -44,5 +44,9 @@
   "{0} receives {1} provinces.": "{0}: получает провинций — {1}.",
   "Write the terms…": "Написать условия…",
   "Open the peace table for this separate peace: provinces, money, disarmament, a subject arrangement or changing sides, priced the way any peace is.": "Открыть стол переговоров для этого сепаратного мира: провинции, деньги, разоружение, подчинение или переход на другую сторону — по тем же ценам, что и в любом мире.",
-  "{0} offer a separate peace": "{0} предлагают сепаратный мир"
+  "{0} offers a separate peace": "{0}: предложение сепаратного мира",
+  "{0} is played by a person who is not at this table: its ground is theirs to give.": "Страной {0} управляет человек, которого нет за этим столом: её землю отдаёт только он.",
+  "A separate peace does not take the whole of {0}, which fights on.": "Сепаратный мир не забирает целиком страну {0}, которая продолжает воевать.",
+  "{0} changed sides and joined the war against its old allies": "{0}: переход на другую сторону, война против прежних союзников",
+  "{0} received {1} provinces in {2}": "{0}: получено провинций — {1}, регионы: {2}"
 }

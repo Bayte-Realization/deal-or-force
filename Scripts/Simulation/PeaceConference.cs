@@ -980,11 +980,13 @@ public sealed class PeaceLedger
     /// </summary>
     private readonly bool _separate;
     private readonly HashSet<ushort> _heldBy;
+    private readonly Func<float> _resistanceSource;
     [ThreadStatic] private static Dictionary<int, (int Province, float Distance)> _surveyCapitalsScratch;
 
     /// <summary>How much fight the loser still has (PeaceConference.Resistance), read once per ledger.</summary>
     public float Resistance => _resistance >= 0f ? _resistance
-        : _resistance = PeaceConference.Resistance(_campaign, _war, _proposer?.Id ?? -1);
+        : _resistance = _resistanceSource is not null ? M.Clamp01(_resistanceSource())
+            : PeaceConference.Resistance(_campaign, _war, _proposer?.Id ?? -1);
 
     public PeaceLedger(Campaign campaign, StrategicWar war, int proposerId, int beneficiaryId = -1)
     {
@@ -1001,7 +1003,7 @@ public sealed class PeaceLedger
 
     /// <summary>The ledger of a separate peace. See <see cref="_separate"/>.</summary>
     internal PeaceLedger(Campaign campaign, StrategicWar war, int proposerId, int beneficiaryId, int loserId,
-        IEnumerable<int> givers, IEnumerable<int> heldBy, float resistance)
+        IEnumerable<int> givers, IEnumerable<int> heldBy, Func<float> resistance)
     {
         _campaign = campaign;
         _war = war;
@@ -1016,7 +1018,7 @@ public sealed class PeaceLedger
         if (heldBy is not null)
             foreach (var id in heldBy)
                 if (campaign.NationById(id) is { } holder) _heldBy.Add((ushort)holder.MapIndex);
-        _resistance = M.Clamp01(resistance);
+        _resistanceSource = resistance;
         Budget = 0f;
     }
 
@@ -1340,11 +1342,13 @@ public sealed class PeaceLedger
         var control = _campaign.ProvinceController;
         if (map is null || control is null || _proposer is null || demand is null) return kept;
         var flag = (ushort)_proposer.MapIndex;
+        // A separate peace's side holds what any of its countries stands on, joined to any of their ground.
+        bool Ours(ushort index) => _heldBy is not null ? _heldBy.Contains(index) : index == flag;
         var held = new HashSet<int>();
         foreach (var province in demand.Provinces)
         {
             if (province <= 0 || province > map.ProvinceCount || province >= control.Length) continue;
-            if (control[province] != flag) continue;
+            if (!Ours(control[province])) continue;
             if (!_enemies.ContainsKey(map.ProvinceToNation[province])) continue;
             held.Add(province);
         }
@@ -1356,7 +1360,7 @@ public sealed class PeaceLedger
             // Drawn borders, not crossings: what a country keeps is ground joined to its own on the
             // map, and a ferry to it is not a border (ProvinceTopology.LandNeighbors).
             foreach (var neighbour in map.LandNeighbors[province])
-                if (neighbour > 0 && neighbour <= map.ProvinceCount && map.ProvinceToNation[neighbour] == flag)
+                if (neighbour > 0 && neighbour <= map.ProvinceCount && Ours(map.ProvinceToNation[neighbour]))
                 { home = true; break; }
             if (home && kept.Add(province)) queue.Enqueue(province);
         }
@@ -1448,9 +1452,12 @@ public sealed class BilateralPeaceCommand : ICampaignCommand
         var opponent = draft.IsSeparate ? SeparatePeace.Counterparty(c, war, draft) : c.NationById(war.EnemyLeaderOf(IssuerId));
         Note = PeaceOffers.DeliveryBlockReason(c, war, proposer, opponent, draft);
         if (Note.Length > 0) return;
+        var recordsBefore = war.SeparatePeaces.Count;
         Delivered = PeaceOffers.Put(c, war, proposer, opponent, draft);
-        // A separate peace signed at once ends nothing but one country's part in the war: say what it did.
-        var leftNow = draft.IsSeparate && !war.Involves(draft.SeparateMemberId);
+        // A separate peace signed at once ends nothing but one country's part in the war - or turns it round
+        // to the other side, still in the war: say what it did.
+        var leftNow = draft.IsSeparate && war.SeparatePeaces.Count > recordsBefore &&
+                      war.SeparatePeaces[^1].NationId == draft.SeparateMemberId;
         Note = Delivered
             ? (war.Ended ? war.PeaceSummary
                 : leftNow ? war.SeparatePeaces.LastOrDefault()?.Summary ?? ""
