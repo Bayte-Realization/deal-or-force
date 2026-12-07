@@ -1,0 +1,14 @@
+{
+  "WORLD": "DÜNYA",
+  "Campaign day {0}": "Sefer günü: {0}",
+  "Issue ultimatum": "Ültimatom ver",
+  "CONFIRM DEMAND ON {0}": "{0} ÜZERİNDEKİ TALEBİ ONAYLA",
+  "Select one of their regions on the map first.": "Önce haritada onların bölgelerinden birini seç.",
+  "Demand a region. They may yield it or refuse; refusal is remembered as a reason for war.": "Bir bölge talep et. Teslim edebilirler veya reddedebilirler; ret bir savaş sebebi olarak hatırlanır.",
+  "Demand {0} from {1}? They may yield it, or refuse - and the refusal is a reason for war. Click the highlighted button again to confirm.": "{1} ülkesinden {0} talep edilsin mi? Teslim edebilir ya da reddedebilirler; ret ise savaş sebebi olur. Onaylamak için vurgulanan düğmeye yeniden tıkla.",
+  "{0} refused to yield {1}. The demand stands as a reason for war.": "{0}, {1} bölgesini teslim etmeyi reddetti. Talep bir savaş sebebi olarak geçerlidir.",
+  "{0} yielded {1}.": "{0}, {1} bölgesini teslim etti.",
+  "{0} yielded {1}. A truce protects this settlement for {2} days.": "{0}, {1} bölgesini teslim etti. Bir ateşkes bu uzlaşmayı {2} gün boyunca korur.",
+  "A demand must leave them territory and cannot include occupied land.": "Bir talep onlara toprak bırakmalıdır ve işgal altındaki toprakları içeremez.",
+  "No ultimatum was issued.": "Ültimatom verilmedi."
+}

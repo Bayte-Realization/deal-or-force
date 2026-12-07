@@ -1,0 +1,9 @@
+{
+  "shell.showcase_spin_short": "Dünya Otomatik Dönüşü",
+  "shell.showcase_spin_stop": "Dönüşü Durdur",
+  "shell.showcase_spin_stop_short": "DUR",
+  "shell.showcase_spin_more": "Otomatik Dönüş",
+  "shell.showcase_spin_more_on": "Dönüşü Durdur",
+  "shell.showcase_spin_tip": "Vitrin ve hızlandırılmış çekimler için Dünya'yı yavaşça otomatik döndürür. Durdurmak için tekrar tıkla.",
+  "shell.showcase_spin_active_tip": "Dünya otomatik dönüşü etkin. Durdurmak için tıkla veya dokun."
+}

@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "Ses / Görsel",
+  "Cloud layer": "Bulut katmanı",
+  "Fog-of-war mist": "Savaş sisi pusu",
+  "CLOUDS": "BULUTLAR",
+  "FOG": "SİS",
+  "Clouds": "Bulutlar",
+  "Hide or show clouds without changing what your country can see.": "Ülkenin görebildiklerini değiştirmeden bulutları gizle veya göster.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "Görsel pusu gizle veya göster. Görünmeyen vilayetler görünmez kalır.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "Dekoratif bulutlar ve gölgeleri. Bulutlar ve sis ana anahtarı her iki görsel katmanı da kapatabilir.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "Görünmeyen topraklar üzerindeki dekoratif pus. Kapatmak vilayetleri veya düşman kuvvetlerini açığa çıkarmaz; istihbarat maskesi değişmez.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "Uzaktan görülen dünya üzerindeki bulutlar. Gizlemek veya göstermek için bas.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "Yakından bakıldığında ülkenin göremediği topraklar üzerindeki hareketli pus. Gizlemek veya göstermek için bas; gizli olan gizli kalır.",
+  "MAP LAYERS": "HARİTA KATMANLARI",
+  "OTHER SCREENS": "DİĞER EKRANLAR",
+  "Navigation category": "Gezinme kategorisi",
+  "Choose a group of screens. Every destination remains available on small displays.": "Bir ekran grubu seç. Her ekran küçük monitörlerde de erişilebilir kalır.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "Bir harita katmanı seç. Etkin katman burada adlandırılır; tüm katmanlar çekmecede yer alır.",
+  "Hover a layer for its meaning. Esc returns to the map.": "Anlamını görmek için bir katmanın üzerine gel. Esc haritaya döndürür.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "Seferden ayrılmadan müzikleri dinle, ses efektlerini önizle ve görselleri incele."
+}

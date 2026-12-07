@@ -1,0 +1,12 @@
+{
+  "3D terrain relief": "3D arazi kabartması",
+  "Physically elevates mountain ranges and gently recesses deep ocean basins in 3D on both the globe and flat map. Paper mode always stays flat. Disable for a completely smooth sphere and lower GPU vertex load. Changes immediately.": "Hem küre hem düz haritada dağ sıralarını fiziksel olarak yükseltir ve derin okyanus çukurlarını hafifçe alçaltır. Kâğıt modu her zaman düz kalır. Tamamen pürüzsüz bir küre ve daha düşük GPU köşe yükü için kapat. Anında uygulanır.",
+  "3D upscaling mode": "3D ölçekleme modu",
+  "How the 3D map scales when rendered below native resolution. Auto uses FSR 1.0 below 100% scale on Vulkan; FSR 2.2 adds temporal reconstruction on Vulkan; Bilinear is used on Compatibility or when selected. Changes immediately.": "Doğal çözünürlüğün altında işlenirken 3D haritanın nasıl ölçekleneceği. Otomatik, Vulkan'da %100 ölçeğin altında FSR 1.0 kullanır; FSR 2.2 Vulkan'da zamansal yeniden yapılandırma ekler; Bilineer ise Uyumluluk modunda veya seçildiğinde kullanılır. Anında uygulanır.",
+  "map.upscale.auto": "Otomatik (%100 altında FSR 1.0)",
+  "map.upscale.fsr": "FSR 1.0 (Uzamsal)",
+  "map.upscale.fsr2": "FSR 2.2 (Zamansal)",
+  "map.upscale.bilinear": "Bilineer",
+  "FSR sharpness": "FSR keskinliği",
+  "Edge sharpening filter strength for FSR 1.0 and FSR 2.2 upscaling (0 is sharpest, 2 is softest). Changes immediately.": "FSR 1.0 ve FSR 2.2 ölçekleme için kenar keskinleştirme filtresi gücü (0 en keskin, 2 en yumuşak). Anında uygulanır."
+}

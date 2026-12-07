@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "Teçhizat yenilemesi devre dışı.",
+  "Equipment establishment is complete.": "Teçhizat kadrosu tamamen dolu.",
+  "No funded national equipment delivery.": "Finanse edilen ulusal teçhizat teslimatı yok.",
+  "Equipment deliveries resume after landing.": "Teçhizat teslimatları karaya çıktıktan sonra devam eder.",
+  "No supply route for equipment replacements.": "Teçhizat yenilemesi için ikmal hattı yok.",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "Teçhizat ve personel ayrı ayrı yenilenir. Mühimmat bir sarf malzemesidir, teçhizat tamamlanma oranı değildir.",
+  "Equipment deliveries await depot materials: {0}.": "Teçhizat teslimatları depo malzemelerini bekliyor: {0}.",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "Teçhizat teslimat tavanı: günde +{0:0.0} yüzde puan; fiili teslimatlar depo stoklarını takviye önceliğine göre paylaşır.",
+  "Durable materials at that ceiling: {0}.": "Bu tavanda gereken dayanıklı malzemeler: {0}.",
+  "Equipment deliveries continue in combat at a reduced rate.": "Teçhizat teslimatları muharebede daha düşük hızla devam eder.",
+  "{0}: {1:0.###}": "{0}: {1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "{0} stratejik deposu: {2:0.0} kapasitenin {1:0.0} kadarı ({3:P0})\nSanayi ve ithalattan günlük ikmal: +{4:0.00}\nGünlük harekât tüketimi: -{5:0.00}\nGünlük dayanıklı teçhizat yenilemesi: -{6:0.00}\nPersonel kayıpları, dayanıklı teçhizat ve mühimmat ayrıdır. Teslimatlar gerçek depo malzemesi harcar."
+}

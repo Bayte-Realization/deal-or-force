@@ -1,0 +1,11 @@
+{
+  "Week {0}": "{0}. Hafta",
+  "Treasury {0}": "Hazine {0}",
+  "Sites {0}/{1}": "Şantiyeler {0}/{1}",
+  "Open the week's taxes and spending.": "Haftanın vergilerini ve harcamalarını aç.",
+  "Open the treasury and the debt.": "Hazineyi ve devlet borcunu aç.",
+  "Open this good on the market.": "Bu malı piyasada aç.",
+  "Open the construction queue.": "İnşaat sırasını aç.",
+  "Winter roads carry {0:P0} of fair-weather traffic.": "Kış yolları açık hava trafiğinin {0:P0} kadarını taşır.",
+  "Winter roads there carry {0:P0} of fair-weather traffic.": "Oradaki kış yolları açık hava trafiğinin {0:P0} kadarını taşır."
+}

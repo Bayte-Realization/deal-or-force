@@ -1,0 +1,11 @@
+{
+  "This command is disabled in this campaign.": "Bu komut bu seferde devre dışıdır.",
+  "Withdraw {0:0} division(s); {1:0} remain in combat.": "{0:0} tümen çekilir; {1:0} tümen muharebede kalır.",
+  "Stop this attack without moving or healing the formation.": "Birliği hareket ettirmeden veya iyileştirmeden bu taarruzu durdur.",
+  "Retreat destination: {0}.": "Çekilme hedefi: {0}.",
+  "Retreat costs recovery time; it does not restore men or equipment.": "Çekilme toparlanma süresi gerektirir; asker veya teçhizat geri kazandırmaz.",
+  "Hide formations": "Birlikleri gizle",
+  "Show formations": "Birlikleri göster",
+  "Encircled defenders are holding": "Kuşatılmış savunucular direniyor",
+  "The last combat round continued despite spent organisation. Losses and supply still matter.": "Moral tükenmesine rağmen son muharebe turu devam etti. Kayıplar ve ikmal hâlâ önemlidir."
+}

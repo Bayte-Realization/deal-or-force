@@ -1,0 +1,23 @@
+{
+  "All matching initiatives": "Eşleşen tüm girişimler",
+  "Cabinet": "Kabine",
+  "RISING POLITICIANS & CANDIDATE POOL": "YÜKSELEN SİYASETÇİLER VE ADAY HAVUZU",
+  "Scout new candidates": "Yeni adaylar ara",
+  "Appoint to cabinet": "Kabineye ata",
+  "Install as leader": "Lider olarak ata",
+  "Scouted a new slate of rising politicians.": "Yükselen siyasetçilerden oluşan yeni bir liste bulundu.",
+  "Generate a fresh set of politician candidates from your country's cultural name pool.": "Ülkenin kültürel ad havuzundan yeni siyasetçi adayları oluştur.",
+  "Appointment order submitted.": "Atama emri iletildi.",
+  "Appointment cost: {0}": "Atama maliyeti: {0}",
+  "Insufficient treasury for this appointment.": "Bu atama için hazine yetersiz.",
+  "chronicle.minister_died": "{3} adlı bakanın vefatının ardından {0} kabinesinde bir makam boşaldı.",
+  "chronicle.government_head_died": "{0} hükûmet başkanı hayatını kaybetti; görevi {3} devraldı.",
+  "{0} initiatives · {1} ready": "{0} girişim · {1} hazır",
+  "No active diplomatic ties.": "Etkin diplomatik bağ yok.",
+  "Subject status": "Bağımlılık statüsü",
+  "Comparison": "Karşılaştırma",
+  "Relations": "İlişkiler",
+  "Actions": "Eylemler",
+  "Liberty desire": "Özgürlük arzusu",
+  "{0} initiatives · scroll to browse": "{0} girişim · göz atmak için kaydır"
+}

@@ -1,0 +1,6 @@
+{
+  "Show country tags": "Ülke etiketlerini göster",
+  "Show country IDs beside map names and in country headers. Useful for console commands, saves and modding. Can also be toggled with tags or tdebug.": "Harita adlarının yanında ve ülke başlıklarında ülke kimliklerini göster. Konsol komutları, kayıtlar ve modlama için kullanışlıdır. Ayrıca tags veya tdebug komutlarıyla da açılıp kapatılabilir.",
+  "Country tags: on": "Ülke etiketleri: açık",
+  "Country tags: off": "Ülke etiketleri: kapalı"
+}

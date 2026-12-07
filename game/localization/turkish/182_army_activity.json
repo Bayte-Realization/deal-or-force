@@ -1,0 +1,9 @@
+{
+  "Embarked: this formation cannot launch a land assault until it disembarks.": "Gemide: bu birlik karaya çıkana kadar kara taarruzu başlatamaz.",
+  "Support fire only: this order helps a battle but does not occupy empty ground.": "Yalnızca ateş desteği: bu emir muharebeye destek verir ancak boş toprağı işgal etmez.",
+  "March order: {0:N0} route step(s) remain. Arrival at the assigned position is still pending.": "Yürüyüş emri: {0:N0} rota adımı kaldı. Atanan konuma varış henüz gerçekleşmedi.",
+  "The AI has not started this offensive plan ({0:P0} prepared). Readiness and strategy still determine when it can attack.": "Yapay zekâ bu taarruz planını henüz başlatmadı ({0:P0} hazır). Ne zaman saldırabileceğini yine hazırlık durumu ve strateji belirler.",
+  "Embarked: {0:N0}": "Gemide: {0:N0}",
+  "Support fire only: {0:N0}": "Yalnızca ateş desteği: {0:N0}",
+  "Marching: {0:N0}": "Yürüyüşte: {0:N0}"
+}

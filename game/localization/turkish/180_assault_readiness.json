@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "OTOMATİK TAARRUZ",
+  "Already in battle; readiness is checked before a new assault.": "Zaten muharebede; yeni bir taarruzdan önce hazırlık durumu kontrol edilir.",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "Asgari taarruz hazırlığı karşılandı; yine de erişilebilir ve savunulan bir hedef gerekir. Bu bir zafer tahmini değildir.",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "Doğrudan verilen bir emir otomatik hazırlık eşiğini aşar. Düşük ikmal veya moral yine de taarruzu zayıflatır.",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "Taarruz planı duraklatıldı. Uygula planı sürdürür; Hazırla birliği hattında tutar.",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "Toparlanıyor: yeni bir otomatik taarruza {0:N0} gün.",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "Moral bekleniyor: mevcut {0:P1}; {1:P1} üzeri gerekli. Toparlanmak için hattı tut veya ihtiyatları kullan.",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "İkmal bekleniyor: mevcut {0:P1}; {1:P1} üzeri gerekli. Yığılmayı azalt veya ikmal koridorunu iyileştir.",
+  "This formation has no automatic assault order.": "Bu birliğin otomatik taarruz emri yok.",
+  "No current formation is available for an assault.": "Şu anda taarruz için uygun mevcut bir birlik yok.",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "Bunlar bir zafer tahmini değil, otomatik taarruz için asgari koşullardır. Emirler, erişim, düşman gücü ve muharebe cephesi genişliği yine belirleyicidir.",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "Otomatik taarruz: {1:N0} birlikten {0:N0} tanesi asgari koşulu karşılıyor.",
+  "Already fighting: {0:N0}": "Zaten çarpışan: {0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "Doğrudan emirler: {0:N0}; otomatik durum eşikleri uygulanmaz.",
+  "Plans paused: {0:N0}": "Duraklatılmış planlar: {0:N0}",
+  "Recovering: {0:N0}": "Toparlanan: {0:N0}",
+  "Waiting for organisation: {0:N0}": "Moral bekleyen: {0:N0}",
+  "Waiting for supply: {0:N0}": "İkmal bekleyen: {0:N0}"
+}
