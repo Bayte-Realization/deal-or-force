@@ -1,0 +1,35 @@
+// The world on 1 January 1986, as a scenario with a world of its own.
+//
+// A TEST version (studio board T8, PortAlpha 0.10.1.5): the countries, borders, figures,
+// governments, rulers, blocs, wars and nuclear club of 1986 on the game's own mechanics. The
+// era's own content - Cold War events, era AI, characters and parties - comes with 0.10.2.0
+// (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md).
+//
+//   history           history/<category>/1986/ in the base game: the countries' figures,
+//                     politics and rulers, the blocs, the wars and the nuclear club
+//                     (data by the Antigravity studio, sources in
+//                     docs/HISTORICAL_SOURCES_AND_LICENSES_RU.md)
+//   history_inherits  the regions' geography (people, peoples, deposits) is 2024's
+//   roster            the 205 countries of 1986: the USSR, Yugoslavia, Czechoslovakia, the GDR,
+//                     South Yemen and the trust territories added, their successors merged
+//   ownership         every province of the map, by number, as it was held on that morning;
+//                     West Berlin's rows by point come last and give it to the Federal Republic
+//   flags             no factions: 2024's Houthis and Rapid Support Forces are not 1986's
+//   exclude_paths     2024's flashpoint events (Taiwan doctrines, Syria, Myanmar)
+//   player_country    the seat the campaign opens on; the country picker can still change it
+{
+  "id": "1986",
+  "name": "The world in 1986",
+  "description": "1 January 1986. Gorbachev has been General Secretary for ten months; the Warsaw Pact still stands on the Elbe, Germany is two states and Yugoslavia is one. The Iran-Iraq war is in its sixth year, and Libya and Chad are fighting over the Aouzou Strip. A test version: the countries and borders are 1986's; the era's own events, characters and parties come later.",
+  "listed": true,
+  "generated_world": true,
+  "history": "1986",
+  "history_inherits": { "states": "2024" },
+  "start": "1986-01-01",
+  "player_country": "SOV",
+  "roster": "history/countries/1986/00_roster.csv",
+  "ownership": "history/provinces/1986/ownership.csv",
+  "flags": { "seeds_factions": false },
+  "defines": { "ScenarioWarNegotiationLockDays": 240 },
+  "exclude_paths": ["events/99_wave6g_flashpoints.json"]
+}
