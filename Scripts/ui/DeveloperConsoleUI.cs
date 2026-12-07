@@ -68,7 +68,7 @@ public partial class DealOrForceGame
         SetSpeed = speed => SetSpeed(speed),
         ToggleFreeCamera = ToggleFreeCamera,
         ClearArmySelectionAndClose = ClearArmySelectionAndClose,
-        OpenPeaceConference = OpenPeaceConference,
+        OpenPeaceConference = war => OpenPeaceConference(war),
         ApplySkinOverlay = errors => ApplySkinOverlay(errors),
         RestoreCampaignFromSlot = RestoreCampaignFromSlot,
         CreateSupportReport = CreateSupportReport,

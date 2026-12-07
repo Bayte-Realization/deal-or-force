@@ -55,6 +55,8 @@ public partial class DealOrForceGame
         figures.AddChild(leverage); figures.AddChild(demand);
         _peaceLeverageValue = leverage.GetNode<Label>("FigureValue");
         _peaceDemandValue = demand.GetNode<Label>("FigureValue");
+        _peaceLeverageCaption = leverage.GetNode<Label>("FigureCaption");
+        _peaceDemandCaption = demand.GetNode<Label>("FigureCaption");
         _peaceBudget = Title("", 12, Ui.Colour("text.muted"));
         _peaceBudget.Name = "PeaceBudgetSummary";
         rows.AddChild(_peaceBudget);
