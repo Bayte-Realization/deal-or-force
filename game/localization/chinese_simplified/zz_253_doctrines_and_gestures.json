@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "陆军学说",
+  "air doctrine": "空军学说",
+  "naval doctrine": "海军学说",
+  "general doctrine": "总体学说",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "兵书架共有四层——陆军、空军、海军与总参谋部——每层每次只能摆上一部学说。四层彼此并行研习：陆军改写了自家兵书，海军也不会因此忘却自己的条文。各军种条文以本军种经验研习，总参谋部兵书则以政治点数研习。速成研习花费更高，但可立竿见影。{0}，随后该军种将重新操练自己原以为熟稔的战法，直至新条文彻底贯通。",
+  "Abandoning a book on a shelf costs {0} political points": "撤换架上兵书需消耗 {0} 点政治点数",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "书架空置。任何兵书的首篇条文均不消耗政治点数；日后半途撤换则会。",
+  "{0}/week · next staff article {1}": "{0}/周 · 下一篇参谋条文：{1}",
+  "This service is already learning an article.": "该军种已在研习一项条文。",
+  "Doctrine of the shock": "突击学说",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "在一点施以雷霆一击：装甲、集中与追击，丝毫不为第二天留手。",
+  "Doctrine of infiltration": "渗透学说",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "从敌阵内部展开作战：巡逻队、突击分队，以及真正掌握脚下土地的小股部队。",
+  "Doctrine of the long reach": "远程打击学说",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "打击敌国本身而非仅针对敌军：航程、基地与持续数月的空中战役。",
+  "Doctrine of the undersea": "潜艇破交学说",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "袭扰敌国海上运输：潜艇、狼群与无需主力战列舰队维持的海上封锁。",
+  "Doctrine of the general staff": "总参谋部学说",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "把战争当作一门组织科学：经得起交火考验的计划、及时送达的情报，以及懂得临机改弦更张的参谋班子。",
+  "Doctrine of national mobilisation": "全国总动员学说",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "倾举国全部分量投入战争：名册、工厂、运输线，以及推动它们日夜运转的政治意志。"
+}

@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "{0} 军队发生分裂：不肯追随政变的军官占据了部分国土，{1} 正与本国政府交战。",
+  "chronicle.mass_desertion": "{0}：士兵正成千上万地开小差——一周内逃兵高达 {2} 人。",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0}（{1}，能力 {2:0}%，{3} 胜 / {4} 负）",
+  "chronicle.great_battle": "{3}战役：{0}在{2}指挥下击败{1}。",
+  "chronicle.general_fallen": "{0}指挥官{2}在{3}溃败后阵亡、被俘或被撤职。",
+  "Steady": "稳健",
+  "Thruster": "猛攻型",
+  "Stonewall": "磐石防守",
+  "Reckless": "鲁莽",
+  "general.trait.cautious": "谨慎",
+  "Inspiring": "鼓舞人心",
+  "Political appointee": "政治任命",
+  "Master of manoeuvre": "机动大师",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "严格按条令行事且稳妥称职。大多数军队都由这类将领指挥。",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "全力寻求突破并持续施压：靠人员代价换取推进战果的指挥官。",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "就地筑垒、寸土不让。进攻迟缓，但极难将其逐出阵地。",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "勇猛却急躁，常疏于顾及两翼：奏效时势如破竹，失手时一溃千里。",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "从不轻易折损大军，却也很少赢下战争。总要等到胜算十足才肯出击。",
+  "The troops would follow this commander anywhere, and in the end they do.": "士兵愿随这位指挥官赴汤蹈火，而他们最终也确实如此。",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "兵权来自宫廷而非参谋学院，全军上下对此心知肚明。",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "一代名将：洞察地形、寻觅战线缝隙，总在敌军重击落空前移师他处。"
+}

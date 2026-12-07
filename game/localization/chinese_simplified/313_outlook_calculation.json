@@ -1,0 +1,8 @@
+{
+  "Show calculation": "显示计算明细",
+  "Hide calculation": "隐藏计算明细",
+  "How the target is calculated": "目标稳定度的计算方式",
+  "Target under current conditions: {0}": "当前条件下的目标水平：{0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} 个百分点",
+  "Read the stability calculation without hovering. This does not change policy.": "无需悬停鼠标即可直接阅读稳定度计算详情。此项切换不会改动任何政策。"
+}

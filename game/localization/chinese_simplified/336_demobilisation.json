@@ -1,0 +1,18 @@
+{
+  "Disband": "解散",
+  "Confirm": "确认",
+  "Decommission": "退役拆解",
+  "Disband (Delete)\nSend the selected divisions home: their men go back to the manpower reserve. Not in battle or aboard a ship. Press twice to confirm.": "解散部队（Delete）\n遣散选中的师回家：兵员将退回国家人力储备。战斗中或登船期间不可执行。连按两次以确认。",
+  "Disband {0:N0} division(s), {1:N0} men? Press Disband (or Delete) again to confirm.": "确定解散 {0:N0} 个师（共 {1:N0} 人）？请再次点击「解散」（或按 Delete）确认。",
+  "{0:N0} division(s) sent home.": "已遣散 {0:N0} 个师归乡。",
+  "Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm.": "退役拆解\n将该舰队从海军序列中撤销：部分舰体造价将退回，船台在建舰艇亦一并取消。交战中或载有陆军时不可执行。连按两次以确认。",
+  "Decommission {0} ({1:N0} hulls)? Press Decommission again to confirm.": "确定将{0}（{1:N0} 艘舰艇）退役？请再次点击「退役拆解」确认。",
+  "{0} decommissioned; {1} back to the treasury.": "{0} 已退役拆解；{1} 资金退回国库。",
+  "That formation is not yours.": "该部队并不属于你方。",
+  "{0} is in action.": "{0}正在战斗中。",
+  "{0} is aboard a ship. Put it ashore first.": "{0} 正在海上乘船。请先让其登陆。",
+  "{0} is serving abroad as volunteers.": "{0} 正在海外作为志愿军服役。",
+  "That fleet is not yours.": "该舰队并不属于你方。",
+  "Troops are aboard. Put them ashore first.": "舰上尚载有部队。请先让部队登陆。",
+  "The fleet is in action.": "该舰队正在交战之中。"
+}
