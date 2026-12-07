@@ -1,0 +1,20 @@
+{
+  "Choose training region on map": "在地圖上選取訓練地區",
+  "Keep this template, batch size and posture, then click an owned training region on the map.": "保留此編制範本、梯次規模與徵募模式，接著點選地圖上一個本國訓練地區。",
+  "Place recruitment: {0}": "配置徵兵：{0}",
+  "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "將游標懸停於本國地區上即可檢視訓練條件。點選可排入一個梯次；按 Escape 或滑鼠右鍵結束配置。",
+  "Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "在地圖上移動游標。訓練歸屬於地區；完訓的各師將部署於該地區內的一個受控省份。",
+  "Recruitment catalogue": "徵兵目錄",
+  "Rapid call-up placement": "快速徵召",
+  "Emergency mobilisation placement": "緊急動員",
+  "Standard training placement": "常規訓練",
+  "{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}": "{0} × {1} · {2}\n立即支付：{3} · {4:N0} 名新兵 · 訓練 {5} 天\n訓練中梯次 {6}/{7}",
+  "Click to begin training here": "點選此處開始訓練",
+  "Depot {0}: need {1:0.#}, have {2:0.#}": "倉庫 {0}：需要 {1:0.#}，庫存 {2:0.#}",
+  "Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}": "地區梯次上限：{0}\n補購短缺倉庫物資：{1}\n{2}",
+  "Posture effects: stability −{0:P1}; regional unrest +{1:P1}; living standard −{2:P1}.": "徵募模式影響：穩定度 −{0:P1}；地區動盪度 +{1:P1}；生活水準 −{2:P1}。",
+  "Wait for the current world update before choosing a training region.": "請等待目前世界更新完成後再選取訓練地區。",
+  "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "已在{0}排入訓練：{1} × {2}，已支付 {3}，訓練期 {4} 天。可點選其他地區或結束配置。",
+  "Recruitment order submitted. The host will validate this training region.": "徵兵指令已送出。主機將驗證此訓練地區。",
+  "Recruitment is disabled in this campaign.": "本戰役已停用徵兵功能。"
+}
