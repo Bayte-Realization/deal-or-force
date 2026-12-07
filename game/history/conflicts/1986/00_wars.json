@@ -1,9 +1,53 @@
 {
   "_meta": {
     "scenario_date": "1986-01-01",
-    "source": "Historical conflict registry (Wikidata CC0; UCDP/PRIO reference-only conceptual taxonomy)",
+    "source": "Historical conflict registry (Wikidata CC0; historical treaty & diplomatic records)",
     "war_count": 18
   },
+  "opening_wars": [
+    {
+      "name": "Iran-Iraq War",
+      "attacker": "IRQ",
+      "defender": "IRN",
+      "justification": "irredentism",
+      "claim": [
+        "Khuzestan"
+      ],
+      "memories": [
+        "declared_war_on_us",
+        "fought_a_war"
+      ],
+      "front_share": 0.9
+    },
+    {
+      "name": "Chadian-Libyan Conflict",
+      "attacker": "LBY",
+      "defender": "TCD",
+      "justification": "irredentism",
+      "claim": [
+        "Tibesti|Borkou|Ennedi"
+      ],
+      "memories": [
+        "declared_war_on_us",
+        "fought_a_war"
+      ],
+      "front_share": 0.65
+    },
+    {
+      "name": "Western Sahara War",
+      "attacker": "MAR",
+      "defender": "ESH",
+      "justification": "irredentism",
+      "claim": [
+        "Western Sahara"
+      ],
+      "memories": [
+        "declared_war_on_us",
+        "fought_a_war"
+      ],
+      "front_share": 0.7
+    }
+  ],
   "wars": [
     {
       "id": "iran_iraq_war",
@@ -28,7 +72,7 @@
       "name": "Soviet-Afghan War",
       "start_date": "1979-12-24",
       "attackers": [
-        "SUN",
+        "SOV",
         "AFG"
       ],
       "defenders": [],
@@ -97,7 +141,7 @@
       "intensity": "proxy_war",
       "cuban_expeditionary_support": "CUB",
       "sponsors": [
-        "SUN",
+        "SOV",
         "CUB",
         "USA",
         "ZAF"
@@ -167,7 +211,7 @@
       ],
       "intensity": "civil_war",
       "sponsors": [
-        "SUN",
+        "SOV",
         "CUB"
       ]
     },
@@ -252,7 +296,7 @@
       "sponsors": [
         "USA",
         "HND",
-        "SUN",
+        "SOV",
         "CUB"
       ]
     },
@@ -398,7 +442,7 @@
   "movements": [
     {
       "id": "afg_mujahideen",
-      "tag": "MJH",
+      "movement_code": "MJH",
       "name": "Afghan Mujahideen Coalition",
       "parent": "AFG",
       "peoples": [
@@ -428,7 +472,7 @@
     },
     {
       "id": "khm_cgdk",
-      "tag": "CDK",
+      "movement_code": "CDK",
       "name": "Coalition Government of Democratic Kampuchea",
       "parent": "KHM",
       "peoples": [
@@ -454,7 +498,7 @@
     },
     {
       "id": "ago_unita",
-      "tag": "UNI",
+      "movement_code": "UNI",
       "name": "UNITA",
       "parent": "AGO",
       "peoples": [
@@ -479,7 +523,7 @@
     },
     {
       "id": "moz_renamo",
-      "tag": "RNM",
+      "movement_code": "RNM",
       "name": "RENAMO",
       "parent": "MOZ",
       "peoples": [
@@ -504,7 +548,7 @@
     },
     {
       "id": "sdn_spla",
-      "tag": "SPL",
+      "movement_code": "SPL",
       "name": "SPLA / SPLM",
       "parent": "SDN",
       "peoples": [
@@ -530,7 +574,7 @@
     },
     {
       "id": "eth_eplf",
-      "tag": "EPL",
+      "movement_code": "EPL",
       "name": "Eritrean People's Liberation Front (EPLF)",
       "parent": "ETH",
       "peoples": [
@@ -555,7 +599,7 @@
     },
     {
       "id": "eth_tplf",
-      "tag": "TPL",
+      "movement_code": "TPL",
       "name": "Tigray People's Liberation Front (TPLF)",
       "parent": "ETH",
       "peoples": [
@@ -576,7 +620,7 @@
     },
     {
       "id": "esh_polisario",
-      "tag": "POLI",
+      "movement_code": "POLI",
       "name": "Polisario Front",
       "parent": "MAR",
       "peoples": [
@@ -599,7 +643,7 @@
     },
     {
       "id": "lbn_hezbollah",
-      "tag": "HZB",
+      "movement_code": "HZB",
       "name": "Lebanese Armed Factions & Hezbollah",
       "parent": "LBN",
       "peoples": [
@@ -623,7 +667,7 @@
     },
     {
       "id": "nic_contras",
-      "tag": "CNT",
+      "movement_code": "CNT",
       "name": "Fuerza Democratica Nicaraguense (Contras)",
       "parent": "NIC",
       "peoples": [
@@ -648,7 +692,7 @@
     },
     {
       "id": "slv_fmln",
-      "tag": "FML",
+      "movement_code": "FML",
       "name": "FMLN",
       "parent": "SLV",
       "peoples": [
@@ -672,7 +716,7 @@
     },
     {
       "id": "gtm_urng",
-      "tag": "URN",
+      "movement_code": "URN",
       "name": "URNG",
       "parent": "GTM",
       "peoples": [
@@ -696,7 +740,7 @@
     },
     {
       "id": "per_sendero",
-      "tag": "SNP",
+      "movement_code": "SNP",
       "name": "Sendero Luminoso",
       "parent": "PER",
       "peoples": [
@@ -717,7 +761,7 @@
     },
     {
       "id": "col_farc",
-      "tag": "FRC",
+      "movement_code": "FRC",
       "name": "FARC-EP",
       "parent": "COL",
       "peoples": [
@@ -739,7 +783,7 @@
     },
     {
       "id": "lka_ltte",
-      "tag": "LTT",
+      "movement_code": "LTT",
       "name": "Liberation Tigers of Tamil Eelam",
       "parent": "LKA",
       "peoples": [
@@ -760,7 +804,7 @@
     },
     {
       "id": "ind_khalistan",
-      "tag": "KHL",
+      "movement_code": "KHL",
       "name": "Khalistan Militants",
       "parent": "IND",
       "peoples": [
@@ -783,7 +827,7 @@
     },
     {
       "id": "gbr_pira",
-      "tag": "IRA",
+      "movement_code": "IRA",
       "name": "Provisional Irish Republican Army",
       "parent": "GBR",
       "peoples": [
@@ -806,7 +850,7 @@
     },
     {
       "id": "esp_eta",
-      "tag": "ETA",
+      "movement_code": "ETA",
       "name": "Euskadi Ta Askatasuna (ETA)",
       "parent": "ESP",
       "peoples": [
@@ -827,7 +871,7 @@
     },
     {
       "id": "phl_npa",
-      "tag": "NPA",
+      "movement_code": "NPA",
       "name": "New People's Army (CPP-NPA)",
       "parent": "PHL",
       "peoples": [
@@ -849,7 +893,7 @@
     },
     {
       "id": "pol_solidarity",
-      "tag": "SOLI",
+      "movement_code": "SOLI",
       "name": "Solidarity (Solidarnosc Underground)",
       "parent": "POL",
       "peoples": [
@@ -874,7 +918,7 @@
     },
     {
       "id": "zaf_anc_mk",
-      "tag": "ANC",
+      "movement_code": "ANC",
       "name": "ANC / uMkhonto we Sizwe",
       "parent": "ZAF",
       "peoples": [
@@ -890,7 +934,7 @@
         "za_ec"
       ],
       "sponsors": [
-        "SUN",
+        "SOV",
         "AGO",
         "ZMB",
         "SWE"
@@ -902,7 +946,7 @@
     },
     {
       "id": "nld_papua_opm",
-      "tag": "OPM",
+      "movement_code": "OPM",
       "name": "Free Papua Movement (OPM)",
       "parent": "IDN",
       "peoples": [
@@ -926,7 +970,7 @@
     },
     {
       "id": "idn_fretilin",
-      "tag": "FRT",
+      "movement_code": "FRT",
       "name": "FRETILIN (East Timor Resistance)",
       "parent": "IDN",
       "peoples": [
@@ -951,7 +995,7 @@
     },
     {
       "id": "pal_plo",
-      "tag": "PLO",
+      "movement_code": "PLO",
       "name": "Palestine Liberation Organization (First Intifada Prelude)",
       "parent": "ISR",
       "peoples": [
@@ -968,7 +1012,7 @@
       "sponsors": [
         "IRQ",
         "DZA",
-        "SUN"
+        "SOV"
       ],
       "cadres": 12000,
       "government": "provisional_government",
@@ -980,7 +1024,7 @@
     {
       "between": [
         "USA",
-        "SUN"
+        "SOV"
       ],
       "structural": 80,
       "tension": 75,
@@ -1124,75 +1168,79 @@
   ],
   "sponsorships": [
     {
-      "sponsor": "USA",
-      "client": "PAK",
+      "sponsor": "FRA",
+      "client": "TCD",
       "war": [
-        "AFG",
-        "afg_mujahideen"
-      ],
-      "level": 3
-    },
-    {
-      "sponsor": "SAU",
-      "client": "PAK",
-      "war": [
-        "AFG",
-        "afg_mujahideen"
-      ],
-      "level": 3
-    },
-    {
-      "sponsor": "SUN",
-      "client": "AFG",
-      "war": [
-        "SUN",
-        "afg_mujahideen"
-      ],
-      "level": 3
-    },
-    {
-      "sponsor": "CUB",
-      "client": "AGO",
-      "war": [
-        "AGO",
-        "ago_unita"
-      ],
-      "level": 3
-    },
-    {
-      "sponsor": "USA",
-      "client": "ZAF",
-      "war": [
-        "AGO",
-        "ago_unita"
+        "LBY",
+        "TCD"
       ],
       "level": 2
     },
     {
-      "sponsor": "USA",
-      "client": "SLV",
+      "sponsor": "DZA",
+      "client": "ESH",
       "war": [
-        "SLV",
-        "slv_fmln"
+        "MAR",
+        "ESH"
       ],
+      "level": 1
+    }
+  ],
+  "insurgency_backings": [
+    {
+      "backer": "USA",
+      "recipient": "PAK",
+      "conflict_id": "soviet_afghan_war",
+      "movement": "afg_mujahideen",
       "level": 3
     },
     {
-      "sponsor": "USA",
-      "client": "HND",
-      "war": [
-        "NIC",
-        "nic_contras"
-      ],
+      "backer": "SAU",
+      "recipient": "PAK",
+      "conflict_id": "soviet_afghan_war",
+      "movement": "afg_mujahideen",
       "level": 3
     },
     {
-      "sponsor": "CHN",
-      "client": "THA",
-      "war": [
-        "VNM",
-        "khm_cgdk"
-      ],
+      "backer": "SOV",
+      "recipient": "AFG",
+      "conflict_id": "soviet_afghan_war",
+      "movement": "afg_mujahideen",
+      "level": 3
+    },
+    {
+      "backer": "CUB",
+      "recipient": "AGO",
+      "conflict_id": "angolan_civil_war",
+      "movement": "ago_unita",
+      "level": 3
+    },
+    {
+      "backer": "USA",
+      "recipient": "ZAF",
+      "conflict_id": "angolan_civil_war",
+      "movement": "ago_unita",
+      "level": 2
+    },
+    {
+      "backer": "USA",
+      "recipient": "SLV",
+      "conflict_id": "salvadoran_civil_war",
+      "movement": "slv_fmln",
+      "level": 3
+    },
+    {
+      "backer": "USA",
+      "recipient": "HND",
+      "conflict_id": "nicaraguan_contra_war",
+      "movement": "nic_contras",
+      "level": 3
+    },
+    {
+      "backer": "CHN",
+      "recipient": "THA",
+      "conflict_id": "cambodian_vietnamese_war",
+      "movement": "khm_cgdk",
       "level": 2
     }
   ],
@@ -1248,11 +1296,11 @@
     {
       "id": "chernobyl_nuclear_accident",
       "date": "1986-04-26",
-      "nation": "SUN",
+      "nation": "SOV",
       "region": "ua_32",
       "title_ru": "Чернобыльская катастрофа",
       "title_en": "Chernobyl Nuclear Disaster",
-      "summary": "Catastrophic nuclear accident in Ukrainian SSR triggers major economic, ecological, and glasnost shock."
+      "summary": "Catrophic nuclear accident in Ukrainian SSR triggers major economic, ecological, and glasnost shock."
     },
     {
       "id": "reykjavik_summit_1986",
@@ -1260,7 +1308,7 @@
       "nation": "ISL",
       "parties": [
         "USA",
-        "SUN"
+        "SOV"
       ],
       "title_ru": "Саммит в Рейкьявике",
       "title_en": "Reykjavik Summit (Reagan-Gorbachev)",

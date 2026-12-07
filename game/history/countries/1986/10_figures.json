@@ -3023,6 +3023,24 @@
     "prestige": 13,
     "manpower": 54800
   },
+  "SOV": {
+    "population": 279000000,
+    "gdp": 2150,
+    "treasury": 252.84,
+    "public_debt": 344,
+    "credit_confidence": 0.72,
+    "tax_rate": 0.44,
+    "military_spending": 0.145,
+    "trade_policy": "StrategicAutarky",
+    "literacy": 0.995,
+    "urbanisation": 0.655,
+    "agriculture": 0.145,
+    "standard_of_living": 0.61,
+    "stability": 0.74,
+    "war_support": 0.56,
+    "prestige": 85,
+    "manpower": 2232000
+  },
   "SPM": {
     "population": 6100,
     "gdp": 0.08,
@@ -3058,24 +3076,6 @@
     "war_support": 0.12,
     "prestige": 5,
     "manpower": 864
-  },
-  "SUN": {
-    "population": 279000000,
-    "gdp": 2150,
-    "treasury": 252.84,
-    "public_debt": 344,
-    "credit_confidence": 0.72,
-    "tax_rate": 0.44,
-    "military_spending": 0.145,
-    "trade_policy": "StrategicAutarky",
-    "literacy": 0.995,
-    "urbanisation": 0.655,
-    "agriculture": 0.145,
-    "standard_of_living": 0.61,
-    "stability": 0.74,
-    "war_support": 0.56,
-    "prestige": 85,
-    "manpower": 2232000
   },
   "SUR": {
     "population": 380000,

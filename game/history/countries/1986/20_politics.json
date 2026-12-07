@@ -8,13 +8,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Beatrix",
-    "head_of_state_birth_year": 1938,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Henny Eman",
-    "head_of_government_birth_year": 1948,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "AFG": {
     "government": "one_party_state",
@@ -27,13 +21,7 @@
       "service_mass",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Babrak Karmal",
-    "head_of_state_birth_year": 1929,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Sultan Ali Keshtmand",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "AGO": {
     "government": "one_party_state",
@@ -46,13 +34,7 @@
       "energy_sovereign",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Jose Eduardo dos Santos",
-    "head_of_state_birth_year": 1942,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Jose Eduardo dos Santos",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "AIA": {
     "government": "constitutional_monarchy",
@@ -63,13 +45,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Emile Gumbs",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "ALA": {
     "government": "parliamentary_republic",
@@ -81,13 +57,7 @@
       "fiscal_balanced",
       "administration_local",
       "trade_open"
-    ],
-    "head_of_state": "Mauno Koivisto",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Folke Woivalin",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "ALB": {
     "government": "one_party_state",
@@ -100,13 +70,7 @@
       "industry_directed",
       "media_directed",
       "security_military"
-    ],
-    "head_of_state": "Ramiz Alia",
-    "head_of_state_birth_year": 1925,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Adil Carcani",
-    "head_of_government_birth_year": 1922,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "AND": {
     "government": "constitutional_monarchy",
@@ -117,13 +81,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Francois Mitterrand",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Josep Pintat-Solans",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "ANT": {
     "government": "constitutional_monarchy",
@@ -134,13 +92,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Beatrix",
-    "head_of_state_birth_year": 1938,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Don Martina",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "ARE": {
     "government": "absolute_monarchy",
@@ -152,13 +104,7 @@
       "fiscal_investment",
       "energy_sovereign",
       "trade_open"
-    ],
-    "head_of_state": "Zayed bin Sultan Al Nahyan",
-    "head_of_state_birth_year": 1918,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Rashid bin Saeed Al Maktoum",
-    "head_of_government_birth_year": 1912,
-    "head_of_government_trait": "industrialist"
+    ]
   },
   "ARG": {
     "government": "presidential_republic",
@@ -170,13 +116,7 @@
       "fiscal_balanced",
       "rights_association",
       "trade_protected"
-    ],
-    "head_of_state": "Raul Alfonsin",
-    "head_of_state_birth_year": 1927,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Raul Alfonsin",
-    "head_of_government_birth_year": 1927,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "ASM": {
     "government": "presidential_republic",
@@ -187,13 +127,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "A. P. Lutali",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "ATG": {
     "government": "constitutional_monarchy",
@@ -204,13 +138,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Vere Bird",
-    "head_of_government_birth_year": 1910,
-    "head_of_government_trait": "populist"
+    ]
   },
   "AUS": {
     "government": "constitutional_monarchy",
@@ -222,13 +150,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Bob Hawke",
-    "head_of_government_birth_year": 1929,
-    "head_of_government_trait": "populist"
+    ]
   },
   "AUT": {
     "government": "parliamentary_republic",
@@ -240,13 +162,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Rudolf Kirchschlager",
-    "head_of_state_birth_year": 1915,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Fred Sinowatz",
-    "head_of_government_birth_year": 1929,
-    "head_of_government_trait": "welfare_architect"
+    ]
   },
   "BDI": {
     "government": "military_junta",
@@ -257,13 +173,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Jean-Baptiste Bagaza",
-    "head_of_state_birth_year": 1946,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Jean-Baptiste Bagaza",
-    "head_of_government_birth_year": 1946,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "BEL": {
     "government": "constitutional_monarchy",
@@ -276,13 +186,7 @@
       "welfare_universal",
       "administration_local",
       "trade_open"
-    ],
-    "head_of_state": "Baudouin",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Wilfried Martens",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "BEN": {
     "government": "one_party_state",
@@ -293,13 +197,7 @@
     "laws": [
       "fiscal_balanced",
       "industry_directed"
-    ],
-    "head_of_state": "Mathieu Kerekou",
-    "head_of_state_birth_year": 1933,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Mathieu Kerekou",
-    "head_of_government_birth_year": 1933,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "BFA": {
     "government": "military_junta",
@@ -311,13 +209,7 @@
       "fiscal_investment",
       "education_universal",
       "security_military"
-    ],
-    "head_of_state": "Thomas Sankara",
-    "head_of_state_birth_year": 1949,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Thomas Sankara",
-    "head_of_government_birth_year": 1949,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "BGD": {
     "government": "military_junta",
@@ -329,13 +221,7 @@
       "fiscal_balanced",
       "industry_open",
       "security_military"
-    ],
-    "head_of_state": "Hussain Muhammad Ershad",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Mizanur Rahman Chowdhury",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "BGR": {
     "government": "one_party_state",
@@ -347,13 +233,7 @@
       "fiscal_balanced",
       "industry_directed",
       "nationalities_assimilation"
-    ],
-    "head_of_state": "Todor Zhivkov",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Grisha Filipov",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "BHR": {
     "government": "absolute_monarchy",
@@ -365,13 +245,7 @@
       "fiscal_balanced",
       "energy_sovereign",
       "trade_open"
-    ],
-    "head_of_state": "Isa bin Salman Al Khalifa",
-    "head_of_state_birth_year": 1933,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Khalifa bin Salman Al Khalifa",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "BHS": {
     "government": "constitutional_monarchy",
@@ -382,13 +256,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Lynden Pindling",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "populist"
+    ]
   },
   "BLZ": {
     "government": "constitutional_monarchy",
@@ -399,13 +267,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Manuel Esquivel",
-    "head_of_government_birth_year": 1940,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "BMU": {
     "government": "constitutional_monarchy",
@@ -416,13 +278,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "John Swan",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "BOL": {
     "government": "presidential_republic",
@@ -433,13 +289,7 @@
     "laws": [
       "fiscal_discipline",
       "industry_open"
-    ],
-    "head_of_state": "Victor Paz Estenssoro",
-    "head_of_state_birth_year": 1907,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Victor Paz Estenssoro",
-    "head_of_government_birth_year": 1907,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "BRA": {
     "government": "presidential_republic",
@@ -451,13 +301,7 @@
       "fiscal_balanced",
       "industry_mixed",
       "trade_protected"
-    ],
-    "head_of_state": "Jose Sarney",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Jose Sarney",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "BRB": {
     "government": "constitutional_monarchy",
@@ -469,13 +313,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Bernard St. John",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "BRN": {
     "government": "absolute_monarchy",
@@ -487,13 +325,7 @@
       "fiscal_investment",
       "energy_sovereign",
       "welfare_universal"
-    ],
-    "head_of_state": "Hassanal Bolkiah",
-    "head_of_state_birth_year": 1946,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Hassanal Bolkiah",
-    "head_of_government_birth_year": 1946,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "BTN": {
     "government": "absolute_monarchy",
@@ -504,13 +336,7 @@
     "laws": [
       "fiscal_balanced",
       "environment_restoration"
-    ],
-    "head_of_state": "Jigme Singye Wangchuck",
-    "head_of_state_birth_year": 1955,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Jigme Singye Wangchuck",
-    "head_of_government_birth_year": 1955,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "BWA": {
     "government": "presidential_republic",
@@ -521,13 +347,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Quett Masire",
-    "head_of_state_birth_year": 1925,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Quett Masire",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "CAF": {
     "government": "military_junta",
@@ -538,13 +358,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Andre Kolingba",
-    "head_of_state_birth_year": 1936,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Andre Kolingba",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "CAN": {
     "government": "constitutional_monarchy",
@@ -556,13 +370,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Brian Mulroney",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "CHE": {
     "government": "direct_democracy",
@@ -575,13 +383,7 @@
       "service_reserve",
       "administration_local",
       "trade_open"
-    ],
-    "head_of_state": "Alphons Egli",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Alphons Egli",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "CHL": {
     "government": "military_junta",
@@ -594,13 +396,7 @@
       "industry_open",
       "rights_emergency",
       "trade_open"
-    ],
-    "head_of_state": "Augusto Pinochet",
-    "head_of_state_birth_year": 1915,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Augusto Pinochet",
-    "head_of_government_birth_year": 1915,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "CHN": {
     "government": "one_party_state",
@@ -615,12 +411,6 @@
       "media_directed",
       "nationalities_settlement"
     ],
-    "head_of_state": "Deng Xiaoping",
-    "head_of_state_birth_year": 1904,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Zhao Ziyang",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "reformer",
     "cabinet": {
       "foreign": "trade_negotiator",
       "economy": "industrial_mobiliser",
@@ -638,13 +428,7 @@
       "fiscal_balanced",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Felix Houphouet-Boigny",
-    "head_of_state_birth_year": 1905,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Felix Houphouet-Boigny",
-    "head_of_government_birth_year": 1905,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "CMR": {
     "government": "one_party_state",
@@ -655,13 +439,7 @@
     "laws": [
       "fiscal_balanced",
       "industry_mixed"
-    ],
-    "head_of_state": "Paul Biya",
-    "head_of_state_birth_year": 1933,
-    "head_of_state_trait": "technocrat",
-    "head_of_government": "Paul Biya",
-    "head_of_government_birth_year": 1933,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "COD": {
     "government": "one_party_state",
@@ -673,13 +451,7 @@
       "fiscal_discipline",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Mobutu Sese Seko",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Kengo wa Dondo",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "COG": {
     "government": "one_party_state",
@@ -691,13 +463,7 @@
       "fiscal_investment",
       "energy_sovereign",
       "industry_directed"
-    ],
-    "head_of_state": "Denis Sassou Nguesso",
-    "head_of_state_birth_year": 1943,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Ange Edouard Poungui",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "COK": {
     "government": "constitutional_monarchy",
@@ -708,13 +474,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Tom Davis",
-    "head_of_government_birth_year": 1917,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "COL": {
     "government": "presidential_republic",
@@ -726,13 +486,7 @@
       "fiscal_balanced",
       "industry_mixed",
       "security_military"
-    ],
-    "head_of_state": "Belisario Betancur",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Belisario Betancur",
-    "head_of_government_birth_year": 1923,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "COM": {
     "government": "presidential_republic",
@@ -743,13 +497,7 @@
     "laws": [
       "fiscal_balanced",
       "security_ordinary"
-    ],
-    "head_of_state": "Ahmed Abdallah",
-    "head_of_state_birth_year": 1919,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Ahmed Abdallah",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "CPV": {
     "government": "one_party_state",
@@ -760,13 +508,7 @@
     "laws": [
       "fiscal_balanced",
       "education_general"
-    ],
-    "head_of_state": "Aristides Pereira",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Pedro Pires",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "CRI": {
     "government": "presidential_republic",
@@ -778,13 +520,7 @@
       "fiscal_balanced",
       "education_universal",
       "welfare_universal"
-    ],
-    "head_of_state": "Luis Alberto Monge",
-    "head_of_state_birth_year": 1925,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Luis Alberto Monge",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "CSK": {
     "government": "one_party_state",
@@ -797,13 +533,7 @@
       "industry_directed",
       "service_mass",
       "media_directed"
-    ],
-    "head_of_state": "Gustav Husak",
-    "head_of_state_birth_year": 1913,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Lubomir Strougal",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "CUB": {
     "government": "one_party_state",
@@ -816,13 +546,7 @@
       "industry_directed",
       "service_mass",
       "education_universal"
-    ],
-    "head_of_state": "Fidel Castro",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Fidel Castro",
-    "head_of_government_birth_year": 1926,
-    "head_of_government_trait": "ideologue"
+    ]
   },
   "CYM": {
     "government": "constitutional_monarchy",
@@ -833,13 +557,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Peter Lloyd",
-    "head_of_government_birth_year": 1926,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "CYN": {
     "government": "presidential_republic",
@@ -851,13 +569,7 @@
       "fiscal_balanced",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Rauf Denktas",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Dervis Eroglu",
-    "head_of_government_birth_year": 1938,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "CYP": {
     "government": "presidential_republic",
@@ -869,13 +581,7 @@
       "fiscal_balanced",
       "service_mass",
       "trade_open"
-    ],
-    "head_of_state": "Spyros Kyprianou",
-    "head_of_state_birth_year": 1932,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Spyros Kyprianou",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "DDR": {
     "government": "one_party_state",
@@ -890,12 +596,6 @@
       "media_directed",
       "security_military"
     ],
-    "head_of_state": "Erich Honecker",
-    "head_of_state_birth_year": 1912,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Willi Stoph",
-    "head_of_government_birth_year": 1914,
-    "head_of_government_trait": "technocrat",
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "industrial_mobiliser",
@@ -915,12 +615,6 @@
       "industry_mixed",
       "trade_open"
     ],
-    "head_of_state": "Richard von Weizsacker",
-    "head_of_state_birth_year": 1920,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Helmut Kohl",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "diplomat",
     "cabinet": {
       "foreign": "coalition_builder",
       "economy": "orthodox_treasurer",
@@ -937,13 +631,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Hassan Gouled Aptidon",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Barkat Gourad Hamadou",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "DMA": {
     "government": "parliamentary_republic",
@@ -954,13 +642,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Clarence Seignoret",
-    "head_of_state_birth_year": 1919,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Eugenia Charles",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "DNK": {
     "government": "constitutional_monarchy",
@@ -972,13 +654,7 @@
       "fiscal_discipline",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Margrethe II",
-    "head_of_state_birth_year": 1940,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Poul Schluter",
-    "head_of_government_birth_year": 1929,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "DOM": {
     "government": "presidential_republic",
@@ -989,13 +665,7 @@
     "laws": [
       "fiscal_discipline",
       "industry_mixed"
-    ],
-    "head_of_state": "Salvador Jorge Blanco",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Salvador Jorge Blanco",
-    "head_of_government_birth_year": 1926,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "DZA": {
     "government": "one_party_state",
@@ -1008,13 +678,7 @@
       "industry_directed",
       "energy_sovereign",
       "service_mass"
-    ],
-    "head_of_state": "Chadli Bendjedid",
-    "head_of_state_birth_year": 1929,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Abdelhamid Brahimi",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "ECU": {
     "government": "presidential_republic",
@@ -1025,13 +689,7 @@
     "laws": [
       "fiscal_discipline",
       "energy_sovereign"
-    ],
-    "head_of_state": "Leon Febres Cordero",
-    "head_of_state_birth_year": 1931,
-    "head_of_state_trait": "populist",
-    "head_of_government": "Leon Febres Cordero",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "populist"
+    ]
   },
   "EGY": {
     "government": "presidential_republic",
@@ -1044,13 +702,7 @@
       "industry_mixed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Hosni Mubarak",
-    "head_of_state_birth_year": 1928,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Ali Lutfi",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "ESH": {
     "government": "one_party_state",
@@ -1062,13 +714,7 @@
       "fiscal_war",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Mohamed Abdelaziz",
-    "head_of_state_birth_year": 1947,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Mahfoud Ali Beiba",
-    "head_of_government_birth_year": 1953,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "ESP": {
     "government": "constitutional_monarchy",
@@ -1080,13 +726,7 @@
       "fiscal_balanced",
       "welfare_ordinary",
       "trade_open"
-    ],
-    "head_of_state": "Juan Carlos I",
-    "head_of_state_birth_year": 1938,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Felipe Gonzalez",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "ETH": {
     "government": "military_junta",
@@ -1099,13 +739,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Mengistu Haile Mariam",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Fikre Selassie Wogderess",
-    "head_of_government_birth_year": 1945,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "FIN": {
     "government": "presidential_republic",
@@ -1118,13 +752,7 @@
       "welfare_universal",
       "service_mass",
       "trade_balanced"
-    ],
-    "head_of_state": "Mauno Koivisto",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Kalevi Sorsa",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "welfare_architect"
+    ]
   },
   "FJI": {
     "government": "constitutional_monarchy",
@@ -1135,13 +763,7 @@
     "laws": [
       "fiscal_balanced",
       "nationalities_pluralism"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Kamisese Mara",
-    "head_of_government_birth_year": 1920,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "FLK": {
     "government": "constitutional_monarchy",
@@ -1152,13 +774,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Gordon Jewkes",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "FRA": {
     "government": "presidential_republic",
@@ -1172,12 +788,6 @@
       "labour_protected",
       "trade_open"
     ],
-    "head_of_state": "Francois Mitterrand",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Laurent Fabius",
-    "head_of_government_birth_year": 1946,
-    "head_of_government_trait": "technocrat",
     "cabinet": {
       "foreign": "coalition_builder",
       "economy": "welfare_economist",
@@ -1195,13 +805,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Margrethe II",
-    "head_of_state_birth_year": 1940,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Atli Dam",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "welfare_architect"
+    ]
   },
   "GAB": {
     "government": "one_party_state",
@@ -1212,13 +816,7 @@
     "laws": [
       "fiscal_balanced",
       "energy_sovereign"
-    ],
-    "head_of_state": "Omar Bongo",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Leon Mebiame",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "GBR": {
     "government": "constitutional_monarchy",
@@ -1233,12 +831,6 @@
       "service_professional",
       "trade_open"
     ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Margaret Thatcher",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "iron_hand",
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
@@ -1255,13 +847,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Alexander Boswell",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "GHA": {
     "government": "military_junta",
@@ -1273,13 +859,7 @@
       "fiscal_discipline",
       "industry_open",
       "security_military"
-    ],
-    "head_of_state": "Jerry Rawlings",
-    "head_of_state_birth_year": 1947,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Paul Victor Obeng",
-    "head_of_government_birth_year": 1947,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "GIB": {
     "government": "constitutional_monarchy",
@@ -1290,13 +870,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Joshua Hassan",
-    "head_of_government_birth_year": 1915,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "GIN": {
     "government": "military_junta",
@@ -1308,13 +882,7 @@
       "fiscal_discipline",
       "industry_open",
       "security_military"
-    ],
-    "head_of_state": "Lansana Conte",
-    "head_of_state_birth_year": 1934,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Lansana Conte",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "GMB": {
     "government": "presidential_republic",
@@ -1325,13 +893,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Dawda Jawara",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Dawda Jawara",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "GNB": {
     "government": "one_party_state",
@@ -1342,13 +904,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Joao Bernardo Vieira",
-    "head_of_state_birth_year": 1939,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Joao Bernardo Vieira",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "GNQ": {
     "government": "military_junta",
@@ -1359,13 +915,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Teodoro Obiang Nguema",
-    "head_of_state_birth_year": 1942,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Cristino Seriche Bioko",
-    "head_of_government_birth_year": 1940,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "GRC": {
     "government": "parliamentary_republic",
@@ -1378,13 +928,7 @@
       "welfare_universal",
       "service_mass",
       "trade_open"
-    ],
-    "head_of_state": "Christos Sartzetakis",
-    "head_of_state_birth_year": 1929,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Andreas Papandreou",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "populist"
+    ]
   },
   "GRD": {
     "government": "constitutional_monarchy",
@@ -1395,13 +939,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Herbert Blaize",
-    "head_of_government_birth_year": 1918,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "GRL": {
     "government": "constitutional_monarchy",
@@ -1413,13 +951,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "administration_local"
-    ],
-    "head_of_state": "Margrethe II",
-    "head_of_state_birth_year": 1940,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Jonathan Motzfeldt",
-    "head_of_government_birth_year": 1938,
-    "head_of_government_trait": "populist"
+    ]
   },
   "GTM": {
     "government": "military_junta",
@@ -1431,13 +963,7 @@
       "fiscal_discipline",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Oscar Humberto Mejia Victores",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Oscar Humberto Mejia Victores",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "GUM": {
     "government": "presidential_republic",
@@ -1448,13 +974,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Ricardo Bordallo",
-    "head_of_government_birth_year": 1927,
-    "head_of_government_trait": "populist"
+    ]
   },
   "GUY": {
     "government": "presidential_republic",
@@ -1465,13 +985,7 @@
     "laws": [
       "fiscal_balanced",
       "industry_directed"
-    ],
-    "head_of_state": "Desmond Hoyte",
-    "head_of_state_birth_year": 1929,
-    "head_of_state_trait": "technocrat",
-    "head_of_government": "Hamilton Green",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "populist"
+    ]
   },
   "HKG": {
     "government": "technocracy",
@@ -1484,13 +998,7 @@
       "industry_open",
       "trade_open",
       "labour_flexible"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Edward Youde",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "HND": {
     "government": "presidential_republic",
@@ -1501,13 +1009,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Roberto Suazo Cordova",
-    "head_of_state_birth_year": 1927,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Roberto Suazo Cordova",
-    "head_of_government_birth_year": 1927,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "HTI": {
     "government": "presidential_republic",
@@ -1519,13 +1021,7 @@
       "fiscal_balanced",
       "rights_emergency",
       "security_military"
-    ],
-    "head_of_state": "Jean-Claude Duvalier",
-    "head_of_state_birth_year": 1951,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Jean-Claude Duvalier",
-    "head_of_government_birth_year": 1951,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "HUN": {
     "government": "one_party_state",
@@ -1537,13 +1033,7 @@
       "fiscal_balanced",
       "industry_mixed",
       "welfare_universal"
-    ],
-    "head_of_state": "Pal Losonczi",
-    "head_of_state_birth_year": 1919,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Gyorgy Lazar",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "IDN": {
     "government": "military_junta",
@@ -1556,13 +1046,7 @@
       "industry_directed",
       "security_military",
       "nationalities_assimilation"
-    ],
-    "head_of_state": "Suharto",
-    "head_of_state_birth_year": 1921,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Suharto",
-    "head_of_government_birth_year": 1921,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "IMN": {
     "government": "constitutional_monarchy",
@@ -1573,13 +1057,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Laurence New",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "IND": {
     "government": "parliamentary_republic",
@@ -1593,12 +1071,6 @@
       "trade_protected",
       "nationalities_pluralism"
     ],
-    "head_of_state": "Zail Singh",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Rajiv Gandhi",
-    "head_of_government_birth_year": 1944,
-    "head_of_government_trait": "reformer",
     "cabinet": {
       "foreign": "coalition_builder",
       "economy": "welfare_economist",
@@ -1616,13 +1088,7 @@
       "fiscal_discipline",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Patrick Hillery",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Garret FitzGerald",
-    "head_of_government_birth_year": 1926,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "IRN": {
     "government": "theocracy",
@@ -1637,12 +1103,6 @@
       "media_directed",
       "rights_emergency"
     ],
-    "head_of_state": "Ruhollah Khomeini",
-    "head_of_state_birth_year": 1902,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Mir-Hossein Mousavi",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "populist",
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "industrial_mobiliser",
@@ -1663,12 +1123,6 @@
       "security_military",
       "rights_emergency"
     ],
-    "head_of_state": "Saddam Hussein",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Saddam Hussein",
-    "head_of_government_birth_year": 1937,
-    "head_of_government_trait": "iron_hand",
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "industrial_mobiliser",
@@ -1686,13 +1140,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Vigdis Finnbogadottir",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Steingrimur Hermannsson",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "populist"
+    ]
   },
   "ISR": {
     "government": "parliamentary_republic",
@@ -1706,12 +1154,6 @@
       "research_military",
       "trade_open"
     ],
-    "head_of_state": "Chaim Herzog",
-    "head_of_state_birth_year": 1918,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Shimon Peres",
-    "head_of_government_birth_year": 1923,
-    "head_of_government_trait": "diplomat",
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
@@ -1730,13 +1172,7 @@
       "welfare_universal",
       "labour_protected",
       "trade_open"
-    ],
-    "head_of_state": "Francesco Cossiga",
-    "head_of_state_birth_year": 1928,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Bettino Craxi",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "populist"
+    ]
   },
   "JAM": {
     "government": "constitutional_monarchy",
@@ -1748,13 +1184,7 @@
       "fiscal_discipline",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Edward Seaga",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "JEY": {
     "government": "constitutional_monarchy",
@@ -1765,13 +1195,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "William Pillar",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "JOR": {
     "government": "constitutional_monarchy",
@@ -1783,13 +1207,7 @@
       "fiscal_balanced",
       "service_professional",
       "security_ordinary"
-    ],
-    "head_of_state": "Hussein of Jordan",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Zaid al-Rifai",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "JPN": {
     "government": "constitutional_monarchy",
@@ -1803,12 +1221,6 @@
       "education_technical",
       "trade_open"
     ],
-    "head_of_state": "Hirohito",
-    "head_of_state_birth_year": 1901,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Yasuhiro Nakasone",
-    "head_of_government_birth_year": 1918,
-    "head_of_government_trait": "industrialist",
     "cabinet": {
       "foreign": "trade_negotiator",
       "economy": "orthodox_treasurer",
@@ -1826,13 +1238,7 @@
       "fiscal_balanced",
       "industry_mixed",
       "security_ordinary"
-    ],
-    "head_of_state": "Daniel arap Moi",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Daniel arap Moi",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "KHM": {
     "government": "one_party_state",
@@ -1844,13 +1250,7 @@
       "fiscal_war",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Heng Samrin",
-    "head_of_state_birth_year": 1934,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Hun Sen",
-    "head_of_government_birth_year": 1952,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "KIR": {
     "government": "parliamentary_republic",
@@ -1860,13 +1260,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Ieremia Tabai",
-    "head_of_state_birth_year": 1950,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Ieremia Tabai",
-    "head_of_government_birth_year": 1950,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "KNA": {
     "government": "constitutional_monarchy",
@@ -1877,13 +1271,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Kennedy Simmonds",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "KOR": {
     "government": "military_junta",
@@ -1896,13 +1284,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Chun Doo-hwan",
-    "head_of_state_birth_year": 1931,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Lho Shin-yong",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "KWT": {
     "government": "absolute_monarchy",
@@ -1914,13 +1296,7 @@
       "fiscal_investment",
       "energy_sovereign",
       "welfare_universal"
-    ],
-    "head_of_state": "Jaber Al-Ahmad Al-Sabah",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Saad Al-Salim Al-Sabah",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "LAO": {
     "government": "one_party_state",
@@ -1932,13 +1308,7 @@
       "fiscal_investment",
       "industry_directed",
       "service_mass"
-    ],
-    "head_of_state": "Souphanouvong",
-    "head_of_state_birth_year": 1909,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Kaysone Phomvihane",
-    "head_of_government_birth_year": 1920,
-    "head_of_government_trait": "ideologue"
+    ]
   },
   "LBN": {
     "government": "parliamentary_republic",
@@ -1950,13 +1320,7 @@
       "fiscal_balanced",
       "rights_emergency",
       "administration_local"
-    ],
-    "head_of_state": "Amine Gemayel",
-    "head_of_state_birth_year": 1942,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Rashid Karami",
-    "head_of_government_birth_year": 1921,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "LBR": {
     "government": "military_junta",
@@ -1967,13 +1331,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Samuel Doe",
-    "head_of_state_birth_year": 1951,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Samuel Doe",
-    "head_of_government_birth_year": 1951,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "LBY": {
     "government": "one_party_state",
@@ -1986,13 +1344,7 @@
       "energy_sovereign",
       "service_mass",
       "media_directed"
-    ],
-    "head_of_state": "Muammar Gaddafi",
-    "head_of_state_birth_year": 1942,
-    "head_of_state_trait": "populist",
-    "head_of_government": "Jadallah Azzuz at-Talhi",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "LCA": {
     "government": "constitutional_monarchy",
@@ -2003,13 +1355,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "John Compton",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "LIE": {
     "government": "constitutional_monarchy",
@@ -2020,13 +1366,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Franz Joseph II",
-    "head_of_state_birth_year": 1906,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Hans Brunhart",
-    "head_of_government_birth_year": 1945,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "LKA": {
     "government": "presidential_republic",
@@ -2038,13 +1378,7 @@
       "fiscal_balanced",
       "industry_open",
       "security_military"
-    ],
-    "head_of_state": "J. R. Jayewardene",
-    "head_of_state_birth_year": 1906,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Ranasinghe Premadasa",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "populist"
+    ]
   },
   "LSO": {
     "government": "constitutional_monarchy",
@@ -2055,13 +1389,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Moshoeshoe II",
-    "head_of_state_birth_year": 1938,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Leabua Jonathan",
-    "head_of_government_birth_year": 1914,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "LUX": {
     "government": "constitutional_monarchy",
@@ -2073,13 +1401,7 @@
       "fiscal_discipline",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Jean of Luxembourg",
-    "head_of_state_birth_year": 1921,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Jacques Santer",
-    "head_of_government_birth_year": 1937,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "MAC": {
     "government": "technocracy",
@@ -2090,13 +1412,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Antonio Ramalho Eanes",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Vasco Almeida e Costa",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "MAR": {
     "government": "constitutional_monarchy",
@@ -2108,13 +1424,7 @@
       "fiscal_balanced",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Hassan II",
-    "head_of_state_birth_year": 1929,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Mohammed Karim Lamrani",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "MCO": {
     "government": "constitutional_monarchy",
@@ -2125,13 +1435,7 @@
     "laws": [
       "fiscal_discipline",
       "trade_open"
-    ],
-    "head_of_state": "Rainier III",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Jean Ausseil",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "MDG": {
     "government": "presidential_republic",
@@ -2142,13 +1446,7 @@
     "laws": [
       "fiscal_balanced",
       "industry_directed"
-    ],
-    "head_of_state": "Didier Ratsiraka",
-    "head_of_state_birth_year": 1936,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Desire Rakotoarijaona",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "MDV": {
     "government": "presidential_republic",
@@ -2159,13 +1457,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Maumoon Abdul Gayoom",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Maumoon Abdul Gayoom",
-    "head_of_government_birth_year": 1937,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "MEX": {
     "government": "presidential_republic",
@@ -2177,13 +1469,7 @@
       "fiscal_discipline",
       "industry_directed",
       "trade_protected"
-    ],
-    "head_of_state": "Miguel de la Madrid",
-    "head_of_state_birth_year": 1934,
-    "head_of_state_trait": "technocrat",
-    "head_of_government": "Miguel de la Madrid",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "MLI": {
     "government": "one_party_state",
@@ -2194,13 +1480,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Moussa Traore",
-    "head_of_state_birth_year": 1936,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Moussa Traore",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "MLT": {
     "government": "parliamentary_republic",
@@ -2212,13 +1492,7 @@
       "fiscal_balanced",
       "welfare_universal",
       "trade_balanced"
-    ],
-    "head_of_state": "Agatha Barbara",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Karmenu Mifsud Bonnici",
-    "head_of_government_birth_year": 1933,
-    "head_of_government_trait": "welfare_architect"
+    ]
   },
   "MMR": {
     "government": "one_party_state",
@@ -2231,13 +1505,7 @@
       "industry_directed",
       "trade_strategic",
       "security_military"
-    ],
-    "head_of_state": "San Yu",
-    "head_of_state_birth_year": 1918,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Maung Maung Kha",
-    "head_of_government_birth_year": 1920,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "MNG": {
     "government": "one_party_state",
@@ -2249,13 +1517,7 @@
       "fiscal_investment",
       "industry_directed",
       "service_mass"
-    ],
-    "head_of_state": "Jambyn Batmonkh",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "technocrat",
-    "head_of_government": "Dumaagiin Sodnom",
-    "head_of_government_birth_year": 1933,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "MNP": {
     "government": "presidential_republic",
@@ -2266,13 +1528,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Pedro Tenorio",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "MOZ": {
     "government": "one_party_state",
@@ -2285,13 +1541,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Samora Machel",
-    "head_of_state_birth_year": 1933,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Samora Machel",
-    "head_of_government_birth_year": 1933,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "MRT": {
     "government": "military_junta",
@@ -2302,13 +1552,7 @@
     "laws": [
       "fiscal_discipline",
       "security_military"
-    ],
-    "head_of_state": "Maaouya Ould SidAhmed Taya",
-    "head_of_state_birth_year": 1941,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Maaouya Ould SidAhmed Taya",
-    "head_of_government_birth_year": 1941,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "MSR": {
     "government": "constitutional_monarchy",
@@ -2319,13 +1563,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "John Osborne",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "populist"
+    ]
   },
   "MUS": {
     "government": "constitutional_monarchy",
@@ -2337,13 +1575,7 @@
       "fiscal_balanced",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Anerood Jugnauth",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "MWI": {
     "government": "one_party_state",
@@ -2354,13 +1586,7 @@
     "laws": [
       "fiscal_discipline",
       "security_ordinary"
-    ],
-    "head_of_state": "Hastings Banda",
-    "head_of_state_birth_year": 1898,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Hastings Banda",
-    "head_of_government_birth_year": 1898,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "MYS": {
     "government": "constitutional_monarchy",
@@ -2372,13 +1598,7 @@
       "fiscal_investment",
       "industry_directed",
       "trade_open"
-    ],
-    "head_of_state": "Iskandar of Johor",
-    "head_of_state_birth_year": 1932,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Mahathir Mohamad",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "industrialist"
+    ]
   },
   "NCL": {
     "government": "presidential_republic",
@@ -2389,13 +1609,7 @@
     "laws": [
       "fiscal_balanced",
       "administration_local"
-    ],
-    "head_of_state": "Francois Mitterrand",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Dick Ukeiwe",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "NER": {
     "government": "military_junta",
@@ -2406,13 +1620,7 @@
     "laws": [
       "fiscal_discipline",
       "security_military"
-    ],
-    "head_of_state": "Seyni Kountche",
-    "head_of_state_birth_year": 1931,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Hamid Algabid",
-    "head_of_government_birth_year": 1941,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "NFK": {
     "government": "constitutional_monarchy",
@@ -2423,13 +1631,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "David Buffett",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "NGA": {
     "government": "military_junta",
@@ -2441,13 +1643,7 @@
       "fiscal_discipline",
       "industry_open",
       "security_military"
-    ],
-    "head_of_state": "Ibrahim Babangida",
-    "head_of_state_birth_year": 1941,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Ibrahim Babangida",
-    "head_of_government_birth_year": 1941,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "NIC": {
     "government": "presidential_republic",
@@ -2460,13 +1656,7 @@
       "industry_directed",
       "service_mass",
       "rights_emergency"
-    ],
-    "head_of_state": "Daniel Ortega",
-    "head_of_state_birth_year": 1945,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Daniel Ortega",
-    "head_of_government_birth_year": 1945,
-    "head_of_government_trait": "ideologue"
+    ]
   },
   "NIU": {
     "government": "constitutional_monarchy",
@@ -2476,13 +1666,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Robert Rex",
-    "head_of_government_birth_year": 1909,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "NLD": {
     "government": "constitutional_monarchy",
@@ -2494,13 +1678,7 @@
       "fiscal_discipline",
       "welfare_universal",
       "trade_open"
-    ],
-    "head_of_state": "Beatrix",
-    "head_of_state_birth_year": 1938,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Ruud Lubbers",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "NOR": {
     "government": "constitutional_monarchy",
@@ -2513,13 +1691,7 @@
       "welfare_universal",
       "energy_sovereign",
       "trade_open"
-    ],
-    "head_of_state": "Olav V",
-    "head_of_state_birth_year": 1903,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Kare Willoch",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "NPL": {
     "government": "absolute_monarchy",
@@ -2530,13 +1702,7 @@
     "laws": [
       "fiscal_balanced",
       "rights_emergency"
-    ],
-    "head_of_state": "Birendra of Nepal",
-    "head_of_state_birth_year": 1945,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Lokendra Bahadur Chand",
-    "head_of_government_birth_year": 1940,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "NRU": {
     "government": "parliamentary_republic",
@@ -2546,13 +1712,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Hammer DeRoburt",
-    "head_of_state_birth_year": 1922,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Hammer DeRoburt",
-    "head_of_government_birth_year": 1922,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "NZL": {
     "government": "constitutional_monarchy",
@@ -2564,13 +1724,7 @@
       "fiscal_balanced",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "David Lange",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "OMN": {
     "government": "absolute_monarchy",
@@ -2582,13 +1736,7 @@
       "fiscal_investment",
       "energy_sovereign",
       "service_professional"
-    ],
-    "head_of_state": "Qaboos bin Said",
-    "head_of_state_birth_year": 1940,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Qaboos bin Said",
-    "head_of_government_birth_year": 1940,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "PAK": {
     "government": "military_junta",
@@ -2600,13 +1748,7 @@
       "fiscal_balanced",
       "service_professional",
       "security_military"
-    ],
-    "head_of_state": "Muhammad Zia-ul-Haq",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Muhammad Khan Junejo",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "PAN": {
     "government": "military_junta",
@@ -2618,13 +1760,7 @@
       "fiscal_balanced",
       "industry_open",
       "security_military"
-    ],
-    "head_of_state": "Eric Arturo Delvalle",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "technocrat",
-    "head_of_government": "Manuel Noriega",
-    "head_of_government_birth_year": 1934,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "PCI": {
     "government": "presidential_republic",
@@ -2635,13 +1771,7 @@
     "laws": [
       "fiscal_balanced",
       "administration_local"
-    ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Janet McCoy",
-    "head_of_government_birth_year": 1916,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "PCN": {
     "government": "constitutional_monarchy",
@@ -2651,13 +1781,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Brian Young",
-    "head_of_government_birth_year": 1954,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "PER": {
     "government": "presidential_republic",
@@ -2669,13 +1793,7 @@
       "fiscal_investment",
       "trade_protected",
       "security_military"
-    ],
-    "head_of_state": "Alan Garcia",
-    "head_of_state_birth_year": 1949,
-    "head_of_state_trait": "populist",
-    "head_of_government": "Luis Alva Castro",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "populist"
+    ]
   },
   "PHL": {
     "government": "presidential_republic",
@@ -2687,13 +1805,7 @@
       "fiscal_discipline",
       "rights_emergency",
       "security_military"
-    ],
-    "head_of_state": "Ferdinand Marcos",
-    "head_of_state_birth_year": 1917,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Cesar Virata",
-    "head_of_government_birth_year": 1930,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "PNG": {
     "government": "constitutional_monarchy",
@@ -2704,13 +1816,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Paias Wingti",
-    "head_of_government_birth_year": 1951,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "POL": {
     "government": "one_party_state",
@@ -2723,13 +1829,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Wojciech Jaruzelski",
-    "head_of_state_birth_year": 1923,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Zbigniew Messner",
-    "head_of_government_birth_year": 1929,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "PRI": {
     "government": "presidential_republic",
@@ -2741,13 +1841,7 @@
       "fiscal_balanced",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Rafael Hernandez Colon",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "PRK": {
     "government": "one_party_state",
@@ -2761,13 +1855,7 @@
       "service_mass",
       "media_directed",
       "security_military"
-    ],
-    "head_of_state": "Kim Il-sung",
-    "head_of_state_birth_year": 1912,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Kang Song-san",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "PRT": {
     "government": "presidential_republic",
@@ -2779,13 +1867,7 @@
       "fiscal_discipline",
       "industry_open",
       "trade_open"
-    ],
-    "head_of_state": "Antonio Ramalho Eanes",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Anibal Cavaco Silva",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "PRY": {
     "government": "military_junta",
@@ -2797,13 +1879,7 @@
       "fiscal_balanced",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Alfredo Stroessner",
-    "head_of_state_birth_year": 1912,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Alfredo Stroessner",
-    "head_of_government_birth_year": 1912,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "PYF": {
     "government": "presidential_republic",
@@ -2814,13 +1890,7 @@
     "laws": [
       "fiscal_balanced",
       "administration_local"
-    ],
-    "head_of_state": "Francois Mitterrand",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Gaston Flosse",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "populist"
+    ]
   },
   "QAT": {
     "government": "absolute_monarchy",
@@ -2832,13 +1902,7 @@
       "fiscal_investment",
       "energy_sovereign",
       "trade_open"
-    ],
-    "head_of_state": "Khalifa bin Hamad Al Thani",
-    "head_of_state_birth_year": 1932,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Khalifa bin Hamad Al Thani",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "ROU": {
     "government": "one_party_state",
@@ -2851,13 +1915,7 @@
       "industry_directed",
       "media_directed",
       "security_military"
-    ],
-    "head_of_state": "Nicolae Ceausescu",
-    "head_of_state_birth_year": 1918,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Constantin Dascalescu",
-    "head_of_government_birth_year": 1923,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "RWA": {
     "government": "one_party_state",
@@ -2868,13 +1926,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Juvenal Habyarimana",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Juvenal Habyarimana",
-    "head_of_government_birth_year": 1937,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "SAU": {
     "government": "absolute_monarchy",
@@ -2887,13 +1939,7 @@
       "industry_directed",
       "energy_sovereign",
       "rights_emergency"
-    ],
-    "head_of_state": "Fahd bin Abdulaziz Al Saud",
-    "head_of_state_birth_year": 1921,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Fahd bin Abdulaziz Al Saud",
-    "head_of_government_birth_year": 1921,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "SDN": {
     "government": "military_junta",
@@ -2905,13 +1951,7 @@
       "fiscal_balanced",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Abdel Rahman Swar al-Dahab",
-    "head_of_state_birth_year": 1934,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Al-Jazuli Dafalla",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "SEN": {
     "government": "presidential_republic",
@@ -2922,13 +1962,7 @@
     "laws": [
       "fiscal_discipline",
       "industry_mixed"
-    ],
-    "head_of_state": "Abdou Diouf",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Abdou Diouf",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "SGP": {
     "government": "parliamentary_republic",
@@ -2941,13 +1975,7 @@
       "industry_open",
       "service_mass",
       "trade_open"
-    ],
-    "head_of_state": "Wee Kim Wee",
-    "head_of_state_birth_year": 1915,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Lee Kuan Yew",
-    "head_of_government_birth_year": 1923,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "SHN": {
     "government": "constitutional_monarchy",
@@ -2957,13 +1985,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Francis Baker",
-    "head_of_government_birth_year": 1929,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "SLB": {
     "government": "constitutional_monarchy",
@@ -2973,13 +1995,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Peter Kenilorea",
-    "head_of_government_birth_year": 1943,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "SLE": {
     "government": "one_party_state",
@@ -2990,13 +2006,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Joseph Saidu Momoh",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Joseph Saidu Momoh",
-    "head_of_government_birth_year": 1937,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "SLV": {
     "government": "presidential_republic",
@@ -3008,13 +2018,7 @@
       "fiscal_war",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Jose Napoleon Duarte",
-    "head_of_state_birth_year": 1925,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Jose Napoleon Duarte",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "SMR": {
     "government": "parliamentary_republic",
@@ -3025,13 +2029,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Giordano Bruno Reffi",
-    "head_of_state_birth_year": 1921,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Giordano Bruno Reffi",
-    "head_of_government_birth_year": 1921,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "SOM": {
     "government": "one_party_state",
@@ -3043,49 +2041,9 @@
       "fiscal_war",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Siad Barre",
-    "head_of_state_birth_year": 1919,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Siad Barre",
-    "head_of_government_birth_year": 1919,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
-  "SPM": {
-    "government": "presidential_republic",
-    "ideology": "social_democracy",
-    "primary_cultures": [
-      "french"
-    ],
-    "laws": [
-      "fiscal_balanced",
-      "welfare_universal"
-    ],
-    "head_of_state": "Francois Mitterrand",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Bernard Le Soavec",
-    "head_of_government_birth_year": 1945,
-    "head_of_government_trait": "technocrat"
-  },
-  "STP": {
-    "government": "one_party_state",
-    "ideology": "socialism",
-    "primary_cultures": [
-      "creole_african"
-    ],
-    "laws": [
-      "fiscal_balanced",
-      "industry_directed"
-    ],
-    "head_of_state": "Manuel Pinto da Costa",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Manuel Pinto da Costa",
-    "head_of_government_birth_year": 1937,
-    "head_of_government_trait": "ideologue"
-  },
-  "SUN": {
+  "SOV": {
     "government": "one_party_state",
     "ideology": "communism",
     "primary_cultures": [
@@ -3099,18 +2057,34 @@
       "security_military",
       "trade_strategic"
     ],
-    "head_of_state": "Mikhail Gorbachev",
-    "head_of_state_birth_year": 1931,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Nikolai Ryzhkov",
-    "head_of_government_birth_year": 1929,
-    "head_of_government_trait": "technocrat",
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "industrial_mobiliser",
       "defense": "deep_battle_marshal",
       "interior": "security_chief"
     }
+  },
+  "SPM": {
+    "government": "presidential_republic",
+    "ideology": "social_democracy",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "fiscal_balanced",
+      "welfare_universal"
+    ]
+  },
+  "STP": {
+    "government": "one_party_state",
+    "ideology": "socialism",
+    "primary_cultures": [
+      "creole_african"
+    ],
+    "laws": [
+      "fiscal_balanced",
+      "industry_directed"
+    ]
   },
   "SUR": {
     "government": "military_junta",
@@ -3121,13 +2095,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Fred Ramdat Misier",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Desi Bouterse",
-    "head_of_government_birth_year": 1945,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "SWE": {
     "government": "constitutional_monarchy",
@@ -3140,13 +2108,7 @@
       "welfare_universal",
       "labour_protected",
       "trade_open"
-    ],
-    "head_of_state": "Carl XVI Gustaf",
-    "head_of_state_birth_year": 1946,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Olof Palme",
-    "head_of_government_birth_year": 1927,
-    "head_of_government_trait": "welfare_architect"
+    ]
   },
   "SWZ": {
     "government": "absolute_monarchy",
@@ -3157,13 +2119,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Ntfombi of Eswatini",
-    "head_of_state_birth_year": 1950,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Bhekimpi Dlamini",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "SYC": {
     "government": "one_party_state",
@@ -3174,13 +2130,7 @@
     "laws": [
       "fiscal_investment",
       "welfare_universal"
-    ],
-    "head_of_state": "France-Albert Rene",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "France-Albert Rene",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "ideologue"
+    ]
   },
   "SYR": {
     "government": "one_party_state",
@@ -3193,13 +2143,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Hafez al-Assad",
-    "head_of_state_birth_year": 1930,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Abdul Rauf al-Kasm",
-    "head_of_government_birth_year": 1932,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "TCA": {
     "government": "constitutional_monarchy",
@@ -3210,13 +2154,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Nathaniel Francis",
-    "head_of_government_birth_year": 1912,
-    "head_of_government_trait": "populist"
+    ]
   },
   "TCD": {
     "government": "presidential_republic",
@@ -3228,13 +2166,7 @@
       "fiscal_war",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Hissene Habre",
-    "head_of_state_birth_year": 1942,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Hissene Habre",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "TGO": {
     "government": "one_party_state",
@@ -3245,13 +2177,7 @@
     "laws": [
       "fiscal_balanced",
       "security_military"
-    ],
-    "head_of_state": "Gnassingbe Eyadema",
-    "head_of_state_birth_year": 1935,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "Gnassingbe Eyadema",
-    "head_of_government_birth_year": 1935,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "THA": {
     "government": "constitutional_monarchy",
@@ -3263,13 +2189,7 @@
       "fiscal_balanced",
       "industry_open",
       "service_mass"
-    ],
-    "head_of_state": "Bhumibol Adulyadej",
-    "head_of_state_birth_year": 1927,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Prem Tinsulanonda",
-    "head_of_government_birth_year": 1920,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "TON": {
     "government": "constitutional_monarchy",
@@ -3279,13 +2199,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Taufaahau Tupou IV",
-    "head_of_state_birth_year": 1918,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Fatafehi Tuipelhake",
-    "head_of_government_birth_year": 1922,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "TTO": {
     "government": "parliamentary_republic",
@@ -3297,13 +2211,7 @@
       "fiscal_balanced",
       "energy_sovereign",
       "trade_open"
-    ],
-    "head_of_state": "Ellis Clarke",
-    "head_of_state_birth_year": 1917,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "George Chambers",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "TUN": {
     "government": "presidential_republic",
@@ -3315,13 +2223,7 @@
       "fiscal_balanced",
       "education_general",
       "trade_balanced"
-    ],
-    "head_of_state": "Habib Bourguiba",
-    "head_of_state_birth_year": 1903,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Mohamed Mzali",
-    "head_of_government_birth_year": 1925,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "TUR": {
     "government": "parliamentary_republic",
@@ -3334,13 +2236,7 @@
       "industry_open",
       "service_mass",
       "nationalities_assimilation"
-    ],
-    "head_of_state": "Kenan Evren",
-    "head_of_state_birth_year": 1917,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Turgut Ozal",
-    "head_of_government_birth_year": 1927,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "TUV": {
     "government": "constitutional_monarchy",
@@ -3350,13 +2246,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Tomasi Puapua",
-    "head_of_government_birth_year": 1938,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "TWN": {
     "government": "one_party_state",
@@ -3370,13 +2260,7 @@
       "service_mass",
       "education_technical",
       "trade_open"
-    ],
-    "head_of_state": "Chiang Ching-kuo",
-    "head_of_state_birth_year": 1910,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Yu Kuo-hwa",
-    "head_of_government_birth_year": 1914,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "TZA": {
     "government": "one_party_state",
@@ -3388,13 +2272,7 @@
       "fiscal_balanced",
       "industry_directed",
       "nationalities_integration"
-    ],
-    "head_of_state": "Ali Hassan Mwinyi",
-    "head_of_state_birth_year": 1925,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Joseph Warioba",
-    "head_of_government_birth_year": 1940,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "UGA": {
     "government": "military_junta",
@@ -3406,13 +2284,7 @@
       "fiscal_war",
       "security_military",
       "rights_emergency"
-    ],
-    "head_of_state": "Tito Okello",
-    "head_of_state_birth_year": 1914,
-    "head_of_state_trait": "veteran_commander",
-    "head_of_government": "Abraham Waligo",
-    "head_of_government_birth_year": 1928,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "URY": {
     "government": "presidential_republic",
@@ -3424,13 +2296,7 @@
       "fiscal_balanced",
       "rights_association",
       "trade_open"
-    ],
-    "head_of_state": "Julio Maria Sanguinetti",
-    "head_of_state_birth_year": 1936,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Julio Maria Sanguinetti",
-    "head_of_government_birth_year": 1936,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "USA": {
     "government": "presidential_republic",
@@ -3445,12 +2311,6 @@
       "education_universal",
       "trade_open"
     ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Ronald Reagan",
-    "head_of_government_birth_year": 1911,
-    "head_of_government_trait": "hawk",
     "cabinet": {
       "foreign": "coalition_builder",
       "economy": "orthodox_treasurer",
@@ -3467,13 +2327,7 @@
     "laws": [
       "fiscal_balanced",
       "administration_central"
-    ],
-    "head_of_state": "John Paul II",
-    "head_of_state_birth_year": 1920,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Agostino Casaroli",
-    "head_of_government_birth_year": 1914,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "VCT": {
     "government": "constitutional_monarchy",
@@ -3484,13 +2338,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "James Fitz-Allen Mitchell",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "reformer"
+    ]
   },
   "VEN": {
     "government": "presidential_republic",
@@ -3502,13 +2350,7 @@
       "fiscal_balanced",
       "energy_sovereign",
       "trade_balanced"
-    ],
-    "head_of_state": "Jaime Lusinchi",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "populist",
-    "head_of_government": "Jaime Lusinchi",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "populist"
+    ]
   },
   "VGB": {
     "government": "constitutional_monarchy",
@@ -3519,13 +2361,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Elizabeth II",
-    "head_of_state_birth_year": 1926,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Cyril Romney",
-    "head_of_government_birth_year": 1931,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "VIR": {
     "government": "presidential_republic",
@@ -3536,13 +2372,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Ronald Reagan",
-    "head_of_state_birth_year": 1911,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Juan Francisco Luis",
-    "head_of_government_birth_year": 1940,
-    "head_of_government_trait": "populist"
+    ]
   },
   "VNM": {
     "government": "one_party_state",
@@ -3555,13 +2385,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Le Duan",
-    "head_of_state_birth_year": 1907,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Pham Van Dong",
-    "head_of_government_birth_year": 1906,
-    "head_of_government_trait": "veteran_commander"
+    ]
   },
   "VUT": {
     "government": "parliamentary_republic",
@@ -3572,13 +2396,7 @@
     "laws": [
       "fiscal_balanced",
       "trade_open"
-    ],
-    "head_of_state": "Ati George Sokomanu",
-    "head_of_state_birth_year": 1937,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Walter Lini",
-    "head_of_government_birth_year": 1942,
-    "head_of_government_trait": "ideologue"
+    ]
   },
   "WLF": {
     "government": "presidential_republic",
@@ -3589,13 +2407,7 @@
     "laws": [
       "fiscal_balanced",
       "administration_local"
-    ],
-    "head_of_state": "Francois Mitterrand",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Falakiko Gata",
-    "head_of_government_birth_year": 1948,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "WSM": {
     "government": "constitutional_monarchy",
@@ -3605,13 +2417,7 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ],
-    "head_of_state": "Malietoa Tanumafili II",
-    "head_of_state_birth_year": 1913,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Vaai Kolone",
-    "head_of_government_birth_year": 1911,
-    "head_of_government_trait": "diplomat"
+    ]
   },
   "YEM": {
     "government": "presidential_republic",
@@ -3623,13 +2429,7 @@
       "fiscal_balanced",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Ali Abdullah Saleh",
-    "head_of_state_birth_year": 1947,
-    "head_of_state_trait": "hawk",
-    "head_of_government": "Abdul Aziz Abdul Ghani",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "YMD": {
     "government": "one_party_state",
@@ -3642,13 +2442,7 @@
       "industry_directed",
       "service_mass",
       "security_military"
-    ],
-    "head_of_state": "Ali Nasir Muhammad",
-    "head_of_state_birth_year": 1939,
-    "head_of_state_trait": "reformer",
-    "head_of_government": "Haidar Abu Bakr al-Attas",
-    "head_of_government_birth_year": 1939,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "YUG": {
     "government": "one_party_state",
@@ -3661,13 +2455,7 @@
       "industry_mixed",
       "administration_local",
       "nationalities_pluralism"
-    ],
-    "head_of_state": "Radovan Vlajkovic",
-    "head_of_state_birth_year": 1922,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Milka Planinc",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "ZAF": {
     "government": "presidential_republic",
@@ -3680,13 +2468,7 @@
       "security_military",
       "nationalities_assimilation",
       "rights_emergency"
-    ],
-    "head_of_state": "P. W. Botha",
-    "head_of_state_birth_year": 1916,
-    "head_of_state_trait": "iron_hand",
-    "head_of_government": "P. W. Botha",
-    "head_of_government_birth_year": 1916,
-    "head_of_government_trait": "iron_hand"
+    ]
   },
   "ZMB": {
     "government": "one_party_state",
@@ -3697,13 +2479,7 @@
     "laws": [
       "fiscal_balanced",
       "industry_directed"
-    ],
-    "head_of_state": "Kenneth Kaunda",
-    "head_of_state_birth_year": 1924,
-    "head_of_state_trait": "ideologue",
-    "head_of_government": "Kebby Musokotwane",
-    "head_of_government_birth_year": 1946,
-    "head_of_government_trait": "technocrat"
+    ]
   },
   "ZWE": {
     "government": "parliamentary_republic",
@@ -3715,12 +2491,6 @@
       "fiscal_investment",
       "industry_directed",
       "security_military"
-    ],
-    "head_of_state": "Canaan Banana",
-    "head_of_state_birth_year": 1936,
-    "head_of_state_trait": "diplomat",
-    "head_of_government": "Robert Mugabe",
-    "head_of_government_birth_year": 1924,
-    "head_of_government_trait": "iron_hand"
+    ]
   }
 }
