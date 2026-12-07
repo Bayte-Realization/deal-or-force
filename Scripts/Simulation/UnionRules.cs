@@ -12,7 +12,11 @@ public sealed partial class Defines
     public float UnionMinimumOpinion { get; set; } = 50f;
     public float UnionAiAcceptance { get; set; } = 62f;
     public float UnionMinimumPartnerStability { get; set; } = .55f;
-    public float UnionMaximumSubjectLiberty { get; set; } = .25f;
+    /// <summary>
+    /// A subject of the founder, or of a partner in the union, goes in with its overlord unless its
+    /// liberty desire has reached this - by default the point at which it rises for its independence.
+    /// </summary>
+    public float UnionMaximumSubjectLiberty { get; set; } = .60f;
     public float UnionCultureWeight { get; set; } = 30f;
     public float UnionOpinionWeight { get; set; } = .45f;
     public float UnionAllianceWeight { get; set; } = 20f;
