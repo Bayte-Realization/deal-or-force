@@ -1,0 +1,66 @@
+// The sections of the settings screen, as data: the table of contents down its left side, in this
+// order, and the sentence under each section's name. (SettingsSections)
+//
+// A setting names its section in its own "category" (common/settings), so a mod moves an option by
+// changing that one word, and adds a section with an entry here. A category nobody declares is still
+// shown, under its own id, after these. "hidden" is the one the screen never lists: an option put
+// there is still kept, still applied at start, and not shown - the old "Smooth time" switch, folded
+// into "Smooth time profile", lives there.
+//
+//   order        where the section stands in the table of contents
+//   name         its name, which is also its localisation key
+//   description  one sentence: what the section is for
+//   hidden       true for a section that is never listed
+{
+  "game": {
+    "order": 100, "name": "Campaign",
+    "description": "The rules a campaign is played by: the world it starts from, how borders change hands, and when the game stops to ask you."
+  },
+  "ai": {
+    "order": 200, "name": "Other governments",
+    "description": "How the countries you do not play behave: how readily they go to war and how readily they say yes."
+  },
+  "speed": {
+    "order": 300, "name": "Speed of time",
+    "description": "How finely the world is worked out and how evenly time runs. The faster settings give up detail for more years an hour."
+  },
+  "interface": {
+    "order": 400, "name": "Interface",
+    "description": "The language, the size of everything, the campaign's layout and how much it tells you of its own accord."
+  },
+  "names": {
+    "order": 500, "name": "Names and flags",
+    "description": "What countries and movements are called, and how flags are drawn."
+  },
+  "map": {
+    "order": 600, "name": "On the map",
+    "description": "What the map shows: names, cities, armies, trade, clouds, seasons and the night."
+  },
+  "map_style": {
+    "order": 700, "name": "Map style",
+    "description": "How the map is painted: its look, its colours and its relief. Nothing here changes the game."
+  },
+  "video": {
+    "order": 800, "name": "Graphics",
+    "description": "What this machine is asked to draw and how often. Lower these on a slow computer or a hot phone."
+  },
+  "audio": {
+    "order": 900, "name": "Sound",
+    "description": "How loud the game is, and what the music and the map play."
+  },
+  "controls": {
+    "order": 1000, "name": "Controls and camera",
+    "description": "How the map answers your hand, and how the camera moves on its own."
+  },
+  "saves": {
+    "order": 1100, "name": "Saves",
+    "description": "How often the campaign saves itself, and in what form."
+  },
+  "mods": {
+    "order": 1200, "name": "Mods",
+    "description": "The mods the game loads, in the order it loads them."
+  },
+  "hidden": {
+    "order": 100000, "hidden": true
+  }
+}

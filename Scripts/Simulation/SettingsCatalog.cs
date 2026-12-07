@@ -61,10 +61,60 @@ public sealed class SettingDefinition
     public bool NeedsRestart;
 
     /// <summary>
+    /// Coarser steps further up a slider (`"step_bands": [[1.0, 0.1], [2.0, 0.25]]`): from each number
+    /// on, the slider moves by that step. One step for a range of a quarter to four times is either
+    /// too fine at the top (77 positions of 5%) or too coarse at the bottom (25% to 50% in one move).
+    /// </summary>
+    public readonly List<(float From, float Step)> StepBands = new();
+
+    /// <summary>
     /// Whether this is an option of a touch device only (`"touch_only": true`): something a phone's
     /// renderer has and a computer's has not. A computer does not list it.
     /// </summary>
     public bool TouchOnly;
+
+    /// <summary>
+    /// Whether this is an option of a computer only (`"desktop_only": true`): the window, the renderer
+    /// the game never switches on a phone, the mouse. A phone does not list it; it is still kept.
+    /// </summary>
+    public bool DesktopOnly;
+
+    /// <summary>
+    /// Every value a slider with <see cref="StepBands"/> can stand at, from its minimum to its maximum;
+    /// empty for an evenly stepped slider. Rounded to a ten-thousandth, so 0.25 plus fifteen steps of
+    /// 0.05 is 1 and not 1.0000001.
+    /// </summary>
+    public IReadOnlyList<float> Stops()
+    {
+        if (Kind != SettingKind.Slider || StepBands.Count == 0 || !(Maximum > Minimum)) return Array.Empty<float>();
+        var bands = StepBands.Where(band => band.Step > 0f && band.From > Minimum && band.From < Maximum)
+            .OrderBy(band => band.From).ToList();
+        var stops = new List<float>();
+        var start = (double)Minimum;
+        var step = (double)Step;
+        for (var band = 0; band <= bands.Count; band++)
+        {
+            var end = band < bands.Count ? bands[band].From : (double)Maximum;
+            for (var i = 0; stops.Count < 10000; i++)
+            {
+                var value = Math.Round(start + i * step, 4);
+                if (value > end + 1e-6) break;
+                if (stops.Count == 0 || value > stops[^1] + 1e-6) stops.Add((float)value);
+            }
+            if (stops[^1] < end - 1e-6) stops.Add((float)Math.Round(end, 4));
+            if (band < bands.Count) { start = bands[band].From; step = bands[band].Step; }
+        }
+        return stops;
+    }
+
+    /// <summary>The position on <see cref="Stops"/> nearest to a value.</summary>
+    public static int NearestStop(IReadOnlyList<float> stops, float value)
+    {
+        var best = 0;
+        for (var i = 1; i < stops.Count; i++)
+            if (MathF.Abs(stops[i] - value) < MathF.Abs(stops[best] - value)) best = i;
+        return best;
+    }
 
     /// <summary>
     /// A slider whose change is applied when the finger or the mouse lets go (`"apply_on_release": true`),
@@ -108,23 +158,41 @@ public static class SettingsCatalog
         return null;
     }
 
-    /// <summary>Every category that has something in it, in the order the files gave them.</summary>
+    /// <summary>
+    /// Every section that has something to show on this device, in the order of the table of contents
+    /// (<see cref="SettingsSections"/>): declared sections by their order, a category a mod invents
+    /// after them in the order the files gave it, and never the hidden one.
+    /// </summary>
     public static IReadOnlyList<string> Categories()
     {
         var seen = new List<string>();
         foreach (var definition in Definitions)
-            if (!seen.Contains(definition.Category, StringComparer.OrdinalIgnoreCase))
+            if (Shown(definition) && !SettingsSections.IsHidden(definition.Category) &&
+                !seen.Contains(definition.Category, StringComparer.OrdinalIgnoreCase))
                 seen.Add(definition.Category);
-        return seen;
+        // A stable sort: categories nobody declared keep the files' order among themselves.
+        return seen.OrderBy(SettingsSections.OrderOf).ToList();
     }
+
+    /// <summary>Whether this device lists an option: a phone has no window to size, a computer no phone ground.</summary>
+    public static bool Shown(SettingDefinition definition) =>
+        definition is not null && (TouchDevice ? !definition.DesktopOnly : !definition.TouchOnly);
 
     public static IEnumerable<SettingDefinition> In(string category)
     {
         foreach (var definition in Definitions)
-            if (string.Equals(definition.Category, category, StringComparison.OrdinalIgnoreCase) &&
-                (TouchDevice || !definition.TouchOnly))
+            if (string.Equals(definition.Category, category, StringComparison.OrdinalIgnoreCase) && Shown(definition))
                 yield return definition;
     }
+
+    /// <summary>
+    /// Whether a number is one a slider option can hold: a number, inside its range. Outside it the
+    /// option is not that number - it is stored at the nearest end (<see cref="Store(string, float)"/>)
+    /// and read back there (<see cref="Number"/>), from a hand-edited file and an old save alike.
+    /// </summary>
+    public static bool Accepts(string id, float value) =>
+        Of(id) is { Kind: SettingKind.Slider } definition && float.IsFinite(value) &&
+        value >= definition.Minimum - 1e-6f && value <= definition.Maximum + 1e-6f;
 
     public static void ResetCatalog(List<string> errors = null)
     {
@@ -181,6 +249,16 @@ public static class SettingsCatalog
                 case "unit": definition.Unit = Text(field.Value, definition.Unit); break;
                 case "needs_restart": definition.NeedsRestart = Flag(field.Value, definition.NeedsRestart); break;
                 case "touch_only": definition.TouchOnly = Flag(field.Value, definition.TouchOnly); break;
+                case "desktop_only": definition.DesktopOnly = Flag(field.Value, definition.DesktopOnly); break;
+                case "step_bands" when field.Value.ValueKind == JsonValueKind.Array:
+                    definition.StepBands.Clear();
+                    foreach (var band in field.Value.EnumerateArray())
+                        if (band.ValueKind == JsonValueKind.Array && band.GetArrayLength() == 2 &&
+                            band[0].ValueKind == JsonValueKind.Number && band[1].ValueKind == JsonValueKind.Number &&
+                            band[1].GetSingle() > 0f)
+                            definition.StepBands.Add((band[0].GetSingle(), band[1].GetSingle()));
+                        else errors?.Add($"common/settings: '{definition.Id}.step_bands' wants pairs of [from, step].");
+                    break;
                 case "apply_on_release": definition.ApplyOnRelease = Flag(field.Value, definition.ApplyOnRelease); break;
                 case "scope":
                     definition.Campaign = string.Equals(Text(field.Value, "player"), "campaign",
@@ -319,8 +397,19 @@ public static class SettingsCatalog
     public static void Store(string id, bool value) =>
         Store(id, value ? "true" : "false", () => PlayerSettings.Set(id, value));
 
-    public static void Store(string id, float value) =>
+    /// <summary>
+    /// A slider's number, kept inside its range: a value past an end is stored at that end, and one
+    /// that is not a number at all is not stored (<see cref="Accepts"/>).
+    /// </summary>
+    public static void Store(string id, float value)
+    {
+        if (Of(id) is { Kind: SettingKind.Slider } slider)
+        {
+            if (!float.IsFinite(value)) return;
+            if (slider.Maximum >= slider.Minimum) value = Math.Clamp(value, slider.Minimum, slider.Maximum);
+        }
         Store(id, value.ToString("R", System.Globalization.CultureInfo.InvariantCulture), () => PlayerSettings.Set(id, value));
+    }
 
     private static void Store(string id, string text, Action player)
     {
@@ -384,6 +473,8 @@ public static class SettingsCatalog
         if (kept is not null && float.TryParse(kept, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var campaignValue))
             value = campaignValue;
-        return Math.Clamp(value, definition.Minimum, definition.Maximum);
+        // "NaN" parses, and a NaN clamps to NaN: a hand-edited save is not a number the game can use.
+        if (!float.IsFinite(value)) value = definition.DefaultNumber;
+        return definition.Maximum >= definition.Minimum ? Math.Clamp(value, definition.Minimum, definition.Maximum) : value;
     }
 }

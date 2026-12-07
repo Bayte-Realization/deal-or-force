@@ -321,6 +321,11 @@ public sealed class WorldVisualState
         var geoHash = new HashCode();
         var hasPlayer = false;
         var ownerIdx = (ushort)Math.Clamp(campaign.Player?.MapIndex ?? 0, 0, ushort.MaxValue);
+        // The line is drawn on the edge where a post's holder meets the enemy (planned_border in
+        // the map shader). A whole front, or a border front, takes posts on an ally's ground too,
+        // and naming the player as their holder drew no edge there at all: Poland's stretch of a
+        // Ukrainian whole front was tinted and never outlined.
+        var control = campaign.ProvinceController;
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
@@ -350,7 +355,7 @@ public sealed class WorldVisualState
                 {
                     if (p <= 0 || p >= 256 * 256) continue;
                     EnsureCapacity(ref PlayerFrontProvinces, count + 1);
-                    PlayerFrontProvinces[count++] = new VisualPlayerFrontProvince(p, 64, ownerIdx, offForeignIdx);
+                    PlayerFrontProvinces[count++] = new VisualPlayerFrontProvince(p, 64, Holder(control, p, ownerIdx), offForeignIdx);
                 }
                 geoHash.Add(line.SourceProvinces.Count);
                 geoHash.Add(line.ObjectiveSequence.Count);
@@ -377,13 +382,17 @@ public sealed class WorldVisualState
                         : fixedForeign)
                     : (ushort)0;
                 EnsureCapacity(ref PlayerFrontProvinces, count + 1);
-                PlayerFrontProvinces[count++] = new VisualPlayerFrontProvince(p, code, ownerIdx, foreignIdx);
+                PlayerFrontProvinces[count++] = new VisualPlayerFrontProvince(p, code, Holder(control, p, ownerIdx), foreignIdx);
             }
         }
         HasPlayerFrontLines = hasPlayer;
         PlayerFrontProvinceCount = count;
         PlayerFrontGeometryHash = hasPlayer ? geoHash.ToHashCode() : 0;
     }
+
+    /// <summary>Who holds a post now, or the player when the map does not say.</summary>
+    private static ushort Holder(ushort[] control, int province, ushort player) =>
+        control is not null && province < control.Length && control[province] != 0 ? control[province] : player;
 
     private static ushort ResolveNationMapIndex(Campaign campaign, int nationId)
     {

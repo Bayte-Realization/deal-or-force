@@ -98,7 +98,8 @@ public sealed partial class GlobePresentation
             SourceEarthData.ReleaseDecodedGrids();
         }
         var topologyAlreadyApplied = false;
-        if (campaign.ScenarioId == "2024" && _mapTask is null &&
+        var repairsTerritories = Simulation.ScenarioWorld.Flag(campaign, Simulation.ScenarioWorld.RepairsTerritories);
+        if (repairsTerritories && _mapTask is null &&
             campaign.States.Count >= Simulation.WorldMapTables.StateRows.Length + Simulation.TerritorialTopology.RegionRuleCount)
         {
             if (SourceEarthData.PeekStatesIfLoaded() is { Length: > 0 } loadedStates &&
@@ -118,7 +119,7 @@ public sealed partial class GlobePresentation
                 topologyAlreadyApplied = HasBootTopologyMarkers(sourceStates, SourceEarthData.Width, SourceEarthData.Height);
             }
         }
-        var repairs = (campaign.ScenarioId != "2024" || _mapTask is not null || topologyAlreadyApplied)
+        var repairs = (!repairsTerritories || _mapTask is not null || topologyAlreadyApplied)
             ? Array.Empty<Simulation.TerritorialTopology.RepairSummary>()
             : Simulation.TerritorialTopology.Apply(
                 campaign,

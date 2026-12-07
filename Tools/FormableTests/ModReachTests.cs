@@ -209,7 +209,17 @@ static class ModReachTests
             //    mod's. It is named here so the next folder like it still fails this check.
             var notCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "common", "history" };
             var knownDebt = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "map_data/unclaimed_regions" };
-            var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k))
+            //  - a scenario's own history folder, history/<category>/<folder>, is read by the reader of 2024's
+            //    folder of that category and reached by a mod's history/<category>/<folder> (BookmarkDataFiles);
+            //    a scenario's nuclear club, history/deterrence/<folder>, by a mod's common/deterrence, laid over it
+            //    as over the game's list. ScenarioPipelineTests proves both on the 1986 skeleton.
+            bool ScenarioFolder(string key)
+            {
+                var parts = key.Split('/');
+                return parts.Length == 3 && parts[0] == "history" &&
+                       (parts[1] == "deterrence" || tested.Contains($"history/{parts[1]}/{ScenarioHistory.BaseFolder}"));
+            }
+            var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k) && !ScenarioFolder(k))
                 .OrderBy(k => k, StringComparer.Ordinal).ToList();
             Check(unverified.Count == 0,
                 $"every folder in GameDataLoader.Asked is covered, known debt aside: {string.Join(", ", knownDebt)} (missing: {string.Join(", ", unverified)})");
@@ -291,6 +301,8 @@ static class ModReachTests
             (_, _, _) => Math.Abs(SecessionCore.Weights.Base - 0.025f) < 0.001f),
         new("common/settings", "common/settings/90_reach.json", "{\"save_format\":{\"name\":\"Reach Format\"}}",
             (_, _, _) => SettingsCatalog.Of("save_format")?.Name == "Reach Format"),
+        new("common/settings_sections", "common/settings_sections/90_reach.json", "{\"ai\":{\"name\":\"Reach Section\"}}",
+            (_, _, _) => SettingsSections.Of("ai")?.Name == "Reach Section"),
         new("common/flags", "common/flags/90_reach.json", "{\"qualifiers\":{\"reach_flag_q\":{\"from\":\"tag\",\"order\":99}}}",
             (_, _, _) => FlagCatalog.All.Any(q => q.Id == "reach_flag_q")),
         new("common/flag_designs", "common/flag_designs/90_reach.json", "{\"flag_designs\":{\"flag_reach\":{\"ratio\":1.5,\"background\":{\"pattern\":\"solid\",\"colours\":[\"#112233\"]}}}}",

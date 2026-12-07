@@ -1,0 +1,18 @@
+// What the skeleton's countries had on 1 January 1986, where it writes a figure: the economy in
+// billions of US dollars of the day (rounded World Bank and IMF figures; the Soviet and East German
+// ones are Western estimates), people, and the opening treasury at a tenth of the economy.
+// A country not written here keeps what the map's table and its merges give it.
+{
+  "USA": { "gdp": 4580, "population": 240000000, "treasury": 458 },
+  "SOV": { "gdp": 2000, "population": 280000000, "treasury": 200, "military_spending": 0.15, "war_support": 0.55 },
+  "JPN": { "gdp": 2110, "population": 121000000, "treasury": 211 },
+  "DEU": { "gdp": 940, "population": 61000000, "treasury": 94 },
+  "DDR": { "gdp": 160, "population": 16600000, "treasury": 16, "military_spending": 0.08 },
+  "FRA": { "gdp": 780, "population": 55400000, "treasury": 78 },
+  "GBR": { "gdp": 570, "population": 56800000, "treasury": 57 },
+  "ITA": { "gdp": 650, "population": 56600000, "treasury": 65 },
+  "CHN": { "gdp": 300, "population": 1067000000, "treasury": 30 },
+  "IND": { "gdp": 250, "population": 780000000, "treasury": 25 },
+  "IRN": { "gdp": 90, "population": 50000000, "treasury": 9, "military_spending": 0.2, "war_support": 0.8 },
+  "IRQ": { "gdp": 50, "population": 16000000, "treasury": 5, "military_spending": 0.3, "war_support": 0.7 }
+}

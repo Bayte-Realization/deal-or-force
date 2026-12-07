@@ -73,7 +73,11 @@ public static class GamePaths
                 _folders = null;
                 return null;
             }
-            var documents = verificationDocuments ?? OS.GetSystemDir(OS.SystemDir.Documents);
+            // On Linux the engine asks `xdg-user-dir`, and answers "." (the folder the game was
+            // started from) where that program is not installed; GameFolders applies the XDG rule
+            // itself, the same one the Godot-free code uses, so both halves agree on the folder.
+            var documents = verificationDocuments ??
+                (GameFolders.IsDesktopLinux ? GameFolders.DesktopDocuments() : OS.GetSystemDir(OS.SystemDir.Documents));
             _folders = GameFolders.For(documents);
             return _folders;
         }
@@ -190,8 +194,11 @@ public static class GamePaths
             GD.PushWarning("No documents folder; the game will keep its files in " + EngineRoot);
             return;
         }
-        var documents = OS.GetSystemDir(OS.SystemDir.Documents);
-        var legacyDocuments = string.IsNullOrWhiteSpace(documents)
+        // The same documents folder the root was made under. A relative answer (the engine's
+        // "." on a Linux without xdg-user-dir) is no old location at all: taken literally, a game
+        // started from the folder above its install would "migrate" the install into the root.
+        var documents = GameFolders.IsDesktopLinux ? GameFolders.DesktopDocuments() : OS.GetSystemDir(OS.SystemDir.Documents);
+        var legacyDocuments = string.IsNullOrWhiteSpace(documents) || !Path.IsPathRooted(documents)
             ? null
             : Path.Combine(documents, GameFolders.GameFolder);
         // Explicit verification processes own a disposable profile. Never migrate a

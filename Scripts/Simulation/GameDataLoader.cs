@@ -283,16 +283,50 @@ public static class GameDataLoader
                 foreach (var entry in document.RootElement.EnumerateObject())
                 {
                     if (!properties.TryGetValue(entry.Name, out var property)) continue;
-                    var value = ConvertValue(entry.Value, property.PropertyType);
-                    if (value is Dictionary<string, bool> flags) MechanicFeatures.Merge(defines.Features, flags);
-                    else if (value is Dictionary<string, string> rules)
-                    {
-                        if (property.Name == nameof(Defines.FeatureUnlocks)) MechanicFeatures.Merge(defines.FeatureUnlocks, rules);
-                        else if (property.GetValue(defines) is Dictionary<string, string> bindings) MechanicFeatures.MergeBindings(bindings, rules);
-                    }
-                    else if (value is not null) property.SetValue(defines, value);
+                    ApplyDefine(defines, property, entry.Value);
                 }
             }
+    }
+
+    private static bool ApplyDefine(Defines defines, PropertyInfo property, JsonElement element)
+    {
+        var value = ConvertValue(element, property.PropertyType);
+        if (value is Dictionary<string, bool> flags) MechanicFeatures.Merge(defines.Features, flags);
+        else if (value is Dictionary<string, string> rules)
+        {
+            if (property.Name == nameof(Defines.FeatureUnlocks)) MechanicFeatures.Merge(defines.FeatureUnlocks, rules);
+            else if (property.GetValue(defines) is Dictionary<string, string> bindings) MechanicFeatures.MergeBindings(bindings, rules);
+        }
+        else if (value is not null) property.SetValue(defines, value);
+        else return false;
+        return true;
+    }
+
+    /// <summary>
+    /// A scenario's own patch over the defines (<c>"defines": {...}</c> in its manifest): the names it
+    /// gives are set, every other define keeps the game's. A name the game does not have, or a value
+    /// of the wrong kind, is reported rather than ignored.
+    /// </summary>
+    public static int ApplyDefinesPatch(Defines defines, string json, ICollection<string> errors)
+    {
+        if (defines is null || string.IsNullOrWhiteSpace(json)) return 0;
+        var applied = 0;
+        using var document = JsonDocument.Parse(json, ForgivingJson);
+        if (document.RootElement.ValueKind != JsonValueKind.Object) return 0;
+        foreach (var entry in document.RootElement.EnumerateObject())
+        {
+            if (!DefinesProperties.TryGetValue(entry.Name, out var property))
+            {
+                errors?.Add($"defines: no define called '{entry.Name}'");
+                continue;
+            }
+            bool done;
+            try { done = ApplyDefine(defines, property, entry.Value); }
+            catch (InvalidOperationException) { done = false; }
+            if (done) applied++;
+            else errors?.Add($"defines: '{entry.Name}' cannot be {entry.Value.GetRawText()}");
+        }
+        return applied;
     }
 
     /// <summary>Merge every `name: number` table in one category folder.</summary>

@@ -37,7 +37,19 @@ param(
     [switch]$ReplaceExistingOutput,
     # The build makes dof_kernels.dll when the tree has none or a stale one and stops when it
     # cannot. This lets it continue without the library; every native kernel then runs as C#.
-    [switch]$ShipWithoutNativeKernels
+    # (Linux: a missing libdof_kernels.so never stops the build, it is only said out loud;
+    # this switch lets an unfit or stale one through as "none".)
+    [switch]$ShipWithoutNativeKernels,
+    # windows: the "Windows Desktop" preset, build\<stamp>\Deal or Force + .zip, as always.
+    # linux: the "Linux" preset (x86_64, .NET), build\linux\<stamp>\Deal or Force + .tar.gz.
+    # Exported here on Windows; it cannot be started here, so no in-game probe runs for it.
+    [ValidateSet('windows', 'linux')][string]$Platform = 'windows',
+    # Restore NuGet packages only from this machine's package folder, never from nuget.org.
+    # A Linux export needs the linux-x64 .NET runtime packs; without them this names the
+    # packages and the export goes on to show what Godot does, ending with "no C#".
+    [switch]$OfflineRestore,
+    # The "release" line of BUILD_INFO.json. Default: "PortAlpha <version>".
+    [string]$ReleaseName
 )
 
 $ErrorActionPreference = "Stop"
@@ -45,19 +57,29 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'PackInspection.ps1')
 . (Join-Path $PSScriptRoot 'PlayerNotices.ps1')
 . (Join-Path $PSScriptRoot 'NativeKernelsForBuild.ps1')
+. (Join-Path $PSScriptRoot 'LinuxBuild.ps1')
 $project = Split-Path -Parent $PSScriptRoot
+$linux = $Platform -eq 'linux'
+if ($linux -and -not $PSBoundParameters.ContainsKey('Preset')) { $Preset = 'Linux' }
+if ($linux -and ($VerifyRenderers -or $VerifyDoctrines)) {
+    throw '-VerifyRenderers and -VerifyDoctrines start the exported game, and a Linux build cannot be started on Windows. Run them on a Windows build.'
+}
 & (Join-Path $PSScriptRoot 'Test-ReleaseVersion.ps1') -ProjectRoot $project
 # The folder that ships, named the way it should look on somebody else's desktop. It is also
 # the folder that goes into the archive whole - an archive whose entries sit at its root
 # empties 572 files into whatever directory it is opened next to, which is a poor first
 # impression and an easy way for somebody to end up running the game from their Downloads.
 $stamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
-$out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $project "build\$stamp\Deal or Force" }
+$defaultOut = if ($linux) { "build\linux\$stamp\Deal or Force" } else { "build\$stamp\Deal or Force" }
+$out = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $project $defaultOut }
 $allowedBuildRoot = [IO.Path]::GetFullPath((Join-Path $project "build")) + [IO.Path]::DirectorySeparatorChar
 if (-not ([IO.Path]::GetFullPath($out)).StartsWith($allowedBuildRoot, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Export output must be a subdirectory of this project build folder.'
 }
-$exe = Join-Path $out "Deal or Force.exe"
+# Godot's Linux binary is named like the Windows one, with the architecture for an extension;
+# it finds "Deal or Force.pck" beside itself by the same rule.
+$exeName = if ($linux) { 'Deal or Force.x86_64' } else { 'Deal or Force.exe' }
+$exe = Join-Path $out $exeName
 
 if (-not $Godot -or -not (Test-Path -LiteralPath $Godot)) {
     throw "Pass -Godot <matching Godot .NET executable>, or set GODOT_EXECUTABLE. This branch requires the engine version declared in DealOrForce.csproj."
@@ -115,7 +137,9 @@ if (Test-Path (Join-Path $sdk "dotnet.exe")) { $env:PATH = "$sdk;$env:PATH" }
 
 # Settled before the export, so a tree without a usable Rust toolchain fails in seconds rather
 # than after it. See NativeKernelsForBuild.ps1 for why a missing library has to be loud.
-$nativeKernel = Resolve-WindowsNativeKernel -ProjectRoot $project -AllowMissing:$ShipWithoutNativeKernels
+$nativeKernel = if ($linux) { Resolve-LinuxNativeKernel -ProjectRoot $project -AllowMissing:$ShipWithoutNativeKernels }
+                else { Resolve-WindowsNativeKernel -ProjectRoot $project -AllowMissing:$ShipWithoutNativeKernels }
+$kernelFile = if ($linux) { 'libdof_kernels.so' } else { 'dof_kernels.dll' }
 
 if (-not $FinalizeExistingExport) {
 Write-Host '== checking source compilation before copying/exporting ==' -ForegroundColor Cyan
@@ -186,7 +210,8 @@ foreach ($file in @('NuGet.Config', 'nuget.config', 'global.json', 'Directory.Bu
 # The locally installed editor Luau DLL can load in a release template but
 # corrupt its heap during shutdown. Keep it available to the live editor, not
 # implicitly enabled in everybody's build. Workers/managed mods are unaffected.
-if (-not $IncludeExperimentalNativeLuau) {
+# The Luau adapter is a Windows DLL: a Linux build never carries its .gdextension, flag or not.
+if (-not $IncludeExperimentalNativeLuau -or $linux) {
     $stagedLuau = Join-Path $stage 'game\extensions\luau'
     if (Test-Path -LiteralPath $stagedLuau) {
         Get-ChildItem -LiteralPath $stagedLuau -File -Force |
@@ -232,6 +257,35 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent $stagedPrepare) | 
 Copy-Item -LiteralPath (Join-Path $project 'Tools\prepare_export_project.gd') -Destination $stagedPrepare
 [IO.File]::WriteAllText((Join-Path $stage 'project.godot'), "config_version=5`n", [Text.UTF8Encoding]::new($false))
 
+# -OfflineRestore: the staged project restores from this machine's package folder and nothing
+# else (<clear/> drops nuget.org from every config above it). For a Linux export, ask first
+# which packages that leaves out - they are named here, before Godot's publish fails on them.
+if ($OfflineRestore) {
+    $packageFolder = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+    $offlineConfig = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<configuration>`n  <packageSources>`n    <clear />`n" +
+        "    <add key=`"this machine`" value=`"$packageFolder`" />`n  </packageSources>`n</configuration>`n"
+    [IO.File]::WriteAllText((Join-Path $stage 'NuGet.Config'), $offlineConfig, [Text.UTF8Encoding]::new($false))
+    Write-Host "  NuGet restore limited to $packageFolder (-OfflineRestore)" -ForegroundColor DarkGray
+    if ($linux) {
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $restoreLines = & dotnet restore (Join-Path $stage 'DealOrForce.csproj') -r linux-x64 -p:SelfContained=true -p:NuGetAudit=false --nologo 2>&1 | ForEach-Object { "$_" }
+            $restoreExit = $LASTEXITCODE
+        }
+        finally { $ErrorActionPreference = $previousPreference }
+        $missingPackages = @($restoreLines | ForEach-Object { [regex]::Match($_, 'NU1101[^:]*:[^A-Z]*([A-Z][\w.]+(?:linux-x64|Host\.linux-x64))').Groups[1].Value } |
+            Where-Object { $_ } | Sort-Object -Unique)
+        if ($restoreExit -ne 0) {
+            Write-Warning ("Offline restore for linux-x64 failed (exit $restoreExit). Missing from this machine: " +
+                $(if ($missingPackages.Count) { $missingPackages -join ', ' } else { 'see the restore output' }) +
+                '. They come from nuget.org on an ordinary (online) build. The export goes on, and its .NET publish will fail.')
+            $restoreLines | Select-Object -Last 6 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        }
+        else { Write-Host '  linux-x64 runtime packs are on this machine; the export can publish offline' -ForegroundColor Green }
+    }
+}
+
 # Godot writes a good deal to stderr on a perfectly successful export - deprecation notes,
 # the "safe save" grumble, its own plugins' chatter - and with ErrorActionPreference set to
 # Stop that ends the script before any of the checks run. Its output is information here,
@@ -265,9 +319,12 @@ else {
         throw 'FinalizeExistingExport requires an explicit build directory containing a raw exported executable.'
     }
     if ($ReplaceExistingOutput) { throw 'Finalization must not replace/delete its input export.' }
-    $actualVersion = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
-    $expectedVersion = ([xml](Get-Content -LiteralPath (Join-Path $project 'GameVersion.props') -Raw)).Project.PropertyGroup.Version
-    if ($actualVersion -ne $expectedVersion) { throw "Raw export version $actualVersion does not match source $expectedVersion." }
+    # An ELF binary carries no version resource; the Linux one is checked by its header below.
+    if (-not $linux) {
+        $actualVersion = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
+        $expectedVersion = ([xml](Get-Content -LiteralPath (Join-Path $project 'GameVersion.props') -Raw)).Project.PropertyGroup.Version
+        if ($actualVersion -ne $expectedVersion) { throw "Raw export version $actualVersion does not match source $expectedVersion." }
+    }
     $stage = Assert-BuildChild (Join-Path (Join-Path $project 'build') ('.finalize-' + [Guid]::NewGuid().ToString('N')))
     New-Item -ItemType Directory -Path $stage | Out-Null
     $exportExitCode = 0
@@ -278,7 +335,8 @@ else {
 # report an unsuccessful managed publish as an export warning rather than an error.
 if ($exportExitCode -ne 0) { throw "Godot export failed with exit code $exportExitCode." }
 if (-not (Test-Path $exe)) { throw "Godot produced no executable at $exe." }
-& (Join-Path $PSScriptRoot 'Test-WindowsExecutableIdentity.ps1') -Executable $exe
+if ($linux) { Test-LinuxExecutable $exe }
+else { & (Join-Path $PSScriptRoot 'Test-WindowsExecutableIdentity.ps1') -Executable $exe }
 
 # ---------------------------------------------------------------- somewhere to put a mod
 # The one folder in the build that belongs to the player rather than to us. Content packs
@@ -308,7 +366,9 @@ if (Test-Path $modsSource) {
 #
 # The loader is untouched and still works - DlcLoader returns quietly when the folder is not
 # there - so the day there is something to sell, one line here puts it back.
-& (Join-Path $PSScriptRoot "build-launcher.ps1") -OutputDirectory $out
+# The launcher is WPF, which exists only on Windows: the Linux build is started directly, and
+# its README-LINUX.md says so.
+if (-not $linux) { & (Join-Path $PSScriptRoot "build-launcher.ps1") -OutputDirectory $out }
 
 # ---------------------------------------------------------------- one folder of each
 # What .NET leaves behind is a folder of assemblies with the game's entire world inside it,
@@ -350,8 +410,8 @@ if ($dataDirectory) {
         Write-Host "  the second copy of mods removed" -ForegroundColor DarkGray
     }
     if ($nativeKernel) {
-        Copy-Item -LiteralPath $nativeKernel.Path -Destination (Join-Path $dataDirectory.FullName 'dof_kernels.dll') -Force
-        Write-Host "  native SIMD kernels bundled: dof_kernels.dll" -ForegroundColor DarkGray
+        Copy-Item -LiteralPath $nativeKernel.Path -Destination (Join-Path $dataDirectory.FullName $kernelFile) -Force
+        Write-Host "  native SIMD kernels bundled: $kernelFile" -ForegroundColor DarkGray
     }
 }
 
@@ -364,6 +424,14 @@ foreach ($notice in @('LICENSE', 'LICENSE-EXCEPTIONS.md', 'README.md', 'README.r
 # Keep attribution, including an opt-in native adapter, in one readable file.
 Write-PlayerNotices -ProjectRoot $project -OutputDirectory $out
 Copy-PlayerChangelogs -ProjectRoot $project -OutputDirectory $out
+if ($linux) {
+    # How to start it without a launcher, where its files go, what to install for Chinese and
+    # Hindi text; and the icon for a desktop entry, which an ELF file cannot carry inside it.
+    foreach ($readme in @('README-LINUX.md', 'README-LINUX.ru.md')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "linux\$readme") -Destination $out
+    }
+    Copy-Item -LiteralPath (Join-Path $project 'icon.png') -Destination (Join-Path $out 'Deal or Force.png')
+}
 
 # Where the game will look: its own folder, then up to seven parents. Anything below the
 # build folder counts, because that is what ships.
@@ -405,22 +473,46 @@ if (-not $assemblies) {
     Write-Host "The build has no managed assembly in it - the game is C# and would start into" -ForegroundColor Red
     Write-Host "nothing. Godot reports this as a warning rather than an error, so read the export" -ForegroundColor Red
     Write-Host "output above: the usual cause is a missing or misnamed .sln." -ForegroundColor Red
+    if ($linux) {
+        Write-Host "For Linux the other cause is the .NET publish for linux-x64: it needs the linux-x64" -ForegroundColor Red
+        Write-Host "runtime packs (Microsoft.NETCore.App.Runtime.linux-x64 and its host), which an online" -ForegroundColor Red
+        Write-Host "restore fetches from nuget.org and -OfflineRestore cannot." -ForegroundColor Red
+    }
     throw "Build has no C#."
 }
 Write-Host "  managed assembly present: $($assemblies.Directory.Name)" -ForegroundColor Green
 
 # NativeKernelsLoader looks beside the assembly. Ask the copy that ships, not the one in tmp_logs.
-$shippedKernel = Join-Path $assemblies.Directory.FullName 'dof_kernels.dll'
+$shippedKernel = Join-Path $assemblies.Directory.FullName $kernelFile
 if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) {
-    $shippedCheck = Test-WindowsNativeKernel $shippedKernel (Get-NativeKernelExpectation $project)
-    if ($shippedCheck.Problems.Count -gt 0) { throw "The dof_kernels.dll in the build is unfit: $($shippedCheck.Problems -join '; ')." }
-    Write-NativeKernelSummary $shippedCheck 'native kernels beside the assembly'
+    if ($linux) {
+        $shippedCheck = Test-LinuxNativeKernel $shippedKernel
+        if ($shippedCheck.Problems.Count -gt 0) { throw "The libdof_kernels.so in the build is unfit: $($shippedCheck.Problems -join '; ')." }
+        Write-Host "  native kernels beside the assembly: libdof_kernels.so (ELF64 x86-64; loads only on Linux, not checked here)" -ForegroundColor Green
+    }
+    else {
+        $shippedCheck = Test-WindowsNativeKernel $shippedKernel (Get-NativeKernelExpectation $project)
+        if ($shippedCheck.Problems.Count -gt 0) { throw "The dof_kernels.dll in the build is unfit: $($shippedCheck.Problems -join '; ')." }
+        Write-NativeKernelSummary $shippedCheck 'native kernels beside the assembly'
+    }
 }
 elseif ($nativeKernel) {
-    throw "dof_kernels.dll was resolved but is not beside $($assemblies.FullName); the game would run every native kernel as C#."
+    throw "$kernelFile was resolved but is not beside $($assemblies.FullName); the game would run every native kernel as C#."
+}
+elseif ($linux) {
+    Write-Host "  NO libdof_kernels.so in this Linux build: every kernel runs as C# (the game logs [dof-kernels] available=False)" -ForegroundColor Yellow
 }
 else {
     Write-Host "  NO native kernels in this build (-ShipWithoutNativeKernels): every kernel runs as C#" -ForegroundColor Yellow
+}
+
+if ($linux) {
+    $linuxProblems = @(Test-LinuxPackage -OutputDirectory $out -DataDirectory $assemblies.Directory.FullName)
+    if ($linuxProblems.Count -gt 0) {
+        $linuxProblems | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
+        throw 'The Linux package is not a Linux game: see the lines above.'
+    }
+    Write-Host '  the .NET runtime is linux-x64 and no native Windows image is in the package' -ForegroundColor Green
 }
 
 $missing = @()
@@ -497,7 +589,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $out 'game\map_data\provinces.png'))
     throw "Map rasters are missing from the build."
 }
 Write-Host "  the map rasters ship once, as real files the loader can open" -ForegroundColor Green
-if (-not $SkipRuntimeVerification) {
+if ($linux) {
+    Write-Host '== the in-game probe is not run: a Linux binary does not start on Windows ==' -ForegroundColor Yellow
+    Write-Host '   On Linux: DOF_VERIFICATION_DOCUMENTS=/tmp/dof-verify ./"Deal or Force.x86_64" --headless -- --verify-build' -ForegroundColor Yellow
+    Write-Host '   must end EXPORT_VERIFY failures=0 (docs/LINUX.md).' -ForegroundColor Yellow
+}
+elseif (-not $SkipRuntimeVerification) {
     Write-Host '== verifying the actual exported executable ==' -ForegroundColor Cyan
     & (Join-Path $PSScriptRoot 'verify-build.ps1') -Executable $exe -LogDirectory (Join-Path $stage 'verification') -TimeoutSeconds $RuntimeVerificationTimeoutSeconds
 }
@@ -523,12 +620,37 @@ if ($VerifyDoctrines) {
         -LogDirectory (Join-Path $stage 'verification-doctrines') -TimeoutSeconds $RuntimeVerificationTimeoutSeconds
 }
 
+# ---------------------------------------------------------------- what this build is
+# Written after every check and before the archive, so the archive carries it. The launcher
+# verifies these hashes (Tools/Launcher/LauncherTools.cs, BuildManifest).
+$version = ([xml](Get-Content -LiteralPath (Join-Path $project 'GameVersion.props') -Raw)).Project.PropertyGroup.Version
+$dataName = $assemblies.Directory.Name
+$manifestFiles = @($exeName, 'Deal or Force.pck', "$dataName/DealOrForce.dll", "$dataName/DealOrForce.Rules.dll")
+if (-not $linux) { $manifestFiles += 'Deal or Force Launcher.exe' }
+if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) { $manifestFiles += "$dataName/$kernelFile" }
+Write-BuildInfo -OutputDirectory $out -ProjectRoot $project `
+    -Release $(if ($ReleaseName) { $ReleaseName } else { "PortAlpha $version" }) `
+    -Engine (Format-EngineName $engineVersion (Join-Path $project 'DealOrForce.csproj')) `
+    -Platform $(if ($linux) { 'linux-x86_64' } else { 'windows-x86_64' }) -Files $manifestFiles `
+    -NativeKernels $(if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) { $kernelFile } else { 'none: every kernel runs as C#' })
+
 # ---------------------------------------------------------------- something to send
 if (-not $NoZip) {
-    $zip = Join-Path $project "build\Deal or Force $stamp.zip"
-    if (Test-Path -LiteralPath $zip) { throw "Archive already exists: $zip" }
-    Write-Host "== zipping ==" -ForegroundColor Cyan
-    & (Join-Path $PSScriptRoot 'package-build.ps1') -OutputDirectory $out -Archive $zip
+    if ($linux) {
+        # A .tar.gz, because a zip made on Windows carries no executable bit and the player
+        # would have to chmod the binary before it starts.
+        $archive = Join-Path $project "build\linux\Deal or Force $stamp linux-x86_64.tar.gz"
+        if (Test-Path -LiteralPath $archive) { throw "Archive already exists: $archive" }
+        Write-Host "== packing .tar.gz ==" -ForegroundColor Cyan
+        Write-TarGz -SourceFolder $out -Archive $archive -Executables @($exeName)
+        Write-Host ("  {0} ({1:N0} MB)" -f $archive, ((Get-Item -LiteralPath $archive).Length / 1MB)) -ForegroundColor Green
+    }
+    else {
+        $zip = Join-Path $project "build\Deal or Force $stamp.zip"
+        if (Test-Path -LiteralPath $zip) { throw "Archive already exists: $zip" }
+        Write-Host "== zipping ==" -ForegroundColor Cyan
+        & (Join-Path $PSScriptRoot 'package-build.ps1') -OutputDirectory $out -Archive $zip
+    }
 }
 
 Write-Host ""
@@ -537,7 +659,15 @@ if ($NoZip) {
 } else {
     Write-Host "Done. The archive unpacks to a single folder called 'Deal or Force'." -ForegroundColor Cyan
 }
-Write-Host 'Run the .exe inside that folder; keep the data folders beside it.' -ForegroundColor Cyan
-if (-not (Test-Path -LiteralPath $shippedKernel -PathType Leaf)) {
-    Write-Warning 'This build has no dof_kernels.dll (-ShipWithoutNativeKernels): every native kernel runs as C#.'
+if ($linux) {
+    Write-Host "Run ./`"$exeName`" inside that folder on Linux (docs/LINUX.md); keep the data folders beside it." -ForegroundColor Cyan
+    if (-not (Test-Path -LiteralPath $shippedKernel -PathType Leaf)) {
+        Write-Warning 'This Linux build has no libdof_kernels.so: every native kernel runs as C#. Build it inside Linux with Tools/build-native-kernels.sh.'
+    }
+}
+else {
+    Write-Host 'Run the .exe inside that folder; keep the data folders beside it.' -ForegroundColor Cyan
+    if (-not (Test-Path -LiteralPath $shippedKernel -PathType Leaf)) {
+        Write-Warning 'This build has no dof_kernels.dll (-ShipWithoutNativeKernels): every native kernel runs as C#.'
+    }
 }

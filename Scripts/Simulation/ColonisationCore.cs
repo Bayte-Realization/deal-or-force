@@ -415,7 +415,7 @@ public static class UnclaimedLand
     // for it keeps working.
     private static void EnsureAuthoredRegions(Campaign c, ProvinceTopology map)
     {
-        foreach (var document in GameDataLoader.DataDocuments("history", "states", "2024")
+        foreach (var document in ScenarioHistory.Documents("states")
                      .Concat(GameDataLoader.DataDocuments("map_data", "unclaimed_regions")))
         using (document)
         {

@@ -1190,7 +1190,7 @@ Moddable `common/` categories include:
 `common/governments`, `common/ideologies`, `common/militia`, `common/modifiers`,
 `common/opinion_modifiers`, `common/peace_terms`, `common/production`, `common/programme`, `common/professions`,
 `common/religions`, `common/scripted_effects`, `common/scripted_modifiers`,
-`common/scripted_triggers`, `common/secession`, `common/settings`, `common/stability`,
+`common/scripted_triggers`, `common/secession`, `common/settings`, `common/settings_sections`, `common/stability`,
 `common/states`, `common/subjects`, `common/terrain`, `common/trade`, `common/trade_policies`,
 `common/units`.
 

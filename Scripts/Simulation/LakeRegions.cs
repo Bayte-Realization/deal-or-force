@@ -315,7 +315,7 @@ public static class LakeRegions
                 if (!string.IsNullOrWhiteSpace(baseDir)) return Path.Combine(baseDir, "cache");
             }
 
-            var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            var docs = GameFolders.DesktopDocuments();
             var docFolders = GameFolders.For(docs);
             if (docFolders is not null) return Path.Combine(docFolders.Root, "cache");
 

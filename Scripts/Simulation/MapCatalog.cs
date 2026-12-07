@@ -487,7 +487,7 @@ public static class MapCatalog
 
             try
             {
-                var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                var docs = GameFolders.DesktopDocuments();
                 var docsMods = GameFolders.For(docs)?.Mods;
                 if (!string.IsNullOrWhiteSpace(docsMods) && Directory.Exists(docsMods))
                 {

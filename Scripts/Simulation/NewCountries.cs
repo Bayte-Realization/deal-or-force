@@ -177,7 +177,7 @@ public static class NewCountries
         value.GetString() is { Length: > 0 } text ? text : fallback;
 
     /// <summary>A colour of its own for a country whose entry names none: the same for the same tag on every machine.</summary>
-    private static string ColourOf(string tag)
+    internal static string ColourOf(string tag)
     {
         var hash = 2166136261u;
         foreach (var c in tag) hash = (hash ^ c) * 16777619u;

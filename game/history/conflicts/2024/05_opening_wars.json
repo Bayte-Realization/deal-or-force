@@ -1,0 +1,31 @@
+// Deal or Force - the wars 1 January 2024 opens in the middle of (WarBootstrap, WarCore.cs).
+//
+// This war was written in the world generator's code until December 2026, the one war it knew:
+// every world it built would have opened it the moment a Russia and a Ukraine existed. It is
+// 2024's history, so it lives in 2024's folder, and another scenario writes its own wars here in
+// its own folder (history/conflicts/<folder>/).
+//
+//   name           what the war is called on the first day
+//   attacker       who started it, defender who is defending
+//   justification  the casus belli it is fought under
+//   claim          the defender's region it is about, by name: the first tier that matches
+//                  ("Donetsk|Luhansk" is either); without a match, the defender's most populous
+//   memories       what each side remembers of the other from it (common/opinion_modifiers)
+//   front_share    the share of each side's divisions on the front on the first morning; without
+//                  it, the defines' wartime share. Ukraine and Russia had nearly everything there.
+//
+// A war whose two sides are not both in the world is not opened. The tensions and backers of
+// the same morning are in 00_tensions_and_backers.json, applied after the wars exist.
+{
+  "opening_wars": [
+    {
+      "name": "Russo-Ukrainian War",
+      "attacker": "RUS",
+      "defender": "UKR",
+      "justification": "irredentism",
+      "claim": ["Donetsk|Luhansk", "Crimea"],
+      "memories": ["declared_war_on_us", "fought_a_war", "took_our_land"],
+      "front_share": 0.94
+    }
+  ]
+}

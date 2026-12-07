@@ -37,8 +37,6 @@ internal static class ConsoleWorldCommands
         // PLAY
         add("tag", "PLAY", "tag DEU", "Become another country.", a => Tag(ctx, a), "play");
         add("observe", "PLAY", "observe", "Hand every country to the AI and watch.", _ => Observe(ctx));
-        add("find", "PLAY", "find korea", "Countries whose name or tag matches, with their tags.",
-            a => Find(ctx, a), "search");
 
         // COUNTRY
         add("country", "COUNTRY", "country [DEU]",
@@ -133,7 +131,7 @@ internal static class ConsoleWorldCommands
         WriteRunners.AddOrUpdate(campaign, runner);
     }
 
-    private static void RunCampaignWrite(Campaign campaign, Action<Campaign> action)
+    internal static void RunCampaignWrite(Campaign campaign, Action<Campaign> action)
     {
         if (WriteRunners.TryGetValue(campaign, out var runner))
         {
@@ -270,25 +268,6 @@ internal static class ConsoleWorldCommands
         FrontPlanner.AssignAi(campaign);
         ctx.SetObserverIdentityBadge(ctx.Tr("Observer mode"));
         return "Observer mode enabled. Country AI controls every nation; use tag TAG to return.";
-    }
-
-    private static string Find(ConsoleContext ctx, string argument)
-    {
-        var campaign = ctx.Campaign;
-        if (campaign is null) return "No campaign.";
-        var text = argument.Trim();
-        if (text.Length == 0) return "Usage: find korea";
-        var matches = campaign.Nations
-            .Where(nation => nation.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                             nation.Tag.Contains(text, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(nation => nation.Population)
-            .Take(20)
-            .Select(nation => $"  {nation.Tag}  {ConsoleContext.EscapeBb(nation.Name)} · {Fmt.People(nation.Population)} · " +
-                              $"{nation.Ideology} {nation.Government}")
-            .ToArray();
-        return matches.Length == 0
-            ? $"No country matches '{ConsoleContext.EscapeBb(text)}'."
-            : string.Join("\n", matches);
     }
 
     private static string Country(ConsoleContext ctx, string argument)

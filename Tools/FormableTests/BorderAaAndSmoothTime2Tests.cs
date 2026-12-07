@@ -396,11 +396,12 @@ public static class BorderAaAndSmoothTime2Tests
         using var settingsDoc = JsonDocument.Parse(File.ReadAllText(settingsPath), GameDataLoader.ForgivingJson);
         Check(settingsDoc.RootElement.TryGetProperty("smooth_time_mode", out var opt),
             "00_settings.json declares smooth_time_mode");
-        Check(opt.GetProperty("category").GetString() == "game" &&
+        // In the "Speed of time" section since the settings were put in sections (0.9.4).
+        Check(opt.GetProperty("category").GetString() == "speed" &&
               opt.GetProperty("kind").GetString() == "choice" &&
               opt.GetProperty("default").GetString() == "adaptive" &&
               !opt.TryGetProperty("scope", out _),
-            "smooth_time_mode is a player-scoped Game choice defaulting to adaptive (never campaign-fingerprinted)");
+            "smooth_time_mode is a player-scoped Speed-of-time choice defaulting to adaptive (never campaign-fingerprinted)");
         var values = opt.GetProperty("values").EnumerateArray().Select(e => e.GetString()).ToArray();
         Check(values.SequenceEqual(new[] { "adaptive", "cinema_60fps", "max_throughput", "off" }),
             "smooth_time_mode exposes all 4 choices in order (adaptive, cinema_60fps, max_throughput, off)");

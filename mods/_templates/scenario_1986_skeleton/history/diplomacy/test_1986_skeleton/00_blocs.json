@@ -1,0 +1,19 @@
+// The two blocs of 1986. The Czech Republic stands for Czechoslovakia: Slovakia is still its own
+// country on this skeleton's map, as every country of 2024's map but the Soviet republics and
+// East Germany is.
+{
+  "alliances": [
+    {
+      "name": "NATO",
+      "members": ["USA", "CAN", "GBR", "FRA", "DEU", "ITA", "BEL", "NLD", "LUX", "NOR", "DNK", "ISL", "PRT", "GRC", "TUR", "ESP"]
+    },
+    {
+      "name": "Warsaw Pact",
+      "members": ["SOV", "DDR", "POL", "CZE", "HUN", "ROU", "BGR"]
+    }
+  ],
+  "subjects": [
+    { "overlord": "SOV", "subject": "DDR", "type": "satellite" },
+    { "overlord": "SOV", "subject": "MNG", "type": "satellite" }
+  ]
+}

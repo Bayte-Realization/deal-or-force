@@ -112,7 +112,7 @@ public static class CivilWarFronts
                 var relation = CampaignDiplomacy.Get(c, first.Id, second.Id);
                 if (relation is null || relation.Stance == DiplomaticStance.Allied || relation.Opinion >= c.Defines.CivilWarThirdFrontOpinion) continue;
                 if (!WantDifferentThings(first, second)) continue;
-                if (MovementRules.Roll(c.Seed, first.Id * 977 + second.Id, c.ElapsedDays, 0x3F27) >= c.Defines.CivilWarThirdFrontChance * AiTemper.Aggression(c)) continue;
+                if (MovementRules.Roll(c.Seed, first.Id * 977 + second.Id, c.ElapsedDays, 0x3F27) >= AiTemper.Chance(c, c.Defines.CivilWarThirdFrontChance)) continue;
                 // The stronger side moves first: it is the one with something to gain.
                 float pFirst = 0f, pSecond = 0f;
                 var armies = c.Armies;

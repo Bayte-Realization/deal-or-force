@@ -689,6 +689,17 @@ public static partial class Warfare
                 stale.Add(war);
         }
 
+        // Ground that changed hands without a capture - a peace in another war, a rising, a
+        // transfer - marks no war moved, and the front facing it waited for the five-day redraw.
+        // Once a day, before the staff's daily look, the fronts are redrawn if the map or the
+        // list of belligerents moved under them. Only the drawing: no war is told it was looked
+        // at, so the follow-ups below keep to the wars that moved and to their five days.
+        if (stale.Count == 0 && campaign.StepOpensNewDay && campaign.Defines.FrontsFollowTheMap && FrontsBehind(campaign))
+        {
+            using (SimProfiler.Measure("    fr:redraw")) DrawFronts(campaign, stamp: false);
+            yield return 0;
+        }
+
         if (stale.Count > 0)
         {
             moved.Clear();

@@ -400,7 +400,10 @@ public static class BootCrashDiagnostics
             }
             else
             {
-                var docs = SafeQuery(() => OS.GetSystemDir(OS.SystemDir.Documents), "");
+                // Linux: the XDG rule GamePaths uses, not the engine's "." without xdg-user-dir.
+                var docs = GameFolders.IsDesktopLinux
+                    ? GameFolders.DesktopDocuments() ?? ""
+                    : SafeQuery(() => OS.GetSystemDir(OS.SystemDir.Documents), "");
                 if (!string.IsNullOrWhiteSpace(docs))
                 {
                     var docLogs = GameFolders.For(docs).Logs;

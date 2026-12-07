@@ -36,7 +36,7 @@ public static class WorldResourceMigration
     public static Dictionary<string, Dictionary<Commodity, float>> ReadOverlay()
     {
         var table = new Dictionary<string, Dictionary<Commodity, float>>(StringComparer.OrdinalIgnoreCase);
-        var path = GameDataLoader.DataFiles("history", "states", "2024")
+        var path = ScenarioHistory.Files("states")
             .FirstOrDefault(file => string.Equals(Path.GetFileName(file), OverlayFile, StringComparison.OrdinalIgnoreCase));
         if (path is null) return table;
         try
@@ -73,7 +73,7 @@ public static class WorldResourceMigration
     public static int Apply(Campaign campaign, Dictionary<string, Dictionary<Commodity, float>> overlay)
     {
         if (campaign is null || overlay is null || overlay.Count == 0) return 0;
-        if (!string.Equals(campaign.ScenarioId, "2024", StringComparison.Ordinal)) return 0;
+        if (!ScenarioWorld.Flag(campaign, ScenarioWorld.MigratesResources)) return 0;
         var goods = new HashSet<Commodity>(overlay.Values.SelectMany(table => table.Keys));
         if (campaign.States.Any(state => state.ResourceDeposits.Any(pair => goods.Contains(pair.Key) && pair.Value > 0f)))
             return 0;

@@ -232,6 +232,7 @@ public partial class DealOrForceGame
     private void ShowLanguageSettings()
     {
         _settingsCategory = LanguageRows.Category();
+        _settingsContents?.ClearSearch();
         ShowSettings();
         for (Node node = _settingsRows; node is not null; node = node.GetParent())
             if (node is ScrollContainer scroll) { scroll.ScrollVertical = 0; break; }

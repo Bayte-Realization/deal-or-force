@@ -99,9 +99,18 @@ public sealed partial class Campaign
     /// </summary>
     public static void HeavyNext() => _heavyNext = true;
 
+    /// <summary>
+    /// A test's own answer to <see cref="StageOverdue"/> on this thread, asked instead of the clock while
+    /// a bounded step runs. A seeded pattern puts the yields where the test says, so a staged step that
+    /// disagrees with an eager one fails the same way on every machine and can be replayed yield for
+    /// yield; the clock's yields move with the load of the machine. Null in the game. Not saved.
+    /// </summary>
+    [ThreadStatic] internal static Func<bool> StageOverdueOverride;
+
     public static bool StageOverdue()
     {
         if (_unboundedStep) return false;
+        if (StageOverdueOverride is { } decide) return decide();
         if (_stageAccessGate is { } gate && (gate.HasPriorityReaderRequested || gate.IsReaderStarving || gate.HasWriteWaiter)) return true;
         var now = System.Diagnostics.Stopwatch.GetTimestamp();
         if (_stepDeadline != 0 && now >= _stepDeadline)

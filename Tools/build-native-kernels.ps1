@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'win64', 'android', 'arm64', 'x86_64')]
+    # 'linux' (x86_64-unknown-linux-gnu, libdof_kernels.so) runs only inside Linux - under pwsh
+    # there, or with Tools/build-native-kernels.sh, which needs no PowerShell. Not part of 'all'.
+    [ValidateSet('all', 'win64', 'android', 'arm64', 'x86_64', 'linux')]
     [string[]]$Targets = @('all'),
 
     [switch]$SkipTest,
@@ -19,14 +21,19 @@ $crateDir = Join-Path $repoRoot 'native\dof_kernels'
 $manifestPath = Join-Path $crateDir 'Cargo.toml'
 $targetRoot = Join-Path $repoRoot 'tmp_logs\rust_target'
 $stageRoot = Join-Path $repoRoot 'tmp_logs\native_kernels'
+if ((Test-Path variable:IsLinux) -and $IsLinux) {
+    # cargo takes these as they are, and on Linux a backslash is part of a file name.
+    $crateDir = $crateDir.Replace('\', '/'); $manifestPath = $manifestPath.Replace('\', '/')
+    $targetRoot = $targetRoot.Replace('\', '/'); $stageRoot = $stageRoot.Replace('\', '/')
+}
 
 if ([string]::IsNullOrWhiteSpace($AndroidRepo)) {
     $AndroidRepo = Join-Path (Split-Path $repoRoot -Parent) 'deal-or-force-android'
 }
 
-$cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+$cargoBin = Join-Path (Join-Path $HOME '.cargo') 'bin'
 if (Test-Path $cargoBin) {
-    $env:PATH = "$cargoBin;$env:PATH"
+    $env:PATH = "$cargoBin$([IO.Path]::PathSeparator)$env:PATH"
 }
 
 $cargoExe = Get-Command cargo -ErrorAction SilentlyContinue
@@ -38,12 +45,19 @@ if (-not $cargoExe -or -not $rustupExe) {
 $wantWin64 = ($Targets -contains 'all') -or ($Targets -contains 'win64')
 $wantArm64 = ($Targets -contains 'all') -or ($Targets -contains 'android') -or ($Targets -contains 'arm64')
 $wantX86_64 = ($Targets -contains 'all') -or ($Targets -contains 'android') -or ($Targets -contains 'x86_64')
+$wantLinux = $Targets -contains 'linux'
+$onLinux = (Test-Path variable:IsLinux) -and $IsLinux
+if ($wantLinux -and -not $onLinux) {
+    throw ("-Targets linux builds libdof_kernels.so for x86_64-unknown-linux-gnu and needs a Linux linker, which Windows " +
+        "does not have. Run it inside Linux (WSL's Ubuntu will do): bash Tools/build-native-kernels.sh - see docs/LINUX.md.")
+}
 
 $installedTargets = @(& rustup target list --installed)
 $requiredRustTargets = @()
 if ($wantWin64) { $requiredRustTargets += 'x86_64-pc-windows-msvc' }
 if ($wantArm64) { $requiredRustTargets += 'aarch64-linux-android' }
 if ($wantX86_64) { $requiredRustTargets += 'x86_64-linux-android' }
+if ($wantLinux) { $requiredRustTargets += 'x86_64-unknown-linux-gnu' }
 foreach ($t in $requiredRustTargets) {
     if ($installedTargets -notcontains $t) {
         Write-Host "== Adding Rust target $t ==" -ForegroundColor Cyan
@@ -162,6 +176,27 @@ if ($wantWin64) {
             }
         }
     }
+}
+
+if ($wantLinux) {
+    Write-Host '== Building Linux x86_64-unknown-linux-gnu Release libdof_kernels.so ==' -ForegroundColor Cyan
+    $prevRustFlags = $env:RUSTFLAGS
+    try {
+        # Baseline x86-64 with runtime AVX2 dispatch, as on Windows; the soname is the file name.
+        $env:RUSTFLAGS = '-C link-arg=-Wl,-soname,libdof_kernels.so'
+        & cargo build --release --manifest-path $manifestPath --target x86_64-unknown-linux-gnu
+        if ($LASTEXITCODE -ne 0) { throw "Linux cargo build failed (exit $LASTEXITCODE)." }
+    }
+    finally { $env:RUSTFLAGS = $prevRustFlags }
+    $srcSo = Join-Path $targetRoot 'x86_64-unknown-linux-gnu/release/libdof_kernels.so'
+    if (-not (Test-Path $srcSo)) { throw "Missing built library: $srcSo" }
+    $stageLinuxDir = Join-Path $stageRoot 'linux-x64'
+    New-Item -ItemType Directory -Force -Path $stageLinuxDir | Out-Null
+    $stageSo = Join-Path $stageLinuxDir 'libdof_kernels.so'
+    Copy-Item -Force $srcSo $stageSo
+    # Fresh: Tools/build.ps1 -Platform linux refuses a library older than its Rust sources.
+    (Get-Item -LiteralPath $stageSo).LastWriteTimeUtc = [DateTime]::UtcNow
+    $builtArtifacts.Add([PSCustomObject]@{ Target = 'linux-x64'; Path = $stageSo; Bytes = (Get-Item $stageSo).Length })
 }
 
 if ($wantArm64 -or $wantX86_64) {

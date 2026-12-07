@@ -28,9 +28,9 @@ internal static class ConsoleDiplomacyCommands
         add("occupy", "WAR", "occupy [PROVINCE]",
             "Hand a province to your country's control. The selected one unless a number is given.",
             a => Occupy(ctx, a));
-        add("annex", "WAR", "annex LUX",
-            "Take a whole country. Blunt on purpose - it is for reaching a state of the world, " +
-            "not for playing.", a => Annex(ctx, a));
+        add("annex", "WAR", "annex LUX [by FRA]",
+            "Take a whole country, for yours or for the one named after by. Blunt on purpose - it " +
+            "is for reaching a state of the world, not for playing.", a => Annex(ctx, a));
 
         // DIPLOMACY
         add("alliances", "DIPLOMACY", "alliances [DEU]",
@@ -59,8 +59,9 @@ internal static class ConsoleDiplomacyCommands
         add("relations", "DIPLOMACY", "relations [DEU]",
             "How the world feels about a country, warmest and coldest first, with the reasons.",
             a => Relations(ctx, a), "opinions");
-        add("opinion", "DIPLOMACY", "opinion RUS -100",
-            "Set what another country thinks of you.", a => Opinion(ctx, a));
+        add("opinion", "DIPLOMACY", "opinion RUS -100 · opinion RUS DEU -100",
+            "Set what another country thinks of you, or what two countries think of each other. " +
+            "The weekly opinion pass sums the reasons again, so it holds until then.", a => Opinion(ctx, a));
 
         // ARMIES
         add("armies", "ARMIES", "armies [DEU]",
@@ -216,17 +217,30 @@ internal static class ConsoleDiplomacyCommands
     {
         var campaign = ctx.Campaign;
         if (campaign?.Player is null || campaign.ProvinceMap is null) return "No campaign.";
-        var target = ctx.ResolveNation(argument);
-        if (target is null || target.Id == campaign.Player.Id) return "Usage: annex LUX";
-        var map = campaign.ProvinceMap;
+        // annex LUX · annex LUX by FRA · annex LUX FRA
+        var words = ConsoleContext.Words(argument);
+        var target = ctx.ResolveNation(words.FirstOrDefault() ?? "");
+        var taker = campaign.Player;
+        if (words.Length >= 2)
+        {
+            var named = words.Length >= 3 && words[1].Equals("by", StringComparison.OrdinalIgnoreCase) ? words[2] : words[^1];
+            taker = ConsoleWorld.NationNamed(campaign, named);
+            if (taker is null) return $"No country called '{ConsoleContext.EscapeBb(named)}'.";
+        }
+        if (target is null || target.Id == taker.Id) return "Usage: annex LUX [by FRA]";
         var taken = new List<int>();
-        for (var province = 1; province <= map.ProvinceCount; province++)
-            if (map.ProvinceToNation[province] == target.MapIndex) taken.Add(province);
+        ConsoleWorldCommands.RunCampaignWrite(campaign, world =>
+        {
+            var map = world.ProvinceMap;
+            for (var province = 1; province <= map.ProvinceCount; province++)
+                if (map.ProvinceToNation[province] == target.MapIndex) taken.Add(province);
+            if (taken.Count == 0) return;
+            StatePartition.Annex(world, taken, taker, asConquest: true);
+            world.MarkMapChanged();
+        });
         if (taken.Count == 0) return $"{target.Tag} holds no ground.";
-        StatePartition.Annex(campaign, taken, campaign.Player, asConquest: true);
-        campaign.MarkMapChanged();
         ctx.Refresh();
-        return $"{campaign.Player.Tag} annexed {taken.Count:N0} province(s) from {target.Name}.";
+        return $"{taker.Tag} annexed {taken.Count:N0} province(s) from {ConsoleContext.EscapeBb(target.Name)}.";
     }
 
     private static string Alliances(ConsoleContext ctx, string argument)
@@ -438,15 +452,28 @@ internal static class ConsoleDiplomacyCommands
     {
         var campaign = ctx.Campaign;
         if (campaign?.Player is null) return "No campaign.";
+        // opinion RUS -100 (of you) · opinion RUS DEU -100 (of each other)
         var words = ConsoleContext.Words(argument);
-        if (words.Length < 2 || !ConsoleContext.TryFloat(words[1], out var opinion)) return "Usage: opinion RUS -100";
+        if (words.Length is < 2 or > 3 || !ConsoleContext.TryFloat(words[^1], out var opinion))
+            return "Usage: opinion RUS -100 · opinion RUS DEU -100";
         var other = ctx.ResolveNation(words[0]);
         if (other is null) return $"No country called '{ConsoleContext.EscapeBb(words[0])}'.";
-        var relation = CampaignDiplomacy.Get(campaign, campaign.Player.Id, other.Id);
+        var about = campaign.Player;
+        if (words.Length == 3)
+        {
+            about = ConsoleWorld.NationNamed(campaign, words[1]);
+            if (about is null) return $"No country called '{ConsoleContext.EscapeBb(words[1])}'.";
+        }
+        if (about.Id == other.Id) return "A country has no opinion of itself to set.";
+        DiplomaticRelation relation = null;
+        ConsoleWorldCommands.RunCampaignWrite(campaign, world =>
+        {
+            relation = CampaignDiplomacy.Get(world, about.Id, other.Id);
+            if (relation is not null) relation.Opinion = Math.Clamp(opinion, -200f, 200f);
+        });
         if (relation is null) return "There is no relation between those two to set.";
-        relation.Opinion = Math.Clamp(opinion, -200f, 200f);
         ctx.Refresh();
-        return $"{other.Tag} now thinks {relation.Opinion:+0.0;-0.0;0.0} of {campaign.Player.Tag}.";
+        return $"{other.Tag} and {about.Tag} now think {relation.Opinion:+0.0;-0.0;0.0} of each other.";
     }
 
     private static string Armies(ConsoleContext ctx, string argument)

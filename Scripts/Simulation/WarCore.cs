@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 namespace DealOrForce.Simulation;
 
@@ -324,43 +325,132 @@ public static class WarNames
         name.EndsWith(" War", StringComparison.Ordinal) && name.Contains("\u2013", StringComparison.Ordinal);
 }
 
+/// <summary>
+/// The wars a scenario opens in the middle of: <c>"opening_wars"</c> in its <c>history/conflicts</c>.
+///
+/// The Russo-Ukrainian war was written here in code, the one war the generator knew, and every
+/// world it built - 1986's, 1854's - would have opened it the moment a Russia and a Ukraine
+/// existed. It is a line of 2024's history now (history/conflicts/2024/05_opening_wars.json),
+/// made exactly as the code made it, and another scenario writes its own:
+///
+///   "opening_wars": [{
+///     "name": "Russo-Ukrainian War", "attacker": "RUS", "defender": "UKR",
+///     "justification": "irredentism",
+///     "claim": ["Donetsk|Luhansk", "Crimea"],   the defender's region claimed, by name, the first
+///                                              tier that matches; else its most populous region
+///     "memories": ["declared_war_on_us", "fought_a_war", "took_our_land"],
+///     "front_share": 0.94 }]                   the share of each side's divisions posted to the
+///                                              front on the first morning (StrategicDeploymentPlanner);
+///                                              without it, the defines' wartime share
+///
+/// A war whose sides are not both in the world is not opened.
+/// </summary>
 public static class WarBootstrap
 {
+    public sealed record OpeningWar(string Name, string Attacker, string Defender, string Justification,
+        IReadOnlyList<string> Claim, IReadOnlyList<string> Memories, float? FrontShare);
+
+    private static List<OpeningWar> _wars;
+    private static string _warsKey;
+
+    /// <summary>The opening wars of the world being built or played, read once per world.</summary>
+    public static IReadOnlyList<OpeningWar> Definitions
+    {
+        get
+        {
+            if (_wars is not null && (ReferenceEquals(_warsKey, ScenarioHistory.Key) || _warsKey == ScenarioHistory.Key)) return _wars;
+            _warsKey = ScenarioHistory.Key;
+            return _wars = Read();
+        }
+    }
+
+    private static List<OpeningWar> Read()
+    {
+        var wars = new List<OpeningWar>();
+        foreach (var document in ScenarioHistory.Documents("conflicts"))
+            using (document)
+            {
+                if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                    !document.RootElement.TryGetProperty("opening_wars", out var list) || list.ValueKind != JsonValueKind.Array) continue;
+                foreach (var row in list.EnumerateArray())
+                {
+                    if (row.ValueKind != JsonValueKind.Object) continue;
+                    string Text(string key) => row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+                    List<string> Texts(string key) => row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Array
+                        ? value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString() ?? "").ToList()
+                        : new List<string>();
+                    var attacker = Text("attacker");
+                    var defender = Text("defender");
+                    if (attacker.Length == 0 || defender.Length == 0) continue;
+                    float? share = row.TryGetProperty("front_share", out var front) && front.ValueKind == JsonValueKind.Number &&
+                                   front.TryGetSingle(out var value) ? M.Clamp01(value) : null;
+                    var justification = Text("justification");
+                    wars.Add(new OpeningWar(Text("name"), attacker, defender, justification.Length > 0 ? justification : "scenario",
+                        Texts("claim"), Texts("memories"), share));
+                }
+            }
+        return wars;
+    }
+
     public static void Seed(Campaign campaign)
     {
-        var russia = campaign.NationByTag("RUS");
-        var ukraine = campaign.NationByTag("UKR");
-        if (russia is null || ukraine is null) return;
-        campaign.MarkWarsChanged();
-        campaign.Wars.Add(new StrategicWar
+        foreach (var opening in Definitions)
         {
-            Id = 0,
-            Name = "Russo-Ukrainian War",
-            AttackerId = russia.Id,
-            DefenderId = ukraine.Id,
-            Justification = "irredentism",
-            StartedDay = campaign.ElapsedDays,
-            AiNegotiationUnlockDay = campaign.ElapsedDays + campaign.Defines.ScenarioWarNegotiationLockDays,
-            ClaimedStateMapIndex = campaign.States.FirstOrDefault(state =>
-                state.NationMapIndex == ukraine.MapIndex &&
-                (state.Name.Contains("Donetsk", StringComparison.OrdinalIgnoreCase) ||
-                 state.Name.Contains("Luhansk", StringComparison.OrdinalIgnoreCase)))?.MapIndex ??
-                campaign.States.FirstOrDefault(state =>
-                    state.NationMapIndex == ukraine.MapIndex &&
-                    state.Name.Contains("Crimea", StringComparison.OrdinalIgnoreCase))?.MapIndex ??
-                campaign.States.Where(state => state.NationMapIndex == ukraine.MapIndex)
-                    .OrderByDescending(state => state.Population).FirstOrDefault()?.MapIndex ?? -1
-        });
-        var relation = CampaignDiplomacy.Get(campaign, russia.Id, ukraine.Id);
-        if (relation.Stance == DiplomaticStance.Allied) campaign.NoteAllianceChange();
-        relation.Stance = DiplomaticStance.AtWar;
-        // Remembered, the way a declared war is, not written into the opinion: opinion is the
-        // sum of its reasons, and the minus eighty that used to be set here was summed away at
-        // the next settle - Ukraine thought +11 of Russia a week into the war. The ground Russia
-        // holds of Ukraine's is a reason of its own.
-        OpinionSystem.Remember(campaign, relation, "declared_war_on_us");
-        OpinionSystem.Remember(campaign, relation, "fought_a_war");
-        OpinionSystem.Remember(campaign, relation, "took_our_land");
+            var attacker = campaign.NationByTag(opening.Attacker);
+            var defender = campaign.NationByTag(opening.Defender);
+            if (attacker is null || defender is null || attacker.Id == defender.Id) continue;
+            campaign.MarkWarsChanged();
+            campaign.Wars.Add(new StrategicWar
+            {
+                Id = campaign.Wars.Count == 0 ? 0 : campaign.Wars.Max(other => other.Id) + 1,
+                Name = opening.Name,
+                AttackerId = attacker.Id,
+                DefenderId = defender.Id,
+                Justification = opening.Justification,
+                StartedDay = campaign.ElapsedDays,
+                AiNegotiationUnlockDay = campaign.ElapsedDays + campaign.Defines.ScenarioWarNegotiationLockDays,
+                ClaimedStateMapIndex = ClaimedRegion(campaign, defender, opening.Claim)
+            });
+            var relation = CampaignDiplomacy.Get(campaign, attacker.Id, defender.Id);
+            if (relation.Stance == DiplomaticStance.Allied) campaign.NoteAllianceChange();
+            relation.Stance = DiplomaticStance.AtWar;
+            // Remembered, the way a declared war is, not written into the opinion: opinion is the
+            // sum of its reasons, and the minus eighty that used to be set here was summed away at
+            // the next settle - Ukraine thought +11 of Russia a week into the war. The ground Russia
+            // holds of Ukraine's is a reason of its own.
+            foreach (var memory in opening.Memories) OpinionSystem.Remember(campaign, relation, memory);
+        }
+    }
+
+    /// <summary>The defender's region the war is about: the first tier of names that matches one, else its most populous.</summary>
+    private static int ClaimedRegion(Campaign campaign, Nation defender, IReadOnlyList<string> tiers)
+    {
+        foreach (var tier in tiers)
+        {
+            var names = tier.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var found = campaign.States.FirstOrDefault(state => state.NationMapIndex == defender.MapIndex &&
+                names.Any(name => state.Name.Contains(name, StringComparison.OrdinalIgnoreCase)));
+            if (found is not null) return found.MapIndex;
+        }
+        return campaign.States.Where(state => state.NationMapIndex == defender.MapIndex)
+            .OrderByDescending(state => state.Population).FirstOrDefault()?.MapIndex ?? -1;
+    }
+
+    /// <summary>
+    /// The share of a country's divisions an opening war posts to its front on the first morning, when
+    /// the scenario writes one for the war it is in; null for the defines' ordinary wartime share.
+    /// </summary>
+    public static float? FrontShare(Campaign campaign, Nation nation, StrategicWar war)
+    {
+        if (campaign is null || nation is null || war is null) return null;
+        foreach (var opening in Definitions)
+        {
+            if (opening.FrontShare is not { } share) continue;
+            if ((nation.Tag == opening.Attacker && war.Involves(campaign.NationByTag(opening.Defender)?.Id ?? -1)) ||
+                (nation.Tag == opening.Defender && war.Involves(campaign.NationByTag(opening.Attacker)?.Id ?? -1)))
+                return share;
+        }
+        return null;
     }
 }
 
@@ -376,11 +466,38 @@ public static partial class Warfare
     /// pair of hostile neighbours is filed against whichever wars those two countries are
     /// fighting each other in.
     /// </summary>
-    public static void RebuildFronts(Campaign campaign)
+    public static void RebuildFronts(Campaign campaign) => DrawFronts(campaign, stamp: true);
+
+    /// <summary>
+    /// Whether the fronts were drawn from a map, or a list of belligerents, that has changed since.
+    ///
+    /// A capture marks its own war moved and the next step redraws every front. Ground that
+    /// changes hands any other way - a peace in another war, a rising, a transfer between allies,
+    /// a partisan region going back - marked nothing, and a front facing it waited for the
+    /// five-day redraw: measured over a year of seed 7, the Syrian front stood a province short
+    /// for a day after a neighbouring war's peace, and in a world with one war (a player's
+    /// usual one) nothing else would have redrawn it for five days.
+    /// </summary>
+    internal static bool FrontsBehind(Campaign campaign)
+    {
+        if (campaign?.ProvinceMap is null) return false;
+        var board = LiveBoardFor(campaign);
+        return board.FrontMapRevision != campaign.MapRevision || board.FrontWarRevision != campaign.WarRevision;
+    }
+
+    /// <param name="stamp">
+    /// Whether this is a war's redraw (it is no longer marked moved, and its five-day follow-ups
+    /// start again from today), or only the map's (FrontsBehind): the fronts are drawn again and
+    /// no war is told it has been looked at.
+    /// </param>
+    internal static void DrawFronts(Campaign campaign, bool stamp)
     {
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController ?? topology?.ProvinceToNation;
         if (topology is null || controllers is null) return;
+        var drawn = LiveBoardFor(campaign);
+        drawn.FrontMapRevision = campaign.MapRevision;
+        drawn.FrontWarRevision = campaign.WarRevision;
 
         // Which war, if any, two countries are fighting each other in.
         //
@@ -406,8 +523,11 @@ public static partial class Warfare
             if (war.Ended) continue;
             war.AttackerFront.Clear();
             war.DefenderFront.Clear();
-            war.FrontDirty = false;
-            war.LastFrontDay = campaign.ElapsedDays;
+            if (stamp)
+            {
+                war.FrontDirty = false;
+                war.LastFrontDay = campaign.ElapsedDays;
+            }
             // Every pair across the two sides, not just the two leaders. A coalition war
             // has a front wherever any of its members touches any of the other side's, and
             // filing only the leaders' pair left everybody else's border unmanned.
@@ -478,6 +598,8 @@ public static partial class Warfare
         /// <summary>The last war of the record when the board was built: a record replaced with one of the same length is another object.</summary>
         public StrategicWar Tail;
         public bool TailWasEnded;
+        /// <summary>The map and war revisions the fronts were last drawn from (FrontsBehind). Not saved: a loaded world redraws once.</summary>
+        public int FrontMapRevision = int.MinValue, FrontWarRevision = int.MinValue;
     }
 
     private static LiveBoard LiveBoardFor(Campaign campaign)
@@ -1381,4 +1503,12 @@ public sealed partial class Defines
 {
     /// <summary>The share of its people a losing offensive may cost a country before its staff calls it off.</summary>
     public float AiBleedingLossShare { get; set; } = 0.01f;
+
+    /// <summary>
+    /// Whether the war fronts are redrawn at the start of a day when ground changed hands, or a war
+    /// changed who is in it, without a capture marking a war moved (Warfare.FrontsBehind). Off, a
+    /// front facing ground handed over by a peace, a rising or a transfer waits for the five-day
+    /// redraw, as it did before 7 December 2026. A capture redraws at once either way.
+    /// </summary>
+    public bool FrontsFollowTheMap { get; set; } = true;
 }

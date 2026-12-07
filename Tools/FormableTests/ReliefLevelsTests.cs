@@ -137,7 +137,7 @@ public static class ReliefLevelsTests
     private static void ThePlayerOwnsTheStrength()
     {
         var settings = Source("game", "common", "settings", "12_map_style.json");
-        Check(Regex.IsMatch(settings, @"""map_relief_strength"": \{\s*""category"": ""video"", ""order"": 319, ""kind"": ""slider""") &&
+        Check(Regex.IsMatch(settings, @"""map_relief_strength"": \{\s*""category"": ""map_style"", ""order"": 319, ""kind"": ""slider""") &&
               Regex.IsMatch(settings, @"Relief strength[\s\S]*?""minimum"": 0, ""maximum"": 2, ""step"": 0\.05, ""default"": 1, ""unit"": ""percent"""),
             "relief strength is a slider from none to double, at the designed look by default");
         string style = Source("Scripts", "gfx", "GlobeVisualStyle.cs"), apply = Source("Scripts", "ui", "SettingsApply.cs");

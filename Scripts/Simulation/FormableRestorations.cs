@@ -292,9 +292,7 @@ public static class FormableRestorations
     }
 
     /// <summary>The ground the bookmark wrote for a tag.</summary>
-    public static int[] Authored(Campaign campaign, string tag) =>
-        campaign.ScenarioId == "2024" ? ProvinceOwnership.ProvincesOf(tag) :
-            campaign.ScenarioTerritories.GetValueOrDefault(tag, Array.Empty<int>());
+    public static int[] Authored(Campaign campaign, string tag) => ScenarioWorld.BookmarkProvinces(campaign, tag);
 
     /// <summary>
     /// Repair the old first-proclamation bug, once on the disk-loading host after its

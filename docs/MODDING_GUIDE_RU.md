@@ -886,7 +886,7 @@ game/ или my_mod/
 
 На сегодня под `common/` читается всё, а это 34 категорий:
 
-`common/ai_strategy`, `common/budget`, `common/buildings`, `common/countries`, `common/cultures`, `common/decisions`, `common/defines`, `common/diagnostics`, `common/flags`, `common/formable_nations`, `common/goods`, `common/governance`, `common/government_focus`, `common/governments`, `common/ideologies`, `common/militia`, `common/modifiers`, `common/opinion_modifiers`, `common/peace_terms`, `common/production`, `common/professions`, `common/religions`, `common/scripted_effects`, `common/scripted_modifiers`, `common/scripted_triggers`, `common/secession`, `common/settings`, `common/stability`, `common/states`, `common/subjects`, `common/terrain`, `common/trade`, `common/trade_policies`, `common/units`.
+`common/ai_strategy`, `common/budget`, `common/buildings`, `common/countries`, `common/cultures`, `common/decisions`, `common/defines`, `common/diagnostics`, `common/flags`, `common/formable_nations`, `common/goods`, `common/governance`, `common/government_focus`, `common/governments`, `common/ideologies`, `common/militia`, `common/modifiers`, `common/opinion_modifiers`, `common/peace_terms`, `common/production`, `common/professions`, `common/religions`, `common/scripted_effects`, `common/scripted_modifiers`, `common/scripted_triggers`, `common/secession`, `common/settings`, `common/settings_sections`, `common/stability`, `common/states`, `common/subjects`, `common/terrain`, `common/trade`, `common/trade_policies`, `common/units`.
 
 Плюс `events`, `localization`, `interface`, `gui`, `gfx`, `fonts`, `sound`, `music`, `scenarios`, `history/countries`, `history/states`, `history/pops`, `history/units`, `history/provinces` и `map_data/*`.
 

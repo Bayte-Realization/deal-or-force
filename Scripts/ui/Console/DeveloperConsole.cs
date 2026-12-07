@@ -6,41 +6,16 @@ using Godot;
 
 namespace DealOrForce;
 
-internal delegate void RegisterConsoleCommand(
-    string name,
-    string category,
-    string usage,
-    string help,
-    Func<string, string> run,
-    params string[] aliases);
-
 /// <summary>
 /// Standalone developer console UI, history, tab completion, and command dispatch table.
 /// </summary>
 internal sealed class DeveloperConsole
 {
-    internal sealed class ConsoleCommand
-    {
-        public string Name = "";
-        public string[] Aliases = Array.Empty<string>();
-        public string Category = "";
-        public string Usage = "";
-        public string Help = "";
-        public Func<string, string> Run = _ => "";
-    }
-
-    /// <summary>The order categories are printed in: what you reach for most, first.</summary>
-    private static readonly string[] ConsoleCategories =
-    {
-        "CONSOLE", "TIME", "PLAY", "COUNTRY", "PEOPLE", "WAR", "ARMIES",
-        "MAP", "ECONOMY", "MONEY", "DIPLOMACY", "CONTENT", "DEBUG", "FUN"
-    };
-
     private readonly ConsoleContext _context;
     private readonly List<string> _history = new();
     private int _historyAt;
-    private List<ConsoleCommand> _commands;
-    private Dictionary<string, ConsoleCommand> _byName;
+    private ConsoleCommandTable _table;
+    private ConsoleWorld _world;
 
     private Control _layer = null!;
     private PanelContainer _panel = null!;
@@ -241,17 +216,18 @@ internal sealed class DeveloperConsole
         var parts = raw.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var command = parts[0].ToLowerInvariant();
         var argument = parts.Length > 1 ? parts[1] : "";
-        if (!_byName.TryGetValue(command, out var entry))
+        var entry = _table.Find(command);
+        if (entry is null)
         {
             _output.AppendText(
-                $"\n{ConsoleContext.Bb("state.warning")}No command '{ConsoleContext.EscapeBb(command)}'.[/color]{Suggest(command)}");
+                $"\n{ConsoleContext.Bb("state.warning")}{ConsoleText.L("No command '{0}'.", ConsoleContext.EscapeBb(command))}[/color]{_table.Suggest(command)}");
             _input.GrabFocus();
             return;
         }
 
         try
         {
-            var response = entry.Run(argument);
+            var response = _table.Run(entry, argument, _context.GetNetworkConnected());
             if (!string.IsNullOrEmpty(response)) _output.AppendText($"\n{response}");
         }
         catch (Exception exception)
@@ -273,47 +249,13 @@ internal sealed class DeveloperConsole
     internal string Help(string argument)
     {
         EnsureCommands();
-        var wanted = argument.Trim();
-        if (wanted.Length > 0)
-        {
-            if (!_byName.TryGetValue(wanted, out var found))
-                return $"No command called '{ConsoleContext.EscapeBb(wanted)}'.{Suggest(wanted)}";
-            var alsoKnownAs = found.Aliases.Length == 0
-                ? ""
-                : $"\n  also: {string.Join(", ", found.Aliases)}";
-            return $"{ConsoleContext.Bb("text.accent")}{found.Name}[/color]  ·  {found.Category}\n" +
-                   $"  {ConsoleContext.EscapeBb(found.Usage)}\n  {ConsoleContext.EscapeBb(found.Help)}{alsoKnownAs}";
-        }
-
-        var lines = new List<string>
-        {
-            $"{_commands.Count} commands. " +
-            $"{ConsoleContext.Bb("state.info")}help NAME[/color] explains one; Tab completes; Up and Down are the history."
-        };
-        foreach (var category in ConsoleCategories)
-        {
-            var names = _commands.Where(command => command.Category == category)
-                .Select(command => command.Name).ToArray();
-            if (names.Length == 0) continue;
-            lines.Add($"{ConsoleContext.Bb("text.accent")}{category}[/color]  {string.Join(" · ", names)}");
-        }
-        return string.Join("\n", lines);
+        return _table.Help(argument);
     }
 
     internal string CommandList(string argument)
     {
         EnsureCommands();
-        var filter = argument.Trim();
-        var names = _commands
-            .Where(command => filter.Length == 0 ||
-                              command.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                              command.Help.Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .Select(command => command.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
-        return names.Length == 0
-            ? $"Nothing matches '{ConsoleContext.EscapeBb(filter)}'."
-            : string.Join(" ", names);
+        return _table.CommandList(argument);
     }
 
     internal string SelfTest()
@@ -321,7 +263,7 @@ internal sealed class DeveloperConsole
         EnsureCommands();
         var broken = new List<string>();
         var ran = 0;
-        foreach (var command in _commands)
+        foreach (var command in _table.Commands.ToArray())
         {
             // Not itself, or it recurses; not `clear`, or the report is wiped as it is written;
             // not `touchgrass`, or the test closes the game it is testing; not the curses, or
@@ -329,7 +271,7 @@ internal sealed class DeveloperConsole
             if (command.Name is "selftest" or "clear" or "touchgrass" or "snowgrave" or "weirdroute") continue;
             try
             {
-                command.Run("");
+                _table.Run(command, "", _context.GetNetworkConnected());
                 ran++;
             }
             catch (Exception exception)
@@ -346,33 +288,49 @@ internal sealed class DeveloperConsole
 
     private void EnsureCommands()
     {
-        if (_commands is not null) return;
-        var table = new List<ConsoleCommand>();
-        void Add(string name, string category, string usage, string help,
-            Func<string, string> run, params string[] aliases) =>
-            table.Add(new ConsoleCommand
-            {
-                Name = name,
-                Category = category,
-                Usage = usage,
-                Help = help,
-                Run = run,
-                Aliases = aliases
-            });
+        if (_table is not null) return;
+        var table = new ConsoleCommandTable();
+        ConsoleDebugCommands.RegisterConsole(this, _context, table.Add);
+        ConsoleWorldCommands.Register(_context, table.Add);
+        ConsoleDiplomacyCommands.Register(this, _context, table.Add);
+        ConsoleDebugCommands.RegisterTools(this, _context, table.Add);
+        table.MarkCheat(ConsoleCheat.Always, ConsoleCommandTable.DirectWriters);
+        table.MarkCheat(ConsoleCheat.WithArgument, ConsoleCommandTable.DirectWritersWithArgument);
 
-        ConsoleDebugCommands.RegisterConsole(this, _context, Add);
-        ConsoleWorldCommands.Register(_context, Add);
-        ConsoleDiplomacyCommands.Register(this, _context, Add);
-        ConsoleDebugCommands.RegisterTools(this, _context, Add);
-
-        _commands = table;
-        _byName = new Dictionary<string, ConsoleCommand>(StringComparer.OrdinalIgnoreCase);
-        foreach (var command in table)
+        _world = new ConsoleWorld
         {
-            _byName[command.Name] = command;
-            foreach (var alias in command.Aliases) _byName[alias] = command;
-        }
+            GetCampaign = _context.GetCampaign,
+            IsNetworkGame = _context.GetNetworkConnected,
+            GetSelectedNation = _context.GetSelectedNation,
+            SelectNation = _context.SetSelectedNation,
+            GetSelectedState = _context.GetSelectedState,
+            SelectState = _context.SetSelectedState,
+            GetSelectedProvinceId = _context.GetSelectedProvinceId,
+            Focus = (latitude, longitude, distance) => _context.Globe?.FocusOn(latitude, longitude, distance),
+            Refresh = _context.Refresh,
+            ModFingerprint = _context.GetModFingerprint,
+            Packages = () => _context.GetModLoader()?.Packages
+                .Select(package => package.Manifest?.Name ?? package.VirtualRoot).ToArray() ?? Array.Empty<string>(),
+            EngineVersion = () => Engine.GetVersionInfo()["string"].AsString(),
+            TakePerfSample = TakePerfSample,
+            RunWrite = ConsoleWorldCommands.RunCampaignWrite
+        };
+        ConsoleInspectCommands.Register(_world, table);
+        ConsoleCheatCommands.Register(_world, table);
+        _table = table;
     }
+
+    private ConsolePerfSample TakePerfSample() => new(
+        Time.GetTicksUsec() / 1_000_000.0,
+        (long)Engine.GetFramesDrawn(),
+        _context.Campaign?.ElapsedDays ?? 0,
+        GC.CollectionCount(0),
+        GC.CollectionCount(1),
+        GC.CollectionCount(2),
+        GC.GetTotalPauseDuration().TotalMilliseconds,
+        GC.GetTotalAllocatedBytes(false),
+        GC.GetTotalMemory(false),
+        Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0);
 
     /// <summary>
     /// Tab, Up and Down. Godot hands the line edit every key first, so these three have to be
@@ -409,72 +367,33 @@ internal sealed class DeveloperConsole
         _input.CaretColumn = _input.Text.Length;
     }
 
+    /// <summary>
+    /// The first word completes to a command; any later word to a country's tag or a region's
+    /// name, so `cede Alsa` Tab `DE` Tab is two keystrokes from done.
+    /// </summary>
     private void Complete()
     {
+        EnsureCommands();
         var typed = _input.Text ?? "";
-        if (typed.Contains(' ')) return;
-        var matches = Completions(typed);
+        var space = typed.LastIndexOf(' ');
+        var head = space < 0 ? "" : typed[..(space + 1)];
+        var word = space < 0 ? typed : typed[(space + 1)..];
+        var matches = space < 0
+            ? _table.CompleteName(word)
+            : ConsoleCommandTable.CompleteArgument(_context.Campaign, word);
         if (matches.Count == 0) return;
         if (matches.Count == 1)
         {
-            _input.Text = matches[0] + " ";
+            _input.Text = head + matches[0] + " ";
             _input.CaretColumn = _input.Text.Length;
             return;
         }
 
-        var shared = matches[0];
-        foreach (var match in matches)
-        {
-            var length = 0;
-            while (length < shared.Length && length < match.Length &&
-                   char.ToLowerInvariant(shared[length]) == char.ToLowerInvariant(match[length])) length++;
-            shared = shared[..length];
-        }
-        _input.Text = shared;
-        _input.CaretColumn = shared.Length;
-        _output.AppendText($"\n{ConsoleContext.Bb("text.muted")}{string.Join("  ", matches)}[/color]");
-    }
-
-    private IReadOnlyList<string> Completions(string prefix)
-    {
-        EnsureCommands();
-        return _commands
-            .Select(command => command.Name)
-            .Where(name => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
-    }
-
-    private string Suggest(string typed)
-    {
-        EnsureCommands();
-        var close = _byName.Keys
-            .Select(name => (Name: name, Distance: NameDistance(typed, name)))
-            .Where(candidate => candidate.Distance <= 2)
-            .OrderBy(candidate => candidate.Distance)
-            .ThenBy(candidate => candidate.Name, StringComparer.Ordinal)
-            .Select(candidate => candidate.Name)
-            .Take(4)
-            .ToArray();
-        return close.Length == 0 ? " Type help." : $" Did you mean {string.Join(", ", close)}?";
-    }
-
-    private static int NameDistance(string typed, string name)
-    {
-        if (name.StartsWith(typed, StringComparison.OrdinalIgnoreCase)) return 1;
-        var previous = new int[name.Length + 1];
-        var current = new int[name.Length + 1];
-        for (var index = 0; index <= name.Length; index++) previous[index] = index;
-        for (var left = 1; left <= typed.Length; left++)
-        {
-            current[0] = left;
-            for (var right = 1; right <= name.Length; right++)
-                current[right] = Math.Min(Math.Min(current[right - 1] + 1, previous[right] + 1),
-                    previous[right - 1] + (char.ToLowerInvariant(typed[left - 1]) ==
-                                           char.ToLowerInvariant(name[right - 1]) ? 0 : 1));
-            (previous, current) = (current, previous);
-        }
-        return previous[name.Length];
+        var shared = ConsoleCommandTable.SharedPrefix(matches);
+        if (shared.Length < word.Length) shared = word;
+        _input.Text = head + shared;
+        _input.CaretColumn = _input.Text.Length;
+        _output.AppendText($"\n{ConsoleContext.Bb("text.muted")}{ConsoleContext.EscapeBb(string.Join("  ", matches))}[/color]");
     }
 
     private void SyncFreeCameraPointer()

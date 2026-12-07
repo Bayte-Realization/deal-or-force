@@ -182,7 +182,7 @@ public static partial class NativeKernelsLoader
                 }
 
                 _available = false;
-                _diagnostic = "not found (using pure C# fallback)";
+                _diagnostic = $"{PlatformLibraryFileName()} not found beside the game or its data folder (using pure C# fallback)";
             }
             catch (Exception ex)
             {
@@ -253,18 +253,22 @@ public static partial class NativeKernelsLoader
         return _libraryHandle;
     }
 
-    private static string PlatformLibraryFileName()
+    private static string PlatformLibraryFileName() =>
+        LibraryFileNameFor(OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux");
+
+    /// <summary>
+    /// The file the library is shipped as on a platform: <c>dof_kernels.dll</c> on Windows,
+    /// <c>libdof_kernels.dylib</c> on macOS, <c>libdof_kernels.so</c> on Linux and Android.
+    /// </summary>
+    internal static string LibraryFileNameFor(string platform) => platform switch
     {
-        if (OperatingSystem.IsWindows()) return "dof_kernels.dll";
-        if (OperatingSystem.IsMacOS()) return "libdof_kernels.dylib";
-        return "libdof_kernels.so";
-    }
+        "windows" => "dof_kernels.dll",
+        "macos" => "libdof_kernels.dylib",
+        _ => "libdof_kernels.so",
+    };
 
     private static string[] CandidateLibraryPaths()
     {
-        var file = PlatformLibraryFileName();
-        var explicitPath = Environment.GetEnvironmentVariable("DOF_KERNELS_PATH");
-        var explicitDir = Environment.GetEnvironmentVariable("DOF_KERNELS_DIR");
         string? asmDir = null;
         try
         {
@@ -275,16 +279,39 @@ public static partial class NativeKernelsLoader
         {
             asmDir = null;
         }
-        var baseDir = AppContext.BaseDirectory;
-
-        return new[]
+        string? exeDir = null;
+        try
         {
-            explicitPath ?? string.Empty,
-            string.IsNullOrWhiteSpace(explicitDir) ? string.Empty : Path.Combine(explicitDir, file),
-            string.IsNullOrWhiteSpace(baseDir) ? string.Empty : Path.Combine(baseDir, file),
-            string.IsNullOrWhiteSpace(asmDir) ? string.Empty : Path.Combine(asmDir, file),
-        };
+            var process = Environment.ProcessPath;
+            exeDir = string.IsNullOrEmpty(process) ? null : Path.GetDirectoryName(process);
+        }
+        catch (Exception)
+        {
+            exeDir = null;
+        }
+
+        return CandidateLibraryPaths(PlatformLibraryFileName(),
+            Environment.GetEnvironmentVariable("DOF_KERNELS_PATH"),
+            Environment.GetEnvironmentVariable("DOF_KERNELS_DIR"),
+            AppContext.BaseDirectory, asmDir, exeDir);
     }
+
+    /// <summary>
+    /// Where the library is looked for, in order: the explicit file and folder from the
+    /// environment, the .NET base folder and the game assembly's folder (both the
+    /// <c>data_DealOrForce_&lt;platform&gt;_&lt;arch&gt;</c> folder in an exported build), then the
+    /// folder of the executable itself, so a Linux player who drops <c>libdof_kernels.so</c>
+    /// beside <c>Deal or Force.x86_64</c> gets it too. Empty entries are skipped by the caller.
+    /// </summary>
+    internal static string[] CandidateLibraryPaths(string file, string? explicitPath, string? explicitDir,
+        string? baseDir, string? asmDir, string? exeDir) => new[]
+    {
+        explicitPath ?? string.Empty,
+        string.IsNullOrWhiteSpace(explicitDir) ? string.Empty : Path.Combine(explicitDir, file),
+        string.IsNullOrWhiteSpace(baseDir) ? string.Empty : Path.Combine(baseDir, file),
+        string.IsNullOrWhiteSpace(asmDir) ? string.Empty : Path.Combine(asmDir, file),
+        string.IsNullOrWhiteSpace(exeDir) ? string.Empty : Path.Combine(exeDir, file),
+    };
 
     private static bool IsDisabledByEnv()
     {

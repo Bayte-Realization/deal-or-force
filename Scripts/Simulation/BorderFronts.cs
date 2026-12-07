@@ -82,8 +82,10 @@ public static class BorderFronts
                 stamp += unchecked((enemy + 1L) * 0x1E3779B97F4A7C15L) >> 7;
                 count++;
             }
+            // Summed through a mix, like the enemies: a plain XOR of ids let three allies
+            // joining at once (3, 5 and 6) leave the stamp where it was.
             foreach (var ally in war.Side(war.IsAttacking(nationId)))
-                if (ally != nationId) stamp ^= ally;
+                if (ally != nationId) stamp += unchecked((ally + 1L) * 0x2545F4914F6CDD1DL) >> 9;
         }
         return (stamp ^ DiplomaticRelation.RouteAccessMutationVersion) ^ ((long)count << 48);
     }
@@ -129,6 +131,87 @@ public static class BorderFronts
             if (other > 0 && other < hostile.Length && hostile[other] && !map.IsWater(n)) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Where this country touches ground held by anybody it is fighting and none of its own lines
+    /// stands: how many of its provinces, and the enemies they face (filled into a set the caller
+    /// owns, when given).
+    ///
+    /// A front drawn on one border is a front against one country. A player at war with a
+    /// coalition who drew it along the enemy leader's border - the obvious thing to draw - left
+    /// the border with the leader's allies, and with anybody who joined later, to nobody, and was
+    /// never told: the planning bar now says how much is left and offers the whole front. Lines
+    /// that hold ground count (a front, an area, the departure line of an attack); a fallback
+    /// line behind the front does not. Allocates; for the interface and the tests, not the tick.
+    /// </summary>
+    public static int Unplanned(Campaign campaign, int nationId, HashSet<int> facing = null)
+    {
+        facing?.Clear();
+        var map = campaign?.ProvinceMap;
+        var own = campaign?.NationById(nationId);
+        var control = campaign?.ProvinceController ?? map?.ProvinceToNation;
+        if (map is null || own is null || control is null || own.MapIndex <= 0) return 0;
+        var enemies = new HashSet<int>();
+        FillEnemies(campaign, nationId, enemies);
+        if (enemies.Count == 0) return 0;
+        var hostile = new Dictionary<ushort, int>();
+        foreach (var id in enemies)
+            if (campaign.NationById(id) is { MapIndex: > 0 } enemy && enemy.MapIndex != own.MapIndex && enemy.MapIndex <= ushort.MaxValue)
+                hostile[(ushort)enemy.MapIndex] = id;
+        var planned = new HashSet<int>();
+        foreach (var line in campaign.FrontLines)
+        {
+            if (line.NationId != nationId) continue;
+            if (line.Kind is FrontLineKind.Defence or FrontLineKind.AreaDefence)
+            {
+                Refresh(campaign, line);
+                planned.UnionWith(line.Provinces);
+            }
+            else if (line.Kind == FrontLineKind.Offensive)
+            {
+                Refresh(campaign, line);
+                planned.UnionWith(line.SourceProvinces.Count > 0 ? line.SourceProvinces : line.Provinces);
+            }
+        }
+        var left = 0;
+        var code = (ushort)own.MapIndex;
+        for (var p = 1; p <= map.ProvinceCount && p < control.Length; p++)
+        {
+            if (control[p] != code || map.IsWater(p) || planned.Contains(p)) continue;
+            var touches = false;
+            foreach (var n in map.Neighbors[p])
+            {
+                if (n <= 0 || n >= control.Length || map.IsWater(n) || !hostile.TryGetValue(control[n], out var enemy)) continue;
+                touches = true;
+                if (facing is null) break;
+                facing.Add(enemy);
+            }
+            if (touches) left++;
+        }
+        return left;
+    }
+
+    /// <summary>The enemies of this country next to any of these provinces, filled into a set the caller owns.</summary>
+    public static void EnemiesFacing(Campaign campaign, int nationId, IEnumerable<int> provinces, HashSet<int> into)
+    {
+        into.Clear();
+        var map = campaign?.ProvinceMap;
+        var control = campaign?.ProvinceController ?? map?.ProvinceToNation;
+        if (map is null || control is null || provinces is null) return;
+        var enemies = new HashSet<int>();
+        FillEnemies(campaign, nationId, enemies);
+        var hostile = new Dictionary<ushort, int>();
+        foreach (var id in enemies)
+            if (campaign.NationById(id) is { MapIndex: > 0 } enemy && enemy.MapIndex <= ushort.MaxValue)
+                hostile[(ushort)enemy.MapIndex] = id;
+        foreach (var p in provinces)
+        {
+            if (p <= 0 || p > map.ProvinceCount) continue;
+            foreach (var n in map.Neighbors[p])
+                if (n > 0 && n < control.Length && !map.IsWater(n) && hostile.TryGetValue(control[n], out var enemy))
+                    into.Add(enemy);
+        }
     }
 
     /// <summary>An enemy at war with this country holding land next to this province, or -1.</summary>
@@ -196,6 +279,8 @@ public static class BorderFronts
         if (available.Count == 0) return available;
         var map = campaign.ProvinceMap;
         var start = Nearest(map, available, line.StartLatitude, line.StartLongitude);
+        // Never bridge separate borders across sea or neutral land.
+        if (line.WholeBorder) return WholeBorder(campaign, available, start, line.NationId);
         var end = Nearest(map, available, line.EndLatitude, line.EndLongitude);
         var queue = new Queue<int>();
         var previous = new Dictionary<int, int> { [start] = -1 };
@@ -206,11 +291,44 @@ public static class BorderFronts
             foreach (var next in map.Neighbors[p].OrderBy(n => n))
                 if (available.Contains(next) && previous.TryAdd(next, p)) queue.Enqueue(next);
         }
-        // Never bridge separate borders across sea or neutral land.
-        if (line.WholeBorder) return previous.Keys.ToHashSet();
         if (!previous.ContainsKey(end)) end = Nearest(map, previous.Keys, line.EndLatitude, line.EndLongitude);
         var result = new HashSet<int>();
         for (var p = end; p > 0; p = previous[p]) result.Add(p);
+        return result;
+    }
+
+    /// <summary>
+    /// Every stretch of the border with one country that can be walked to over our own ground.
+    ///
+    /// It used to be the one stretch the click landed on: the provinces touching that country,
+    /// joined only through each other. A border runs in pieces wherever a province of ours
+    /// between two that touch it does not touch it itself, so Ukraine's border with Russia came
+    /// out as three, and a "standing front on the whole border with Russia" left five provinces
+    /// north of Chernihiv and one by Kherson to nobody. The pieces are joined through our own
+    /// land now - still never across the sea or anybody else's ground, so an island or an
+    /// overseas territory with a border of its own stays out of a front on the mainland.
+    /// </summary>
+    private static HashSet<int> WholeBorder(Campaign campaign, HashSet<int> available, int start, int nationId)
+    {
+        var map = campaign.ProvinceMap;
+        var control = campaign.ProvinceController ?? map.ProvinceToNation;
+        var own = campaign.NationById(nationId);
+        var code = own is null ? -1 : own.MapIndex;
+        var result = new HashSet<int>();
+        var seen = new HashSet<int> { start };
+        var queue = new Queue<int>();
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            if (available.Contains(p)) result.Add(p);
+            foreach (var next in map.Neighbors[p])
+            {
+                if (next <= 0 || next >= control.Length || map.IsWater(next)) continue;
+                if (!available.Contains(next) && control[next] != code) continue;
+                if (seen.Add(next)) queue.Enqueue(next);
+            }
+        }
         return result;
     }
 

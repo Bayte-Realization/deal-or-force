@@ -1,0 +1,29 @@
+// Deal or Force - настройки по разделам (0.9.4): оглавление, фраза под названием каждого раздела, поиск
+// и два регулятора других правительств от четверти до четырёхкратного.
+{
+  "Other governments": "Другие правительства",
+  "Speed of time": "Ход времени",
+  "Names and flags": "Названия и флаги",
+  "On the map": "На карте",
+  "Map style": "Стиль карты",
+  "Graphics": "Графика",
+  "Controls and camera": "Управление и камера",
+  "Saves": "Сохранения",
+  "The rules a campaign is played by: the world it starts from, how borders change hands, and when the game stops to ask you.": "Правила, по которым идёт кампания: с какого мира она начинается, как меняются границы и когда игра останавливается, чтобы спросить тебя.",
+  "How the countries you do not play behave: how readily they go to war and how readily they say yes.": "Как ведут себя страны, которыми ты не управляешь: насколько охотно они воюют и насколько легко соглашаются.",
+  "How finely the world is worked out and how evenly time runs. The faster settings give up detail for more years an hour.": "Насколько подробно просчитывается мир и насколько ровно идёт время. Быстрые варианты жертвуют подробностями ради лишних лет в час.",
+  "The language, the size of everything, the campaign's layout and how much it tells you of its own accord.": "Язык, размер всего на экране, вид кампании и то, о чём она сообщает сама.",
+  "What countries and movements are called, and how flags are drawn.": "Как называются страны и движения и как рисуются флаги.",
+  "What the map shows: names, cities, armies, trade, clouds, seasons and the night.": "Что показывает карта: названия, города, армии, торговлю, облака, времена года и ночь.",
+  "How the map is painted: its look, its colours and its relief. Nothing here changes the game.": "Как раскрашена карта: её вид, цвета и рельеф. Ничто здесь не меняет саму игру.",
+  "What this machine is asked to draw and how often. Lower these on a slow computer or a hot phone.": "Что этой машине поручено рисовать и как часто. Понижай это на слабом компьютере или горячем телефоне.",
+  "How loud the game is, and what the music and the map play.": "Насколько громко звучит игра и что играют музыка и карта.",
+  "How the map answers your hand, and how the camera moves on its own.": "Как карта слушается руки и как камера движется сама.",
+  "How often the campaign saves itself, and in what form.": "Как часто кампания сохраняется сама и в каком виде.",
+  "The mods the game loads, in the order it loads them.": "Моды, которые загружает игра, в том порядке, в каком она их загружает.",
+  "How much the governments you do not play want a war: 25% cautious, 100% as tuned, 400% reckless.": "Насколько правительства, которыми ты не управляешь, хотят войны: 25% — осторожные, 100% — как задумано, 400% — безрассудные.",
+  "How readily the governments you do not play say yes to treaties, peace, aid and calls to war: 25% stubborn, 400% pliable.": "Насколько охотно правительства, которыми ты не управляешь, соглашаются на договоры, мир, помощь и вступление в войну: 25% — упрямые, 400% — сговорчивые.",
+  "Find a setting…": "Найти настройку…",
+  "Settings found: {0}": "Найдено настроек: {0}",
+  "Nothing in the settings matches \"{0}\".": "В настройках ничего не нашлось по запросу «{0}»."
+}
