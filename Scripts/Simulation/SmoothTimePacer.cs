@@ -337,6 +337,27 @@ public sealed class SmoothTimePacer
     public static SmoothTimeMode ResolveMode(bool smoothTicksEnabled, string configuredMode) =>
         smoothTicksEnabled ? ParseMode(configuredMode) : SmoothTimeMode.Off;
 
+    /// <summary>
+    /// The old switch, folded into the profile. "Smooth time" (on/off, on the display page) and "Smooth
+    /// time profile" (four choices, one of them Off, on the game page) were one setting in two places,
+    /// and the switch off left the profile saying Adaptive over a game that was not smoothing at all.
+    /// The switch is no longer listed (settings section `hidden`); a player who had turned it off finds
+    /// the profile at Off instead. Asked as the game applies its settings at start.
+    /// </summary>
+    public static void FoldLegacySetting()
+    {
+        if (SettingsCatalog.Flag(LegacySettingId)) return;
+        if (ParseMode(SettingsCatalog.Chosen(ModeSettingId)) != SmoothTimeMode.Off)
+            SettingsCatalog.Store(ModeSettingId, "off");
+    }
+
+    /// <summary>The old switch follows a profile the player chose: on for every profile but Off.</summary>
+    public static void FollowChosenMode()
+    {
+        var wantEnabled = ParseMode(SettingsCatalog.Chosen(ModeSettingId)) != SmoothTimeMode.Off;
+        if (SettingsCatalog.Flag(LegacySettingId) != wantEnabled) SettingsCatalog.Store(LegacySettingId, wantEnabled);
+    }
+
     public static string FormatSpeedTooltipSuffix(SmoothTimeMode mode)
     {
         var labelKey = mode switch

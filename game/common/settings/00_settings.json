@@ -1,83 +1,54 @@
 // The options screen, as data.
 //
-// The screen is built out of this file - the categories, the order, the words, the ranges
+// The screen is built out of this file - the sections, the order, the words, the ranges
 // and the defaults. The code's only job is to know what to *do* about an id it recognises,
 // so a mod can reorder the screen, rename anything, widen a range, change a default, or add
 // an option of its own and read it back in its own script.
 //
-//   category      which tab it sits under
+//   category      which section it sits in (common/settings_sections: game, ai, speed, interface,
+//                 names, map, map_style, video, audio, controls, saves)
+//   order         where it stands in its section. The game also applies its options at start in
+//                 this order, so the numbers of the map's look and of the graphics keep their old
+//                 relative order on purpose (a look before its colour fill, quality before scale).
 //   kind          "toggle", "choice" or "slider"
 //   default       true/false for a toggle, a number for a slider, a string for a choice
 //   values        a choice's values; `labels` are the words shown for them
 //   minimum/maximum/step   a slider's range
+//   step_bands    coarser steps further up a slider: [[from, step], ...]
 //   unit          how a slider's number is written: percent, number, days, pixels
 //   needs_restart whether it takes effect now or at the next start
+//   touch_only / desktop_only   listed only on a phone, or only on a computer
 //
-// To hide an option rather than fork this file, give it a category the screen does not show.
+// To hide an option rather than fork this file, give it the category "hidden".
 {
-  // ---------------------------------------------------------------- the game itself -----
-  "save_format": {
-    "category": "game", "scope": "campaign", "order": 95, "kind": "choice",
-    "name": "Save format",
-    "description": "Compressed saves are a tenth of the size and quicker to write, which a century of history written every month will notice. Text saves open in any editor: change a number, load the campaign again, carry on - and there is no checksum to argue with.",
-    "values": ["false", "true"],
-    "labels": ["Compressed", "Text (editable)"],
-    "default": "false"
+  // ---------------------------------------------------------------- campaign (game) -------
+  "map_pack": {
+    "category": "game", "order": 101, "kind": "choice",
+    "name": "World map pack",
+    "description": "Which province subdivision pack to build new campaigns on. Standard preserves all 34,138 shipped provinces; Tactical and Compact coarsen Siberia and polar strips for faster campaigns.",
+    "values": ["world_standard", "world_tactical", "world_compact"],
+    "labels": ["map_pack.world_standard", "map_pack.world_tactical", "map_pack.world_compact"],
+    "default": "world_standard"
   },
-  "autosave_interval": {
-    "category": "game", "scope": "campaign", "order": 100, "kind": "choice",
-    "name": "Autosave",
-    "description": "How often the campaign saves itself. Autosaves are kept apart from your own and never overwrite them.",
-    "values": ["0", "7", "30", "90", "365"],
-    "labels": ["Never", "Weekly", "Monthly", "Quarterly", "Yearly"],
-    "default": "30"
+  "peace_by_provinces": {
+    "category": "game", "scope": "campaign", "order": 104, "kind": "toggle",
+    "name": "Peace by provinces",
+    "description": "Off: a peace treaty hands over whole regions only, so borders follow the map's regions. On: every treaty, other governments' as well as yours, takes exactly the provinces it names, and the border runs where the armies stopped. Regions cut in two stay cut.",
+    "default": false
+  },
+  "civil_wars_players": {
+    "category": "game", "scope": "campaign", "order": 105, "kind": "toggle",
+    "name": "Civil-war outbreaks in player countries",
+    "description": "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.",
+    "default": true
   },
   "event_interval": {
-    "category": "game", "scope": "campaign", "order": 101, "kind": "choice",
+    "category": "game", "scope": "campaign", "order": 107, "kind": "choice",
     "name": "Events",
     "description": "How often your country is asked to decide something that happened to it. Rarely is a decision or two a year; often is the old cadence, about one a season.",
     "values": ["0", "250", "125", "75"],
     "labels": ["Never", "Rarely", "Normally", "Often"],
     "default": "125"
-  },
-  // Two dials on the computer's governments, per campaign (AiTemper). 100% is the game as tuned.
-  "ai_aggression": {
-    "category": "game", "scope": "campaign", "order": 102, "kind": "slider",
-    "name": "Aggressiveness of other governments",
-    "description": "How readily the governments you do not play go to war. Lower makes cautious cabinets that need a strong reason; higher makes adventurers who take their chances. Every reason behind a war still counts - only the appetite moves.",
-    "minimum": 0.25, "maximum": 2.0, "step": 0.05, "default": 1.0, "unit": "percent"
-  },
-  "ai_agreeableness": {
-    "category": "game", "scope": "campaign", "order": 103, "kind": "slider",
-    "name": "Agreeableness of other governments",
-    "description": "How readily the governments you do not play say yes - to treaties, peace offers, aid and pleas to join a war. Lower makes them stubborn bargainers; higher makes them easy to persuade.",
-    "minimum": 0.25, "maximum": 2.0, "step": 0.05, "default": 1.0, "unit": "percent"
-  },
-  "civil_wars_players": {
-    "category": "game", "scope": "campaign", "order": 104, "kind": "toggle",
-    "name": "Civil-war outbreaks in player countries",
-    "description": "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.",
-    "default": true
-  },
-  "peace_by_provinces": {
-    "category": "game", "scope": "campaign", "order": 105, "kind": "toggle",
-    "name": "Peace by provinces",
-    "description": "Off: a peace treaty hands over whole regions only, so borders follow the map's regions. On: every treaty, other governments' as well as yours, takes exactly the provinces it names, and the border runs where the armies stopped. Regions cut in two stay cut.",
-    "default": false
-  },
-  "ai_diplomacy_lod": {
-    "category": "game", "scope": "campaign", "order": 106, "kind": "choice",
-    "name": "AI diplomacy detail",
-    "description": "How often distant minor countries without shared interests re-evaluate diplomacy with each other. Full checks every pair weekly. World significance treats every country equally by borders, treaties, great powers, GDP and live crises. Balanced also keeps all player diplomacy at full frequency. Player-centric focuses weekly budget on your sphere, great powers and active treaties (and falls back to World significance in Observer mode).",
-    "values": ["full", "world", "balanced", "player_focus"],
-    "labels": ["Full (no simplification)", "World significance (player-independent)", "Balanced (player + world)", "Player-centric (maximum speed)"],
-    "default": "balanced"
-  },
-  "show_first_steps": {
-    "category": "interface", "order": 205, "kind": "toggle",
-    "name": "First steps",
-    "description": "The short list of things to try first on the situation rail: let time run, read the budget, choose research, build, look at the neighbours, order a division, open the handbook. Each is ticked once done.",
-    "default": true
   },
   "pause_on_event": {
     "category": "game", "order": 110, "kind": "toggle",
@@ -91,8 +62,36 @@
     "description": "Ask twice before starting a war. There is no undo and there is no peace button on the other side of it.",
     "default": true
   },
+
+  // ---------------------------------------------------------------- other governments (ai) -
+  // Two dials on the computer's governments, per campaign (AiTemper). 100% is the game as tuned;
+  // a quarter and four times are the ends, symmetric: 25% is as stubborn as 400% is pliable. The
+  // slider moves by 5% up to 100%, by 10% up to 200% and by 25% above.
+  "ai_aggression": {
+    "category": "ai", "scope": "campaign", "order": 102, "kind": "slider",
+    "name": "Aggressiveness of other governments",
+    "description": "How much the governments you do not play want a war: 25% cautious, 100% as tuned, 400% reckless.",
+    "minimum": 0.25, "maximum": 4.0, "step": 0.05, "step_bands": [[1.0, 0.1], [2.0, 0.25]], "default": 1.0, "unit": "percent"
+  },
+  "ai_agreeableness": {
+    "category": "ai", "scope": "campaign", "order": 103, "kind": "slider",
+    "name": "Agreeableness of other governments",
+    "description": "How readily the governments you do not play say yes to treaties, peace, aid and calls to war: 25% stubborn, 400% pliable.",
+    "minimum": 0.25, "maximum": 4.0, "step": 0.05, "step_bands": [[1.0, 0.1], [2.0, 0.25]], "default": 1.0, "unit": "percent"
+  },
+  "ai_diplomacy_lod": {
+    "category": "ai", "scope": "campaign", "order": 106, "kind": "choice",
+    "name": "AI diplomacy detail",
+    "description": "How often distant minor countries without shared interests re-evaluate diplomacy with each other. Full checks every pair weekly. World significance treats every country equally by borders, treaties, great powers, GDP and live crises. Balanced also keeps all player diplomacy at full frequency. Player-centric focuses weekly budget on your sphere, great powers and active treaties (and falls back to World significance in Observer mode).",
+    "values": ["full", "world", "balanced", "player_focus"],
+    "labels": ["Full (no simplification)", "World significance (player-independent)", "Balanced (player + world)", "Player-centric (maximum speed)"],
+    "default": "balanced"
+  },
+
+  // ---------------------------------------------------------------- speed of time (speed) -
+  // The preset writes the three choices under it, so they stay under it and are applied after it.
   "sim_tempo_preset": {
-    "category": "game", "scope": "campaign", "order": 128, "kind": "choice",
+    "category": "speed", "scope": "campaign", "order": 128, "kind": "choice",
     "name": "Simulation tempo preset",
     "description": "Applies a matched pair of step size, economic pulse, and minor-AI cadence. Detailed keeps vanilla hourly precision; Balanced, Fast mobile, and Grand RTS trade fine ticks for multi-year speed.",
     "values": ["detailed", "balanced", "fast_mobile", "grand_rts"],
@@ -100,7 +99,7 @@
     "default": "detailed"
   },
   "hours_per_tick": {
-    "category": "game", "scope": "campaign", "order": 130, "kind": "choice",
+    "category": "speed", "scope": "campaign", "order": 130, "kind": "choice",
     "name": "Length of a simulation step",
     "description": "How much campaign time one step covers. Six hours moves armies in smaller pieces more often; seventy-two runs three days at once, which is a real fast-forward for a quiet decade. The answer does not change with it.",
     "values": ["1", "3", "6", "12", "24", "48", "72"],
@@ -108,7 +107,7 @@
     "default": "1"
   },
   "economy_tick_days": {
-    "category": "game", "scope": "campaign", "order": 132, "kind": "choice",
+    "category": "speed", "scope": "campaign", "order": 132, "kind": "choice",
     "name": "Economy tick cadence",
     "description": "How many days pass between full market clearing and fiscal cycles. Weekly (7 days) is the vanilla balance; 14 or 30 days lowers per-day overhead on long games and mobile devices.",
     "values": ["7", "14", "30"],
@@ -116,7 +115,7 @@
     "default": "7"
   },
   "ai_calm_cadence": {
-    "category": "game", "scope": "campaign", "order": 134, "kind": "choice",
+    "category": "speed", "scope": "campaign", "order": 134, "kind": "choice",
     "name": "AI calm cadence",
     "description": "How often peaceful countries re-run full statecraft reviews when no war or crisis is active.",
     "values": ["7", "14", "30", "60"],
@@ -124,29 +123,63 @@
     "default": "7"
   },
   "smooth_time_mode": {
-    "category": "game", "order": 135, "kind": "choice",
+    "category": "speed", "order": 135, "kind": "choice",
     "name": "Smooth time profile",
     "description": "Controls how Smooth time balances camera frame rate and even day cadence at speeds 6-8. Adaptive smooths weekly spikes while keeping high speed; Cinema 60 FPS locks silky camera motion and metronomic day rhythm; Max throughput runs speed 8 uncapped; Off disables smooth pacing. Never changes simulation outcomes.",
     "values": ["adaptive", "cinema_60fps", "max_throughput", "off"],
     "labels": ["smooth_mode.adaptive", "smooth_mode.cinema_60fps", "smooth_mode.max_throughput", "smooth_mode.off"],
     "default": "adaptive"
   },
-  "map_pack": {
-    "category": "game", "order": 140, "kind": "choice",
-    "name": "World map pack",
-    "description": "Which province subdivision pack to build new campaigns on. Standard preserves all 34,138 shipped provinces; Tactical and Compact coarsen Siberia and polar strips for faster campaigns.",
-    "values": ["world_standard", "world_tactical", "world_compact"],
-    "labels": ["map_pack.world_standard", "map_pack.world_tactical", "map_pack.world_compact"],
-    "default": "world_standard"
+  // The old on/off switch of the same thing. One setting in two places until 0.9.4: kept, applied
+  // and folded into the profile above at start (SmoothTimePacer.FoldLegacySetting), never listed.
+  "smooth_ticks": {
+    "category": "hidden", "order": 305, "kind": "toggle",
+    "name": "Smooth time",
+    "description": "Spreads each day's and each week's calculations over several frames, so the picture never stops for them. The world comes out exactly the same either way.",
+    "default": true
   },
 
-  // ---------------------------------------------------------------- the interface --------
+  // ---------------------------------------------------------------- interface -------------
   "language": {
-    "category": "interface", "order": 200, "kind": "choice",
+    "category": "interface", "order": 190, "kind": "choice",
     "name": "Language",
     "description": "Mods add their own by dropping localization/<language>/ into the mod folder.",
     "values": [], "labels": [],
     "default": "english"
+  },
+  // After the campaign layout (195-199), as before: the size lays out whichever layout is up.
+  "interface_scale": {
+    "category": "interface", "order": 200, "kind": "slider",
+    "name": "Interface size",
+    "description": "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.",
+    "minimum": 0.75, "maximum": 1.75, "step": 0.05, "default": 1.0, "unit": "percent",
+    // Applied when the slider is let go: at every step of a drag the whole screen was redrawn at
+    // another size and the slider ran from under the finger (0.9.4.2).
+    "apply_on_release": true
+  },
+  "phone_text_size": {
+    "category": "interface", "order": 201, "kind": "choice", "touch_only": true, "needs_restart": true,
+    "name": "Text size on a phone",
+    "description": "Phones and tablets only. The interface was drawn for a monitor, and on a phone its small captions come out about a millimetre tall. A larger size lifts the small text and leaves the headings alone; where the bigger words have no room, they are shortened. Takes effect after the game restarts.",
+    "values": ["0", "14", "16", "18"],
+    "labels": ["phone_text.pc", "phone_text.larger", "phone_text.large", "phone_text.largest"],
+    // "0" (as on a PC) since 0.9.3.7: at "16" by default, 0.9.3.6 overflowed the windows still laid out for
+    // a monitor (the scenario window ran past the screen). Larger sizes stay a choice.
+    "default": "0"
+  },
+  "headline_popups": {
+    "category": "interface", "order": 202, "kind": "choice",
+    "name": "Headlines as they happen",
+    "description": "News that comes up on the screen the moment it happens, with why it concerns you: everything about your own country, what happens to your allies, neighbours and enemies, and the world's news only when a great power is in it. A few cards at a time, never a dialog - the full feed is always in the reports.",
+    "values": ["important", "mine", "all", "off"],
+    "labels": ["Important to me", "My country only", "Everything notable", "Off"],
+    "default": "important"
+  },
+  "show_first_steps": {
+    "category": "interface", "order": 205, "kind": "toggle",
+    "name": "First steps",
+    "description": "The short list of things to try first on the situation rail: let time run, read the budget, choose research, build, look at the neighbours, order a division, open the handbook. Each is ticked once done.",
+    "default": true
   },
   "tooltip_width": {
     "category": "interface", "order": 210, "kind": "slider",
@@ -160,99 +193,15 @@
     "description": "Off leaves the map readable while an event is open, and lets you drag the window out of the way and keep playing.",
     "default": false
   },
-  "region_names": {
-    "category": "interface", "order": 230, "kind": "toggle",
-    "name": "Country names on the map",
-    "description": "Draw each country's name across its territory.",
-    "default": true
-  },
-  "map_divisions": {
-    "category": "interface", "order": 232, "kind": "choice",
-    "name": "Divisions on the map",
-    "description": "Which armies the map draws. Ours, allies and wars: your own, your allies' and dependencies', and every country that is fighting - a quiet country's barracks are not news, and two hundred countries' peacetime garrisons buried Europe in counters. All: every division in the world. Ours only: your own.",
-    "values": ["relevant", "all", "ours"],
-    "labels": ["Ours, allies and wars", "All", "Ours only"],
-    "default": "relevant"
-  },
-  "headline_popups": {
-    "category": "interface", "order": 233, "kind": "choice",
-    "name": "Headlines as they happen",
-    "description": "News that comes up on the screen the moment it happens, with why it concerns you: everything about your own country, what happens to your allies, neighbours and enemies, and the world's news only when a great power is in it. A few cards at a time, never a dialog - the full feed is always in the reports.",
-    "values": ["important", "mine", "all", "off"],
-    "labels": ["Important to me", "My country only", "Everything notable", "Off"],
-    "default": "important"
-  },
-  "city_names": {
-    "category": "interface", "order": 235, "kind": "toggle",
-    "name": "Cities on the map",
-    "description": "Mark the cities with a dot and their name: the capitals and the great cities from far out, the towns as you come closer. Names never overlap.",
-    "default": true
-  },
-  "map_region_icons": {
-    "category": "interface", "order": 236, "kind": "toggle",
-    "name": "Region icons on the map",
-    "description": "Close in, each region shows what it is known for - the industry it has more of than an ordinary region, with how many - and signs for building under way, unrest and shortages.",
-    "default": true
-  },
-  "map_smoothing": {
-    "category": "interface", "order": 240, "kind": "toggle",
-    "name": "Smooth the map",
-    "description": "Rebuild country, region and terrain boundaries so the map has no visible texel grid. Off is the raster exactly as authored - pixels and all - and the cheaper picture on a slower machine.",
-    "default": true
-  },
-  "space_backdrop": {
-    "category": "interface", "order": 245, "kind": "toggle",
-    "name": "Stars behind the globe",
-    "description": "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.",
-    "default": true
-  },
-  "map_clouds": {
-    "category": "interface", "order": 246, "kind": "toggle",
-    "name": "Clouds",
-    "description": "Clouds drifting over the world from far away, parting as the camera comes down. Off leaves the borders clear at every distance. Also a button on the map bar and on the country-select screen.",
-    "default": true
-  },
-  "map_mist": {
-    "category": "interface", "order": 247, "kind": "toggle",
-    "name": "Fog-of-war mist",
-    "description": "Close up, a drifting veil over the ground your country cannot see. Only its look: what is hidden stays hidden either way. Also a button on the map bar.",
-    "default": true
-  },
-  "map_trade_traffic": {
-    "category": "interface", "order": 248, "kind": "toggle",
-    "name": "Trade on the map",
-    "description": "Ships on the sea lanes between the world's busiest trading partners, and lorries on the roads between neighbours - more for the larger trade. They stop when the clock does.",
-    "default": true
-  },
-  "map_event_pulses": {
-    "category": "interface", "order": 249, "kind": "toggle",
-    "name": "Events on the map",
-    "description": "A ring where something has just happened: a war, a split, a coup, a new country. It fades. Off leaves the map quiet.",
-    "default": true
-  },
-  "map_ambience": {
-    "category": "audio", "order": 425, "kind": "toggle",
-    "name": "Sound of the map",
-    "description": "High wind from the strategic height, open country close to the ground, and the guns of a front the camera is near. At the effects volume.",
-    "default": true
-  },
 
-  "projection": {
-    "category": "interface", "order": 250, "kind": "choice",
-    "name": "Map view",
-    "description": "The globe, or the classic flat map that wraps around for ever.",
-    "values": ["globe", "flat"],
-    "labels": ["3D globe", "Flat map"],
-    "default": "globe"
-  },
-
+  // ---------------------------------------------------------------- names and flags -------
   // A country whose name is an argument can offer the argument as an option. The value is a
   // suffix on the localisation key - `country.BLR.name.belarus` - so a mod adds the same for
   // Ireland, Macedonia or the Persian Gulf with one entry here and two rows of localisation,
   // and no code at all. A variant with no row behind it changes nothing, which is a perfectly
   // good thing for an option to do.
   "country_name_blr": {
-    "category": "interface", "order": 260, "kind": "choice",
+    "category": "names", "order": 260, "kind": "choice",
     "name": "What Belorussia is called",
     "description": "If you are that BelOrussian (or however you would have it) who takes offence at plain fact, and you want your favourite country's favourite name transliterated your way THAT badly, then fear not: I have seen to your feelings!",
     "values": ["belorussia", "belarus"],
@@ -260,7 +209,7 @@
     "default": "belorussia"
   },
   "country_name_mda": {
-    "category": "interface", "order": 261, "kind": "choice",
+    "category": "names", "order": 261, "kind": "choice",
     "name": "What Moldova is called",
     "description": "If the name of (a) (your) random semi-European third-world country matters to you that much, then fear not - I don't care))))",
     "values": ["whatever"],
@@ -268,7 +217,7 @@
     "default": "whatever"
   },
   "country_name_kgz": {
-    "category": "interface", "order": 262, "kind": "choice",
+    "category": "names", "order": 262, "kind": "choice",
     "name": "What Kyrgyzstan is called",
     "description": "I have an acquaintance from Lipetsk Who was nearly lynched by Kyrgyz people because in one of His videos He referred to Kyrgyzstan as \"Kirgizia\", so...",
     "values": ["kyrgyzstan"],
@@ -279,36 +228,106 @@
   // A movement flies a banner in its colours unless this is on, and then the flag it really
   // flies - `gfx/flags/flag_<tag>_insignia.png`, for any tag that has one, a mod's included.
   "movement_flags": {
-    "category": "interface", "order": 263, "kind": "toggle",
+    "category": "names", "order": 263, "kind": "toggle",
     "name": "Movements fly their own flags",
     "description": "Show authored movement insignia when available. Disable to use their alternate plain banners.",
     "default": true
   },
 
-  // ---------------------------------------------------------------- what it looks like ---
+  // ---------------------------------------------------------------- on the map (map) ------
+  // Clouds and mist are declared once, in 10_map_visibility.json: this file had a second, older
+  // copy of both, which the later file replaced word for word.
+  "projection": {
+    "category": "map", "order": 229, "kind": "choice",
+    "name": "Map view",
+    "description": "The globe, or the classic flat map that wraps around for ever.",
+    "values": ["globe", "flat"],
+    "labels": ["3D globe", "Flat map"],
+    "default": "globe"
+  },
+  "region_names": {
+    "category": "map", "order": 230, "kind": "toggle",
+    "name": "Country names on the map",
+    "description": "Draw each country's name across its territory.",
+    "default": true
+  },
+  "city_names": {
+    "category": "map", "order": 231, "kind": "toggle",
+    "name": "Cities on the map",
+    "description": "Mark the cities with a dot and their name: the capitals and the great cities from far out, the towns as you come closer. Names never overlap.",
+    "default": true
+  },
+  "map_region_icons": {
+    "category": "map", "order": 232, "kind": "toggle",
+    "name": "Region icons on the map",
+    "description": "Close in, each region shows what it is known for - the industry it has more of than an ordinary region, with how many - and signs for building under way, unrest and shortages.",
+    "default": true
+  },
+  "map_divisions": {
+    "category": "map", "order": 233, "kind": "choice",
+    "name": "Divisions on the map",
+    "description": "Which armies the map draws. Ours, allies and wars: your own, your allies' and dependencies', and every country that is fighting - a quiet country's barracks are not news, and two hundred countries' peacetime garrisons buried Europe in counters. All: every division in the world. Ours only: your own.",
+    "values": ["relevant", "all", "ours"],
+    "labels": ["Ours, allies and wars", "All", "Ours only"],
+    "default": "relevant"
+  },
+  "map_trade_traffic": {
+    "category": "map", "order": 235, "kind": "toggle",
+    "name": "Trade on the map",
+    "description": "Ships on the sea lanes between the world's busiest trading partners, and lorries on the roads between neighbours - more for the larger trade. They stop when the clock does.",
+    "default": true
+  },
+  "map_event_pulses": {
+    "category": "map", "order": 236, "kind": "toggle",
+    "name": "Events on the map",
+    "description": "A ring where something has just happened: a war, a split, a coup, a new country. It fades. Off leaves the map quiet.",
+    "default": true
+  },
+  "space_backdrop": {
+    "category": "map", "order": 245, "kind": "toggle",
+    "name": "Stars behind the globe",
+    "description": "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.",
+    "default": true
+  },
+
+  // ---------------------------------------------------------------- map style -------------
+  "map_smoothing": {
+    "category": "map_style", "order": 325, "kind": "toggle",
+    "name": "Smooth the map",
+    "description": "Rebuild country, region and terrain boundaries so the map has no visible texel grid. Off is the raster exactly as authored - pixels and all - and the cheaper picture on a slower machine.",
+    "default": true
+  },
+
+  // ---------------------------------------------------------------- graphics (video) ------
   "window_mode": {
-    "category": "video", "order": 300, "kind": "choice",
+    "category": "video", "order": 300, "kind": "choice", "desktop_only": true,
     "name": "Window",
     "description": "Borderless gives you fullscreen that you can alt-tab out of instantly.",
     "values": ["fullscreen", "borderless", "windowed"],
     "labels": ["Fullscreen", "Borderless", "Windowed"],
     "default": "borderless"
   },
+  "window_size": {
+    "category": "video", "order": 302, "kind": "choice", "desktop_only": true,
+    "name": "Window size",
+    "description": "The size of the window in Windowed mode. Fullscreen and Borderless always use the monitor's own resolution.",
+    "values": ["1280x720", "1600x900", "1920x1080", "2560x1440", "3440x1440", "3840x2160"],
+    "labels": ["1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3440 × 1440", "3840 × 2160"],
+    "default": "1920x1080"
+  },
   "renderer": {
-    "category": "video", "order": 305, "kind": "choice", "needs_restart": true,
+    "category": "video", "order": 305, "kind": "choice", "needs_restart": true, "desktop_only": true,
     "name": "Graphics renderer",
     "description": "What draws the game. Automatic uses the best the machine has and, if the picture stays black, steps down by itself at the next start. OpenGL draws on nearly anything; OpenGL through Direct3D 11 (ANGLE) is for old or non-standard graphics drivers.",
     "values": ["auto", "vulkan", "d3d12", "opengl3", "opengl3_angle"],
     "labels": ["Automatic", "Vulkan", "Direct3D 12", "OpenGL", "OpenGL (ANGLE)"],
     "default": "auto"
   },
-  "window_size": {
-    "category": "video", "order": 302, "kind": "choice",
-    "name": "Window size",
-    "description": "The size of the window in Windowed mode. Fullscreen and Borderless always use the monitor's own resolution.",
-    "values": ["1280x720", "1600x900", "1920x1080", "2560x1440", "3440x1440", "3840x2160"],
-    "labels": ["1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3440 × 1440", "3840 × 2160"],
-    "default": "1920x1080"
+  "vsync": {
+    "category": "video", "order": 310, "kind": "toggle", "desktop_only": true,
+    "name": "Wait for the monitor",
+    "description": "On stops the picture tearing; off lets the frame rate go as high as the machine can and costs a little latency.",
+    "default": true
   },
   "graphics_quality": {
     "category": "video", "order": 314, "kind": "choice",
@@ -334,18 +353,6 @@
     "labels": ["Automatic", "4 samples", "2 samples", "Off"],
     "default": "auto"
   },
-  "smooth_ticks": {
-    "category": "video", "order": 305, "kind": "toggle",
-    "name": "Smooth time",
-    "description": "Spreads each day's and each week's calculations over several frames, so the picture never stops for them. The world comes out exactly the same either way.",
-    "default": true
-  },
-  "vsync": {
-    "category": "video", "order": 310, "kind": "toggle",
-    "name": "Wait for the monitor",
-    "description": "On stops the picture tearing; off lets the frame rate go as high as the machine can and costs a little latency.",
-    "default": true
-  },
   "max_fps": {
     "category": "video", "order": 320, "kind": "choice",
     "name": "Frame rate limit",
@@ -370,27 +377,8 @@
     "labels": ["Same as with touches", "20", "30", "45"],
     "default": "30"
   },
-  "interface_scale": {
-    "category": "video", "order": 330, "kind": "slider",
-    "name": "Interface size",
-    "description": "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.",
-    "minimum": 0.75, "maximum": 1.75, "step": 0.05, "default": 1.0, "unit": "percent",
-    // Applied when the slider is let go: at every step of a drag the whole screen was redrawn at
-    // another size and the slider ran from under the finger (0.9.4.2).
-    "apply_on_release": true
-  },
-  "phone_text_size": {
-    "category": "video", "order": 331, "kind": "choice", "touch_only": true, "needs_restart": true,
-    "name": "Text size on a phone",
-    "description": "Phones and tablets only. The interface was drawn for a monitor, and on a phone its small captions come out about a millimetre tall. A larger size lifts the small text and leaves the headings alone; where the bigger words have no room, they are shortened. Takes effect after the game restarts.",
-    "values": ["0", "14", "16", "18"],
-    "labels": ["phone_text.pc", "phone_text.larger", "phone_text.large", "phone_text.largest"],
-    // "0" (as on a PC) since 0.9.3.7: at "16" by default, 0.9.3.6 overflowed the windows still laid out for
-    // a monitor (the scenario window ran past the screen). Larger sizes stay a choice.
-    "default": "0"
-  },
 
-  // ---------------------------------------------------------------- sound ----------------
+  // ---------------------------------------------------------------- sound (audio) ---------
   "volume_master": {
     "category": "audio", "order": 400, "kind": "slider",
     "name": "Everything",
@@ -406,5 +394,29 @@
     "category": "audio", "order": 420, "kind": "slider",
     "name": "Effects",
     "minimum": 0, "maximum": 1, "step": 0.05, "default": 0.80, "unit": "percent"
+  },
+  "map_ambience": {
+    "category": "audio", "order": 425, "kind": "toggle",
+    "name": "Sound of the map",
+    "description": "High wind from the strategic height, open country close to the ground, and the guns of a front the camera is near. At the effects volume.",
+    "default": true
+  },
+
+  // ---------------------------------------------------------------- saves -----------------
+  "autosave_interval": {
+    "category": "saves", "scope": "campaign", "order": 94, "kind": "choice",
+    "name": "Autosave",
+    "description": "How often the campaign saves itself. Autosaves are kept apart from your own and never overwrite them.",
+    "values": ["0", "7", "30", "90", "365"],
+    "labels": ["Never", "Weekly", "Monthly", "Quarterly", "Yearly"],
+    "default": "30"
+  },
+  "save_format": {
+    "category": "saves", "scope": "campaign", "order": 95, "kind": "choice",
+    "name": "Save format",
+    "description": "Compressed saves are a tenth of the size and quicker to write, which a century of history written every month will notice. Text saves open in any editor: change a number, load the campaign again, carry on - and there is no checksum to argue with.",
+    "values": ["false", "true"],
+    "labels": ["Compressed", "Text (editable)"],
+    "default": "false"
   }
 }

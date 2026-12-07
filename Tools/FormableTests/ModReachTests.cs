@@ -291,6 +291,8 @@ static class ModReachTests
             (_, _, _) => Math.Abs(SecessionCore.Weights.Base - 0.025f) < 0.001f),
         new("common/settings", "common/settings/90_reach.json", "{\"save_format\":{\"name\":\"Reach Format\"}}",
             (_, _, _) => SettingsCatalog.Of("save_format")?.Name == "Reach Format"),
+        new("common/settings_sections", "common/settings_sections/90_reach.json", "{\"ai\":{\"name\":\"Reach Section\"}}",
+            (_, _, _) => SettingsSections.Of("ai")?.Name == "Reach Section"),
         new("common/flags", "common/flags/90_reach.json", "{\"qualifiers\":{\"reach_flag_q\":{\"from\":\"tag\",\"order\":99}}}",
             (_, _, _) => FlagCatalog.All.Any(q => q.Id == "reach_flag_q")),
         new("common/flag_designs", "common/flag_designs/90_reach.json", "{\"flag_designs\":{\"flag_reach\":{\"ratio\":1.5,\"background\":{\"pattern\":\"solid\",\"colours\":[\"#112233\"]}}}}",

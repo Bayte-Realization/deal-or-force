@@ -294,7 +294,7 @@ public static class Expeditions
         HashSet<int> greatPowers = null;
 
         var active = c.ActiveNations;
-        var thresh = c.Defines.AiVolunteerChance * AiTemper.Aggression(c);
+        var thresh = AiTemper.Chance(c, c.Defines.AiVolunteerChance);
         var ticked = 0;
         for (var si = 0; si < active.Count; si++)
         {

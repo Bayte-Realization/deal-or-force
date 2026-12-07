@@ -30,19 +30,19 @@ static class MapStyleSettingTests
             SettingsCatalog.Store(inertia.Id, false);
             PlayerSettings.UseDirectory(folder);
             Check(!SettingsCatalog.Flag(inertia.Id), "disabled camera inertia survives preference reload");
-            Check(errors.Count == 0 && style is { Category: "video", Campaign: false, NeedsRestart: false },
+            Check(errors.Count == 0 && style is { Category: "map_style", Campaign: false, NeedsRestart: false },
                 "styles are live video preferences, not rules or renderer selections");
             Check(style.Values.SequenceEqual(new[] { "balanced", "vivid", "relief" }) &&
                 SettingsCatalog.Chosen(style.Id) == "balanced", "original balanced style is the default");
 
             var look = SettingsCatalog.Of("map_look");
-            Check(look is { Category: "video", Kind: SettingKind.Choice, Campaign: false, NeedsRestart: false } &&
+            Check(look is { Category: "map_style", Kind: SettingKind.Choice, Campaign: false, NeedsRestart: false } &&
                   look.Values.SequenceEqual(new[] { "realistic", "paper", "atlas", "classic" }) &&
                   SettingsCatalog.Chosen(look.Id) == "realistic",
                 "the map look is a live 4-way video preference: realistic by default, paper/atlas/classic one click away");
 
             var fill = SettingsCatalog.Of("map_political_fill");
-            Check(fill is { Category: "video", Kind: SettingKind.Choice, Campaign: false, NeedsRestart: false } &&
+            Check(fill is { Category: "map_style", Kind: SettingKind.Choice, Campaign: false, NeedsRestart: false } &&
                   fill.Values.SequenceEqual(new[] { "classic_opaque", "balanced", "translucent" }) &&
                   SettingsCatalog.Chosen(fill.Id) == "translucent",
                 "country colour fill is a live optional preference: classic_opaque, balanced, translucent");

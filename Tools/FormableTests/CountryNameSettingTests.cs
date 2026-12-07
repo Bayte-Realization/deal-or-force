@@ -25,7 +25,7 @@ static class CountryNameSettingTests
             Loc.ResetCatalog();
             var setting = SettingsCatalog.Of("country_name_kgz");
             Check(errors.Count == 0 && setting is { Kind: SettingKind.Choice, Campaign: false, NeedsRestart: false }, "Kyrgyzstan is a live player-side naming choice");
-            Check(setting.Category == "interface" && setting.Order > SettingsCatalog.Of("country_name_mda").Order &&
+            Check(setting.Category == "names" && setting.Order > SettingsCatalog.Of("country_name_mda").Order &&
                 setting.Order < SettingsCatalog.Of("movement_flags").Order, "naming joke sits beside Moldova and Belarus");
             Check(setting.Values.SequenceEqual(new[] { "kyrgyzstan" }) && setting.DefaultValue == "kyrgyzstan" && setting.Labels.Count == 1,
                 "exactly one answer exists and is the default");

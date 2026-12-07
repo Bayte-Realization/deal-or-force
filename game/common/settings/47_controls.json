@@ -5,7 +5,8 @@
 // In both schemes, RMB click sends orders / context menu while RMB drag past threshold pans.
 {
   "mouse_scheme": {
-    "category": "interface",
+    "category": "controls",
+    "desktop_only": true,
     "order": 265,
     "kind": "choice",
     "name": "Mouse control scheme",
@@ -15,7 +16,8 @@
     "default": "direct_pan"
   },
   "rmb_everywhere": {
-    "category": "interface",
+    "category": "controls",
+    "desktop_only": true,
     "order": 266,
     "kind": "toggle",
     "name": "Right-click applies Everywhere",
@@ -23,7 +25,8 @@
     "default": true
   },
   "edge_pan": {
-    "category": "interface",
+    "category": "controls",
+    "desktop_only": true,
     "order": 267,
     "kind": "toggle",
     "name": "Edge-of-screen camera pan",
@@ -31,7 +34,8 @@
     "default": false
   },
   "drag_threshold_px": {
-    "category": "interface",
+    "category": "controls",
+    "desktop_only": true,
     "order": 268,
     "kind": "slider",
     "name": "Mouse drag threshold (distance)",
@@ -43,7 +47,8 @@
     "unit": "pixels"
   },
   "drag_threshold_ms": {
-    "category": "interface",
+    "category": "controls",
+    "desktop_only": true,
     "order": 269,
     "kind": "slider",
     "name": "Mouse drag threshold (hold time)",

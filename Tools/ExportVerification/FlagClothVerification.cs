@@ -16,8 +16,9 @@ public partial class ExportVerification
         if (flag?.Material is not ShaderMaterial material) return;
         Check(game.FindChildren("*", "TextureRect", true, false).OfType<TextureRect>()
             .Where(rect => rect.Material == material).Count() > 1, "flag badges share one material instead of per-flag processors");
-        Check(SettingsCatalog.Of("animated_flags") is { Category: "video", Campaign: false } &&
-            SettingsCatalog.Of("flag_fabric") is { Category: "video", Campaign: false }, "both flag appearance options are player video settings");
+        // In "Names and flags" since the settings were put in sections (0.9.4).
+        Check(SettingsCatalog.Of("animated_flags") is { Category: "names", Campaign: false } &&
+            SettingsCatalog.Of("flag_fabric") is { Category: "names", Campaign: false }, "both flag appearance options are player settings in Names and flags");
         var c = game.VerificationWorld; var fingerprint = CampaignFingerprint.Of(c); var random = c.Random.State;
         var oldAnimation = SettingsCatalog.Flag("animated_flags"); var oldFabric = SettingsCatalog.Flag("flag_fabric");
         try
