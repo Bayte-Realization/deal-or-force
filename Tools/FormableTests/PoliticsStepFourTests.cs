@@ -42,13 +42,14 @@ public static class PoliticsStepFourTests
     }
 
     [TestSuite("--popularity-drivers-only", Order = 2937, IncludeInDefaultRun = true,
-        Description = "Popularity of ideologies, metamorphic against a control with the same seed: ten points of unemployment raise the left, a lost war raises nationalism, an inflation shock raises the ideologies that read inflation and only in that country, a public line of the chronicle pushes its ideologies (one lookup, no garbage), and the ablation (a response of 1e9 days) freezes it.")]
+        Description = "Popularity of ideologies, metamorphic against a control with the same seed: ten points of unemployment raise the left, a lost war raises nationalism, an inflation shock raises the ideologies that read inflation and only in that country, a public line of the chronicle pushes its ideologies (one lookup, no garbage), a general strike lands in the country struck and never in the movement, and the ablation (a response of 1e9 days) freezes it.")]
     public static void RunDrivers()
     {
         Unemployment();
         LostWar();
         Inflation();
         Chronicle();
+        StrikeLands();
         Ablation();
     }
 
@@ -379,6 +380,7 @@ public static class PoliticsStepFourTests
         HashSet<int> fromTheStart = null, aliveOnDayOne = null;
         Dictionary<int, float[]> atSave = null;
         ulong printAtSave = 0, unbrokenAt40 = 0, unbrokenAt40Bare = 0;
+        PartyPolitics.ResetShockTallies();
         for (var day = 1; day <= 50; day++)
         {
             c.TickDay();
@@ -425,6 +427,15 @@ public static class PoliticsStepFourTests
         Check(fromTheStart.Count > 200 && offDay.Count == 0,
             $"each of the {fromTheStart.Count} countries filled in the first week was last reviewed on its own day, within the week ({string.Join(", ", offDay.Take(5))})");
         Check(PartyPolitics.ShocksApplied > 0, $"the chronicle has pushed popularity ({PartyPolitics.ShocksApplied} pushes so far in this process)");
+        // Where the answers of the data went in fifty days: an answer whose pushes all fell on a
+        // movement names a side that is never reviewed, and moves nothing (general_strike, once).
+        var tallies = PartyPolitics.ShockTallies();
+        Console.WriteLine("INFO politics step 4: pushes in fifty days by answer (landed/on a movement/on no reviewed country): " +
+                          string.Join(", ", tallies.Where(t => t.Landed + t.OnMovement + t.Unreviewed > 0)
+                              .Select(t => $"{t.Ideology}:{t.Key} {t.Landed}/{t.OnMovement}/{t.Unreviewed}")));
+        var neverLands = tallies.Where(t => t.OnMovement > 0 && t.Landed == 0).Select(t => $"{t.Ideology}:{t.Key} on a movement {t.OnMovement}").ToList();
+        Check(tallies.Any(t => t.Landed > 0) && neverLands.Count == 0,
+            $"no answer of the data falls only on movements ({tallies.Sum(t => t.Landed)} landed, {tallies.Sum(t => t.OnMovement)} on a movement; {string.Join(", ", neverLands)})");
         CheckReviewValues(c, c.ActiveNations.Where(n => n.Population > 0 && n.Movement is null).ToList(), "after fifty days of a mapped world");
 
         var loaded = SaveSystem.ImportNetworkSnapshot(snapshot, "step4");
@@ -579,6 +590,78 @@ public static class PoliticsStepFourTests
         }
         var bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
         Check(bytes == 0, $"two hundred thousand lines, with and without an answer, allocate nothing ({bytes} bytes)");
+    }
+
+    /// <summary>
+    /// A general strike is written by the striking movement (MovementPower: actor the movement,
+    /// target the country struck), and a movement has no popularity: the ideologies answer it in the
+    /// country struck, <c>general_strike@target</c>. Shown on a real strike, beside a probe ideology
+    /// answering on the actor's side, whose push falls on the movement and is counted there - the
+    /// tally that SimBench --popularity reports and the long run below holds to account.
+    /// </summary>
+    private static void StrikeLands()
+    {
+        using var definition = System.Text.Json.JsonDocument.Parse("""
+            { "strike_fixture": { "tag": "SPX", "name": "Strike fixture",
+              "peoples": ["strike_supporter"], "homeland": [], "traits": [] } }
+            """);
+        MovementCatalog.Merge(definition.RootElement, null);
+        var errors = new List<string>();
+        IdeologyCatalog.Merge("""
+        { "probe_striker": { "name": "Probe striker", "economic": -0.5, "authority": -0.3,
+            "shocks": { "general_strike": 0.01 } } }
+        """, errors);
+        try
+        {
+            Check(errors.Count == 0, $"a probe ideology answering the strike on the actor's side merges ({string.Join(" | ", errors)})");
+            foreach (var id in new[] { "conservatism", "socialism", "communism" })
+                Check(IdeologyCatalog.Of(id).Shocks.Any(s => s is { Kind: "general_strike", AtTarget: true }) &&
+                      IdeologyCatalog.Of(id).Shocks.All(s => s.Kind != "general_strike" || s.AtTarget),
+                    $"{id} answers a general strike in the country struck (@target), never in the movement");
+
+            var c = new Campaign(4, new Defines()) { ScenarioId = "strike_lands_fixture" };
+            var host = c.AddNation(new Nation { Tag = "SHS", MapIndex = 601, Population = 1_000_000,
+                Treasury = 30, Gdp = 60, Stability = .6f, CapitalStateMapIndex = 4001 });
+            var movement = c.AddNation(new Nation { Tag = "SPX", MapIndex = 602, Treasury = 1,
+                Movement = new MovementState { Id = "strike_fixture", Legitimacy = .9f, Cadres = 1000 } });
+            var region = new ScenarioState { MapIndex = 4001, NationMapIndex = host.MapIndex, NationId = host.Tag,
+                Id = "strike_region", Name = "Strike region", Population = 1_000_000, Stability = .6f };
+            region.PopulationGroups.Add(new PopulationGroup { Culture = "strike_supporter", Size = region.Population });
+            c.States.Add(region); c.InvalidateStateIndex();
+            movement.Movement.Support[region.MapIndex] = .7f;
+            SetDay(c, 7);
+            c.AttachProvinceTopology(ProvinceTopology.Build(Enumerable.Repeat((ushort)4001, 32).ToArray(),
+                Enumerable.Repeat((ushort)601, 32).ToArray(), 8, 4, _ => false));
+            c.ConfigureSinglePlayer(movement.Id);
+            SovereignFinance.NormalizeAccounts(c);
+            foreach (var nation in c.Nations) nation.OutputScale = 1f;
+            FillWeek(c);
+            Check(host.Parties is { Initialized: true } && movement.Parties is null,
+                "the struck country keeps a popularity after its first week; the movement keeps none");
+            Check(MovementPower.Refusal(c, movement, "strike") == "", $"the movement can strike ({MovementPower.Refusal(c, movement, "strike")})");
+
+            var order = c.PartyIdeologyOrder;
+            var before = (float[])host.Parties.Shock.Clone();
+            PartyPolitics.ResetShockTallies();
+            new MovementActionCommand { IssuerId = movement.Id, Action = "strike" }.Apply(c);
+            Check(ModifierSystem.Has(host, "general_strike"), "the strike is called in the host");
+            float Pushed(string id) => host.Parties.Shock[Array.IndexOf(order, id)] - before[Array.IndexOf(order, id)];
+            Check(MathF.Abs(Pushed("socialism") - 0.015f) < 1e-6f && MathF.Abs(Pushed("conservatism") - 0.006f) < 1e-6f &&
+                  MathF.Abs(Pushed("communism") - 0.008f) < 1e-6f && Pushed("probe_striker") == 0f,
+                $"the strike pushes socialism 0.015, communism 0.008 and conservatism 0.006 in the country struck " +
+                $"({Pushed("socialism"):0.0000}, {Pushed("communism"):0.0000}, {Pushed("conservatism"):0.0000}), the actor's side nothing there");
+            var tallies = PartyPolitics.ShockTallies().Where(t => t.Kind == "general_strike").ToList();
+            Check(tallies.Where(t => t.AtTarget).Select(t => t.Ideology).OrderBy(id => id).SequenceEqual(new[] { "communism", "conservatism", "socialism" }) &&
+                  tallies.Where(t => t.AtTarget).All(t => t is { Landed: 1, OnMovement: 0, Unreviewed: 0 }),
+                "the tally: each of the three @target answers landed once");
+            Check(tallies.SingleOrDefault(t => t.Ideology == "probe_striker") is { AtTarget: false, Landed: 0, OnMovement: 1, Unreviewed: 0 },
+                "and the probe's answer on the actor's side fell on the movement, counted as such: an answer that can never land shows");
+        }
+        finally
+        {
+            IdeologyCatalog.ResetCatalog();
+            MovementCatalog.ResetCatalog();
+        }
     }
 
     private static void Ablation()

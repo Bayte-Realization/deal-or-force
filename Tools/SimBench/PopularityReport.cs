@@ -32,6 +32,7 @@ internal static class PopularityReport
         var start = Snapshot(c);
         var startShares = c.ActiveNations.Where(Counted).ToDictionary(n => n.Id, n => InstantShares(c, n, ids));
         var shocksBefore = PartyPolitics.ShocksApplied;
+        PartyPolitics.ResetShockTallies();
         SimProfiler.Reset();
         var allocatedBefore = SimProfiler.All.FirstOrDefault(s => s.Name == "parties")?.AllocatedBytes ?? 0;
         Console.WriteLine($"POPULARITY start day {c.ElapsedDays}: {start.Count} countries, {ids.Length} ideologies ({string.Join(" ", ids)})");
@@ -84,6 +85,19 @@ internal static class PopularityReport
         var end = Snapshot(c);
         var counted = end.Keys.Where(start.ContainsKey).OrderBy(id => id).ToList();
         Console.WriteLine($"POPULARITY countries reviewed at both ends: {counted.Count}; chronicle pushes landed: {PartyPolitics.ShocksApplied - shocksBefore}");
+        // Where each answer of the data went: an answer whose pushes all fall on a movement (which
+        // has no popularity) names a side that can never land, and looks fine in every other line.
+        var tallies = PartyPolitics.ShockTallies();
+        foreach (var t in tallies.OrderBy(t => t.Key, StringComparer.Ordinal).ThenBy(t => t.Ideology, StringComparer.Ordinal))
+        {
+            var mark = t.Landed == 0 && t.OnMovement > 0 ? "  NEVER_LANDS" : "";
+            Console.WriteLine($"POPULARITY_SHOCK {t.Key,-30} {t.Ideology,-18} {t.Amount.ToString("0.000", CultureInfo.InvariantCulture)}: " +
+                              $"landed {t.Landed}, on a movement {t.OnMovement}, on no reviewed country {t.Unreviewed}{mark}");
+        }
+        var silent = tallies.Where(t => t.Landed + t.OnMovement + t.Unreviewed == 0).Select(t => $"{t.Ideology}:{t.Key}").ToList();
+        var lost = tallies.Where(t => t.Landed == 0 && t.OnMovement > 0).Select(t => $"{t.Ideology}:{t.Key}").ToList();
+        Console.WriteLine($"POPULARITY_SHOCKS answers that landed: {tallies.Count(t => t.Landed > 0)} of {tallies.Count}; " +
+                          $"only on movements: {lost.Count} ({string.Join(" ", lost)}); no line of the kind in the run: {silent.Count} ({string.Join(" ", silent)})");
 
         // Across countries, at the end: each ideology's share, and its change over the run.
         for (var i = 0; i < ids.Length; i++)

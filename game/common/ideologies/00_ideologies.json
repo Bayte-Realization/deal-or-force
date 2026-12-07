@@ -35,7 +35,10 @@
 //   shocks           { "kind of chronicle line": amount }: a public line of that kind adds the
 //                    amount to the ideology in the country the line is about, "kind@target" in
 //                    the country it names as its target; each weekly review adds what is left
-//                    and keeps 0.75 of it (ShockKeep in common/defines/80_parties.json).
+//                    and keeps 0.75 of it (ShockKeep in common/defines/80_parties.json). A
+//                    movement has no popularity: a line a movement writes (general_strike) lands
+//                    only through @target, the country struck. SimBench --popularity counts, for
+//                    each answer, the pushes that landed and those that fell on a movement.
 //   split_toward     the ideology a split of its party goes to; left out, the voters' second.
 //   dovish           the share of its party's seats that sits with the peace caucus (0.2).
 //   ban_tendency     0-1, how readily a government of this ideology bans a party (0.3).
@@ -84,7 +87,7 @@
       { "value": "stability", "below": 0.55, "span": 0.35, "push": 0.12 },
       { "value": "credit_confidence", "below": 0.6, "span": 0.4, "push": 0.1 }
     ],
-    "shocks": { "mass_protests": 0.008, "general_strike": 0.006 }
+    "shocks": { "mass_protests": 0.008, "general_strike@target": 0.006 }
   },
 
   "social_democracy": {
@@ -125,7 +128,7 @@
       { "value": "unemployment", "above": 0.12, "span": 0.15, "push": 0.3 },
       { "value": "standard_of_living", "below": 0.55, "span": 0.2, "push": 0.15 }
     ],
-    "shocks": { "general_strike": 0.015, "financial_crisis": 0.01, "sovereign_default": 0.006 }
+    "shocks": { "general_strike@target": 0.015, "financial_crisis": 0.01, "sovereign_default": 0.006 }
   },
 
   "communism": {
@@ -146,7 +149,7 @@
       { "value": "standard_of_living", "below": 0.45, "span": 0.2, "push": 0.25 },
       { "value": "unemployment", "above": 0.2, "span": 0.2, "push": 0.15 }
     ],
-    "shocks": { "general_strike": 0.008, "sovereign_insolvency": 0.01, "state_collapse": 0.015 }
+    "shocks": { "general_strike@target": 0.008, "sovereign_insolvency": 0.01, "state_collapse": 0.015 }
   },
 
   "nationalism": {

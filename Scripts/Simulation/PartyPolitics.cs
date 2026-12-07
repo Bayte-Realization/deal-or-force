@@ -249,10 +249,12 @@ public static class PartyPolitics
         public readonly int Ideology;
         public readonly bool AtTarget;
         public readonly float Amount;
+        /// <summary>Its place in the plan's tallies (<see cref="Plan.Landed"/> and the two beside it).</summary>
+        public readonly int Slot;
 
-        public Reaction(int ideology, bool atTarget, float amount)
+        public Reaction(int ideology, bool atTarget, float amount, int slot)
         {
-            Ideology = ideology; AtTarget = atTarget; Amount = amount;
+            Ideology = ideology; AtTarget = atTarget; Amount = amount; Slot = slot;
         }
     }
 
@@ -288,6 +290,16 @@ public static class PartyPolitics
         public Fused[] FusedValues = Array.Empty<Fused>();
         public DriverRule[][] Drivers = Array.Empty<DriverRule[]>();
         public Dictionary<string, Reaction[]> Shocks = new(StringComparer.Ordinal);
+        /// <summary>
+        /// For each answer (its <see cref="Reaction.Slot"/>): its kind, and how many of its pushes
+        /// landed in a country, fell on a movement (which has no popularity, so a side that only ever
+        /// names a movement never lands) or on no reviewed country (a line without a target, a
+        /// country not filled yet or gone). Diagnostics for the bench and the tests, never read by
+        /// the simulation; they start again with the plan.
+        /// </summary>
+        public string[] SlotKind = Array.Empty<string>();
+        public Reaction[] Slots = Array.Empty<Reaction>();
+        public long[] Landed = Array.Empty<long>(), OnMovement = Array.Empty<long>(), Unreviewed = Array.Empty<long>();
         public int Count => Ids.Length;
     }
 
@@ -323,6 +335,8 @@ public static class PartyPolitics
         };
         var values = new List<string>();
         var shocks = new Dictionary<string, List<Reaction>>(StringComparer.Ordinal);
+        var slots = new List<Reaction>();
+        var slotKinds = new List<string>();
         for (var i = 0; i < all.Count; i++)
         {
             var ideology = all[i];
@@ -343,7 +357,10 @@ public static class PartyPolitics
             foreach (var shock in ideology.Shocks)
             {
                 if (!shocks.TryGetValue(shock.Kind, out var list)) shocks[shock.Kind] = list = new List<Reaction>(2);
-                list.Add(new Reaction(i, shock.AtTarget, shock.Amount));
+                var reaction = new Reaction(i, shock.AtTarget, shock.Amount, slots.Count);
+                list.Add(reaction);
+                slots.Add(reaction);
+                slotKinds.Add(shock.Kind);
             }
         }
         plan.Values = values.ToArray();
@@ -361,6 +378,11 @@ public static class PartyPolitics
             };
         }
         foreach (var (kind, list) in shocks) plan.Shocks[kind] = list.ToArray();
+        plan.Slots = slots.ToArray();
+        plan.SlotKind = slotKinds.ToArray();
+        plan.Landed = new long[slots.Count];
+        plan.OnMovement = new long[slots.Count];
+        plan.Unreviewed = new long[slots.Count];
         return plan;
     }
 
@@ -397,6 +419,38 @@ public static class PartyPolitics
 
     /// <summary>How many pushes from the chronicle have landed in a country since the process began. Diagnostics only.</summary>
     public static long ShocksApplied;
+
+    /// <summary>One answer of an ideology to a kind of chronicle line, and where its pushes went.</summary>
+    public readonly record struct ShockTally(string Kind, string Ideology, bool AtTarget, float Amount, long Landed, long OnMovement, long Unreviewed)
+    {
+        public string Key => AtTarget ? Kind + "@target" : Kind;
+    }
+
+    /// <summary>
+    /// Every answer of the catalogue with its pushes since the plan was built or the last
+    /// <see cref="ResetShockTallies"/>: landed, fallen on a movement, fallen on no reviewed country.
+    /// An answer whose pushes all fall on a movement can never move anything. Diagnostics only.
+    /// </summary>
+    public static List<ShockTally> ShockTallies()
+    {
+        var plan = CurrentPlan();
+        var list = new List<ShockTally>(plan.Slots.Length);
+        for (var s = 0; s < plan.Slots.Length; s++)
+        {
+            var reaction = plan.Slots[s];
+            list.Add(new ShockTally(plan.SlotKind[s], plan.Ids[reaction.Ideology], reaction.AtTarget, reaction.Amount,
+                plan.Landed[s], plan.OnMovement[s], plan.Unreviewed[s]));
+        }
+        return list;
+    }
+
+    public static void ResetShockTallies()
+    {
+        var plan = CurrentPlan();
+        Array.Clear(plan.Landed);
+        Array.Clear(plan.OnMovement);
+        Array.Clear(plan.Unreviewed);
+    }
 
     // ---- scratch: one set per thread, grown when the catalogue grows, never per review ----------
     [ThreadStatic] private static double[] _target;
@@ -659,8 +713,14 @@ public static class PartyPolitics
         {
             var reaction = reactions[r];
             var who = reaction.AtTarget ? target : actor;
-            if (who?.Parties is not { Initialized: true, Shock: { } shock } || (uint)reaction.Ideology >= (uint)shock.Length) continue;
+            if (who?.Parties is not { Initialized: true, Shock: { } shock } || (uint)reaction.Ideology >= (uint)shock.Length)
+            {
+                if (who?.Movement is not null) plan.OnMovement[reaction.Slot]++;
+                else plan.Unreviewed[reaction.Slot]++;
+                continue;
+            }
             shock[reaction.Ideology] += reaction.Amount;
+            plan.Landed[reaction.Slot]++;
             ShocksApplied++;
         }
     }
