@@ -75,6 +75,80 @@ public sealed class GameFolders
     public IReadOnlyList<string> Skipped => _skipped;
 
     /// <summary>
+    /// The folder the root goes under on a computer. Windows and macOS: the system's Documents,
+    /// exactly as .NET names it. Linux (not Android): <see cref="LinuxDocuments"/>, because
+    /// neither .NET nor the engine has a good answer there - Godot runs `xdg-user-dir`, which a
+    /// minimal system (WSL's Ubuntu, a server image) does not have, and then answers "." - the
+    /// folder the game happened to be started from.
+    /// </summary>
+    public static string? DesktopDocuments()
+    {
+        if (!IsDesktopLinux) return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        return LinuxDocuments(
+            Environment.GetEnvironmentVariable("HOME"),
+            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME"),
+            Environment.GetEnvironmentVariable("XDG_DATA_HOME"),
+            Environment.GetEnvironmentVariable("XDG_DOCUMENTS_DIR"),
+            path => File.Exists(path) ? File.ReadAllText(path) : null,
+            Directory.Exists);
+    }
+
+    /// <summary>Linux on a computer: not Android, which .NET may report as Linux under a bionic runtime.</summary>
+    public static bool IsDesktopLinux =>
+        (OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD()) && !OperatingSystem.IsAndroid() &&
+        string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ANDROID_ROOT"));
+
+    /// <summary>
+    /// The XDG rule, without asking a program that may not be installed: the documents folder
+    /// the desktop names (`XDG_DOCUMENTS_DIR`, set or written in `user-dirs.dirs`), else
+    /// `~/Documents` when it exists, else the data folder (`$XDG_DATA_HOME`, by default
+    /// `~/.local/share`). A documents folder that is the home folder itself is not taken: the
+    /// game would then put its publisher folder straight into the player's home. Null without a
+    /// home folder.
+    /// </summary>
+    public static string? LinuxDocuments(string? home, string? configHome, string? dataHome, string? documentsVariable,
+        Func<string, string?> readFile, Func<string, bool> directoryExists)
+    {
+        if (string.IsNullOrWhiteSpace(home) || !home.StartsWith('/')) return null;
+        home = home.TrimEnd('/');
+        if (home.Length == 0) return null;
+
+        string? Usable(string? candidate)
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) return null;
+            candidate = candidate.Trim();
+            if (candidate.StartsWith("$HOME", StringComparison.Ordinal)) candidate = home + candidate["$HOME".Length..];
+            else if (candidate.StartsWith("${HOME}", StringComparison.Ordinal)) candidate = home + candidate["${HOME}".Length..];
+            candidate = candidate.TrimEnd('/');
+            return candidate.StartsWith('/') && candidate != home ? candidate : null;
+        }
+
+        if (Usable(documentsVariable) is { } fromVariable) return fromVariable;
+
+        var config = !string.IsNullOrWhiteSpace(configHome) && configHome.StartsWith('/') ? configHome.TrimEnd('/') : home + "/.config";
+        string? dirs = null;
+        try { dirs = readFile(config + "/user-dirs.dirs"); }
+        catch (Exception) { dirs = null; }
+        if (dirs is not null)
+            foreach (var raw in dirs.Split('\n'))
+            {
+                var line = raw.Trim();
+                if (!line.StartsWith("XDG_DOCUMENTS_DIR=", StringComparison.Ordinal)) continue;
+                var value = line["XDG_DOCUMENTS_DIR=".Length..].Trim().Trim('"');
+                if (Usable(value) is { } fromFile) return fromFile;
+                break;
+            }
+
+        var documents = home + "/Documents";
+        bool exists;
+        try { exists = directoryExists(documents); }
+        catch (Exception) { exists = false; }
+        if (exists) return documents;
+
+        return !string.IsNullOrWhiteSpace(dataHome) && dataHome.StartsWith('/') ? dataHome.TrimEnd('/') : home + "/.local/share";
+    }
+
+    /// <summary>
     /// The layout for a documents folder, or null when the system will not name one - it is
     /// allowed not to, on a redirected or locked-down profile.
     /// </summary>

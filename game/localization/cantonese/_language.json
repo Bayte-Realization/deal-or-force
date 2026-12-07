@@ -9,6 +9,6 @@
   "flag": "HKG",
   "culture": "zh-HK",
   "plural": "single",
-  "fonts": ["Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK HK", "Noto Sans HK", "Noto Sans CJK TC", "PingFang HK"],
+  "fonts": ["Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK HK", "Noto Sans HK", "Noto Sans CJK TC", "WenQuanYi Zen Hei", "WenQuanYi Micro Hei", "PingFang HK"],
   "direction": "ltr"
 }

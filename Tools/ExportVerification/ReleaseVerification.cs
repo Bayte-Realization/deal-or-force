@@ -15,7 +15,12 @@ public partial class ExportVerification
         if (!developmentProbe)
         {
             var root = Path.GetDirectoryName(OS.GetExecutablePath());
-            foreach (var file in new[] { "Deal or Force.exe", "Deal or Force Launcher.exe" })
+            // A Linux build is an ELF binary with no version resource and no launcher (the
+            // launcher is WPF, Windows-only): there the probe asks for the binary by name.
+            if (!OperatingSystem.IsWindows())
+                Check(File.Exists(Path.Combine(root, "Deal or Force.x86_64")) && File.Exists(Path.Combine(root, "Deal or Force.pck")),
+                    "the Linux binary and its pack are beside each other");
+            foreach (var file in OperatingSystem.IsWindows() ? new[] { "Deal or Force.exe", "Deal or Force Launcher.exe" } : Array.Empty<string>())
             {
                 var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(Path.Combine(root, file));
             Check(version.FileVersion == GameBuildInfo.Version &&
