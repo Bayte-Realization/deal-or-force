@@ -1,0 +1,13 @@
+{
+  "Slower": "減速",
+  "Faster": "加速",
+  "One step slower (minus key). A paused clock stays paused.": "調慢一階（減號鍵）。已暫停的時間將維持暫停。",
+  "One step faster (plus key). A paused clock stays paused.": "調快一階（加號鍵）。已暫停的時間將維持暫停。",
+  "Keys 1 to 5, or a click on a mark, set the speed and let time run; plus and minus step it.": "按下數字鍵 1 至 5 或點選刻度即可設定速度並啟動時間；加減號可逐階調整。",
+  "Pause menu (Esc): save, load, settings, the handbook, the index of every screen, the music and the way back to the main menu. F5 quick-saves, F9 loads, F10 flies the camera.": "暫停選單（Esc）：儲存、載入、設定、手冊、畫面總索引、配樂以及返回主選單。F5 快速存檔，F9 載入，F10 自由相機。",
+  "Find  [Ctrl+K]": "搜尋  [Ctrl+K]",
+  "layout.panel.hud.date_plate": "日期與速度",
+  "Find all": "搜尋全部",
+  "Type to filter the navigation rail. Enter searches every screen and place in the campaign for the same words (Ctrl+K).": "輸入文字篩選左側導覽列。按下 Enter 可於戰役所有畫面與地點中搜尋相同字詞（Ctrl+K）。",
+  "Find all: every screen and place in the campaign, searchable (Ctrl+K). Enter in the field opens it with what you typed.": "搜尋全部：可搜尋戰役內的每個畫面與地點（Ctrl+K）。於欄位中按 Enter 將以輸入的內容直接開啟。"
+}

@@ -1,0 +1,19 @@
+{
+  "+5": "+5",
+  "←": "←",
+  "A player could not join: {0}": "玩家無法加入：{0}",
+  "DEFCON 5": "DEFCON 5",
+  "Different game version: the host runs {0}, this game {1}. Install the same version as the host.": "遊戲版本不同：主機為 {0}，本機為 {1}。請安裝與主機相同的版本。",
+  "Different map data: the host has {0}, this game {1}. Install the same version as the host.": "地圖資料不同：主機為 {0}，本機為 {1}。請安裝與主機相同的版本。",
+  "Different network protocol: the host speaks {0}, this game {1}. Install the same version as the host.": "網路協定不同：主機為 {0}，本機為 {1}。請安裝與主機相同的版本。",
+  "JSON / YAML": "JSON / YAML",
+  "That game is a different version. Install the same version as the host.": "該局遊戲版本與本機不同。請安裝與主機相同的版本。",
+  "{0} days remaining": "尚餘 {0} 天",
+  "{0} left; the AI runs {1} until a player takes it again.": "{0}已離開；在有玩家重新接手前，{1}將由 AI 代操。",
+  "{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.": "{0}由其自身分裂出的部分勢力重整統一：持有過半舊土的繼承者將沿用原名與國旗，而仍自稱{0}的殘餘勢力則化為敵對政府，須透過條約或武力予以納回。",
+  "chronicle.mass_protests": "{0}爆發大規模抗議浪潮。",
+  "chronicle.military_intervention": "{0}介入{2}，與{1}站在同一陣線。",
+  "chronicle.movement_trait_gained": "{0}展現出新特質：{2}。",
+  "chronicle.movement_trait_lost": "{0}不再具備「{2}」特質。",
+  "treasury {0}": "國庫 {0}"
+}

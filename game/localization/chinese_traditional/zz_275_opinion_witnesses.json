@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "他國紛爭宿怨，與我國無直接關聯",
+  "Stood up to our rival": "正面抗衡我國的競爭對手",
+  "Apologised and made amends": "已致歉並給予賠償",
+  "Sent us humanitarian aid": "向我方提供人道援助",
+  "There is nothing between us to apologise for.": "兩國之間並無需道歉之事。",
+  "They are not in need of help.": "對方目前並不需要援助。",
+  "Apologise and make amends": "致歉並補償損害",
+  "Send humanitarian aid": "派遣人道救援",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "正式致歉並支付 {0} 賠償與 {1:0.##} 點政治點數。雙方之間所有隨時間淡化的怨懟減半，因他國紛爭而起的積怨減至四分之一；好感 +10 維持三年。既定條件——例如禁運、邊界與對我國實力的忌憚——不受影響。",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "向處於困境的國家——無論政局不穩、戰火連綿或遠較我國貧困——送出 {0} 援助。不論對方現時評價如何，好感 +12 維持三年，且因他國紛爭而起的積怨亦會緩和。",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "每週它也會逐步消弭兩國間的陳年怨隙，尤其是由他國紛爭所引發的芥蒂。",
+  "chronicle.apology": "{0}向{1}正式致歉並支付 {2} 賠償。",
+  "chronicle.humanitarian_aid": "{0}向{1}送出價值 {2} 的人道援助。"
+}

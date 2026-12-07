@@ -1,0 +1,4 @@
+{
+  "Urban district miniatures": "城市微縮街區模型",
+  "Small three-dimensional city districts at close map zoom. They follow known city locations, avoid water, and disappear in the strategic overview. Stylised landmarks, not real street layouts. Disabled automatically with reduced city detail.": "近距離縮放地圖時出現的小型立體市區模型。它們會依循已知城市位置、避開水域，並在戰略總覽模式下隱藏。此為風格化地標，而非真實街道配置。降低城市細節設定時會自動停用。"
+}

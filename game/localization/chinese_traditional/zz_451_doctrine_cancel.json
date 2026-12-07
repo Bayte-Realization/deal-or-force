@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0}廢止了既有軍事學說：{2}。",
+  "chronicle.strategy_abandoned": "{0}放棄了國家大戰略方針：{2}。",
+  "doctrine.err.not_held": "此學說目前並未生效。",
+  "doctrine.err.abandon_cost": "廢止此學說需消耗 {0} 點政治點數。",
+  "doctrine.err.not_studying": "此學說目前並未研習任何條文。",
+  "doctrine.err.no_strategy": "目前並無生效中的大戰略方針。",
+  "doctrine.ui.abandon_doctrine_btn": "廢止學說",
+  "doctrine.ui.abandon_short_btn": "廢止",
+  "doctrine.ui.cancel_first_study_btn": "取消研習",
+  "doctrine.ui.confirm_abandon_pp_fmt": "確認廢止（−{0} 點）？",
+  "doctrine.ui.confirm_abandon_free": "確認廢止？",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "廢止《{0}》：清除本冊已研習的全部條文，花費 {1} 點政治點數並造成 {2} 天的重新訓練期。再次點選確認。",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "廢止《{0}》：清除本冊已研習的全部條文並造成 {1} 天的重新訓練期。再次點選確認。",
+  "doctrine.ui.cancel_first_study_tip_fmt": "在正式生效前取消對《{0}》的初次研習（免費、無須重訓）。已消耗之經驗不予退還。",
+  "doctrine.ui.cancel_study_btn": "取消研習",
+  "doctrine.ui.cancel_study_tip": "取消目前正在研習中的條文。既已學會的條文將予保留；已花費經驗不予退還。",
+  "doctrine.ui.abandon_course_btn": "放棄方針",
+  "doctrine.ui.abandon_course_tip": "放棄現行大戰略方針（0 政治點數）。所有效果將立即中止；日後採行新方針須支付全額政治代價。再次點選確認。",
+  "doctrine.ui.adopt_paid_fmt": "採行此方針（{0}）",
+  "doctrine.ui.inspect_shelf_manage_tip": "於《兵書閣》開啟此層書架以研習條文、取消進度或廢止現役學說。"
+}
