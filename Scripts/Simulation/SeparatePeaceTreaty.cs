@@ -89,6 +89,8 @@ public static partial class SeparatePeace
         foreach (var id in war.Side(attacking))
         {
             if (bloc.Contains(id) || c.NationById(id) is not { Population: > 0 } nation) continue;
+            // Its own dependencies, a player's among them, are not left holding its war.
+            if (nation.OverlordId == memberId && FollowsOverlord(war, nation)) continue;
             var strength = divisions.GetValueOrDefault(id);
             var better = strength > bestDivisions ||
                          (strength == bestDivisions && (nation.Population > bestPeople ||
@@ -101,8 +103,29 @@ public static partial class SeparatePeace
         return best;
     }
 
+    /// <summary>
+    /// Whether this country's leaving takes a side's leader out of the war: it leads, or a dependency that
+    /// leaves with it does (Bloc). Priced, asked and refused as a leader's exit.
+    /// </summary>
+    public static bool TakesLeaderOut(Campaign c, StrategicWar war, int memberId) =>
+        war is not null && (IsLeader(war, memberId) || Bloc(c, war, memberId).Any(id => IsLeader(war, id)));
+
     /// <summary>A country a person plays, in a campaign somebody plays.</summary>
     internal static bool Played(Campaign c, Nation nation) => nation is { IsHuman: true } && !c.NobodyPlays;
+
+    /// <summary>
+    /// A dependency a person plays that came into this war on this country's orders, and so stays in it
+    /// when the country leaves (Bloc), or null.
+    /// </summary>
+    public static Nation LeavesPlayedDependency(Campaign c, StrategicWar war, int memberId)
+    {
+        if (c is null || war is null || !war.Involves(memberId)) return null;
+        foreach (var id in war.Side(war.IsAttacking(memberId)).OrderBy(id => id))
+            if (id != memberId && c.NationById(id) is { } nation && nation.OverlordId == memberId &&
+                FollowsOverlord(war, nation) && Played(c, nation))
+                return nation;
+        return null;
+    }
 
     /// <summary>Whether the country leaving wrote this treaty itself.</summary>
     public static bool MemberProposes(PeaceDemand demand) => demand is { IsSeparate: true } && demand.ProposerId == demand.SeparateMemberId;
@@ -264,7 +287,8 @@ public static partial class SeparatePeace
         if (member is null || enemyLeader is null) return -100f;
         var weight = Weight(c, war, memberId);
         float value;
-        if (IsLeader(war, memberId))
+        var leaderExit = TakesLeaderOut(c, war, memberId);
+        if (leaderExit)
         {
             // A leader walking out takes most of its side's war with it: the other side prices that the
             // way the whole war's peace is priced, by the score. Ahead, it wants what the war is worth to
@@ -313,12 +337,14 @@ public static partial class SeparatePeace
 
     /// <summary>
     /// The country leaving's answer: 0 and above, it signs. Ground the other side already stands on is lost
-    /// whatever it signs, so it costs the country a quarter of its price.
+    /// whatever it signs, so it costs the country a quarter of its price, at most 20.
     /// </summary>
     public static float MemberBalance(Campaign c, StrategicWar war, PeaceDemand rounded, PeaceLedger ledger = null)
     {
         var exchange = Exchanged(c, war, rounded, ledger);
-        return MemberAllowance(c, war, rounded) + exchange.ToMember - (exchange.ToOtherSide - exchange.HeldOfToOtherSide * .75f);
+        // Lost whatever it signs: a quarter of its price, and never more than a heavy clause (20).
+        var heldWeighs = M.Min(exchange.HeldOfToOtherSide * .25f, 20f);
+        return MemberAllowance(c, war, rounded) + exchange.ToMember - (exchange.ToOtherSide - exchange.HeldOfToOtherSide + heldWeighs);
     }
 
     /// <summary>The answer of whoever has to say yes to this treaty (Counterparty).</summary>
@@ -417,10 +443,10 @@ public static partial class SeparatePeace
             var counts = new Dictionary<int, int>();
             if (controls is not null && c.Defines.PeaceAlliedBenefits)
                 foreach (var province in region)
-                    // A person not at this table is not handed ground (and its debt) by somebody else's treaty.
+                    // Every holder keeps what it stands on, a player too: it is that country's gain, and the share
+                    // of debt that comes with the ground is its price (PeaceTransfers).
                     if (province < controls.Length && byMap.TryGetValue(controls[province], out var holder) &&
-                        war.Opposes(memberId, holder.Id) && PeaceConference.EligibleBeneficiary(c, holder) &&
-                        (!Played(c, holder) || holder.Id == proposerId || holder.Id == counterpartyId))
+                        war.Opposes(memberId, holder.Id) && PeaceConference.EligibleBeneficiary(c, holder))
                         counts[holder.Id] = counts.GetValueOrDefault(holder.Id) + 1;
             var receiver = counts.Count == 0 ? fallbackId
                 : counts.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).First().Key;
@@ -475,6 +501,10 @@ public static partial class SeparatePeace
         if (demand.OfferDropClaims) return Loc.Get("A separate peace leaves the war's claims to those who fight on.");
         if (demand.SwitchSides && (war.CivilConflict || war.Limited))
             return Loc.Get("Nobody changes sides in this war.");
+        if (demand.SwitchSides && TakesLeaderOut(c, war, memberId))
+            return Loc.Get("A war's leader does not change sides in its own war.");
+        if (demand.SwitchSides && LeavesPlayedDependency(c, war, memberId) is { } dependency)
+            return Loc.Format("{0} answers to it and stays in this war: it would be fighting its own dependency.", dependency.DisplayName);
         if ((demand.Reparations && demand.OfferReparations) || (demand.TradeConcessions && demand.OfferTradeConcessions) ||
             (demand.Demilitarise && demand.OfferDemilitarise) || (demand.LongTruce && demand.OfferLongTruce))
             return Loc.Get("peace.bilateral.err.contradictory_terms");
@@ -827,6 +857,19 @@ public static partial class SeparatePeace
             parts.Add(Loc.Format("{0} was publicly humbled", member.DisplayName));
         }
 
+        // ---- what was put to, by or about the countries leaving is void. Who wrote a standing-term
+        // request is read off the war as it stands before they leave: a request put to a member came from
+        // its enemy leader, a request put to a leader came from the member it is about.
+        var pendingAddressee = war.PendingOffer is { IsSeparate: true } written ? PeaceOffers.Addressee(war, written) : -1;
+        var voidOffer = war.PendingOfferFromId >= 0 &&
+                        (blocSet.Contains(war.PendingOfferFromId) || blocSet.Contains(pendingAddressee) ||
+                         (war.PendingOffer is { IsSeparate: true } about && blocSet.Contains(about.SeparateMemberId)) ||
+                         (leaderLeaves && war.PendingOffer is not { IsSeparate: true }));
+        var voidRequests = c.PendingEvents.Where(item => item.Options.Any(option => option.SeparatePeaceWarId == war.Id &&
+            (blocSet.Contains(item.NationId) || blocSet.Contains(option.SeparatePeaceMemberId) ||
+             (item.NationId == option.SeparatePeaceMemberId && blocSet.Contains(war.EnemyLeaderOf(option.SeparatePeaceMemberId))))))
+            .ToList();
+
         // ---- out of the war, the bloc together.
         foreach (var id in bloc)
         {
@@ -842,11 +885,7 @@ public static partial class SeparatePeace
             war.FrontDirty = true;
             parts.Add(Loc.Format("{0} leads the war on", c.NationById(successor)?.DisplayName ?? "?"));
         }
-        // An offer written to, by or about a country that has gone is void, and when the lead changes so is
-        // every offer made under the old one: the new leader agreed to none of them.
-        if (war.PendingOfferFromId >= 0 && (leaderLeaves || blocSet.Contains(war.PendingOfferFromId) ||
-                                            (war.PendingOffer is { IsSeparate: true } pending &&
-                                             (blocSet.Contains(pending.SeparateMemberId) || blocSet.Contains(PeaceOffers.Addressee(war, pending))))))
+        if (voidOffer)
         {
             war.PendingOffer = null;
             war.PendingOfferIsWritten = false;
@@ -854,8 +893,14 @@ public static partial class SeparatePeace
             war.PendingOfferDay = -1;
             war.PendingOfferExpiresDay = -1;
         }
-        c.PendingEvents.RemoveAll(item => item.Options.Any(option => option.SeparatePeaceWarId == war.Id &&
-            (leaderLeaves || blocSet.Contains(item.NationId) || blocSet.Contains(option.SeparatePeaceMemberId))));
+        // A request withdrawn unanswered gives its asker the right to ask again at once.
+        foreach (var item in voidRequests)
+        {
+            c.PendingEvents.Remove(item);
+            foreach (var option in item.Options)
+                if (option.SeparatePeaceWarId == war.Id && c.NationById(option.SeparatePeaceMemberId) is { } asker)
+                    asker.DecisionAvailableDay.Remove("separate_peace/" + war.Id);
+        }
         if (rounded.SwitchSides)
             parts.Add(Loc.Format("{0} changed sides and joined the war against its old allies", member.DisplayName));
         record.Summary = Sentence(Loc.Format("{0} made a separate peace with {1}", member.DisplayName, enemyLeader.DisplayName), parts);

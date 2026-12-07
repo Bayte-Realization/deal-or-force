@@ -48,5 +48,7 @@
   "{0} is played by a person who is not at this table: its ground is theirs to give.": "Страной {0} управляет человек, которого нет за этим столом: её землю отдаёт только он.",
   "A separate peace does not take the whole of {0}, which fights on.": "Сепаратный мир не забирает целиком страну {0}, которая продолжает воевать.",
   "{0} changed sides and joined the war against its old allies": "{0}: переход на другую сторону, война против прежних союзников",
-  "{0} received {1} provinces in {2}": "{0}: получено провинций — {1}, регионы: {2}"
+  "{0} received {1} provinces in {2}": "{0}: получено провинций — {1}, регионы: {2}",
+  "A war's leader does not change sides in its own war.": "Лидер войны не переходит на другую сторону в собственной войне.",
+  "{0} answers to it and stays in this war: it would be fighting its own dependency.": "{0} подчиняется выходящей стране и остаётся в войне: та воевала бы с собственным субъектом."
 }

@@ -158,7 +158,7 @@ public static partial class SeparatePeace
     public static float Wish(Campaign c, StrategicWar war, Nation member)
     {
         if (member is null || war is null || war.Ended || !war.Involves(member.Id)) return 0f;
-        var leading = IsLeader(war, member.Id);
+        var leading = TakesLeaderOut(c, war, member.Id);
         if (leading && (c?.Defines is not { SeparatePeaceLeaderMayLeave: true } || war.CivilConflict)) return 0f;
         if (c?.Defines is { ForcePeaceOnTotalOccupationOrFullScore: true } && PeaceNegotiation.IsTotallyOccupiedInWar(c, war, member))
             return 100f;
@@ -166,7 +166,7 @@ public static partial class SeparatePeace
         var sideScore = attacking ? war.WarScore : -war.WarScore;
         var leaderId = attacking ? war.AttackerId : war.DefenderId;
         // A leader is bound by nothing but its own war: no leader to be loyal to, and the war is its own.
-        var bond = leading ? null : CampaignDiplomacy.Peek(c, member.Id, leaderId);
+        var bond = IsLeader(war, member.Id) ? null : CampaignDiplomacy.Peek(c, member.Id, leaderId);
         var years = (c.ElapsedDays - war.StartedDay) / 365f;
         var wish = (1f - Math.Clamp(member.WarSupport, 0f, 1f)) * 40f
                  + Math.Clamp(-sideScore * .5f, 0f, 30f)
@@ -299,7 +299,7 @@ public static partial class SeparatePeace
                 if (!weekly && !totallyOccupied) continue;
                 if (!hasMinDays && !totallyOccupied) continue;
 
-                var leading = IsLeader(war, memberId);
+                var leading = TakesLeaderOut(c, war, memberId);
                 var wish = Wish(c, war, member);
                 var attacking = war.IsAttacking(memberId);
                 var leader = c.NationById(attacking ? war.AttackerId : war.DefenderId);
@@ -350,7 +350,7 @@ public static partial class SeparatePeace
                 var sideScore = attacking ? war.WarScore : -war.WarScore;
                 var toLeader = CampaignDiplomacy.Peek(c, memberId, leader.Id)?.Opinion ?? 0f;
                 var toEnemy = CampaignDiplomacy.Peek(c, memberId, enemyLeader.Id)?.Opinion ?? 0f;
-                var switchSides = !leading && !war.CivilConflict && !war.Limited &&
+                var switchSides = !leading && !war.CivilConflict && !war.Limited && LeavesPlayedDependency(c, war, memberId) is null &&
                                   wish >= d.SeparatePeaceSwitchThreshold && sideScore < -35f && toEnemy > toLeader + 30f &&
                                   PoliticsCore.IdeologicalDistance(member, enemyLeader) < PoliticsCore.IdeologicalDistance(member, leader);
 

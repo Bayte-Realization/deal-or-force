@@ -40,6 +40,7 @@ public static class SeparatePeaceTreatyTests
         DesperateMemberLeavesOnItsOwn();
         TermsSurviveASave();
         PlayersAreNotSignedAway();
+        PlayerKeepsWhatItHolds();
         LosingLeaderPaysForItsWar();
         Console.WriteLine("separate peace treaty: " + _passed + " checks");
     }
@@ -248,13 +249,20 @@ public static class SeparatePeaceTreatyTests
         Check(SeparatePeace.Refusal(c, war, fra.Id).Length == 0, "a leader may leave when somebody on its side carries the war on");
         SeparatePeace.Offer(c, war, fra, pol, SeparatePeaceTerms.WhiteExit, fromMember: true);
         Check(c.PendingEvents.Any(item => item.Options.Any(option => option.SeparatePeaceWarId == war.Id)), "Poland's request waits on France");
+        // Italy asking Germany to let it go has nothing to do with France's leaving.
+        SeparatePeace.Offer(c, war, deu, ita, SeparatePeaceTerms.WhiteExit, fromMember: true);
         Check(SeparatePeace.Successor(c, war, fra.Id) == expected.Id, $"the strongest member left takes the lead ({expected.Tag})");
         Check(SeparatePeace.SignWritten(c, war, Separate(war, fra, fra), checkWillingness: false), "France makes its own peace: " + war.LastNegotiation);
         Check(war.DefenderId == expected.Id && !war.DefenderAllies.Contains(expected.Id) && !war.Involves(fra.Id) && !war.Ended,
             $"{expected.Tag} leads the war on and France is out of it");
         Check(war.ClaimedStateMapIndex == -1, "the war goal over France's ground went with France");
-        Check(!c.PendingEvents.Any(item => item.Options.Any(option => option.SeparatePeaceWarId == war.Id)),
+        Check(!c.PendingEvents.Any(item => item.NationId == fra.Id && item.Options.Any(option => option.SeparatePeaceWarId == war.Id)),
             "a request put to the old leader is withdrawn: the new one agreed to nothing");
+        Check(c.PendingEvents.Any(item => item.NationId == deu.Id && item.Options.Any(option => option.SeparatePeaceMemberId == ita.Id)),
+            "and a request that never involved it still waits on Germany");
+        var turncoat = Separate(war, deu, deu);
+        turncoat.SwitchSides = true;
+        Check(SeparatePeace.BlockReason(c, war, turncoat, checkWillingness: false).Length > 0, "a war's leader does not change sides in its own war");
         Check(war.Involves(pol.Id) && war.Involves(ita.Id) && war.Involves(deu.Id) && war.Involves(hun.Id), "everybody else is still fighting");
 
         var lone = new StrategicWar { Id = war.Id + 7, AttackerId = deu.Id, DefenderId = Tag(c, "BEL").Id, StartedDay = c.ElapsedDays - 400 };
@@ -403,6 +411,10 @@ public static class SeparatePeaceTreatyTests
             foreach (var province in Ground(c, region)) grab.Provinces.Add(province);
             Check(SeparatePeace.BlockReason(c, war, grab, checkWillingness: false).Length > 0, "and its ground cannot be written into the overlord's treaty");
         }
+        var turn = Separate(war, pol, pol);
+        turn.SwitchSides = true;
+        Check(SeparatePeace.BlockReason(c, war, turn, checkWillingness: false).Length > 0,
+            "Poland cannot change sides while its puppet, a player, would stay and fight it");
         Check(SeparatePeace.SignWritten(c, war, Separate(war, deu, pol), checkWillingness: false), "Poland makes its separate peace: " + war.LastNegotiation);
         Check(!war.Involves(pol.Id) && war.Involves(ltu.Id), "the player's puppet is still in the war, and now decides for itself");
         Check(SeparatePeace.Refusal(c, war, ltu.Id).Length == 0, "with its overlord gone it may make its own peace");
@@ -421,6 +433,18 @@ public static class SeparatePeaceTreatyTests
             if (c.ProvinceMap.ProvinceToNation[province] == deu.MapIndex) wholeLeader.Provinces.Add(province);
         Check(SeparatePeace.BlockReason(c, war, wholeLeader, checkWillingness: false).Length > 0,
             "and no country leaving takes the whole of a country that fights on");
+    }
+
+    static void PlayerKeepsWhatItHolds()
+    {
+        var (c, war, deu, hun, _, pol, _) = Build();
+        c.ConfigureSinglePlayer(hun.Id);
+        var region = Ground(c, Regions(c, pol)[0]);
+        Occupy(c, war, region, hun);
+        var concede = SeparatePeace.Draft(c, war, pol.Id, SeparatePeaceTerms.Concede);
+        var receivers = SeparatePeace.Receivers(c, war, concede);
+        Check(region.All(p => receivers.GetValueOrDefault(p) == hun.Id),
+            "ground the Hungarian player stands on stays Hungary's when Poland concedes to Germany");
     }
 
     static void LosingLeaderPaysForItsWar()

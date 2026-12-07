@@ -113,14 +113,21 @@ public partial class DealOrForceGame
     {
         var text = caption ?? (switchSides ? Tr("Change sides") : SeparatePeace.TermsName(terms));
         var button = ActionButton(text, () => SignSeparatePeace(war, issuerId, memberId, terms, switchSides), 148, 30);
-        var acceptance = SeparatePeace.Acceptance(_campaign, war, memberId, terms);
         button.Disabled = refusal.Length > 0;
-        var tip = refusal.Length > 0
-            ? refusal
-            : SeparatePeace.TermsSentence(terms) + "\n" + Simulation.Loc.Format("Acceptance {0}%.", acceptance.ToString("0"));
-        if (switchSides)
-            tip += "\n" + Tr("We leave this war and join the other side of it at once. The allies we leave behind become our enemies, and will not forget it.");
-        button.TooltipText = Ui.Tip(tip);
+        // The acceptance prices a whole treaty (SeparatePeace.Acceptance): worked out when the tooltip is
+        // about to show, not for every button each day the war page is rebuilt.
+        string Tip()
+        {
+            var tip = refusal.Length > 0
+                ? refusal
+                : SeparatePeace.TermsSentence(terms) + "\n" + Simulation.Loc.Format("Acceptance {0}%.",
+                    SeparatePeace.Acceptance(_campaign, war, memberId, terms).ToString("0"));
+            if (switchSides)
+                tip += "\n" + Tr("We leave this war and join the other side of it at once. The allies we leave behind become our enemies, and will not forget it.");
+            return Ui.Tip(tip);
+        }
+        button.TooltipText = Ui.Tip(refusal.Length > 0 ? refusal : SeparatePeace.TermsSentence(terms));
+        button.MouseEntered += () => { if (IsInstanceValid(button) && !war.Ended) button.TooltipText = Tip(); };
         return button;
     }
 

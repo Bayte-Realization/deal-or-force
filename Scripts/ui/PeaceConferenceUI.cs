@@ -288,6 +288,7 @@ public partial class DealOrForceGame
         EnsureScreen("peace", BuildPeaceConference);
         _peaceWar = war;
         _peaceSeparateMember = separateMemberId >= 0 && war.Involves(separateMemberId) ? separateMemberId : -1;
+        ForgetSeparateExitFigures();
         _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id, SeparateMemberId = _peaceSeparateMember };
         _peaceClaimableOwners.Clear();
         foreach (var ownerId in PeaceIsSeparate ? SeparatePeace.Givers(_campaign, war, _peaceDemand) : war.EnemiesOf(_campaign.Player.Id).ToList())
@@ -551,7 +552,7 @@ public partial class DealOrForceGame
             if (_peaceDemand is null || _peaceLayer is not { Visible: true }) return;
             var note = _peaceVerdict.Text;
             _peaceDemand = keep;
-            _separateExitCache = (int.MinValue, -1, -1, "", 0f);
+            ForgetSeparateExitFigures();
             RefreshPeaceConference();
             if (note.Length > 0) _peaceVerdict.Text = note;
             return;

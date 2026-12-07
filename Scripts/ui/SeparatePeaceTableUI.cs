@@ -37,8 +37,14 @@ public partial class DealOrForceGame
         return side;
     }
 
-    /// <summary>The leave-on-the-old-lines figures, which no brush stroke changes: worked out once a day.</summary>
-    private (int Day, int War, int Member, string Block, float Acceptance) _separateExitCache = (int.MinValue, -1, -1, "", 0f);
+    /// <summary>
+    /// The leave-on-the-old-lines figures, which no brush stroke changes: worked out again when the day, the
+    /// table, a pending offer or the war's membership changes (opening the table clears it).
+    /// </summary>
+    private (int Day, int War, int Member, int Pending, int Left, string Block, float Acceptance) _separateExitCache =
+        (int.MinValue, -1, -1, -1, -1, "", 0f);
+
+    private void ForgetSeparateExitFigures() => _separateExitCache = (int.MinValue, -1, -1, -1, -1, "", 0f);
 
     /// <summary>Put a translatable caption on a label or button so the language sweep keeps it.</summary>
     private static void Recaption(Control node, string source, bool upper = false)
@@ -65,6 +71,9 @@ public partial class DealOrForceGame
     {
         var separate = PeaceIsSeparate;
         var leaving = separate && _peaceSeparateMember == _peaceDemand?.ProposerId;
+        // Taking the enemy leader's ground whole is refused in a separate peace, so the country leaving has
+        // no annex button; letting a country go, it takes that country and its dependencies.
+        if (_peaceLayer?.FindChild("ConferenceAnnex", true, false) is Button annex) annex.Visible = !leaving;
         foreach (var (key, button) in _peaceTermButtons)
         {
             if (!IsInstanceValid(button)) continue;
@@ -98,7 +107,8 @@ public partial class DealOrForceGame
 
         // Leaving on the old lines, or letting them go on the old lines: the empty treaty. Its figures do not
         // depend on the brush, so they are worked out once a day rather than on every stroke.
-        if (_separateExitCache.Day != _campaign.ElapsedDays || _separateExitCache.War != war.Id || _separateExitCache.Member != _peaceSeparateMember)
+        if (_separateExitCache.Day != _campaign.ElapsedDays || _separateExitCache.War != war.Id || _separateExitCache.Member != _peaceSeparateMember ||
+            _separateExitCache.Pending != war.PendingOfferFromId || _separateExitCache.Left != war.SeparatePeaces.Count + war.BelligerentCount * 1000)
         {
             var exit = new PeaceDemand { WarId = war.Id, ProposerId = player.Id, SeparateMemberId = _peaceSeparateMember };
             var exitBlock = PeaceConference.BlockReason(_campaign, war, exit);
@@ -106,7 +116,8 @@ public partial class DealOrForceGame
                 exitBlock = PeaceOffers.DeliveryBlockReason(_campaign, war, player, SeparatePeace.Counterparty(_campaign, war, exit), exit);
             var exitAcceptance = exitBlock.Length > 0 ? 0f
                 : Math.Clamp(50f + SeparatePeace.Balance(_campaign, war, SeparatePeace.Round(_campaign, war, exit)), 0f, 100f);
-            _separateExitCache = (_campaign.ElapsedDays, war.Id, _peaceSeparateMember, exitBlock, exitAcceptance);
+            _separateExitCache = (_campaign.ElapsedDays, war.Id, _peaceSeparateMember, war.PendingOfferFromId,
+                war.SeparatePeaces.Count + war.BelligerentCount * 1000, exitBlock, exitAcceptance);
         }
         Recaption(_conferenceWhitePeaceButton, leaving ? "Leave on the old lines" : "Let them go on the old lines");
         _conferenceWhitePeaceButton.Disabled = _separateExitCache.Block.Length > 0;
@@ -115,8 +126,10 @@ public partial class DealOrForceGame
             : Tr("Every occupation between you and them goes back, and a five-year truce.") + "\n" +
               Simulation.Loc.Format("Acceptance {0}%.", _separateExitCache.Acceptance.ToString("0")));
 
-        // One ledger for the table (built when it opened or the recipient changed), not one per figure.
-        var signed = PeaceConference.Round(_campaign, war, _peaceDemand);
+        // One ledger for the table (built when it opened or the recipient changed), not one per figure, and
+        // the treaty rounded once: the check below hands back the border it priced.
+        var block = SeparatePeace.BlockReason(_campaign, war, _peaceDemand, out var checkedBorder);
+        var signed = checkedBorder ?? PeaceConference.Round(_campaign, war, _peaceDemand);
         var allowance = SeparatePeace.Allowance(_campaign, war, signed);
         var cost = _peaceLedgerModel.Cost(signed);
         var offerCredit = _peaceLedgerModel.OfferCredit(signed);
@@ -155,7 +168,6 @@ public partial class DealOrForceGame
         lines.Add(PeaceConference.TruceLine(_peaceDemand));
         _peaceBorderNote.Text = string.Join("\n", lines.Where(line => line.Length > 0));
 
-        var block = PeaceConference.BlockReason(_campaign, war, _peaceDemand);
         if (block.Length == 0) block = PeaceOffers.DeliveryBlockReason(_campaign, war, player, counterparty, _peaceDemand);
         _peaceVerdict.Text = block.Length == 0
             ? counterparty is { IsHuman: true } ? Tr("These terms can be offered; a human player must confirm.")
