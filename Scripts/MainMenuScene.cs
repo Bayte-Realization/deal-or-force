@@ -81,7 +81,8 @@ public partial class MainMenuScene : Control
     private TextureRect _logoRect;
     private VBoxContainer _archiveRows;
     private VBoxContainer _settingsRows;
-    private readonly Dictionary<string, Button> _settingsTabs = new(StringComparer.OrdinalIgnoreCase);
+    private SettingsContents _settingsContents;
+    private Button _settingsReset;
     private string _settingsCategory = "";
     private GameDiagnosticLogger _bootLogger;
     private SubViewport _compatPrewarmViewport;
@@ -100,10 +101,8 @@ public partial class MainMenuScene : Control
     // dp (a 1560x720 canvas on a 2340x1080 xxhdpi screen), so 88 is 44 dp, the size a fingertip
     // needs; the four ways in are 40 dp and the quiet row 30 dp, which is what fits in 720 lines.
     private const float TouchPrimaryHeight = 88f, TouchMainHeight = 80f, TouchQuietHeight = 60f, TouchLogoHeight = 104f;
-    // The menu's own settings screen on a phone: tabs 28 dp and its two footer buttons 30 dp. The tabs
-    // read the campaign's own tab numbers (`tab.height.touch`, `ui.font.tab.touch`), so both screens move together.
-    private static float TouchTabHeight => Ui.Metric("tab.height.touch", 56);
-    private static int TouchTabFont => (int)Ui.Metric("ui.font.tab.touch", 15);
+    // The menu's own settings screen on a phone: its two footer buttons 30 dp. The table of contents is
+    // the campaign's own (SettingsContents, the tab numbers `tab.height.touch`, `ui.font.tab.touch`).
     private const float TouchFooterHeight = 60f;
 
     private static void LogBootMilestone(string stage, string detail = "")
@@ -780,12 +779,13 @@ public partial class MainMenuScene : Control
         panel.GrowVertical = GrowDirection.Both;
         veil.AddChild(panel);
         _settingsPanel = panel;
-        // 940 by 660 where the screen has them, and the screen less a margin where it has not: at a
-        // large interface size a phone's canvas is 600 high, and a fixed 660 ran past both edges.
+        // 1000 by 660 where the screen has them, and the screen less a margin where it has not: at a
+        // large interface size a phone's canvas is 600 high, and a fixed 660 ran past both edges. 1000
+        // since the table of contents (0.9.4): its column and a row's name, control and reading.
         void FitSettingsPanel()
         {
             var view = veil.Size.X > 1f ? veil.Size : GetViewportRect().Size;
-            var halfW = MathF.Min(470f, view.X / 2f - 12f);
+            var halfW = MathF.Min(500f, view.X / 2f - 12f);
             var halfH = MathF.Min(330f, view.Y / 2f - 12f);
             (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = (-halfW, halfW, -halfH, halfH);
         }
@@ -802,36 +802,22 @@ public partial class MainMenuScene : Control
         frame.AddChild(title);
         frame.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsHeaderRule", 1f));
 
-        var tabs = new HFlowContainer();
-        tabs.AddThemeConstantOverride("h_separation", 6);
-        tabs.AddThemeConstantOverride("v_separation", 6);
-        frame.AddChild(tabs);
-        var categories = SettingsCatalog.Categories().Append("mods");
-        foreach (var category in categories.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            var captured = category;
-            var tab = new Button
-            {
-                Text = SettingsRows.CategoryName(category),
-                CustomMinimumSize = new Vector2(138, IsMobileOrTouchPlatform ? TouchTabHeight : 32)
-            };
-            // Marked like every other caption on this screen, so switching language from the
-            // menu button relabels the tabs too. Without it they kept whichever language the
-            // screen was built in while everything around them changed.
-            tab.SetMeta(SourceMeta, SettingsRows.CategorySource(category));
-            tab.Pressed += () => ShowSettingsCategory(captured);
-            MenuChromeTheme.StyleTabButton(tab, active: false, fontSize: IsMobileOrTouchPlatform ? TouchTabFont : 13);
-            tabs.AddChild(tab);
-            _settingsTabs[category] = tab;
-        }
+        // The table of contents down the left, the open section's page beside it: the campaign's
+        // settings screen in the menu's own frame (SettingsContents, shared by both).
+        var bodyLine = new HBoxContainer { Name = "SettingsBody", SizeFlagsVertical = SizeFlags.ExpandFill };
+        bodyLine.AddThemeConstantOverride("separation", (int)Ui.Metric("panel.gutter", 12));
+        frame.AddChild(bodyLine);
+        _settingsContents = new SettingsContents(OpenSettingsSection, () => OpenSettingsSection(_settingsCategory));
+        bodyLine.AddChild(_settingsContents.Root);
 
         var bodyWell = new PanelContainer
         {
             SizeFlagsVertical = SizeFlags.ExpandFill,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
             ClipContents = true
         };
         bodyWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(14, 10));
-        frame.AddChild(bodyWell);
+        bodyLine.AddChild(bodyWell);
 
         var scroll = new ScrollContainer
         {
@@ -861,13 +847,16 @@ public partial class MainMenuScene : Control
         }, 40);
         reset.CustomMinimumSize = new Vector2(180, IsMobileOrTouchPlatform ? TouchFooterHeight : 40);
         actions.AddChild(reset);
+        _settingsReset = reset;
     }
 
     private void ShowSettings()
     {
+        // The window opens on a section, not on the results of a search typed the last time it was open.
+        _settingsContents?.ClearSearch();
         SettingsRows.RefreshLanguageChoices();
-        if (_settingsCategory.Length == 0)
-            _settingsCategory = SettingsCatalog.Categories().FirstOrDefault() ?? "game";
+        if (_settingsCategory.Length == 0 || !SettingsSections.Contents().Contains(_settingsCategory, StringComparer.OrdinalIgnoreCase))
+            _settingsCategory = SettingsSections.Contents().FirstOrDefault() ?? "game";
         if (_menu is not null) _menu.Visible = false;
         if (_credits is not null) _credits.Visible = false;
         if (_settings is not null) _settings.Visible = true;
@@ -880,19 +869,37 @@ public partial class MainMenuScene : Control
         if (_menu is not null) _menu.Visible = true;
     }
 
+    /// <summary>A section chosen in the table of contents: its page, from the top.</summary>
+    private void OpenSettingsSection(string category)
+    {
+        if (_settingsRows?.GetParent() is ScrollContainer scroll) scroll.ScrollVertical = 0;
+        ShowSettingsCategory(category);
+    }
+
+    /// <summary>The section's name, sentence and rows - or what the search field finds across every section.</summary>
     private void ShowSettingsCategory(string category)
     {
         _settingsCategory = category;
-        foreach (var (id, tab) in _settingsTabs)
-            MenuChromeTheme.StyleTabButton(tab, string.Equals(id, category, StringComparison.OrdinalIgnoreCase),
-                IsMobileOrTouchPlatform ? TouchTabFont : 13);
+        var query = _settingsContents?.Query ?? "";
+        _settingsContents?.Show(category);
+        if (_settingsReset is not null) _settingsReset.Disabled = query.Length > 0;
 
-        foreach (var child in _settingsRows.GetChildren()) child.QueueFree();
-        if (category == "mods")
+        foreach (var child in _settingsRows.GetChildren())
+        {
+            _settingsRows.RemoveChild(child);
+            child.QueueFree();
+        }
+        if (query.Length > 0)
+        {
+            SettingsRows.BuildSearchResults(query, _settingsRows, ApplyMenuSetting);
+            return;
+        }
+        if (category == SettingsSections.ModsId)
         {
             ModManagerRows.Build(_settingsRows, false, RefreshModFrontendMenu);
             return;
         }
+        SettingsRows.BuildSectionHead(category, _settingsRows);
         foreach (var definition in SettingsCatalog.In(category))
             SettingsRows.Build(definition, _settingsRows, ApplyMenuSetting);
     }
@@ -928,8 +935,7 @@ public partial class MainMenuScene : Control
                         _language.Text = LanguageLabel();
                         LanguageRows.MarkMenuButton(_language);
                     }
-                    foreach (var (category, tab) in _settingsTabs)
-                        tab.Text = SettingsRows.CategoryName(category);
+                    // The table of contents is put in the new language as the page is drawn again.
                     ShowSettingsCategory(_settingsCategory);
                 }
                 break;
@@ -955,6 +961,11 @@ public partial class MainMenuScene : Control
 
             case "max_fps":
                 ApplyMenuMaxFps();
+                break;
+
+            // The old "Smooth time" switch follows the profile, as in a campaign (SmoothTimePacer).
+            case SmoothTimePacer.ModeSettingId:
+                SmoothTimePacer.FollowChosenMode();
                 break;
 
             case "renderer":
@@ -1241,6 +1252,7 @@ public partial class MainMenuScene : Control
     private void ShowLanguageSettings()
     {
         _settingsCategory = LanguageRows.Category();
+        _settingsContents?.ClearSearch();
         ShowSettings();
         if (_settingsRows?.GetParent() is ScrollContainer scroll) scroll.ScrollVertical = 0;
     }
@@ -1380,7 +1392,7 @@ public partial class MainMenuScene : Control
         if (_settingsPanel is not null)
         {
             // A phone's settings take most of the screen: their descriptions are set in the larger type there.
-            var halfW = Mathf.Min(IsMobileOrTouchPlatform ? 680f : 470f, (view.X - 48f) * 0.5f);
+            var halfW = Mathf.Min(IsMobileOrTouchPlatform ? 680f : 500f, (view.X - 48f) * 0.5f);
             var halfH = Mathf.Min(IsMobileOrTouchPlatform ? 348f : 330f, (view.Y - (IsMobileOrTouchPlatform ? 24f : 48f)) * 0.5f);
             _settingsPanel.OffsetLeft = -halfW;
             _settingsPanel.OffsetRight = halfW;

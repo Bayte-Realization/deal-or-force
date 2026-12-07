@@ -79,12 +79,12 @@ public partial class DealOrForceGame
 
             case "ai_aggression":
                 if (_campaign is not null)
-                    _campaign.Defines.AiAggression = Math.Clamp(SettingsCatalog.Number("ai_aggression"), 0.1f, 4f);
+                    _campaign.Defines.AiAggression = Math.Clamp(SettingsCatalog.Number("ai_aggression"), AiTemper.DialMinimum, AiTemper.DialMaximum);
                 break;
 
             case "ai_agreeableness":
                 if (_campaign is not null)
-                    _campaign.Defines.AiAgreeableness = Math.Clamp(SettingsCatalog.Number("ai_agreeableness"), 0.1f, 4f);
+                    _campaign.Defines.AiAgreeableness = Math.Clamp(SettingsCatalog.Number("ai_agreeableness"), AiTemper.DialMinimum, AiTemper.DialMaximum);
                 break;
 
             case "peace_by_provinces":
@@ -393,12 +393,10 @@ public partial class DealOrForceGame
         var isMode = string.Equals(id, SmoothTimePacer.ModeSettingId, StringComparison.OrdinalIgnoreCase);
         var isLegacy = string.Equals(id, SmoothTimePacer.LegacySettingId, StringComparison.OrdinalIgnoreCase);
         if (!isMode && !isLegacy) return;
-        if (!_applyingEverySetting && isMode)
-        {
-            var wantEnabled = SmoothTimePacer.ParseMode(SettingsCatalog.Chosen(SmoothTimePacer.ModeSettingId)) != SmoothTimeMode.Off;
-            if (SettingsCatalog.Flag(SmoothTimePacer.LegacySettingId) != wantEnabled)
-                SettingsCatalog.Store(SmoothTimePacer.LegacySettingId, wantEnabled);
-        }
+        // One setting since the sections (0.9.4): the switch is folded into the profile at start and
+        // follows it after (SmoothTimePacer.FoldLegacySetting).
+        if (_applyingEverySetting) SmoothTimePacer.FoldLegacySetting();
+        else if (isMode) SmoothTimePacer.FollowChosenMode();
         _simRunner.SmoothMode = ActiveSmoothTimeMode();
         _simRunner.Pacer.Reset();
         _frameClock.Reset();

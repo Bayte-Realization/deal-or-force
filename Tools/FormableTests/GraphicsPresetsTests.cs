@@ -51,8 +51,11 @@ public static class GraphicsPresetsTests
 
     private static void TheSetsAreWellMade()
     {
-        foreach (var setting in new[] { GraphicsPresets.DeviceSetting, GraphicsPresets.LookSetting })
-            Check(SettingsCatalog.Of(setting) is { Category: "video", Kind: SettingKind.Choice, Campaign: false }, $"'{setting}' is a choice on the display page");
+        // Each set heads the section whose settings it mostly writes (0.9.4): the machine's in Graphics,
+        // the look in Map style.
+        foreach (var (setting, section) in new[] { (GraphicsPresets.DeviceSetting, "video"), (GraphicsPresets.LookSetting, "map_style") })
+            Check(SettingsCatalog.Of(setting) is { Kind: SettingKind.Choice, Campaign: false } definition && definition.Category == section,
+                $"'{setting}' is a choice in the '{section}' section");
         var all = GraphicsPresets.All;
         Check(all.Count(p => p.Setting == GraphicsPresets.DeviceSetting && p.Touch == false) >= 8 &&
               all.Count(p => p.Setting == GraphicsPresets.DeviceSetting && p.Touch == true) >= 6 &&

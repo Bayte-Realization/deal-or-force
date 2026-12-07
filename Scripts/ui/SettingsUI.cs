@@ -27,7 +27,8 @@ public partial class DealOrForceGame
     private VBoxContainer _settingsRows = null!;
     private Label _settingsRestartNotice = null!;
     private string _settingsCategory = "";
-    private readonly Dictionary<string, Button> _settingsTabs = new(StringComparer.OrdinalIgnoreCase);
+    private SettingsContents _settingsContents;
+    private Button _settingsReset;
     private bool _settingsNeedRestart;
     private bool _settingsLanguageHooked;
 
@@ -69,27 +70,23 @@ public partial class DealOrForceGame
             false, closeSettings);
         MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));
 
-        var tabs = TabStrip(headRows, "SettingsTabs");
-        var categories = SettingsCatalog.Categories().Append("mods");
-        foreach (var category in categories.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            var captured = category;
-            // The English, not the translation: `ActionButton` translates what it is
-            // given and remembers the original, and a tab that remembered the Russian
-            // had nothing to translate when the language changed back.
-            var button = TabButton(tabs, SettingsRows.CategorySource(category), () => ShowSettingsCategory(captured), 150);
-            MenuChromeTheme.StyleTabButton(button, active: false, fontSize: touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : 13);
-            _settingsTabs[category] = button;
-        }
-
         var bodyWrap = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         bodyWrap.AddThemeConstantOverride("margin_left", 28);
         bodyWrap.AddThemeConstantOverride("margin_right", 28);
         frame.AddChild(bodyWrap);
 
-        var body = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
+        // The table of contents down the left (SettingsContents), the open section's page beside it.
+        // It replaced the row of four tabs under the head, which on a short canvas the head docked.
+        var bodyLine = new HBoxContainer { Name = "SettingsBody", SizeFlagsVertical = SizeFlags.ExpandFill };
+        bodyLine.AddThemeConstantOverride("separation", (int)Ui.Metric("panel.gutter", 12));
+        bodyWrap.AddChild(bodyLine);
+        // A search is drawn from the top of the page too, so its count line is the first thing seen.
+        _settingsContents = new SettingsContents(OpenSettingsSection, () => OpenSettingsSection(_settingsCategory));
+        bodyLine.AddChild(_settingsContents.Root);
+
+        var body = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         body.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(0, 0));
-        bodyWrap.AddChild(body);
+        bodyLine.AddChild(body);
         _settingsRows = ScrollablePanelRows(body, 20, 14, 12);
 
         var foot = new MarginContainer();
@@ -118,6 +115,7 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleWellButton(reset, false, 13);
         reset.TooltipText = Ui.Tip(Tr("Put every option on this page back to what the game ships with."));
         actions.AddChild(reset);
+        _settingsReset = reset;
         var media = ActionButton("Sound and artwork", OpenMediaLibrary, 190, actionH);
         media.Name = "OpenMediaLibrarySettings";
         MenuChromeTheme.StyleWellButton(media, false, 13);
@@ -194,9 +192,11 @@ public partial class DealOrForceGame
     private void ShowSettings()
     {
         EnsureScreen("settings", BuildSettingsInterface);
+        // The window opens on a section, not on the results of a search typed the last time it was open.
+        _settingsContents?.ClearSearch();
         SettingsRows.RefreshLanguageChoices();
-        if (_settingsCategory.Length == 0)
-            _settingsCategory = SettingsCatalog.Categories().FirstOrDefault() ?? "game";
+        if (_settingsCategory.Length == 0 || !SettingsSections.Contents().Contains(_settingsCategory, StringComparer.OrdinalIgnoreCase))
+            _settingsCategory = SettingsSections.Contents().FirstOrDefault() ?? "game";
         _settingsLayer.Visible = true;
         _settingsLayer.MoveToFront();
         ShowSettingsCategory(_settingsCategory);
@@ -218,23 +218,43 @@ public partial class DealOrForceGame
         if (!somethingElseIsUp) ShowMainMenu();
     }
 
+    /// <summary>A section chosen in the table of contents: its page, from the top.</summary>
+    private void OpenSettingsSection(string category)
+    {
+        for (Node node = _settingsRows; node is not null; node = node.GetParent())
+            if (node is ScrollContainer scroll) { scroll.ScrollVertical = 0; break; }
+        ShowSettingsCategory(category);
+    }
+
+    /// <summary>
+    /// Draw the page: the section's name and sentence, then its rows - or, while something is typed in
+    /// the search field, what the search finds across every section (SettingsRows.BuildSearchResults).
+    /// </summary>
     private void ShowSettingsCategory(string category)
     {
         _settingsCategory = category;
-        foreach (var (id, button) in _settingsTabs)
-            MenuChromeTheme.StyleTabButton(button, string.Equals(id, category, StringComparison.OrdinalIgnoreCase),
-                DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true ? (int)Ui.Metric("ui.font.tab.touch", 15) : 13);
+        var query = _settingsContents?.Query ?? "";
+        _settingsContents?.Show(category);
+        // "Reset this page" resets a section; a page of search results is not one.
+        if (_settingsReset is not null) _settingsReset.Disabled = query.Length > 0;
 
         foreach (var child in _settingsRows.GetChildren())
         {
             _settingsRows.RemoveChild(child);
             child.QueueFree();
         }
-        if (category == "mods")
+        if (query.Length > 0)
+        {
+            SettingsRows.BuildSearchResults(query, _settingsRows, ApplySetting);
+            RefreshRestartNotice();
+            return;
+        }
+        if (category == SettingsSections.ModsId)
         {
             ModManagerRows.Build(_settingsRows, true, () => { _settingsNeedRestart = true; RefreshRestartNotice(); });
             return;
         }
+        SettingsRows.BuildSectionHead(category, _settingsRows);
         BuildSettingsCategoryGuide(category);
         foreach (var definition in SettingsCatalog.In(category))
             SettingsRows.Build(definition, _settingsRows, ApplySetting);
@@ -286,22 +306,10 @@ public partial class DealOrForceGame
                 stack.AddChild(line);
             }
             _settingsRows.AddChild(card);
-            return;
         }
-
-        if (string.Equals(category, "interface", StringComparison.OrdinalIgnoreCase))
-        {
-            var card = new PanelContainer
-            {
-                Name = "SettingsInterfaceGuide",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill
-            };
-            card.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(12, 8, highlighted: true));
-            var line = RowLabel(Tr("aaa.ui.settings_interface_smooth_note"), 12, MenuChromeTheme.PaperDim);
-            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            card.AddChild(line);
-            _settingsRows.AddChild(card);
-        }
+        // The interface page had a card of its own here, about map smoothing and the map's overlays.
+        // Those rows are on the map's two pages now, each with its own description; the card said
+        // the same again and is gone with the move.
     }
 
     private void ResetSettingsCategory()

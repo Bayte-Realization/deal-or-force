@@ -515,6 +515,8 @@ public sealed class ModLoader
         ("militia", () => MilitiaCore.ResetCatalog(), MilitiaCore.Merge),
         ("secession", () => SecessionCore.ResetCatalog(), SecessionCore.Merge),
         ("settings", () => SettingsCatalog.ResetCatalog(), SettingsCatalog.Merge),
+        // The settings screen's sections: order, names, the sentence under each (SettingsSections).
+        ("settings_sections", () => SettingsSections.ResetCatalog(), SettingsSections.Merge),
         ("flags", () => FlagCatalog.ResetCatalog(), FlagCatalog.Merge),
         // Flags written as data (background, stripes, emblems) rather than painted - the
         // in-game flag editor writes these, and a modder can type one by hand.

@@ -74,11 +74,15 @@ static class InterfaceTypeTests
         foreach (var screen in new[]
                  {
                      "Scripts/ui/LedgerUI.cs",
-                     "Scripts/ui/ConflictsScreenUI.cs",
-                     "Scripts/ui/SettingsUI.cs"
+                     "Scripts/ui/ConflictsScreenUI.cs"
                  })
             Check(Source(screen).Contains("TabStrip(", StringComparison.Ordinal),
                 screen + " uses the shared tab strip");
+        // The settings screen has a table of contents in a column since 0.9.4 (twelve sections do not
+        // fit in a row on a phone); its entries keep the tabs' own numbers.
+        Check(Source("Scripts/ui/SettingsContents.cs").Contains("Ui.Metric(\"tab.height\", 32)", StringComparison.Ordinal) &&
+              Source("Scripts/ui/SettingsContents.cs").Contains("Ui.Metric(\"tab.gap\", 6)", StringComparison.Ordinal),
+            "the settings screen's table of contents keeps the tabs' height and gap");
 
         Check(!Source("Scripts/ui/SaveLoadUI.cs").Contains("AcceptDialog", StringComparison.Ordinal),
             "SaveLoadUI uses the authored Atlas modal surface instead of a raw engine AcceptDialog");

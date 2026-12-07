@@ -1,0 +1,29 @@
+// Deal or Force - the settings screen in sections (0.9.4): the table of contents, the sentence under
+// each section's name, the search, and the two dials on the other governments at a quarter to four times.
+{
+  "Other governments": "Other governments",
+  "Speed of time": "Speed of time",
+  "Names and flags": "Names and flags",
+  "On the map": "On the map",
+  "Map style": "Map style",
+  "Graphics": "Graphics",
+  "Controls and camera": "Controls and camera",
+  "Saves": "Saves",
+  "The rules a campaign is played by: the world it starts from, how borders change hands, and when the game stops to ask you.": "The rules a campaign is played by: the world it starts from, how borders change hands, and when the game stops to ask you.",
+  "How the countries you do not play behave: how readily they go to war and how readily they say yes.": "How the countries you do not play behave: how readily they go to war and how readily they say yes.",
+  "How finely the world is worked out and how evenly time runs. The faster settings give up detail for more years an hour.": "How finely the world is worked out and how evenly time runs. The faster settings give up detail for more years an hour.",
+  "The language, the size of everything, the campaign's layout and how much it tells you of its own accord.": "The language, the size of everything, the campaign's layout and how much it tells you of its own accord.",
+  "What countries and movements are called, and how flags are drawn.": "What countries and movements are called, and how flags are drawn.",
+  "What the map shows: names, cities, armies, trade, clouds, seasons and the night.": "What the map shows: names, cities, armies, trade, clouds, seasons and the night.",
+  "How the map is painted: its look, its colours and its relief. Nothing here changes the game.": "How the map is painted: its look, its colours and its relief. Nothing here changes the game.",
+  "What this machine is asked to draw and how often. Lower these on a slow computer or a hot phone.": "What this machine is asked to draw and how often. Lower these on a slow computer or a hot phone.",
+  "How loud the game is, and what the music and the map play.": "How loud the game is, and what the music and the map play.",
+  "How the map answers your hand, and how the camera moves on its own.": "How the map answers your hand, and how the camera moves on its own.",
+  "How often the campaign saves itself, and in what form.": "How often the campaign saves itself, and in what form.",
+  "The mods the game loads, in the order it loads them.": "The mods the game loads, in the order it loads them.",
+  "How much the governments you do not play want a war: 25% cautious, 100% as tuned, 400% reckless.": "How much the governments you do not play want a war: 25% cautious, 100% as tuned, 400% reckless.",
+  "How readily the governments you do not play say yes to treaties, peace, aid and calls to war: 25% stubborn, 400% pliable.": "How readily the governments you do not play say yes to treaties, peace, aid and calls to war: 25% stubborn, 400% pliable.",
+  "Find a setting…": "Find a setting…",
+  "Settings found: {0}": "Settings found: {0}",
+  "Nothing in the settings matches \"{0}\".": "Nothing in the settings matches \"{0}\"."
+}

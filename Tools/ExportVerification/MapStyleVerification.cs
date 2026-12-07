@@ -192,7 +192,8 @@ public sealed partial class DealOrForceGame
     internal bool VerificationAtlasSunShadows { get => _globe.VerificationAtlasSunShadows; set => _globe.VerificationAtlasSunShadows = value; }
     internal bool VerificationAtlasLightingSeparated(bool legacy = false) => _globe.VerificationAtlasLightingSeparated(legacy);
     internal float VerificationAtlasSaturation => _globe.VerificationAtlasSaturation;
-    internal void VerificationShowMapStyleOptions() { ShowSettings(); ShowSettingsCategory("video"); }
+    // The map's look has a section of its own since the settings were put in sections (0.9.4).
+    internal void VerificationShowMapStyleOptions() { ShowSettings(); ShowSettingsCategory(SettingsCatalog.Of("map_visual_style")?.Category ?? "video"); }
     internal Control VerificationMapStyleRow(string source) => _settingsRows.FindChildren("*", "Label", true, false)
         .OfType<Label>().FirstOrDefault(label => label.Text == Loc.Get(source))?.GetParent() as Control;
     internal void VerificationScrollToStyle(Control row)

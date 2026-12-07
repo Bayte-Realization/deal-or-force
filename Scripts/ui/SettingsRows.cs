@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -49,6 +50,10 @@ public static class SettingsRows
             MenuChromeTheme.Paper, 300);
         MenuChromeTheme.StyleExistingLabel(name, 14, MenuChromeTheme.Paper);
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        // A name longer than its 300 pixels wraps under itself rather than widening the row: beside the
+        // table of contents a page is about 650 wide on a phone, and a long Russian name at the phone's
+        // larger type pushed the row, and with it the window, past the screen.
+        name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         row.AddChild(name);
 
         switch (definition.Kind)
@@ -95,7 +100,7 @@ public static class SettingsRows
     // A phone's settings: 32 canvas pixels are 16 dp there (half a dp each on the S22), so a switch,
     // a list and a slider are 52 pixels tall, 26 dp - the most that leaves a page of rows visible.
     private const float TouchControlHeight = 52f;
-    private static float ControlHeight => SettingsCatalog.TouchDevice ? TouchControlHeight : 32f;
+    internal static float ControlHeight => SettingsCatalog.TouchDevice ? TouchControlHeight : 32f;
 
     private static void Toggle(SettingDefinition definition, Container row, Action<string> applied)
     {
@@ -155,12 +160,19 @@ public static class SettingsRows
 
         // The interface size stops where this screen's windows would have no room (InterfaceScale).
         var maximum = InterfaceScale.SliderMaximum(definition);
+        // A slider with coarser steps further up (`step_bands`) runs over its positions, not its numbers:
+        // 25% to 400% is 34 of them, by 5% to 100%, by 10% to 200%, by 25% above.
+        var stops = definition.Stops().Where(stop => stop <= maximum + 1e-4f).ToList();
+        float ValueAt(double position) =>
+            stops.Count > 0 ? stops[Math.Clamp((int)Math.Round(position), 0, stops.Count - 1)] : (float)position;
         var slider = new HSlider
         {
-            MinValue = definition.Minimum,
-            MaxValue = maximum,
-            Step = definition.Step,
-            Value = Math.Min(SettingsCatalog.Number(id), maximum),
+            MinValue = stops.Count > 0 ? 0 : definition.Minimum,
+            MaxValue = stops.Count > 0 ? stops.Count - 1 : maximum,
+            Step = stops.Count > 0 ? 1 : definition.Step,
+            Value = stops.Count > 0
+                ? SettingDefinition.NearestStop(stops, SettingsCatalog.Number(id))
+                : Math.Min(SettingsCatalog.Number(id), maximum),
             CustomMinimumSize = new Vector2(220, SettingsCatalog.TouchDevice ? TouchControlHeight : 26),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             // The wheel scrolls the page. The same reason it does on the budget: a player
@@ -168,7 +180,7 @@ public static class SettingsRows
             Scrollable = false
         };
         MenuChromeTheme.StyleSlider(slider);
-        reading.Text = Reading(definition, (float)slider.Value);
+        reading.Text = Reading(definition, ValueAt(slider.Value));
         // `"apply_on_release"`: the number follows the hand, the game hears of it once the hand lets go.
         // Godot sends drag_started before the value of a press on the track, so a press that jumps the
         // grabber waits for its release too; keys change the value outside a drag and apply at once.
@@ -186,10 +198,11 @@ public static class SettingsRows
             dragging = false;
             if (waiting) Commit();
         };
-        slider.ValueChanged += value =>
+        slider.ValueChanged += position =>
         {
-            SettingsCatalog.Store(id, (float)value);
-            reading.Text = Reading(definition, (float)value);
+            var value = ValueAt(position);
+            SettingsCatalog.Store(id, value);
+            reading.Text = Reading(definition, value);
             if (definition.ApplyOnRelease && dragging) { waiting = true; return; }
             Commit();
         };
@@ -229,23 +242,66 @@ public static class SettingsRows
     }
 
     /// <summary>
-    /// The tab's own word before translation - which is also its localisation key, and which
-    /// both settings screens keep on the button so that a later language change has the
-    /// English to translate again. A category a mod invents is shown under its own id.
+    /// The section's own name before translation - which is also its localisation key, and which
+    /// both settings screens keep so that a later language change has the English to translate
+    /// again. The names are data (`common/settings_sections`); a category a mod invents and does
+    /// not declare is shown under its own id.
     /// </summary>
-    public static string CategorySource(string category) => category.ToLowerInvariant() switch
-    {
-        "game" => "Game",
-        "interface" => "Interface",
-        "video" => "Display",
-        "audio" => "Sound",
-        "mods" => "Mods",
-        _ => category
-    };
+    public static string CategorySource(string category) =>
+        SettingsSections.Of(category)?.Name is { Length: > 0 } name ? name : category;
 
-    /// <summary>The tab's own word, in the language being played.</summary>
+    /// <summary>The section's own name, in the language being played.</summary>
     public static string CategoryName(string category) =>
         DealOrForceGame.Tr(CategorySource(category));
+
+    /// <summary>
+    /// The head of a section's page: its name, and under it the one sentence of what the section is
+    /// for. The same size and colour as the head of the language list on the interface page.
+    /// </summary>
+    public static void BuildSectionHead(string category, Container parent, bool withDescription = true)
+    {
+        if (parent is null) return;
+        var head = new VBoxContainer { Name = "SettingsSectionHead", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        head.AddThemeConstantOverride("separation", 3);
+        parent.AddChild(head);
+        var name = DealOrForceGame.RowLabel(CategorySource(category), 16, MenuChromeTheme.BrassHi);
+        MenuChromeTheme.StyleExistingLabel(name, 16, MenuChromeTheme.BrassHi);
+        name.Name = "SettingsSectionName";
+        head.AddChild(name);
+        if (withDescription && SettingsSections.Of(category)?.Description is { Length: > 0 } description)
+        {
+            // The sentence under a head on this page is 12 PaperFaint, as under the language list's and the sets'.
+            var note = DealOrForceGame.RowLabel(description, 12, MenuChromeTheme.PaperFaint);
+            note.Name = "SettingsSectionDescription";
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            head.AddChild(note);
+        }
+        parent.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
+    }
+
+    /// <summary>
+    /// What a search found, across every section: a count, then each section's name over its rows, in
+    /// the table of contents' order. The rows are the ordinary rows, so an option is changed where it is found.
+    /// </summary>
+    public static void BuildSearchResults(string query, Container parent, Action<string> applied)
+    {
+        if (parent is null) return;
+        var found = SettingsSections.Search(query, DealOrForceGame.Tr);
+        var count = 0;
+        foreach (var (_, rows) in found) count += rows.Count;
+        var summary = DealOrForceGame.RowLabel(count > 0
+                ? Loc.Format("Settings found: {0}", count.ToString(CultureInfo.CurrentCulture))
+                : Loc.Format("Nothing in the settings matches \"{0}\".", query.Trim()),
+            12, MenuChromeTheme.PaperDim);
+        summary.Name = "SettingsSearchSummary";
+        summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        parent.AddChild(summary);
+        foreach (var (section, rows) in found)
+        {
+            BuildSectionHead(section, parent, withDescription: false);
+            foreach (var definition in rows) Build(definition, parent, applied);
+        }
+    }
 
     /// <summary>Put every option in a category back to what the game ships with.</summary>
     public static void ResetCategory(string category, Action<string> applied)

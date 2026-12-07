@@ -10,7 +10,7 @@
     "default": ""
   },
   "look_preset": {
-    "category": "video", "order": 291, "kind": "choice",
+    "category": "map_style", "order": 291, "kind": "choice",
     "name": "Look of the map",
     "description": "What the map looks like, whatever the machine. Chosen apart from the graphics preset.",
     "values": [],

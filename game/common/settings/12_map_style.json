@@ -1,6 +1,6 @@
 {
   "map_visual_style": {
-    "category": "video", "order": 317, "kind": "choice",
+    "category": "map_style", "order": 317, "kind": "choice",
     "name": "Map visual style",
     "description": "The same styles on every graphics renderer. Balanced keeps the original palette; Vivid strengthens country colours; Relief emphasises mountain shading. Changes immediately, without reducing detail or changing gameplay.",
     "values": ["balanced", "vivid", "relief"],
@@ -8,7 +8,7 @@
     "default": "balanced"
   },
   "map_look": {
-    "category": "video", "order": 320, "kind": "choice",
+    "category": "map_style", "order": 292, "kind": "choice",
     "name": "Map look",
     "description": "Realistic: physical terrain, bathymetric ocean and atmospheric lighting. Paper: warm cabinet paper chart at every zoom. Atlas: hybrid look turning into paper from afar. Classic: the previous map. Changes immediately, without restarting or changing gameplay.",
     "values": ["realistic", "paper", "atlas", "classic"],
@@ -16,7 +16,7 @@
     "default": "realistic"
   },
   "map_political_fill": {
-    "category": "video", "order": 321, "kind": "choice",
+    "category": "map_style", "order": 293, "kind": "choice",
     "name": "Country colour fill",
     "description": "How opaque country colours are over physical terrain and paper. Solid keeps full political paint; Balanced lets mountain relief and biomes breathe; Translucent opens country interiors in the style of a physical atlas while keeping borders bold. Changes immediately.",
     "values": ["classic_opaque", "balanced", "translucent"],
@@ -52,19 +52,19 @@
     "minimum": 0, "maximum": 2, "step": 0.05, "default": 0.2
   },
   "map_consistent_lighting": {
-    "category": "video", "order": 319, "kind": "toggle",
+    "category": "map_style", "order": 319, "kind": "toggle",
     "name": "Consistent atlas lighting",
     "description": "Avoid overbright shadow blending on the map in Compatibility. Mountain relief, cloud shadows and shadows on 3D objects remain. Disable to restore scenery shadows projected onto the map surface; Forward+ keeps its original lighting either way.",
     "default": true
   },
   "map_cloud_opacity": {
-    "category": "video", "order": 318, "kind": "slider",
+    "category": "map_style", "order": 318, "kind": "slider",
     "name": "Cloud veil strength",
     "description": "Keep the moving sky but make it more transparent for a clearer political map. Only decorative clouds and their shadows change; fog of war and intelligence do not.",
     "minimum": 0, "maximum": 1, "step": 0.05, "default": 1, "unit": "percent"
   },
   "map_relief_strength": {
-    "category": "video", "order": 319, "kind": "slider",
+    "category": "map_style", "order": 319, "kind": "slider",
     "name": "Relief strength",
     "description": "How strongly light and shade model mountain ranges, ridges and valleys on the map. 100% is the designed look, 0% leaves a flat political map, higher values deepen the shade of whole ranges. Country colours and borders stay as they are. Changes immediately.",
     "minimum": 0, "maximum": 2, "step": 0.05, "default": 1, "unit": "percent"
