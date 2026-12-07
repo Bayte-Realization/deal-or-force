@@ -1,0 +1,14 @@
+// What this language is: its name in itself and in English, the flag on the language list,
+// the culture its numbers and dates are written in, how it counts, the typefaces for its
+// script and its direction. The tables beside this file hold the text; a line they do not
+// have yet shows in English. Format: docs/MODDING_GUIDE.md, "Languages".
+{
+  "id": "french",
+  "native_name": "Français",
+  "english_name": "French",
+  "flag": "FRA",
+  "culture": "fr-FR",
+  "plural": "one-other",
+  "fonts": [],
+  "direction": "ltr"
+}
