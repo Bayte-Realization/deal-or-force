@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "{0} 軍隊陷入分裂：拒不從命的軍官佔領了部分領土，{1} 正與本國政府交戰。",
+  "chronicle.mass_desertion": "{0}：士兵成千上萬逃亡——單週逃兵達 {2} 人。",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0}（{1}，能力 {2:0}%，{3} 勝 / {4} 敗）",
+  "chronicle.great_battle": "{3}戰役：{0}在{2}指揮下擊敗{1}。",
+  "chronicle.general_fallen": "{0}指揮官{2}在{3}潰敗後陣亡、被俘或遭撤職。",
+  "Steady": "穩健",
+  "Thruster": "猛攻型",
+  "Stonewall": "磐石防守",
+  "Reckless": "魯莽",
+  "general.trait.cautious": "謹慎",
+  "Inspiring": "鼓舞人心",
+  "Political appointee": "政治任命",
+  "Master of manoeuvre": "機動大師",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "嚴格依條令行事且穩妥稱職。大多數軍隊都由這類將領指揮。",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "全力尋求突破並持續施壓：靠人員代價換取推進戰果的指揮官。",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "就地築壘、寸土不讓。進攻遲緩，但極難將其逐出陣地。",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "勇猛卻急躁，常疏於顧及兩翼：奏效時勢如破竹，失手時一潰千里。",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "從不輕易折損大軍，卻也很少贏下戰爭。總要等到勝算十足才肯出擊。",
+  "The troops would follow this commander anywhere, and in the end they do.": "士兵願隨這位指揮官赴湯蹈火，而他們最終也確實如此。",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "兵權來自宮廷而非參謀學院，全軍上下對此心知肚明。",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "一代名將：洞察地形、尋覓戰線縫隙，總在敵軍重擊落空前移師他處。"
+}

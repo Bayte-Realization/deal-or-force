@@ -1,0 +1,7 @@
+{
+  "Window size": "視窗大小",
+  "The size of the window in Windowed mode. Fullscreen and Borderless always use the monitor's own resolution.": "視窗模式下的視窗尺寸。全螢幕與無邊框模式始終採用顯示器的原生解析度。",
+  "Map render resolution": "地圖算繪解析度",
+  "How many of the screen's pixels the map is drawn with. Native is the sharpest. Lower values are scaled up and help a weak graphics card.": "繪製地圖所採用的螢幕像素比例。原生最為銳利；較低設定會拉伸放大，有助減輕較弱顯示卡的負擔。",
+  "Native": "原生"
+}

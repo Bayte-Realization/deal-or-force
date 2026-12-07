@@ -1,0 +1,12 @@
+{
+  "Search discoveries, effects or IDs…": "搜尋發現、效果或 ID…",
+  "ROUTE TO DISCOVERY": "通往該發現的路線",
+  "Route estimate unavailable.": "無法取得路線預估。",
+  "Dependencies · Alt+wheel: zoom": "依賴關係 · Alt+滾輪：縮放",
+  "Inspect next prerequisite": "檢視下一個前置條件",
+  "This route contains missing or cyclic prerequisites. Check the content package.": "此路線存在缺失或循環的前置條件。請檢查內容套件。",
+  "{0} discoveries remaining · {1} points in total": "尚餘 {0} 項發現 · 總計 {1} 點數",
+  "About {0} week(s) for the route at today's pace.": "依目前速度，整條路線約需 {0} 週。",
+  "Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.": "這並非自動排程。已學成的發現與投入點數皆已扣除；沿途花費與研究步調仍可能變化。",
+  "… and {0} more discoveries": "… 另有 {0} 項發現"
+}

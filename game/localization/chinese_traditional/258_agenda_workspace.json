@@ -1,0 +1,20 @@
+{
+  "Review initiatives without changing the world. Only the action button issues an order.": "檢視各項倡議不會改變世界。唯有按下行動按鈕才會正式下令。",
+  "Agenda section": "議程分類",
+  "Agenda status filter": "議程狀態篩選",
+  "Agenda search": "議程搜尋",
+  "Find an initiative or ID...": "搜尋倡議或 ID…",
+  "National agenda · treasury {0}": "國家議程 · 國庫 {0}",
+  "{0} entries · page {1}/{2}": "共 {0} 筆 · 第 {1}/{2} 頁",
+  "Nothing matches these filters.": "沒有符合這些篩選條件的項目。",
+  "No initiative selected": "尚未選取倡議",
+  "Change the search or status filter to see other initiatives.": "變更搜尋條件或狀態篩選即可檢視其他倡議。",
+  "Active promise": "進行中的承諾",
+  "All statuses": "所有狀態",
+  "Promises": "承諾",
+  "Goals": "目標",
+  "Agenda status: Ready": "就緒",
+  "Agenda status: Blocked": "受阻",
+  "Agenda status: Active": "進行中",
+  "Agenda status: Completed": "已完成"
+}

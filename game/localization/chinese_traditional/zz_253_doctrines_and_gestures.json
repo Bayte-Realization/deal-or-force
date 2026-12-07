@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "陸軍學說",
+  "air doctrine": "空軍學說",
+  "naval doctrine": "海軍學說",
+  "general doctrine": "總體學說",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "兵書架分為四層——地面、空中、海軍與參謀——每層一次僅能放置一部學說。四層各自並行研習：海軍不會因為陸軍改寫自家兵書而忘卻既有條文。各軍種條文以各自軍種經驗支付，參謀兵書則以政治點數支付。速成課程花費較高，但可立即掌握。{0}，而該軍種將重頭磨合過往所學，直到新條文練熟為止。",
+  "Abandoning a book on a shelf costs {0} political points": "撤換架上兵書需消耗 {0} 點政治點數",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "書架空置。任何兵書的首條條文皆不耗政治點數；日後撤換才需付出代價。",
+  "{0}/week · next staff article {1}": "{0}/週 · 下一條參謀條文：{1}",
+  "This service is already learning an article.": "該軍種已在研習一項條文。",
+  "Doctrine of the shock": "突擊學說",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "於一點施以雷霆一擊：裝甲、集中與追擊，絲毫不為第二天留手。",
+  "Doctrine of infiltration": "滲透學說",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "從敵陣內部展開作戰：偵察哨、突擊隊，以及真正掌握腳下土地的小股部隊。",
+  "Doctrine of the long reach": "遠程打擊學說",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "打擊敵國本身而非僅止於敵軍：航程、基地與持續數月的空中戰役。",
+  "Doctrine of the undersea": "潛艦破交學說",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "襲擾敵國海上航運：潛艦、狼群與無需主力戰列艦隊維持的封鎖線。",
+  "Doctrine of the general staff": "總參謀部學說",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "把戰爭當作精密組織：經得起實戰衝擊的計畫、及時送達的情報，以及懂得靈活修正方案的參謀班子。",
+  "Doctrine of national mobilisation": "全國總動員學說",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "傾舉國全部份量投入戰爭：名冊、工廠、運輸線，以及維繫其日夜運轉的政治意志。"
+}

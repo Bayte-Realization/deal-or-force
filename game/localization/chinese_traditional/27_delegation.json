@@ -1,0 +1,13 @@
+{
+  "Let the trade desk run itself": "交由貿易署自行運作",
+  "The trade desk is running itself": "貿易署正自行運作中",
+  "Hand the trade desk to your own civil service. Once a month it buys what the country is short of first, holds back what it cannot spare, sells a real surplus, and drops the instruction again when a good stops being a problem. Everything it does shows up in the list above beside your own decisions, and you can take the desk back at any time - the instructions it left stay until you change them.": "將貿易調度權交由本國文官體系掌理。每月一次，系統會優先採購國內最缺的物資、留存無法割捨的庫存、出售真正的餘貨，並在物資不再吃緊時自動撤銷指令。其一舉一動皆會列於上方供你檢視，你隨時可收回控制權——既有指令會維持原狀，直到你親自修改。",
+  "EVERYTHING IN FORCE": "現行生效項目",
+  "Nothing is in force. Every good and every country is traded on its merits.": "目前無任何生效指令。所有商品與國家皆依常規條件貿易。",
+  "Withdraw this instruction.": "撤回此項指令。",
+  "Let the treasury run itself": "交由國庫自行運作",
+  "The treasury is running itself": "國庫正自行運作中",
+  "The government controls the central bank": "政府直接掌控央行",
+  "The central bank is independent": "中央銀行維持獨立",
+  "Take the central bank off its own board. Both levers on this card come alive: you set the key rate yourself, and you can order money printed. Both are also priced - money a government has ordered to be cheap is money nobody believes will stay cheap, and money it has ordered to be printed is money nobody believes has a limit.": "從央行理事會手中收回決策權。卡片上的兩項調節桿隨即啟用：你能親自決定基準利率，也可下令印鈔。兩者代價同樣明確——政府強行壓低利息的貨幣沒人相信它能長久穩定，政府下令狂印的鈔票也沒人相信發行會有止境。"
+}
