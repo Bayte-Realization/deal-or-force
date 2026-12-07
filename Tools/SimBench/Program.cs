@@ -58,7 +58,22 @@ public static class Program
             Console.WriteLine($"  map_pack: {MapCatalog.ActiveMapId}");
         }
 
-        var campaign = Campaign.CreateBootstrap(seed);
+        // A scenario by id (its world built by the generator, or read from its world file) instead of 2024.
+        Campaign campaign;
+        var scenarioId = ctx.Arg("--scenario");
+        if (scenarioId is not null)
+        {
+            var entry = ScenarioLibrary.Find(scenarioId);
+            if (entry is null)
+            {
+                Console.WriteLine($"  --scenario {scenarioId}: no scenario with that id in the game, its mods or their templates");
+                return 2;
+            }
+            campaign = ScenarioLibrary.Create(entry, seed);
+            Console.WriteLine($"  scenario: {entry.Id} ({entry.Name}), history '{campaign.HistoryFolder}', " +
+                              $"{(campaign.OwnWorld ? "its own world" : campaign.GeneratedWorld ? "2024's world" : "a world file")}");
+        }
+        else campaign = Campaign.CreateBootstrap(seed);
         var bookmarkTags = new HashSet<string>(
             campaign.Nations.Where(n => !string.IsNullOrWhiteSpace(n.Tag)).Select(n => n.Tag),
             StringComparer.Ordinal);
