@@ -1,0 +1,13 @@
+{
+  "Death and succession: {0}": "Fallecimiento y sucesión: {0}",
+  "Remove officeholder: {0}": "Cesar cargo: {0}",
+  "Update officeholder: {0}": "Actualizar cargo: {0}",
+  "Portrait: {0}": "Retrato: {0}",
+  "Head of state portrait": "Retrato del jefe de Estado",
+  "Head of government portrait": "Retrato del jefe de gobierno",
+  "Portrait preview": "Vista previa del retrato",
+  "Edit the country, then save to your mod. The editor writes the required files automatically and never changes the base game.": "Edita el país y guarda en tu mod. El editor escribe los archivos necesarios automáticamente y nunca modifica el juego base.",
+  "Saved {0} files to your mod. Enable it and start a new campaign to use the changes.": "Guardados {0} archivos en tu mod. Actívalo e inicia una nueva campaña para aplicar los cambios.",
+  "Event scripts valid. The live campaign has not been changed.": "Guiones de eventos válidos. La campaña en curso no se ha modificado.",
+  "Choose a portrait from enabled mods. Put PNG/JPEG/WebP images in gfx/leaders; their file names become choices after reloading the mod.": "Elige un retrato de los mods activados. Coloca imágenes PNG/JPEG/WebP en gfx/leaders; sus nombres aparecerán como opciones tras recargar el mod."
+}

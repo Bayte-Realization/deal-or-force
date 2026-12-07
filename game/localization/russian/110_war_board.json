@@ -2,10 +2,10 @@
   // Экран войн: карточки войн.
   "WARS BEING FOUGHT": "ИДУЩИЕ ВОЙНЫ",
   "COUNTRIES AT WAR": "СТРАН В ВОЙНЕ",
-  "YOUR WARS": "ВАШИ ВОЙНЫ",
+  "YOUR WARS": "ТВОИ ВОЙНЫ",
   "the player's wars first, then the costliest": "сначала войны игрока, затем самые кровопролитные",
-  "click a war for its own page": "нажмите на войну, чтобы открыть её страницу",
-  "You are at peace.": "Вы ни с кем не воюете.",
+  "click a war for its own page": "нажми на войну, чтобы открыть её страницу",
+  "You are at peace.": "Ты ни с кем не воюешь.",
   "The world is at peace.": "В мире нет войн.",
   "no claim on ground": "без территориальной цели",
   "for {0}": "за {0}",

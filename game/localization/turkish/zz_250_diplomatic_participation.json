@@ -1,0 +1,18 @@
+{
+  "New organization…": "Yeni örgüt…",
+  "Invalid political capital or founding cost.": "Geçersiz siyasi sermaye veya kuruluş maliyeti.",
+  "Not enough political capital to found an organization.": "Bir örgüt kurmak için yeterli siyasi sermaye yok.",
+  "Another membership application can be submitted in {0} days.": "{0} gün içinde yeni bir üyelik başvurusu yapılabilir.",
+  "Your country has no pending membership application here.": "Ülkenin burada bekleyen bir üyelik başvurusu yok.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "Kuruluş maliyeti: ortak fona {0} ve {1:0.#} siyasi sermaye.",
+  "Observer mode cannot issue diplomatic orders.": "Gözlemci modu diplomatik emirler veremez.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "Üyelik başvurun meclis önünde. Oylama {0} gün içinde kapanacak.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "Meclis oylaması başlatmak için üyeliğe başvur. Onay, otomatik üyelik değil bir davet getirir; daveti sonradan kabul edebilir veya reddedebilirsin.",
+  "Withdraw application": "Başvuruyu geri çek",
+  "Apply for membership": "Üyeliğe başvur",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "Bir Büyük Güç bu krizde arabuluculuk yapabilir veya taraflardan birini destekleyerek saldırganı caydırabilir. Müdahale bir savaş ilanı değildir.",
+  "Offer mediation ({0})": "Arabuluculuk teklif et ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "Arabuluculuk başlatıldı. Maliyeti ödendi ve gerginlik azaltıldı.",
+  "Deter aggression against {0}": "{0} ülkesine yönelik saldırganlığı caydır",
+  "Great Power intervention recorded. No war was declared.": "Büyük Güç müdahalesi kayda geçti. Savaş ilan edilmedi."
+}

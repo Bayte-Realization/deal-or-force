@@ -1,0 +1,12 @@
+{
+  "Move the capital here": "遷都去呢度",
+  "Move the government to {0}. It costs {1} from the treasury and {2} of the country's stability, which fades the way any upheaval does, and the government cannot move again for {3} day(s). The capital's region weighs far more in the country's stability than its size.": "將政府遷去{0}。需要動用國庫 {1} 同消耗國家 {2} 穩定度（嗰份震盪會同其他動盪一樣隨時間慢慢消散），而且之後 {3} 日內唔可以再遷都。首都所在地對全國穩定度嘅份量遠遠大過佢嘅面積。",
+  "The government has moved to {0}.": "政府已經遷去{0}。",
+  "Choose a region.": "請揀一個地區。",
+  "Only a region we own can hold the capital.": "只有自己擁有嘅地區先可以設立首都。",
+  "The capital is already here.": "首都本來已經喺呢度。",
+  "None of this region's ground is ours to govern from.": "呢個地區冇任何一塊土地喺我哋控制之下，立唔到政。",
+  "Most of this region is occupied; a government cannot sit there.": "呢個地區大部分土地俾人佔領緊；政府坐唔穩喺嗰度。",
+  "The government moved recently; it can move again in {0} day(s).": "政府啱啱先遷過都；要等 {0} 日之後先可以再搬。",
+  "Moving the government costs {0:0.00}; the treasury holds {1:0.00}.": "遷都要花 {0:0.00}；而家國庫只得 {1:0.00}。"
+}

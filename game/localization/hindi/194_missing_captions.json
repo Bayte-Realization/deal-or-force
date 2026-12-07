@@ -1,0 +1,10 @@
+{
+  "Bikol": "बिकोल",
+  "Hiligaynon": "हिलिगेनोन",
+  "Waray": "वारे",
+  "Sri Lankan Moor": "श्रीलंकाई मूर",
+  "Map edge smoothing": "मानचित्र किनारा चिकनापन",
+  "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.": "ग्रह की रूपरेखा और उस पर खड़े चिह्न मानचित्र के एकमात्र कठोर ज्यामितीय किनारे हैं, और उन्हें चिकना करने में थोड़ा फ़िल रेट लगता है. बंद रखने पर सीढ़ीदार किनारे दिखते हैं और कोई लागत नहीं आती; चार सैंपल सबसे चिकना होता है. अभियान लोड होने पर लागू होता है.",
+  "Report a problem": "समस्या की रिपोर्ट करें",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "बिल्ड, लॉग, सेटिंग्स और सेव के साथ एक zip लिखें, ताकि समस्या की जाँच की जा सके."
+}

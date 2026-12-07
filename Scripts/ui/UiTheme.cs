@@ -197,6 +197,13 @@ internal static class Ui
     private static readonly Dictionary<string, Font> TrackedCache = new();
 
     /// <summary>
+    /// Devanagari joins consonants under a continuous shirorekha bar and CJK glyphs already fill
+    /// a fixed em square, so positive glyph tracking tears conjuncts or loosens micro-labels.
+    /// </summary>
+    internal static bool SuppressesGlyphTracking(string language) =>
+        language is "hindi" or "chinese_simplified" or "chinese_traditional" or "cantonese";
+
+    /// <summary>
     /// A letter-spaced face for upper-case micro-labels.
     ///
     /// Capitals are drawn to sit next to lower-case letters, so a word set entirely in them
@@ -205,13 +212,14 @@ internal static class Ui
     /// </summary>
     internal static Font Tracked(string role = "ui.default")
     {
-        var key = role + ":track";
+        var noTrack = SuppressesGlyphTracking(Loc.Language);
+        var key = noTrack ? role + ":notrack" : role + ":track";
         if (TrackedCache.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
         var tracking = (int)MathF.Round(Metric("ui.font.track_caps", 1f));
         var variation = new FontVariation
         {
             BaseFont = PresentationFonts.For(role),
-            SpacingGlyph = Math.Clamp(tracking, 0, 4)
+            SpacingGlyph = noTrack ? 0 : Math.Clamp(tracking, 0, 4)
         };
         return TrackedCache[key] = variation;
     }

@@ -1,0 +1,18 @@
+{
+  "Resources": "资源",
+  "Resource survey": "资源普查",
+  "layout.panel.hud.resource_atlas": "资源图集",
+  "Regional resource potential. Choose a raw material and locate its deposits.": "地区资源潜力。选择一种原材料并定位其矿藏与产区分布。",
+  "Geological and plantation potential, not current production or measured reserves.": "地质与种植园潜在产能，而非当前实际产量或已探明储量。",
+  "Dark: no deposit · green: lower potential · gold: highest potential": "深色：无资源 · 绿色：潜力较低 · 金色：潜力最高",
+  "Search regions or countries…": "搜索地区或国家…",
+  "Only our regions": "仅看我国地区",
+  "Previous": "上一页",
+  "Next": "下一页",
+  "World potential {0:0.##} · {1} regions\nMatches {2} · page {3}/{4}": "全球潜力 {0:0.##} · {1} 个地区\n匹配 {2} 处 · 第 {3}/{4} 页",
+  "{0}\n{1} · potential {2:0.##}": "{0}\n{1} · 潜力 {2:0.##}",
+  "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\n潜力 {2:0.##}（占全球 {3:P1}）。在地图上定位该地区；不会下达任何指令。",
+  "{0} · resource potential {1:0.##}": "{0} · 资源潜力 {1:0.##}",
+  "Map is loading. Region locations will be available when it is ready.": "地图正在加载中。就绪后即可定位地区。",
+  "No matching deposits. Choose another resource or clear the filters.": "没有匹配的矿藏或产区。请选择其他资源或清除筛选条件。"
+}

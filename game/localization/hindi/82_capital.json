@@ -1,0 +1,12 @@
+{
+  "Move the capital here": "राजधानी यहाँ स्थानांतरित करें",
+  "Move the government to {0}. It costs {1} from the treasury and {2} of the country's stability, which fades the way any upheaval does, and the government cannot move again for {3} day(s). The capital's region weighs far more in the country's stability than its size.": "सरकार को {0} ले जाएँ. इसमें राजकोष से {1} और देश की {2} स्थिरता खर्च होती है, जो किसी भी उथल-पुथल की तरह धीरे-धीरे समाप्त होती है, और सरकार अगले {3} दिनों तक फिर से स्थानांतरित नहीं हो सकती. देश की स्थिरता में राजधानी क्षेत्र का महत्व उसके आकार से कहीं अधिक होता है.",
+  "The government has moved to {0}.": "सरकार {0} में स्थानांतरित हो गई है.",
+  "Choose a region.": "एक क्षेत्र चुनें.",
+  "Only a region we own can hold the capital.": "केवल हमारे स्वामित्व वाला क्षेत्र ही राजधानी रख सकता है.",
+  "The capital is already here.": "राजधानी पहले से यहाँ है.",
+  "None of this region's ground is ours to govern from.": "इस क्षेत्र में शासन करने के लिए हमारी कोई भूमि नहीं है.",
+  "Most of this region is occupied; a government cannot sit there.": "इस क्षेत्र का अधिकांश भाग सैन्य कब्ज़े में है; सरकार वहाँ नहीं बैठ सकती.",
+  "The government moved recently; it can move again in {0} day(s).": "सरकार हाल ही में स्थानांतरित हुई है; यह फिर से {0} दिनों में स्थानांतरित हो सकती है.",
+  "Moving the government costs {0:0.00}; the treasury holds {1:0.00}.": "सरकार स्थानांतरित करने की लागत {0:0.00} है; राजकोष में {1:0.00} है."
+}

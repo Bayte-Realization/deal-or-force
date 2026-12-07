@@ -1,0 +1,1104 @@
+{
+  "_meta": {
+    "scenario_date": "1986-01-01",
+    "notes": [
+      "ESP and PRT acceded to EEC on 1986-01-01 (EEC-12).",
+      "FIN became full EFTA member on 1986-01-01 (with PRT and ESP departing for EEC).",
+      "ABW gained Status Aparte in Kingdom of the Netherlands on 1986-01-01, separating from ANT.",
+      "EGY suspended from Arab League (1979-1989); MAR withdrew from OAU in 1984 over ESH admission.",
+      "ROU belongs to Warsaw Pact and CMEA while maintaining autonomous diplomatic/defense posture.",
+      "NZL nuclear-free policy triggered US suspension of ANZUS defense obligations in 1985-1986."
+    ]
+  },
+  "alliances": [
+    {
+      "name": "NATO",
+      "members": [
+        "USA",
+        "GBR",
+        "FRA",
+        "DEU",
+        "ITA",
+        "CAN",
+        "BEL",
+        "NLD",
+        "LUX",
+        "DNK",
+        "NOR",
+        "ISL",
+        "PRT",
+        "GRC",
+        "TUR",
+        "ESP"
+      ],
+      "note": "FRA outside integrated military command since 1966"
+    },
+    {
+      "name": "Warsaw Pact",
+      "members": [
+        "SOV",
+        "DDR",
+        "POL",
+        "CSK",
+        "HUN",
+        "ROU",
+        "BGR"
+      ]
+    },
+    {
+      "name": "ANZUS",
+      "members": [
+        "AUS",
+        "NZL"
+      ],
+      "note": "USA suspended bilateral treaty guarantee to NZL over nuclear-ship ban (1985-1986); USA-AUS alliance intact"
+    },
+    {
+      "name": "Inter-American Treaty of Reciprocal Assistance (Rio Treaty)",
+      "members": [
+        "USA",
+        "MEX",
+        "BRA",
+        "ARG",
+        "CHL",
+        "COL",
+        "VEN",
+        "PER",
+        "ECU",
+        "BOL",
+        "PRY",
+        "URY",
+        "PAN",
+        "CRI",
+        "HND",
+        "SLV",
+        "GTM",
+        "DOM",
+        "HTI",
+        "TTO",
+        "BHS"
+      ]
+    },
+    {
+      "name": "Sino-North Korean Treaty",
+      "members": [
+        "CHN",
+        "PRK"
+      ]
+    }
+  ],
+  "organizations": [
+    {
+      "name": "NATO",
+      "charter": "collective_defence",
+      "doctrine": "integrated_command",
+      "members": [
+        "USA",
+        "GBR",
+        "FRA",
+        "DEU",
+        "ITA",
+        "CAN",
+        "BEL",
+        "NLD",
+        "LUX",
+        "DNK",
+        "NOR",
+        "ISL",
+        "PRT",
+        "GRC",
+        "TUR",
+        "ESP"
+      ],
+      "non_integrated_military": [
+        "FRA"
+      ]
+    },
+    {
+      "name": "Warsaw Pact",
+      "charter": "collective_defence",
+      "doctrine": "integrated_command",
+      "members": [
+        "SOV",
+        "DDR",
+        "POL",
+        "CSK",
+        "HUN",
+        "ROU",
+        "BGR"
+      ]
+    },
+    {
+      "name": "CMEA (Comecon)",
+      "charter": "development",
+      "doctrine": "common_market",
+      "members": [
+        "SOV",
+        "DDR",
+        "POL",
+        "CSK",
+        "HUN",
+        "ROU",
+        "BGR",
+        "CUB",
+        "MNG",
+        "VNM"
+      ]
+    },
+    {
+      "name": "European Communities (EEC-12)",
+      "charter": "development",
+      "doctrine": "common_market",
+      "members": [
+        "BEL",
+        "DNK",
+        "FRA",
+        "DEU",
+        "GRC",
+        "IRL",
+        "ITA",
+        "LUX",
+        "NLD",
+        "GBR",
+        "ESP",
+        "PRT"
+      ]
+    },
+    {
+      "name": "EFTA",
+      "charter": "development",
+      "doctrine": "common_market",
+      "members": [
+        "AUT",
+        "FIN",
+        "ISL",
+        "NOR",
+        "SWE",
+        "CHE"
+      ]
+    },
+    {
+      "name": "ASEAN",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "IDN",
+        "MYS",
+        "PHL",
+        "SGP",
+        "THA",
+        "BRN"
+      ]
+    },
+    {
+      "name": "OPEC",
+      "charter": "commodity_cartel",
+      "doctrine": "cartel_quotas",
+      "members": [
+        "SAU",
+        "IRN",
+        "IRQ",
+        "KWT",
+        "ARE",
+        "QAT",
+        "LBY",
+        "DZA",
+        "NGA",
+        "GAB",
+        "VEN",
+        "IDN",
+        "ECU"
+      ]
+    },
+    {
+      "name": "Non-Aligned Movement (NAM)",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "IND",
+        "YUG",
+        "EGY",
+        "IDN",
+        "DZA",
+        "CUB",
+        "SYR",
+        "IRQ",
+        "IRN",
+        "LBY",
+        "PAK",
+        "NGA",
+        "ETH",
+        "AGO",
+        "MOZ",
+        "ZMB",
+        "ZWE",
+        "TZA",
+        "KEN",
+        "GHA",
+        "VNM",
+        "LAO",
+        "PRK",
+        "LKA",
+        "BGD",
+        "NPL",
+        "MMR",
+        "MYS",
+        "SGP",
+        "AFG",
+        "YMD",
+        "YEM",
+        "MAR",
+        "TUN",
+        "JOR",
+        "LBN",
+        "KWT",
+        "SAU",
+        "ARE",
+        "QAT",
+        "BHR",
+        "OMN",
+        "ARG",
+        "PER",
+        "BOL",
+        "ECU",
+        "NIC",
+        "PAN",
+        "JAM",
+        "TTO",
+        "GUY",
+        "SUR",
+        "CYP",
+        "MLT",
+        "BFA",
+        "COD",
+        "SDN",
+        "SOM",
+        "UGA",
+        "SEN",
+        "MLI",
+        "NER",
+        "GIN",
+        "BEN",
+        "TGO",
+        "CMR",
+        "COG",
+        "MDG",
+        "MWI",
+        "BWA",
+        "LSO",
+        "SWZ",
+        "MUS",
+        "SYC",
+        "COM",
+        "CPV",
+        "GNB",
+        "GNQ",
+        "DJI",
+        "RWA",
+        "BDI",
+        "CAF",
+        "TCD",
+        "MRT",
+        "GMB",
+        "SLE",
+        "LBR",
+        "STP",
+        "MDV",
+        "BTN",
+        "BRB",
+        "BHS",
+        "BLZ",
+        "GRD",
+        "LCA",
+        "VCT",
+        "VUT"
+      ]
+    },
+    {
+      "name": "Organisation of African Unity (OAU)",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "DZA",
+        "AGO",
+        "BEN",
+        "BWA",
+        "BFA",
+        "BDI",
+        "CMR",
+        "CPV",
+        "CAF",
+        "TCD",
+        "COM",
+        "COG",
+        "CIV",
+        "DJI",
+        "EGY",
+        "GNQ",
+        "ETH",
+        "GAB",
+        "GMB",
+        "GHA",
+        "GIN",
+        "GNB",
+        "KEN",
+        "LSO",
+        "LBR",
+        "LBY",
+        "MDG",
+        "MWI",
+        "MLI",
+        "MRT",
+        "MUS",
+        "MOZ",
+        "NER",
+        "NGA",
+        "RWA",
+        "STP",
+        "SEN",
+        "SYC",
+        "SLE",
+        "SOM",
+        "SDN",
+        "SWZ",
+        "TZA",
+        "TGO",
+        "TUN",
+        "UGA",
+        "COD",
+        "ZMB",
+        "ZWE",
+        "ESH"
+      ],
+      "withdrawn": [
+        "MAR"
+      ],
+      "excluded": [
+        "ZAF"
+      ]
+    },
+    {
+      "name": "Arab League",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "DZA",
+        "BHR",
+        "DJI",
+        "IRQ",
+        "JOR",
+        "KWT",
+        "LBN",
+        "LBY",
+        "MRT",
+        "MAR",
+        "OMN",
+        "QAT",
+        "SAU",
+        "SOM",
+        "SDN",
+        "SYR",
+        "TUN",
+        "ARE",
+        "YEM",
+        "YMD"
+      ],
+      "suspended": [
+        "EGY"
+      ]
+    },
+    {
+      "name": "Gulf Cooperation Council (GCC)",
+      "charter": "cooperation",
+      "doctrine": "common_market",
+      "members": [
+        "SAU",
+        "KWT",
+        "ARE",
+        "QAT",
+        "BHR",
+        "OMN"
+      ]
+    },
+    {
+      "name": "SAARC",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "IND",
+        "PAK",
+        "BGD",
+        "LKA",
+        "NPL",
+        "BTN",
+        "MDV"
+      ]
+    },
+    {
+      "name": "Nordic Council",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "DNK",
+        "FIN",
+        "ISL",
+        "NOR",
+        "SWE",
+        "ALA",
+        "FRO",
+        "GRL"
+      ]
+    }
+  ],
+  "subjects": [
+    {
+      "overlord": "SOV",
+      "subject": "DDR",
+      "type": "satellite"
+    },
+    {
+      "overlord": "SOV",
+      "subject": "POL",
+      "type": "satellite"
+    },
+    {
+      "overlord": "SOV",
+      "subject": "CSK",
+      "type": "satellite"
+    },
+    {
+      "overlord": "SOV",
+      "subject": "HUN",
+      "type": "satellite"
+    },
+    {
+      "overlord": "SOV",
+      "subject": "BGR",
+      "type": "satellite"
+    },
+    {
+      "overlord": "SOV",
+      "subject": "MNG",
+      "type": "satellite"
+    },
+    {
+      "overlord": "VNM",
+      "subject": "LAO",
+      "type": "client"
+    },
+    {
+      "overlord": "VNM",
+      "subject": "KHM",
+      "type": "client"
+    },
+    {
+      "overlord": "TUR",
+      "subject": "CYN",
+      "type": "associated_state"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "HKG",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "GIB",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "FLK",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "BMU",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "CYM",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "AIA",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "MSR",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "TCA",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "VGB",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "SHN",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "PCN",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "IMN",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "JEY",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "GBR",
+      "subject": "GGY",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "PRT",
+      "subject": "MAC",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "USA",
+      "subject": "PRI",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "USA",
+      "subject": "GUM",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "USA",
+      "subject": "MNP",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "USA",
+      "subject": "ASM",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "USA",
+      "subject": "VIR",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "USA",
+      "subject": "PCI",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "FRA",
+      "subject": "NCL",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "FRA",
+      "subject": "PYF",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "FRA",
+      "subject": "SPM",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "FRA",
+      "subject": "WLF",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "DNK",
+      "subject": "FRO",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "DNK",
+      "subject": "GRL",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "NLD",
+      "subject": "ABW",
+      "type": "associated_state"
+    },
+    {
+      "overlord": "NLD",
+      "subject": "ANT",
+      "type": "associated_state"
+    },
+    {
+      "overlord": "AUS",
+      "subject": "NFK",
+      "type": "dependent_territory"
+    },
+    {
+      "overlord": "NZL",
+      "subject": "COK",
+      "type": "associated_state"
+    },
+    {
+      "overlord": "NZL",
+      "subject": "NIU",
+      "type": "associated_state"
+    },
+    {
+      "overlord": "FIN",
+      "subject": "ALA",
+      "type": "associated_state"
+    },
+    {
+      "overlord": "IND",
+      "subject": "BTN",
+      "type": "protectorate"
+    }
+  ],
+  "guarantees": [
+    {
+      "by": "USA",
+      "to": [
+        "JPN",
+        "KOR",
+        "TWN",
+        "PHL",
+        "THA",
+        "ISR",
+        "DEU",
+        "AUS",
+        "PAN"
+      ]
+    },
+    {
+      "by": "SOV",
+      "to": [
+        "IND",
+        "SYR",
+        "CUB",
+        "VNM",
+        "AFG",
+        "YMD",
+        "ETH",
+        "AGO"
+      ]
+    },
+    {
+      "by": "FRA",
+      "to": [
+        "GAB",
+        "CIV",
+        "SEN",
+        "TCD",
+        "DJI",
+        "CAF",
+        "MCO",
+        "AND"
+      ]
+    },
+    {
+      "by": "ESP",
+      "to": [
+        "AND"
+      ]
+    },
+    {
+      "by": "GBR",
+      "to": [
+        "BRN",
+        "BHR",
+        "OMN",
+        "BLZ",
+        "GUY"
+      ]
+    },
+    {
+      "by": "ITA",
+      "to": [
+        "SMR",
+        "VAT"
+      ]
+    },
+    {
+      "by": "CHE",
+      "to": [
+        "LIE"
+      ]
+    }
+  ],
+  "pacts": [
+    [
+      "USA",
+      "JPN"
+    ],
+    [
+      "USA",
+      "KOR"
+    ],
+    [
+      "USA",
+      "PHL"
+    ],
+    [
+      "USA",
+      "AUS"
+    ],
+    [
+      "AUS",
+      "NZL"
+    ],
+    [
+      "CHN",
+      "PRK"
+    ],
+    [
+      "SOV",
+      "VNM"
+    ],
+    [
+      "SOV",
+      "SYR"
+    ],
+    [
+      "SOV",
+      "AFG"
+    ],
+    [
+      "SOV",
+      "YMD"
+    ],
+    [
+      "SOV",
+      "IND"
+    ],
+    [
+      "FRA",
+      "DEU"
+    ],
+    [
+      "EGY",
+      "SDN"
+    ],
+    [
+      "VNM",
+      "KHM"
+    ],
+    [
+      "VNM",
+      "LAO"
+    ]
+  ],
+  "arrangements": [
+    {
+      "kind": "lease",
+      "owner": "CUB",
+      "holder": "USA",
+      "region": "99_x13",
+      "rent": 0.000004,
+      "purpose": "naval_base",
+      "note": "Guantanamo Bay Naval Base"
+    },
+    {
+      "kind": "lease",
+      "owner": "PAN",
+      "holder": "USA",
+      "region": "pa_8",
+      "until": 1999,
+      "rent": 0.08,
+      "purpose": "naval_base",
+      "note": "Panama Canal Zone joint administration (Torrijos-Carter 1977, full transfer 1999)"
+    },
+    {
+      "kind": "presence",
+      "owner": "CYP",
+      "holder": "GBR",
+      "regions": [
+        "99_x16",
+        "99_x17"
+      ],
+      "rent": 0,
+      "purpose": "military_base",
+      "note": "Akrotiri and Dhekelia Sovereign Base Areas"
+    },
+    {
+      "kind": "presence",
+      "owner": "GBR",
+      "holder": "USA",
+      "region": "io_x01",
+      "until": 2016,
+      "rent": 0,
+      "purpose": "naval_base",
+      "note": "Diego Garcia joint UK-US facility"
+    },
+    {
+      "kind": "presence",
+      "owner": "PHL",
+      "holder": "USA",
+      "region": "ph_zmb",
+      "until": 1992,
+      "rent": 0.18,
+      "purpose": "naval_base",
+      "note": "Subic Bay Naval Base & Clark Air Base"
+    },
+    {
+      "kind": "presence",
+      "owner": "JPN",
+      "holder": "USA",
+      "region": "jp_40",
+      "rent": 0,
+      "purpose": "military_base",
+      "note": "US Forces Japan facilities"
+    },
+    {
+      "kind": "presence",
+      "owner": "DDR",
+      "holder": "SOV",
+      "region": "de_bb",
+      "rent": 0,
+      "purpose": "military_base",
+      "note": "Group of Soviet Forces in Germany (GSFG)"
+    },
+    {
+      "kind": "presence",
+      "owner": "VNM",
+      "holder": "SOV",
+      "region": "vn_35",
+      "until": 2004,
+      "rent": 0,
+      "purpose": "naval_base",
+      "note": "Soviet Pacific Fleet Cam Ranh Bay facility"
+    }
+  ],
+  "rivalries": [
+    {
+      "between": [
+        "USA",
+        "SOV"
+      ],
+      "opinion": -75,
+      "why": "Cold War superpower bipolar confrontation"
+    },
+    {
+      "between": [
+        "USA",
+        "IRN"
+      ],
+      "opinion": -85,
+      "why": "Post-1979 hostage crisis, Gulf confrontation"
+    },
+    {
+      "between": [
+        "USA",
+        "LBY"
+      ],
+      "opinion": -80,
+      "why": "Gulf of Sidra clashes & sanctions"
+    },
+    {
+      "between": [
+        "USA",
+        "CUB"
+      ],
+      "opinion": -85,
+      "why": "Embargo and Cold War alignment"
+    },
+    {
+      "between": [
+        "USA",
+        "NIC"
+      ],
+      "opinion": -75,
+      "why": "Contra war and Sandinista alignment"
+    },
+    {
+      "between": [
+        "SOV",
+        "CHN"
+      ],
+      "opinion": -45,
+      "why": "Sino-Soviet split and Three Obstacles (Cambodia, Afghanistan, border troops)"
+    },
+    {
+      "between": [
+        "IRN",
+        "IRQ"
+      ],
+      "opinion": -95,
+      "why": "Active Iran-Iraq War (since 1980)"
+    },
+    {
+      "between": [
+        "ISR",
+        "SYR"
+      ],
+      "opinion": -85,
+      "why": "Golan Heights occupation and Lebanon theater"
+    },
+    {
+      "between": [
+        "ISR",
+        "IRN"
+      ],
+      "opinion": -90,
+      "why": "Revolutionary hostility and Hezbollah sponsorship"
+    },
+    {
+      "between": [
+        "IND",
+        "PAK"
+      ],
+      "opinion": -70,
+      "why": "Kashmir dispute, Siachen clashes, Sikh insurgency suspicions"
+    },
+    {
+      "between": [
+        "KOR",
+        "PRK"
+      ],
+      "opinion": -85,
+      "why": "Korean Peninsula division and DMZ standoff"
+    },
+    {
+      "between": [
+        "CHN",
+        "TWN"
+      ],
+      "opinion": -70,
+      "why": "Cross-Strait sovereignty dispute"
+    },
+    {
+      "between": [
+        "CHN",
+        "VNM"
+      ],
+      "opinion": -75,
+      "why": "1979 border war aftermath and Cambodia occupation"
+    },
+    {
+      "between": [
+        "GRC",
+        "TUR"
+      ],
+      "opinion": -55,
+      "why": "Cyprus division (CYN) and Aegean Sea disputes"
+    },
+    {
+      "between": [
+        "ETH",
+        "SOM"
+      ],
+      "opinion": -75,
+      "why": "Ogaden conflict and rebel cross-border backing"
+    },
+    {
+      "between": [
+        "ZAF",
+        "AGO"
+      ],
+      "opinion": -80,
+      "why": "South African Border War and UNITA backing"
+    },
+    {
+      "between": [
+        "ZAF",
+        "MOZ"
+      ],
+      "opinion": -70,
+      "why": "Apartheid isolation vs Frontline States"
+    },
+    {
+      "between": [
+        "MAR",
+        "DZA"
+      ],
+      "opinion": -70,
+      "why": "Western Sahara (ESH) dispute"
+    },
+    {
+      "between": [
+        "ARG",
+        "GBR"
+      ],
+      "opinion": -65,
+      "why": "Post-1982 Falklands War diplomatic freeze"
+    },
+    {
+      "between": [
+        "YEM",
+        "YMD"
+      ],
+      "opinion": -45,
+      "why": "Competing North/South Yemeni regimes prior to Aden Jan 1986 crisis"
+    }
+  ],
+  "friendships": [
+    {
+      "between": [
+        "USA",
+        "GBR"
+      ],
+      "opinion": 85,
+      "why": "Anglo-American special relationship (Reagan-Thatcher)"
+    },
+    {
+      "between": [
+        "FRA",
+        "DEU"
+      ],
+      "opinion": 80,
+      "why": "Elysee Treaty & EEC integration axis (Mitterrand-Kohl)"
+    },
+    {
+      "between": [
+        "USA",
+        "ISR"
+      ],
+      "opinion": 75,
+      "why": "Strategic defense and aid partnership"
+    },
+    {
+      "between": [
+        "USA",
+        "CAN"
+      ],
+      "opinion": 85,
+      "why": "NORAD and North American partnership"
+    },
+    {
+      "between": [
+        "SOV",
+        "VNM"
+      ],
+      "opinion": 75,
+      "why": "1978 Treaty of Friendship, Comecon & Cam Ranh access"
+    },
+    {
+      "between": [
+        "SOV",
+        "IND"
+      ],
+      "opinion": 70,
+      "why": "Indo-Soviet defense & trade partnership"
+    },
+    {
+      "between": [
+        "SOV",
+        "CUB"
+      ],
+      "opinion": 80,
+      "why": "Comecon & Angolan deployment partnership"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "WORLD": "世界新闻",
+  "Campaign day {0}": "战役第 {0} 天",
+  "Issue ultimatum": "发出最后通牒",
+  "CONFIRM DEMAND ON {0}": "确认向{0}发出索求",
+  "Select one of their regions on the map first.": "请先在地图上选择一个对方的地区。",
+  "Demand a region. They may yield it or refuse; refusal is remembered as a reason for war.": "索求一个地区。对方可能屈服让出，也可能拒绝；拒绝将被铭记为开战理由。",
+  "Demand {0} from {1}? They may yield it, or refuse - and the refusal is a reason for war. Click the highlighted button again to confirm.": "向{1}索求{0}？对方可能退让交出，也可能拒绝——而拒绝将构成开战理由。再次点击高亮按钮以确认。",
+  "{0} refused to yield {1}. The demand stands as a reason for war.": "{0}拒绝让出{1}。该索求将作为开战理由保留。",
+  "{0} yielded {1}.": "{0}退让交出了{1}。",
+  "{0} yielded {1}. A truce protects this settlement for {2} days.": "{0}退让交出了{1}。停战协议将在 {2} 天内保护此项和解安排。",
+  "A demand must leave them territory and cannot include occupied land.": "索求必须为对方保留部分领土，且不得包含被占领土地。",
+  "No ultimatum was issued.": "未发出最后通牒。"
+}

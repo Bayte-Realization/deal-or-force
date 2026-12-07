@@ -1,0 +1,11 @@
+{
+  "This command is disabled in this campaign.": "该指令在本战役中已禁用。",
+  "Withdraw {0:0} division(s); {1:0} remain in combat.": "撤出 {0:0} 个师团；{1:0} 个师团继续交战。",
+  "Stop this attack without moving or healing the formation.": "中止这次进攻，但不移动或休整治疗该编队。",
+  "Retreat destination: {0}.": "撤退目的地：{0}。",
+  "Retreat costs recovery time; it does not restore men or equipment.": "撤退需要消耗恢复时间，不会自动补充兵员或装备。",
+  "Hide formations": "隐藏编队",
+  "Show formations": "显示编队",
+  "Encircled defenders are holding": "被围守军仍在顽强抵抗",
+  "The last combat round continued despite spent organisation. Losses and supply still matter.": "尽管组织度已经耗尽，上一回合战斗仍在继续。伤亡损失与补给依旧决定胜负。"
+}

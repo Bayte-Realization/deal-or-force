@@ -1,0 +1,23 @@
+{
+  "Prestige": "Prestij",
+  "Unclaimed": "Sahipsiz",
+  "ui.compact_prov.touch_hint": "Ordular seçili kalır. Yürümek için Emir 1×'e dokun (veya bir vilayete basılı tut) ya da seçimi kaldırmak için okyanusa dokun.",
+  "ui.compact_prov.terrain_stats_fmt": "İkm {0} · Sav {1}",
+  "ui.compact_prov.pop_fmt": "Nüf: {0}",
+  "ui.compact_prov.stab_fmt": "İst: {0}",
+  "mobile.tap.select_short": "Seç",
+  "mobile.tap.order_once_short": "Emir 1×",
+  "mobile.tap.order_lock_short": "Emir Kilidi",
+  "mobile.tap.box_short": "Kutu",
+  "mobile.tap.pan_short": "Kaydır",
+  "mobile.tap.select_tip": "Seç — ülke, bölge veya ordu seçmek için dokun.\nKaydırmak için sürükle · Hızlı emir vermek için bir vilayete basılı tut.",
+  "mobile.tap.order_once_tip": "Emir 1× — bir sonraki dokunuş 1 yürüyüş veya bağlam emri verir\n(Sağ Tık gibi) ve Seç moduna döner.\nÇoklu emir modunu kilitlemek için etkinken tekrar dokun.",
+  "mobile.tap.order_lock_tip": "Emir Kilidi — her dokunuş Seç moduna dönmeden\nyürüyüş veya bağlam emri verir.\nÇıkmak için tekrar dokun veya Seç'i seç.",
+  "mobile.tap.box_tip": "Kutu — orduların üzerine seçim kutusu çizmek için tek parmağını sürükle.\nHaritayı kaydırmak veya yakınlaştırmak için iki parmakla sürükle.",
+  "mobile.tap.pan_tip": "Kaydır — haritayı güvenle hareket ettir ve yakınlaştır.\nDokunuşlar asla birim seçmez veya emir vermez.",
+  "ui.prestige.flag_tip_fmt": "Prestij: {0} / 1.000",
+  "ui.prestige.eq_short_fmt": "denge {0}",
+  "ui.prestige.dossier_tip_fmt": "Prestij: {0} / 1.000 (denge {1})\nEkonomi, yaşam standardı, teknoloji, mega projeler, müttefikler, bağımlı devletler ve caydırıcılıkla artar; kötü şöhret, istikrarsızlık ve bozulan antlaşmalarla düşer.",
+  "ui.prestige.ranking_formula_fmt": "Endeks: GSYİH %{0} · nüfus %{1} · kara gücü %{2} · teknoloji %{3} · prestij %{4}.",
+  "ui.prestige.ranking_formula_tip": "Her bileşen görünür en büyük değere bölünür. Kara gücü birlik konumlarını bildiren bir rapor değil halka açık ulusal bir toplamdır. Donanmalar ve hava kuvvetleri dâhil değildir. Prestij diplomasiyi, GSYİH'yi, teknolojiyi ve itibarı yansıtır. Yaşam standardı ayrı bir karşılaştırmadır. Topraksız ülkeler hariç tutulur. Ağırlıklar game/interface içinde modlanabilir."
+}

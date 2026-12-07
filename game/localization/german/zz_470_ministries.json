@@ -1,0 +1,17 @@
+{
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Einheiten ohne Linie arbeiten für jedes Gut ihres Pools; eine Linie stellt ein Gut an erste Stelle und entzieht den übrigen Einheiten.",
+  "The treasury sets the budget on its first month.": "Das Finanzministerium legt den Haushalt in seinem ersten Monat fest.",
+  "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Rechnungen sind offen oder die Schulden stecken in Schwierigkeiten, daher strebt das Finanzministerium einen Überschuss an.",
+  "Reserves are under comfort, so the treasury aims for a small surplus.": "Reserven liegen unter dem Wohlfühlmaß, daher strebt das Finanzministerium einen kleinen Überschuss an.",
+  "At war, the treasury spends the reserves down over two years.": "Im Krieg baut das Finanzministerium die Reserven über zwei Jahre hinweg ab.",
+  "Reserves are past comfort, so the treasury spends the excess over three years.": "Reserven liegen über dem Wohlfühlmaß, daher gibt das Finanzministerium den Überschuss über drei Jahre aus.",
+  "The treasury aims to balance the budget.": "Das Finanzministerium zielt auf einen ausgeglichenen Haushalt ab.",
+  "On its last month every line was already where it aims.": "Im letzten Monat war bereits jede Zeile dort, wo es hinzielt.",
+  "On its last month it moved: {0}.": "Im letzten Monat hat es bewegt: {0}.",
+  "The industry ministry lays out the programme on its first month.": "Das Industrieministerium legt das Programm in seinem ersten Monat vor.",
+  "Civilian pool: {0} · military pool: {1}.": "Zivilpool: {0} · Militärpool: {1}.",
+  "{0} first": "{0} zuerst",
+  "nothing is short": "kein Engpass",
+  "a line would only cost": "eine Linie würde nur kosten",
+  "no factories": "keine Fabriken"
+}

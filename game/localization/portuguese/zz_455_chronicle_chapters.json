@@ -1,0 +1,19 @@
+{
+  "chapter.title": "Capítulo {0}: {1}",
+  "chapter.years": "{0}–{1}",
+  "chapter.world": "Países no mapa: {0}, eram {1}. Pessoas no mundo: {2}, eram {3}.",
+  "chapter.risen": "Ganharam mais terras, em províncias: {0}.",
+  "chapter.declined": "Perderam mais terras, em províncias: {0}.",
+  "chapter.gain": "{0} (+{1})",
+  "chapter.loss": "{0} (−{1})",
+  "chapter.fallen": "Sumiram do mapa: {0}.",
+  "chapter.born": "Novos no mapa: {0}.",
+  "chapter.borders_still": "Nenhum país ganhou ou perdeu território.",
+  "chapter.richer": "Fatia maior da economia mundial: {0}.",
+  "chapter.share": "{0} ({1} → {2})",
+  "chapter.wars": "Guerras iniciadas: {0}. Encerradas: {1}. Ainda em curso: {2}.",
+  "chapter.war_ended": "{0}, {1}–{2}. Baixas: {3}.",
+  "chapter.war_year": "{0}, {1}. Baixas: {2}.",
+  "chapter.war_open": "{0}, desde {1}. Baixas: {2}.",
+  "chapter.war_land": "Províncias que mudaram de mãos: {0}."
+}

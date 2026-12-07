@@ -1,0 +1,19 @@
+{
+  "+5": "+5",
+  "←": "←",
+  "A player could not join: {0}": "एक खिलाड़ी जुड़ नहीं सका: {0}",
+  "DEFCON 5": "DEFCON 5",
+  "Different game version: the host runs {0}, this game {1}. Install the same version as the host.": "भिन्न गेम संस्करण: होस्ट {0} चला रहा है, यह गेम {1}. होस्ट वाला ही संस्करण स्थापित करें.",
+  "Different map data: the host has {0}, this game {1}. Install the same version as the host.": "भिन्न मानचित्र डेटा: होस्ट के पास {0} है, इस गेम में {1}. होस्ट वाला ही संस्करण स्थापित करें.",
+  "Different network protocol: the host speaks {0}, this game {1}. Install the same version as the host.": "भिन्न नेटवर्क प्रोटोकॉल: होस्ट {0} उपयोग कर रहा है, यह गेम {1}. होस्ट वाला ही संस्करण स्थापित करें.",
+  "JSON / YAML": "JSON / YAML",
+  "That game is a different version. Install the same version as the host.": "उस गेम का संस्करण अलग है. होस्ट वाला ही संस्करण स्थापित करें.",
+  "{0} days remaining": "{0} दिन शेष",
+  "{0} left; the AI runs {1} until a player takes it again.": "{0} खेल छोड़कर चला गया; जब तक कोई खिलाड़ी फिर से कार्यभार न सँभाले, तब तक AI {1} को चलाएगा.",
+  "{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.": "{0} अपने ही एक हिस्से द्वारा फिर से संगठित हुआ: जो उत्तराधिकारी पुरानी भूमि का अधिकांश हिस्सा रखता है वह नाम और ध्वज ले लेता है, और जो अवशिष्ट हिस्सा स्वयं को अब भी {0} कहता है वह संधि या बल से मिलाने योग्य प्रतिद्वंद्वी सरकार बन जाता है.",
+  "chronicle.mass_protests": "{0} व्यापक जन-प्रदर्शनों से दहल रहा है.",
+  "chronicle.military_intervention": "{0}, {1} के साथ {2} में हस्तक्षेप करता है.",
+  "chronicle.movement_trait_gained": "{0} एक नया चरित्र अपनाता है: {2}.",
+  "chronicle.movement_trait_lost": "{0} अब {2} नहीं रहा.",
+  "treasury {0}": "राजकोष {0}"
+}

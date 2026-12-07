@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "ASSALTO AUTOMÁTICO",
+  "Already in battle; readiness is checked before a new assault.": "Já está em batalha; a prontidão é verificada antes de um novo assalto.",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "Prontidão mínima de assalto atingida; ainda é necessário um alvo defendido alcançável. Isto não é uma previsão de vitória.",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "Uma ordem explícita substitui o piso automático de prontidão. Suprimentos baixos ou moral baixo ainda enfraquecem o ataque.",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "O plano ofensivo está pausado. Executar o retoma; Preparar mantém a formação na sua linha.",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "Em recuperação: {0:N0} dia(s) antes de um novo assalto automático.",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "Aguardando moral: {0:P1} disponível; mais de {1:P1} necessário. Mantenha a linha ou use a reserva para recuperar.",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "Aguardando suprimentos: {0:P1} disponível; mais de {1:P1} necessário. Reduza a concentração ou melhore o corredor de suprimentos.",
+  "This formation has no automatic assault order.": "Esta formação não tem ordem de assalto automático.",
+  "No current formation is available for an assault.": "Nenhuma formação atual está disponível para um assalto.",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "Estas são condições mínimas para um assalto automático, não uma estimativa de vitória. Ordens, acesso, força inimiga e largura de frente ainda importam.",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "Assalto automático: {0:N0} de {1:N0} formações atingem o mínimo.",
+  "Already fighting: {0:N0}": "Já combatendo: {0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "Ordens explícitas: {0:N0}; pisos automáticos de condição não se aplicam.",
+  "Plans paused: {0:N0}": "Planos pausados: {0:N0}",
+  "Recovering: {0:N0}": "Em recuperação: {0:N0}",
+  "Waiting for organisation: {0:N0}": "Aguardando moral: {0:N0}",
+  "Waiting for supply: {0:N0}": "Aguardando suprimentos: {0:N0}"
+}

@@ -1,0 +1,6 @@
+{
+  "TERRITORIAL PACKAGE": "ENSEMBLE TERRITORIAL",
+  "Select regions to see their actual location before signing.": "Sélectionne des régions pour voir leur emplacement exact avant de signer.",
+  "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.": "Or : tu donnes. Vert : tu demandes. Hachures : indépendance, non annexion. Aperçu seul ; aucune frontière ne change avant l'accord.",
+  "How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}": "Comment ils l'évaluent, en points\nL'argent : {0}\nLa terre : {1}\nLes traités : {2}\nCohésion des frontières : {6}\nAnciens griefs : {3}\nAu total : {4} — ils signent à 0 ou plus\n\nNotre évaluation : {5}"
+}

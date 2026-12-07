@@ -1,0 +1,12 @@
+{
+  "3D terrain relief": "Rilievo 3D del terreno",
+  "Physically elevates mountain ranges and gently recesses deep ocean basins in 3D on both the globe and flat map. Paper mode always stays flat. Disable for a completely smooth sphere and lower GPU vertex load. Changes immediately.": "Eleva fisicamente le catene montuose e incava leggermente i bacini oceanici in 3D sia sul globo sia sulla mappa piana. La modalità carta resta sempre piana. Disattiva per una sfera completamente liscia e un carico inferiore sui vertici della GPU. Si applica subito.",
+  "3D upscaling mode": "Modalità di upscaling 3D",
+  "How the 3D map scales when rendered below native resolution. Auto uses FSR 1.0 below 100% scale on Vulkan; FSR 2.2 adds temporal reconstruction on Vulkan; Bilinear is used on Compatibility or when selected. Changes immediately.": "Come viene scalata la mappa 3D quando il rendering è inferiore alla risoluzione nativa. Auto usa FSR 1.0 sotto il 100% di scala su Vulkan; FSR 2.2 aggiunge la ricostruzione temporale su Vulkan; Bilineare è usato su Compatibility o se selezionato. Si applica subito.",
+  "map.upscale.auto": "Auto (FSR 1.0 sotto il 100%)",
+  "map.upscale.fsr": "FSR 1.0 (Spaziale)",
+  "map.upscale.fsr2": "FSR 2.2 (Temporale)",
+  "map.upscale.bilinear": "Bilineare",
+  "FSR sharpness": "Nitidezza FSR",
+  "Edge sharpening filter strength for FSR 1.0 and FSR 2.2 upscaling (0 is sharpest, 2 is softest). Changes immediately.": "Intensità del filtro di nitidezza dei bordi per l'upscaling FSR 1.0 e FSR 2.2 (0 è il più nitido, 2 il più morbido). Si applica subito."
+}

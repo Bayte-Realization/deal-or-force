@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "國土出現孤立飛地",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "有 {0} 個省份同本土隔絕成飛地。{1} 掌握住最短接駁走廊，涉及 {2} 個省，預算價大約 {3}。",
+  "{0} provinces are cut off from the rest. {1}": "有 {0} 個省份同本土隔絕成飛地。{1}",
+  "No short way through a neighbour can be bought.": "暫時冇辦法向鄰國買入捷徑走廊。",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "呢塊飛地喺陸地上並冇同本土相連。買地請求只係買返條連接通道經過嘅地區，而唔係開火搶地。",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "對方答應之前遞交請求唔會花任何錢。而塊孤立飛地本身亦唔會拎出嚟放盤賣。",
+  "There is nothing to send just now. The piece stays where it is.": "暫時冇方案可以遞交。塊飛地維持原狀。",
+  "Cut off": "被切斷",
+  "The way": "接駁通道",
+  "Ask for the way through": "請求買入連接通道",
+  "See why it cannot be asked": "查看為何無法提出請求",
+  "The ask has been sent.": "買地請求已經送出。",
+  "Joining detached land is switched off.": "接回孤立飛地機制已經關閉。",
+  "The country is in one piece.": "國土領土完整相連，並無飛地。",
+  "The way through is not a country that can sell it.": "條過境走廊背後並唔係一個有權出售領土嘅主權國家。",
+  "They cannot be asked just now.": "目前時機唔適合向佢哋開聲提出請求。",
+  "There is no price they would take.": "出幾多錢佢哋都唔會肯賣。",
+  "The way through costs more than this country will spend.": "買起條連接通道嘅要價高過本國願意動用嘅上限。"
+}

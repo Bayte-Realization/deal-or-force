@@ -1,0 +1,21 @@
+{
+  "Country rankings": "Classement des pays",
+  "Compare the countries you can inspect. This index is not a prediction of victory.": "Compare les pays que tu peux observer. Cet indice ne prédit pas la victoire.",
+  "Country rankings · no visible territorial statistics": "Classement des pays · aucune statistique territoriale visible",
+  "Overall rank #{0} · index {1}/100": "Rang mondial #{0} · indice {1}/100",
+  "Ranking index": "Indice",
+  "Refresh rankings": "Actualiser",
+  "Ranking country dossier": "Dossier du pays",
+  "Open the full country rankings": "Ouvrir le classement complet des pays",
+  "Find a country or tag...": "Trouver un pays ou un code...",
+  "Descending": "Décroissant",
+  "Ascending": "Croissant",
+  "Ground power": "Puissance terrestre",
+  "Tech.": "Tech.",
+  "Living std.": "Niv. de vie",
+  "Overall index": "Indice global",
+  "{0} countries · page {1}/{2}": "{0} pays · page {1}/{2}",
+  "Select a country to inspect its position.": "Sélectionne un pays pour examiner son rang.",
+  "Index: GDP {0}% · population {1}% · ground power {2}% · technology {3}%.": "Indice : PIB {0} % · population {1} % · puissance terrestre {2} % · technologie {3} %.",
+  "Each component is divided by the largest visible value. Ground power sums existing army power; fleets and aircraft are not included. Living standards are a separate comparison. Hidden and landless countries are not ranked. Weights are moddable in game/interface.": "Chaque composante est divisée par la plus grande valeur visible. La puissance terrestre additionne la puissance des armées existantes ; flottes et aviation ne sont pas comptées. Le niveau de vie fait l'objet d'une comparaison séparée. Les pays masqués ou sans territoire ne sont pas classés. Les coefficients sont moddables dans game/interface."
+}

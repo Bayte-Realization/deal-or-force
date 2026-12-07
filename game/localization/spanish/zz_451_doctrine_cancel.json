@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} abandona su doctrina de guerra: {2}.",
+  "chronicle.strategy_abandoned": "{0} abandona su gran estrategia: {2}.",
+  "doctrine.err.not_held": "Esta doctrina no está vigente.",
+  "doctrine.err.abandon_cost": "Abandonar esta doctrina cuesta {0} puntos políticos.",
+  "doctrine.err.not_studying": "Esta doctrina no está estudiando ningún artículo en este momento.",
+  "doctrine.err.no_strategy": "Actualmente no hay ningún rumbo estratégico vigente.",
+  "doctrine.ui.abandon_doctrine_btn": "Abandonar doctrina",
+  "doctrine.ui.abandon_short_btn": "Abandonar",
+  "doctrine.ui.cancel_first_study_btn": "Cancelar estudio",
+  "doctrine.ui.confirm_abandon_pp_fmt": "¿Confirmar abandono (−{0} PP)?",
+  "doctrine.ui.confirm_abandon_free": "¿Confirmar abandono?",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "Abandonar {0}: borra todos los artículos aprendidos de este libro, cuesta {1} puntos políticos e impone {2} días de reinstrucción. Haz clic otra vez para confirmar.",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "Abandonar {0}: borra todos los artículos aprendidos de este libro e impone {1} días de reinstrucción. Haz clic otra vez para confirmar.",
+  "doctrine.ui.cancel_first_study_tip_fmt": "Cancelar el estudio inicial de {0} antes de que el libro entre en vigor (gratis, sin reinstrucción). La experiencia ya gastada no se reembolsa.",
+  "doctrine.ui.cancel_study_btn": "Cancelar estudio",
+  "doctrine.ui.cancel_study_tip": "Cancelar el artículo que se está estudiando ahora. Los artículos aprendidos se conservan; la experiencia ya gastada no se reembolsa.",
+  "doctrine.ui.abandon_course_btn": "Abandonar rumbo",
+  "doctrine.ui.abandon_course_tip": "Abandonar el rumbo estratégico activo (0 puntos políticos). Sus modificadores terminan de inmediato; adoptar un nuevo rumbo más adelante cuesta su precio político íntegro. Haz clic otra vez para confirmar.",
+  "doctrine.ui.adopt_paid_fmt": "Tomar este rumbo ({0})",
+  "doctrine.ui.inspect_shelf_manage_tip": "Abrir este estante en el Libro de la Guerra para estudiar artículos, cancelar estudios o abandonar una doctrina activa."
+}

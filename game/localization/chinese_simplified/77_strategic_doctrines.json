@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "机动战",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "先敌抵达者赢得战争：依靠快速纵队、充足燃料与敞开侧翼，而非死守坚固防线。",
+  "War of attrition": "消耗战",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "战争就是不断向对手开出的账单，直到对方再也无力支付：兵员补充、炮弹消耗与持久耐力。",
+  "Defence of the homeland": "本土防卫",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "战火就在子弟兵的家园打响：防线屹立不倒、各县区自行武装，而流血耗竭的是入侵之敌。",
+  "Professional cadre": "职业化骨干常备军",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "兵贵精而不贵多，和平时期便以充裕预算维持高素质——这是军队在打响第一枪前便已掌握的底气。",
+  "Universal levy": "全民征召",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "整个国家即是后备军：每个地区自成连队，兵员补充本就站在乡里之中。",
+  "Command of the air": "制空权战略",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "胜负在头顶云霄决出：掌握制空权的一方，夺取同一寸土地所流的血便更少。",
+  "Command of the sea": "制海权战略",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "胜负在碧波之上决出：贸易通或不通，没有任何陆上强权能在海洋被封锁后撑到最后。",
+  "chronicle.strategy_adopted": "{0}宣告了国家大战略：{2}。",
+  "chronicle.strategy_changed": "{0}变更了大战略方针：{2}。",
+  "No such strategy is written.": "并无此项战略记载。",
+  "This is already the country's strategy.": "本国当前已采用该大战略。",
+  "Changing the grand strategy costs {0} political points.": "变更大战略需要消耗 {0} 点政治点数。"
+}

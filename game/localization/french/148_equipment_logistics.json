@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "Le remplacement de l'équipement est désactivé.",
+  "Equipment establishment is complete.": "La dotation en équipement est complète.",
+  "No funded national equipment delivery.": "Aucune livraison nationale d'équipement financée.",
+  "Equipment deliveries resume after landing.": "Les livraisons d'équipement reprennent après le débarquement.",
+  "No supply route for equipment replacements.": "Aucune route de ravitaillement pour remplacer l'équipement.",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "Équipement et effectifs sont remplacés séparément. Les munitions sont un consommable, pas le taux d'équipement.",
+  "Equipment deliveries await depot materials: {0}.": "Les livraisons d'équipement attendent des matériaux en dépôt : {0}.",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "Plafond de livraison d'équipement : +{0:0.0} points de pourcentage/jour ; les livraisons réelles partagent les stocks des dépôts selon la priorité de renfort.",
+  "Durable materials at that ceiling: {0}.": "Matériaux durables à ce plafond : {0}.",
+  "Equipment deliveries continue in combat at a reduced rate.": "Les livraisons d'équipement se poursuivent au combat à rythme réduit.",
+  "{0}: {1:0.###}": "{0} : {1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "Dépôt stratégique de {0} : {1:0.0} sur {2:0.0} de capacité ({3:P0})\nRéapprovisionnement quotidien par l'industrie et les importations : +{4:0.00}\nOpérations quotidiennes : -{5:0.00}\nRemplacements quotidiens d'équipement durable : -{6:0.00}\nPertes humaines, équipement durable et munitions sont distincts. Les livraisons consomment des matériaux réels du dépôt."
+}

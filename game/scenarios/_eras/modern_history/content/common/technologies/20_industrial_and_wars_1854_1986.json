@@ -1,0 +1,1900 @@
+{
+  "railways": {
+    "name": "Railways",
+    "description": "Iron tracks and steam locomotives move coal, grain and divisions across continents in days instead of weeks.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1830",
+    "cost": 900,
+    "requires": [
+      "steam_power"
+    ],
+    "effects": {
+      "supply": 0.1,
+      "output": 0.04
+    }
+  },
+  "mechanized_textile_mills": {
+    "name": "Steam-powered weaving sheds",
+    "description": "Self-acting mules and iron power looms turn urban mill towns into industrial export hubs.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1825",
+    "cost": 330,
+    "requires": [
+      "jacquard_loom_control",
+      "steam_power"
+    ],
+    "effects": {
+      "output": 0.025
+    }
+  },
+  "bessemer_steel_process": {
+    "name": "Bessemer steel converters",
+    "description": "Blasting air through molten pig iron produces cheap structural steel for rails, bridges and boilers.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1856",
+    "cost": 420,
+    "requires": [
+      "puddling_iron_forges",
+      "railways"
+    ],
+    "effects": {
+      "output": 0.03,
+      "construction_cost": -0.015
+    }
+  },
+  "precision_machine_tools": {
+    "name": "Turret lathes and steam hammers",
+    "description": "Heavy hydraulic presses and screw-cutting lathes machine boilers and rifles to fractions of a millimetre.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1845",
+    "cost": 380,
+    "requires": [
+      "interchangeable_parts",
+      "steam_power"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_speed": 0.02
+    }
+  },
+  "synthetic_coal_dyes": {
+    "name": "Coal-tar organic chemistry",
+    "description": "Distilling coke-oven tar launches synthetic dyes, pharmaceuticals and industrial reagents.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1856",
+    "cost": 415,
+    "requires": [
+      "leblanc_chemical_soda"
+    ],
+    "effects": {
+      "output": 0.02,
+      "research_speed": 0.015
+    }
+  },
+  "mineral_fertilizers": {
+    "name": "Superphosphate fertilizers",
+    "description": "Acid-treated mineral phosphates and guano replenish exhausted soils across densely farmed plains.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1842",
+    "cost": 370,
+    "requires": [
+      "leblanc_chemical_soda",
+      "enclosed_crop_yields"
+    ],
+    "effects": {
+      "output": 0.025
+    }
+  },
+  "high_pressure_boilers": {
+    "name": "High-pressure compound steam",
+    "description": "Riveted multi-tubular boilers boost locomotive and shipboard engine efficiency while saving coal.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1832",
+    "cost": 350,
+    "requires": [
+      "steam_power",
+      "puddling_iron_forges"
+    ],
+    "effects": {
+      "output": 0.02,
+      "construction_speed": 0.015
+    }
+  },
+  "open_hearth_furnaces": {
+    "name": "Open-hearth Martin steel",
+    "description": "Regenerative gas furnaces smelt scrap and ore into uniform high-grade plate steel for warships.",
+    "category": "industry",
+    "era": "industrial",
+    "anchor": "1865",
+    "cost": 460,
+    "requires": [
+      "bessemer_steel_process"
+    ],
+    "effects": {
+      "output": 0.025,
+      "shipbuilding_speed": 0.02
+    }
+  },
+  "public_education": {
+    "name": "Public primary schooling",
+    "description": "Compulsory state schools teach reading, arithmetic and civic history to townsfolk and peasant children alike.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1835",
+    "cost": 350,
+    "requires": [
+      "polytechnic_institutes",
+      "nationalism"
+    ],
+    "effects": {
+      "research_speed": 0.04,
+      "assimilation": 0.015
+    }
+  },
+  "mass_parties": {
+    "name": "Mass political parties",
+    "description": "Organized national caucuses, newspapers and rallies turn parliamentary clubs into mass movements.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1848",
+    "cost": 390,
+    "requires": [
+      "constitutional_charters",
+      "public_education"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "militia_readiness": 0.015
+    }
+  },
+  "limited_liability_acts": {
+    "name": "Limited-liability corporations",
+    "description": "Capping shareholder losses channels private savings into railways, mines and industrial banks.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1855",
+    "cost": 410,
+    "requires": [
+      "central_bank_notes",
+      "napoleonic_civil_codes"
+    ],
+    "effects": {
+      "credit_capacity": 0.025,
+      "borrowing_cost": -0.015
+    }
+  },
+  "antiseptic_germ_theory": {
+    "name": "Antiseptic surgery and bacteriology",
+    "description": "Sterilized surgical wards and germ theory slash post-operative mortality in hospitals and field tents.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1865",
+    "cost": 450,
+    "requires": [
+      "smallpox_vaccination",
+      "public_education"
+    ],
+    "effects": {
+      "output": 0.02,
+      "reinforcement_rate": 0.02
+    }
+  },
+  "sanitary_sewer_works": {
+    "name": "Municipal water and sewers",
+    "description": "Intercepting brick sewers and filtered water mains halt cholera outbreaks in growing factory metropolises.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1858",
+    "cost": 425,
+    "requires": [
+      "smallpox_vaccination",
+      "gas_street_lighting"
+    ],
+    "effects": {
+      "construction_speed": 0.02,
+      "output": 0.015
+    }
+  },
+  "rotary_steam_press": {
+    "name": "Cylindrical steam presses",
+    "description": "Wood-pulp newsprint and rotary cylinder presses print tens of thousands of daily newspapers an hour.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1846",
+    "cost": 385,
+    "requires": [
+      "public_education",
+      "precision_machine_tools"
+    ],
+    "effects": {
+      "research_speed": 0.025
+    }
+  },
+  "statistical_census_bureaus": {
+    "name": "National statistical bureaus",
+    "description": "Regular population censuses and trade returns guide tariff policy, conscription quotas and budgets.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1851",
+    "cost": 395,
+    "requires": [
+      "cadastral_tax_surveys",
+      "mass_parties"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "research_speed": 0.015
+    }
+  },
+  "universal_suffrage_idea": {
+    "name": "Universal suffrage campaigns",
+    "description": "Expanding the ballot beyond property owners deepens popular legitimacy and civic participation.",
+    "category": "society",
+    "era": "industrial",
+    "anchor": "1867",
+    "cost": 470,
+    "requires": [
+      "mass_parties",
+      "rotary_steam_press"
+    ],
+    "effects": {
+      "militia_readiness": 0.02,
+      "tax_efficiency": 0.015
+    }
+  },
+  "percussion_cap_rifles": {
+    "name": "Percussion-cap muskets",
+    "description": "Copper fulminate caps ignite reliable shots even in pouring rain where flintlocks misfire.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1838",
+    "cost": 360,
+    "requires": [
+      "flintlock_bayonet",
+      "interchangeable_parts"
+    ],
+    "effects": {
+      "army_attack": 0.025
+    }
+  },
+  "minie_ball_rifling": {
+    "name": "Rifled Minie muskets",
+    "description": "Conical expanding bullets load as quickly as smoothbores while tripling accurate infantry range.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1849",
+    "cost": 395,
+    "requires": [
+      "percussion_cap_rifles"
+    ],
+    "effects": {
+      "army_attack": 0.025,
+      "army_defense": 0.015
+    }
+  },
+  "breech_loading_rifles": {
+    "name": "Breech-loading bolt rifles",
+    "description": "Metallic cartridges and breech bolts let soldiers reload while lying prone behind earthworks.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1864",
+    "cost": 455,
+    "requires": [
+      "minie_ball_rifling",
+      "precision_machine_tools"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "army_defense": 0.02
+    }
+  },
+  "rifled_steel_artillery": {
+    "name": "Rifled steel breech cannon",
+    "description": "Cast steel barrels fire elongated explosive shells miles farther than bronze smoothbores.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1860",
+    "cost": 440,
+    "requires": [
+      "bessemer_steel_process",
+      "shrapnel_artillery_shells"
+    ],
+    "effects": {
+      "army_attack": 0.03
+    }
+  },
+  "ironclad_warships": {
+    "name": "Armoured steam ironclads",
+    "description": "Wrought-iron belt armour over steam hulls shrugs off solid shot and makes wooden line ships obsolete.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1859",
+    "cost": 435,
+    "requires": [
+      "bessemer_steel_process",
+      "screw_propeller"
+    ],
+    "effects": {
+      "shipbuilding_speed": 0.02,
+      "naval_speed": 0.02
+    }
+  },
+  "repeating_carbines": {
+    "name": "Tubular repeating carbines",
+    "description": "Lever and magazine repeaters deliver rapid burst fire for cavalry scouts and flank guards.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1863",
+    "cost": 450,
+    "requires": [
+      "breech_loading_rifles"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "organisation_recovery": 0.015
+    }
+  },
+  "rail_mobilization_plans": {
+    "name": "Railway mobilization timetables",
+    "description": "Synchronized train schedules concentrate reserve corps on threatened borders before enemies can react.",
+    "category": "military",
+    "era": "industrial",
+    "anchor": "1866",
+    "cost": 465,
+    "requires": [
+      "railways",
+      "general_staff_war_college"
+    ],
+    "effects": {
+      "army_speed": 0.03,
+      "reinforcement_rate": 0.025
+    }
+  },
+  "screw_propeller": {
+    "name": "Submerged screw propellers",
+    "description": "Stern-mounted bronze propellers replace vulnerable sidewheels below the waterline on oceanic hulls.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1840",
+    "cost": 370,
+    "requires": [
+      "steam_paddle_packets",
+      "high_pressure_boilers"
+    ],
+    "effects": {
+      "naval_speed": 0.03,
+      "shipbuilding_speed": 0.02
+    }
+  },
+  "telegraph": {
+    "name": "Electric telegraph",
+    "description": "Morse wires strung along railway embankments carry orders, prices and warnings across nations instantaneously.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1844",
+    "cost": 385,
+    "requires": [
+      "semaphore_telegraph",
+      "precision_machine_tools"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "trade_reach": 0.03,
+      "research_speed": 0.02
+    }
+  },
+  "transoceanic_cables": {
+    "name": "Submarine telegraph cables",
+    "description": "Gutta-percha insulated copper cables link continents across ocean floors for instant diplomacy and trade.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1866",
+    "cost": 465,
+    "requires": [
+      "telegraph",
+      "screw_propeller"
+    ],
+    "effects": {
+      "trade_reach": 0.035,
+      "naval_speed": 0.015
+    }
+  },
+  "iron_hull_freighters": {
+    "name": "Iron-hulled cargo steamers",
+    "description": "Riveted iron hulls hold far larger coal bunkers and grain holds than wooden clipper ships.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1852",
+    "cost": 405,
+    "requires": [
+      "screw_propeller",
+      "puddling_iron_forges"
+    ],
+    "effects": {
+      "trade_reach": 0.025,
+      "supply": 0.02
+    }
+  },
+  "military_rail_corps": {
+    "name": "Field railway construction corps",
+    "description": "Specialized sappers repair blown viaducts and lay temporary supply spurs behind advancing armies.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1862",
+    "cost": 445,
+    "requires": [
+      "railways",
+      "telegraph"
+    ],
+    "effects": {
+      "supply": 0.03,
+      "army_speed": 0.02
+    }
+  },
+  "suez_canal_engineering": {
+    "name": "Interoceanic steam dredging",
+    "description": "Bucket dredgers and steam excavators carve sea-level ship canals through desert and marsh isthmuses.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1869",
+    "cost": 480,
+    "requires": [
+      "inland_lock_canals",
+      "high_pressure_boilers"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "trade_reach": 0.025
+    }
+  },
+  "field_telegraph_wagons": {
+    "name": "Mobile field telegraph trains",
+    "description": "Reel wagons unroll insulated wire from headquarters straight to corps commanders on the front.",
+    "category": "logistics",
+    "era": "industrial",
+    "anchor": "1855",
+    "cost": 415,
+    "requires": [
+      "telegraph",
+      "canned_field_rations"
+    ],
+    "effects": {
+      "organisation_recovery": 0.02,
+      "supply": 0.02
+    }
+  },
+  "electrification": {
+    "name": "Polyphase power grids",
+    "description": "Alternating-current dynamos and transformers replace tangled overhead belt shafts in modern factories.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1885",
+    "cost": 520,
+    "requires": [
+      "telegraph",
+      "open_hearth_furnaces"
+    ],
+    "effects": {
+      "output": 0.035,
+      "construction_speed": 0.025
+    }
+  },
+  "internal_combustion": {
+    "name": "Four-stroke combustion engines",
+    "description": "Compact liquid-fuelled engines deliver mobile power without heavy boilers or coal tenders.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1886",
+    "cost": 530,
+    "requires": [
+      "precision_machine_tools",
+      "high_pressure_boilers"
+    ],
+    "effects": {
+      "output": 0.025,
+      "army_speed": 0.02
+    }
+  },
+  "industrial_chemicals": {
+    "name": "Solvay chemical plants",
+    "description": "Continuous chemical synthesis supplies explosives, glass, pulp and pharmaceuticals at industrial scale.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1882",
+    "cost": 500,
+    "requires": [
+      "synthetic_coal_dyes",
+      "mineral_fertilizers"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_cost": -0.01
+    }
+  },
+  "steam_turbine_generators": {
+    "name": "Parsons steam turbines",
+    "description": "Multi-stage axial steam turbines generate megawatts for power grids and propel fast battlecruisers.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1890",
+    "cost": 560,
+    "requires": [
+      "electrification",
+      "open_hearth_furnaces"
+    ],
+    "effects": {
+      "output": 0.03,
+      "naval_speed": 0.02
+    }
+  },
+  "aluminum_electrolysis": {
+    "name": "Electrolytic light metallurgy",
+    "description": "High-current smelters turn bauxite into abundant light-weight aluminum for industry and engineering.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1888",
+    "cost": 545,
+    "requires": [
+      "electrification",
+      "industrial_chemicals"
+    ],
+    "effects": {
+      "output": 0.02,
+      "construction_cost": -0.015
+    }
+  },
+  "petroleum_refining": {
+    "name": "Fractional oil refining",
+    "description": "Drilled crude wells and distillation towers produce kerosene, lubricants, diesel and high-octane fuel.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1878",
+    "cost": 485,
+    "requires": [
+      "industrial_chemicals",
+      "railways"
+    ],
+    "effects": {
+      "output": 0.025,
+      "supply": 0.02
+    }
+  },
+  "telephone_exchanges": {
+    "name": "Urban telephone switchboards",
+    "description": "Voice circuits and central exchanges connect banks, ministries and factory floor supervisors instantly.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1882",
+    "cost": 505,
+    "requires": [
+      "telegraph",
+      "electrification"
+    ],
+    "effects": {
+      "research_speed": 0.025,
+      "trade_reach": 0.02
+    }
+  },
+  "taylorist_assembly_lines": {
+    "name": "Moving assembly lines",
+    "description": "Subdivided tasks and overhead conveyors mass-produce vehicles, rifles and shells at falling unit cost.",
+    "category": "industry",
+    "era": "imperialism",
+    "anchor": "1902",
+    "cost": 620,
+    "requires": [
+      "internal_combustion",
+      "electrification"
+    ],
+    "effects": {
+      "output": 0.035,
+      "construction_speed": 0.02
+    }
+  },
+  "colonial_administration": {
+    "name": "Chartered colonial ministries",
+    "description": "Telegraph-linked governorates organize plantations, customs posts and colonial garrisons overseas.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1880",
+    "cost": 495,
+    "requires": [
+      "statistical_census_bureaus",
+      "transoceanic_cables"
+    ],
+    "effects": {
+      "tax_efficiency": 0.02,
+      "settlement": 0.025
+    }
+  },
+  "social_insurance_laws": {
+    "name": "Workers health and pension funds",
+    "description": "Contributory sickness, accident and old-age insurance stabilizes urban industrial labour.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1884",
+    "cost": 515,
+    "requires": [
+      "mass_parties",
+      "statistical_census_bureaus"
+    ],
+    "effects": {
+      "output": 0.02,
+      "tax_efficiency": 0.015
+    }
+  },
+  "research_universities": {
+    "name": "Graduate research laboratories",
+    "description": "PhD seminars and dedicated university labs link pure physics and chemistry directly to national industry.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1876",
+    "cost": 475,
+    "requires": [
+      "public_education",
+      "antiseptic_germ_theory"
+    ],
+    "effects": {
+      "research_speed": 0.04
+    }
+  },
+  "gold_standard_clearing": {
+    "name": "International gold clearing",
+    "description": "Convertible gold parities and telegraphic clearing houses anchor global capital flows and trade bills.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1875",
+    "cost": 470,
+    "requires": [
+      "limited_liability_acts",
+      "transoceanic_cables"
+    ],
+    "effects": {
+      "credit_capacity": 0.025,
+      "borrowing_cost": -0.015
+    }
+  },
+  "mass_circulation_press": {
+    "name": "Wire-service national dailies",
+    "description": "Telegraphed dispatches and cheap penny dailies forge a shared national conversation across every region.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1892",
+    "cost": 565,
+    "requires": [
+      "rotary_steam_press",
+      "telephone_exchanges"
+    ],
+    "effects": {
+      "research_speed": 0.02,
+      "assimilation": 0.02
+    }
+  },
+  "public_health_ministries": {
+    "name": "Pasteurized food and public clinics",
+    "description": "Milk pasteurization, vaccines and municipal dispensaries cut infant mortality and lengthen working lives.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1898",
+    "cost": 595,
+    "requires": [
+      "antiseptic_germ_theory",
+      "sanitary_sewer_works"
+    ],
+    "effects": {
+      "output": 0.02,
+      "reinforcement_rate": 0.02
+    }
+  },
+  "hague_diplomatic_conventions": {
+    "name": "International arbitration treaties",
+    "description": "Multilateral conventions codify prize courts, neutral rights and diplomatic arbitration mechanisms.",
+    "category": "society",
+    "era": "imperialism",
+    "anchor": "1899",
+    "cost": 605,
+    "requires": [
+      "universal_suffrage_idea",
+      "gold_standard_clearing"
+    ],
+    "effects": {
+      "trade_reach": 0.02,
+      "credit_capacity": 0.015
+    }
+  },
+  "smokeless_powder_rifles": {
+    "name": "Smokeless box-magazine rifles",
+    "description": "Nitrocellulose propellants give high-velocity flat trajectories without blinding smoke clouds.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1886",
+    "cost": 530,
+    "requires": [
+      "repeating_carbines",
+      "industrial_chemicals"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "army_defense": 0.02
+    }
+  },
+  "maxim_machine_guns": {
+    "name": "Recoil-operated machine guns",
+    "description": "Water-cooled belt-fed machine guns allow small squads to hold wide frontages against mass assaults.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1888",
+    "cost": 545,
+    "requires": [
+      "smokeless_powder_rifles"
+    ],
+    "effects": {
+      "army_defense": 0.035
+    }
+  },
+  "quick_firing_recoil_guns": {
+    "name": "Hydro-pneumatic recoil artillery",
+    "description": "Recoil buffers return field guns smoothly to battery without re-aiming after every shot.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1897",
+    "cost": 590,
+    "requires": [
+      "rifled_steel_artillery",
+      "smokeless_powder_rifles"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "support_recovery": 0.02
+    }
+  },
+  "pre_dreadnought_armour": {
+    "name": "Face-hardened turret battleships",
+    "description": "Nickel-steel cemented plate and rotating twin turrets dominate late nineteenth-century sea battles.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1892",
+    "cost": 565,
+    "requires": [
+      "ironclad_warships",
+      "open_hearth_furnaces"
+    ],
+    "effects": {
+      "shipbuilding_speed": 0.02,
+      "naval_speed": 0.015
+    }
+  },
+  "self_propelled_torpedoes": {
+    "name": "Gyro-guided torpedoes and destroyers",
+    "description": "Fast torpedo boats and submarines threaten capital ships near coasts and narrow straits.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1884",
+    "cost": 515,
+    "requires": [
+      "ironclad_warships",
+      "precision_machine_tools"
+    ],
+    "effects": {
+      "naval_speed": 0.02,
+      "army_defense": 0.01
+    }
+  },
+  "barbed_wire_entrenchments": {
+    "name": "Barbed-wire field entrenchments",
+    "description": "Steel wire entanglements combined with deep dugouts turn open terrain into lethal killing zones.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1899",
+    "cost": 600,
+    "requires": [
+      "maxim_machine_guns",
+      "bessemer_steel_process"
+    ],
+    "effects": {
+      "entrenchment_speed": 0.035,
+      "army_defense": 0.02
+    }
+  },
+  "dreadnought_fire_control": {
+    "name": "All-big-gun dreadnoughts",
+    "description": "Central mechanical rangefinders direct uniform twelve-inch salvos across ten miles of open sea.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1905",
+    "cost": 640,
+    "requires": [
+      "pre_dreadnought_armour",
+      "steam_turbine_generators"
+    ],
+    "effects": {
+      "shipbuilding_speed": 0.025,
+      "naval_speed": 0.025
+    }
+  },
+  "colonial_expeditionary_corps": {
+    "name": "Overseas expeditionary logistics",
+    "description": "Light mountain batteries, quinine kits and chartered troopships project force to distant theatres.",
+    "category": "military",
+    "era": "imperialism",
+    "anchor": "1895",
+    "cost": 580,
+    "requires": [
+      "colonial_administration",
+      "rail_mobilization_plans"
+    ],
+    "effects": {
+      "supply": 0.02,
+      "army_speed": 0.02
+    }
+  },
+  "refrigerated_cargo_liners": {
+    "name": "Refrigerated ocean freighters",
+    "description": "Ammonia compressor holds carry chilled meat, dairy and fruit across hemispheres without spoilage.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1880",
+    "cost": 495,
+    "requires": [
+      "iron_hull_freighters",
+      "industrial_chemicals"
+    ],
+    "effects": {
+      "trade_reach": 0.025,
+      "supply": 0.02
+    }
+  },
+  "wireless_radio_telegraphy": {
+    "name": "Wireless spark telegraphy",
+    "description": "Hertzian radio masts reach warships at sea and isolated outposts without physical cables.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1898",
+    "cost": 595,
+    "requires": [
+      "transoceanic_cables",
+      "electrification"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "army_speed": 0.02,
+      "research_speed": 0.015
+    }
+  },
+  "oil_fired_boilers": {
+    "name": "Fuel-oil naval propulsion",
+    "description": "Sprayed bunker oil replaces back-breaking coal stoking, raising fleet speed and operating range.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1904",
+    "cost": 630,
+    "requires": [
+      "petroleum_refining",
+      "steam_turbine_generators"
+    ],
+    "effects": {
+      "naval_speed": 0.03,
+      "supply": 0.02
+    }
+  },
+  "transcontinental_railways": {
+    "name": "Transcontinental trunk lines",
+    "description": "Heavy steel trunk railways bind distant frontier provinces into one integrated domestic market.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1888",
+    "cost": 545,
+    "requires": [
+      "railways",
+      "military_rail_corps"
+    ],
+    "effects": {
+      "supply": 0.03,
+      "army_speed": 0.025,
+      "settlement": 0.015
+    }
+  },
+  "motorized_supply_lorries": {
+    "name": "Petrol supply trucks",
+    "description": "Solid-tire motor lorries haul shells and rations smoothly beyond the end of railway sidings.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1903",
+    "cost": 625,
+    "requires": [
+      "internal_combustion",
+      "macadam_highways"
+    ],
+    "effects": {
+      "supply": 0.03,
+      "army_speed": 0.025
+    }
+  },
+  "coaling_station_networks": {
+    "name": "Global coaling and bunkering stations",
+    "description": "Fortified oceanic coaling depots extend the operational reach of battle squadrons across every ocean.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1885",
+    "cost": 520,
+    "requires": [
+      "iron_hull_freighters",
+      "colonial_administration"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "trade_reach": 0.02
+    }
+  },
+  "field_ambulance_trains": {
+    "name": "Hospital evacuation trains",
+    "description": "Dedicated medical railcars evacuate wounded soldiers from clearing stations back to base hospitals.",
+    "category": "logistics",
+    "era": "imperialism",
+    "anchor": "1900",
+    "cost": 610,
+    "requires": [
+      "public_health_ministries",
+      "military_rail_corps"
+    ],
+    "effects": {
+      "reinforcement_rate": 0.025,
+      "organisation_recovery": 0.02
+    }
+  },
+  "haber_bosch_nitrogen": {
+    "name": "Synthetic ammonia fixation",
+    "description": "High-pressure catalytic synthesis pulls nitrogen from the air for fertilizers and propellant explosives.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1913",
+    "cost": 630,
+    "requires": [
+      "industrial_chemicals",
+      "mineral_fertilizers"
+    ],
+    "effects": {
+      "output": 0.03,
+      "supply": 0.02
+    }
+  },
+  "war_production_boards": {
+    "name": "National war production boards",
+    "description": "Central state allocation converts civilian car and textile factories to continuous munitions output.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1916",
+    "cost": 650,
+    "requires": [
+      "taylorist_assembly_lines",
+      "statistical_census_bureaus"
+    ],
+    "effects": {
+      "output": 0.03,
+      "construction_speed": 0.025
+    }
+  },
+  "synthetic_fuels_and_rubber": {
+    "name": "Coal liquefaction and synthetic rubber",
+    "description": "Chemical hydrogenation turns abundant domestic coal into aviation gasoline and vulcanized tires.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1930",
+    "cost": 720,
+    "requires": [
+      "haber_bosch_nitrogen",
+      "petroleum_refining"
+    ],
+    "effects": {
+      "output": 0.025,
+      "supply": 0.025
+    }
+  },
+  "hydroelectric_dams": {
+    "name": "High-dam hydroelectricity",
+    "description": "Massive concrete river dams deliver cheap baseload electricity for aluminum smelters and tool plants.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1932",
+    "cost": 730,
+    "requires": [
+      "steam_turbine_generators",
+      "war_production_boards"
+    ],
+    "effects": {
+      "output": 0.03,
+      "construction_speed": 0.02
+    }
+  },
+  "duralumin_airframe_alloys": {
+    "name": "Heat-treated aircraft alloys",
+    "description": "High-strength aluminum-copper sheets allow stressed-skin monoplanes to fly faster and higher.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1925",
+    "cost": 690,
+    "requires": [
+      "aluminum_electrolysis",
+      "taylorist_assembly_lines"
+    ],
+    "effects": {
+      "output": 0.02,
+      "support_recovery": 0.025
+    }
+  },
+  "mass_tractor_mechanization": {
+    "name": "Tractor mechanization of farms",
+    "description": "Assembly-line farm tractors free millions of rural labourers for industrial cities and factories.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1928",
+    "cost": 705,
+    "requires": [
+      "internal_combustion",
+      "taylorist_assembly_lines"
+    ],
+    "effects": {
+      "output": 0.03
+    }
+  },
+  "central_economic_planning": {
+    "name": "Multi-year industrial quotas",
+    "description": "State investment banks and planning ministries concentrate capital into steel, power and heavy machinery.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1934",
+    "cost": 745,
+    "requires": [
+      "war_production_boards"
+    ],
+    "effects": {
+      "construction_speed": 0.03,
+      "construction_cost": -0.015
+    }
+  },
+  "nuclear_fission_physics": {
+    "name": "Controlled nuclear fission",
+    "description": "Cyclotrons and graphite-moderated piles unlock atomic energy physics and isotope separation.",
+    "category": "industry",
+    "era": "total_war",
+    "anchor": "1942",
+    "cost": 800,
+    "requires": [
+      "research_universities",
+      "hydroelectric_dams"
+    ],
+    "effects": {
+      "research_speed": 0.045
+    }
+  },
+  "total_mobilization_acts": {
+    "name": "Total national mobilization",
+    "description": "Ration cards, labour conscription and reserve call-ups harness every citizen to sustained war effort.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1915",
+    "cost": 645,
+    "requires": [
+      "mass_conscription",
+      "war_production_boards"
+    ],
+    "effects": {
+      "recruitment_speed": 0.035,
+      "militia_readiness": 0.03
+    }
+  },
+  "broadcast_radio_networks": {
+    "name": "National broadcast radio",
+    "description": "Vacuum-tube radio transmitters carry speeches, weather bulletins and civic instruction into every home.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1924",
+    "cost": 685,
+    "requires": [
+      "wireless_radio_telegraphy",
+      "mass_circulation_press"
+    ],
+    "effects": {
+      "assimilation": 0.025,
+      "research_speed": 0.02
+    }
+  },
+  "penicillin_antibiotics": {
+    "name": "Deep-fermentation antibiotics",
+    "description": "Mass-produced penicillin cures battlefield sepsis and infectious pneumonia once fatal to troops.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1941",
+    "cost": 790,
+    "requires": [
+      "public_health_ministries",
+      "haber_bosch_nitrogen"
+    ],
+    "effects": {
+      "reinforcement_rate": 0.03,
+      "output": 0.02
+    }
+  },
+  "keynesian_fiscal_policy": {
+    "name": "Counter-cyclical fiscal policy",
+    "description": "Managed fiat credit and public-works deficits stabilize output during severe financial downturns.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1936",
+    "cost": 760,
+    "requires": [
+      "gold_standard_clearing",
+      "social_insurance_laws"
+    ],
+    "effects": {
+      "credit_capacity": 0.03,
+      "borrowing_cost": -0.015
+    }
+  },
+  "compulsory_secondary_schools": {
+    "name": "Universal technical schooling",
+    "description": "Compulsory secondary mathematics, drafting and chemistry fill factories with skilled technicians.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1922",
+    "cost": 675,
+    "requires": [
+      "public_education",
+      "research_universities"
+    ],
+    "effects": {
+      "research_speed": 0.035
+    }
+  },
+  "women_industrial_workforce": {
+    "name": "Full-workforce industrial integration",
+    "description": "Training women across munitions, transport and civil administration expands total national capacity.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1917",
+    "cost": 655,
+    "requires": [
+      "total_mobilization_acts",
+      "universal_suffrage_idea"
+    ],
+    "effects": {
+      "output": 0.025,
+      "recruitment_speed": 0.015
+    }
+  },
+  "cryptographic_signal_bureaus": {
+    "name": "Electromechanical codebreaking",
+    "description": "Rotor cipher machines and mathematical cryptanalysis read enemy radio traffic before operations launch.",
+    "category": "society",
+    "era": "total_war",
+    "anchor": "1939",
+    "cost": 775,
+    "requires": [
+      "broadcast_radio_networks",
+      "compulsory_secondary_schools"
+    ],
+    "effects": {
+      "research_speed": 0.025,
+      "army_defense": 0.02
+    }
+  },
+  "stormtrooper_infiltration": {
+    "name": "Stormtrooper infiltration tactics",
+    "description": "Small assault squads bypass strongpoints under creeping barrages to shatter enemy artillery and headquarters.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1917",
+    "cost": 655,
+    "requires": [
+      "barbed_wire_entrenchments",
+      "quick_firing_recoil_guns"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "army_speed": 0.02
+    }
+  },
+  "tracked_armour": {
+    "name": "Caterpillar armoured tanks",
+    "description": "Steel-armoured tracked vehicles crush barbed wire and cross shell-torn mud under direct cannon fire.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1916",
+    "cost": 650,
+    "requires": [
+      "internal_combustion",
+      "barbed_wire_entrenchments"
+    ],
+    "effects": {
+      "army_attack": 0.035,
+      "army_defense": 0.025
+    }
+  },
+  "military_aviation_corps": {
+    "name": "Tactical military aviation",
+    "description": "Synchronized machine-gun fighters and reconnaissance biplanes spot artillery fire and contest the skies.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1914",
+    "cost": 635,
+    "requires": [
+      "internal_combustion",
+      "wireless_radio_telegraphy"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "support_recovery": 0.025
+    }
+  },
+  "anti_aircraft_artillery": {
+    "name": "High-angle flak batteries",
+    "description": "Predictor-linked anti-aircraft guns and barrage balloons defend bridges, rail yards and troops from bombers.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1918",
+    "cost": 660,
+    "requires": [
+      "military_aviation_corps",
+      "quick_firing_recoil_guns"
+    ],
+    "effects": {
+      "army_defense": 0.025,
+      "support_losses": -0.02
+    }
+  },
+  "fleet_aircraft_carriers": {
+    "name": "Fast fleet aircraft carriers",
+    "description": "Armoured flight decks and folding-wing dive bombers strike enemy battlefleets hundreds of miles beyond gun range.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1927",
+    "cost": 700,
+    "requires": [
+      "dreadnought_fire_control",
+      "military_aviation_corps"
+    ],
+    "effects": {
+      "naval_speed": 0.02,
+      "shipbuilding_speed": 0.02
+    }
+  },
+  "mechanized_blitz_doctrine": {
+    "name": "Combined-arms mechanized deep battle",
+    "description": "Radio-linked tank corps, dive bombers and motorized infantry encircle whole front armies in days.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1938",
+    "cost": 770,
+    "requires": [
+      "tracked_armour",
+      "stormtrooper_infiltration"
+    ],
+    "effects": {
+      "army_speed": 0.035,
+      "army_attack": 0.03
+    }
+  },
+  "early_warning_radar": {
+    "name": "Cavity-magnetron radar chains",
+    "description": "Coastal and shipboard microwave radar detects incoming bombers and surface raiders in darkness and fog.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1940",
+    "cost": 785,
+    "requires": [
+      "anti_aircraft_artillery",
+      "cryptographic_signal_bureaus"
+    ],
+    "effects": {
+      "army_defense": 0.03,
+      "support_losses": -0.025
+    }
+  },
+  "submachine_guns_and_bazookas": {
+    "name": "Shaped-charge rockets and automatic carbines",
+    "description": "Stamped submachine guns and shoulder-fired hollow-charge launchers arm infantry against urban strongpoints and tanks.",
+    "category": "military",
+    "era": "total_war",
+    "anchor": "1942",
+    "cost": 800,
+    "requires": [
+      "smokeless_powder_rifles",
+      "tracked_armour"
+    ],
+    "effects": {
+      "army_attack": 0.025,
+      "army_defense": 0.025
+    }
+  },
+  "asphalt_highway_arteries": {
+    "name": "Multi-lane concrete highways",
+    "description": "Paved motorways carry heavy truck convoys and tank transporters smoothly across national regions.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1926",
+    "cost": 695,
+    "requires": [
+      "motorized_supply_lorries",
+      "oil_fired_boilers"
+    ],
+    "effects": {
+      "army_speed": 0.03,
+      "supply": 0.025
+    }
+  },
+  "tactical_air_transport": {
+    "name": "Twin-engine air cargo transports",
+    "description": "All-metal cargo planes drop ammunition, medicine and paratroopers to encircled garrisons.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1936",
+    "cost": 760,
+    "requires": [
+      "duralumin_airframe_alloys",
+      "military_aviation_corps"
+    ],
+    "effects": {
+      "supply": 0.025,
+      "army_speed": 0.02
+    }
+  },
+  "amphibious_landing_craft": {
+    "name": "Bow-ramp amphibious vessels",
+    "description": "Dedicated landing ships and amphibious tractors put tanks and trucks ashore directly onto unimproved beaches.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1942",
+    "cost": 800,
+    "requires": [
+      "fleet_aircraft_carriers",
+      "motorized_supply_lorries"
+    ],
+    "effects": {
+      "naval_speed": 0.02,
+      "reinforcement_rate": 0.025
+    }
+  },
+  "underway_fleet_replenishment": {
+    "name": "Underway fleet replenishment trains",
+    "description": "Floating oilers, repair ships and ammo tenders refuel entire task forces at sea without returning to port.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1943",
+    "cost": 805,
+    "requires": [
+      "oil_fired_boilers",
+      "fleet_aircraft_carriers"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "supply": 0.025
+    }
+  },
+  "pipeline_fuel_logistics": {
+    "name": "Portable military fuel pipelines",
+    "description": "Bolted steel field pipelines pump millions of gallons of fuel behind motorized armies across continents.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1944",
+    "cost": 815,
+    "requires": [
+      "petroleum_refining",
+      "asphalt_highway_arteries"
+    ],
+    "effects": {
+      "supply": 0.035
+    }
+  },
+  "convoy_escort_sonar": {
+    "name": "ASDIC sonar and convoy routing",
+    "description": "Echo-ranging escort destroyers and Liberty-style welded freighters protect oceanic lifelines from submarines.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1941",
+    "cost": 790,
+    "requires": [
+      "early_warning_radar",
+      "self_propelled_torpedoes"
+    ],
+    "effects": {
+      "trade_reach": 0.025,
+      "shipbuilding_speed": 0.02
+    }
+  },
+  "combat_engineering_bridging": {
+    "name": "Modular Bailey pontoon bridges",
+    "description": "Pre-fabricated steel trusses let combat engineers span wide destroyed rivers in a single night.",
+    "category": "logistics",
+    "era": "total_war",
+    "anchor": "1937",
+    "cost": 765,
+    "requires": [
+      "tracked_armour",
+      "asphalt_highway_arteries"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "reconstruction_speed": 0.03
+    }
+  },
+  "transistor": {
+    "name": "Semiconductor transistors",
+    "description": "Solid-state germanium and silicon switches shrink bulky vacuum-tube electronics onto tiny circuit boards.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1947",
+    "cost": 680,
+    "requires": [
+      "early_warning_radar",
+      "cryptographic_signal_bureaus"
+    ],
+    "effects": {
+      "research_speed": 0.04,
+      "output": 0.025
+    }
+  },
+  "mainframe_computers": {
+    "name": "Stored-program mainframe computers",
+    "description": "Magnetic-core memory mainframes automate engineering calculations, payrolls and logistics schedules.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1952",
+    "cost": 720,
+    "requires": [
+      "transistor"
+    ],
+    "effects": {
+      "research_speed": 0.04,
+      "tax_efficiency": 0.02
+    }
+  },
+  "civilian_nuclear_power": {
+    "name": "Pressurized nuclear power reactors",
+    "description": "Uranium fission plants supply uninterrupted baseload megawatts independent of coal or oil shipments.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1956",
+    "cost": 750,
+    "requires": [
+      "nuclear_fission_physics",
+      "hydroelectric_dams"
+    ],
+    "effects": {
+      "output": 0.035
+    }
+  },
+  "green_revolution_agronomy": {
+    "name": "High-yield dwarf cereals",
+    "description": "Hybrid dwarf wheat and rice paired with synthetic fertilizers and irrigation avert famine across Asia and Latin America.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1960",
+    "cost": 780,
+    "requires": [
+      "haber_bosch_nitrogen",
+      "mass_tractor_mechanization"
+    ],
+    "effects": {
+      "output": 0.03
+    }
+  },
+  "integrated_silicon_circuits": {
+    "name": "Monolithic integrated circuits",
+    "description": "Photolithography etches dozens of transistors onto a single silicon wafer for guidance and computing.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1961",
+    "cost": 790,
+    "requires": [
+      "transistor",
+      "mainframe_computers"
+    ],
+    "effects": {
+      "research_speed": 0.04,
+      "output": 0.025
+    }
+  },
+  "petrochemical_plastics": {
+    "name": "Polymer plastics and synthetic fibres",
+    "description": "Polyethylene, nylon and PVC pipelines cut manufacturing weights and construction costs across every sector.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1954",
+    "cost": 735,
+    "requires": [
+      "synthetic_fuels_and_rubber"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_cost": -0.015
+    }
+  },
+  "automated_nc_machining": {
+    "name": "Numerically controlled machine tools",
+    "description": "Punched-tape milling machines cut complex turbine blades and airframe bulkheads automatically.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1958",
+    "cost": 765,
+    "requires": [
+      "mainframe_computers",
+      "precision_machine_tools"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_speed": 0.02
+    }
+  },
+  "high_voltage_supergrids": {
+    "name": "Ultra-high-voltage power supergrids",
+    "description": "500-kilovolt regional transmission lines pool power reserves across entire continents with minimal line loss.",
+    "category": "industry",
+    "era": "cold_war",
+    "anchor": "1965",
+    "cost": 820,
+    "requires": [
+      "civilian_nuclear_power",
+      "hydroelectric_dams"
+    ],
+    "effects": {
+      "output": 0.025,
+      "reconstruction_speed": 0.025
+    }
+  },
+  "bretton_woods_institutions": {
+    "name": "Multilateral currency clearing",
+    "description": "Tariff reduction rounds and international reserve facilities revive cross-border commerce after global war.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1947",
+    "cost": 660,
+    "requires": [
+      "keynesian_fiscal_policy",
+      "hague_diplomatic_conventions"
+    ],
+    "effects": {
+      "credit_capacity": 0.03,
+      "trade_reach": 0.025
+    }
+  },
+  "postwar_welfare_state": {
+    "name": "Universal healthcare and housing",
+    "description": "National health services and prefabricated public housing rebuild shattered cities and raise workforce vitality.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1949",
+    "cost": 685,
+    "requires": [
+      "social_insurance_laws",
+      "keynesian_fiscal_policy"
+    ],
+    "effects": {
+      "output": 0.02,
+      "reconstruction_speed": 0.03
+    }
+  },
+  "national_science_foundations": {
+    "name": "State scientific grant agencies",
+    "description": "Long-term federal research grants sustain fundamental physics, computing and materials labs.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1951",
+    "cost": 710,
+    "requires": [
+      "compulsory_secondary_schools",
+      "nuclear_fission_physics"
+    ],
+    "effects": {
+      "research_speed": 0.04
+    }
+  },
+  "television_mass_media": {
+    "name": "National television broadcasting",
+    "description": "Microwave relay towers bring live national broadcasts into living rooms from coast to coast.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1955",
+    "cost": 740,
+    "requires": [
+      "broadcast_radio_networks",
+      "transistor"
+    ],
+    "effects": {
+      "assimilation": 0.025,
+      "research_speed": 0.015
+    }
+  },
+  "vaccine_eradication_drives": {
+    "name": "Mass polio and measles immunization",
+    "description": "Freeze-dried vaccines and cold-chain clinics wipe out crippling childhood epidemics nationwide.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1958",
+    "cost": 765,
+    "requires": [
+      "penicillin_antibiotics",
+      "postwar_welfare_state"
+    ],
+    "effects": {
+      "output": 0.02,
+      "reinforcement_rate": 0.02
+    }
+  },
+  "higher_education_expansion": {
+    "name": "Mass technical universities",
+    "description": "Expanded engineering polytechnics and student stipends multiply the ranks of graduate scientists.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1964",
+    "cost": 810,
+    "requires": [
+      "national_science_foundations",
+      "postwar_welfare_state"
+    ],
+    "effects": {
+      "research_speed": 0.04
+    }
+  },
+  "decolonization_civil_service": {
+    "name": "Post-colonial national administration",
+    "description": "Indigenous civil-service academies replace metropolitan officials with national planning cadres.",
+    "category": "society",
+    "era": "cold_war",
+    "anchor": "1962",
+    "cost": 795,
+    "requires": [
+      "bretton_woods_institutions",
+      "colonial_administration"
+    ],
+    "effects": {
+      "tax_efficiency": 0.025,
+      "settlement": 0.015
+    }
+  },
+  "jet_fighter_interceptors": {
+    "name": "Supersonic jet interceptors",
+    "description": "Swept-wing turbojet fighters climb past fifty thousand feet to intercept high-altitude bombers.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1948",
+    "cost": 675,
+    "requires": [
+      "duralumin_airframe_alloys",
+      "military_aviation_corps"
+    ],
+    "effects": {
+      "army_attack": 0.025,
+      "support_recovery": 0.025
+    }
+  },
+  "main_battle_tanks": {
+    "name": "Stabilized main battle tanks",
+    "description": "Cast sloped turrets, gyro-stabilized cannons and NBC seals fuse medium and heavy tank roles into one chassis.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1950",
+    "cost": 700,
+    "requires": [
+      "mechanized_blitz_doctrine",
+      "submachine_guns_and_bazookas"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "army_defense": 0.025
+    }
+  },
+  "surface_to_air_missiles": {
+    "name": "Guided surface-to-air missiles",
+    "description": "Radar-directed rocket batteries close upper altitudes to unescorted strategic reconnaissance and bombers.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1955",
+    "cost": 745,
+    "requires": [
+      "early_warning_radar",
+      "jet_fighter_interceptors"
+    ],
+    "effects": {
+      "army_defense": 0.03,
+      "support_losses": -0.025
+    }
+  },
+  "ballistic_missile_rocketry": {
+    "name": "Liquid-fuelled ballistic rocketry",
+    "description": "Multi-stage inertial rockets place heavy payloads into orbit and cross continents in thirty minutes.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1957",
+    "cost": 760,
+    "requires": [
+      "nuclear_fission_physics",
+      "jet_fighter_interceptors"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "research_speed": 0.02
+    }
+  },
+  "assault_rifles_standard": {
+    "name": "Intermediate-cartridge assault rifles",
+    "description": "Selective-fire automatic rifles standardize squad firepower from close-quarters rooms out to four hundred metres.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1949",
+    "cost": 685,
+    "requires": [
+      "submachine_guns_and_bazookas",
+      "automated_nc_machining"
+    ],
+    "effects": {
+      "army_attack": 0.025,
+      "recruitment_cost": -0.015
+    }
+  },
+  "nuclear_submarines": {
+    "name": "Nuclear-powered attack submarines",
+    "description": "Pressurized-water submarine reactors cruise submerged for months without surfacing to snorkel.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1958",
+    "cost": 770,
+    "requires": [
+      "civilian_nuclear_power",
+      "convoy_escort_sonar"
+    ],
+    "effects": {
+      "naval_speed": 0.03,
+      "shipbuilding_speed": 0.015
+    }
+  },
+  "airmobile_helicopter_assault": {
+    "name": "Turbine airmobile helicopters",
+    "description": "Gas-turbine troop transports and gunships leapfrog jungle ridges, rivers and broken roads.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1964",
+    "cost": 815,
+    "requires": [
+      "tactical_air_transport",
+      "jet_fighter_interceptors"
+    ],
+    "effects": {
+      "army_speed": 0.03,
+      "organisation_recovery": 0.02
+    }
+  },
+  "wire_guided_anti_tank": {
+    "name": "Guided anti-tank missiles",
+    "description": "Infantry teams and armoured vehicles knock out heavy tanks from beyond direct cannon duel range.",
+    "category": "military",
+    "era": "cold_war",
+    "anchor": "1967",
+    "cost": 840,
+    "requires": [
+      "main_battle_tanks",
+      "integrated_silicon_circuits"
+    ],
+    "effects": {
+      "army_defense": 0.03,
+      "army_attack": 0.02
+    }
+  },
+  "intermodal_containerization": {
+    "name": "Standardized shipping containers",
+    "description": "Twisting corner-lock steel boxes transfer directly from gantry ships onto rail flatcars and highway trailers.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1956",
+    "cost": 750,
+    "requires": [
+      "underway_fleet_replenishment",
+      "refrigerated_cargo_liners"
+    ],
+    "effects": {
+      "trade_reach": 0.035,
+      "supply": 0.03
+    }
+  },
+  "interstate_expressways": {
+    "name": "Divided interstate expressways",
+    "description": "Grade-separated multi-lane motorways bypass town bottlenecks and accelerate national freight.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1957",
+    "cost": 755,
+    "requires": [
+      "asphalt_highway_arteries",
+      "combat_engineering_bridging"
+    ],
+    "effects": {
+      "army_speed": 0.03,
+      "output": 0.02
+    }
+  },
+  "commercial_jet_airliners": {
+    "name": "Swept-wing jet airliners",
+    "description": "Pressurized passenger and cargo jets cross oceans in hours, knitting distant capitals together.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1958",
+    "cost": 765,
+    "requires": [
+      "jet_fighter_interceptors",
+      "tactical_air_transport"
+    ],
+    "effects": {
+      "trade_reach": 0.025,
+      "army_speed": 0.02
+    }
+  },
+  "orbital_communications_sats": {
+    "name": "Geostationary communications satellites",
+    "description": "Orbital microwave transponders relay live voice, data and fleet telemetry across oceans.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1965",
+    "cost": 820,
+    "requires": [
+      "ballistic_missile_rocketry",
+      "integrated_silicon_circuits"
+    ],
+    "effects": {
+      "trade_reach": 0.025,
+      "research_speed": 0.025
+    }
+  },
+  "strategic_heavy_airlift": {
+    "name": "Wide-body strategic airlifters",
+    "description": "High-bypass turbofan freighters airlift tanks and whole brigades to allied airfields in forty-eight hours.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1968",
+    "cost": 845,
+    "requires": [
+      "commercial_jet_airliners",
+      "airmobile_helicopter_assault"
+    ],
+    "effects": {
+      "supply": 0.03,
+      "army_speed": 0.02
+    }
+  },
+  "ro_ro_sealift_vessels": {
+    "name": "Roll-on/roll-off sealift fleets",
+    "description": "Stern-ramp cargo ships drive armoured divisions straight onto port quays without heavy crane delays.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1963",
+    "cost": 800,
+    "requires": [
+      "intermodal_containerization",
+      "amphibious_landing_craft"
+    ],
+    "effects": {
+      "naval_speed": 0.025,
+      "supply": 0.025
+    }
+  },
+  "automated_fuel_terminals": {
+    "name": "Telemetry-controlled pipeline grids",
+    "description": "Mainframe pump stations monitor pressure across continental oil and product pipelines around the clock.",
+    "category": "logistics",
+    "era": "cold_war",
+    "anchor": "1970",
+    "cost": 860,
+    "requires": [
+      "pipeline_fuel_logistics",
+      "mainframe_computers"
+    ],
+    "effects": {
+      "supply": 0.03
+    }
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "_meta": {
+    "scenario_date": "1619-01-01",
+    "scenario_name": "The Thirty Years War: Bohemian Crisis",
+    "source": "Section 5.4 design seed; Wikidata CC0; uncopyrightable historical dates & treaty facts"
+  },
+  "wars": [
+    {
+      "id": "bohemian_revolt_thirty_years_war",
+      "name": "Bohemian Revolt (Thirty Years War Phase I)",
+      "start_date": "1618-05-23",
+      "attackers": [
+        "BOH"
+      ],
+      "defenders": [
+        "HAB"
+      ],
+      "region": "cz_st",
+      "theater_regions": [
+        "cz_st",
+        "cz_jc"
+      ],
+      "note": "Estates of Bohemia in arms since Defenestration of Prague; TRA enters Aug 1619, Catholic League BAV Treaty of Munich Oct 1619."
+    },
+    {
+      "id": "ming_later_jin_war",
+      "name": "Ming-Later Jin War (Sarhu Campaign Ahead)",
+      "start_date": "1618-04-13",
+      "attackers": [
+        "LJN"
+      ],
+      "defenders": [
+        "MIG"
+      ],
+      "region": "cn_ln",
+      "note": "Nurhaci Seven Grievances; Battle of Sarhu Apr 1619."
+    },
+    {
+      "id": "mughal_ahmadnagar_war",
+      "name": "Mughal-Ahmadnagar Deccan War",
+      "start_date": "1616-01-01",
+      "attackers": [
+        "MUG"
+      ],
+      "defenders": [
+        "AHM"
+      ],
+      "region": "in_mh",
+      "note": "Malik Ambar guerrilla defense of Ahmadnagar against Prince Khurram (Shah Jahan) / Jahangir."
+    },
+    {
+      "id": "portuguese_ndongo_war",
+      "name": "Portuguese-Ndongo War",
+      "start_date": "1617-01-01",
+      "attackers": [
+        "PRT"
+      ],
+      "defenders": [
+        "NDO"
+      ],
+      "region": "ao_bgo",
+      "note": "Angolan campaigns under Luis Mendes de Vasconcelos prior to Queen Njinga embassy."
+    },
+    {
+      "id": "mataram_surabaya_war",
+      "name": "Mataram Campaigns in East Java",
+      "start_date": "1614-01-01",
+      "attackers": [
+        "MTR"
+      ],
+      "defenders": [
+        "BAN"
+      ],
+      "region": "id_ja",
+      "note": "Sultan Agung expansion across central/eastern Java."
+    },
+    {
+      "id": "arauco_war",
+      "name": "Arauco War",
+      "start_date": "1536-01-01",
+      "attackers": [
+        "ESP"
+      ],
+      "defenders": [
+        "MAP"
+      ],
+      "region": "cl_ai",
+      "note": "Defensive War period south of Biobio River."
+    }
+  ],
+  "truces": [
+    {
+      "id": "twelve_years_truce",
+      "name": "Twelve Years Truce (Dutch-Spanish)",
+      "parties": [
+        "ESP",
+        "NLD"
+      ],
+      "start_date": "1609-04-09",
+      "end_date": "1621-04-09",
+      "note": "Expiration on 9 Apr 1621 resumes Eighty Years War in Flanders and globally against Iberian Union."
+    },
+    {
+      "id": "truce_of_deulino",
+      "name": "Truce of Deulino",
+      "parties": [
+        "PLC",
+        "RUS"
+      ],
+      "start_date": "1618-12-11",
+      "end_date": "1633-07-11",
+      "note": "Ends Polish-Muscovite War; PLC holds Smolensk and Chernihiv."
+    },
+    {
+      "id": "treaty_of_serav",
+      "name": "Treaty of Serav (Ottoman-Safavid Peace)",
+      "parties": [
+        "OTT",
+        "IRN"
+      ],
+      "start_date": "1618-09-26",
+      "end_date": "1623-01-01",
+      "note": "Confirms 1612 Nasuh Pasha frontiers until Abaza/Baghdad war of 1623."
+    },
+    {
+      "id": "treaty_of_madrid_uskok",
+      "name": "Treaty of Madrid (Uskok War Settlement)",
+      "parties": [
+        "HAB",
+        "VEN"
+      ],
+      "start_date": "1617-09-26",
+      "end_date": "1622-09-26",
+      "note": "Pacifies Adriatic front allowing Ferdinand II to pivot toward Bohemia."
+    }
+  ],
+  "horizon_events": [
+    {
+      "id": "sarhu_battle_1619",
+      "date": "1619-04-14",
+      "nations": [
+        "LJN",
+        "MIG",
+        "KOR"
+      ],
+      "title": "Battle of Sarhu",
+      "summary": "Nurhaci shatters Ming multi-column offensive in Liaodong."
+    },
+    {
+      "id": "imperial_election_ferdinand_ii",
+      "date": "1619-08-28",
+      "nations": [
+        "HAB",
+        "BOH",
+        "PAL"
+      ],
+      "title": "Election of Emperor Ferdinand II & Bohemian Deposition",
+      "summary": "Bohemian Estates elect Frederick V of Palatinate (26 Aug) two days before Ferdinand II is elected Holy Roman Emperor (28 Aug)."
+    },
+    {
+      "id": "transylvania_joins_bohemia",
+      "date": "1619-08-26",
+      "nations": [
+        "TRA",
+        "HAB",
+        "BOH"
+      ],
+      "title": "Bethlen Gabor Marches on Upper Hungary & Vienna",
+      "summary": "Principality of Transylvania enters war against HAB."
+    },
+    {
+      "id": "treaty_of_munich_1619",
+      "date": "1619-10-08",
+      "nations": [
+        "HAB",
+        "BAV"
+      ],
+      "title": "Treaty of Munich (Catholic League Mobilization)",
+      "summary": "Maximilian I of Bavaria commits Catholic League army to Ferdinand II."
+    },
+    {
+      "id": "twelve_years_truce_expiry",
+      "date": "1621-04-09",
+      "nations": [
+        "ESP",
+        "NLD"
+      ],
+      "title": "Expiration of the Twelve Years Truce",
+      "summary": "Resumption of Eighty Years War integrated into Thirty Years War."
+    }
+  ],
+  "key_dependencies_seed": [
+    {
+      "overlord": "ESP",
+      "subject": "PRT",
+      "type": "personal_union",
+      "note": "Iberian Union (1580-1640)"
+    },
+    {
+      "overlord": "ENG",
+      "subject": "SCO",
+      "type": "personal_union",
+      "note": "Union of the Crowns under James VI & I"
+    },
+    {
+      "overlord": "ENG",
+      "subject": "IRL",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "CRI",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TRA",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "MOL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "WAL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TUN",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "DZA",
+      "type": "client"
+    },
+    {
+      "overlord": "MIG",
+      "subject": "KOR",
+      "type": "client",
+      "note": "Ming-Joseon tributary defense"
+    }
+  ]
+}

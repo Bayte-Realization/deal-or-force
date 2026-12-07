@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "Sonido / Arte",
+  "Cloud layer": "Capa de nubes",
+  "Fog-of-war mist": "Bruma de niebla de guerra",
+  "CLOUDS": "NUBES",
+  "FOG": "NIEBLA",
+  "Clouds": "Nubes",
+  "Hide or show clouds without changing what your country can see.": "Oculta o muestra las nubes sin cambiar lo que tu país puede ver.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "Oculta o muestra la bruma visual. Las provincias no vistas siguen ocultas.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "Nubes decorativas y sus sombras. El interruptor principal «Nubes y niebla» puede desactivar ambas capas visuales.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "Bruma decorativa sobre el terreno no visto. Desactivarla no revela provincias ni fuerzas enemigas; la máscara de inteligencia permanece intacta.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "Nubes sobre el mundo vistas desde lejos. Pulsa para ocultarlas o mostrarlas.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "La bruma flotante sobre el terreno que tu país no ve, de cerca. Pulsa para ocultarla o mostrarla; lo oculto permanece oculto.",
+  "MAP LAYERS": "CAPAS DEL MAPA",
+  "OTHER SCREENS": "OTRAS PANTALLAS",
+  "Navigation category": "Categoría de navegación",
+  "Choose a group of screens. Every destination remains available on small displays.": "Elige un grupo de pantallas. Todos los destinos siguen disponibles en pantallas pequeñas.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "Elige una capa del mapa. Aquí figura la capa activa; todas están disponibles en el panel desplegable.",
+  "Hover a layer for its meaning. Esc returns to the map.": "Pasa el cursor por una capa para ver su significado. Esc vuelve al mapa.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "Escucha la banda sonora, prueba efectos de sonido y examina ilustraciones sin salir de la campaña."
+}

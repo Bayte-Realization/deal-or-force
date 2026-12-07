@@ -1,0 +1,13 @@
+{
+  "Founding component {0} secured: {1}/{2}": "Membre fondateur {0} sécurisé : {1}/{2}",
+  "Editing mod: {0}": "Mod en édition : {0}",
+  "Create / select mod": "Créer / choisir un mod",
+  "Packages are saved to your Documents mods folder. Enable a new mod in the launcher before starting a new campaign.": "Les paquets sont enregistrés dans ton dossier mods de Documents. Active un nouveau mod dans le lanceur avant de démarrer une nouvelle campagne.",
+  "Use selected mod": "Utiliser le mod sélectionné",
+  "New mod ID": "ID du nouveau mod",
+  "New mod name": "Nom du nouveau mod",
+  "Create mod": "Créer le mod",
+  "Use a lowercase mod ID: letters, digits and underscores, starting with a letter.": "Utilise un ID de mod en minuscules : lettres, chiffres et tirets bas, en commençant par une lettre.",
+  "Enter a mod name (1–120 characters).": "Saisis un nom de mod (1–120 caractères).",
+  "This mod folder already exists. Select it instead; nothing was overwritten.": "Ce dossier de mod existe déjà. Sélectionne-le plutôt ; rien n'a été écrasé."
+}

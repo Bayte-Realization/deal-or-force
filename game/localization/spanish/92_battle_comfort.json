@@ -1,0 +1,11 @@
+{
+  "This command is disabled in this campaign.": "Esta orden está desactivada en esta campaña.",
+  "Withdraw {0:0} division(s); {1:0} remain in combat.": "Retirar {0:0} división(es); {1:0} siguen en combate.",
+  "Stop this attack without moving or healing the formation.": "Detener este ataque sin mover ni reponer la formación.",
+  "Retreat destination: {0}.": "Destino de retirada: {0}.",
+  "Retreat costs recovery time; it does not restore men or equipment.": "Retirarse cuesta tiempo de recuperación; no repone hombres ni equipo.",
+  "Hide formations": "Ocultar formaciones",
+  "Show formations": "Mostrar formaciones",
+  "Encircled defenders are holding": "Los defensores cercados resisten",
+  "The last combat round continued despite spent organisation. Losses and supply still matter.": "La última ronda de combate continuó pese a haberse agotado la organización. Las bajas y los suministros siguen importando."
+}

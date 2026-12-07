@@ -1,0 +1,18 @@
+{
+  "There is no diplomatic mission to recall.": "Aucune mission diplomatique à rappeler.",
+  "A diplomatic mission is already working here.": "Une mission diplomatique est déjà à l'œuvre ici.",
+  "End the war before sending a goodwill mission.": "Mets fin à la guerre avant d'envoyer une mission de bonne volonté.",
+  "An active embargo blocks a goodwill mission.": "Un embargo actif bloque toute mission de bonne volonté.",
+  "Insufficient treasury for a diplomatic mission.": "Trésor insuffisant pour une mission diplomatique.",
+  "Recall a diplomatic mission before opening another.": "Rappelle une mission diplomatique avant d'en ouvrir une autre.",
+  "Insufficient political credit: need {0:0.##}, available {1:0.##}.": "Crédit politique insuffisant : {0:0.##} requis, {1:0.##} disponible.",
+  "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.": "Mission en cours : {0} jours restants, {1} semaines payées. Par semaine : {2:0.##} crédit politique et {3}. Le rappel interrompt les paiements futurs ; la bienveillance acquise s'estompe normalement.",
+  "Legacy diplomacy: an immediate treasury-funded overture.": "Diplomatie classique : ouverture immédiate financée sur le Trésor.",
+  "A {0}-day mission, not an instant opinion boost. Start: {1:0.##} political credit and {2}. Weekly: {3:0.##} political credit and {4}. Goodwill ceiling: +{5:0.#}; tension and political distance slow progress. At most {6} concurrent missions.": "Mission de {0} jours, sans gain d'opinion instantané. Envoi : {1:0.##} crédit politique et {2}. Par semaine : {3:0.##} crédit politique et {4}. Plafond de bienveillance : +{5:0.#} ; tension et distance politique ralentissent le rapprochement. Au plus {6} missions simultanées.",
+  "Recall diplomatic mission": "Rappeler la mission diplomatique",
+  "Diplomatic mission dispatched. Goodwill grows gradually, not immediately.": "Mission diplomatique envoyée. Les bonnes dispositions progressent graduellement, non sur-le-champ.",
+  "Diplomatic mission recalled. No further weekly payments.": "Mission diplomatique rappelée. Plus aucun versement hebdomadaire.",
+  "Sustained diplomatic engagement": "Engagement diplomatique soutenu",
+  "chronicle.diplomatic_mission_started": "{0} envoie une mission diplomatique durable auprès de {1}.",
+  "chronicle.diplomatic_mission_ended": "La mission diplomatique de {0} auprès de {1} prend fin."
+}

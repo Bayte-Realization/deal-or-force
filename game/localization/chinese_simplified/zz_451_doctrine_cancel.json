@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0}废弃了现行军事学说：{2}。",
+  "chronicle.strategy_abandoned": "{0}放弃了国家大战略：{2}。",
+  "doctrine.err.not_held": "该项学说当前并未生效。",
+  "doctrine.err.abandon_cost": "放弃该项学说需消耗 {0} 点政治点数。",
+  "doctrine.err.not_studying": "该学说目前并未正在研习任何条文。",
+  "doctrine.err.no_strategy": "当前未采纳任何大战略方针。",
+  "doctrine.ui.abandon_doctrine_btn": "放弃学说",
+  "doctrine.ui.abandon_short_btn": "放弃",
+  "doctrine.ui.cancel_first_study_btn": "取消研习",
+  "doctrine.ui.confirm_abandon_pp_fmt": "确认放弃（−{0} 点数）？",
+  "doctrine.ui.confirm_abandon_free": "确认放弃？",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "放弃《{0}》：清除本部兵书中已研习的全部条文，消耗 {1} 点政治点数，并触发 {2} 天换装整训。再次点击确认。",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "放弃《{0}》：清除本部兵书中已研习的全部条文，并触发 {1} 天换装整训。再次点击确认。",
+  "doctrine.ui.cancel_first_study_tip_fmt": "在兵书正式生效前取消对《{0}》的初始研习（免费，无需换装整训）。已投入的军种经验不予退还。",
+  "doctrine.ui.cancel_study_btn": "取消研习",
+  "doctrine.ui.cancel_study_tip": "取消当前正在研习的条文。此前已学会的条文予以保留；已投入的经验不予退还。",
+  "doctrine.ui.abandon_course_btn": "放弃方针",
+  "doctrine.ui.abandon_course_tip": "放弃当前生效的大战略方针（不消耗政治点数）。其加成效果会立刻停止；日后重新采纳新方针须按全价支付政治点数。再次点击确认。",
+  "doctrine.ui.adopt_paid_fmt": "采用此方针（{0}）",
+  "doctrine.ui.inspect_shelf_manage_tip": "在《战争之书》中打开此书架，以研习条文、取消研习或放弃已生效的学说。"
+}

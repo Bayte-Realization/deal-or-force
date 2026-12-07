@@ -1,0 +1,11 @@
+{
+  "Week {0}": "सप्ताह {0}",
+  "Treasury {0}": "राजकोष {0}",
+  "Sites {0}/{1}": "स्थल {0}/{1}",
+  "Open the week's taxes and spending.": "इस सप्ताह के कर और व्यय खोलें.",
+  "Open the treasury and the debt.": "राजकोष और राष्ट्रीय ऋण खोलें.",
+  "Open this good on the market.": "बाज़ार में यह वस्तु खोलें.",
+  "Open the construction queue.": "निर्माण कतार खोलें.",
+  "Winter roads carry {0:P0} of fair-weather traffic.": "सर्दियों की सड़कें सामान्य मौसम के यातायात का {0:P0} ही वहन करती हैं.",
+  "Winter roads there carry {0:P0} of fair-weather traffic.": "वहाँ की सर्दियों की सड़कें सामान्य मौसम के यातायात का {0:P0} ही वहन करती हैं."
+}

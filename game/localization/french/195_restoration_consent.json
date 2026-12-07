@@ -1,0 +1,19 @@
+{
+  "Restore the country": "Restaurer le pays",
+  "Only a country that still has a government can be restored.": "Seul un pays qui conserve un gouvernement peut être restauré.",
+  "This is not a government in exile.": "Ceci n'est pas un gouvernement en exil.",
+  "A country can only be restored to its own homeland.": "Un pays ne peut être restauré que dans sa propre patrie.",
+  "That ground is already ours.": "Ce territoire nous appartient déjà.",
+  "The country already stands on its own ground.": "Le pays tient déjà sur son propre territoire.",
+  "Another country already bears this name.": "Un autre pays porte déjà ce nom.",
+  "The holder will not hand it back, and we do not hold it.": "Le détenteur refuse de le restituer, et nous ne le contrôlons pas.",
+  "The government has returned to {0}: {1} stands again.": "Le gouvernement est revenu en {0} : {1} renaît.",
+  "Gave us our country back": "Nous a rendu notre pays",
+  "Authorise a return": "Autoriser un retour",
+  "Revoke return permission": "Révoquer l'autorisation de retour",
+  "Permit this exiled government to recover one homeland region you hold. This can transfer an entire region. Friendship alone grants no permission; it expires after one year or one return.": "Autoriser ce gouvernement en exil à recouvrer une région de sa patrie que tu détiens. Cela peut céder une région entière. L'amitié seule ne vaut pas autorisation ; elle expire après un an ou un retour.",
+  "Withdraw permission for a future return. Existing borders are not reversed.": "Retirer l'autorisation d'un retour ultérieur. Les frontières actuelles ne sont pas annulées.",
+  "{0} authorises one return to a homeland region it holds.": "{0} autorise un retour vers une région de patrie qu'il détient.",
+  "{0} withdraws permission for a future return.": "{0} retire l'autorisation d'un retour ultérieur.",
+  "Return to a homeland region fully under your control, or obtain its holder's explicit permission. Friendship alone does not transfer land.": "Reviens dans une région de ta patrie entièrement sous ton contrôle, ou obtiens l'autorisation explicite de son détenteur. L'amitié seule ne cède pas de terre."
+}

@@ -1,0 +1,15 @@
+{
+  "Waiting: this week's construction budget went to the older sites": "等待中：本周建造预算已拨给排在前面的旧项目",
+  "Building now: {0} a week, {1} of income · {2} of {3} open sites worked at once": "当前施工：每周 {0}，占收入 {1} · 正同时施工 {2}/{3} 处已开启工地",
+  "ceiling {0} a week ({1} of income)": "上限每周 {0}（占收入 {1}）",
+  "ceiling {0} a week: {1} of income and 1/{2} of the treasury": "上限每周 {0}：占收入 {1} 外加国库的 1/{2}",
+  "Building sites": "在建工地",
+  "Demolition scrap": "拆除回收废料",
+  "Rebuilding and resettlement": "重建与移民安置",
+  "War damage rebuilt, a capital moved, land settled. A demolition returns part of a building's price as scrap. The building sites themselves have their own line.": "战后修复、迁都经费与土地垦殖支出。拆除建筑会按废料折价退回部分建造成本；在建工地则另行单独列账。",
+  "The sites under construction, paid a day at a time as they progress. A site costs its price spread over its working days; more sites worked at once cost more a week and finish sooner.": "正在施工的工程按每日实际进度逐日付款。每处工地的造价均摊至全部施工天数；同时开工的工地越多，每周开销越大，完工也越早。",
+  "The construction queue": "建造队列",
+  "Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.": "可同时施工工地数：{0} 处基础工位，外加每 {1} 座民用工厂增加 1 处（当前已建成 {2} 座），上限 {3} 处。",
+  "{0} · {1} days · {2} a week": "{0} · {1} 天 · 每周 {2}",
+  "This site: {0} a week while it is built.": "本工地施工期间每周支出 {0}。"
+}

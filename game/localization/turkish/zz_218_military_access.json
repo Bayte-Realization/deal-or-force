@@ -1,0 +1,21 @@
+{
+  "Request military access": "Askerî geçiş iste",
+  "Grant military access": "Askerî geçiş ver",
+  "Revoke military access": "Askerî geçişi iptal et",
+  "Renounce military access": "Askerî geçişten vazgeç",
+  "Military access is already available.": "Askerî geçiş hakkı zaten geçerli.",
+  "A military access request awaits a reply.": "Bir askerî geçiş talebi yanıt bekliyor.",
+  "Wait before requesting military access again.": "Yeniden askerî geçiş istemeden önce bekle.",
+  "Military access request sent.": "Askerî geçiş talebi gönderildi.",
+  "Military access refused.": "Askerî geçiş reddedildi.",
+  "Military access granted.": "Askerî geçiş izni verildi.",
+  "Military access ended.": "Askerî geçiş sona erdirildi.",
+  "Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.": "Askerî geçiş hakkı topraklardan geçişe izin verir; ancak işgal veya ittifak anlamına gelmez. Oyuncu yönetimindeki bir hükûmetin talebi açıkça onaylaması gerekir.",
+  "Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them.": "Birliklerinin topraklarından geçmesine izin ver. İznin iptali yetkisiz birlikleri yok etmez, güvenle evlerine geri gönderir.",
+  "Your access: {0} · Their access: {1}": "Senin geçişin: {0} · Onların geçişi: {1}",
+  "Passage allowed": "İzinli",
+  "Passage unavailable": "Verilmedi",
+  "{0} requests military access.": "{0} askerî geçiş izni talep ediyor.",
+  "Interned on neutral ground; awaiting a safe return home.": "Tarafsız topraklarda alıkonuldu; güvenle eve dönüşü bekliyor.",
+  "Regrouping: {0} day(s) before combat readiness.": "Yeniden tertiplenme: muharebe hazırlığına {0} gün kaldı."
+}

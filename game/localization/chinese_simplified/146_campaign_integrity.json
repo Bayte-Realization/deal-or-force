@@ -1,0 +1,9 @@
+{
+  "Offices and foreign support do not grant a territorial mandate here.": "流亡机构与外国支援并不能赋予在此地立国的领土授权。",
+  "The campaign data is damaged, so this cannot be done.": "战役数据已损坏，无法执行此操作。",
+  "Simulation stopped at {0}. The last good save is unchanged. Load it before continuing.": "模拟已在 {0} 停止。上一次正常存档未受改动，继续前请先加载该存档。",
+  "Saving stopped: invalid simulation values. The last good save is unchanged.": "保存已中止：检测到无效的模拟数值。上一次正常存档未受改动。",
+  "A diagnostic snapshot could not be written; see the error log.": "无法写入诊断快照；详情请查看错误日志。",
+  "Diagnostic snapshot (not a playable save): {0}": "诊断快照（非可游玩存档）：{0}",
+  "Campaign integrity": "战役完整性"
+}

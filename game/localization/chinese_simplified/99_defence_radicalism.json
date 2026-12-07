@@ -1,0 +1,19 @@
+{
+  "Defensive line": "防线",
+  "defensive line": "防线",
+  "Defence: {0:N0}/{1:N0} divisions at their posts. Defend + Alt/RMB redraws the line.": "防御：{0:N0}/{1:N0} 个师已就位。「防御」+ Alt/右键可重绘防线。",
+  "Front: LMB whole border / RMB section. Defend: RMB line on your land. Attack: RMB destination. Shift+RMB adds a phase; Alt+RMB redraws the active one.": "战线：左键整条边界 / 右键指定地段。防御：右键在己方领土划出防线。进攻：右键设定目标。Shift+右键添加阶段；Alt+右键重绘当前阶段。",
+  "Defence: select divisions → Defend → right-drag on controlled land and release. Divisions occupy and hold the line immediately.\nOffensive: Front → Attack → Execute. Prepare pauses. Shift + right-drag adds a phase; Alt + right-drag redraws the active phase; Esc cancels drawing.": "防御：选中师 → 防御 → 在己方控制领土上按住右键拖拽并松开，各师会立即占领并坚守防线。\n进攻：战线 → 进攻 → 执行。点击「准备」暂停推进。Shift + 右键拖拽可添加阶段；Alt + 右键拖拽可重绘当前阶段；Esc 取消绘制。",
+  "RMB-drag a connected line on controlled land. Release to distribute divisions evenly and hold immediately, in peace or war. Backtrack to shorten; Alt+RMB redraws the selected line; Esc cancels.": "在己方控制陆地上按住右键拖出一段连续防线。松手即均匀部署师团并立即驻守——无论战时还是平时皆可。回拖可缩短；Alt+右键可重绘所选防线；Esc 取消。",
+  "Defensive line: {0:N0} posts · RMB drag on your land, release to assign · backtrack to shorten · Esc cancel.": "防线：{0:N0} 个阵位 · 在己方领土上右键拖拽并松开以指派 · 原路回退可缩短 · Esc 取消。",
+  "Defensive line rejected: use connected controlled land. Existing orders were kept.": "防线无效：必须划设在彼此相连的己方控制领土上。原有指令已保留。",
+  "Select divisions on one defensive line before using Alt+RMB to redraw it.": "请先选中同一条防线上的师，再使用 Alt+右键重新绘制。",
+  "Radicalism: weekly forecast": "激进程度：每周预测",
+  "Living conditions": "生活条件",
+  "Budget policy": "预算政策",
+  "Government and ideology": "政府与意识形态",
+  "Minority grievances": "少数群体不满",
+  "Gradual recovery": "渐进恢复",
+  "{0:+0.000;-0.000;0.000} pp/week": "{0:+0.000;-0.000;0.000} 百分点/周",
+  "Improve living conditions and supply, control inflation, fund welfare or choose Social cohesion. Recovery is gradual; war and occupation slow it. Forecast excludes one-off events and scripted national modifiers.": "改善生活条件与物资供应、抑制通胀、增加社会福利拨款或选择「社会凝聚力」方针。恢复是渐进的；战争与占领会拖慢进度。预测不包含一次性事件及脚本设定的国家修正。"
+}

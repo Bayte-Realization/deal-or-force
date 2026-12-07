@@ -1,0 +1,19 @@
+{
+  "Cancelled post-battle orders: {0}. Engaged formations keep fighting.": "युद्धोत्तर आदेश रद्द किए गए: {0}. लड़ाई में संलग्न सैन्य टुकड़ियाँ लड़ती रहती हैं.",
+  "In combat: H leaves battle immediately. RMB on the formation's current province breaks off an attack and holds a defence. Other map orders wait; Alt+H cancels only the queue.": "युद्ध में: H तुरंत लड़ाई से बाहर निकालता है. सैन्य टुकड़ी के वर्तमान प्रांत पर दायाँ-क्लिक आक्रमण रोककर रक्षा सँभालता है. मानचित्र के अन्य आदेश प्रतीक्षा करते हैं; Alt+H केवल कतार रद्द करता है.",
+  "H: stop movement or leave battle immediately. RMB on the formation's current province stops a march or breaks off an attack, and holds a defence. Alt+H cancels only queued post-battle orders.": "H: कूच रोकें या तुरंत लड़ाई छोड़ें. सैन्य टुकड़ी के वर्तमान प्रांत पर दायाँ-क्लिक कूच रोकता है या आक्रमण समाप्त कर रक्षा सँभालता है. Alt+H केवल कतारबद्ध युद्धोत्तर आदेश रद्द करता है.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Alt+H cancels the queue; H leaves battle.": "लड़ाई #{0} में संलग्न · {1} युद्धोत्तर मार्ग बिंदु; Alt+H कतार रद्द करता है; H लड़ाई छोड़ता है.",
+  "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.": "लड़ाई के बाद: {0} मार्ग बिंदु. Alt+H कतार रद्द करता है; H लड़ाई छोड़ता है.",
+  "Stopped movement or cancelled queued orders: {0}. Engaged formations keep fighting.": "कूच रोका गया या कतारबद्ध आदेश रद्द किए गए: {0}. लड़ाई में संलग्न सैन्य टुकड़ियाँ लड़ती रहती हैं.",
+  "In combat: map orders wait until the battle ends. H cancels queued orders; Retreat leaves combat.": "युद्ध में: लड़ाई समाप्त होने तक मानचित्र आदेश प्रतीक्षा करते हैं. H कतारबद्ध आदेश रद्द करता है; पीछे हटें लड़ाई छोड़ता है.",
+  "H: halt movement. During combat, cancel queued orders without retreating. Use Leave battle for an explicit withdrawal.": "H: कूच रोकें. युद्ध के दौरान, पीछे हटे बिना कतारबद्ध आदेश रद्द करें. स्पष्ट वापसी के लिए युद्ध छोड़ें का उपयोग करें.",
+  "Engaged in battle #{0} · {1} post-battle waypoint(s); Halt cancels the queue.": "लड़ाई #{0} में संलग्न · {1} युद्धोत्तर मार्ग बिंदु; रुकें कतार रद्द करता है.",
+  "After battle: {0} waypoint(s). Halt cancels the queue.": "लड़ाई के बाद: {0} मार्ग बिंदु. रुकें कतार रद्द करता है.",
+  "post-battle queue is full (32 waypoints)": "युद्धोत्तर कतार भर चुकी है (32 मार्ग बिंदु)",
+  "Withdraw the last defenders?": "अंतिम रक्षकों को वापस बुलाएँ?",
+  "This leaves the province without our defenders and may give it to the enemy. Ordinary map orders are queued until combat ends; they do not retreat.": "इससे प्रांत हमारे रक्षकों के बिना रह जाता है और शत्रु के हाथ जा सकता है. सामान्य मानचित्र आदेश लड़ाई समाप्त होने तक कतारबद्ध रहते हैं; वे पीछे नहीं हटते.",
+  "In the firing line": "मोर्चा रेखा में",
+  "Battle reserve": "युद्ध रिज़र्व",
+  "Terrain: {0} · frontage {1:0}/{2:0} · in line {3}/{4} vs {5}/{6}": "भू-भाग: {0} · मोर्चा चौड़ाई {1:0}/{2:0} · पंक्ति में {3}/{4} बनाम {5}/{6}",
+  "{0:N0} men · {1} formations · {2} in the line": "{0:N0} सैनिक · {1} सैन्य टुकड़ियाँ · {2} पंक्ति में"
+}

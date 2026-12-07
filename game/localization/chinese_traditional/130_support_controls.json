@@ -1,0 +1,18 @@
+{
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "左鍵點選：選取 · Ctrl：切換 · Shift：區間 · 拖曳：框選編隊 · 右鍵：轉場部署",
+  "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "左鍵點選可選取單一部隊；Ctrl 可複選切換，Shift 可選取連續區間。請透過下方指令列指派作戰任務。",
+  "Standby / recover": "待命／休整恢復",
+  "Fire support": "對地火力支援",
+  "Air superiority": "奪取制空權",
+  "Interdiction": "戰場阻絕",
+  "Not enough posts for the whole selection.": "剩餘停機位不足，無法容納整組選取部隊。",
+  "Need {0} posts · {1} free · {2} reserved for training.": "需要 {0} 個停機位 · 空餘 {1} 個 · {2} 個保留供訓練使用。",
+  "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "需要 {0} 個停機位 · 空餘 {1} 個 · {2} 個保留供訓練使用。未調動任何部隊。",
+  "Click to rebase the whole group. Esc cancels.": "點選即可將整組部隊轉場至該處。按 Esc 取消。",
+  "{0}: ordered {1} of {2} selected.": "{0}：已向選取的 {2} 支部隊中 {1} 支下達命令。",
+  "Readiness {0:P0} · reach {1:0} km": "戰備度 {0:P0} · 航程半徑 {1:0} 公里",
+  "FIRE": "對地火力",
+  "AIR": "奪取制空",
+  "RAID": "長程突襲",
+  "REST": "休整待命"
+}

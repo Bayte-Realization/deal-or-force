@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "युक्तिचालन का युद्ध",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "युद्ध सबसे पहले पहुँचकर जीता जाता है: स्तंभ, ईंधन और खुला पार्श्व, न कि किलेबंद रेखा.",
+  "War of attrition": "क्षय का युद्ध",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "युद्ध दूसरे पक्ष के सामने रखा गया ऐसा बिल है जब तक वह चुकाने में असमर्थ न हो जाए: प्रतिस्थापन, गोले और धैर्य.",
+  "Defence of the homeland": "मातृभूमि की रक्षा",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "युद्ध वहीं लड़ा जाता है जहाँ सैनिक रहते हैं: रेखा टिकी रहती है, ज़िले स्वयं हथियार उठाते हैं, और शत्रु की शक्ति खर्च होती है.",
+  "Professional cadre": "पेशेवर सैन्य संवर्ग",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "कम डिवीज़न, पर सभी उत्कृष्ट, और शांतिकाल का बजट जो उन्हें ऐसा बनाए रखता है: वह जो सेना पहली गोली चलने से पहले जानती है.",
+  "Universal levy": "सार्वभौमिक लामबंदी",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "स्वयं राष्ट्र ही रिज़र्व है: हर ज़िला अपनी कंपनी बनाता है, और प्रतिस्थापन पहले से ही उनमें तैयार खड़े हैं.",
+  "Command of the air": "आकाश पर प्रभुत्व",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "युद्ध का निर्णय ऊपर आकाश में होता है: जो आकाश पर काबिज़ है, वह उसी भूमि के लिए कम रक्त बहाता है.",
+  "Command of the sea": "समुद्र पर प्रभुत्व",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "युद्ध का निर्णय जल में होता है: व्यापार आता है या रुक जाता है, और बंद समुद्र के सामने धरती पर कुछ नहीं टिकता.",
+  "chronicle.strategy_adopted": "{0} ने अपनी रणनीति घोषित की: {2}.",
+  "chronicle.strategy_changed": "{0} ने अपनी महा-रणनीति बदली: {2}.",
+  "No such strategy is written.": "ऐसी कोई रणनीति लिखी नहीं गई है.",
+  "This is already the country's strategy.": "यह पहले से ही देश की रणनीति है.",
+  "Changing the grand strategy costs {0} political points.": "महा-रणनीति बदलने में {0} राजनीतिक अंक लगते हैं."
+}

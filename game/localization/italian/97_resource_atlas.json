@@ -1,0 +1,18 @@
+{
+  "Resources": "Risorse",
+  "Resource survey": "Indagine sulle risorse",
+  "layout.panel.hud.resource_atlas": "Atlante delle risorse",
+  "Regional resource potential. Choose a raw material and locate its deposits.": "Potenziale regionale delle risorse. Scegli una materia prima e localizza i suoi giacimenti.",
+  "Geological and plantation potential, not current production or measured reserves.": "Potenziale geologico e di piantagione, non produzione attuale o riserve misurate.",
+  "Dark: no deposit · green: lower potential · gold: highest potential": "Scuro: nessun giacimento · verde: potenziale minore · oro: potenziale massimo",
+  "Search regions or countries…": "Cerca regioni o paesi…",
+  "Only our regions": "Solo le nostre regioni",
+  "Previous": "Precedente",
+  "Next": "Successiva",
+  "World potential {0:0.##} · {1} regions\nMatches {2} · page {3}/{4}": "Potenziale mondiale {0:0.##} · {1} regioni\nCorrispondenze {2} · pagina {3}/{4}",
+  "{0}\n{1} · potential {2:0.##}": "{0}\n{1} · potenziale {2:0.##}",
+  "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\nPotenziale {2:0.##} ({3:P1} del totale mondiale). Individua questa regione; non viene impartito alcun ordine.",
+  "{0} · resource potential {1:0.##}": "{0} · potenziale risorse {1:0.##}",
+  "Map is loading. Region locations will be available when it is ready.": "La mappa è in caricamento. La localizzazione delle regioni sarà disponibile quando sarà pronta.",
+  "No matching deposits. Choose another resource or clear the filters.": "Nessun giacimento corrispondente. Scegli un'altra risorsa o azzera i filtri."
+}

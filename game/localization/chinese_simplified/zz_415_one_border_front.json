@@ -1,0 +1,11 @@
+{
+  "One border": "单一国界",
+  "Front on one border": "沿单一国界布设战线",
+  "Click a land border with a country: the selection takes that whole border, digs in, and keeps to it as the border moves - and to no other country. Or hold the right button and drag to take only a stretch of it.": "点击与某国接壤的陆上国界：所选部队将占领整条边界并就地掘壕固守，且随国界推移始终紧贴该国——绝不跨到别国边界。也可按住右键拖动，仅划定其中一段。",
+  "Standing front on the whole border with {0}: {1:N0} divisions on {2:N0} provinces. It follows that border as it moves and takes no other.": "已在与{0}接壤的全段国界布设常驻战线：{1:N0} 个师驻守 {2:N0} 个省份。该战线将随这条边界同步移动，不兼管其他国界。",
+  "One border: click a border - a standing front along all of it. RMB-drag - one stretch. Esc cancels.": "单一国界：点击国界沿整条边界布防，按住右键拖动划定局部路段。Esc 取消。",
+  "Click: standing front on the whole border with {0} ({1:N0} posts). RMB-drag: one stretch.": "点击：在与{0}接壤的全部国界上布设常驻战线（{1:N0} 处阵位）。按住右键拖动：仅划定其中一段。",
+  "Whole front: every border with an enemy · {0:N0} posts.": "全线布防：覆盖与所有敌国接壤的每一条国界 · 共 {0:N0} 处阵位。",
+  "Standing front: the whole border with {0} · {1:N0} posts · follows that border, takes no other.": "常驻战线：沿与{0}接壤的整条国界布防 · {1:N0} 处阵位 · 随该国界移动，不跨他国。",
+  "Front: a stretch of the border with {0} · {1:N0} posts.": "战线：与{0}接壤边界上的其中一段 · {1:N0} 处阵位。"
+}

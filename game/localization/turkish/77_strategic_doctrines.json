@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "Manevra savaşı",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "Savaş ilk vararak kazanılır: tahkim edilmiş hatla değil; kollarla, yakıtla ve açık kanatla.",
+  "War of attrition": "Yıpratma savaşı",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "Savaş, karşı taraf ödeyemeyene kadar önüne konan bir faturadır: takviyeler, top mermileri ve sabır.",
+  "Defence of the homeland": "Anayurt savunması",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "Savaş askerlerin yaşadığı yerde verilir: hat tutulur, ilçeler silahlanır ve bedeli düşman öder.",
+  "Professional cadre": "Profesyonel kadro",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "Az sayıda ama tamamı nitelikli tümen ve onları böyle tutan bir barış zamanı bütçesi: ordunun ilk kurşundan önce bildiği her şey.",
+  "Universal levy": "Genel seferberlik",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "Ulusun kendisi ihtiyat kuvvetidir: her ilçe kendi bölüğünü kurar ve yedekler şimdiden onların içinde bekler.",
+  "Command of the air": "Hava hâkimiyeti",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "Savaş gökyüzünde karara bağlanır: göğü elinde tutan, aynı toprak için daha az kan öder.",
+  "Command of the sea": "Deniz hâkimiyeti",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "Savaş sularda karara bağlanır: ticaret ya ulaşır ya kesilir ve karadaki hiçbir şey kapalı bir denize dayanamaz.",
+  "chronicle.strategy_adopted": "{0} stratejisini ilan etti: {2}.",
+  "chronicle.strategy_changed": "{0} büyük stratejisini değiştirdi: {2}.",
+  "No such strategy is written.": "Böyle bir strateji yazılı değil.",
+  "This is already the country's strategy.": "Bu zaten ülkenin mevcut stratejisi.",
+  "Changing the grand strategy costs {0} political points.": "Büyük stratejiyi değiştirmek {0} siyasi puana mal olur."
+}

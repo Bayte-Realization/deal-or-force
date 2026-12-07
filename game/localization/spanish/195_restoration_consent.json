@@ -1,0 +1,19 @@
+{
+  "Restore the country": "Restaurar el país",
+  "Only a country that still has a government can be restored.": "Solo se puede restaurar un país que aún conserva un gobierno.",
+  "This is not a government in exile.": "Este no es un gobierno en el exilio.",
+  "A country can only be restored to its own homeland.": "Un país solo puede ser restaurado en su propia tierra natal.",
+  "That ground is already ours.": "Ese territorio ya es nuestro.",
+  "The country already stands on its own ground.": "El país ya se asienta sobre su propio territorio.",
+  "Another country already bears this name.": "Otro país ya lleva este nombre.",
+  "The holder will not hand it back, and we do not hold it.": "Quien lo retiene no lo devolverá, y nosotros no lo ocupamos.",
+  "The government has returned to {0}: {1} stands again.": "El gobierno ha regresado a {0}: {1} vuelve a alzarse.",
+  "Gave us our country back": "Nos devolvió nuestro país",
+  "Authorise a return": "Autorizar un retorno",
+  "Revoke return permission": "Revocar permiso de retorno",
+  "Permit this exiled government to recover one homeland region you hold. This can transfer an entire region. Friendship alone grants no permission; it expires after one year or one return.": "Permite a este gobierno en el exilio recuperar una región patria que controlas. Esto puede transferir toda una región. La amistad por sí sola no concede permiso; caduca al año o tras un retorno.",
+  "Withdraw permission for a future return. Existing borders are not reversed.": "Retira el permiso para un retorno futuro. Las fronteras ya existentes no se revierten.",
+  "{0} authorises one return to a homeland region it holds.": "{0} autoriza un retorno a una región patria que posee.",
+  "{0} withdraws permission for a future return.": "{0} retira el permiso para un retorno futuro.",
+  "Return to a homeland region fully under your control, or obtain its holder's explicit permission. Friendship alone does not transfer land.": "Regresa a una región patria plenamente bajo tu control u obtén el permiso explícito de su titular. La amistad por sí sola no transfiere tierra."
+}

@@ -1,0 +1,9 @@
+{
+  "Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries.": "科研进度取决于经济规模、识字率、教育投入、大学、实验室、稳定度以及过往科研成果。",
+  "Effective cost: {0} research points.": "实际科研消耗：{0} 点研究点数。",
+  "Knowledge spread: world {0}, neighbours {1}, partners {2}; total discount {3}.": "知识扩散减免：世界 {0}，邻国 {1}，伙伴 {2}；总折扣 {3}。",
+  "Field use is off.": "实战应用已关闭。",
+  "Field use: {0} / {1} points. The ceiling is reached.": "实战应用：{0} / {1} 点。已达上限。",
+  "Field use: {0} / {1} points. It is not in use, so it does not grow.": "实战应用：{0} / {1} 点。当前未投入使用，因此不会增长。",
+  "Field use: {0} / {1} points. In use; this week it takes {2} from the laboratories.": "实战应用：{0} / {1} 点。使用中；本周从实验室调用 {2} 点。"
+}

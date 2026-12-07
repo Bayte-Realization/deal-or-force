@@ -1,0 +1,8 @@
+{
+  "Compare all territorial countries. National ranking statistics are public; unit positions and orders remain hidden.": "सभी क्षेत्रीय देशों की तुलना करें. राष्ट्रीय रैंकिंग आँकड़े सार्वजनिक हैं; सैन्य इकाइयों की स्थिति और आदेश गुप्त रहते हैं.",
+  "Each component is divided by the largest world value. Ground power is a public national aggregate, not a report of unit locations. Fleets and aircraft are not included. Living standards are a separate comparison. Landless countries are excluded. Weights are moddable in game/interface.": "प्रत्येक घटक को विश्व के अधिकतम मान से विभाजित किया जाता है. थल शक्ति एक सार्वजनिक राष्ट्रीय कुल योग है, न कि इकाइयों के स्थानों की रिपोर्ट. बेड़े और विमान इसमें शामिल नहीं हैं. जीवन-स्तर की तुलना अलग से की जाती है. भूमिहीन देश शामिल नहीं हैं. भार game/interface में मॉड करने योग्य हैं.",
+  "Flag fabric": "ध्वज कपड़ा",
+  "Subtle woven texture and fold lighting on interface flags. Does not change the flag design.": "इंटरफ़ेस ध्वजों पर सूक्ष्म बुनाई बनावट और सिलवटों की रोशनी. इससे ध्वज का डिज़ाइन नहीं बदलता.",
+  "Animated flags": "एनिमेटेड ध्वज",
+  "Gently wave interface flags. Turn off for still flags; fabric shading can remain enabled.": "इंटरफ़ेस ध्वजों को धीरे से लहराता है. स्थिर ध्वजों के लिए बंद करें; कपड़े का छायांकन सक्रिय रह सकता है."
+}

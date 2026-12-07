@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0} a démantelé un réseau de renseignement de {1} et expulsé ses agents.",
+  "Ran a spy network against us": "A entretenu un réseau d'espionnage contre nous",
+  "INTELLIGENCE": "RENSEIGNEMENT",
+  "Found an intelligence network": "Implanter un réseau de renseignement",
+  "Recall the network ({0})": "Rappeler le réseau ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "Nos agents y ont atteint {0}. Ils dévoilent cette part du pays à travers le brouillard, une estimation plus fiable et plus fraîche de ses forces, et dès {1} son dossier. Leur contre-espionnage : {2}. Plus le réseau est puissant, plus il risque d'être découvert.",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "Des agents dans leur pays, pour {0}. Le réseau grandit semaine après semaine — plus lentement face à un État qui surveille les siens — et révèle davantage en grandissant. S'il est découvert, il est perdu, et ils ne l'oublieront pas.",
+  "The network is recalled. What it learned stays in the files.": "Le réseau est rappelé. Ce qu'il a appris reste aux archives.",
+  "The first agents are in place. The network will grow week by week.": "Les premiers agents sont en place. Le réseau grandira semaine après semaine.",
+  "The network could not be founded.": "Le réseau n'a pas pu être implanté.",
+  "Choose another country.": "Choisis un autre pays.",
+  "Only a state runs intelligence networks.": "Seul un État entretient des réseaux de renseignement.",
+  "A network is already working there.": "Un réseau y opère déjà.",
+  "The service already runs {0} networks.": "Le service entretient déjà {0} réseaux.",
+  "It costs {0}.": "Cela coûte {0}.",
+  "Reconnaissance": "Reconnaissance",
+  "RECON": "RECO",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "Observer : photographier le terrain ennemi dans le rayon d'action — le brouillard s'y lève aussi loin que portent les capteurs de la formation. Les chasseurs et missiles ennemis prélèvent toujours leur tribut."
+}

@@ -1,0 +1,9 @@
+{
+  "Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries.": "अनुसंधान की गति अर्थव्यवस्था, साक्षरता, शिक्षा, विश्वविद्यालयों, प्रयोगशालाओं, स्थिरता और पिछली खोजों पर निर्भर करती है.",
+  "Effective cost: {0} research points.": "प्रभावी लागत: {0} अनुसंधान अंक.",
+  "Knowledge spread: world {0}, neighbours {1}, partners {2}; total discount {3}.": "ज्ञान प्रसार: विश्व {0}, पड़ोसी {1}, साझेदार {2}; कुल छूट {3}.",
+  "Field use is off.": "व्यावहारिक उपयोग बंद है.",
+  "Field use: {0} / {1} points. The ceiling is reached.": "व्यावहारिक उपयोग: {0} / {1} अंक. अधिकतम सीमा पूरी हो गई है.",
+  "Field use: {0} / {1} points. It is not in use, so it does not grow.": "व्यावहारिक उपयोग: {0} / {1} अंक. यह उपयोग में नहीं है, इसलिए बढ़ नहीं रहा.",
+  "Field use: {0} / {1} points. In use; this week it takes {2} from the laboratories.": "व्यावहारिक उपयोग: {0} / {1} अंक. उपयोग में है; इस सप्ताह यह प्रयोगशालाओं से {2} लेता है."
+}

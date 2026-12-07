@@ -1,0 +1,15 @@
+{
+  "Waiting: this week's construction budget went to the older sites": "En espera: el presupuesto semanal de construcción se destinó a las obras más antiguas",
+  "Building now: {0} a week, {1} of income · {2} of {3} open sites worked at once": "En obra ahora: {0} por semana, {1} de los ingresos · {2} de {3} obras abiertas en marcha a la vez",
+  "ceiling {0} a week ({1} of income)": "tope de {0} por semana ({1} de los ingresos)",
+  "ceiling {0} a week: {1} of income and 1/{2} of the treasury": "tope de {0} por semana: {1} de los ingresos y 1/{2} del Tesoro",
+  "Building sites": "Obras en marcha",
+  "Demolition scrap": "Chatarra de demolición",
+  "Rebuilding and resettlement": "Reconstrucción y reasentamiento",
+  "War damage rebuilt, a capital moved, land settled. A demolition returns part of a building's price as scrap. The building sites themselves have their own line.": "Daños de guerra reparados, traslado de capital, colonización de tierras. Una demolición devuelve parte del precio del edificio en forma de chatarra. Las obras tienen su propia línea.",
+  "The sites under construction, paid a day at a time as they progress. A site costs its price spread over its working days; more sites worked at once cost more a week and finish sooner.": "Las obras en construcción, pagadas día a día según avanzan. Una obra cuesta su precio repartido entre sus días de trabajo; más obras en marcha a la vez cuestan más por semana y terminan antes.",
+  "The construction queue": "La cola de construcción",
+  "Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.": "Obras simultáneas: {0} más una por cada {1} fábricas civiles ({2} en pie), como máximo {3}.",
+  "{0} · {1} days · {2} a week": "{0} · {1} días · {2} por semana",
+  "This site: {0} a week while it is built.": "Esta obra: {0} por semana mientras se construye."
+}

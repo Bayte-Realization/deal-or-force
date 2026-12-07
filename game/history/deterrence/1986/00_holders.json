@@ -1,0 +1,47 @@
+{
+  "holders": {
+    "USA": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1945,
+      "source": "NPT (1968) / historical treaty & nuclear-test facts (public facts; Wikidata CC0)"
+    },
+    "SOV": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1949,
+      "source": "NPT (1968) / historical treaty & nuclear-test facts (public facts; Wikidata CC0)"
+    },
+    "GBR": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1952,
+      "source": "NPT (1968) / historical treaty & nuclear-test facts (public facts; Wikidata CC0)"
+    },
+    "FRA": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1960,
+      "source": "NPT (1968) / historical treaty & nuclear-test facts (public facts; Wikidata CC0)"
+    },
+    "CHN": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "NoFirstUse",
+      "first_test": 1964,
+      "source": "NPT (1968) / historical treaty & nuclear-test facts (public facts; Wikidata CC0)"
+    },
+    "ISR": {
+      "declared": false,
+      "undeclared": true,
+      "tier": 1,
+      "posture": "nuclear_ambiguity",
+      "first_estimated": 1967,
+      "source": "Historical consensus facts (public facts; Wikidata CC0)"
+    }
+  }
+}

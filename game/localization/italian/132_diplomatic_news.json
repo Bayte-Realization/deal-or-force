@@ -1,0 +1,14 @@
+{
+  "WORLD": "MONDO",
+  "Campaign day {0}": "Giorno di campagna {0}",
+  "Issue ultimatum": "Emetti ultimatum",
+  "CONFIRM DEMAND ON {0}": "CONFERMA RICHIESTA A {0}",
+  "Select one of their regions on the map first.": "Seleziona prima una delle loro regioni sulla mappa.",
+  "Demand a region. They may yield it or refuse; refusal is remembered as a reason for war.": "Chiedi una regione. Possono cederla o rifiutare; il rifiuto resta ricordato come motivo di guerra.",
+  "Demand {0} from {1}? They may yield it, or refuse - and the refusal is a reason for war. Click the highlighted button again to confirm.": "Chiedere {0} a {1}? Potrebbero cederla o rifiutare — e il rifiuto costituisce un motivo di guerra. Clicca di nuovo il pulsante evidenziato per confermare.",
+  "{0} refused to yield {1}. The demand stands as a reason for war.": "{0} ha rifiutato di cedere {1}. La richiesta rimane come motivo di guerra.",
+  "{0} yielded {1}.": "{0} ha ceduto {1}.",
+  "{0} yielded {1}. A truce protects this settlement for {2} days.": "{0} ha ceduto {1}. Una tregua protegge questo accordo per {2} giorni.",
+  "A demand must leave them territory and cannot include occupied land.": "Una richiesta deve lasciare loro territorio e non può includere terre occupate.",
+  "No ultimatum was issued.": "Nessun ultimatum è stato emesso."
+}

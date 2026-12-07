@@ -1,0 +1,12 @@
+{
+  "Choose your own country or one of your direct subjects.": "請揀你自己嘅國家，或者你直轄下屬嘅其中一個附庸國。",
+  "Country names must contain at most 96 printable characters.": "國家名稱最多只可以有 96 個可顯示字元。",
+  "Choose a flag sprite ID, not a file path.": "請揀國旗圖像代碼 ID，唔好填檔案路徑。",
+  "Map colours must be written as #rgb or #rrggbb.": "地圖顏色必須寫成 #rgb 或者 #rrggbb 格式。",
+  "The original map colour is invalid and cannot be restored.": "原本嘅地圖顏色無效，還原唔到。",
+  "The current map colour is invalid and cannot be backed up.": "目前地圖顏色無效，備份唔到。",
+  "Custom flag designs must fit within 64 KiB.": "自訂國旗設計檔案大細唔可以超過 64 KiB。",
+  "A custom flag must contain exactly one design in a flag_designs object.": "自訂國旗嘅 flag_designs 物件入面必須啱啱好得一個圖案設計。",
+  "The custom flag contains invalid or excessive design elements.": "自訂國旗包含無效元素，或者元素數量超過上限。",
+  "Invalid custom flag design.": "自訂國旗圖案設計無效。"
+}

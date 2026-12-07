@@ -1,0 +1,9 @@
+{
+  "Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries.": "El ritmo de investigación depende de la economía, la alfabetización, la educación, las universidades, los laboratorios, la estabilidad y los descubrimientos previos.",
+  "Effective cost: {0} research points.": "Coste efectivo: {0} puntos de investigación.",
+  "Knowledge spread: world {0}, neighbours {1}, partners {2}; total discount {3}.": "Difusión del conocimiento: mundo {0}, vecinos {1}, socios {2}; descuento total {3}.",
+  "Field use is off.": "El uso en campaña está desactivado.",
+  "Field use: {0} / {1} points. The ceiling is reached.": "Uso en campaña: {0} / {1} puntos. Se ha alcanzado el techo.",
+  "Field use: {0} / {1} points. It is not in use, so it does not grow.": "Uso en campaña: {0} / {1} puntos. No está en uso, así que no crece.",
+  "Field use: {0} / {1} points. In use; this week it takes {2} from the laboratories.": "Uso en campaña: {0} / {1} puntos. En uso; esta semana toma {2} de los laboratorios."
+}

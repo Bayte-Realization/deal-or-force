@@ -1,0 +1,8 @@
+{
+  "AI diplomacy detail": "YZ diplomasi ayrıntısı",
+  "How often distant minor countries without shared interests re-evaluate diplomacy with each other. Full checks every pair weekly. World significance treats every country equally by borders, treaties, great powers, GDP and live crises. Balanced also keeps all player diplomacy at full frequency. Player-centric focuses weekly budget on your sphere, great powers and active treaties (and falls back to World significance in Observer mode).": "Ortak çıkarları olmayan uzak küçük ülkelerin birbirleriyle diplomasiyi ne sıklıkta yeniden değerlendirdiği. Tam her çifti haftalık denetler. Dünya önemi her ülkeyi sınırlar, antlaşmalar, büyük güçler, GSYİH ve canlı krizlere göre eşit değerlendirir. Dengeli ayrıca tüm oyuncu diplomasisini tam sıklıkta tutar. Oyuncu odaklı haftalık bütçeyi senin etki alanına, büyük güçlere ve aktif antlaşmalara odaklar (Gözlemci modunda Dünya önemine döner).",
+  "Full (no simplification)": "Tam (sadeleştirme yok)",
+  "World significance (player-independent)": "Dünya önemi (oyuncudan bağımsız)",
+  "Balanced (player + world)": "Dengeli (oyuncu + dünya)",
+  "Player-centric (maximum speed)": "Oyuncu odaklı (en yüksek hız)"
+}

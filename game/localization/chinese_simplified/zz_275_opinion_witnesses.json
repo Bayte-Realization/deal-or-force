@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "他国旧怨（与我国直接利害无关之处）",
+  "Stood up to our rival": "顶住了我方的竞争对手",
+  "Apologised and made amends": "已公开道歉并作出赔偿",
+  "Sent us humanitarian aid": "向我方送来了人道主义援助",
+  "There is nothing between us to apologise for.": "两国之间并无需要道歉之处。",
+  "They are not in need of help.": "对方并不需要救助。",
+  "Apologise and make amends": "道歉并赔偿损失",
+  "Send humanitarian aid": "派遣人道主义援助",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "发表正式道歉并支付 {0} 赔偿金与 {1:0.##} 点政治点数。双方之间所有渐淡的积怨减半，因他国争端而起的宿怨削减至四分之一；好感度三年内 +10。禁运、边界或对我国实力的忌惮等常设因素不受影响。",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "向处于困境中的国家——局势不稳、深陷战火或远比我方贫穷者——提供 {0} 援助。无论对方此刻对我方看法如何，好感度均在三年内 +12，其因他国争端产生的芥蒂亦随之缓和。",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "每周它还会慢慢消磨掉两国之间的陈年旧怨，尤其是因他国纠纷牵连而成的积怨。",
+  "chronicle.apology": "{0}向{1}正式道歉并支付 {2} 赔偿金。",
+  "chronicle.humanitarian_aid": "{0}向{1}送出价值 {2} 的人道主义援助。"
+}

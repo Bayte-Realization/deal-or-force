@@ -1,0 +1,12 @@
+{
+  "Move the capital here": "Başkenti buraya taşı",
+  "Move the government to {0}. It costs {1} from the treasury and {2} of the country's stability, which fades the way any upheaval does, and the government cannot move again for {3} day(s). The capital's region weighs far more in the country's stability than its size.": "Hükûmeti {0} bölgesine taşı. Hazineden {1} ve ülkenin istikrarından {2} tutar — her sarsıntı gibi zamanla geçer — ve hükûmet {3} gün boyunca tekrar taşınamaz. Başkent bölgesi ülke istikrarında boyutundan çok daha ağır basar.",
+  "The government has moved to {0}.": "Hükûmet {0} bölgesine taşındı.",
+  "Choose a region.": "Bir bölge seç.",
+  "Only a region we own can hold the capital.": "Başkent yalnızca sahip olduğumuz bir bölgede bulunabilir.",
+  "The capital is already here.": "Başkent zaten burada.",
+  "None of this region's ground is ours to govern from.": "Bu bölgede yönetim kurabileceğimiz bize ait bir toprak yok.",
+  "Most of this region is occupied; a government cannot sit there.": "Bu bölgenin büyük kısmı işgal altında; hükûmet orada oturamaz.",
+  "The government moved recently; it can move again in {0} day(s).": "Hükûmet yakın zamanda taşındı; {0} gün sonra yeniden taşınabilir.",
+  "Moving the government costs {0:0.00}; the treasury holds {1:0.00}.": "Hükûmeti taşımak {0:0.00} tutar; hazinede {1:0.00} var."
+}

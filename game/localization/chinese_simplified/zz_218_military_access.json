@@ -1,0 +1,21 @@
+{
+  "Request military access": "请求军事通行权",
+  "Grant military access": "授予军事通行权",
+  "Revoke military access": "撤销军事通行权",
+  "Renounce military access": "放弃军事通行权",
+  "Military access is already available.": "军事通行权已经生效。",
+  "A military access request awaits a reply.": "军事通行权请求正在等待答复。",
+  "Wait before requesting military access again.": "需稍后再重新请求军事通行权。",
+  "Military access request sent.": "已发出军事通行权请求。",
+  "Military access refused.": "军事通行权请求遭到拒绝。",
+  "Military access granted.": "已授予军事通行权。",
+  "Military access ended.": "军事通行权已终止。",
+  "Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.": "军事通行权仅允许借道通行，并不包含占领或结盟。由玩家控制的政府必须明确批准相关请求。",
+  "Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them.": "允许对方部队借道你的领土。撤销通行权只会安全遣返未获授权的外军，并不会消灭他们。",
+  "Your access: {0} · Their access: {1}": "我方通行权：{0} · 对方通行权：{1}",
+  "Passage allowed": "已允许",
+  "Passage unavailable": "未授予",
+  "{0} requests military access.": "{0}请求获得军事通行权。",
+  "Interned on neutral ground; awaiting a safe return home.": "在中立国境内被拘留，等待安全遣返回国。",
+  "Regrouping: {0} day(s) before combat readiness.": "重新集结中：距离恢复战备还剩 {0} 天。"
+}

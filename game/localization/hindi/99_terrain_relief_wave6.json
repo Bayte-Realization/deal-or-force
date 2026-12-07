@@ -1,0 +1,12 @@
+{
+  "3D terrain relief": "3D भू-आकृति उभार",
+  "Physically elevates mountain ranges and gently recesses deep ocean basins in 3D on both the globe and flat map. Paper mode always stays flat. Disable for a completely smooth sphere and lower GPU vertex load. Changes immediately.": "ग्लोब और समतल मानचित्र दोनों पर 3D में पर्वत श्रृंखलाओं को भौतिक रूप से ऊँचा करता है और गहरे महासागरीय गर्तों को हल्का धँसाता है. पेपर मोड हमेशा समतल रहता है. पूरी तरह चिकने ग्लोब और कम GPU वर्टेक्स भार के लिए इसे बंद करें. तुरंत लागू होता है.",
+  "3D upscaling mode": "3D अपस्केलिंग मोड",
+  "How the 3D map scales when rendered below native resolution. Auto uses FSR 1.0 below 100% scale on Vulkan; FSR 2.2 adds temporal reconstruction on Vulkan; Bilinear is used on Compatibility or when selected. Changes immediately.": "मूल रिज़ॉल्यूशन से कम पर रेंडर होने पर 3D मानचित्र कैसे स्केल होता है. Auto, Vulkan पर 100% से कम स्केल पर FSR 1.0 का उपयोग करता है; FSR 2.2, Vulkan पर कालिक पुनर्निर्माण जोड़ता है; Bilinear का उपयोग Compatibility मोड में या चयन करने पर होता है. तुरंत लागू होता है.",
+  "map.upscale.auto": "स्वतः (100% से नीचे FSR 1.0)",
+  "map.upscale.fsr": "FSR 1.0 (स्थानिक)",
+  "map.upscale.fsr2": "FSR 2.2 (कालिक)",
+  "map.upscale.bilinear": "बाइलीनियर",
+  "FSR sharpness": "FSR तीक्ष्णता",
+  "Edge sharpening filter strength for FSR 1.0 and FSR 2.2 upscaling (0 is sharpest, 2 is softest). Changes immediately.": "FSR 1.0 और FSR 2.2 अपस्केलिंग के लिए किनारा तीक्ष्णता फ़िल्टर की तीव्रता (0 सबसे तीक्ष्ण, 2 सबसे मृदु). तुरंत लागू होता है."
+}

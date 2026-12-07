@@ -1,0 +1,18 @@
+{
+  "New organization…": "नया संगठन…",
+  "Invalid political capital or founding cost.": "अमान्य राजनीतिक पूँजी या स्थापना लागत.",
+  "Not enough political capital to found an organization.": "संगठन स्थापित करने के लिए पर्याप्त राजनीतिक पूँजी नहीं है.",
+  "Another membership application can be submitted in {0} days.": "{0} दिनों में एक नया सदस्यता आवेदन प्रस्तुत किया जा सकता है.",
+  "Your country has no pending membership application here.": "यहाँ आपके देश का कोई लंबित सदस्यता आवेदन नहीं है.",
+  "Founding cost: {0} into the common fund and {1:0.#} political capital.": "स्थापना लागत: साझा कोष में {0} और {1:0.#} राजनीतिक पूँजी.",
+  "Observer mode cannot issue diplomatic orders.": "प्रेक्षक मोड कूटनीतिक आदेश जारी नहीं कर सकता.",
+  "Your membership application is awaiting the assembly. Voting closes in {0} days.": "आपका सदस्यता आवेदन सभा के विचाराधीन है. मतदान {0} दिनों में समाप्त होगा.",
+  "Apply for membership to start an assembly vote. Approval gives an invitation, not automatic membership; you can then accept or decline.": "सभा में मतदान शुरू करने के लिए सदस्यता हेतु आवेदन करें. स्वीकृति मिलने पर निमंत्रण प्राप्त होता है, स्वतः सदस्यता नहीं; आप उसे स्वीकार या अस्वीकार कर सकते हैं.",
+  "Withdraw application": "आवेदन वापस लें",
+  "Apply for membership": "सदस्यता के लिए आवेदन करें",
+  "A Great Power can mediate this crisis or deter an aggressor by backing either side. Intervention is not a declaration of war.": "कोई महाशक्ति इस संकट में मध्यस्थता कर सकती है या किसी एक पक्ष का समर्थन कर आक्रामक को रोक सकती है. हस्तक्षेप युद्ध की घोषणा नहीं है.",
+  "Offer mediation ({0})": "मध्यस्थता का प्रस्ताव दें ({0})",
+  "Mediation opened. Its cost was paid and tensions were reduced.": "मध्यस्थता प्रारंभ हो गई. इसकी लागत चुका दी गई और तनाव कम हुआ.",
+  "Deter aggression against {0}": "{0} के विरुद्ध आक्रामकता रोकें",
+  "Great Power intervention recorded. No war was declared.": "महाशक्ति का हस्तक्षेप दर्ज किया गया. कोई युद्ध घोषित नहीं हुआ."
+}

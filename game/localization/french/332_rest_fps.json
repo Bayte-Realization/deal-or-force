@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "Cadence sans contact sur l'écran",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "Deux secondes après le dernier contact, l'image est rendue à cette cadence. La carte immobile ne change pas plus vite : moins de dessins inutiles, un téléphone qui chauffe moins et calcule le monde plus vite plus longtemps. Un contact rétablit aussitôt la pleine cadence.",
+  "Same as with touches": "Comme au toucher"
+}

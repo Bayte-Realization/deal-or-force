@@ -1,0 +1,10 @@
+{
+  "Bikol": "Bicolani",
+  "Hiligaynon": "Hiligaynon",
+  "Waray": "Waray",
+  "Sri Lankan Moor": "Mori dello Sri Lanka",
+  "Map edge smoothing": "Smussatura dei bordi della mappa",
+  "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.": "Il profilo del pianeta e i segnalini sopra di esso sono gli unici bordi geometrici netti della mappa, e smussarli consuma un po' di capacità grafica. Disattivato lascia i gradini e non costa nulla; quattro campioni dà la resa più uniforme. Ha effetto al caricamento della campagna.",
+  "Report a problem": "Segnala un problema",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "Crea un archivio zip con versione del gioco, registri, impostazioni e salvataggio per poter esaminare il problema."
+}

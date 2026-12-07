@@ -1,0 +1,14 @@
+{
+  "away.title": "Pendant que tu ne regardais pas",
+  "away.close_tip": "Refermer la fiche",
+  "away.war_open": "{0} est en cours. Pertes durant cette période : {1}.",
+  "away.war_ended": "{0} est terminée. Pertes durant cette période : {1}.",
+  "away.own_gone": "Il ne reste plus aucune terre.",
+  "away.own_land": "Provinces : {0}, contre {1} auparavant.",
+  "away.own_land_same": "Provinces : {0}, sans changement.",
+  "away.own_people": "Habitants : {0}, contre {1} auparavant.",
+  "away.own_output": "Part de la production mondiale : {0}, contre {1} auparavant.",
+  "away.own_wars": "Guerres : {0}, contre {1} auparavant.",
+  "away.setting.name": "Rapport après avance rapide",
+  "away.setting.desc": "Après une année ou plus à vitesse 7 ou 8 sans rien ouvrir, une pause ou un ralentissement affiche une fiche récapitulative : qui a gagné et perdu des terres, quels pays ont disparu ou sont apparus, les guerres les plus meurtrières et ce qui a changé pour ton pays."
+}

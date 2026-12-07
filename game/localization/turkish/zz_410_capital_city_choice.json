@@ -1,0 +1,9 @@
+{
+  "a city of {0} that you choose": "{0} bölgesinde seçeceğin bir şehir",
+  "Move the capital to a city of {0}": "Başkenti {0} içindeki bir şehre taşı",
+  "{0} from the treasury · {1} of stability": "hazineden {0} · {1} istikrar",
+  "Move the government to {0}.": "Hükûmeti {0} şehrine taşı.",
+  "That city does not stand on ground we govern in this region.": "Bu şehir bu bölgede yönettiğimiz toprak üzerinde değil.",
+  "Move the capital to {0}": "Başkenti {0} şehrine taşı",
+  "Confirm: move the capital to {0} ({1})": "Onayla: başkenti {0} ({1}) şehrine taşı"
+}

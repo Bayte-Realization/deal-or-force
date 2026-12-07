@@ -1,7 +1,7 @@
 {
   "Deals are disabled in this campaign.": "Сделки отключены в этой кампании.",
   "A country without territory cannot sign a territorial deal.": "Страна без территории не может заключать территориальные сделки.",
-  "Use the peace conference while at war.": "Во время войны воспользуйтесь мирной конференцией.",
+  "Use the peace conference while at war.": "Во время войны воспользуйся мирной конференцией.",
   "A payment cannot be negative.": "Платёж не может быть отрицательным.",
   "This deal cannot be made.": "Такую сделку заключить нельзя.",
   "The sums in this deal are too large.": "Суммы в этой сделке слишком велики.",
@@ -14,7 +14,7 @@
   "feature.deals": "Двусторонние сделки",
   "A capital is not for sale.": "Столица не продаётся.",
   "Right of the middle they sign; left of it they refuse. The further, the clearer their answer.": "Правее середины - подпишут, левее - откажут. Чем дальше от середины, тем твёрже ответ.",
-  "Adds to your payment exactly what they would still need to sign.": "Добавляет к Вашему платежу ровно столько, сколько им не хватает, чтобы подписать.",
+  "Adds to your payment exactly what they would still need to sign.": "Добавляет к твоему платежу ровно столько, сколько им не хватает, чтобы подписать.",
   "Asks them for the most they would still pay and sign.": "Просит у них наибольшую сумму, с которой они всё ещё подпишут.",
   "capital": "столица",
   "Worth to {0}: {1} points": "Ценность для страны {0}: {1} балл.",

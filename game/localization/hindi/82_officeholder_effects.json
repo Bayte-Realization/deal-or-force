@@ -1,0 +1,13 @@
+{
+  "Death and succession: {0}": "निधन और उत्तराधिकार: {0}",
+  "Remove officeholder: {0}": "पदाधिकारी हटाएँ: {0}",
+  "Update officeholder: {0}": "पदाधिकारी अद्यतन करें: {0}",
+  "Portrait: {0}": "चित्र: {0}",
+  "Head of state portrait": "राष्ट्राध्यक्ष का चित्र",
+  "Head of government portrait": "शासनाध्यक्ष का चित्र",
+  "Portrait preview": "चित्र पूर्वावलोकन",
+  "Edit the country, then save to your mod. The editor writes the required files automatically and never changes the base game.": "देश को संपादित करें, फिर अपने मॉड में सहेजें. संपादक आवश्यक फ़ाइलें स्वतः लिखता है और मूल गेम को कभी नहीं बदलता.",
+  "Saved {0} files to your mod. Enable it and start a new campaign to use the changes.": "आपके मॉड में {0} फ़ाइलें सहेजी गईं. परिवर्तन उपयोग करने के लिए इसे सक्षम करें और नया अभियान शुरू करें.",
+  "Event scripts valid. The live campaign has not been changed.": "इवेंट स्क्रिप्ट मान्य हैं. चल रहा अभियान बदला नहीं गया है.",
+  "Choose a portrait from enabled mods. Put PNG/JPEG/WebP images in gfx/leaders; their file names become choices after reloading the mod.": "सक्षम किए गए मॉड से कोई चित्र चुनें. gfx/leaders में PNG/JPEG/WebP छवियाँ रखें; मॉड पुनः लोड करने के बाद उनके फ़ाइल नाम विकल्प के रूप में दिखेंगे."
+}

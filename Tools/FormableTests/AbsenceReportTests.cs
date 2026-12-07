@@ -309,7 +309,7 @@ public static class AbsenceReportTests
         var c = World();
         var mark = Years(c);
         var card = AbsenceReport.Compose(c, mark);
-        Check(card.Title == "Пока вы не смотрели" && card.Own.Any(line => line == "Провинций: 4, было 3.") && card.World[0].StartsWith("Больше всех приобрели"), "the card speaks Russian");
+        Check(card.Title == "Пока тебя не было" && card.Own.Any(line => line == "Провинций: 4, было 3.") && card.World[0].StartsWith("Больше всех приобрели"), "the card speaks Russian");
         Check(card.World.Any(line => line.Contains("тыс.")) && card.World.Concat(card.Own).All(line => !line.Contains("..")), "and puts one full stop after a shortened word");
     }
 

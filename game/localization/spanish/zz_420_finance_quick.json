@@ -1,0 +1,11 @@
+{
+  "Repay all we can": "Amortizar todo lo posible",
+  "Pay all overdue bills": "Pagar todas las facturas vencidas",
+  "Borrow the most we can": "Pedir el máximo posible",
+  "Nothing to repay, or no cash to repay it with.": "Nada que amortizar, o sin efectivo para hacerlo.",
+  "No overdue bills, or no cash to pay them with.": "Sin facturas vencidas, o sin efectivo para pagarlas.",
+  "No new credit is available this week.": "No hay nuevo crédito disponible esta semana.",
+  "Repay {0} of principal at once: all the cash allows, or all that is owed. Review, then press Repay debt to confirm.": "Amortizar {0} de principal de una vez: todo lo que permite el efectivo, o todo lo debido. Revisa y pulsa «Pagar deuda» para confirmar.",
+  "Pay {0} of overdue bills at once. Review, then press Pay overdue bills to confirm.": "Pagar {0} de facturas vencidas de una vez. Revisa y pulsa «Pagar facturas vencidas» para confirmar.",
+  "Issue {0} of bonds: all the credit available this week. Review, then press Issue bonds to confirm.": "Emitir {0} en bonos: todo el crédito disponible esta semana. Revisa y pulsa «Emitir bonos» para confirmar."
+}

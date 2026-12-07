@@ -1,0 +1,23 @@
+{
+  "Prestige": "Prestigio",
+  "Unclaimed": "Sin reclamar",
+  "ui.compact_prov.touch_hint": "Los ejércitos siguen seleccionados. Toca Orden 1× (o mantén pulsada una provincia) para marchar, o toca el océano para deseleccionar.",
+  "ui.compact_prov.terrain_stats_fmt": "Sum {0} · Def {1}",
+  "ui.compact_prov.pop_fmt": "Pob.: {0}",
+  "ui.compact_prov.stab_fmt": "Estab.: {0}",
+  "mobile.tap.select_short": "Selección",
+  "mobile.tap.order_once_short": "Orden 1×",
+  "mobile.tap.order_lock_short": "Orden fija",
+  "mobile.tap.box_short": "Marco",
+  "mobile.tap.pan_short": "Mapa",
+  "mobile.tap.select_tip": "Selección — toca para elegir un país, región o ejército.\nArrastra para mover · Mantén pulsada una provincia para dar una orden rápida.",
+  "mobile.tap.order_once_tip": "Orden 1× — el siguiente toque da 1 orden de marcha o acción contextual\n(como el clic derecho) y vuelve a Selección.\nToca de nuevo mientras está activo para fijar el modo de órdenes múltiples.",
+  "mobile.tap.order_lock_tip": "Orden fija — cada toque da una orden de marcha o acción contextual\nsin volver a Selección.\nToca otra vez o elige Selección para salir.",
+  "mobile.tap.box_tip": "Marco — arrastra un dedo para dibujar un recuadro de selección sobre ejércitos.\nArrastra con dos dedos para mover o hacer zoom en el mapa.",
+  "mobile.tap.pan_tip": "Mapa — mueve y acerca el mapa de forma segura.\nLos toques nunca seleccionan unidades ni dan órdenes.",
+  "ui.prestige.flag_tip_fmt": "Prestigio: {0} / 1000",
+  "ui.prestige.eq_short_fmt": "eq. {0}",
+  "ui.prestige.dossier_tip_fmt": "Prestigio: {0} / 1000 (equilibrio {1})\nCrece con la economía, el nivel de vida, la tecnología, los grandes proyectos, aliados, súbditos y disuasión; cae con la notoriedad, la inestabilidad y los tratados rotos.",
+  "ui.prestige.ranking_formula_fmt": "Índice: PIB {0}% · población {1}% · fuerza terrestre {2}% · tecnología {3}% · prestigio {4}%.",
+  "ui.prestige.ranking_formula_tip": "Cada componente se divide entre el mayor valor visible. La fuerza terrestre es un agregado nacional público, no un parte de ubicación de unidades. No se incluyen flotas ni aviación. El prestigio refleja diplomacia, PIB, tecnología y posición. El nivel de vida se compara aparte. Los países sin territorio quedan excluidos. Los pesos son modificables en game/interface."
+}

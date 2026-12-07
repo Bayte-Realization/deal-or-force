@@ -1,0 +1,14 @@
+{
+  "WORLD": "विश्व",
+  "Campaign day {0}": "अभियान दिवस {0}",
+  "Issue ultimatum": "अल्टीमेटम दें",
+  "CONFIRM DEMAND ON {0}": "{0} पर माँग की पुष्टि करें",
+  "Select one of their regions on the map first.": "पहले मानचित्र पर उनके किसी क्षेत्र को चुनें.",
+  "Demand a region. They may yield it or refuse; refusal is remembered as a reason for war.": "किसी क्षेत्र की माँग करें. वे इसे सौंप सकते हैं या अस्वीकार कर सकते हैं; अस्वीकृति को युद्ध के कारण के रूप में याद रखा जाता है.",
+  "Demand {0} from {1}? They may yield it, or refuse - and the refusal is a reason for war. Click the highlighted button again to confirm.": "{1} से {0} की माँग करें? वे इसे सौंप सकते हैं, या अस्वीकार कर सकते हैं — और अस्वीकृति युद्ध का एक कारण बनती है. पुष्टि के लिए हाइलाइट किए गए बटन पर फिर क्लिक करें.",
+  "{0} refused to yield {1}. The demand stands as a reason for war.": "{0} ने {1} सौंपने से इनकार कर दिया. यह माँग युद्ध के कारण के रूप में दर्ज रहती है.",
+  "{0} yielded {1}.": "{0} ने {1} सौंप दिया.",
+  "{0} yielded {1}. A truce protects this settlement for {2} days.": "{0} ने {1} सौंप दिया. एक युद्धविराम इस समझौते को {2} दिनों तक सुरक्षित रखता है.",
+  "A demand must leave them territory and cannot include occupied land.": "माँग के बाद उनके पास भूमि बची रहनी चाहिए और इसमें सैन्य कब्ज़े वाली भूमि शामिल नहीं हो सकती.",
+  "No ultimatum was issued.": "कोई अल्टीमेटम नहीं दिया गया."
+}

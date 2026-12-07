@@ -1,0 +1,21 @@
+{
+  "War of manoeuvre": "Guerra de manobra",
+  "The war is won by arriving first: columns, fuel and the open flank, not the fortified line.": "A guerra se vence chegando primeiro: colunas, combustível e o flanco aberto, não a linha fortificada.",
+  "War of attrition": "Guerra de atrito",
+  "The war is a bill presented to the other side until it cannot pay: replacements, shells and patience.": "A guerra é uma conta apresentada ao outro lado até que não consiga pagar: reposições, projéteis e paciência.",
+  "Defence of the homeland": "Defesa da pátria",
+  "The war is fought where the soldiers live: the line holds, the districts arm themselves, and the enemy spends.": "A guerra é travada onde vivem os soldados: a linha resiste, os distritos se armam e o inimigo se desgasta.",
+  "Professional cadre": "Quadro profissional",
+  "Few divisions, all of them good, and a peace-time budget that keeps them so: what the army knows before the first shot.": "Poucas divisões, todas excelentes, e um orçamento de paz que as mantém assim: o que o exército sabe antes do primeiro tiro.",
+  "Universal levy": "Recrutamento universal",
+  "The nation itself is the reserve: every district forms its company, and the replacements are already standing in them.": "A própria nação é a reserva: cada distrito forma sua companhia, e as reposições já estão de pé dentro delas.",
+  "Command of the air": "Domínio do ar",
+  "The war is decided overhead: whoever holds the sky spends less blood for the same ground.": "A guerra se decide lá no alto: quem domina o céu gasta menos sangue pelo mesmo chão.",
+  "Command of the sea": "Domínio do mar",
+  "The war is decided in the water: trade arrives or does not, and nothing on land outlasts a closed sea.": "A guerra se decide na água: o comércio chega ou não chega, e nada em terra sobrevive a um mar fechado.",
+  "chronicle.strategy_adopted": "{0} declara sua estratégia: {2}.",
+  "chronicle.strategy_changed": "{0} muda sua grande estratégia: {2}.",
+  "No such strategy is written.": "Nenhuma estratégia assim foi escrita.",
+  "This is already the country's strategy.": "Esta já é a estratégia do país.",
+  "Changing the grand strategy costs {0} political points.": "Mudar a grande estratégia custa {0} pontos políticos."
+}

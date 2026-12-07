@@ -1,0 +1,13 @@
+{
+  "Founding component {0} secured: {1}/{2}": "स्थापना घटक {0} सुरक्षित: {1}/{2}",
+  "Editing mod: {0}": "संपादित हो रहा मॉड: {0}",
+  "Create / select mod": "मॉड बनाएँ / चुनें",
+  "Packages are saved to your Documents mods folder. Enable a new mod in the launcher before starting a new campaign.": "पैकेज आपके दस्तावेज़ के mods फ़ोल्डर में सहेजे जाते हैं. नया अभियान शुरू करने से पहले लॉन्चर में नया मॉड सक्षम करें.",
+  "Use selected mod": "चयनित मॉड उपयोग करें",
+  "New mod ID": "नया मॉड ID",
+  "New mod name": "नया मॉड नाम",
+  "Create mod": "मॉड बनाएँ",
+  "Use a lowercase mod ID: letters, digits and underscores, starting with a letter.": "छोटे अक्षरों वाली मॉड ID उपयोग करें: अक्षर, अंक और अंडरस्कोर, जिसकी शुरुआत अक्षर से हो.",
+  "Enter a mod name (1–120 characters).": "मॉड नाम दर्ज करें (1–120 अक्षर).",
+  "This mod folder already exists. Select it instead; nothing was overwritten.": "यह मॉड फ़ोल्डर पहले से मौजूद है. इसके बजाय उसे चुनें; कुछ भी अधिलेखित नहीं हुआ."
+}

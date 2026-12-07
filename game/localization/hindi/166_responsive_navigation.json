@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "ध्वनि / कला",
+  "Cloud layer": "बादल परत",
+  "Fog-of-war mist": "युद्ध-कोहरे की धुंध",
+  "CLOUDS": "बादल",
+  "FOG": "कोहरा",
+  "Clouds": "बादल",
+  "Hide or show clouds without changing what your country can see.": "आपका देश क्या देख सकता है इसे बदले बिना बादल छिपाएँ या दिखाएँ.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "दृश्य धुंध छिपाएँ या दिखाएँ. अदृश्य प्रांत अदृश्य ही रहते हैं.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "सजावटी बादल और उनकी छायाएँ. बादल और कोहरा का मुख्य स्विच दोनों दृश्य परतों को बंद कर सकता है.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "अदृश्य भूमि पर सजावटी धुंध. इसे बंद करने से प्रांत या शत्रु सेनाएँ प्रकट नहीं होतीं; खुफिया आवरण अपरिवर्तित रहता है.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "विश्व के ऊपर दूर से दिखने वाले बादल. इन्हें छिपाने या दिखाने के लिए दबाएँ.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "उस भूमि पर पास से दिखने वाली तैरती धुंध जिसे आपका देश नहीं देख सकता. इसे छिपाने या दिखाने के लिए दबाएँ; जो छिपा है वह छिपा रहता है.",
+  "MAP LAYERS": "मानचित्र परतें",
+  "OTHER SCREENS": "अन्य स्क्रीन",
+  "Navigation category": "नेविगेशन श्रेणी",
+  "Choose a group of screens. Every destination remains available on small displays.": "स्क्रीनों का एक समूह चुनें. छोटे डिस्प्ले पर भी हर गंतव्य उपलब्ध रहता है.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "एक मानचित्र परत चुनें. सक्रिय परत का नाम यहाँ दिखता है; सभी परतें दराज़ में उपलब्ध हैं.",
+  "Hover a layer for its meaning. Esc returns to the map.": "उसका अर्थ जानने के लिए परत पर कर्सर ले जाएँ. Esc दबाने से आप मानचित्र पर लौट आते हैं.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "अभियान छोड़े बिना साउंडट्रैक सुनें, ध्वनि प्रभावों का पूर्वावलोकन करें और कलाकृति देखें."
+}

@@ -1,0 +1,10 @@
+{
+  "A neighbour is shut inside the border": "邻国领土被困于我国境内",
+  "{0} holds {1} province(s) with no way out except across us.": "{0}辖下有 {1} 个省份四周受阻，除借道我国外别无出路。",
+  "It is not a corridor to somewhere else. It is a dot in the line. Buying it asks for that region whole, and only when the region is the dot.": "这并非通往别处的走廊，而是界线上的孤立点。收购仅能请求买下整个地区，且仅限该孤立飞地自成一区时方可提出。",
+  "Asking spends nothing until they accept. Their capital is never the dot.": "对方点头前提出请求分文不花。敌国首都绝不会成为可收购的飞地孤点。",
+  "Inside the border": "界内飞地",
+  "Held by": "实际控制方",
+  "Ask to buy it out": "请求整体收购",
+  "Nothing foreign is shut inside this border.": "国界之内没有任何被围困的外国飞地。"
+}

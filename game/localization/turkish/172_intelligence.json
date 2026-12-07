@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0}, bir {1} istihbarat ağını ortaya çıkardı ve ajanlarını sınır dışı etti.",
+  "Ran a spy network against us": "Bize karşı casus ağı yürüttü",
+  "INTELLIGENCE": "İSTİHBARAT",
+  "Found an intelligence network": "İstihbarat ağı kur",
+  "Recall the network ({0})": "Ağı geri çek ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "Oradaki ajanlarımız {0} düzeyine ulaştı. Ülkenin bu kadarlık kısmını sisin ardından gösterir, kuvvetlerinin daha doğru ve güncel bir tahminini sunar ve {1} düzeyinden itibaren dosyasını açar. Karşı istihbaratları: {2}. Ağ ne kadar güçlenirse yakalanma ihtimali de o kadar artar.",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "{0} karşılığında ülkelerinde ajanlar. Ağ hafta hafta büyür — kendi içini sıkı izleyen bir devlete karşı daha yavaş — ve büyüdükçe daha fazlasını gösterir. Yakalanırsa yok olur ve bunu unutmazlar.",
+  "The network is recalled. What it learned stays in the files.": "Ağ geri çekildi. Öğrendikleri arşivde kalır.",
+  "The first agents are in place. The network will grow week by week.": "İlk ajanlar yerleşti. Ağ hafta hafta büyüyecek.",
+  "The network could not be founded.": "Ağ kurulamadı.",
+  "Choose another country.": "Başka bir ülke seç.",
+  "Only a state runs intelligence networks.": "Yalnızca devletler istihbarat ağı yönetir.",
+  "A network is already working there.": "Orada zaten çalışan bir ağ var.",
+  "The service already runs {0} networks.": "Teşkilat hâlihazırda {0} ağ yönetiyor.",
+  "It costs {0}.": "Maliyeti {0}.",
+  "Reconnaissance": "Keşif",
+  "RECON": "KEŞİF",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "Gözetleme: menzil içindeki düşman topraklarını fotoğrafla — birliğin algılayıcılarının gördüğü kadarıyla sis orada dağılır. Düşman avcı uçakları ve füzeleri yine de kayıp verdirir."
+}

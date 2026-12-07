@@ -1,0 +1,15 @@
+{
+  "The line was abandoned.": "रेखा छोड़ दी गई.",
+  "RMB march or attack · Shift+RMB append a waypoint · Ctrl+RMB support the attack without taking the ground · Shift+click adds a division, Ctrl+click removes one.  H halt · Ctrl+H off the plan · Shift+H back on it · Ctrl+B rail them there · Ctrl+K consolidate · Ctrl+G guard an area · Ctrl+F plan cohesion.": "दायाँ-क्लिक कूच या आक्रमण · Shift+दायाँ-क्लिक मार्ग बिंदु जोड़ें · Ctrl+दायाँ-क्लिक भूमि लिए बिना आक्रमण का समर्थन करें · Shift+क्लिक डिवीज़न जोड़ता है, Ctrl+क्लिक हटाता है.  H रोकें · Ctrl+H योजना से हटाएँ · Shift+H योजना पर लौटाएँ · Ctrl+B रेल से भेजें · Ctrl+K समेकित करें · Ctrl+G क्षेत्र की रक्षा करें · Ctrl+F योजना एकजुटता.",
+  "That formation is foreign. Select one of your own divisions before issuing an order.": "वह सैन्य टुकड़ी विदेशी है. आदेश देने से पहले अपना कोई डिवीज़न चुनें.",
+  "None of the selected divisions is on a drawn plan, so there is no cohesion to set.": "चुने गए किसी भी डिवीज़न के पास बनाई गई योजना नहीं है, इसलिए एकजुटता तय करने के लिए कुछ नहीं है.",
+  "Select at least two formations of the same kind, standing together, to consolidate.": "समेकित करने के लिए एक साथ खड़े एक ही प्रकार के कम से कम दो सैन्य समूह चुनें.",
+  "Assign the selected divisions to ONE border front first, then draw the offensive objective in that country's territory.": "पहले चुने गए डिवीज़नों को एक सीमा मोर्चे पर नियुक्त करें, फिर उस देश के क्षेत्र में आक्रमण उद्देश्य बनाएँ.",
+  "Objective rejected: draw one connected land line in the front's target country. Existing orders were kept.": "उद्देश्य अस्वीकृत: मोर्चे के लक्ष्य देश में एक जुड़ी हुई थल रेखा बनाएँ. मौजूदा आदेश सुरक्षित रखे गए.",
+  "Back on the war's own front line.": "युद्ध की अपनी मोर्चा रेखा पर वापस.",
+  "Select divisions assigned to a border front before editing it.": "सीमा मोर्चे को संपादित करने से पहले उस पर नियुक्त डिवीज़न चुनें.",
+  "Start on a shared land border with another country.": "किसी अन्य देश के साथ साझा थल सीमा से शुरू करें.",
+  "Alt+RMB edits an existing offensive objective. Use RMB to create one.": "Alt+दायाँ-क्लिक मौजूदा आक्रमण उद्देश्य को संपादित करता है. नया बनाने के लिए दायाँ-क्लिक करें.",
+  "The offer was refused. The war continues.": "प्रस्ताव ठुकरा दिया गया. युद्ध जारी है.",
+  "The offer could not be signed.": "प्रस्ताव पर हस्ताक्षर नहीं हो सके."
+}

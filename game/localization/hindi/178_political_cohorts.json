@@ -1,0 +1,13 @@
+{
+  "Law approval": "कानून स्वीकृति",
+  "Government approval": "सरकार की स्वीकृति",
+  "Political divergence": "राजनीतिक विचलन",
+  "Share of the region that accepts the laws it lives under. It moves with living standards and shortages, not with a button.": "क्षेत्र का वह हिस्सा जो उन कानूनों को स्वीकार करता है जिनके अधीन वह रहता है. यह किसी बटन से नहीं, बल्कि जीवन-स्तर और कमी से बदलता है.",
+  "Share of the region that accepts the government over it. A low figure with a still-orderly state is a scandal. A low figure with a failing state feeds coups and breaks.": "क्षेत्र का वह हिस्सा जो अपने ऊपर शासन को स्वीकार करता है. अभी भी व्यवस्थित राज्य के साथ कम आँकड़ा एक घोटाला है. कमज़ोर होते राज्य के साथ कम आँकड़ा तख्तापलट और विघटन को हवा देता है.",
+  "How far this region's politics have moved from the centre. High divergence is a state with its own mind. It is not a foreign people, and it does not by itself draw a border.": "इस क्षेत्र की राजनीति केंद्र से कितनी दूर चली गई है. उच्च विचलन का अर्थ है अपनी स्वतंत्र सोच वाला राज्य. यह कोई विदेशी जनता नहीं है, और अपने आप कोई सीमा नहीं खींचती.",
+  "Political opinion has not been reviewed yet. It is read with the country, once a day.": "राजनीतिक मत की अभी समीक्षा नहीं हुई है. इसे देश के साथ दिन में एक बार पढ़ा जाता है.",
+  "The governed do not accept the government": "शासित जनता सरकार को स्वीकार नहीं करती",
+  "Laws {0:P0} · government {1:P0} · divergence {2:P0}": "कानून {0:P0} · सरकार {1:P0} · विचलन {2:P0}",
+  "chronicle.political_scandal": "{0} व्यवस्थित है पर अलोकप्रिय है: कानून चलते हैं, पर उनके अधीन लोग संतुष्ट नहीं.",
+  "Reading the world's conflicts.": "विश्व के संघर्षों का अध्ययन."
+}

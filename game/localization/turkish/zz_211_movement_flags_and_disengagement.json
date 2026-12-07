@@ -1,0 +1,14 @@
+{
+  "Movement flag style": "Hareket bayrağı tarzı",
+  "Choose whether political and independence movements fly their official movement insignia or the regional/homeland flag of the territory they represent.": "Siyasi hareketlerin ve bağımsızlık hareketlerinin kendi resmî hareket amblemini mi yoksa temsil ettikleri toprağın bölge/vatan bayrağını mı taşıyacağını seç.",
+  "Official movement flag": "Resmî hareket bayrağı",
+  "Regional / homeland flag": "Bölge / vatan bayrağı",
+  "Flag: Regional": "Bayrak: Bölgesel",
+  "Flag: Movement": "Bayrak: Hareket",
+  "Toggle between the official movement flag and the regional homeland flag.": "Resmî hareket bayrağı ile bölgesel vatan bayrağı arasında geçiş yap.",
+  "disengaged from battle and moving": "muharebeden çekildi ve yürüyüşte",
+  "Retreat": "Geri çekil",
+  "Withdraw only this formation from the battle to a friendly province.": "Yalnızca bu birliği muharebeden dost bir vilayete geri çek.",
+  "Withdrawn: {0}": "Geri çekildi: {0}",
+  "Cannot retreat: {0}": "Geri çekilemiyor: {0}"
+}

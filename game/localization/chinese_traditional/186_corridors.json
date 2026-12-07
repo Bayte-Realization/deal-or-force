@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "國土有一塊與本土隔絕",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "有 {0} 個省份與本國其餘領土隔絕。最短通道由 {1} 控制，涵蓋 {2} 個省份，估價約 {3}。",
+  "{0} provinces are cut off from the rest. {1}": "有 {0} 個省份與本國其餘領土隔絕。{1}",
+  "No short way through a neighbour can be bought.": "無法向鄰國購得貫通的捷徑。",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "該塊飛地未與本國其餘領土以陸路相連。提出購買是針對通道所經的地區，而非發動戰爭。",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "在對方同意前提出請求不會消耗資金。該塊隔絕飛地本身不提供出售。",
+  "There is nothing to send just now. The piece stays where it is.": "目前無需提出任何請求。該塊飛地維持原狀。",
+  "Cut off": "遭切斷",
+  "The way": "通行之路",
+  "Ask for the way through": "請求購置通道",
+  "See why it cannot be asked": "查看為何無法提出請求",
+  "The ask has been sent.": "請求已送出。",
+  "Joining detached land is switched off.": "連接隔絕領土功能已關閉。",
+  "The country is in one piece.": "本國領土完整連成一體。",
+  "The way through is not a country that can sell it.": "通道所經之處並非可出售領土的國家。",
+  "They cannot be asked just now.": "目前無法向對方提出此請求。",
+  "There is no price they would take.": "對方無論多少價碼都不願割讓。",
+  "The way through costs more than this country will spend.": "買下通道的價格高於本國願支出的上限。"
+}

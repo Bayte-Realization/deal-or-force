@@ -1,0 +1,10 @@
+{
+  "Mod windows": "模組視窗",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "開咗嘅模組顯示出嚟嘅視窗：入面啲嘢歸模組，個殼同風格歸隻 Game。",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "開緊嘅模組入面冇任何一個有自訂視窗。模組要喺佢自己清單嘅 \"panels\" 嗰欄寫明先會有。",
+  "The world is busy; the window is drawn again in a moment.": "個世界計緊數；個視窗一陣間會再畫過。",
+  "The world is busy; press again in a moment.": "個世界計緊數；隔一陣先再撳啦。",
+  "The windows the enabled mods show.": "開緊嗰啲模組顯示出嚟嘅視窗。",
+  "This mod window is unavailable.": "呢個模組視窗暫時開唔到。",
+  "This button does nothing now.": "呢粒掣而家乜都唔做。"
+}

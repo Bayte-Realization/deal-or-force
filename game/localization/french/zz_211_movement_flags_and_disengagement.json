@@ -1,0 +1,14 @@
+{
+  "Movement flag style": "Style de drapeau des mouvements",
+  "Choose whether political and independence movements fly their official movement insignia or the regional/homeland flag of the territory they represent.": "Choisis si les mouvements politiques et indépendantistes arborent leur propre insigne officiel ou le drapeau régional ou national du territoire qu'ils représentent.",
+  "Official movement flag": "Drapeau officiel du mouvement",
+  "Regional / homeland flag": "Drapeau régional / de la patrie",
+  "Flag: Regional": "Drapeau : Régional",
+  "Flag: Movement": "Drapeau : Mouvement",
+  "Toggle between the official movement flag and the regional homeland flag.": "Basculer entre le drapeau officiel du mouvement et le drapeau régional de la patrie.",
+  "disengaged from battle and moving": "dégagée du combat et en mouvement",
+  "Retreat": "Se replier",
+  "Withdraw only this formation from the battle to a friendly province.": "Retirer uniquement cette formation du combat vers une province amie.",
+  "Withdrawn: {0}": "Repliée : {0}",
+  "Cannot retreat: {0}": "Repli impossible : {0}"
+}

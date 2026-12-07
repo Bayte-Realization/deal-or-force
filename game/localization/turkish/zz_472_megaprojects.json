@@ -1,0 +1,5 @@
+{
+  "A megaproject waits for stage {0}: {1}": "Bir mega proje {0}. aşamayı bekliyor: {1}",
+  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "Devam etmek için {0} öde. Aşama ödenene kadar hiçbir şey inşa edilmez ve proje bu sırada yerini tutar.",
+  "gp.ui.total_fmt": "Tam hızda toplam yaklaşık {0} ve {1} gün; 2. aşamadan itibaren bir ortakla yaklaşık {2}."
+}

@@ -1,0 +1,22 @@
+{
+  "chronicle.doctrine_abandoned": "{0} abbandona la propria dottrina di guerra: {2}.",
+  "chronicle.strategy_abandoned": "{0} abbandona la propria grande strategia: {2}.",
+  "doctrine.err.not_held": "Questa dottrina non è in vigore.",
+  "doctrine.err.abandon_cost": "Abbandonare questa dottrina costa {0} punti politici.",
+  "doctrine.err.not_studying": "Questa dottrina non sta studiando alcun articolo al momento.",
+  "doctrine.err.no_strategy": "Nessun indirizzo strategico è attualmente in vigore.",
+  "doctrine.ui.abandon_doctrine_btn": "Abbandona dottrina",
+  "doctrine.ui.abandon_short_btn": "Abbandona",
+  "doctrine.ui.cancel_first_study_btn": "Annulla studio",
+  "doctrine.ui.confirm_abandon_pp_fmt": "Confermi l'abbandono (−{0} PP)?",
+  "doctrine.ui.confirm_abandon_free": "Confermi l'abbandono?",
+  "doctrine.ui.abandon_doctrine_tip_fmt": "Abbandona {0}: azzera tutti gli articoli appresi di questo libro, costa {1} punti politici e impone {2} giorni di riaddestramento. Fai clic di nuovo per confermare.",
+  "doctrine.ui.abandon_doctrine_free_tip_fmt": "Abbandona {0}: azzera tutti gli articoli appresi di questo libro e impone {1} giorni di riaddestramento. Fai clic di nuovo per confermare.",
+  "doctrine.ui.cancel_first_study_tip_fmt": "Annulla lo studio iniziale di {0} prima che il libro entri in vigore (gratuito, senza riaddestramento). L'esperienza già spesa non viene rimborsata.",
+  "doctrine.ui.cancel_study_btn": "Annulla studio",
+  "doctrine.ui.cancel_study_tip": "Annulla l'articolo attualmente allo studio. Gli articoli appresi vengono mantenuti; l'esperienza già spesa non viene rimborsada.",
+  "doctrine.ui.abandon_course_btn": "Abbandona indirizzo",
+  "doctrine.ui.abandon_course_tip": "Abbandona l'indirizzo strategico attivo (0 punti politici). I suoi modificatori terminano subito; adottare un nuovo indirizzo in seguito costa l'intero prezzo politico. Fai clic di nuovo per confermare.",
+  "doctrine.ui.adopt_paid_fmt": "Segui questo indirizzo ({0})",
+  "doctrine.ui.inspect_shelf_manage_tip": "Apri questo scaffale nel Libro della Guerra per studiare articoli, annullare lo studio o abbandonare una dottrina attiva."
+}

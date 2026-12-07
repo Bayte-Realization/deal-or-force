@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "中央銀行",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "舉債代價為何、由誰拍板決定，以及政策瞄準何處。除非政府收回利率主導權，否則央行會依自身目標維持基準利率——而強行將利率壓低於央行合意水準之下的政府，終將為廉價資金付出物價飆漲的代價。",
+  "Key rate": "基準利率",
+  "tightening": "緊縮中",
+  "loosening": "寬鬆中",
+  "neutral": "中性",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "通膨率 {0} · 央行目標 {1} · 中性利率 {2}",
+  "The government sets the rate": "由政府設定利率",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "自中央銀行手中收回基準利率決定權。上方滑桿將隨之啟用——代價亦將接踵而至：由政府下令壓低的資金成本，無人相信其能長久維持，因此只要利率低於央行目標，每週都會推升通膨。",
+  "The bank is raising the rate.": "中央銀行正在升息。",
+  "The bank is cutting the rate.": "中央銀行正在降息。",
+  "The bank is holding. Prices are where it wants them.": "中央銀行維持利率不變。目前物價正處於目標區間。",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "中央銀行維持利率不變，同時對戰時推升的部分物價漲幅予以寬容。",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "目前利率由你掌握。央行期望利率為 {0}，而你的設定並未低於此數值，因此無須為這項權限付出額外代價。",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "你將利率維持在 {0}，而央行期望利率為 {1}。無人信服的廉價資金每持續一週，便會使通膨額外攀升 {2}。",
+  "The bank is not independent": "中央銀行不具獨立性"
+}

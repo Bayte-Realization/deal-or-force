@@ -1,0 +1,6 @@
+{
+  "TERRITORIAL PACKAGE": "TOPRAK PAKETİ",
+  "Select regions to see their actual location before signing.": "İmzalamadan önce gerçek konumlarını görmek için bölgeleri seç.",
+  "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.": "Altın rengi: verdiğin. Yeşil: istediğin. Taralı: ilhak değil bağımsızlık. Yalnızca önizlemedir; anlaşma sağlanana kadar sınırlar değişmez.",
+  "How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}": "Puan cinsinden değerlendirmeleri\nPara: {0}\nToprak: {1}\nAntlaşmalar: {2}\nSınır bütünlüğü: {6}\nEski kırgınlıklar: {3}\nToplam: {4} — 0 veya üzerinde imzalarlar\n\nBizim değerlendirmemiz: {5}"
+}

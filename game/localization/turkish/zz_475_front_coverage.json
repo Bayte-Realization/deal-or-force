@@ -1,0 +1,5 @@
+{
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.": "Düşman ({1}) sınırındaki {0:N0} il hiçbir cephene dâhil değil. Tüm cephe her düşmana karşı hattı tutar.",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|few": "Düşman ({1}) sınırındaki {0:N0} il hiçbir cephene dâhil değil. Tüm cephe her düşmana karşı hattı tutar.",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|many": "Düşman ({1}) sınırındaki {0:N0} il hiçbir cephene dâhil değil. Tüm cephe her düşmana karşı hattı tutar."
+}

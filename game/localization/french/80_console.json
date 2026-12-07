@@ -1,0 +1,9 @@
+{
+  "Output": "Production",
+  "People": "Population",
+  "War support": "Soutien à la guerre",
+  "Prices": "Prix",
+  "console.touchgrass.verse": "Cent ans durant, tu guidas le destin des États,\nTaillas les mers, déplaças chaque frontière.\nDehors croît une herbe que nulle carte ne traça.\nElle est bien réelle : sors fouler la terre.",
+  "A verse, and eight seconds later the game closes. It does not save first. The text is in game/localization.": "Un quatrain, et huit secondes plus tard le jeu se ferme sans sauvegarder. Le texte se trouve dans game/localization.",
+  "The game closes in eight seconds. Nothing has been saved.": "Le jeu se ferme dans huit secondes. Rien n'a été sauvegardé."
+}

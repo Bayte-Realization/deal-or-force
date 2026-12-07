@@ -1,7 +1,7 @@
 {
   "peace.bilateral.err.contradictory_terms": "Нельзя одновременно требовать и предлагать одно и то же условие договора.",
   "peace.bilateral.err.low_treasury": "В казне недостаточно средств, чтобы предложить военные репарации.",
-  "peace.bilateral.err.not_own_province": "Предлагать в уступку можно только провинции, принадлежащие вашей стране.",
+  "peace.bilateral.err.not_own_province": "Предлагать в уступку можно только провинции, принадлежащие твоей стране.",
   "peace.bilateral.err.cannot_offer_capital": "Столичный регион нельзя передать в рамках двустороннего мирного договора.",
   "peace.bilateral.err.must_keep_land": "Государство должно сохранить хотя бы одну собственную провинцию.",
   "peace.bilateral.summary.offer_provinces_fmt": "{0} уступила {1} провинций стране {2}",
@@ -25,6 +25,6 @@
   "peace.bilateral.ui.offer_truce": "Гарантировать десятилетнее перемирие",
   "peace.bilateral.ui.offer_truce_tip": "Закрепить мир на десять лет вместо стандартных пяти.",
   "peace.bilateral.ui.no_offerable_regions": "Нет нестоличных регионов, доступных для уступки.",
-  "peace.bilateral.ui.offer_region_add_tip_fmt": "Предложить {0} ({1} пров.) за +{2:0.0} зачёта договора. Нажмите, чтобы добавить в уступки.",
-  "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} пров., +{2:0.0} зачёта) включён в уступки. Нажмите, чтобы снять предложение."
+  "peace.bilateral.ui.offer_region_add_tip_fmt": "Предложить {0} ({1} пров.) за +{2:0.0} зачёта договора. Нажми, чтобы добавить в уступки.",
+  "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} пров., +{2:0.0} зачёта) включён в уступки. Нажми, чтобы снять предложение."
 }

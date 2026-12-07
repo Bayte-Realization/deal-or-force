@@ -1,0 +1,7 @@
+{
+  "New document": "新增文件",
+  "Relative path inside the mod, ending in .json": "模組資料夾內嘅相對路徑，必須以 .json 結尾",
+  "Use a content folder and the .json extension.": "請使用內容資料夾路徑同埋 .json 副檔名。",
+  "This document already exists. Open it in the file list.": "呢份文件已經存在。請直接喺檔案清單打開佢。",
+  "Choose a world. Shape its future.": "揀定一個世界，由你主宰佢嘅未來。"
+}

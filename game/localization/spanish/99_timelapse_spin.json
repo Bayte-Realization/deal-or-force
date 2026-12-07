@@ -1,0 +1,9 @@
+{
+  "shell.showcase_spin_short": "Autogiro de la Tierra",
+  "shell.showcase_spin_stop": "Detener autogiro",
+  "shell.showcase_spin_stop_short": "PARAR",
+  "shell.showcase_spin_more": "Autogiro",
+  "shell.showcase_spin_more_on": "Parar giro",
+  "shell.showcase_spin_tip": "Rotación lenta automática de la Tierra para exhibiciones y timelapses. Pulsa de nuevo para detener.",
+  "shell.showcase_spin_active_tip": "La rotación automática de la Tierra está activa. Haz clic o pulsa para detener el giro."
+}

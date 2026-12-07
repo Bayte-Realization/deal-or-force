@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0}破获了{1}设在本国的情报网络并驱逐其特工。",
+  "Ran a spy network against us": "曾针对我国运作间谍网",
+  "INTELLIGENCE": "情报",
+  "Found an intelligence network": "建立情报网络",
+  "Recall the network ({0})": "撤回情报网 ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "我方驻当地情报网规模已达 {0}。它能拨开战争迷雾揭示该国对应比例的区域，提供更真实、及时军力评估，并于 {1} 起解锁完整档案。对方反间谍强度：{2}。情报网越庞大，暴露风险越高。",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "花费 {0} 在该国安插潜伏特工。情报网按周逐步壮大——若目标国严密监视国民，扩张会更缓慢——随规模扩大揭示的情报也越多。一旦暴露，网络将被摧毁，对方亦不会善罢甘休。",
+  "The network is recalled. What it learned stays in the files.": "情报网已撤回。此前获取的情报仍保留在档案库中。",
+  "The first agents are in place. The network will grow week by week.": "首批特工已潜伏到位。情报网将逐周壮大。",
+  "The network could not be founded.": "未能建立情报网络。",
+  "Choose another country.": "请选择其他国家。",
+  "Only a state runs intelligence networks.": "只有主权国家能够运作情报网络。",
+  "A network is already working there.": "该国境内已有我方情报网正在运作。",
+  "The service already runs {0} networks.": "情报部门当前已运作 {0} 张情报网，达到上限。",
+  "It costs {0}.": "需要花费 {0}。",
+  "Reconnaissance": "空中侦察",
+  "RECON": "侦察",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "侦察：航拍作用半径内的敌方地域——编队传感器所及之处战争迷雾将被驱散。敌军战斗机与防空导弹仍会造成损耗。"
+}

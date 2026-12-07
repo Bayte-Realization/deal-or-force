@@ -1,0 +1,20 @@
+{
+  "Choose training region on map": "Escolher região de treinamento no mapa",
+  "Keep this template, batch size and posture, then click an owned training region on the map.": "Mantenha este modelo, tamanho de lote e postura, e clique em uma região de treinamento própria no mapa.",
+  "Place recruitment: {0}": "Posicionar recrutamento: {0}",
+  "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "Passe o cursor sobre uma região própria para inspecionar o treinamento. Clique para enfileirar um lote; Esc ou botão direito encerram o posicionamento.",
+  "Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "Mova o ponteiro pelo mapa. O treinamento pertence a uma região; as divisões concluídas são implantadas em uma província controlada dessa região.",
+  "Recruitment catalogue": "Catálogo de recrutamento",
+  "Rapid call-up placement": "Convocação rápida",
+  "Emergency mobilisation placement": "Mobilização de emergência",
+  "Standard training placement": "Treinamento padrão",
+  "{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}": "{0} × {1} · {2}\nPagar agora: {3} · {4:N0} recrutas · {5} dias de treinamento\nLotes em treinamento {6}/{7}",
+  "Click to begin training here": "Clique para iniciar o treinamento aqui",
+  "Depot {0}: need {1:0.#}, have {2:0.#}": "Depósito {0}: precisa de {1:0.#}, disponível {2:0.#}",
+  "Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}": "Limite regional de lotes: {0}\nAquisição de estoque faltante do depósito: {1}\n{2}",
+  "Posture effects: stability −{0:P1}; regional unrest +{1:P1}; living standard −{2:P1}.": "Efeitos da postura: estabilidade −{0:P1}; agitação regional +{1:P1}; padrão de vida −{2:P1}.",
+  "Wait for the current world update before choosing a training region.": "Aguarde a atualização atual do mundo antes de escolher uma região de treinamento.",
+  "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "Treinamento enfileirado em {0}: {1} × {2}, pago {3}, {4} dias de treinamento. Clique em outra região ou conclua o posicionamento.",
+  "Recruitment order submitted. The host will validate this training region.": "Ordem de recrutamento enviada. O host validará esta região de treinamento.",
+  "Recruitment is disabled in this campaign.": "O recrutamento está desativado nesta campanha."
+}

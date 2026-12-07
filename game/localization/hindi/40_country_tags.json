@@ -1,0 +1,6 @@
+{
+  "Show country tags": "देश टैग दिखाएँ",
+  "Show country IDs beside map names and in country headers. Useful for console commands, saves and modding. Can also be toggled with tags or tdebug.": "मानचित्र के नामों के पास और देश शीर्षकों में देश ID दिखाएँ. कंसोल कमांड, सेव फ़ाइलों और मॉडिंग के लिए उपयोगी. इसे tags या tdebug कमांड से भी बदला जा सकता है.",
+  "Country tags: on": "देश टैग: चालू",
+  "Country tags: off": "देश टैग: बंद"
+}

@@ -1,0 +1,13 @@
+{
+  "Supplier stress test": "Teste de estresse de fornecedor",
+  "What if one supplier stopped selling to this country? Today's figures, with no replacement found.": "E se um fornecedor parasse de vender a este país? Números de hoje, sem substituto encontrado.",
+  "Choose a supplier — baseline only": "Escolha um fornecedor — apenas linha de base",
+  "Stress test unavailable until the next market calculation.": "Teste de estresse indisponível até o próximo cálculo de mercado.",
+  "Goods left out for lack of data: {0}": "Bens deixados de fora por falta de dados: {0}",
+  "No measurable imports from this supplier in the current snapshot.": "Nenhuma importação mensurável deste fornecedor no retrato atual.",
+  "Current supply: {0:P0}": "Suprimento atual: {0:P0}",
+  "Without supplier: {0:P0}": "Sem o fornecedor: {0:P0}",
+  "Imports removed: {0:0.##} units · additional unmet demand: {1:0.##} units": "Importações removidas: {0:0.##} unidades · demanda adicional não atendida: {1:0.##} unidades",
+  "Current production and remaining imports cover the lost supply without increasing the shortfall.": "A produção atual e as importações restantes cobrem o suprimento perdido sem aumentar o déficit.",
+  "Baseline import details": "Detalhes de importação da linha de base"
+}

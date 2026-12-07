@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "ASSAUT AUTOMATIQUE",
+  "Already in battle; readiness is checked before a new assault.": "Déjà au combat ; la préparation est vérifiée avant tout nouvel assaut.",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "Préparation minimale d'assaut atteinte ; il faut encore une cible accessible et défendue. Ceci n'est pas une prédiction de victoire.",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "Un ordre direct passe outre au seuil minimal automatique de préparation. Un faible ravitaillement ou un moral bas affaiblit tout de même l'attaque.",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "Le plan offensif est en pause. « Exécuter » le relance ; « Préparer » maintient la formation sur sa ligne.",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "Récupération : {0:N0} jour(s) avant un nouvel assaut automatique.",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "Attente du moral : {0:P1} disponible ; plus de {1:P1} requis. Tiens la ligne ou passe en réserve pour récupérer.",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "Attente du ravitaillement : {0:P1} disponible ; plus de {1:P1} requis. Désengorge le secteur ou améliore l'axe de ravitaillement.",
+  "This formation has no automatic assault order.": "Cette formation n'a aucun ordre d'assaut automatique.",
+  "No current formation is available for an assault.": "Aucune formation actuelle n'est disponible pour un assaut.",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "Ce sont les conditions minimales d'un assaut automatique, non une estimation de victoire. Ordres, accès, force ennemie et largeur du front demeurent décisifs.",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "Assaut automatique : {0:N0} formations sur {1:N0} remplissent le minimum.",
+  "Already fighting: {0:N0}": "Déjà au combat : {0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "Ordres directs : {0:N0} ; les seuils automatiques de forme ne s'appliquent pas.",
+  "Plans paused: {0:N0}": "Plans en pause : {0:N0}",
+  "Recovering: {0:N0}": "En récupération : {0:N0}",
+  "Waiting for organisation: {0:N0}": "Attente du moral : {0:N0}",
+  "Waiting for supply: {0:N0}": "Attente du ravitaillement : {0:N0}"
+}

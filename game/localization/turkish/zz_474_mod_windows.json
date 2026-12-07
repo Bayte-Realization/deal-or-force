@@ -1,0 +1,10 @@
+{
+  "Mod windows": "Mod pencereleri",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "Etkin modların gösterdikleri: pencerenin içindekiler moda, görünüm ise oyuna aittir.",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "Etkin hiçbir modun penceresi yok. Bir mod manifestinde \"panels\" altında bir pencere tanımlar.",
+  "The world is busy; the window is drawn again in a moment.": "Dünya meşgul; pencere bir an içinde yeniden çizilecek.",
+  "The world is busy; press again in a moment.": "Dünya meşgul; bir an sonra tekrar bas.",
+  "The windows the enabled mods show.": "Etkin modların gösterdiği pencereler.",
+  "This mod window is unavailable.": "Bu mod penceresi kullanılamıyor.",
+  "This button does nothing now.": "Bu düğme şu an hiçbir şey yapmıyor."
+}

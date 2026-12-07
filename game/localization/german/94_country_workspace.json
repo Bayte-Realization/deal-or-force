@@ -1,0 +1,23 @@
+{
+  "All matching initiatives": "Alle passenden Initiativen",
+  "Cabinet": "Kabinett",
+  "RISING POLITICIANS & CANDIDATE POOL": "AUFSTREBENDE POLITIKER & KANDIDATENPOOL",
+  "Scout new candidates": "Neue Kandidaten suchen",
+  "Appoint to cabinet": "Ins Kabinett berufen",
+  "Install as leader": "Als Staatschef einsetzen",
+  "Scouted a new slate of rising politicians.": "Eine neue Auswahl aufstrebender Politiker gesichtet.",
+  "Generate a fresh set of politician candidates from your country's cultural name pool.": "Erzeugt eine neue Auswahl politischer Kandidaten aus dem kulturellen Namenspool deines Landes.",
+  "Appointment order submitted.": "Ernennungsbefehl übermittelt.",
+  "Appointment cost: {0}": "Ernennungskosten: {0}",
+  "Insufficient treasury for this appointment.": "Die Staatskasse reicht für diese Ernennung nicht aus.",
+  "chronicle.minister_died": "Nach dem Tod von {3} ist ein Kabinettsposten in {0} vakant.",
+  "chronicle.government_head_died": "Der Regierungschef von {0} ist verstorben; {3} hat das Amt übernommen.",
+  "{0} initiatives · {1} ready": "{0} Initiativen · {1} bereit",
+  "No active diplomatic ties.": "Keine aktiven diplomatischen Beziehungen.",
+  "Subject status": "Untertanenstatus",
+  "Comparison": "Vergleich",
+  "Relations": "Beziehungen",
+  "Actions": "Aktionen",
+  "Liberty desire": "Freiheitsstreben",
+  "{0} initiatives · scroll to browse": "{0} Initiativen · zum Durchsehen scrollen"
+}

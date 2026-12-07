@@ -1,0 +1,5 @@
+{
+  "A megaproject waits for stage {0}: {1}": "एक महापरियोजना चरण {0} की प्रतीक्षा में है: {1}",
+  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "आगे बढ़ने के लिए {0} भुगतान करें. चरण का भुगतान होने तक कुछ नहीं बनता, और परियोजना इस बीच अपना स्थान घेरे रहती है.",
+  "gp.ui.total_fmt": "पूर्ण गति से कुल लगभग {0} और {1} दिन; चरण 2 से एक साझेदार के साथ लगभग {2}."
+}

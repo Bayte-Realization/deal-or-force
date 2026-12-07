@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "Suono / Arte",
+  "Cloud layer": "Strato nuvoloso",
+  "Fog-of-war mist": "Foschia della nebbia di guerra",
+  "CLOUDS": "NUVOLE",
+  "FOG": "NEBBIA",
+  "Clouds": "Nuvole",
+  "Hide or show clouds without changing what your country can see.": "Nascondi o mostra le nuvole senza cambiare ciò che il tuo paese può vedere.",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "Nascondi o mostra la foschia visiva. Le province non visibili restano tali.",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "Nuvole decorative e relative ombre. L'interruttore principale Nuvole e nebbia può disattivare entrambi i livelli visivi.",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "Foschia decorativa sulle terre non visibili. Disattivarla non rivela province né forze nemiche; la maschera di ricognizione resta invariata.",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "Nuvole sul mondo, viste da lontano. Premi per nasconderle o mostrarle.",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "La foschia mobile sulle terre che il tuo paese non può vedere, da vicino. Premi per nasconderla o mostrarla; ciò che è nascosto resta tale.",
+  "MAP LAYERS": "LIVELLI MAPPA",
+  "OTHER SCREENS": "ALTRE SCHERMATE",
+  "Navigation category": "Categoria di navigazione",
+  "Choose a group of screens. Every destination remains available on small displays.": "Scegli un gruppo di schermate. Tutte le destinazioni restano accessibili anche su schermi piccoli.",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "Scegli un livello della mappa. Il livello attivo è indicato qui; tutti gli altri sono disponibili nel pannello.",
+  "Hover a layer for its meaning. Esc returns to the map.": "Passa su un livello per vederne il significato. Esc riporta alla mappa.",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "Ascolta la colonna sonora, prova gli effetti sonori ed esamina la grafica senza uscire dalla campagna."
+}

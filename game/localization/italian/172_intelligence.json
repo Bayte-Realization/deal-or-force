@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0} ha scoperto una rete di spionaggio di {1} e ne ha espulso gli agenti.",
+  "Ran a spy network against us": "Ha gestito una rete di spionaggio contro di noi",
+  "INTELLIGENCE": "INTELLIGENCE",
+  "Found an intelligence network": "Fonda una rete informativa",
+  "Recall the network ({0})": "Richiama la rete ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "I nostri agenti lì hanno raggiunto {0}. Mostrano quella quota del paese attraverso la nebbia, una stima più fedele e aggiornata delle sue forze e, da {1}, il suo dossier. Il loro controspionaggio: {2}. Più la rete è forte, più è probabile che venga scoperta.",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "Agenti nel loro paese, al costo di {0}. La rete cresce di settimana in settimana — più lentamente contro uno Stato che sorveglia i propri cittadini — e crescendo rivela di più. Se viene scoperta è perduta, e loro non lo dimenticheranno.",
+  "The network is recalled. What it learned stays in the files.": "La rete è stata richiamata. Ciò che ha appreso resta negli archivi.",
+  "The first agents are in place. The network will grow week by week.": "I primi agenti sono sul posto. La rete crescerà settimana dopo settimana.",
+  "The network could not be founded.": "Non è stato possibile fondare la rete.",
+  "Choose another country.": "Scegli un altro paese.",
+  "Only a state runs intelligence networks.": "Solo uno Stato può gestire reti informative.",
+  "A network is already working there.": "Una rete è già operativa lì.",
+  "The service already runs {0} networks.": "Il servizio gestisce già {0} reti.",
+  "It costs {0}.": "Costa {0}.",
+  "Reconnaissance": "Ricognizione",
+  "RECON": "RICOG",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "Osservazione: fotografa il territorio nemico entro il raggio d'azione — lì la nebbia si dirada fin dove arrivano i sensori della formazione. I caccia e i missili nemici continuano però a riscuotere il loro tributo."
+}

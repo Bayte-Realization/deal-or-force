@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "BANQUE CENTRALE",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "Ce que coûte l'emprunt, qui le fixe et ce qu'il vise. La banque maintient son taux face à son objectif sauf si le gouvernement le lui reprend — et un gouvernement qui impose un taux plus bas que ne le voulait la banque paie cet argent facile par la hausse des prix.",
+  "Key rate": "Taux directeur",
+  "tightening": "resserrement",
+  "loosening": "assouplissement",
+  "neutral": "neutre",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "Inflation {0} · cible de la banque {1} · neutre {2}",
+  "The government sets the rate": "Le gouvernement fixe le taux",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "Retirer le taux directeur à la banque centrale. Le curseur ci-dessus s'active — la facture aussi : une monnaie décrétée bon marché n'inspire confiance à personne, et tenir le taux sous la cible de la banque alimente l'inflation chaque semaine.",
+  "The bank is raising the rate.": "La banque relève le taux.",
+  "The bank is cutting the rate.": "La banque abaisse le taux.",
+  "The bank is holding. Prices are where it wants them.": "La banque maintient le taux. Les prix sont à son niveau cible.",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "La banque maintient le taux, absorbant une part de la hausse des prix due à la guerre.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Tu tiens le taux. La banque voulait {0}, et tu n'es pas en dessous : aucun coût d'inflation supplémentaire.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Tu maintiens {0} là où la banque voulait {1}. Cet argent facile sans crédibilité ajoute {2} à l'inflation chaque semaine tant que cela dure.",
+  "The bank is not independent": "La banque n'est pas indépendante"
+}

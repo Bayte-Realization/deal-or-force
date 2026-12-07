@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "Ein Teil des Landes ist abgeschnitten",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "{0} Provinzen sind vom Rest abgeschnitten. {1} hält den kürzesten Weg über {2} Provinzen für etwa {3}.",
+  "{0} provinces are cut off from the rest. {1}": "{0} Provinzen sind vom Rest abgeschnitten. {1}",
+  "No short way through a neighbour can be bought.": "Es lässt sich kein kurzer Weg durch einen Nachbarn erkaufen.",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "Das Teilstück ist auf dem Landweg nicht mit dem Rest verbunden. Ein Kauf fragt die Regionen entlang des Weges an, keinen Krieg.",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "Die Anfrage kostet nichts, bis sie zustimmen. Das abgetrennte Stück selbst wird nicht zum Kauf angeboten.",
+  "There is nothing to send just now. The piece stays where it is.": "Derzeit gibt es nichts zu senden. Das Teilstück bleibt, wo es ist.",
+  "Cut off": "Abgeschnitten",
+  "The way": "Der Weg",
+  "Ask for the way through": "Um Durchgang bitten",
+  "See why it cannot be asked": "Prüfen, warum nicht angefragt werden kann",
+  "The ask has been sent.": "Die Anfrage wurde gesendet.",
+  "Joining detached land is switched off.": "Das Verbinden abgetrennten Gebiets ist abgeschaltet.",
+  "The country is in one piece.": "Das Land bildet ein zusammenhängendes Ganzes.",
+  "The way through is not a country that can sell it.": "Der Durchgang gehört keinem Land, das ihn verkaufen kann.",
+  "They cannot be asked just now.": "Sie können derzeit nicht angefragt werden.",
+  "There is no price they would take.": "Es gibt keinen Preis, zu dem sie einwilligen würden.",
+  "The way through costs more than this country will spend.": "Der Durchgang kostet mehr, als dieses Land aufwenden will."
+}

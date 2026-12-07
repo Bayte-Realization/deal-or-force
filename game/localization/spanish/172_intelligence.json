@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0} descubre una red de inteligencia de {1} y expulsa a sus agentes.",
+  "Ran a spy network against us": "Mantuvo una red de espionaje contra nosotros",
+  "INTELLIGENCE": "INTELIGENCIA",
+  "Found an intelligence network": "Crear una red de inteligencia",
+  "Recall the network ({0})": "Retirar la red ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "Nuestros agentes allí han alcanzado {0}. Muestran esa proporción del país a través de la niebla, una estimación más fiel y reciente de sus fuerzas y, desde {1}, su dosier. Su contrainteligencia: {2}. Cuanto más fuerte sea la red, más probable es que la descubran.",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "Agentes en su país, por {0}. La red crece semana a semana — más despacio en un Estado que vigila a los suyos — y al crecer muestra más. Si la descubren, se pierde, y no lo olvidarán.",
+  "The network is recalled. What it learned stays in the files.": "La red ha sido retirada. Lo que averiguó permanece en los archivos.",
+  "The first agents are in place. The network will grow week by week.": "Los primeros agentes están en su puesto. La red crecerá semana a semana.",
+  "The network could not be founded.": "No se pudo crear la red.",
+  "Choose another country.": "Elige otro país.",
+  "Only a state runs intelligence networks.": "Solo un Estado dirige redes de inteligencia.",
+  "A network is already working there.": "Ya hay una red operando allí.",
+  "The service already runs {0} networks.": "El servicio ya dirige {0} redes.",
+  "It costs {0}.": "Cuesta {0}.",
+  "Reconnaissance": "Reconocimiento",
+  "RECON": "RECON",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "Observar: fotografía el terreno enemigo dentro del alcance — la niebla se disipa allí hasta donde ven los sensores de la formación. Los cazas y misiles enemigos siguen pasando factura."
+}

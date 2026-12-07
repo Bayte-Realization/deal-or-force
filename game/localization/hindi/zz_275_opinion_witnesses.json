@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "दूसरे देशों के झगड़े, जो हमसे संबंधित मामलों से परे हैं",
+  "Stood up to our rival": "हमारे प्रतिद्वंद्वी के विरुद्ध खड़ा हुआ",
+  "Apologised and made amends": "क्षमा माँगी और क्षतिपूर्ति की",
+  "Sent us humanitarian aid": "हमें मानवीय सहायता भेजी",
+  "There is nothing between us to apologise for.": "हमारे बीच क्षमा माँगने जैसा कुछ नहीं है.",
+  "They are not in need of help.": "उन्हें सहायता की आवश्यकता नहीं है.",
+  "Apologise and make amends": "क्षमा माँगें और क्षतिपूर्ति करें",
+  "Send humanitarian aid": "मानवीय सहायता भेजें",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "{0} मुआवज़े और {1:0.##} राजनीतिक साख के साथ औपचारिक क्षमायाचना. हमारे बीच की हर कम होती नाराज़गी आधी हो जाती है, और दूसरे देशों के झगड़ों से उपजी नाराज़गी एक-चौथाई रह जाती है; तीन वर्षों के लिए राय +10. मौजूदा स्थितियाँ — जैसे व्यापार प्रतिबंध, सीमा या हमारी शक्ति का भय — अछूती रहती हैं.",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "संकटग्रस्त देश — अस्थिर, युद्धरत या हमसे कहीं अधिक निर्धन — को {0} की सहायता भेजें. अभी वे हमारे बारे में कुछ भी सोचते हों, तीन वर्षों के लिए राय +12 होगी और दूसरे देशों के झगड़ों को लेकर उनकी नाराज़गी कम होगी.",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "हर सप्ताह यह हमारे बीच के पुराने मनमुटाव भी कम करता है, विशेषकर वे जो दूसरे देशों के झगड़ों के कारण बने थे.",
+  "chronicle.apology": "{0} ने {1} से औपचारिक क्षमा माँगी और {2} का मुआवज़ा दिया.",
+  "chronicle.humanitarian_aid": "{0} ने {1} को {2} मूल्य की मानवीय सहायता भेजी."
+}

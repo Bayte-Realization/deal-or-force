@@ -1,0 +1,19 @@
+{
+  "chapter.title": "Chapitre {0} : {1}",
+  "chapter.years": "{0}–{1}",
+  "chapter.world": "Pays sur la carte : {0}, contre {1} auparavant. Population mondiale : {2}, contre {3} auparavant.",
+  "chapter.risen": "Plus forts gains territoriaux, en provinces : {0}.",
+  "chapter.declined": "Plus lourdes pertes territoriales, en provinces : {0}.",
+  "chapter.gain": "{0} (+{1})",
+  "chapter.loss": "{0} (−{1})",
+  "chapter.fallen": "Disparus de la carte : {0}.",
+  "chapter.born": "Apparus sur la carte : {0}.",
+  "chapter.borders_still": "Aucun pays n'a gagné ni perdu de territoire.",
+  "chapter.richer": "Part accrue dans l'économie mondiale : {0}.",
+  "chapter.share": "{0} ({1} → {2})",
+  "chapter.wars": "Guerres déclenchées : {0}. Achevées : {1}. Toujours en cours : {2}.",
+  "chapter.war_ended": "{0}, {1}–{2}. Pertes : {3}.",
+  "chapter.war_year": "{0}, {1}. Pertes : {2}.",
+  "chapter.war_open": "{0}, depuis {1}. Pertes : {2}.",
+  "chapter.war_land": "Provinces ayant changé de mains : {0}."
+}

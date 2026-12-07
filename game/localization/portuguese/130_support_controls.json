@@ -1,0 +1,18 @@
+{
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "Clique: selecionar · Ctrl: alternar · Shift: intervalo · arrastar: grupo · botão direito: mudar base",
+  "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "Clique seleciona uma. Ctrl alterna; Shift seleciona um intervalo. Use a barra de comando para missões.",
+  "Standby / recover": "Em espera / recuperar",
+  "Fire support": "Apoio de fogo",
+  "Air superiority": "Superioridade aérea",
+  "Interdiction": "Interdição",
+  "Not enough posts for the whole selection.": "Não há vagas suficientes para toda a seleção.",
+  "Need {0} posts · {1} free · {2} reserved for training.": "Vagas necessárias: {0} · livres: {1} · reservadas para treinamento: {2}.",
+  "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "Vagas necessárias: {0} · livres: {1} · reservadas para treinamento: {2}. Nenhuma formação foi movida.",
+  "Click to rebase the whole group. Esc cancels.": "Clique para mudar a base de todo o grupo. Esc cancela.",
+  "{0}: ordered {1} of {2} selected.": "{0}: ordem dada a {1} de {2} selecionadas.",
+  "Readiness {0:P0} · reach {1:0} km": "Prontidão {0:P0} · alcance {1:0} km",
+  "FIRE": "FOGO",
+  "AIR": "AR",
+  "RAID": "ATAQUE",
+  "REST": "REPOUSO"
+}

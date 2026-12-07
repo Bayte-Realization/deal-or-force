@@ -12,7 +12,7 @@
   "The bank is cutting the rate.": "Банк снижает ставку.",
   "The bank is holding. Prices are where it wants them.": "Банк держит ставку. Цены там, где он хочет.",
   "The bank is holding, and forgiving some of the war's prices while it does.": "Банк держит ставку и прощает часть военного роста цен.",
-  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Ставку держите вы. Банк хотел {0}, и вы не ниже этого — значит, за привилегию ничего не платится.",
-  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Вы держите {0} там, где банк хотел {1}. Дешёвые деньги, в которые никто не верит, добавляют {2} к инфляции каждую неделю.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Ставку держишь ты. Банк хотел {0}, и ты не ниже этого — значит, за привилегию ничего не платится.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Ты держишь {0} там, где банк хотел {1}. Дешёвые деньги, в которые никто не верит, добавляют {2} к инфляции каждую неделю.",
   "The bank is not independent": "Банк не независим"
 }

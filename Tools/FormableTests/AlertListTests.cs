@@ -411,7 +411,7 @@ static class AlertListTests
         Check(rows.Contains("var index = 1;") && rows.Contains("_alertListRows.MoveChild(button, index++);"), "the other rows follow it, worst first");
         Check(ui.Contains("_alertListRows.MoveChild(_alertMore, _alertListRows.GetChildCount() - 1);"), "\"+N more\" closes the list");
         Check(lead.Contains("Tr(\"Nothing is waiting for you. Let time run [Space]\")"), "with nothing waiting on a paused game, it offers to let time run");
-        Check(Regex.IsMatch(Source("game/interface/00_skin.json"), "\"button.primary_border\":\\s*\"#9B958C\"", RegexOptions.IgnoreCase), "the accent is the brushed titanium #9B958C");
+        Check(Regex.IsMatch(Source("game/interface/00_skin.json"), "\"button.primary_border\":\\s*\"#D8B774\"", RegexOptions.IgnoreCase), "the accent is antique sovereign brass #D8B774");
     }
 
     private static void WhatWent()

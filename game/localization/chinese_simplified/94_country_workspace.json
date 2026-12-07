@@ -1,0 +1,23 @@
+{
+  "All matching initiatives": "所有符合条件的倡议",
+  "Cabinet": "内阁",
+  "RISING POLITICIANS & CANDIDATE POOL": "政坛新星与候选人才库",
+  "Scout new candidates": "物色新候选人",
+  "Appoint to cabinet": "任命入阁",
+  "Install as leader": "推举为国家领袖",
+  "Scouted a new slate of rising politicians.": "已物色到一批新的政坛新星。",
+  "Generate a fresh set of politician candidates from your country's cultural name pool.": "从你方国家的文化姓名库中生成一批新的政治人物候选人。",
+  "Appointment order submitted.": "任命命令已提交。",
+  "Appointment cost: {0}": "任命开销：{0}",
+  "Insufficient treasury for this appointment.": "国库资金不足，无法完成此次任命。",
+  "chronicle.minister_died": "{0}内阁因{3}逝世而出现空缺。",
+  "chronicle.government_head_died": "{0}政府首脑逝世；{3}已接任职务。",
+  "{0} initiatives · {1} ready": "{0} 项倡议 · {1} 项就绪",
+  "No active diplomatic ties.": "当前无活跃外交关系。",
+  "Subject status": "附属国地位",
+  "Comparison": "国力对比",
+  "Relations": "外交关系",
+  "Actions": "外交行动",
+  "Liberty desire": "独立倾向",
+  "{0} initiatives · scroll to browse": "{0} 项倡议 · 滚动浏览"
+}

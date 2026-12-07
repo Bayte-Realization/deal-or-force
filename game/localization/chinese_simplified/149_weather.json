@@ -1,0 +1,17 @@
+{
+  "Clouds and fog": "云层与迷雾",
+  "Clouds drifting over the world from far away, parting as the camera comes down; and up close, the ground hidden by the fog of war under a drifting mist.": "远观时云海自世界上空缓缓飘过，随着镜头拉近而散开；拉近后，被战争迷雾遮蔽的地域则笼罩在流动的薄雾之中。",
+  "Sound of the map": "地图环境音",
+  "High wind from the strategic height, open country close to the ground, and the guns of a front the camera is near. At the effects volume.": "高空俯瞰时听见苍穹劲风，贴近地面时听见原野风声，靠近前线时则能听见炮火轰鸣。音量随音效设置。",
+  "Smooth time": "平滑演算",
+  "Spreads each day's and each week's calculations over several frames, so the picture never stops for them. The world comes out exactly the same either way.": "将每日与每周的演算分摊至多个画面帧执行，避免画面因此卡顿。无论是否开启，世界演算结果完全相同。",
+  "Clouds": "云层",
+  "CLOUDS": "云层",
+  "FOG": "迷雾",
+  "Fog-of-war mist": "战争迷雾薄雾",
+  "Clouds drifting over the world from far away, parting as the camera comes down. Off leaves the borders clear at every distance. Also a button on the map bar and on the country-select screen.": "远观时飘荡于世界之上的云层，镜头拉近时会自动散去。关闭后在任何视距下国界都清晰无阻。地图工具栏与选国界面亦设有此开关。",
+  "Close up, a drifting veil over the ground your country cannot see. Only its look: what is hidden stays hidden either way. Also a button on the map bar.": "拉近视角后覆盖在未知地域上空的流动雾霭。仅改变视觉表现：被遮蔽的信息无论开关与否均保持隐藏。地图工具栏亦有此开关。",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "远景下覆盖于世界上空的云层。点击可隐藏或显示。",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "近景下飘浮在未知领土上空的薄雾。点击可隐藏或显示；被战争迷雾遮蔽的情报仍旧保持隐藏。",
+  "Clouds over the world. Press to hide or show them - the same option as in the settings.": "世界上空的云层。点击可隐藏或显示——与设置中的选项同步。"
+}

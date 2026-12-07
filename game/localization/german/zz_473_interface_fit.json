@@ -1,0 +1,4 @@
+{
+  "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.": "Alles, was die Oberfläche zeichnet, größer oder kleiner. Auf einem 4K-Bildschirm lohnt es sich, höher zu gehen, auf einem kleinen Bildschirm niedriger. Die neue Größe wird angewendet, sobald du den Regler loslässt.",
+  "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.": "Dieser Bildschirm skaliert die Oberfläche bis zu {0}: eine noch größere Darstellung ließe seinen Fenstern keinen Platz für ihren Inhalt."
+}

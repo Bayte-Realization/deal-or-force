@@ -1,0 +1,13 @@
+{
+  "Supplier stress test": "Tedarikçi stres testi",
+  "What if one supplier stopped selling to this country? Today's figures, with no replacement found.": "Bir tedarikçi bu ülkeye satış yapmayı bıraksa ne olurdu? Bugünkü verilerle, yerine başka bir tedarikçi bulunmadan.",
+  "Choose a supplier — baseline only": "Bir tedarikçi seç — yalnızca temel veri",
+  "Stress test unavailable until the next market calculation.": "Bir sonraki piyasa hesaplamasına kadar stres testi kullanılamıyor.",
+  "Goods left out for lack of data: {0}": "Veri eksikliği nedeniyle hariç tutulan mallar: {0}",
+  "No measurable imports from this supplier in the current snapshot.": "Mevcut anlık görüntüde bu tedarikçiden ölçülebilir bir ithalat yok.",
+  "Current supply: {0:P0}": "Mevcut ikmal: {0:P0}",
+  "Without supplier: {0:P0}": "Tedarikçi olmadan: {0:P0}",
+  "Imports removed: {0:0.##} units · additional unmet demand: {1:0.##} units": "Kaldırılan ithalat: {0:0.##} birim · ek karşılanamayan talep: {1:0.##} birim",
+  "Current production and remaining imports cover the lost supply without increasing the shortfall.": "Mevcut üretim ve kalan ithalat, açığı artırmadan kayıp ikmali karşılar.",
+  "Baseline import details": "Temel ithalat ayrıntıları"
+}

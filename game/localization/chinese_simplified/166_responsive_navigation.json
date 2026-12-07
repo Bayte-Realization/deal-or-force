@@ -1,0 +1,21 @@
+{
+  "Sound / Art": "音效 / 美术",
+  "Cloud layer": "云层图层",
+  "Fog-of-war mist": "战争迷雾薄雾",
+  "CLOUDS": "云层",
+  "FOG": "迷雾",
+  "Clouds": "云层",
+  "Hide or show clouds without changing what your country can see.": "隐藏或显示云层，不会改变我国的实际地图视野。",
+  "Hide or show the visual mist. Unseen provinces remain unseen.": "隐藏或显示视觉迷雾。未探明的省份依然不可见。",
+  "Decorative clouds and their shadows. The Clouds and fog master switch can disable both visual layers.": "装饰性云朵及其阴影。「云层与迷雾」总开关可同时关闭这两个视觉图层。",
+  "Decorative mist over unseen ground. Turning it off does not reveal provinces or enemy forces; the intelligence mask stays unchanged.": "覆盖在未知地域上空的装饰性薄雾。关闭后并不会显露省份或敌军动向；情报遮蔽状态保持不变。",
+  "Clouds over the world, seen from far away. Press to hide or show them.": "远景下覆盖于世界上空的云层。点击可隐藏或显示。",
+  "The drifting mist over ground your country cannot see, close up. Press to hide or show it; what is hidden stays hidden.": "近景下飘浮在未知领土上空的薄雾。点击可隐藏或显示；被战争迷雾遮蔽的情报仍旧保持隐藏。",
+  "MAP LAYERS": "地图图层",
+  "OTHER SCREENS": "其他界面",
+  "Navigation category": "导航分类",
+  "Choose a group of screens. Every destination remains available on small displays.": "选择一组界面。即使在小尺寸屏幕上，所有功能页面依然均可访问。",
+  "Choose a map layer. The active layer is named here; every layer is available in the drawer.": "选择地图图层。当前启用图层显示于此；所有图层均可在抽屉栏中选用。",
+  "Hover a layer for its meaning. Esc returns to the map.": "将鼠标悬停在图层上查看说明。按 Esc 返回地图。",
+  "Listen to the soundtrack, preview sound effects and inspect artwork without leaving the campaign.": "无需退出当前战役，即可试听原声配乐、预览音效并鉴赏美术资源。"
+}

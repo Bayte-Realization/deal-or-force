@@ -1,0 +1,5 @@
+{
+  "A megaproject waits for stage {0}: {1}": "一項巨型工程正等待第 {0} 階段：{1}",
+  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "支付 {0} 即可繼續推進。在階段款項未繳清前不會動工，該計畫則會暫時佔用欄位。",
+  "gp.ui.total_fmt": "全速推動總計約需 {0} 與 {1} 天；若自第 2 階段起有夥伴聯手，總出資約需 {2}。"
+}

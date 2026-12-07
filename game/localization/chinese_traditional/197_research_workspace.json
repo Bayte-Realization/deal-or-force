@@ -1,0 +1,20 @@
+{
+  "Page {0} / {1}": "第 {0} / {1} 頁",
+  "Once unlocked: {0} week(s) at this pace.": "解鎖後：依目前研發速度約需 {0} 週。",
+  "Catalogue": "科技目錄",
+  "Dependencies": "相依關聯",
+  "Any status": "任何狀態",
+  "Ready or researching": "可研發或研發中",
+  "Invested projects": "已投入研發項目",
+  "Reset filters": "重設篩選",
+  "Current project: {0} · {1} / {2} points": "目前項目：{0} · {1} / {2} 點",
+  "{0} matching technologies": "找到 {0} 項相符科技",
+  "Selected project and all prerequisites": "所選項目及其全部前置條件",
+  "Lines connect prerequisites to discoveries": "連線表示從前置條件通往後續突破成果",
+  "SELECTED PROJECT": "已選取項目",
+  "Show dependency path": "顯示相依研發路徑",
+  "Research is disabled in this campaign.": "本場戰役已停用科技研究。",
+  "No research progress at the current pace.": "依目前研發速度尚未產生任何研究進度。",
+  "Switching projects keeps invested points. Inspecting a technology does not start research.": "切換研發項目會保留已投入的研發點數。點選檢視科技不會立即啟動研究。",
+  "Future tiers represent possible development paths, not dated predictions.": "未來科技層級代表可能發展的路線，並非標明確定日期的預言。"
+}

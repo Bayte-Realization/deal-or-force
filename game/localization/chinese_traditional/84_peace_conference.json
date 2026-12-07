@@ -1,0 +1,13 @@
+{
+  "There is no war to end": "目前沒有需要結束的戰爭",
+  "The demand is empty; offer a white peace instead": "要求清單為空；請改為提出無條件和平",
+  "You are not a belligerent in this war": "你並非這場戰爭的交戰方",
+  "The map is not ready": "地圖尚未準備就緒",
+  "The demand includes ground that is not theirs to give": "要求中包含了對方無權割讓的領土",
+  "There is no such arrangement as '{0}'": "不存在名為「{0}」的協議類型",
+  "There is nobody left to answer to you": "已無人可向你臣服",
+  "{0} already answers to you": "{0}已臣服於你",
+  "{0} answers to somebody else; that has to end first": "{0}已聽命於他國；必須先終止該從屬關係",
+  "A country you are annexing whole cannot also answer to you": "被你全面併吞的國家無法同時成為你的附庸",
+  "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "對方不會簽署：要求總價為 {0:0}，而戰果僅為 {1:0}"
+}

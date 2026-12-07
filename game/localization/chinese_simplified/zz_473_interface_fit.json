@@ -1,0 +1,4 @@
+{
+  "Everything the interface draws, larger or smaller. Worth raising on a 4K display and lowering on a small one. The new size is applied when you let go of the slider.": "放大或缩小界面绘制的所有元素。在 4K 显示器上建议调大，小屏设备建议调小。松开滑块后新尺寸即刻生效。",
+  "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.": "在该画面下界面缩放最高只能调至 {0}：再大就会使窗口再也放不下自身显示的内容。"
+}

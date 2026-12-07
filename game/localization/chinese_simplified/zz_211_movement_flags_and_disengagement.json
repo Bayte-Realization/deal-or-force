@@ -1,0 +1,14 @@
+{
+  "Movement flag style": "运动旗帜样式",
+  "Choose whether political and independence movements fly their official movement insignia or the regional/homeland flag of the territory they represent.": "选择政治与独立运动是使用其官方运动徽记，还是使用其所代表地区的乡土旗帜。",
+  "Official movement flag": "官方运动旗帜",
+  "Regional / homeland flag": "地区 / 故土旗帜",
+  "Flag: Regional": "旗帜：地区",
+  "Flag: Movement": "旗帜：运动",
+  "Toggle between the official movement flag and the regional homeland flag.": "在官方运动旗帜与地区故土旗帜之间切换。",
+  "disengaged from battle and moving": "已脱离战斗并正在行军",
+  "Retreat": "撤退",
+  "Withdraw only this formation from the battle to a friendly province.": "仅将此编队从战斗中撤往友方省份。",
+  "Withdrawn: {0}": "已撤出：{0}",
+  "Cannot retreat: {0}": "无法撤退：{0}"
+}

@@ -1,0 +1,12 @@
+{
+  "Grand project progress: {0} days": "महापरियोजना प्रगति: {0} दिन",
+  "Stockpile ({0})": "भंडार ({0})",
+  "Observer mode cannot issue orders.": "प्रेक्षक मोड आदेश जारी नहीं कर सकता.",
+  "Open the diplomacy dossier for this country.": "इस देश का कूटनीति विवरण खोलें.",
+  "Peacetime force limit reached: {0} divisions.": "शांतिकाल बल सीमा पूर्ण हो गई: {0} डिवीज़न.",
+  "State visit: {0:0.##} political credit and {1}.": "राजकीय यात्रा: {0:0.##} राजनीतिक साख और {1}.",
+  "Unresolved territorial claims": "अनसुलझे क्षेत्रीय दावे",
+  "Workshop": "कार्यशाला",
+  "{0} Army {1}": "{0} सेना {1}",
+  "Army Group {0}": "सेना समूह {0}"
+}

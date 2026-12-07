@@ -1,0 +1,9 @@
+{
+  "shell.showcase_spin_short": "地球自動旋轉",
+  "shell.showcase_spin_stop": "停止自動旋轉",
+  "shell.showcase_spin_stop_short": "停止",
+  "shell.showcase_spin_more": "自動旋轉",
+  "shell.showcase_spin_more_on": "停止自轉",
+  "shell.showcase_spin_tip": "為展示或者縮時錄影開啟地球儀慢速自動旋轉。再撳一次停止。",
+  "shell.showcase_spin_active_tip": "地球自動旋轉啟用緊。撳一下就可以停止旋轉。"
+}

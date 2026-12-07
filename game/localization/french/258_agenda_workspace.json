@@ -1,0 +1,20 @@
+{
+  "Review initiatives without changing the world. Only the action button issues an order.": "Examine les initiatives sans modifier le monde. Seul le bouton d'action donne un ordre.",
+  "Agenda section": "Section de l'orientation",
+  "Agenda status filter": "Filtre d'état de l'orientation",
+  "Agenda search": "Recherche d'orientation",
+  "Find an initiative or ID...": "Trouver une initiative ou un ID...",
+  "National agenda · treasury {0}": "Orientation nationale · Trésor {0}",
+  "{0} entries · page {1}/{2}": "{0} entrées · page {1}/{2}",
+  "Nothing matches these filters.": "Rien ne correspond à ces filtres.",
+  "No initiative selected": "Aucune initiative sélectionnée",
+  "Change the search or status filter to see other initiatives.": "Modifie la recherche ou le filtre d'état pour voir d'autres initiatives.",
+  "Active promise": "Promesse active",
+  "All statuses": "Tous les états",
+  "Promises": "Promesses",
+  "Goals": "Objectifs",
+  "Agenda status: Ready": "Prête",
+  "Agenda status: Blocked": "Bloquée",
+  "Agenda status: Active": "Active",
+  "Agenda status: Completed": "Achevée"
+}

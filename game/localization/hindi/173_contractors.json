@@ -1,0 +1,16 @@
+{
+  "chronicle.contractors_hired": "{0} ने अपने युद्ध के लिए निजी सैन्य ठेकेदारों की {2} सैन्य टुकड़ियाँ अनुबंधित कीं.",
+  "Only a state signs contractors.": "केवल कोई राज्य ही ठेकेदारों को अनुबंधित करता है.",
+  "Contractors are hired for a war, and there is none.": "ठेकेदारों को युद्ध के लिए रखा जाता है, और कोई युद्ध नहीं चल रहा है.",
+  "Choose how many formations.": "चुनें कि कितनी सैन्य टुकड़ियाँ रखनी हैं.",
+  "At most {0} contractor formations serve one country at once.": "एक समय में एक देश की सेवा में अधिकतम {0} ठेकेदार सैन्य टुकड़ियाँ ही रह सकती हैं.",
+  "There is no ground of ours left to land them on.": "उन्हें उतारने के लिए हमारी कोई भूमि शेष नहीं है.",
+  "Signing costs {0}.": "अनुबंध की लागत {0} है.",
+  "{0}. {1} Contractors": "{0}. {1} ठेकेदार",
+  "PRIVATE MILITARY CONTRACTORS": "निजी सैन्य ठेकेदार",
+  "Veterans who arrive within days and draw no one from the reserve - for a price on signing, a fee every week and only while the war lasts.": "अनुभवी सैनिक जो कुछ ही दिनों में पहुँच जाते हैं और रिज़र्व से किसी को नहीं लेते - अनुबंध पर एक कीमत, हर सप्ताह शुल्क और केवल युद्ध चलने तक.",
+  "Sign the contract": "अनुबंध पर हस्ताक्षर करें",
+  "{0} formation(s) of {1:N0} veterans · signing {2} · {3} a week each · {4} days\nIn service: {5}{6}": "{1:N0} अनुभवी सैनिकों की {0} सैन्य टुकड़ियाँ · अनुबंध {2} · प्रत्येक का {3} प्रति सप्ताह · {4} दिन\nसेवा में: {5}{6}",
+  " · the first contract ends in {0} days": " · पहला अनुबंध {0} दिनों में समाप्त होता है",
+  "Ready to sign.": "हस्ताक्षर के लिए तैयार."
+}

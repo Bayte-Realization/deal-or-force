@@ -1,0 +1,21 @@
+{
+  "Request military access": "Solicitar acesso militar",
+  "Grant military access": "Conceder acesso militar",
+  "Revoke military access": "Revogar acesso militar",
+  "Renounce military access": "Renunciar ao acesso militar",
+  "Military access is already available.": "O acesso militar já está disponível.",
+  "A military access request awaits a reply.": "Um pedido de acesso militar aguarda resposta.",
+  "Wait before requesting military access again.": "Aguarde antes de solicitar acesso militar novamente.",
+  "Military access request sent.": "Pedido de acesso militar enviado.",
+  "Military access refused.": "Acesso militar recusado.",
+  "Military access granted.": "Acesso militar concedido.",
+  "Military access ended.": "Acesso militar encerrado.",
+  "Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.": "O acesso militar permite o trânsito, não ocupação ou aliança. Um governo humano deve aprovar explicitamente o pedido.",
+  "Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them.": "Permita que suas tropas atravessem seu território. A revogação envia visitantes não autorizados para casa em segurança; não os destrói.",
+  "Your access: {0} · Their access: {1}": "Seu acesso: {0} · Acesso deles: {1}",
+  "Passage allowed": "Permitido",
+  "Passage unavailable": "Não concedido",
+  "{0} requests military access.": "{0} solicita acesso militar.",
+  "Interned on neutral ground; awaiting a safe return home.": "Internada em solo neutro; aguardando retorno seguro para casa.",
+  "Regrouping: {0} day(s) before combat readiness.": "Reagrupando: {0} dia(s) até a prontidão de combate."
+}

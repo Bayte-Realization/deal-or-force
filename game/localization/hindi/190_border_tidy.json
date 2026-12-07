@@ -1,0 +1,10 @@
+{
+  "A neighbour is shut inside the border": "एक पड़ोसी सीमा के भीतर घिरा है",
+  "{0} holds {1} province(s) with no way out except across us.": "{0} के पास {1} प्रांत हैं जिनसे बाहर निकलने का रास्ता केवल हमारे पार है.",
+  "It is not a corridor to somewhere else. It is a dot in the line. Buying it asks for that region whole, and only when the region is the dot.": "यह कहीं और जाने का गलियारा नहीं है. यह सीमा रेखा में एक बिंदु है. इसे खरीदने पर वह पूरा क्षेत्र माँगा जाता है, और तभी जब पूरा क्षेत्र वही अंतःक्षेत्र हो.",
+  "Asking spends nothing until they accept. Their capital is never the dot.": "जब तक वे स्वीकार न करें, अनुरोध करने में कुछ खर्च नहीं होता. उनकी राजधानी कभी ऐसा अंतःक्षेत्र नहीं होती.",
+  "Inside the border": "सीमा के भीतर",
+  "Held by": "के अधीन",
+  "Ask to buy it out": "इसे खरीदने का अनुरोध करें",
+  "Nothing foreign is shut inside this border.": "इस सीमा के भीतर कोई विदेशी भूमि घिरी नहीं है."
+}

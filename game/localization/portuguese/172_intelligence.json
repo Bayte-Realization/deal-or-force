@@ -1,0 +1,20 @@
+{
+  "chronicle.spy_network_exposed": "{0} descobriu uma rede de inteligência de {1} e expulsou seus agentes.",
+  "Ran a spy network against us": "Manteve uma rede de espionagem contra nós",
+  "INTELLIGENCE": "INTELIGÊNCIA",
+  "Found an intelligence network": "Fundar uma rede de inteligência",
+  "Recall the network ({0})": "Recolher a rede ({0})",
+  "Our agents there have reached {0}. They show that share of the country through the fog, a truer and fresher estimate of its forces, and from {1} its dossier. Their counter-intelligence: {2}. The stronger the network, the likelier it is found.": "Nossos agentes lá alcançaram {0}. Eles revelam essa parcela do país através da névoa, uma estimativa mais fiel e recente de suas forças e, a partir de {1}, seu dossiê. A contrainteligência deles: {2}. Quanto mais forte a rede, maior a chance de ser descoberta.",
+  "Agents in their country, for {0}. The network grows a week at a time - slower against a state that watches its own - and as it grows it shows more. If it is found, it is lost, and they will not forget it.": "Agentes no país deles, por {0}. A rede cresce semana a semana — mais devagar contra um Estado que vigia os seus — e, ao crescer, mostra mais. Se for descoberta, está perdida, e eles não esquecerão.",
+  "The network is recalled. What it learned stays in the files.": "A rede foi recolhida. O que ela apurou permanece nos arquivos.",
+  "The first agents are in place. The network will grow week by week.": "Os primeiros agentes estão em posição. A rede crescerá semana após semana.",
+  "The network could not be founded.": "Não foi possível fundar a rede.",
+  "Choose another country.": "Escolha outro país.",
+  "Only a state runs intelligence networks.": "Apenas um Estado mantém redes de inteligência.",
+  "A network is already working there.": "Uma rede nossa já está operando lá.",
+  "The service already runs {0} networks.": "O serviço já opera {0} redes.",
+  "It costs {0}.": "Custa {0}.",
+  "Reconnaissance": "Reconhecimento",
+  "RECON": "RECON",
+  "Look: photograph the enemy's ground inside the reach - the fog lifts there, as far as the formation's sensors see. The enemy's fighters and missiles still take their toll.": "Observar: fotografar o terreno inimigo dentro do alcance — a névoa se dissipa ali, até onde alcançam os sensores da formação. Os caças e mísseis inimigos ainda cobram seu preço."
+}

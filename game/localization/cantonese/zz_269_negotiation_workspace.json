@@ -1,0 +1,21 @@
+{
+  "Peace treaty: {0}": "和約：{0}",
+  "Who deals with whom, on what terms, and what can be done about it today.": "邊個同邊個傾緊、講緊乜條件，同埋今日有啲乜做得。",
+  "Diplomatic actions": "外交行動",
+  "Find an action…": "搵外交行動…",
+  "Search action names. Unavailable actions keep their explanations.": "按行動名搵嘢。暫時用唔到嘅行動依然會寫明原因。",
+  "No diplomatic actions match. Clear the search to see all actions.": "搵唔到吻合嘅外交行動。清空搜尋欄就可以睇返全部。",
+  "No countries match. Try a name, a country tag or another filter.": "搵唔到吻合嘅國家。試下打國名、國家標籤或者換過個篩選。",
+  "{0} actions · {1} available": "{0} 項行動 · {1} 項可用",
+  "Treaty terms": "條約條款",
+  "War leverage": "談判籌碼",
+  "Settlement cost": "條款分值",
+  "LMB: claim · RMB: release · Shift: frame · WASD / MMB: move map": "左掣：索取 · 右掣：放棄 · Shift：框選 · WASD / 中掣：移動地圖",
+  "{0} regions · {1} selectable": "{0} 個地區 · {1} 個有得揀",
+  "Their weight": "對方評估",
+  "You pay": "你出",
+  "They pay": "對方出",
+  "Strength ratio": "實力比例",
+  "Population share": "人口佔比",
+  "Secession is turned off for this campaign.": "呢局戰役已經關閉咗分離立國機制。"
+}

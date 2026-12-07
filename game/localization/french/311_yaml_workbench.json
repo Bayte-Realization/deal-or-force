@@ -1,0 +1,12 @@
+{
+  "Select a file.": "Sélectionne un fichier.",
+  "Content changed outside this editor, or the document already exists. Nothing was overwritten. Reopen it from the file list.": "Le contenu a été modifié hors de cet éditeur ou le document existe déjà. Rien n'a été écrasé. Rouvre-le depuis la liste.",
+  "Content source": "Source",
+  "Property and layout edits reformat the document and remove comments. Edit Source to preserve them.": "L'édition des propriétés et de la mise en page reformate le document et supprime les commentaires. Modifie dans Source pour les conserver.",
+  "This removes the selected property and its children. Undo is available in the Source tab.": "Ceci supprime la propriété sélectionnée et ses enfants. L'annulation est disponible dans l'onglet Source.",
+  "Relative path inside the mod, ending in .json, .yaml or .yml": "Chemin relatif dans le mod, se terminant par .json, .yaml ou .yml",
+  "Use JSON or YAML in a declared content folder. Scenario documents remain JSON.": "Utilise JSON ou YAML dans un dossier de contenu déclaré. Les documents de scénario restent en JSON.",
+  "Property preview: first 100 array entries, 6 levels. The Source tab exposes the complete document.": "Aperçu des propriétés : 100 premiers éléments de tableau, 6 niveaux. L'onglet Source expose le document complet.",
+  "YAML valid. Domain rules are also checked when the game loads this content.": "YAML valide. Les règles métier sont aussi vérifiées au chargement par le jeu.",
+  "JSON valid. Domain rules are also checked when the game loads this content.": "JSON valide. Les règles métier sont aussi vérifiées au chargement par le jeu."
+}

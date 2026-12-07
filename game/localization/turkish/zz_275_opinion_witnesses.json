@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "Bizi ilgilendirenin ötesindeki diğer ülkelerin kavgaları",
+  "Stood up to our rival": "Rakibimize karşı durdu",
+  "Apologised and made amends": "Özür diledi ve zararı tazmin etti",
+  "Sent us humanitarian aid": "Bize insani yardım gönderdi",
+  "There is nothing between us to apologise for.": "Aramızda özür dilenecek bir şey yok.",
+  "They are not in need of help.": "Yardıma ihtiyaçları yok.",
+  "Apologise and make amends": "Özür dile ve zararı tazmin et",
+  "Send humanitarian aid": "İnsani yardım gönder",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "{0} tazminat ve {1:0.##} siyasi krediyle resmî bir özür. Aramızdaki sönümlenen her kırgınlık yarıya, başka ülkelerin kavgalarından kaynaklananlar ise dörtte bire iner; görüş üç yıl boyunca +10 olur. Mevcut koşullar — bir ambargo, sınır veya gücümüzden duyulan korku — değişmez.",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "Zor durumdaki bir ülkeye — istikrarsız, savaşta ya da bizden çok daha yoksul — {0} yardım gönder. Şu an hakkımızda ne düşünürlerse düşünsünler üç yıl boyunca görüş +12 olur ve başka ülkelerin kavgalarından duydukları kırgınlık hafifler.",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "Her hafta aramızdaki eski kırgınlıkları da aşındırır; özellikle başka ülkelerin kavgalarından doğanları.",
+  "chronicle.apology": "{0}, {1} ülkesinden resmen özür diledi ve {2} tazminat ödedi.",
+  "chronicle.humanitarian_aid": "{0}, {1} ülkesine {2} değerinde insani yardım gönderdi."
+}

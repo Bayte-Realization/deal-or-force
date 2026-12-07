@@ -1,0 +1,15 @@
+{
+  "Night lights": "Lumières nocturnes",
+  "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.": "La richesse du monde et ses guerres, lues sur le sol la nuit : chaque province brille à mesure que sa région est prospère, ses villes plus que tout, et s'éteint là où la guerre l'a ravagée. Face nocturne fait lentement tourner la nuit autour du globe pendant la partie. Carte entière garde toute la terre dans la nuit. Désactivé affiche la carte sans nuit. Les styles papier et les modes colorés n'en montrent jamais. Effet immédiat, sans incidence sur le jeu.",
+  "map.night_lights.night": "Face nocturne",
+  "map.night_lights.always": "Carte entière",
+  "map.night_lights.off": "Désactivé",
+  "Seasons on the ground": "Saisons sur le terrain",
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "L'hiver, le dégel et les crues de printemps tracés à même le sol là où la simulation les applique : neige quand la saison coupe les routes, boue au dégel, rivières débordées et lacs pris par les glaces. Le cycle suit le calendrier et la latitude, tout comme l'état des routes et des franchissements. Désactivé affiche le même sol toute l'année. Les styles papier et les modes colorés ne l'affichent jamais. Effet immédiat, sans incidence sur le jeu.",
+  "Night lights brightness": "Intensité des lumières nocturnes",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "Éclat des bourgs et des villes sur la face nocturne de la carte. 100 % correspond au rendu prévu, 0 % laisse une nuit sans lumières. Effet immédiat.",
+  "LIGHTS": "LUMIÈRES",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "Les lumières des villes et la nuit sur la carte. Appuie pour les masquer ou les afficher — c'est le même réglage que dans les paramètres.",
+  "shell.night_lights": "Lumières nocturnes",
+  "shell.night_lights_tip": "Retirer la nuit et les lumières des villes de la carte, ou les faire revenir."
+}

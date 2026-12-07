@@ -1,0 +1,5 @@
+{
+  "A megaproject waits for stage {0}: {1}": "Un mégaprojet attend l'étape {0} : {1}",
+  "Pay {0} to go on. Nothing is built until the stage is paid, and the project holds its slot meanwhile.": "Verse {0} pour poursuivre. Rien ne se construit tant que l'étape n'est pas payée, et le projet occupe son créneau entre-temps.",
+  "gp.ui.total_fmt": "Au total, environ {0} et {1} jours à plein régime ; avec un partenaire dès l'étape 2, environ {2}."
+}

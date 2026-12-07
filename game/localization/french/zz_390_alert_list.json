@@ -1,0 +1,13 @@
+{
+  "{0} hidden · show all": "{0} masquée(s) · tout afficher",
+  "Open the full list of alerts, with the hidden ones and the way to bring them back.": "Ouvrir la liste complète des alertes, avec celles masquées et de quoi les rétablir.",
+  "All alerts ({0})": "Toutes les alertes ({0})",
+  "Close the full list.": "Fermer la liste complète.",
+  "No alerts are showing. Hidden ones come back below.": "Aucune alerte affichée. Les alertes masquées reviennent ci-dessous.",
+  "This is the most pressing thing waiting. Press to go there; the rows below list the rest.": "L'urgence la plus pressante en attente. Clique pour y accéder ; les lignes ci-dessous détaillent le reste.",
+  "Left-click: open.": "Clic gauche : ouvrir.",
+  "World tension {0} · {1}": "Tension mondiale {0} · {1}",
+  "Click for the great powers' rivalries.": "Clique pour voir les rivalités des grandes puissances.",
+  "Shortages · {0}: {1}": "Pénuries · {0} : {1}",
+  "Click for each of them.": "Clique pour chacune d'elles."
+}

@@ -1,0 +1,20 @@
+{
+  "AUTOMATIC ASSAULT": "自动进攻",
+  "Already in battle; readiness is checked before a new assault.": "正在交战中；发动下一次进攻前会重新检视战备度。",
+  "Minimum assault readiness met; a reachable defended target is still needed. This is not a prediction of victory.": "已达到自动进攻的最低战备要求；仍需存在可抵达的敌军设防目标。这并不代表必胜预测。",
+  "An explicit order overrides the automatic readiness floor. Low supply or organisation still weakens the attack.": "手动直接下达的指令将无视自动战备门槛。补给不足或士气低落仍会削弱攻势威力。",
+  "The offensive plan is paused. Execute resumes it; Prepare keeps the formation on its line.": "进攻计划已暂停。点击「执行」恢复进攻；选择「筹备」则令编队留在当前防线上。",
+  "Recovering: {0:N0} day(s) before a new automatic assault.": "正在休整恢复：还需 {0:N0} 天方可再度发起自动进攻。",
+  "Waiting for organisation: {0:P1} available; more than {1:P1} required. Hold the line or use reserves to recover.": "等待士气恢复：当前 {0:P1}，需高于 {1:P1}。请坚守战线或调入预备队休整恢复。",
+  "Waiting for supply: {0:P1} available; more than {1:P1} required. Reduce crowding or improve the supply corridor.": "等待补给到位：当前 {0:P1}，需高于 {1:P1}。请疏散过度集结的兵力或改善补给通道。",
+  "This formation has no automatic assault order.": "该编队当前没有自动进攻指令。",
+  "No current formation is available for an assault.": "当前没有可供发动进攻的编队。",
+  "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter.": "以上仅为发起自动进攻的最低门槛，而非胜算评估。指令、通行路径、敌军实力与战斗宽度依然至关重要。",
+  "Automatic assault: {0:N0} of {1:N0} formations meet the minimum.": "自动进攻：{0:N0} / {1:N0} 支编队满足最低条件。",
+  "Already fighting: {0:N0}": "正在交战：{0:N0}",
+  "Explicit orders: {0:N0}; automatic health floors do not apply.": "直接命令：{0:N0}；不受自动状态门槛限制。",
+  "Plans paused: {0:N0}": "计划暂停：{0:N0}",
+  "Recovering: {0:N0}": "恢复中：{0:N0}",
+  "Waiting for organisation: {0:N0}": "等待士气恢复：{0:N0}",
+  "Waiting for supply: {0:N0}": "等待补给：{0:N0}"
+}

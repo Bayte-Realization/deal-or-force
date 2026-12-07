@@ -1,0 +1,12 @@
+{
+  "In a pocket: {0} days of stores left": "陷于包围圈：余粮尚够 {0} 天",
+  "In a pocket: the stores are gone, {0} days hungry": "陷于包围圈：存粮已尽，已断粮 {0} 天",
+  "In a pocket: its stores are being counted": "陷于包围圈：正在清点所余存粮",
+  ", relief {0} province(s) away.": "，距友军解围尚差 {0} 个省份。",
+  ", no friendly ground within reach.": "，射程或可达范围内并无友方领土。",
+  "Holding out behind the rising's lines.": "正在起义军后方顽强坚守。",
+  "Breaking out toward friendly ground.": "正在向友方领土方向突围。",
+  "An air bridge carries {0:P0} of its needs.": "空中桥梁满足了其 {0:P0} 的补给需求。",
+  ", cut off together with a large part of the country.": "，与国家其余大片领土一同被切断联系。",
+  "A held port or town covers {0:P0}.": "坚守的港口或城镇满足了 {0:P0} 的需求。"
+}

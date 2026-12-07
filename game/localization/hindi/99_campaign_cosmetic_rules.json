@@ -1,0 +1,12 @@
+{
+  "Choose your own country or one of your direct subjects.": "अपना देश या अपने प्रत्यक्ष अधीनस्थ राज्यों में से कोई एक चुनें.",
+  "Country names must contain at most 96 printable characters.": "देश के नाम में अधिकतम 96 मुद्रणीय वर्ण होने चाहिए.",
+  "Choose a flag sprite ID, not a file path.": "फ़ाइल पथ नहीं, ध्वज स्प्राइट ID चुनें.",
+  "Map colours must be written as #rgb or #rrggbb.": "मानचित्र के रंग #rgb या #rrggbb के रूप में लिखे जाने चाहिए.",
+  "The original map colour is invalid and cannot be restored.": "मूल मानचित्र रंग अमान्य है और उसे बहाल नहीं किया जा सकता.",
+  "The current map colour is invalid and cannot be backed up.": "वर्तमान मानचित्र रंग अमान्य है और उसका बैकअप नहीं लिया जा सकता.",
+  "Custom flag designs must fit within 64 KiB.": "कस्टम ध्वज डिज़ाइन 64 KiB के भीतर होने चाहिए.",
+  "A custom flag must contain exactly one design in a flag_designs object.": "कस्टम ध्वज में flag_designs ऑब्जेक्ट के भीतर ठीक एक डिज़ाइन होना चाहिए.",
+  "The custom flag contains invalid or excessive design elements.": "कस्टम ध्वज में अमान्य या अत्यधिक डिज़ाइन तत्व हैं.",
+  "Invalid custom flag design.": "अमान्य कस्टम ध्वज डिज़ाइन."
+}

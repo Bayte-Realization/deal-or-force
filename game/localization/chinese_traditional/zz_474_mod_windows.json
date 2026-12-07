@@ -1,0 +1,10 @@
+{
+  "Mod windows": "模組視窗",
+  "What the enabled mods show: what is in a window is the mod's, how it looks is the game's.": "已啟用模組所呈現的視窗：內容由模組決定，外觀樣式則遵循遊戲規範。",
+  "No enabled mod has a window. A mod declares one in its manifest under \"panels\".": "目前沒有已啟用模組註冊任何視窗。模組須於其清單檔中的 \"panels\" 欄位進行宣告。",
+  "The world is busy; the window is drawn again in a moment.": "世界運算忙碌中；視窗將於稍後重繪。",
+  "The world is busy; press again in a moment.": "世界運算忙碌中；請稍後再試一次。",
+  "The windows the enabled mods show.": "已啟用模組所顯示的視窗。",
+  "This mod window is unavailable.": "此模組視窗目前無法使用。",
+  "This button does nothing now.": "此按鈕目前無任何作用。"
+}

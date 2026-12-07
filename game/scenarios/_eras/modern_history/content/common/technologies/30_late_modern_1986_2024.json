@@ -1,0 +1,716 @@
+{
+  "microprocessor_design": {
+    "name": "VLSI microprocessors",
+    "description": "Single-chip central processing units put programmable digital intelligence inside instruments, controllers and radars.",
+    "category": "industry",
+    "era": "late_cold_war",
+    "anchor": "1975",
+    "cost": 500,
+    "requires": [
+      "integrated_silicon_circuits"
+    ],
+    "effects": {
+      "research_speed": 0.04,
+      "output": 0.025
+    }
+  },
+  "personal_computing": {
+    "name": "Desktop personal computers",
+    "description": "Affordable microcomputers on engineering and accounting desks democratize spreadsheets, CAD and software.",
+    "category": "industry",
+    "era": "late_cold_war",
+    "anchor": "1981",
+    "cost": 560,
+    "requires": [
+      "microprocessor_design",
+      "automated_nc_machining"
+    ],
+    "effects": {
+      "research_speed": 0.035,
+      "output": 0.025
+    }
+  },
+  "cnc_robotic_lines": {
+    "name": "Microprocessor CNC robotics",
+    "description": "Articulated welding arms and CNC machining centres run lights-out shifts in automobile and electronics plants.",
+    "category": "industry",
+    "era": "late_cold_war",
+    "anchor": "1979",
+    "cost": 540,
+    "requires": [
+      "automated_nc_machining",
+      "microprocessor_design"
+    ],
+    "effects": {
+      "output": 0.03,
+      "construction_speed": 0.02
+    }
+  },
+  "liquefied_natural_gas": {
+    "name": "Cryogenic LNG liquefaction",
+    "description": "Supercooled methane tankers and regasification terminals turn stranded gas fields into global maritime trade.",
+    "category": "industry",
+    "era": "late_cold_war",
+    "anchor": "1977",
+    "cost": 520,
+    "requires": [
+      "petrochemical_plastics",
+      "automated_fuel_terminals"
+    ],
+    "effects": {
+      "output": 0.025,
+      "trade_reach": 0.02
+    }
+  },
+  "floating_exchange_markets": {
+    "name": "Electronic interbank FX clearing",
+    "description": "Computerized swap networks let central banks and exporters manage floating currencies after fixed gold pegs end.",
+    "category": "society",
+    "era": "late_cold_war",
+    "anchor": "1974",
+    "cost": 485,
+    "requires": [
+      "bretton_woods_institutions",
+      "mainframe_computers"
+    ],
+    "effects": {
+      "credit_capacity": 0.025,
+      "borrowing_cost": -0.015
+    }
+  },
+  "computerized_tax_ledgers": {
+    "name": "Computerized national tax registries",
+    "description": "Central taxpayer databases cross-check payrolls, customs manifests and VAT invoices to curb evasion.",
+    "category": "society",
+    "era": "late_cold_war",
+    "anchor": "1980",
+    "cost": 550,
+    "requires": [
+      "mainframe_computers",
+      "decolonization_civil_service"
+    ],
+    "effects": {
+      "tax_efficiency": 0.025
+    }
+  },
+  "satellite_broadcast_links": {
+    "name": "Global satellite news feeds",
+    "description": "Direct-to-cable satellite uplinks turn regional crises and diplomacy into instant worldwide broadcasts.",
+    "category": "society",
+    "era": "late_cold_war",
+    "anchor": "1978",
+    "cost": 530,
+    "requires": [
+      "orbital_communications_sats",
+      "television_mass_media"
+    ],
+    "effects": {
+      "research_speed": 0.02,
+      "assimilation": 0.015
+    }
+  },
+  "monoclonal_diagnostics": {
+    "name": "Recombinant biotechnology",
+    "description": "Monoclonal antibodies and synthetic insulin transform clinical medicine and vaccine safety.",
+    "category": "society",
+    "era": "late_cold_war",
+    "anchor": "1983",
+    "cost": 580,
+    "requires": [
+      "vaccine_eradication_drives",
+      "higher_education_expansion"
+    ],
+    "effects": {
+      "output": 0.02,
+      "research_speed": 0.02
+    }
+  },
+  "precision_guided_munitions": {
+    "name": "Laser and EO-guided munitions",
+    "description": "Target-designating pods steer single bombs onto bridge spans and hardened bunkers instead of carpet bombing.",
+    "category": "military",
+    "era": "late_cold_war",
+    "anchor": "1976",
+    "cost": 510,
+    "requires": [
+      "microprocessor_design",
+      "wire_guided_anti_tank"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "support_losses": -0.02
+    }
+  },
+  "awacs_airborne_radar": {
+    "name": "Look-down airborne AWACS",
+    "description": "Rotating fuselage radar domes detect low-flying strike aircraft and coordinate air battles hundreds of miles out.",
+    "category": "military",
+    "era": "late_cold_war",
+    "anchor": "1978",
+    "cost": 535,
+    "requires": [
+      "surface_to_air_missiles",
+      "microprocessor_design"
+    ],
+    "effects": {
+      "army_defense": 0.025,
+      "support_recovery": 0.025
+    }
+  },
+  "composite_reactive_armour": {
+    "name": "Composite and explosive reactive armour",
+    "description": "Layered ceramic arrays and reactive tiles defeat shaped-charge anti-tank warheads on armoured hulls.",
+    "category": "military",
+    "era": "late_cold_war",
+    "anchor": "1982",
+    "cost": 570,
+    "requires": [
+      "main_battle_tanks",
+      "wire_guided_anti_tank"
+    ],
+    "effects": {
+      "army_defense": 0.03
+    }
+  },
+  "aegis_combat_systems": {
+    "name": "Phased-array naval combat systems",
+    "description": "Computerized shipboard phased-array radars track over a hundred sea-skimming missiles simultaneously.",
+    "category": "military",
+    "era": "late_cold_war",
+    "anchor": "1984",
+    "cost": 595,
+    "requires": [
+      "awacs_airborne_radar",
+      "nuclear_submarines"
+    ],
+    "effects": {
+      "naval_speed": 0.02,
+      "army_defense": 0.02
+    }
+  },
+  "arpanet_packet_switching": {
+    "name": "Packet-switched research networks",
+    "description": "Decentralized TCP/IP packet routing links defence laboratories and universities resiliently across failures.",
+    "category": "logistics",
+    "era": "late_cold_war",
+    "anchor": "1975",
+    "cost": 500,
+    "requires": [
+      "mainframe_computers",
+      "orbital_communications_sats"
+    ],
+    "effects": {
+      "research_speed": 0.03,
+      "supply": 0.02
+    }
+  },
+  "gps_navigation_constellation": {
+    "name": "Satellite navigation constellations",
+    "description": "Atomic-clock orbital satellites give ships, aircraft and convoys metre-scale positioning anywhere on Earth.",
+    "category": "logistics",
+    "era": "late_cold_war",
+    "anchor": "1983",
+    "cost": 585,
+    "requires": [
+      "orbital_communications_sats",
+      "microprocessor_design"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "naval_speed": 0.025,
+      "supply": 0.02
+    }
+  },
+  "just_in_time_supply_chains": {
+    "name": "Just-in-time inventory logistics",
+    "description": "Barcoded freight tracking and synchronized factory deliveries slash warehouse waste and lead times.",
+    "category": "logistics",
+    "era": "late_cold_war",
+    "anchor": "1985",
+    "cost": 605,
+    "requires": [
+      "intermodal_containerization",
+      "personal_computing"
+    ],
+    "effects": {
+      "supply": 0.03,
+      "trade_reach": 0.025
+    }
+  },
+  "subsea_fiber_optics": {
+    "name": "Transoceanic fiber-optic trunks",
+    "description": "Laser-pulsed glass fibers under the oceans expand global data bandwidth by orders of magnitude.",
+    "category": "industry",
+    "era": "globalisation",
+    "anchor": "1990",
+    "cost": 460,
+    "requires": [
+      "arpanet_packet_switching",
+      "personal_computing"
+    ],
+    "effects": {
+      "trade_reach": 0.035,
+      "research_speed": 0.025
+    }
+  },
+  "world_wide_web": {
+    "name": "Hypertext web infrastructure",
+    "description": "Open web browsers and search directories turn the internet into a universal commercial and knowledge commons.",
+    "category": "industry",
+    "era": "globalisation",
+    "anchor": "1993",
+    "cost": 485,
+    "requires": [
+      "subsea_fiber_optics",
+      "personal_computing"
+    ],
+    "effects": {
+      "research_speed": 0.04,
+      "output": 0.02
+    }
+  },
+  "enterprise_erp_software": {
+    "name": "Enterprise resource planning",
+    "description": "Integrated corporate software coordinates multi-country factories, suppliers and order books in real time.",
+    "category": "industry",
+    "era": "globalisation",
+    "anchor": "1996",
+    "cost": 510,
+    "requires": [
+      "world_wide_web",
+      "cnc_robotic_lines"
+    ],
+    "effects": {
+      "output": 0.03,
+      "construction_speed": 0.02
+    }
+  },
+  "submicron_lithography": {
+    "name": "Deep-UV semiconductor foundries",
+    "description": "Sub-hundred-nanometre cleanrooms concentrate billion-transistor chip production into specialized mega-fabs.",
+    "category": "industry",
+    "era": "globalisation",
+    "anchor": "2001",
+    "cost": 545,
+    "requires": [
+      "cnc_robotic_lines",
+      "world_wide_web"
+    ],
+    "effects": {
+      "output": 0.025,
+      "research_speed": 0.03
+    }
+  },
+  "multilateral_trade_courts": {
+    "name": "Rule-based trade arbitration",
+    "description": "Binding tariff schedules and dispute panels lock supply chains into predictable global commerce.",
+    "category": "society",
+    "era": "globalisation",
+    "anchor": "1995",
+    "cost": 500,
+    "requires": [
+      "floating_exchange_markets",
+      "just_in_time_supply_chains"
+    ],
+    "effects": {
+      "trade_reach": 0.03,
+      "credit_capacity": 0.02
+    }
+  },
+  "electronic_tax_filing": {
+    "name": "Online revenue and customs portals",
+    "description": "Digital customs declarations and e-filing speed port clearance while tightening tax compliance.",
+    "category": "society",
+    "era": "globalisation",
+    "anchor": "1998",
+    "cost": 525,
+    "requires": [
+      "computerized_tax_ledgers",
+      "world_wide_web"
+    ],
+    "effects": {
+      "tax_efficiency": 0.025
+    }
+  },
+  "human_genome_sequencing": {
+    "name": "Automated DNA sequencing",
+    "description": "High-throughput capillary sequencers map human and crop genomes for targeted therapies and breeding.",
+    "category": "society",
+    "era": "globalisation",
+    "anchor": "2003",
+    "cost": 555,
+    "requires": [
+      "monoclonal_diagnostics",
+      "world_wide_web"
+    ],
+    "effects": {
+      "research_speed": 0.035,
+      "output": 0.015
+    }
+  },
+  "mobile_cellular_networks": {
+    "name": "Digital cellular telephony",
+    "description": "GSM base stations and handheld phones leapfrog fixed copper lines across developing and rural provinces.",
+    "category": "society",
+    "era": "globalisation",
+    "anchor": "1994",
+    "cost": 495,
+    "requires": [
+      "satellite_broadcast_links",
+      "microprocessor_design"
+    ],
+    "effects": {
+      "output": 0.02,
+      "research_speed": 0.02
+    }
+  },
+  "stealth_airframe_shaping": {
+    "name": "Low-observable stealth shaping",
+    "description": "Faceted airframes and radar-absorbent composites slip deep past integrated air-defence radars.",
+    "category": "military",
+    "era": "globalisation",
+    "anchor": "1989",
+    "cost": 455,
+    "requires": [
+      "awacs_airborne_radar",
+      "precision_guided_munitions"
+    ],
+    "effects": {
+      "army_attack": 0.025,
+      "support_losses": -0.025
+    }
+  },
+  "gps_guided_strike_kits": {
+    "name": "All-weather GPS tail kits",
+    "description": "Satellite-steered glide kits convert ordinary dumb bombs into precision all-weather stand-off weapons.",
+    "category": "military",
+    "era": "globalisation",
+    "anchor": "1997",
+    "cost": 515,
+    "requires": [
+      "gps_navigation_constellation",
+      "precision_guided_munitions"
+    ],
+    "effects": {
+      "army_attack": 0.03
+    }
+  },
+  "unmanned_recon_drones": {
+    "name": "Satellite-linked MALE drones",
+    "description": "Long-endurance uncrewed aircraft orbit over borders for twenty-four hours beaming live target video.",
+    "category": "military",
+    "era": "globalisation",
+    "anchor": "1995",
+    "cost": 500,
+    "requires": [
+      "stealth_airframe_shaping",
+      "satellite_broadcast_links"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "army_speed": 0.02
+    }
+  },
+  "digital_battlefield_c4isr": {
+    "name": "Encrypted blue-force tracking",
+    "description": "Digital tactical displays share live friendly unit positions and target coordinates across brigades.",
+    "category": "military",
+    "era": "globalisation",
+    "anchor": "2002",
+    "cost": 550,
+    "requires": [
+      "gps_guided_strike_kits",
+      "world_wide_web"
+    ],
+    "effects": {
+      "organisation_recovery": 0.025,
+      "army_defense": 0.02
+    }
+  },
+  "automated_container_ports": {
+    "name": "Deep-water hub megaterminals",
+    "description": "Computer-scheduled post-Panamax cranes unload ten-thousand-container ships in less than a day.",
+    "category": "logistics",
+    "era": "globalisation",
+    "anchor": "1994",
+    "cost": 495,
+    "requires": [
+      "just_in_time_supply_chains",
+      "enterprise_erp_software"
+    ],
+    "effects": {
+      "trade_reach": 0.03,
+      "supply": 0.025
+    }
+  },
+  "intercontinental_air_cargo": {
+    "name": "Overnight air-express hubs",
+    "description": "Dedicated freighter fleets fly high-value microchips, spares and urgent supplies overnight worldwide.",
+    "category": "logistics",
+    "era": "globalisation",
+    "anchor": "1992",
+    "cost": 475,
+    "requires": [
+      "strategic_heavy_airlift",
+      "just_in_time_supply_chains"
+    ],
+    "effects": {
+      "supply": 0.025,
+      "army_speed": 0.02
+    }
+  },
+  "rfid_freight_tracking": {
+    "name": "Automated warehouse telemetry",
+    "description": "Radio tags and satellite fleet logs trace individual pallets from assembly lines to forward depots.",
+    "category": "logistics",
+    "era": "globalisation",
+    "anchor": "2000",
+    "cost": 540,
+    "requires": [
+      "automated_container_ports",
+      "gps_navigation_constellation"
+    ],
+    "effects": {
+      "supply": 0.03
+    }
+  },
+  "cloud_compute_clusters": {
+    "name": "Hyperscale cloud data centres",
+    "description": "Elastic server clusters host software platforms, scientific simulations and national digital services at scale.",
+    "category": "industry",
+    "era": "multipolar",
+    "anchor": "2008",
+    "cost": 400,
+    "requires": [
+      "world_wide_web",
+      "submicron_lithography"
+    ],
+    "effects": {
+      "research_speed": 0.035,
+      "output": 0.025
+    }
+  },
+  "hydraulic_shale_extraction": {
+    "name": "Directional shale drilling",
+    "description": "Horizontal bores and multi-stage fracturing unlock tight oil and gas basins once considered unrecoverable.",
+    "category": "industry",
+    "era": "multipolar",
+    "anchor": "2010",
+    "cost": 420,
+    "requires": [
+      "liquefied_natural_gas",
+      "enterprise_erp_software"
+    ],
+    "effects": {
+      "output": 0.025
+    }
+  },
+  "utility_solar_and_wind": {
+    "name": "Utility-scale solar and offshore wind",
+    "description": "Mass-manufactured silicon photovoltaics and giant offshore turbines rival coal power on unit cost.",
+    "category": "industry",
+    "era": "multipolar",
+    "anchor": "2014",
+    "cost": 445,
+    "requires": [
+      "high_voltage_supergrids",
+      "submicron_lithography"
+    ],
+    "effects": {
+      "output": 0.025,
+      "construction_speed": 0.02
+    }
+  },
+  "lithium_battery_gigafactories": {
+    "name": "Lithium-ion battery gigafactories",
+    "description": "Automated cell plants supply high-density energy packs for electric vehicles, drones and grid buffers.",
+    "category": "industry",
+    "era": "multipolar",
+    "anchor": "2018",
+    "cost": 475,
+    "requires": [
+      "utility_solar_and_wind",
+      "cnc_robotic_lines"
+    ],
+    "effects": {
+      "output": 0.03,
+      "supply": 0.015
+    }
+  },
+  "broadband_mobile_data": {
+    "name": "Mobile broadband smartphones",
+    "description": "High-speed LTE wireless towers turn handheld computers into universal civic and commercial terminals.",
+    "category": "society",
+    "era": "multipolar",
+    "anchor": "2010",
+    "cost": 415,
+    "requires": [
+      "mobile_cellular_networks",
+      "cloud_compute_clusters"
+    ],
+    "effects": {
+      "research_speed": 0.03,
+      "output": 0.015
+    }
+  },
+  "biometric_digital_identity": {
+    "name": "Digital public identity systems",
+    "description": "Unified encrypted citizen IDs streamline welfare transfers, licensing and tax administration.",
+    "category": "society",
+    "era": "multipolar",
+    "anchor": "2013",
+    "cost": 440,
+    "requires": [
+      "electronic_tax_filing",
+      "cloud_compute_clusters"
+    ],
+    "effects": {
+      "tax_efficiency": 0.025,
+      "assimilation": 0.01
+    }
+  },
+  "mrna_vaccine_platforms": {
+    "name": "Programmable mRNA therapeutics",
+    "description": "Lipid-nanoparticle genetic platforms compress vaccine design cycles from years down to weeks.",
+    "category": "society",
+    "era": "multipolar",
+    "anchor": "2020",
+    "cost": 490,
+    "requires": [
+      "human_genome_sequencing",
+      "cloud_compute_clusters"
+    ],
+    "effects": {
+      "output": 0.02,
+      "research_speed": 0.025
+    }
+  },
+  "sovereign_fintech_rails": {
+    "name": "Instant national payment rails",
+    "description": "Sovereign real-time payment clearing reduces transaction fees and sustains commerce under financial pressure.",
+    "category": "society",
+    "era": "multipolar",
+    "anchor": "2016",
+    "cost": 460,
+    "requires": [
+      "multilateral_trade_courts",
+      "biometric_digital_identity"
+    ],
+    "effects": {
+      "credit_capacity": 0.025,
+      "borrowing_cost": -0.015
+    }
+  },
+  "armed_loitering_drones": {
+    "name": "Loitering munitions and armed UAVs",
+    "description": "Expendable wing-borne seekers hunt artillery batteries and air-defence radars far behind the line.",
+    "category": "military",
+    "era": "multipolar",
+    "anchor": "2012",
+    "cost": 435,
+    "requires": [
+      "unmanned_recon_drones",
+      "digital_battlefield_c4isr"
+    ],
+    "effects": {
+      "army_attack": 0.03,
+      "support_recovery": 0.02
+    }
+  },
+  "cyber_defence_commands": {
+    "name": "Military cyber defence commands",
+    "description": "Hardened military networks and threat-hunting units defend grids, telecoms and command posts against intrusion.",
+    "category": "military",
+    "era": "multipolar",
+    "anchor": "2011",
+    "cost": 425,
+    "requires": [
+      "digital_battlefield_c4isr",
+      "cloud_compute_clusters"
+    ],
+    "effects": {
+      "army_defense": 0.025,
+      "research_speed": 0.015
+    }
+  },
+  "phased_array_missile_shield": {
+    "name": "Integrated multi-layer missile defence",
+    "description": "Networked phased-array radars cue hit-to-kill interceptors across cruise and ballistic flight paths.",
+    "category": "military",
+    "era": "multipolar",
+    "anchor": "2015",
+    "cost": 455,
+    "requires": [
+      "aegis_combat_systems",
+      "digital_battlefield_c4isr"
+    ],
+    "effects": {
+      "army_defense": 0.03,
+      "support_losses": -0.02
+    }
+  },
+  "electronic_spectrum_jamming": {
+    "name": "Software-defined electronic warfare",
+    "description": "Agile digital jammers spoof satellite navigation and sever drone control links across front sectors.",
+    "category": "military",
+    "era": "multipolar",
+    "anchor": "2019",
+    "cost": 480,
+    "requires": [
+      "cyber_defence_commands",
+      "armed_loitering_drones"
+    ],
+    "effects": {
+      "army_attack": 0.02,
+      "army_defense": 0.02
+    }
+  },
+  "electrified_freight_rail": {
+    "name": "Heavy electrified rail corridors",
+    "description": "Digital signalling and regenerative electric locomotives double freight throughput on continental rail trunks.",
+    "category": "logistics",
+    "era": "multipolar",
+    "anchor": "2012",
+    "cost": 430,
+    "requires": [
+      "high_voltage_supergrids",
+      "rfid_freight_tracking"
+    ],
+    "effects": {
+      "army_speed": 0.025,
+      "supply": 0.025
+    }
+  },
+  "automated_port_cranes": {
+    "name": "Autonomous yard port terminals",
+    "description": "Optical container gates and driverless straddle carriers keep maritime hubs moving round the clock.",
+    "category": "logistics",
+    "era": "multipolar",
+    "anchor": "2016",
+    "cost": 460,
+    "requires": [
+      "automated_container_ports",
+      "cloud_compute_clusters"
+    ],
+    "effects": {
+      "trade_reach": 0.03,
+      "supply": 0.025
+    }
+  },
+  "low_earth_satellite_mesh": {
+    "name": "LEO broadband satellite constellations",
+    "description": "Hundreds of low-orbit laser-linked satellites deliver resilient high-speed comms to forward units anywhere.",
+    "category": "logistics",
+    "era": "multipolar",
+    "anchor": "2021",
+    "cost": 495,
+    "requires": [
+      "gps_navigation_constellation",
+      "broadband_mobile_data"
+    ],
+    "effects": {
+      "supply": 0.025,
+      "army_speed": 0.025
+    }
+  }
+}

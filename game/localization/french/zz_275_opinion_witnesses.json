@@ -1,0 +1,15 @@
+{
+  "Other countries' quarrels, beyond what concerns us": "Les querelles d'autres pays, au-delà de ce qui nous concerne",
+  "Stood up to our rival": "A tenu tête à notre rival",
+  "Apologised and made amends": "S'est excusé et a réparé le tort",
+  "Sent us humanitarian aid": "Nous a envoyé de l'aide humanitaire",
+  "There is nothing between us to apologise for.": "Il n'y a rien entre nous dont il faille s'excuser.",
+  "They are not in need of help.": "Ils n'ont pas besoin d'aide.",
+  "Apologise and make amends": "Présenter des excuses et réparer",
+  "Send humanitarian aid": "Envoyer une aide humanitaire",
+  "A formal apology with {0} in compensation and {1:0.##} political credit. Every fading grievance between us is halved, those over other countries' quarrels cut to a quarter; opinion +10 for three years. Standing conditions - an embargo, a border, fear of our strength - are untouched.": "Des excuses officielles accompagnées de {0} d'indemnisation et de {1:0.##} de crédit politique. Chaque grief déclinant entre nous est réduit de moitié, ceux liés aux querelles d'autres pays réduits au quart ; opinion +10 pendant trois ans. Les conditions permanentes — embargo, frontière, crainte de notre puissance — restent intactes.",
+  "Send {0} of help to a country in need - unstable, at war, or much poorer than us. Opinion +12 for three years whatever they think of us now, and their grudges over other countries' quarrels ease.": "Envoyer {0} d'aide à un pays dans le besoin — instable, en guerre, ou bien plus pauvre que nous. Opinion +12 pendant trois ans quoi qu'ils pensent de nous aujourd'hui, et leurs rancœurs liées aux querelles d'autres pays s'apaisent.",
+  "Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.": "Chaque semaine, elle use aussi les vieux griefs entre nous, avant tout ceux nés des querelles d'autres pays.",
+  "chronicle.apology": "{0} présente officiellement ses excuses à {1} et lui verse {2} d'indemnisation.",
+  "chronicle.humanitarian_aid": "{0} envoie à {1} une aide humanitaire d'une valeur de {2}."
+}

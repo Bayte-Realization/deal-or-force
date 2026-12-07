@@ -1,0 +1,19 @@
+{
+  "chapter.title": "第 {0} 章：{1}",
+  "chapter.years": "{0}–{1}",
+  "chapter.world": "地圖上面有 {0} 個國家（原本 {1}）。全世界人口：{2}（原本 {3}）。",
+  "chapter.risen": "擴張得最多地嘅國家（計省份）：{0}。",
+  "chapter.declined": "輸得最多地嘅國家（計省份）：{0}。",
+  "chapter.gain": "{0}（+{1}）",
+  "chapter.loss": "{0}（−{1}）",
+  "chapter.fallen": "已經喺地圖上面消失：{0}。",
+  "chapter.born": "地圖上面新出現：{0}。",
+  "chapter.borders_still": "冇任何國家贏過或者輸過土地。",
+  "chapter.richer": "喺全球經濟佔比大咗嘅國家：{0}。",
+  "chapter.share": "{0}（{1} → {2}）",
+  "chapter.wars": "開打戰事：{0} 場。完咗：{1} 場。仲打緊：{2} 場。",
+  "chapter.war_ended": "{0}，{1}–{2}。傷亡：{3}。",
+  "chapter.war_year": "{0}，{1}。傷亡：{2}。",
+  "chapter.war_open": "{0}，由 {1} 年起。傷亡：{2}。",
+  "chapter.war_land": "易手省份：{0}。"
+}

@@ -1,0 +1,21 @@
+{
+  "Peace treaty: {0}": "शांति संधि: {0}",
+  "Who deals with whom, on what terms, and what can be done about it today.": "कौन किससे, किन शर्तों पर समझौता कर रहा है, और आज क्या किया जा सकता है.",
+  "Diplomatic actions": "कूटनीतिक कार्रवाइयाँ",
+  "Find an action…": "कार्रवाई खोजें…",
+  "Search action names. Unavailable actions keep their explanations.": "कार्रवाई के नाम खोजें. अनुपलब्ध कार्रवाइयों के स्पष्टीकरण बने रहते हैं.",
+  "No diplomatic actions match. Clear the search to see all actions.": "कोई कूटनीतिक कार्रवाई मेल नहीं खाती. सभी कार्रवाइयाँ देखने के लिए खोज साफ़ करें.",
+  "No countries match. Try a name, a country tag or another filter.": "कोई देश मेल नहीं खाता. कोई नाम, देश टैग या दूसरा फ़िल्टर आज़माएँ.",
+  "{0} actions · {1} available": "{0} कार्रवाइयाँ · {1} उपलब्ध",
+  "Treaty terms": "संधि की शर्तें",
+  "War leverage": "युद्ध प्रभाव-बल",
+  "Settlement cost": "समझौता लागत",
+  "LMB: claim · RMB: release · Shift: frame · WASD / MMB: move map": "बायाँ क्लिक: दावा · दायाँ क्लिक: छोड़ें · Shift: फ़्रेम · WASD / मध्य क्लिक: मानचित्र हिलाएँ",
+  "{0} regions · {1} selectable": "{0} क्षेत्र · {1} चयन योग्य",
+  "Their weight": "उनका भार",
+  "You pay": "आप भुगतान करते हैं",
+  "They pay": "वे भुगतान करते हैं",
+  "Strength ratio": "शक्ति अनुपात",
+  "Population share": "जनसंख्या हिस्सा",
+  "Secession is turned off for this campaign.": "इस अभियान के लिए अलगाव बंद है."
+}

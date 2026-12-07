@@ -1,0 +1,12 @@
+{
+  "3D terrain relief": "3D 地形起伏",
+  "Physically elevates mountain ranges and gently recesses deep ocean basins in 3D on both the globe and flat map. Paper mode always stays flat. Disable for a completely smooth sphere and lower GPU vertex load. Changes immediately.": "在地球仪和平面地图上以 3D 方式物理抬升山脉并适度下凹深海盆地。纸质地图模式始终保持平坦。关闭此项可获得完全光滑的球体并降低 GPU 顶点负载。修改后立即生效。",
+  "3D upscaling mode": "3D 缩放渲染模式",
+  "How the 3D map scales when rendered below native resolution. Auto uses FSR 1.0 below 100% scale on Vulkan; FSR 2.2 adds temporal reconstruction on Vulkan; Bilinear is used on Compatibility or when selected. Changes immediately.": "当 3D 地图以低于原生分辨率渲染时采用的缩放方式。在 Vulkan 模式下，缩放比例低于 100% 时，“自动”会使用 FSR 1.0；FSR 2.2 增加时间抗锯齿重建；在 Compatibility 渲染器下或手动选择时则使用双线性过滤。修改后立即生效。",
+  "map.upscale.auto": "自动（低于 100% 时使用 FSR 1.0）",
+  "map.upscale.fsr": "FSR 1.0（空间缩放）",
+  "map.upscale.fsr2": "FSR 2.2（时域重建）",
+  "map.upscale.bilinear": "双线性过滤",
+  "FSR sharpness": "FSR 锐度",
+  "Edge sharpening filter strength for FSR 1.0 and FSR 2.2 upscaling (0 is sharpest, 2 is softest). Changes immediately.": "FSR 1.0 与 FSR 2.2 缩放的边缘锐化滤镜强度（0 最锐利，2 最柔和）。修改后立即生效。"
+}
