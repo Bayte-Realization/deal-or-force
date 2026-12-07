@@ -1,0 +1,17 @@
+{
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Le unità senza linea lavorano per tutti i beni del gruppo; una linea mette un bene al primo posto e preleva unità dagli altri.",
+  "The treasury sets the budget on its first month.": "Il ministero delle finanze imposta il bilancio nel suo primo mese.",
+  "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Ci sono fatture dovute o il debito è in difficoltà, quindi il ministero delle finanze punta a un avanzo.",
+  "Reserves are under comfort, so the treasury aims for a small surplus.": "Le riserve sono sotto la soglia di sicurezza, quindi il ministero delle finanze punta a un leggero avanzo.",
+  "At war, the treasury spends the reserves down over two years.": "In guerra, il ministero delle finanze spende le riserve nell'arco di due anni.",
+  "Reserves are past comfort, so the treasury spends the excess over three years.": "Le riserve superano la soglia di sicurezza, quindi il ministero delle finanze spende l'eccedenza in tre anni.",
+  "The treasury aims to balance the budget.": "Il ministero delle finanze mira al pareggio di bilancio.",
+  "On its last month every line was already where it aims.": "Nell'ultimo mese ogni voce era già dove doveva essere.",
+  "On its last month it moved: {0}.": "Nell'ultimo mese ha modificato: {0}.",
+  "The industry ministry lays out the programme on its first month.": "Il ministero dell'industria predispone il programma nel suo primo mese.",
+  "Civilian pool: {0} · military pool: {1}.": "Gruppo civile: {0} · gruppo militare: {1}.",
+  "{0} first": "{0} per primo",
+  "nothing is short": "nessuna carenza",
+  "a line would only cost": "una linea porterebbe solo costi",
+  "no factories": "nessuna fabbrica"
+}
