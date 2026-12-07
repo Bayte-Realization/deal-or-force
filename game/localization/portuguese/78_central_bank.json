@@ -1,0 +1,18 @@
+{
+  "CENTRAL BANK": "BANCO CENTRAL",
+  "What borrowing costs, who decides it, and what it is being aimed at. The bank holds the rate against its own target unless the government takes it away - and a government that holds the rate below what the bank wanted pays for the cheap money in prices.": "Quanto custa tomar empréstimos, quem decide e qual é o alvo. O banco mantém a taxa em direção à própria meta, a menos que o governo a tome para si — e um governo que mantém a taxa abaixo do que o banco desejava paga pelo dinheiro barato nos preços.",
+  "Key rate": "Taxa básica",
+  "tightening": "aperto",
+  "loosening": "afrouxamento",
+  "neutral": "neutra",
+  "Inflation {0} · the bank's target {1} · neutral {2}": "Inflação {0} · meta do banco {1} · taxa neutra {2}",
+  "The government sets the rate": "O governo define a taxa",
+  "Take the key rate off the central bank. The slider above comes alive - and so does the bill: money a government has ordered to be cheap is money nobody believes will stay cheap, so holding the rate under what the bank wanted adds to inflation every week.": "Retire a taxa básica do banco central. O controle acima ganha vida — e a conta também: dinheiro que o governo mandou baratear é dinheiro em cuja estabilidade ninguém acredita, então manter a taxa abaixo do que o banco queria soma inflação toda semana.",
+  "The bank is raising the rate.": "O banco está elevando a taxa.",
+  "The bank is cutting the rate.": "O banco está reduzindo a taxa.",
+  "The bank is holding. Prices are where it wants them.": "O banco está mantendo a taxa. Os preços estão onde ele quer.",
+  "The bank is holding, and forgiving some of the war's prices while it does.": "O banco está mantendo a taxa e, enquanto isso, absorve parte da alta de preços da guerra.",
+  "You hold the rate. The bank wanted {0}, and you are not under it, so nothing is being paid for the privilege.": "Você controla a taxa. O banco queria {0}, e você não está abaixo disso, então nada está sendo pago pelo privilégio.",
+  "You hold {0} where the bank wanted {1}. Cheap money nobody believes in adds {2} to inflation every week it lasts.": "Você mantém {0} onde o banco queria {1}. Dinheiro barato em que ninguém acredita soma {2} à inflação a cada semana que durar.",
+  "The bank is not independent": "O banco não é independente"
+}

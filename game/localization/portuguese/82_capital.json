@@ -1,0 +1,12 @@
+{
+  "Move the capital here": "Transferir a capital para cá",
+  "Move the government to {0}. It costs {1} from the treasury and {2} of the country's stability, which fades the way any upheaval does, and the government cannot move again for {3} day(s). The capital's region weighs far more in the country's stability than its size.": "Transferir o governo para {0}. Custa {1} do Tesouro e {2} de estabilidade do país, que se dissipa como qualquer convulsão, e o governo não poderá mudar novamente por {3} dia(s). A região da capital pesa muito mais na estabilidade do país do que o seu tamanho.",
+  "The government has moved to {0}.": "O governo mudou-se para {0}.",
+  "Choose a region.": "Escolha uma região.",
+  "Only a region we own can hold the capital.": "Apenas uma região que possuímos pode abrigar a capital.",
+  "The capital is already here.": "A capital já está aqui.",
+  "None of this region's ground is ours to govern from.": "Nenhuma parte desta região é nossa para governar a partir dela.",
+  "Most of this region is occupied; a government cannot sit there.": "A maior parte desta região está ocupada; um governo não pode se instalar ali.",
+  "The government moved recently; it can move again in {0} day(s).": "O governo mudou-se recentemente; poderá mudar-se novamente em {0} dia(s).",
+  "Moving the government costs {0:0.00}; the treasury holds {1:0.00}.": "Transferir o governo custa {0:0.00}; o Tesouro possui {1:0.00}."
+}
