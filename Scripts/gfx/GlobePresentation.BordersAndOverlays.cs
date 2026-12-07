@@ -89,6 +89,8 @@ public sealed partial class GlobePresentation
     private int _lastPaintedProvince = -1;
     private readonly HashSet<int> _peacePreview = new();
     private ushort _peacePreviewOwner;
+    /// <summary>Per-province receivers of a separate peace, where each country keeps what it holds.</summary>
+    private readonly Dictionary<int, ushort> _peacePreviewOwners = new();
     private readonly HashSet<int> _planPreview = new();
     private int _planPreviewKind;
     private int _planPreviewForeignId = -1;
@@ -142,8 +144,27 @@ public sealed partial class GlobePresentation
     public void SetPeacePreview(IEnumerable<int> provinces, int ownerMapIndex)
     {
         _peacePreview.Clear();
+        _peacePreviewOwners.Clear();
         if (provinces is not null) foreach (var province in provinces) _peacePreview.Add(province);
         _peacePreviewOwner = (ushort)ownerMapIndex;
+        RefreshProvinceControllers();
+    }
+
+    /// <summary>
+    /// The same, with a receiver for each province: a separate peace hands each country of the side the
+    /// ground it stands on, and the map shows each share in that country's colour.
+    /// </summary>
+    public void SetPeacePreview(IReadOnlyDictionary<int, int> provinceOwnerMapIndex)
+    {
+        _peacePreview.Clear();
+        _peacePreviewOwners.Clear();
+        if (provinceOwnerMapIndex is not null)
+            foreach (var (province, owner) in provinceOwnerMapIndex)
+            {
+                _peacePreview.Add(province);
+                _peacePreviewOwners[province] = (ushort)owner;
+            }
+        _peacePreviewOwner = 0;
         RefreshProvinceControllers();
     }
 
@@ -151,6 +172,7 @@ public sealed partial class GlobePresentation
     {
         if (_peacePreview.Count == 0) return;
         _peacePreview.Clear();
+        _peacePreviewOwners.Clear();
         RefreshProvinceControllers();
     }
 

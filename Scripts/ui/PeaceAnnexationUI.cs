@@ -33,6 +33,19 @@ public partial class DealOrForceGame
         var player = _campaign.Player;
         _peaceDemand.ReleaseRegions = false;
         _peaceDemand.Subjugate = "";
+        if (PeaceIsSeparate)
+        {
+            // Letting a country go, there is one country (and its dependencies) to take from. Leaving, the
+            // most there is to ask of the side that fights on is its leader's ground - and the table will
+            // say that a separate peace does not take a fighting country whole.
+            var leaving = _peaceSeparateMember == player.Id;
+            var leaderMap = (ushort)(_campaign.NationById(_peaceWar.EnemyLeaderOf(_peaceSeparateMember))?.MapIndex ?? 0);
+            foreach (var province in SeparatePeace.Claimable(_campaign, _peaceWar, _peaceDemand))
+                if (!leaving || _campaign.ProvinceMap.ProvinceToNation[province] == leaderMap)
+                    _peaceDemand.Provinces.Add(province);
+            RefreshPeaceConference();
+            return;
+        }
         var enemyLeader = _campaign.NationById(_peaceWar.EnemyLeaderOf(player.Id));
         var leaderProvinces = new List<int>();
         if (enemyLeader is not null)

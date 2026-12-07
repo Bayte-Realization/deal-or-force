@@ -171,12 +171,24 @@ public partial class DealOrForceGame
         _shownPeaceOfferWar = war.Id;
 
         var proposer = _campaign.NationById(war.PendingOfferFromId);
-        _peaceOfferTitle.Text = Simulation.Loc.Format("{0} offer terms", proposer?.DisplayName ?? Tr("They"));
+        var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
+        _peaceOfferTitle.Text = separate
+            ? Simulation.Loc.Format("{0} offers a separate peace", proposer?.DisplayName ?? Tr("They"))
+            : Simulation.Loc.Format("{0} offer terms", proposer?.DisplayName ?? Tr("They"));
         _peaceOfferBody.Text = Tr("The border shown on the map is a proposal. Nothing changes ownership until you sign it.") +
             "\n\n" + PeaceOffers.Describe(_campaign, war);
 
         // The ground they are asking for, in their colours, on the map behind the panel.
-        if (war.PendingOfferIsWritten && war.PendingOffer is { ReleaseRegions: false } && proposer is not null)
+        if (separate && war.PendingOffer is { ReleaseRegions: false } offered)
+        {
+            // Each country of their side in its own colour: each keeps the ground it stands on.
+            var owners = new Dictionary<int, int>();
+            foreach (var (province, receiverId) in SeparatePeace.Receivers(_campaign, war, SeparatePeace.Round(_campaign, war, offered)))
+                if (_campaign.NationById(receiverId) is { } receiver) owners[province] = receiver.MapIndex;
+            if (owners.Count > 0) _globe.SetPeacePreview(owners);
+            else _globe.ClearPeacePreview();
+        }
+        else if (war.PendingOfferIsWritten && war.PendingOffer is { ReleaseRegions: false } && proposer is not null)
             _globe.SetPeacePreview(war.PendingOffer.Provinces, proposer.MapIndex);
         else
             _globe.ClearPeacePreview();

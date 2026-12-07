@@ -55,6 +55,15 @@ public partial class DealOrForceGame
     /// </summary>
     private int _peaceReturnsToWar = -1;
 
+    /// <summary>
+    /// The country a separate peace at this table takes out of the war, or -1 for a peace that ends the
+    /// whole war. The same table, the same brush and the same terms (SeparatePeace.SignWritten); what
+    /// changes is whose ground may be drawn on, who receives it, and the figures the bill is read against.
+    /// </summary>
+    private int _peaceSeparateMember = -1;
+    private bool PeaceIsSeparate => _peaceSeparateMember >= 0;
+    private Label _peaceLeverageCaption, _peaceDemandCaption;
+
     private void BuildPeaceConference()
     {
         _peaceLayer = FullLayer("PeaceConference");
@@ -186,6 +195,9 @@ public partial class DealOrForceGame
             "Read the terms out in public. Three years of lost war support, stability and quiet anger.");
         AddPeaceTerm(terms, "truce", "Ten-year truce",
             "Neither side may declare on the other for a decade instead of five years.");
+        // A separate peace only: the country leaving turns on its old allies as it goes.
+        AddPeaceTerm(terms, "switch_sides", "Change sides",
+            "The country leaving joins the other side of this war at once. The allies it leaves become its enemies and will not forget it.");
         AddPeaceTerm(terms, "release", "Establish an independent country",
             "Release the selected whole, connected regions as one independent country instead of annexing them. Treasury and debt are divided by population. The parent keeps other land and its homeland claims; independence cannot be combined with subjugation.");
 
@@ -265,18 +277,24 @@ public partial class DealOrForceGame
                 button.Text = Simulation.Loc.Format("Make them a {0}", Tr(kind.Name).ToLowerInvariant());
     }
 
-    /// <summary>Open the table for a war the player is fighting.</summary>
-    private void OpenPeaceConference(StrategicWar war)
+    /// <summary>
+    /// Open the table for a war the player is fighting: for its whole peace, or, with
+    /// <paramref name="separateMemberId"/>, for one country's separate peace - the player's own way out,
+    /// or the terms on which the player's side lets one of the other side's countries go.
+    /// </summary>
+    private void OpenPeaceConference(StrategicWar war, int separateMemberId = -1)
     {
         if (war is null || war.Ended || _campaign?.Player is null || !war.Involves(_campaign.Player.Id)) return;
         EnsureScreen("peace", BuildPeaceConference);
         _peaceWar = war;
+        _peaceSeparateMember = separateMemberId >= 0 && war.Involves(separateMemberId) ? separateMemberId : -1;
+        ForgetSeparateExitFigures();
+        _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id, SeparateMemberId = _peaceSeparateMember };
         _peaceClaimableOwners.Clear();
-        foreach (var enemyId in war.EnemiesOf(_campaign.Player.Id))
-            if (_campaign.NationById(enemyId) is { } enemy)
-                _peaceClaimableOwners.Add((ushort)enemy.MapIndex);
-        _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id };
-        _peaceLedgerModel = new PeaceLedger(_campaign, war, _campaign.Player.Id);
+        foreach (var ownerId in PeaceIsSeparate ? SeparatePeace.Givers(_campaign, war, _peaceDemand) : war.EnemiesOf(_campaign.Player.Id).ToList())
+            if (_campaign.NationById(ownerId) is { } owner)
+                _peaceClaimableOwners.Add((ushort)owner.MapIndex);
+        _peaceLedgerModel = NewPeaceLedger();
         _peacePriceRecipient = -1;
         _peaceLayer.Visible = true;
         SelectPeaceWorkspacePage(false);
@@ -309,6 +327,7 @@ public partial class DealOrForceGame
         _peaceDemand = null;
         _peaceLedgerModel = null;
         _peaceWar = null;
+        _peaceSeparateMember = -1;
         _peaceClaimableOwners.Clear();
 
         // Back to the war we were reading about. A war that ended while we were at the
@@ -378,6 +397,7 @@ public partial class DealOrForceGame
                 if (_peaceDemand.LongTruce) _peaceDemand.OfferLongTruce = false;
                 break;
             case "release": _peaceDemand.ReleaseRegions = !_peaceDemand.ReleaseRegions; break;
+            case "switch_sides": _peaceDemand.SwitchSides = !_peaceDemand.SwitchSides; break;
             case "offer_reparations":
                 _peaceDemand.OfferReparations = !_peaceDemand.OfferReparations;
                 if (_peaceDemand.OfferReparations) _peaceDemand.Reparations = false;
@@ -427,7 +447,8 @@ public partial class DealOrForceGame
     private void ClearPeaceDemand()
     {
         if (_peaceDemand is null) return;
-        _peaceDemand = new PeaceDemand { WarId = _peaceDemand.WarId, ProposerId = _peaceDemand.ProposerId };
+        _peaceDemand = new PeaceDemand { WarId = _peaceDemand.WarId, ProposerId = _peaceDemand.ProposerId,
+            SeparateMemberId = _peaceSeparateMember };
         _peacePriceRecipient = int.MinValue;
         RefreshPeaceConference();
     }
@@ -440,6 +461,17 @@ public partial class DealOrForceGame
     {
         if (_peaceDemand is null || _peaceLedgerModel is null || _peaceWar is null) return;
         var player = _campaign.Player;
+        if (PeaceIsSeparate)
+        {
+            // In a separate peace each country of the side keeps what it stands on, so "held" is
+            // held by anybody on the player's side.
+            var side = PeaceSideMapIndices();
+            foreach (var province in SeparatePeace.Claimable(_campaign, _peaceWar, _peaceDemand))
+                if (side.Contains(_campaign.ProvinceController[province]))
+                    _peaceDemand.Provinces.Add(province);
+            RefreshPeaceConference();
+            return;
+        }
         foreach (var province in PeaceConference.Claimable(_campaign, _peaceWar, player.Id))
             if (_campaign.ProvinceController[province] == (ushort)player.MapIndex)
                 _peaceDemand.Provinces.Add(province);
@@ -474,7 +506,7 @@ public partial class DealOrForceGame
         if (_peaceDemand is null || _peaceWar is null) return;
         bool delivered;
         string note;
-        if (_peaceDemand.HasOffers)
+        if (_peaceDemand.HasOffers || PeaceIsSeparate)
         {
             var bilateral = BilateralPeaceCommand.From(_peaceDemand);
             CommitImmediateCampaignCommand(bilateral, refreshHud: false, wakeGlobe: true);
@@ -510,6 +542,21 @@ public partial class DealOrForceGame
     {
         var war = _peaceWar;
         if (war is null || war.Ended) return;
+        if (PeaceIsSeparate)
+        {
+            // Leaving on the old lines: the plainest separate peace, an empty treaty. The table goes back to
+            // the treaty being drawn, and keeps saying what became of the exit.
+            var keep = _peaceDemand;
+            _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id, SeparateMemberId = _peaceSeparateMember };
+            ProposeWrittenPeace();
+            if (_peaceDemand is null || _peaceLayer is not { Visible: true }) return;
+            var note = _peaceVerdict.Text;
+            _peaceDemand = keep;
+            ForgetSeparateExitFigures();
+            RefreshPeaceConference();
+            if (note.Length > 0) _peaceVerdict.Text = note;
+            return;
+        }
         ProposePeace(war, PeaceTerms.WhitePeace);
         if (war.Ended) ClosePeaceConference();
         else RefreshPeaceConference();
@@ -526,8 +573,17 @@ public partial class DealOrForceGame
         if (_peacePriceRecipient != _peaceDemand.BeneficiaryId)
         {
             _peacePriceRecipient = _peaceDemand.BeneficiaryId;
-            _peaceLedgerModel = new PeaceLedger(_campaign, _peaceWar, _peaceDemand.ProposerId, _peacePriceRecipient);
+            _peaceLedgerModel = NewPeaceLedger();
         }
+        RefreshPeaceTermVisibility();
+        if (PeaceIsSeparate)
+        {
+            RefreshSeparatePeaceTable();
+            return;
+        }
+        Recaption(_peaceLeverageCaption, "War leverage", upper: true);
+        Recaption(_peaceDemandCaption, "Settlement cost", upper: true);
+        Recaption(_conferenceWhitePeaceButton, "White peace");
         var beneficiary = PeaceConference.Beneficiary(_campaign, _peaceDemand);
         var whitePeaceBlock = PeaceNegotiation.BlockReason(_campaign, _peaceWar, player.Id, PeaceTerms.WhitePeace);
         _conferenceWhitePeaceButton.Disabled = whitePeaceBlock.Length > 0;
@@ -629,7 +685,11 @@ public partial class DealOrForceGame
         var current = PeaceConference.Beneficiary(_campaign, _peaceDemand);
         var chosenId = _peaceDemand.BeneficiaryId == -1 ? _peaceDemand.ProposerId : _peaceDemand.BeneficiaryId;
         _peaceBeneficiaryPicker.Clear();
-        foreach (var nation in PeaceConference.Beneficiaries(_campaign, _peaceWar, _peaceDemand.ProposerId))
+        // A country leaving the war takes for itself: there is nobody on its side to give anything to.
+        var choices = PeaceIsSeparate && _peaceSeparateMember == _peaceDemand.ProposerId
+            ? new[] { _campaign.NationById(_peaceDemand.ProposerId) }.Where(nation => nation is not null).ToList()
+            : PeaceConference.Beneficiaries(_campaign, _peaceWar, _peaceDemand.ProposerId).ToList();
+        foreach (var nation in choices)
             _peaceBeneficiaryPicker.AddItem(nation.DisplayName, nation.Id);
         var selected = _peaceBeneficiaryPicker.GetItemIndex(chosenId);
         if (selected < 0)
@@ -642,7 +702,11 @@ public partial class DealOrForceGame
         _peaceBeneficiaryPicker.TooltipText = Ui.Tip(Tr("One recipient per proposal. Territory, reparations, trade and subject terms go to the selected country."));
         _peaceBeneficiaryNote.Text = _peaceDemand.ReleaseRegions
             ? Tr("Independent release is not an award to an ally; choose your own country for this term.")
-            : Loc.Format("The whole package goes to {0}.", current?.DisplayName ?? Tr("Unknown"));
+            : PeaceIsSeparate && _peaceSeparateMember == _peaceDemand.ProposerId
+                ? Tr("What you take is yours. Every other occupation between you and them goes back.")
+                : PeaceIsSeparate
+                    ? Loc.Format("Each country on your side keeps the ground it stands on; the rest, and the money, go to {0}.", current?.DisplayName ?? Tr("Unknown"))
+                    : Loc.Format("The whole package goes to {0}.", current?.DisplayName ?? Tr("Unknown"));
         _peaceLegend.Text = Tr("Striped ground is occupation, not ownership. The solid preview uses the beneficiary's colour; nothing changes until acceptance.");
     }
 
@@ -662,6 +726,8 @@ public partial class DealOrForceGame
 
         var topology = _campaign.ProvinceMap;
         var mine = (ushort)(_campaign.Player?.MapIndex ?? -1);
+        // In a separate peace each country of the side keeps what it stands on: "held" is the side's.
+        var side = PeaceIsSeparate ? PeaceSideMapIndices() : new HashSet<ushort> { mine };
         var groups = signed.Provinces
             .GroupBy(province => (int)topology.ProvinceToState[province])
             .Select(group => new
@@ -673,7 +739,7 @@ public partial class DealOrForceGame
                 // A demand for ground nobody has reached is not the same demand as a demand
                 // for ground already under occupation, it costs several times as much, and
                 // until now the ledger charged the difference without ever naming it.
-                Held = group.Count(province => _campaign.ProvinceController[province] == mine),
+                Held = group.Count(province => side.Contains(_campaign.ProvinceController[province])),
                 Cost = group.Sum(province => _peaceLedgerModel.Price(province).Cost),
                 Total = _peaceLedgerModel.ProvincesPerState.GetValueOrDefault(group.Key)
             })

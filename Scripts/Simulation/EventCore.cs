@@ -745,8 +745,10 @@ public static class EventSystem
         if (option.IntegrationOverlordId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
             campaign.NationById(option.IntegrationOverlordId) is { } master)
             SubjectInteractions.ConsentToIntegration(campaign, master, nation);
+        // Only from the chair it was put to: the country leaving, or the leader of the side it leaves now.
         if (option.SeparatePeaceWarId >= 0 && item.ExpiresDay > campaign.ElapsedDays &&
-            Warfare.WarById(campaign, option.SeparatePeaceWarId) is { Ended: false } separateWar)
+            Warfare.WarById(campaign, option.SeparatePeaceWarId) is { Ended: false } separateWar &&
+            (item.NationId == option.SeparatePeaceMemberId || item.NationId == separateWar.EnemyLeaderOf(option.SeparatePeaceMemberId)))
             SeparatePeace.Sign(campaign, separateWar, option.SeparatePeaceMemberId, (SeparatePeaceTerms)option.SeparatePeaceTermsId);
         option.Effect.Apply(campaign, nation);
         foreach (var (id, days) in option.Modifiers) ModifierSystem.Grant(campaign, nation, id, days);

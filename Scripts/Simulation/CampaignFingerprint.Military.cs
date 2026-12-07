@@ -235,7 +235,10 @@ public static partial class CampaignFingerprint
             {
                 MixText(ref hash, "separate_peaces");
                 foreach (var left in war.SeparatePeaces)
-                { Mix(ref hash, left.NationId); Mix(ref hash, left.WithId); Mix(ref hash, left.Day); Mix(ref hash, (int)left.Terms); Mix(ref hash, left.SwitchedSides ? 1 : 0); MixFloat(ref hash, left.Payment); Mix(ref hash, left.ProvincesCeded); }
+                {
+                    Mix(ref hash, left.NationId); Mix(ref hash, left.WithId); Mix(ref hash, left.Day); Mix(ref hash, (int)left.Terms); Mix(ref hash, left.SwitchedSides ? 1 : 0); MixFloat(ref hash, left.Payment); Mix(ref hash, left.ProvincesCeded);
+                    if (left.ProvincesGained > 0) { MixText(ref hash, "separate_gained"); Mix(ref hash, left.ProvincesGained); }
+                }
             }
             if (war.AttackerAllies.Count > 0 || war.DefenderAllies.Count > 0)
             {
@@ -255,6 +258,11 @@ public static partial class CampaignFingerprint
             Mix(ref hash, war.PendingOfferDay); Mix(ref hash, war.PendingOfferExpiresDay);
             if (war.PendingOffer is { } pending)
             {
+                if (pending.IsSeparate)
+                {
+                    MixText(ref hash, "separate_offer"); Mix(ref hash, pending.SeparateMemberId); Mix(ref hash, pending.ProposerId);
+                    Mix(ref hash, pending.SwitchSides ? 1 : 0); Mix(ref hash, pending.OfferReparations ? 1 : 0);
+                }
                 Mix(ref hash, pending.Provinces.Count);
                 foreach (var province in pending.Provinces.OrderBy(id => id)) Mix(ref hash, province);
                 Mix(ref hash, pending.ReleaseRegions ? 1 : 0); Mix(ref hash, pending.Reparations ? 1 : 0);
