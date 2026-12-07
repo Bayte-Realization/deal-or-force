@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "देश का एक हिस्सा कटा हुआ है",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "{0} प्रांत शेष देश से कटे हुए हैं. {1} के पास {2} प्रांतों का सबसे छोटा मार्ग है, लगभग {3} में.",
+  "{0} provinces are cut off from the rest. {1}": "{0} प्रांत शेष देश से कटे हुए हैं. {1}",
+  "No short way through a neighbour can be bought.": "किसी पड़ोसी से होकर कोई छोटा मार्ग नहीं खरीदा जा सकता.",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "यह हिस्सा भूमि मार्ग से शेष देश से जुड़ा नहीं है. खरीद केवल उन क्षेत्रों की माँग करती है जिनसे रास्ता जाता है, युद्ध की नहीं.",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "जब तक वे स्वीकार न करें, अनुरोध करने में कुछ खर्च नहीं होता. कटा हुआ हिस्सा स्वयं बिक्री के लिए नहीं रखा जाता.",
+  "There is nothing to send just now. The piece stays where it is.": "अभी भेजने के लिए कुछ नहीं है. यह हिस्सा वहीं रहता है जहाँ है.",
+  "Cut off": "संपर्क कटा",
+  "The way": "मार्ग",
+  "Ask for the way through": "रास्ता माँगें",
+  "See why it cannot be asked": "जानें क्यों नहीं माँगा जा सकता",
+  "The ask has been sent.": "अनुरोध भेज दिया गया है.",
+  "Joining detached land is switched off.": "कटी हुई भूमि को जोड़ना बंद किया गया है.",
+  "The country is in one piece.": "देश एक अखंड भूभाग में है.",
+  "The way through is not a country that can sell it.": "रास्ता ऐसे देश से नहीं गुज़रता जो इसे बेच सके.",
+  "They cannot be asked just now.": "उनसे अभी अनुरोध नहीं किया जा सकता.",
+  "There is no price they would take.": "कोई ऐसी कीमत नहीं जिस पर वे मानें.",
+  "The way through costs more than this country will spend.": "रास्ते की लागत इस देश के खर्च करने की क्षमता से अधिक है."
+}

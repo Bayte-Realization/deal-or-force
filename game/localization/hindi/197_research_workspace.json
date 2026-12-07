@@ -1,0 +1,20 @@
+{
+  "Page {0} / {1}": "पृष्ठ {0} / {1}",
+  "Once unlocked: {0} week(s) at this pace.": "अनलॉक होने पर: इस गति से {0} सप्ताह.",
+  "Catalogue": "सूची",
+  "Dependencies": "निर्भरताएँ",
+  "Any status": "कोई भी स्थिति",
+  "Ready or researching": "तैयार या शोधरत",
+  "Invested projects": "निवेशित परियोजनाएँ",
+  "Reset filters": "फ़िल्टर रीसेट करें",
+  "Current project: {0} · {1} / {2} points": "वर्तमान परियोजना: {0} · {1} / {2} अंक",
+  "{0} matching technologies": "{0} मिलती-जुलती प्रौद्योगिकियाँ",
+  "Selected project and all prerequisites": "चयनित परियोजना और सभी पूर्व-शर्तें",
+  "Lines connect prerequisites to discoveries": "रेखाएँ पूर्व-शर्तों को खोजों से जोड़ती हैं",
+  "SELECTED PROJECT": "चयनित परियोजना",
+  "Show dependency path": "निर्भरता पथ दिखाएँ",
+  "Research is disabled in this campaign.": "इस अभियान में अनुसंधान अक्षम है.",
+  "No research progress at the current pace.": "वर्तमान गति से कोई अनुसंधान प्रगति नहीं.",
+  "Switching projects keeps invested points. Inspecting a technology does not start research.": "परियोजनाएँ बदलने पर निवेशित अंक सुरक्षित रहते हैं. किसी प्रौद्योगिकी को देखने से अनुसंधान शुरू नहीं होता.",
+  "Future tiers represent possible development paths, not dated predictions.": "भावी स्तर संभावित विकास पथ दर्शाते हैं, तिथिबद्ध भविष्यवाणियाँ नहीं."
+}

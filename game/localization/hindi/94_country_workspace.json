@@ -1,0 +1,23 @@
+{
+  "All matching initiatives": "सभी मेल खाने वाली पहलें",
+  "Cabinet": "मंत्रिमंडल",
+  "RISING POLITICIANS & CANDIDATE POOL": "उभरते राजनेता एवं उम्मीदवार सूची",
+  "Scout new candidates": "नए उम्मीदवार खोजें",
+  "Appoint to cabinet": "मंत्रिमंडल में नियुक्त करें",
+  "Install as leader": "नेता के रूप में नियुक्त करें",
+  "Scouted a new slate of rising politicians.": "उभरते राजनेताओं की एक नई सूची खोजी गई.",
+  "Generate a fresh set of politician candidates from your country's cultural name pool.": "अपने देश के सांस्कृतिक नाम संग्रह से राजनेता उम्मीदवारों की एक नई सूची तैयार करें.",
+  "Appointment order submitted.": "नियुक्ति आदेश प्रस्तुत किया गया.",
+  "Appointment cost: {0}": "नियुक्ति लागत: {0}",
+  "Insufficient treasury for this appointment.": "इस नियुक्ति के लिए राजकोष में पर्याप्त धन नहीं है.",
+  "chronicle.minister_died": "{3} के निधन के बाद {0} में मंत्रिमंडल का एक पद रिक्त हो गया है.",
+  "chronicle.government_head_died": "{0} के शासनाध्यक्ष का निधन हो गया है; {3} ने पदभार ग्रहण किया है.",
+  "{0} initiatives · {1} ready": "{0} पहलें · {1} तैयार",
+  "No active diplomatic ties.": "कोई सक्रिय कूटनीतिक संबंध नहीं.",
+  "Subject status": "अधीनस्थ स्थिति",
+  "Comparison": "तुलना",
+  "Relations": "संबंध",
+  "Actions": "कार्रवाइयाँ",
+  "Liberty desire": "स्वतंत्रता की आकांक्षा",
+  "{0} initiatives · scroll to browse": "{0} पहलें · देखने के लिए स्क्रॉल करें"
+}

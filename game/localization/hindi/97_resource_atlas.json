@@ -1,0 +1,18 @@
+{
+  "Resources": "संसाधन",
+  "Resource survey": "संसाधन सर्वेक्षण",
+  "layout.panel.hud.resource_atlas": "संसाधन मानचित्रावली",
+  "Regional resource potential. Choose a raw material and locate its deposits.": "क्षेत्रीय संसाधन क्षमता. कोई कच्चा माल चुनें और उसके भंडार खोजें.",
+  "Geological and plantation potential, not current production or measured reserves.": "भूवैज्ञानिक और बाग़ान क्षमता, न कि वर्तमान उत्पादन या मापे गए भंडार.",
+  "Dark: no deposit · green: lower potential · gold: highest potential": "गहरा: कोई भंडार नहीं · हरा: कम क्षमता · सुनहरा: अधिकतम क्षमता",
+  "Search regions or countries…": "क्षेत्र या देश खोजें…",
+  "Only our regions": "केवल हमारे क्षेत्र",
+  "Previous": "पिछला",
+  "Next": "अगला",
+  "World potential {0:0.##} · {1} regions\nMatches {2} · page {3}/{4}": "विश्व क्षमता {0:0.##} · {1} क्षेत्र\nमिलान {2} · पृष्ठ {3}/{4}",
+  "{0}\n{1} · potential {2:0.##}": "{0}\n{1} · क्षमता {2:0.##}",
+  "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\nक्षमता {2:0.##} (विश्व कुल का {3:P1}). इस क्षेत्र को मानचित्र पर दिखाएँ; कोई आदेश जारी नहीं होता.",
+  "{0} · resource potential {1:0.##}": "{0} · संसाधन क्षमता {1:0.##}",
+  "Map is loading. Region locations will be available when it is ready.": "मानचित्र लोड हो रहा है. तैयार होने पर क्षेत्रों के स्थान उपलब्ध होंगे.",
+  "No matching deposits. Choose another resource or clear the filters.": "कोई मेल खाता भंडार नहीं मिला. कोई अन्य संसाधन चुनें या फ़िल्टर हटाएँ."
+}

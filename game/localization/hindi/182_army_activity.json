@@ -1,0 +1,9 @@
+{
+  "Embarked: this formation cannot launch a land assault until it disembarks.": "जहाज़ पर तैनात: जब तक यह सैन्य टुकड़ी तट पर न उतरे, थल आक्रमण नहीं कर सकती.",
+  "Support fire only: this order helps a battle but does not occupy empty ground.": "केवल सहायक गोलाबारी: यह आदेश लड़ाई में मदद करता है लेकिन खाली भूमि पर अधिकार नहीं करता.",
+  "March order: {0:N0} route step(s) remain. Arrival at the assigned position is still pending.": "कूच आदेश: मार्ग के {0:N0} चरण शेष हैं. निर्धारित स्थान पर पहुँचना अभी बाकी है.",
+  "The AI has not started this offensive plan ({0:P0} prepared). Readiness and strategy still determine when it can attack.": "AI ने अभी यह आक्रामक योजना शुरू नहीं की है ({0:P0} तैयार). तत्परता और रणनीति अभी भी तय करती हैं कि यह कब हमला कर सकता है.",
+  "Embarked: {0:N0}": "जहाज़ पर: {0:N0}",
+  "Support fire only: {0:N0}": "केवल सहायक गोलाबारी: {0:N0}",
+  "Marching: {0:N0}": "कूच पर: {0:N0}"
+}

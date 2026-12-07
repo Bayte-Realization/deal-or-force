@@ -1,0 +1,9 @@
+{
+  "Graphics renderer": "ग्राफ़िक्स रेंडरर",
+  "Automatic": "स्वतः",
+  "Direct3D 12": "Direct3D 12",
+  "Vulkan": "Vulkan",
+  "OpenGL": "OpenGL",
+  "OpenGL (ANGLE)": "OpenGL (ANGLE)",
+  "What draws the game. Automatic uses the best the machine has and, if the picture stays black, steps down by itself at the next start. OpenGL draws on nearly anything; OpenGL through Direct3D 11 (ANGLE) is for old or non-standard graphics drivers.": "जो खेल के दृश्य प्रस्तुत करता है. 'स्वतः' मशीन की सर्वश्रेष्ठ क्षमता का उपयोग करता है और यदि स्क्रीन काली रहे, तो अगले आरंभ में अपने आप नीचे के विकल्प पर आ जाता है. OpenGL लगभग हर सिस्टम पर चलता है; Direct3D 11 (ANGLE) के माध्यम से OpenGL पुराने या गैर-मानक ग्राफ़िक्स ड्राइवरों के लिए है."
+}

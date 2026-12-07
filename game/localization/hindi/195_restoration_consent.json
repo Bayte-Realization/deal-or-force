@@ -1,0 +1,19 @@
+{
+  "Restore the country": "देश की पुनर्स्थापना करें",
+  "Only a country that still has a government can be restored.": "केवल उसी देश को बहाल किया जा सकता है जिसकी सरकार अभी भी अस्तित्व में है.",
+  "This is not a government in exile.": "यह कोई निर्वासित सरकार नहीं है.",
+  "A country can only be restored to its own homeland.": "किसी देश को केवल उसकी अपनी मातृभूमि पर ही बहाल किया जा सकता है.",
+  "That ground is already ours.": "वह भूमि पहले से हमारी है.",
+  "The country already stands on its own ground.": "यह देश पहले से अपनी भूमि पर स्थित है.",
+  "Another country already bears this name.": "एक अन्य देश पहले से यह नाम धारण करता है.",
+  "The holder will not hand it back, and we do not hold it.": "धारक इसे वापस नहीं सौंपेगा, और यह हमारे कब्ज़े में नहीं है.",
+  "The government has returned to {0}: {1} stands again.": "सरकार {0} लौट आई है: {1} फिर से स्थापित हो गया है.",
+  "Gave us our country back": "हमें हमारा देश वापस दिया",
+  "Authorise a return": "वापसी की अनुमति दें",
+  "Revoke return permission": "वापसी अनुमति रद्द करें",
+  "Permit this exiled government to recover one homeland region you hold. This can transfer an entire region. Friendship alone grants no permission; it expires after one year or one return.": "इस निर्वासित सरकार को आपके अधिकार वाले अपनी मातृभूमि के एक क्षेत्र को वापस लेने की अनुमति दें. इससे पूरा क्षेत्र हस्तांतरित हो सकता है. केवल मित्रता कोई अनुमति नहीं देती; यह एक वर्ष या एक वापसी के बाद समाप्त हो जाती है.",
+  "Withdraw permission for a future return. Existing borders are not reversed.": "भविष्य की वापसी के लिए अनुमति वापस लें. मौजूदा सीमाएँ नहीं पलटी जातीं.",
+  "{0} authorises one return to a homeland region it holds.": "{0} अपने पास मौजूद मातृभूमि के एक क्षेत्र में एक वापसी की अनुमति देता है.",
+  "{0} withdraws permission for a future return.": "{0} भविष्य की वापसी की अनुमति वापस लेता है.",
+  "Return to a homeland region fully under your control, or obtain its holder's explicit permission. Friendship alone does not transfer land.": "पूरी तरह अपने नियंत्रण वाले मातृभूमि के क्षेत्र में लौटें, या उसके धारक की स्पष्ट अनुमति प्राप्त करें. केवल मित्रता से भूमि हस्तांतरित नहीं होती."
+}
