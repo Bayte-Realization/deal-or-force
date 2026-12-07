@@ -1,0 +1,20 @@
+// How the skeleton's countries were governed on 1 January 1986. A country not named here keeps
+// the form and ideology the map's world gives it before history: a parliamentary republic of a
+// liberal cast.
+{
+  "SOV": { "government": "one_party_state", "ideology": "communism" },
+  "DDR": { "government": "one_party_state", "ideology": "communism" },
+  "POL": { "government": "one_party_state", "ideology": "communism" },
+  "CZE": { "government": "one_party_state", "ideology": "communism" },
+  "HUN": { "government": "one_party_state", "ideology": "communism" },
+  "ROU": { "government": "one_party_state", "ideology": "communism" },
+  "BGR": { "government": "one_party_state", "ideology": "communism" },
+  "CHN": { "government": "one_party_state", "ideology": "communism" },
+  "USA": { "government": "presidential_republic", "ideology": "conservatism" },
+  "GBR": { "government": "constitutional_monarchy", "ideology": "conservatism" },
+  "DEU": { "government": "federation", "ideology": "conservatism" },
+  "FRA": { "government": "presidential_republic", "ideology": "social_democracy" },
+  "JPN": { "government": "constitutional_monarchy", "ideology": "conservatism" },
+  "IRN": { "government": "theocracy", "ideology": "theocratic_rule" },
+  "IRQ": { "government": "one_party_state", "ideology": "nationalism" }
+}

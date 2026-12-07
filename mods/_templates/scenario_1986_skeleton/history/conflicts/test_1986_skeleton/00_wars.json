@@ -1,0 +1,18 @@
+// The war 1986 opened in the middle of, in the format of history/conflicts/2024/05_opening_wars.json,
+// and the tension that defined the decade.
+{
+  "opening_wars": [
+    {
+      "name": "Iran-Iraq War",
+      "attacker": "IRQ",
+      "defender": "IRN",
+      "justification": "irredentism",
+      "claim": ["Khuzestan"],
+      "memories": ["declared_war_on_us", "fought_a_war"]
+    }
+  ],
+  "tensions": [
+    { "between": ["USA", "SOV"], "structural": 50, "tension": 45 },
+    { "between": ["DEU", "DDR"], "structural": 35, "tension": 30 }
+  ]
+}

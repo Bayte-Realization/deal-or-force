@@ -1,0 +1,12 @@
+// Who held the bomb on 1 January 1986: the five of the Non-Proliferation Treaty, and Israel,
+// which never said so ("undeclared", read and not yet used by the simulation).
+{
+  "holders": {
+    "USA": 1,
+    "SOV": 1,
+    "GBR": 1,
+    "FRA": 1,
+    "CHN": 1,
+    "ISR": { "tier": 1, "undeclared": true }
+  }
+}

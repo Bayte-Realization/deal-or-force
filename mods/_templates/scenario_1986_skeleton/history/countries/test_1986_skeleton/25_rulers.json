@@ -1,0 +1,15 @@
+// Who held office on 1 January 1986, with their ages that day. A country not written here gets a
+// person generated for it, as every country without an authored one does - never the one 2024
+// had under the same tag.
+{
+  "SOV": { "head_of_state": "Mikhail Gorbachev", "state_age": 54, "head_of_government": "Nikolai Ryzhkov", "gov_age": 56 },
+  "USA": { "head_of_state": "Ronald Reagan", "state_age": 74 },
+  "GBR": { "head_of_state": "Elizabeth II", "state_age": 59, "head_of_government": "Margaret Thatcher", "gov_age": 60 },
+  "DEU": { "head_of_state": "Richard von Weizsäcker", "state_age": 65, "head_of_government": "Helmut Kohl", "gov_age": 55 },
+  "DDR": { "head_of_state": "Erich Honecker", "state_age": 73 },
+  "FRA": { "head_of_state": "François Mitterrand", "state_age": 69, "head_of_government": "Laurent Fabius", "gov_age": 39 },
+  "CHN": { "head_of_state": "Li Xiannian", "state_age": 76, "head_of_government": "Zhao Ziyang", "gov_age": 66 },
+  "JPN": { "head_of_state": "Hirohito", "state_age": 84, "head_of_government": "Yasuhiro Nakasone", "gov_age": 67 },
+  "IRN": { "head_of_state": "Ruhollah Khomeini", "state_age": 83, "head_of_government": "Mir-Hossein Mousavi", "gov_age": 44 },
+  "IRQ": { "head_of_state": "Saddam Hussein", "state_age": 48 }
+}

@@ -1,0 +1,6 @@
+// Men under arms on 1 January 1986, rounded (IISS, The Military Balance 1985-86). A country not
+// written here raises its army from its population.
+{
+  "SOV": 5300000, "USA": 2150000, "CHN": 3900000, "IND": 1260000, "DEU": 495000, "DDR": 170000,
+  "FRA": 465000, "GBR": 325000, "IRN": 700000, "IRQ": 800000, "JPN": 245000, "POL": 400000
+}
