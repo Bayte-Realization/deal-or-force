@@ -1,0 +1,7 @@
+{
+  "chronicle.border_swap": "{0} e {1} si scambiano territori per rettificare il confine: {2}.",
+  "chronicle.border_purchase": "{0} acquista terre da {1} per rettificare il confine: {2}.",
+  "chronicle.border_sale": "{0} vende a {1} una striscia di terra che non riusciva a tenere: {2}.",
+  "chronicle.border_dispute": "{0} apre una disputa di confine con {1}: nessuno dei due può convivere con quel tracciato.",
+  "Refused to settle our border": "Ha rifiutato di sistemare il nostro confine"
+}

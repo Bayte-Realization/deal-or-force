@@ -1,0 +1,8 @@
+{
+  "Show calculation": "Mostra calcolo",
+  "Hide calculation": "Nascondi calcolo",
+  "How the target is calculated": "Come viene calcolato l'obiettivo",
+  "Target under current conditions: {0}": "Obiettivo nelle condizioni attuali: {0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} p.p.",
+  "Read the stability calculation without hovering. This does not change policy.": "Leggi il calcolo della stabilità senza passare il cursore. Questo non cambia la politica."
+}

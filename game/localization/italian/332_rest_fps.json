@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "Frequenza dei fotogrammi quando nessuno tocca lo schermo",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "Due secondi dopo l'ultimo tocco l'immagine viene disegnata a questa frequenza. La mappa ferma non cambia più in fretta, quindi viene ridisegnata meno inutilmente, il telefono resta più fresco e un telefono più fresco fa avanzare il mondo più velocemente e più a lungo. Un tocco ripristina subito la frequenza piena.",
+  "Same as with touches": "Come durante i tocchi"
+}
