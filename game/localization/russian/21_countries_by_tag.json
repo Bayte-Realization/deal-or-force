@@ -320,5 +320,12 @@
   "country.TNM.name": "Техас",
   "country.YCA.name": "Калифорния",
   "country.KAU.name": "Гавайи",
-  "country.RAS.name": "Силезия"
+  "country.RAS.name": "Силезия",
+  "country.SOV.name": "Советский Союз",
+  "country.CSK.name": "Чехословакия",
+  "country.YUG.name": "Югославия",
+  "country.DDR.name": "Германская Демократическая Республика",
+  "country.YMD.name": "Южный Йемен",
+  "country.ANT.name": "Нидерландские Антильские острова",
+  "country.PCI.name": "Подопечная территория Тихоокеанские острова"
 }

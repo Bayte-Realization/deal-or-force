@@ -29,6 +29,12 @@ public partial class ExportVerification
             game.Call("ApplySetting", "language");
         }
         await Wait(.3);
+        // DOF_TOUR_SCENARIO=1986: that scenario from the scenario window to its opening day (ScenarioTourVerification.cs).
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SCENARIO") is { Length: > 0 } scenario)
+        {
+            await TourScenario(game, scenario.Trim());
+            return;
+        }
         // DOF_TOUR_SCREENS=1 (or a comma list of OpenScreen names): every workspace of a played country
         // (DOF_TOUR_PLAY, KOR by default) photographed in turn on the new shell - the menus side by side,
         // which is how one style for all of them is checked (5 December 2026).

@@ -320,5 +320,12 @@
   "country.TNM.name": "Texas",
   "country.YCA.name": "California",
   "country.KAU.name": "Hawaii",
-  "country.RAS.name": "Silesia"
+  "country.RAS.name": "Silesia",
+  "country.SOV.name": "Soviet Union",
+  "country.CSK.name": "Czechoslovakia",
+  "country.YUG.name": "Yugoslavia",
+  "country.DDR.name": "German Democratic Republic",
+  "country.YMD.name": "South Yemen",
+  "country.ANT.name": "Netherlands Antilles",
+  "country.PCI.name": "Trust Territory of the Pacific Islands"
 }
