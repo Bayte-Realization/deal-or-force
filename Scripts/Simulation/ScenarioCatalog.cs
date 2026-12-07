@@ -153,7 +153,18 @@ public static class ScenarioCatalog
         if (WorldMapTables.CountryRows.Length == 0 || WorldMapTables.StateRows.Length == 0)
             WorldMapTables.ResetCatalog();
 
+        // Which world: 2024's, or a scenario's own (ScenarioWorld). The history it reads is set
+        // before anything is built, so every reader of history/<category>/<folder> reads that world.
+        var described = ScenarioWorld.Read(manifestPath);
+        var world = described is { OwnWorld: true } ? described : null;
+        if (world is null) ScenarioHistory.UseBase();
+        else ScenarioHistory.Use(world.HistoryFolder, world.Root, world.Inherits);
+        LastWorldErrors = new List<string>();
+        // And the scenario's own replace_paths and exclude_paths, while it is the world; none for 2024.
+        LastWorldErrors.AddRange(ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(described?.Manifest)));
+
         var campaign = new Campaign(seed);
+        if (world is not null) PrepareOwnWorld(campaign, world, LastWorldErrors);
         if (scenarioSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, scenarioSwitches, players: false);
         if (startSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, startSwitches);
         var playerTag = ScenarioPlayerTag(manifestPath);
@@ -169,7 +180,8 @@ public static class ScenarioCatalog
         }
 
         var mergedGround = CountryMerges.GroundByMapIndex();
-        var countryIdByMapIndex = SeedScenarioCountries(campaign, playerTag, mergedGround, out var readPast);
+        // An own world takes its seat once its own countries exist: the base pass seats nobody.
+        var countryIdByMapIndex = SeedScenarioCountries(campaign, world is null ? playerTag : "", mergedGround, out var readPast);
         Phase("nations");
 
         SeedScenarioRegions(campaign, mergedGround, countryIdByMapIndex);
@@ -178,9 +190,42 @@ public static class ScenarioCatalog
         ApplyScenarioTopology(campaign, readPast, Phase);
         campaign.InvalidateStateIndex();
 
+        if (world is not null)
+        {
+            ScenarioWorldBuilder.Apply(campaign, world, LastWorldErrors);
+            foreach (var error in LastWorldErrors) DiagnosticLogs.Write("errors", $"SCENARIO_WORLD {world.Id}: {error}");
+            Phase("scenario world");
+        }
+
         SeedHistoryAndMilitary(campaign, playerTag, Phase);
         CalibrateAndCaptureEconomy(campaign, Phase);
         return campaign;
+    }
+
+    /// <summary>What the last own world built reported: names it could not find, rows it could not read. Empty for 2024.</summary>
+    public static List<string> LastWorldErrors { get; private set; } = new();
+
+    /// <summary>
+    /// An own world is its scenario from the first line: its id, its history folder and its rules
+    /// (the manifest's defines and start date) are the campaign's before the generator reads a number,
+    /// because the generator reads defines (a microstate's economy, the opening treasury) as it builds.
+    /// </summary>
+    private static void PrepareOwnWorld(Campaign campaign, ScenarioWorld world, List<string> errors)
+    {
+        campaign.ScenarioId = world.Id;
+        campaign.HistoryFolder = world.HistoryFolder;
+        campaign.OwnWorld = true;
+        campaign.ScenarioFlags = new HashSet<string>(world.Flags, StringComparer.OrdinalIgnoreCase);
+        if (world.Manifest is null) return;
+        if (world.Manifest.DefinesJson.Length > 0)
+            GameDataLoader.ApplyDefinesPatch(campaign.Defines, world.Manifest.DefinesJson, errors);
+        if (world.Manifest.TryResolveStartDate(out var start, out _))
+        {
+            campaign.Defines.StartYear = start.Year;
+            campaign.Defines.StartMonth = start.Month;
+            campaign.Defines.StartDay = start.Day;
+            campaign.Date = new GameDate(start.Year, start.Month, start.Day);
+        }
     }
 
     internal static void PopulateBaseTerritoryShell(Campaign campaign)
@@ -346,6 +391,8 @@ public static class ScenarioCatalog
     private static void SeedHistoryAndMilitary(Campaign campaign, string playerTag, Action<string> phase)
     {
         CountryDefinitions.Apply(campaign);
+        // An own world's countries as its roster writes them, over the game's common/countries.
+        if (campaign.OwnWorld) ScenarioWorldBuilder.ApplyRosterLooks(campaign, LastWorldErrors);
         StateDefinitions.Apply(campaign);
         phase("definitions");
 

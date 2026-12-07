@@ -1,0 +1,10 @@
+{
+  "id": "example_scenario_1986_skeleton",
+  "name": "Example: a scenario with a world of its own (1986 skeleton)",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 181,
+  "dependencies": [],
+  "gdscript_entry": ""
+}

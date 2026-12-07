@@ -666,6 +666,29 @@ public sealed partial class Campaign
     /// <summary>Era features started in the 'restricted' state (disabled until unlocked by tech/event). Null when none.</summary>
     public HashSet<string> RestrictedFeatures;
     public string ScenarioId = "2024";
+    /// <summary>
+    /// The folder of <c>history/&lt;category&gt;/&lt;folder&gt;</c> this world was built from and still reads
+    /// (rulers, factions, standing armies): "2024" for the base world and every world made from it
+    /// (<see cref="ScenarioHistory"/>). Saved only when it is another.
+    /// </summary>
+    public string HistoryFolder = ScenarioHistory.BaseFolder;
+    /// <summary>
+    /// The scenario brought its own world - its country list, borders and history - and the
+    /// generator built it (<see cref="ScenarioWorld"/>). False for 2024 and for a world file.
+    /// </summary>
+    public bool OwnWorld;
+    /// <summary>
+    /// Which of the base world's opening rules an own world takes (<see cref="ScenarioWorld.Flag"/>):
+    /// the flags that are on. Null for every other campaign, whose rules follow from what it is.
+    /// </summary>
+    public HashSet<string> ScenarioFlags;
+    /// <summary>
+    /// Built by the generator from history and the map's tables rather than read from a world file:
+    /// the 2024 world and every scenario that brings its own. What the checks that used to read
+    /// "is this 2024" ask - whether the political map is laid from tables, factions founded,
+    /// territories repaired.
+    /// </summary>
+    public bool GeneratedWorld => OwnWorld || ScenarioId == ScenarioHistory.BaseScenarioId;
     /// <summary>Identifier of the world map pack this campaign runs on (<see cref="MapCatalog.StandardId"/> for vanilla).</summary>
     public string MapId { get; set; } = MapCatalog.StandardId;
     /// <summary>The era overlay the scenario chose (SkinOverlays); empty for the base look. Saved, never simulated.</summary>

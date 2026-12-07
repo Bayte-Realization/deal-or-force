@@ -1,0 +1,30 @@
+// The skeleton of a scenario that brings its own world: its own history folder, its own country
+// list and its own borders, built by the same generator as 2024. It proves the pipeline end to end
+// (ScenarioPipelineTests, SimBench --scenario test_1986_skeleton); it is not the 1986 scenario,
+// which writes the whole world of that year (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 5.2).
+//
+//   history           history/<category>/test_1986_skeleton/ in this package: the countries'
+//                     figures, politics and rulers, the blocs, the wars, the armies, the nuclear club
+//   history_inherits  the regions' geography (people, peoples, deposits) is 2024's
+//   roster            the countries: the USSR and the GDR added, the Soviet republics merged
+//   ownership         province rows over the map: West Berlin
+//   flags             no factions: 2024's Houthis and Rapid Support Forces are not 1986's
+//   defines           this scenario's own rules over the game's
+//   exclude_paths     content of 2024 this world does not read
+//   listed            false: tools find it by id; the scenario list does not show it
+{
+  "id": "test_1986_skeleton",
+  "name": "1986 (skeleton)",
+  "description": "1 January 1986, as a skeleton: the Soviet Union and the two Germanies on 2024's map. A test of the scenario pipeline, not a finished scenario.",
+  "listed": false,
+  "generated_world": true,
+  "history": "test_1986_skeleton",
+  "history_inherits": { "states": "2024" },
+  "start": "1986-01-01",
+  "player_country": "SOV",
+  "roster": "history/countries/test_1986_skeleton/00_roster.csv",
+  "ownership": "history/provinces/test_1986_skeleton/ownership.csv",
+  "flags": { "seeds_factions": false },
+  "defines": { "ScenarioWarNegotiationLockDays": 240 },
+  "exclude_paths": ["events/99_wave6g_flashpoints.json"]
+}

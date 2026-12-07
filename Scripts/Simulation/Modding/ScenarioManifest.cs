@@ -279,6 +279,74 @@ public sealed class ScenarioManifest
     public List<string> DisabledFeatures { get; set; } = new();
     public Dictionary<string, string> EraFeatures { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// <c>"generated_world": true</c>: the world is built by the generator from history and the map's
+    /// tables, as 2024's is, rather than read from a world file. Implied by <see cref="HistoryFolder"/>.
+    /// A scenario other than 2024 that is generated brings its own world (<see cref="ScenarioWorld"/>).
+    /// </summary>
+    public bool GeneratedWorld { get; set; }
+
+    /// <summary>
+    /// <c>"history"</c> (or <c>"history_folder"</c>): which <c>history/&lt;category&gt;/&lt;folder&gt;</c> the world is
+    /// read from. Empty means the scenario's id for a generated world, and "2024" for one that is the
+    /// base world (<see cref="BaseWorld"/>).
+    /// </summary>
+    public string HistoryFolder { get; set; } = "";
+
+    /// <summary>
+    /// <c>"roster"</c>: the scenario's country list, a CSV path from the scenario's package
+    /// (<c>history/countries/&lt;id&gt;/00_roster.csv</c>): <c>tag,source,name_key,color,capital,culture,religion</c>,
+    /// source <c>2024</c> for a country of the map and <c>new</c> for one the scenario adds. A country of
+    /// the map the roster does not list does not exist. Empty keeps every country of the map.
+    /// </summary>
+    public string Roster { get; set; } = "";
+
+    /// <summary>
+    /// <c>"ownership"</c>: province rows laid over the political map, a CSV path from the scenario's
+    /// package (<c>history/provinces/&lt;id&gt;/ownership.csv</c>), in the format of history/provinces:
+    /// <c>province;owner;controller</c> or <c>@longitude,latitude;owner</c>, owner <c>none</c> for nobody's.
+    /// </summary>
+    public string Ownership { get; set; } = "";
+
+    /// <summary>
+    /// <c>"flags"</c>: which of the base world's opening rules this world takes - <c>seeds_factions</c>,
+    /// <c>uses_ownership_table</c>, <c>repairs_territories</c>, <c>migrates_resources</c>. Unnamed ones keep
+    /// their default (<see cref="ScenarioWorld.DefaultFlags"/>).
+    /// </summary>
+    public Dictionary<string, bool> Flags { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <c>"history_inherits": {"states": "2024"}</c>: categories read from another folder before the
+    /// scenario's own - the regions' geography of 2024, say, under a scenario's own countries.
+    /// </summary>
+    public Dictionary<string, string> HistoryInherits { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// <c>"map_countries": "listed"</c>: only the countries of the map that the scenario's own
+    /// <c>common/countries</c> or region owners name exist. "all" (the default) keeps every country of
+    /// the map that the scenario does not remove.
+    /// </summary>
+    public string MapCountries { get; set; } = "all";
+
+    /// <summary><c>"defines": {...}</c>: a patch over the game's defines for this scenario only.</summary>
+    public string DefinesJson { get; set; } = "";
+
+    /// <summary>
+    /// <c>"listed": false</c> keeps a scenario out of the picker (a test or a skeleton); tools still
+    /// find it by id.
+    /// </summary>
+    public bool Listed { get; set; } = true;
+
+    /// <summary>The history folder this manifest's world reads, with the defaults applied.</summary>
+    public string EffectiveHistoryFolder =>
+        !string.IsNullOrWhiteSpace(HistoryFolder) ? HistoryFolder.Trim()
+        : IsGenerated && !string.IsNullOrWhiteSpace(Id) && !BaseWorld ? Id
+        : ScenarioHistory.BaseFolder;
+
+    /// <summary>Built by the generator rather than read from a world file.</summary>
+    public bool IsGenerated => GeneratedWorld || !string.IsNullOrWhiteSpace(HistoryFolder) ||
+        !string.IsNullOrWhiteSpace(Roster) || !string.IsNullOrWhiteSpace(Ownership);
+
     public string SourceFile { get; set; } = "";
 
     public bool HasExplicitStartDate =>
@@ -389,14 +457,59 @@ public static class ScenarioManifestLoader
                 Theme = ReadString(root, "theme"),
                 MusicTrack = ReadString(root, "music_track"),
                 MusicPlaylist = ReadString(root, "music_playlist"),
-                StartDateRaw = ReadString(root, "start_date"),
+                StartDateRaw = ReadString(root, "start_date") is { Length: > 0 } startDate ? startDate : ReadString(root, "start"),
                 StartYear = ReadNullableInt(root, "start_year", errors),
                 StartMonth = ReadNullableInt(root, "start_month", errors),
                 StartDay = ReadNullableInt(root, "start_day", errors),
                 TotalConversion = ReadBool(root, "total_conversion", false),
                 ClearBaseWars = ReadBool(root, "clear_base_wars", false),
-                ClearBaseDiplomacy = ReadBool(root, "clear_base_diplomacy", false)
+                ClearBaseDiplomacy = ReadBool(root, "clear_base_diplomacy", false),
+                GeneratedWorld = ReadBool(root, "generated_world", false),
+                HistoryFolder = ReadString(root, "history") is { Length: > 0 } historyName ? historyName : ReadString(root, "history_folder"),
+                Roster = ReadString(root, "roster"),
+                Ownership = ReadString(root, "ownership"),
+                Listed = ReadBool(root, "listed", true)
             };
+
+            if (result.HistoryFolder.Length > 0 &&
+                (result.HistoryFolder.Contains('/') || result.HistoryFolder.Contains('\\') || result.HistoryFolder.Contains("..")))
+                errors.Add($"history_folder '{result.HistoryFolder}' must be a folder name, not a path.");
+            var mapCountries = ReadString(root, "map_countries");
+            if (mapCountries.Length > 0)
+            {
+                if (mapCountries is "all" or "listed") result.MapCountries = mapCountries;
+                else errors.Add($"map_countries must be \"all\" or \"listed\", not '{mapCountries}'.");
+            }
+            if (root.TryGetProperty("history_inherits", out var inheritsEl))
+            {
+                if (inheritsEl.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in inheritsEl.EnumerateObject())
+                        if (prop.Value.ValueKind == JsonValueKind.String && prop.Value.GetString() is { Length: > 0 } folder &&
+                            !folder.Contains('/') && !folder.Contains('\\') && !folder.Contains(".."))
+                            result.HistoryInherits[prop.Name] = folder;
+                        else
+                            errors.Add($"history_inherits.{prop.Name} must name a history folder.");
+                }
+                else errors.Add("history_inherits must map history categories to folders (e.g. {\"states\": \"2024\"}).");
+            }
+            if (root.TryGetProperty("flags", out var flagsEl))
+            {
+                if (flagsEl.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in flagsEl.EnumerateObject())
+                        if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                            result.Flags[prop.Name] = prop.Value.GetBoolean();
+                        else
+                            errors.Add($"flags.{prop.Name} must be true or false.");
+                }
+                else errors.Add("flags must be an object of scenario flags (e.g. {\"seeds_factions\": false}).");
+            }
+            if (root.TryGetProperty("defines", out var definesEl))
+            {
+                if (definesEl.ValueKind == JsonValueKind.Object) result.DefinesJson = definesEl.GetRawText();
+                else errors.Add("defines must be an object of define names and values.");
+            }
 
             result.ReplacePaths = ReadStringList(root, "replace_paths", errors);
             result.ExcludePaths = ReadStringList(root, "exclude_paths", errors);

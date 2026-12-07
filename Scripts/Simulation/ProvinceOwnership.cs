@@ -167,6 +167,13 @@ public static class ProvinceOwnership
         if (string.IsNullOrEmpty(text)) return;
         _byOwner = null;
         _setByOwner = null;
+        ParseRows(text, context, errors, entry => Entries[entry.Province] = entry, point => PointEntries.Add(point));
+    }
+
+    /// <summary>The rows of one file, by id and by point, in the order they are written.</summary>
+    private static void ParseRows(string text, string context, List<string> errors, Action<Entry> onEntry,
+        Action<(float Longitude, float Latitude, string Owner, string Controller)> onPoint)
+    {
         var line = 0;
         foreach (var raw in text.Split('\n'))
         {
@@ -199,7 +206,7 @@ public static class ProvinceOwnership
                     errors?.Add($"{context}:{line}: the point {parts[0].Trim()} has no owner");
                     continue;
                 }
-                PointEntries.Add((longitude, latitude, pointOwner,
+                onPoint((longitude, latitude, pointOwner,
                     parts.Length > 2 && parts[2].Trim().Length > 0 ? parts[2].Trim() : pointOwner));
                 continue;
             }
@@ -218,8 +225,50 @@ public static class ProvinceOwnership
                 continue;
             }
             var controller = parts.Length > 2 && parts[2].Trim().Length > 0 ? parts[2].Trim() : owner;
-            Entries[province] = new Entry(province, owner, controller);
+            onEntry(new Entry(province, owner, controller));
         }
+    }
+
+    /// <summary>
+    /// Lay one scenario's own rows straight onto a province map, after everything else: a scenario
+    /// that brings its own world (<see cref="ScenarioWorldBuilder"/>) moves its borders with them. The
+    /// catalogue is not touched, so the next world is laid from the base game's table alone. An
+    /// owner the world does not have is reported; "none" is nobody's land.
+    /// </summary>
+    public static int ApplyRows(Campaign campaign, ProvinceTopology topology, ushort[] controllers, string text, string context,
+        List<string> errors)
+    {
+        if (campaign is null || topology is null || string.IsNullOrEmpty(text)) return 0;
+        var rows = new List<Entry>();
+        var points = new List<(float Longitude, float Latitude, string Owner, string Controller)>();
+        ParseRows(text, context, errors, rows.Add, points.Add);
+        var byTag = new Dictionary<string, ushort>(StringComparer.OrdinalIgnoreCase);
+        foreach (var nation in campaign.Nations) byTag[nation.Tag] = (ushort)nation.MapIndex;
+        byTag[CountryMerges.Nobody] = 0;
+        var applied = 0;
+        void Lay(int province, string ownerTag, string controllerTag)
+        {
+            if (province <= 0 || province > topology.ProvinceCount || topology.IsWater(province)) return;
+            if (!byTag.TryGetValue(ownerTag, out var owner))
+            {
+                errors?.Add($"{context}: no country '{ownerTag}' in this world for province {province}");
+                return;
+            }
+            topology.ProvinceToNation[province] = owner;
+            if (controllers is not null && province < controllers.Length)
+                controllers[province] = owner == 0 ? (ushort)0 : byTag.TryGetValue(controllerTag, out var held) ? held : owner;
+            applied++;
+        }
+        foreach (var row in rows) Lay(row.Province, row.Owner, row.Controller);
+        foreach (var (longitude, latitude, ownerTag, controllerTag) in points)
+        {
+            var column = (int)((longitude + 180f) / 360f * topology.Width);
+            var row = (int)((90f - latitude) / 180f * topology.Height);
+            column = (column % topology.Width + topology.Width) % topology.Width;
+            row = Math.Clamp(row, 0, topology.Height - 1);
+            Lay(topology.CellToProvince[row * topology.Width + column], ownerTag, controllerTag);
+        }
+        return applied;
     }
 
     /// <summary>

@@ -1,0 +1,8 @@
+# West Berlin: the western sectors of the city, an island of the Federal Republic inside the
+# GDR. Rows by point (@longitude,latitude) name the same ground whatever the map's numbering.
+province;owner;controller
+@13.30,52.52;DEU
+@13.20,52.54;DEU
+@13.24,52.44;DEU
+@13.38,52.47;DEU
+@13.42,52.48;DEU

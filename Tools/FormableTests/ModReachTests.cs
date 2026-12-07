@@ -209,7 +209,17 @@ static class ModReachTests
             //    mod's. It is named here so the next folder like it still fails this check.
             var notCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "common", "history" };
             var knownDebt = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "map_data/unclaimed_regions" };
-            var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k))
+            //  - a scenario's own history folder, history/<category>/<folder>, is read by the reader of 2024's
+            //    folder of that category and reached by a mod's history/<category>/<folder> (BookmarkDataFiles);
+            //    a scenario's nuclear club, history/deterrence/<folder>, by a mod's common/deterrence, laid over it
+            //    as over the game's list. ScenarioPipelineTests proves both on the 1986 skeleton.
+            bool ScenarioFolder(string key)
+            {
+                var parts = key.Split('/');
+                return parts.Length == 3 && parts[0] == "history" &&
+                       (parts[1] == "deterrence" || tested.Contains($"history/{parts[1]}/{ScenarioHistory.BaseFolder}"));
+            }
+            var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k) && !ScenarioFolder(k))
                 .OrderBy(k => k, StringComparer.Ordinal).ToList();
             Check(unverified.Count == 0,
                 $"every folder in GameDataLoader.Asked is covered, known debt aside: {string.Join(", ", knownDebt)} (missing: {string.Join(", ", unverified)})");

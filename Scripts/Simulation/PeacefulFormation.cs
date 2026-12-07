@@ -72,9 +72,7 @@ public static class PeacefulFormation
             foreach (var p in RegionProvinces(campaign, definition)) set.Add(p);
         foreach (var tag in definition.RequiredTags)
         {
-            var provinces = campaign.ScenarioId == "2024"
-                ? ProvinceOwnership.ProvincesOf(tag)
-                : campaign.ScenarioTerritories.GetValueOrDefault(tag, Array.Empty<int>());
+            var provinces = ScenarioWorld.BookmarkProvinces(campaign, tag);
             foreach (var p in provinces) set.Add(p);
         }
         var result = set.ToArray();

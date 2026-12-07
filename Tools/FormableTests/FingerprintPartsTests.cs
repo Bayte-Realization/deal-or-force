@@ -160,8 +160,11 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 8128265241135771982UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 8140049569677816263UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        // Moved on 7 December 2026 by the deal and ultimatum terms (work/pacts-0100, merged into work/cores at
+        // e0513e72): measured on work/cores 41313bbe itself, before the scenario pipeline, and equal to
+        // SimBench 90 1 --fingerprint 90 on day 30. Was 8128265241135771982 / 8140049569677816263.
+        Check(s1Day30Before == 3654188621646124964UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 17437512791421251909UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)

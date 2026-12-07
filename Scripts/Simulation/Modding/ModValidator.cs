@@ -392,7 +392,7 @@ public static class ModValidator
                 report.Add(ModDiagnosticSeverity.Error, "ERR_SCENARIO_NAME", rel, "name",
                     "Scenario manifest is missing required 'name'.", "Add \"name\": \"My Scenario Name\".");
 
-            // World file existence (required unless base_world: true or id == "2024").
+            // World file existence (required unless base_world: true, a generated world or id == "2024").
             var scenarioTagPool = new HashSet<string>(baseTagPool, StringComparer.OrdinalIgnoreCase);
             if (!string.IsNullOrWhiteSpace(manifest.World))
             {
@@ -417,7 +417,7 @@ public static class ModValidator
                         "Keep world.dofsave inside the scenario folder (e.g. \"world\": \"world.dofsave\").");
                 }
             }
-            else if (!manifest.BaseWorld && !string.Equals(manifest.Id, "2024", StringComparison.OrdinalIgnoreCase))
+            else if (!manifest.BaseWorld && !manifest.IsGenerated && !string.Equals(manifest.Id, "2024", StringComparison.OrdinalIgnoreCase))
             {
                 report.Add(ModDiagnosticSeverity.Error, "ERR_SCENARIO_NO_WORLD", rel, "world",
                     "Scenario specifies neither a 'world' file nor '\"base_world\": true'.",
@@ -469,6 +469,24 @@ public static class ModValidator
             foreach (var (feat, state) in resolvedFeats)
                 if (state == EraFeatureState.Unavailable)
                     disabledFeatureAccumulator.Add(feat);
+
+            // A world of its own: the countries its roster adds are its tags too.
+            if (manifest.IsGenerated && !string.IsNullOrWhiteSpace(manifest.Roster))
+            {
+                var rosterPath = ScenarioWorld.From(manifest, file).PackagePath(manifest.Roster);
+                if (rosterPath is null)
+                    report.Add(ModDiagnosticSeverity.Error, "ERR_SCENARIO_ROSTER_MISSING", rel, "roster",
+                        $"The roster '{manifest.Roster}' is not in the scenario's package.",
+                        "Write the path from the folder that holds scenarios/, e.g. history/countries/<id>/00_roster.csv.");
+                else
+                {
+                    var rosterErrors = new List<string>();
+                    foreach (var row in ScenarioWorldBuilder.ReadRoster(File.ReadAllText(rosterPath), Path.GetFileName(rosterPath), rosterErrors))
+                        scenarioTagPool.Add(row.Tag);
+                    foreach (var error in rosterErrors)
+                        report.Add(ModDiagnosticSeverity.Error, "ERR_SCENARIO_ROSTER", rel, "roster", error, "Fix the row of the roster.");
+                }
+            }
 
             // Country tag checks (only if we have a populated tag pool).
             if (scenarioTagPool.Count > 0)

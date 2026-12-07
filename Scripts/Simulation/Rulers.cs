@@ -161,11 +161,28 @@ public static class Rulers
 
     private static void EnsureLoaded()
     {
-        if (_loaded) return;
+        if (_loaded)
+        {
+            // The people of another world: a scenario's rulers are its own, and a country it does not
+            // write gets a generated one - never the one 2024 had under the same tag.
+            if (!ReferenceEquals(_authoredKey, ScenarioHistory.Key) && _authoredKey != ScenarioHistory.Key) LoadAuthored();
+            return;
+        }
         _loaded = true;
+        _authoredKey = ScenarioHistory.Key;
         foreach (var doc in GameDataLoader.DataDocuments("common", "rulers"))
             using (doc) MergeCommon(doc.RootElement);
-        foreach (var file in GameDataLoader.DataFiles("history", "countries", "2024"))
+        LoadAuthored();
+    }
+
+    /// <summary>The history the authored rulers were read for (<see cref="ScenarioHistory.Key"/>).</summary>
+    private static string _authoredKey;
+
+    private static void LoadAuthored()
+    {
+        _authoredKey = ScenarioHistory.Key;
+        Authored.Clear();
+        foreach (var file in ScenarioHistory.Files("countries"))
         {
             if (file is null || !Path.GetFileName(file).Contains("rulers", StringComparison.OrdinalIgnoreCase)) continue;
             try

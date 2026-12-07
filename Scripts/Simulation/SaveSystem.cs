@@ -1266,6 +1266,14 @@ public static partial class SaveSystem
         public bool ProductionUnitsSaved;
         public bool PrestigeSaved;
         public string ScenarioId = "2024";
+        /// <summary>The history folder of a world that is not 2024's (Campaign.HistoryFolder); absent for 2024.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string HistoryFolder;
+        /// <summary>A scenario that brought its own world (Campaign.OwnWorld) and the base rules it takes.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool OwnWorld;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string> ScenarioFlags;
         public string MapId = "";
         public string SkinOverlay = "";
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -1400,6 +1408,10 @@ public static partial class SaveSystem
             ProductionUnitsSaved = true,
             PrestigeSaved = true,
             ScenarioId = campaign.ScenarioId,
+            HistoryFolder = string.IsNullOrEmpty(campaign.HistoryFolder) || campaign.HistoryFolder == ScenarioHistory.BaseFolder
+                ? null : campaign.HistoryFolder,
+            OwnWorld = campaign.OwnWorld,
+            ScenarioFlags = campaign.ScenarioFlags?.OrderBy(static flag => flag, StringComparer.Ordinal).ToList(),
             MapId = MapCatalog.MapIdForProvinceCount(
                 string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId, campaign.ProvinceMap?.ProvinceCount ?? 0),
             SkinOverlay = campaign.SkinOverlay ?? "",
@@ -1656,6 +1668,9 @@ public static partial class SaveSystem
             var campaign = new Campaign(Seed, ScenarioRules)
             {
                 ScenarioId = ScenarioId,
+                HistoryFolder = string.IsNullOrWhiteSpace(HistoryFolder) ? ScenarioHistory.BaseFolder : HistoryFolder,
+                OwnWorld = OwnWorld,
+                ScenarioFlags = ScenarioFlags is null ? null : new HashSet<string>(ScenarioFlags, StringComparer.OrdinalIgnoreCase),
                 MapId = MapCatalog.ResolveSaveMapId(MapId, ProvinceCount, MapCatalog.ActiveMapId),
                 SkinOverlay = SkinOverlay ?? "",
                 Calendar = Calendar is not null && !Calendar.IsDefault ? Calendar.Clone() : null,
@@ -1665,6 +1680,9 @@ public static partial class SaveSystem
                     : null,
                 ScenarioTerritories = new Dictionary<string, int[]>(ScenarioTerritories, StringComparer.OrdinalIgnoreCase)
             };
+            // The history this world reads from now on (its rulers, factions, armies): its own, not
+            // whichever world this process built last.
+            ScenarioHistory.Use(campaign);
             if (GrandProjects is not null || NextGrandProjectId > 0)
                 global::DealOrForce.Simulation.GrandProjects.RestoreSave(campaign, GrandProjects ?? new List<GrandProjectInstance>(), Math.Max(1, NextGrandProjectId));
             if (WorldSituations is not null || NextSituationId > 0)

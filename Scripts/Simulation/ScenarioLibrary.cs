@@ -17,7 +17,9 @@ public sealed record ScenarioEntry(
 
 public static class ScenarioLibrary
 {
-    public static IReadOnlyList<ScenarioEntry> Discover(IEnumerable<string> packageRoots, string localRoot)
+    /// <param name="includeUnlisted">Also the scenarios whose manifest says <c>"listed": false</c> (tests and
+    /// skeletons, which tools find by id but the picker does not show).</param>
+    public static IReadOnlyList<ScenarioEntry> Discover(IEnumerable<string> packageRoots, string localRoot, bool includeUnlisted = false)
     {
         var found = new Dictionary<string, ScenarioEntry>(StringComparer.OrdinalIgnoreCase);
         var baseRoot = GameDataLoader.DataFolder("scenarios");
@@ -41,8 +43,11 @@ public static class ScenarioLibrary
                     var path = !string.IsNullOrWhiteSpace(manifest.World)
                         ? ResolveWorldPath(Path.GetDirectoryName(file), manifest.World)
                         : "";
-                    var usesBaseWorld = manifest.Id == "2024" || (manifest.BaseWorld && path.Length == 0);
+                    // Built by the generator: 2024, a scenario on 2024's world (base_world) or one with a world of its own.
+                    var usesBaseWorld = manifest.Id == "2024" || ((manifest.BaseWorld || manifest.IsGenerated) && path.Length == 0);
                     if (!usesBaseWorld && !File.Exists(path)) continue;
+                    ScenarioHistory.RegisterScenario(manifest.Id, Path.GetDirectoryName(Path.GetFullPath(file)));
+                    if (!manifest.Listed && !includeUnlisted) continue;
                     found[manifest.Id] = new(
                         manifest.Id,
                         manifest.Name,
@@ -100,9 +105,15 @@ public static class ScenarioLibrary
             ScenarioManifestLoader.TryParseFile(entry.ManifestFile, out manifest, out _);
 
         var buildFromBase = entry.WorldFile.Length == 0 &&
-            (entry.Id == "2024" || (manifest?.BaseWorld ?? false));
+            (entry.Id == "2024" || (manifest?.BaseWorld ?? false) || (manifest?.IsGenerated ?? false));
 
         LastConversion = null;
+        // The scenario's own replace_paths and exclude_paths hold while it is the world: under every
+        // mod's, for this scenario only (ModOverlayPolicy.ScenarioLayer). A generated world sets them
+        // as it is built; a world file here.
+        if (!buildFromBase)
+            foreach (var error in ModOverlayPolicy.SetScenarioLayer(LayerOf(manifest)))
+                DiagnosticLogs.Write("errors", $"SCENARIO_RULE {entry.Id}: {error}");
         Campaign campaign;
         // A scenario's era features that decide how the world is built (organizations, factions, leases) go in before
         // its history, as a player's start choice does; the rules applier below sets the rest after.
@@ -124,6 +135,15 @@ public static class ScenarioLibrary
         // The look the scenario asks for travels with the campaign and its saves (SkinOverlays).
         campaign.SkinOverlay = entry.Skin ?? "";
 
+        // The scenario's patch over the defines: an own world took it before it was built; a world
+        // file or a scenario on 2024's world takes it over what it was made with.
+        if (!campaign.OwnWorld && manifest is { DefinesJson.Length: > 0 })
+        {
+            var errors = new List<string>();
+            GameDataLoader.ApplyDefinesPatch(campaign.Defines, manifest.DefinesJson, errors);
+            foreach (var error in errors) DiagnosticLogs.Write("errors", $"SCENARIO_RULE {entry.Id}: {error}");
+        }
+
         // Apply declarative scenario rules (start date, custom calendar, era features, starting wars/alliances/truces)
         // when the manifest declares any (leaving the shipped 2024 scenario completely untouched).
         if (manifest is not null && (manifest.HasDeclarativeRules || !string.Equals(entry.Id, "2024", StringComparison.OrdinalIgnoreCase)))
@@ -135,6 +155,38 @@ public static class ScenarioLibrary
 
         return campaign;
     }
+
+    /// <summary>A scenario's own content rules as a layer of the overlay policy, or null when it declares none.</summary>
+    public static ModLayerSpec LayerOf(ScenarioManifest manifest) =>
+        manifest is null || (manifest.ReplacePaths.Count == 0 && manifest.ExcludePaths.Count == 0)
+            ? null
+            : new ModLayerSpec("scenario:" + manifest.Id, false, manifest.ReplacePaths, manifest.ExcludePaths);
+
+    /// <summary>
+    /// Every folder a scenario can come from: the base game's, every mod folder the game knows and the
+    /// templates shipped beside them. For tools that look a scenario up by id (SimBench --scenario).
+    /// </summary>
+    public static IReadOnlyList<string> AllPackageRoots()
+    {
+        var roots = new List<string>();
+        foreach (var mods in GameDataLoader.InstallFolders("mods"))
+        {
+            if (!Directory.Exists(mods)) continue;
+            foreach (var package in Directory.EnumerateDirectories(mods).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                if (Directory.Exists(Path.Combine(package, "scenarios"))) roots.Add(package);
+                if (Path.GetFileName(package).Equals("_templates", StringComparison.OrdinalIgnoreCase))
+                    roots.AddRange(Directory.EnumerateDirectories(package).Where(t => Directory.Exists(Path.Combine(t, "scenarios")))
+                        .OrderBy(p => p, StringComparer.OrdinalIgnoreCase));
+            }
+        }
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    /// <summary>The scenario with this id among the base game's, the mods' and the templates', listed or not; null if none.</summary>
+    public static ScenarioEntry Find(string id) =>
+        Discover(AllPackageRoots(), null, includeUnlisted: true)
+            .FirstOrDefault(entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase));
 
     public static string ResolveWorldPath(string root, string relative)
     {

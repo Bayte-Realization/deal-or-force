@@ -979,7 +979,7 @@ public sealed partial class GlobePresentation
         if (_campaign is null || _provinceTopology is null) return;
         foreach (var army in _campaign.Armies)
         {
-            if (_campaign.ScenarioId != "2024" && army.ProvinceId > 0) continue;
+            if (!_campaign.GeneratedWorld && army.ProvinceId > 0) continue;
             var x = Mathf.Clamp((int)((army.Longitude + 180f) / 360f * SourceEarthData.Width), 0, SourceEarthData.Width - 1);
             var y = Mathf.Clamp((int)((90f - army.Latitude) / 180f * SourceEarthData.Height), 0, SourceEarthData.Height - 1);
             var cell = y * SourceEarthData.Width + x;
@@ -991,7 +991,7 @@ public sealed partial class GlobePresentation
         }
         _campaign.AttachProvinceTopology(_provinceTopology);
         RefreshMapModePalette();
-        if (_campaign.ScenarioId != "2024")
+        if (!_campaign.GeneratedWorld)
             foreach (var army in _campaign.Armies)
                 if (army.ProvinceId > 0 && army.ProvinceId <= _provinceTopology.ProvinceCount)
                     army.StateMapIndex = _provinceTopology.ProvinceToState[army.ProvinceId];

@@ -416,9 +416,10 @@ public partial class DealOrForceGame
             // The map in memory (after a switch of map, still the old one) spares reading its picture for a carry.
             var running = _campaign.ProvinceMap is { } map ? MapProvinceGrid.FromTopology(RunningMapId(), map) : null;
             var next = ScenarioLibrary.Create(entry, _campaignSeed, _campaign.ProvinceMap?.ProvinceCount ?? 0, running, _pickerMechanics.StartSwitches());
-            // Only the legacy contemporary bootstrap receives contemporary mod history.
+            // Only a world the generator built from history receives the mods' history: 2024's, or a
+            // scenario's own world, whose mods write theirs in its folder (history/<category>/<folder>).
             // A full world snapshot is already complete: never seed it with 2024 defaults.
-            if (entry.Id == "2024" && entry.WorldFile.Length == 0) _modLoader.ApplyCampaignData(next);
+            if (entry.WorldFile.Length == 0 && (entry.Id == "2024" || next.OwnWorld)) _modLoader.ApplyCampaignData(next);
             await LoadingPhase("Preparing map", 60);
             _campaign.Changed -= Refresh;
             _campaign = next;

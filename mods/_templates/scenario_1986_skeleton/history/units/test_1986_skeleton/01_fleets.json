@@ -1,0 +1,17 @@
+// The navies of 1986 that this skeleton writes. No other country has a fleet: the compiled
+// navies of 2024 are 2024's alone.
+{
+  "fleets": {
+    "SOV": [
+      { "name": "Northern Fleet", "hulls": 180, "latitude": 69.1, "longitude": 33.4 },
+      { "name": "Pacific Fleet", "hulls": 150, "latitude": 42.7, "longitude": 133.6 }
+    ],
+    "USA": [
+      { "name": "Atlantic Fleet", "hulls": 280, "latitude": 36.9, "longitude": -75.4 },
+      { "name": "Pacific Fleet", "hulls": 260, "latitude": 32.7, "longitude": -118.2 }
+    ],
+    "GBR": [
+      { "name": "Home Fleet", "hulls": 110, "latitude": 50.2, "longitude": -3.1 }
+    ]
+  }
+}

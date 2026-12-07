@@ -1378,7 +1378,9 @@ public static class NavalBootstrap
     {
         campaign.Fleets.Clear();
         var id = 0;
-        foreach (var port in Ports)
+        // The compiled navies are 2024's: a world with a history of its own has the fleets its
+        // history/units writes and no others.
+        foreach (var port in ScenarioHistory.ReadsBaseFolder ? Ports : Array.Empty<Port>())
         {
             var nation = campaign.NationByTag(port.Tag);
             if (nation is null) continue;

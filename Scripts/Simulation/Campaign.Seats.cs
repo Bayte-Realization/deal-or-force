@@ -264,6 +264,31 @@ public sealed partial class Campaign
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Keep only these countries, numbered again in order. For a world that is still being built
+    /// (<see cref="ScenarioWorldBuilder"/>): a country's id is its place in the list, and nothing yet
+    /// refers to one - no relation, army or seat - so dropping the countries a scenario does not
+    /// have is a renumbering and nothing else. The seat is taken again afterwards.
+    /// </summary>
+    internal void ReplaceNations(IReadOnlyList<Nation> kept)
+    {
+        Nations.Clear();
+        for (var index = 0; index < kept.Count; index++)
+        {
+            var nation = kept[index];
+            nation.Id = index;
+            nation.IsPlayer = false;
+            nation.IsHuman = false;
+            Nations.Add(nation);
+        }
+        Player = null;
+        HumanSeats.Clear();
+        ActiveSeat = 0;
+        _nationMapIndex = null;
+        _activeCount = -1;
+        InvalidateStateIndex();
+    }
+
     internal Nation AddNation(Nation nation, bool player = false)
     {
         if (nation is null) throw new ArgumentNullException(nameof(nation));
