@@ -400,7 +400,7 @@ public static class PeacefulFormation
             SubjectSystem.Release(campaign, partner);
             partner.CapitalStateMapIndex = 0; partner.CapitalProvinceId = 0;
             partner.GovernmentSeatProvinceId = 0;
-            if (HumanControlled(campaign, partner)) campaign.ConfigureSinglePlayer(founder.Id);
+            if (HumanControlled(campaign, partner)) campaign.HandSeatOver(partner.Id, founder.Id);
         }
         founder.Population = campaign.StatesOf(founder).Sum(s => s.Population);
         if (founder.FoundedCultures.Count > 0) DemographyCatalog.Declare(founder.Tag, founder.FoundedCultures);
@@ -472,7 +472,7 @@ public static class PeacefulFormation
         SubjectSystem.Release(campaign, partner);
         partner.CapitalStateMapIndex = 0; partner.CapitalProvinceId = 0;
         partner.GovernmentSeatProvinceId = 0;
-        if (partner.IsHuman && transferPlayerSeat) campaign.ConfigureSinglePlayer(founder.Id);
+        if (partner.IsHuman && transferPlayerSeat) campaign.HandSeatOver(partner.Id, founder.Id);
 
         founder.Population = campaign.StatesOf(founder).Sum(s => s.Population);
         if (founder.FoundedCultures.Count > 0) DemographyCatalog.Declare(founder.Tag, founder.FoundedCultures);

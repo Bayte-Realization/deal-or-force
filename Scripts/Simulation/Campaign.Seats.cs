@@ -73,6 +73,46 @@ public sealed partial class Campaign
         TakeSeat(0);
     }
 
+    /// <summary>
+    /// A country somebody played has joined another, and the person carries on as the country it joined.
+    /// With one seat that is a single-player game as before. With several (hot seat, network) only this
+    /// seat moves, and the others stay exactly where they were: the old call made every merger a
+    /// single-player game and handed the other players' countries to the computer. If the country it
+    /// joined already has a seat, this one goes.
+    /// </summary>
+    public void HandSeatOver(int fromId, int toId)
+    {
+        var index = HumanSeats.IndexOf(fromId);
+        var from = NationById(fromId);
+        if (index < 0)
+        {
+            if (from is { IsHuman: true } && HumanSeats.Count <= 1 && !NobodyPlays) ConfigureSinglePlayer(toId);
+            return;
+        }
+        if (HumanSeats.Count <= 1) { ConfigureSinglePlayer(toId); return; }
+        var to = NationById(toId);
+        if (to is null) return;
+        if (from is not null) { from.IsHuman = false; from.IsPlayer = false; }
+        if (HumanSeats.Contains(toId))
+        {
+            HumanSeats.RemoveAt(index);
+            if (ActiveSeat >= HumanSeats.Count) ActiveSeat = 0;
+        }
+        else
+        {
+            HumanSeats[index] = toId;
+            to.IsHuman = true;
+        }
+        if (Player?.Id == fromId)
+        {
+            foreach (var nation in Nations) nation.IsPlayer = false;
+            to.IsPlayer = true;
+            Player = to;
+        }
+        if (ProvinceMap is not null) FrontPlanner.AssignAi(this);
+        Changed?.Invoke();
+    }
+
     public bool TakeSeat(int index)
     {
         if (HumanSeats.Count == 0) return false;

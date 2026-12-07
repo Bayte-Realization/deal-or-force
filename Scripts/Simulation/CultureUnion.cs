@@ -118,20 +118,15 @@ public static class CultureUnion
         if (provinces.Count == 0) return false;
 
         var place = partner.DisplayName;
-        StatePartition.Annex(c, provinces, initiator, asConquest: false, byConsent: true);
-        c.Fallen.Add(partner.Id);
+        // The whole country joins, as every union by consent does (PeacefulFormation.IntegratePartner):
+        // treasury and debts, armies and fleets, research, its own subjects, and the seat of a person
+        // who played it. Moving the land alone left the joiner's money and divisions with a country of
+        // no ground, where they vanished.
+        PeacefulFormation.IntegratePartner(c, initiator, partner);
         partner.DecisionAvailableDay.Clear();
         initiator.DecisionAvailableDay.Remove(CooldownKey(initiator.Id));
         foreach (var other in c.Nations)
             other.DecisionAvailableDay.Remove(CooldownKey(partner.Id));
-        var initStates = c.StatesOf(initiator);
-        ScenarioState capitalState = null;
-        for (var i = 0; i < initStates.Length; i++)
-        {
-            if (capitalState is null || initStates[i].Population > capitalState.Population)
-                capitalState = initStates[i];
-        }
-        CapitalCore.Establish(c, initiator, capitalState);
         c.Chronicle.Record(c, "culture_union", initiator.Id, partner.Id, place);
         DiagnosticLogs.Write("simulation",
             $"CULTURE_UNION initiator={initiator.Tag} joined={partner.Tag} regions={provinces.Count} day={c.ElapsedDays}");

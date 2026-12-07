@@ -501,8 +501,11 @@ public static class SubjectSystem
             if (topology.ProvinceToNation[province] == subject.MapIndex) taken.Add(province);
 
         var kind = SubjectCatalog.Of(subject.SubjectType)?.Name ?? subject.SubjectType;
-        Release(campaign, subject);
-        if (taken.Count > 0) StatePartition.Annex(campaign, taken, overlord);
+        // A subject that has served its years and no longer wants out is written into its overlord the
+        // way an integrated one is: by consent, with its treasury, debts, armies and fleets. It used to
+        // count as a conquest - infamy, no acceptance, its armies left behind and a government in exile -
+        // while the same subject integrated a week earlier joined as a friend.
+        PeacefulFormation.IntegratePartner(campaign, overlord, subject, combineCultures: false);
         campaign.MarkMapChanged();
         campaign.MarkStrategicChange();
         DiagnosticLogs.Write("simulation",
@@ -699,7 +702,10 @@ public static class SubjectSystem
             // And the other ending. A country steering itself decides this for itself; the
             // rest take the option when they have it and the subject is small enough that
             // taking it is a formality rather than a decision.
-            if (campaign.Player is not null && campaign.Player.Id == overlord.Id) continue;
+            // Every person's country, not only the one this machine looks through: in a network game
+            // campaign.Player differs from machine to machine, and the computer took the decision for
+            // the other players.
+            if (overlord.IsHuman) continue;
             var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
             var sizeCap = wasReleased ? Math.Max(weights.AnnexSizeLimit, 0.55f) : weights.AnnexSizeLimit;
             if (subject.Population > overlord.Population * sizeCap) continue;

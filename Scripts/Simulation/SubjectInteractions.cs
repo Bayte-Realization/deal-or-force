@@ -734,16 +734,16 @@ public static class SubjectInteractions
         var taken = new List<int>();
         for (var province = 1; province <= topology.ProvinceCount; province++)
             if (topology.ProvinceToNation[province] == subject.MapIndex) taken.Add(province);
-        foreach (var army in campaign.Armies)
-            if (army.NationId == subject.Id) army.NationId = overlord.Id;
-        SubjectSystem.Release(campaign, subject);
         subject.SubjectIntegrating = false;
         subject.SubjectIntegrationProgress = 0f;
         if (!string.IsNullOrEmpty(subject.DeclaredCulture))
             overlord.FoundedCultures.Remove(subject.DeclaredCulture);
         // A subject written into its overlord: a peaceful absorption, never a rising put down, even
         // when the subject was once a breakaway of the overlord (ConquestAcceptance.ChangedHands).
-        if (taken.Count > 0) StatePartition.Annex(campaign, taken, overlord, asConquest: false, byConsent: true);
+        // The whole country joins - treasury and debts, armies, fleets, research - and it is counted
+        // among the fallen at once, so no government in exile is born of a friendly merger.
+        if (taken.Count > 0) PeacefulFormation.IntegratePartner(campaign, overlord, subject, combineCultures: false);
+        else SubjectSystem.Release(campaign, subject);
         campaign.MarkMapChanged();
         campaign.MarkStrategicChange();
     }
