@@ -34,6 +34,10 @@ beyond a published build.
 - **Release gate:** `Tools/build.ps1` → `Tools/verify-build.ps1`, which runs the in-game
   `ExportVerification` probe inside the exported executable (game code, compiled into the
   assembly on purpose; see `DealOrForce.csproj`).
+- **Linux:** `Tools/build.ps1 -Platform linux` exports the "Linux" preset to
+  `build/linux/<stamp>/` and a `.tar.gz`; it cannot run the probe on Windows. `libdof_kernels.so`
+  is built inside Linux (`Tools/build-native-kernels.sh`). `--case-paths-only` guards file-name
+  case. How the owner tests it in WSL: `docs/LINUX.md`.
 - **Keep command output short** (agents' tool output was 60% shell text on 28 Nov 2026, and 43%
   of that came from commands printing over 8,000 characters): cap any command at 200 lines or
   8,000 characters, send long output to a log under `tmp_logs/` and read the part you need (exit
