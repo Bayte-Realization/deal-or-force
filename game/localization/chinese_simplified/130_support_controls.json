@@ -1,0 +1,18 @@
+{
+  "Click: select · Ctrl: toggle · Shift: range · drag: group · right-click: rebase": "左键点击：选中 · Ctrl：反选 · Shift：连续区间 · 拖拽框选：编组 · 右键点击：转场换防",
+  "Click selects one. Ctrl toggles; Shift selects a range. Use the command bar for missions.": "点击选中单个编队。Ctrl 切换选中；Shift 选择区间。请使用命令栏下达任务。",
+  "Standby / recover": "待命 / 休整恢复",
+  "Fire support": "火力支援",
+  "Air superiority": "夺取制空权",
+  "Interdiction": "战场遮断",
+  "Not enough posts for the whole selection.": "驻地机位/阵位不足，无法容纳全部所选编队。",
+  "Need {0} posts · {1} free · {2} reserved for training.": "需要 {0} 个阵位 · 空闲 {1} 个 · 训练占用 {2} 个。",
+  "Need {0} posts · {1} free · {2} reserved for training. Nothing moved.": "需要 {0} 个阵位 · 空闲 {1} 个 · 训练占用 {2} 个。未移动任何部队。",
+  "Click to rebase the whole group. Esc cancels.": "点击以将整组编队转场换防。按 Esc 取消。",
+  "{0}: ordered {1} of {2} selected.": "{0}：已向选中的 {2} 支部队中的 {1} 支下达命令。",
+  "Readiness {0:P0} · reach {1:0} km": "战备度 {0:P0} · 作用半径 {1:0} km",
+  "FIRE": "开火",
+  "AIR": "制空",
+  "RAID": "突袭",
+  "REST": "休整"
+}

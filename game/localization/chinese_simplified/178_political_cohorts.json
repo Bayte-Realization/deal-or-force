@@ -1,0 +1,13 @@
+{
+  "Law approval": "法律认同度",
+  "Government approval": "政府支持度",
+  "Political divergence": "政治离心度",
+  "Share of the region that accepts the laws it lives under. It moves with living standards and shortages, not with a button.": "该地区居民对现行法律体系的接受比例。它随生活水平与物资短缺情况波动，而非靠按钮直接调整。",
+  "Share of the region that accepts the government over it. A low figure with a still-orderly state is a scandal. A low figure with a failing state feeds coups and breaks.": "该地区居民对现政权的接受比例。若秩序尚稳而认同极低，则是一场政治丑闻；若国家本就衰败，低认同将助长政变与分裂。",
+  "How far this region's politics have moved from the centre. High divergence is a state with its own mind. It is not a foreign people, and it does not by itself draw a border.": "该地区政治倾向偏离中央政府的程度。高离心度意味着地方已另有主张。这并不代表它属于外国民族，其本身也不会直接划出新国界。",
+  "Political opinion has not been reviewed yet. It is read with the country, once a day.": "政治民意尚未统计。民意每日随全国演算同步读取一次。",
+  "The governed do not accept the government": "治下民众不认可现政府",
+  "Laws {0:P0} · government {1:P0} · divergence {2:P0}": "法律认同 {0:P0} · 政府认同 {1:P0} · 离心度 {2:P0}",
+  "chronicle.political_scandal": "{0}虽表面秩序井然却民心尽失：法律尚能推行，治下民众却并不拥护。",
+  "Reading the world's conflicts.": "正在读取世界冲突局势。"
+}

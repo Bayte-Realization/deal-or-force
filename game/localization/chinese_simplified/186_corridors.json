@@ -1,0 +1,20 @@
+{
+  "A piece of the country is cut off": "本国有一块领土孤悬在外",
+  "{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.": "共有 {0} 个省份与本土隔绝。{1}掌握着最短陆路通道（共 {2} 省），预计购通费用约 {3}。",
+  "{0} provinces are cut off from the rest. {1}": "共有 {0} 个省份与本土隔绝。{1}",
+  "No short way through a neighbour can be bought.": "无法从邻国购得一条打通飞地的捷径通道。",
+  "The piece is not joined to the rest by land. A purchase asks for the regions the way runs through, not a war.": "该飞地与本土在陆地上并不相连。购买通道是向邻国请求让渡沿途地区，而非为此开战。",
+  "Asking spends nothing until they accept. The detached piece itself is not offered for sale.": "对方同意前提出请求不花分文。孤悬在外的飞地本身不会被拿去出售。",
+  "There is nothing to send just now. The piece stays where it is.": "眼下暂无可发出的方案。飞地将维持现状。",
+  "Cut off": "被切断",
+  "The way": "通道路径",
+  "Ask for the way through": "请求购通走廊",
+  "See why it cannot be asked": "查看无法请求的原因",
+  "The ask has been sent.": "购通请求已发出。",
+  "Joining detached land is switched off.": "连接飞地通道机制已关闭。",
+  "The country is in one piece.": "我国疆域连成一片，并无孤立飞地。",
+  "The way through is not a country that can sell it.": "沿途所经并非可出售领土的国家。",
+  "They cannot be asked just now.": "眼下无法向对方提出此类请求。",
+  "There is no price they would take.": "对方开不出任何愿意割让此通道的价格。",
+  "The way through costs more than this country will spend.": "打通走廊的开价超出了本国愿意承担的预算。"
+}

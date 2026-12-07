@@ -1,0 +1,9 @@
+{
+  "shell.showcase_spin_short": "地球自动旋转",
+  "shell.showcase_spin_stop": "停止自动旋转",
+  "shell.showcase_spin_stop_short": "停止",
+  "shell.showcase_spin_more": "自动旋转",
+  "shell.showcase_spin_more_on": "停止旋转",
+  "shell.showcase_spin_tip": "为展示与延时摄影开启平缓的地球自动旋转。再次点击即可停止。",
+  "shell.showcase_spin_active_tip": "地球自动旋转已开启。点击或轻触即可停止旋转。"
+}

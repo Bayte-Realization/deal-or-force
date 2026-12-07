@@ -1,0 +1,10 @@
+{
+  "Bikol": "比科尔人",
+  "Hiligaynon": "希利盖农人",
+  "Waray": "瓦瑞人",
+  "Sri Lankan Moor": "斯里兰卡摩尔人",
+  "Map edge smoothing": "地图边缘抗锯齿平滑",
+  "The planet's silhouette and the markers standing on it are the only hard geometric edges on the map, and smoothing them costs a little fill rate. Off shows the staircase and costs nothing; four samples is the smoothest. Takes effect when a campaign is loaded.": "行星外轮廓与矗立其上的标记是地图上仅有的硬几何边缘，平滑它们会消耗少许像素填充率。关闭时呈锯齿边缘且零性能开销；四倍采样最为平滑。在加载战役时生效。",
+  "Report a problem": "反馈问题",
+  "Write a zip with the build, the logs, the settings and the save, so a problem can be looked at.": "生成包含当前版本、运行日志、设置与存档的压缩包，以便排查问题。"
+}
