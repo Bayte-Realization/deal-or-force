@@ -1,0 +1,23 @@
+{
+  "Prestige": "威望",
+  "Unclaimed": "無主領土",
+  "ui.compact_prov.touch_hint": "軍隊維持選取狀態。輕觸「指令 1×」（或長按省份）即可行軍，輕觸海洋則可取消選取。",
+  "ui.compact_prov.terrain_stats_fmt": "補給 {0} · 防禦 {1}",
+  "ui.compact_prov.pop_fmt": "人口：{0}",
+  "ui.compact_prov.stab_fmt": "穩定度：{0}",
+  "mobile.tap.select_short": "選取",
+  "mobile.tap.order_once_short": "指令 1×",
+  "mobile.tap.order_lock_short": "鎖定指令",
+  "mobile.tap.box_short": "框選",
+  "mobile.tap.pan_short": "移動",
+  "mobile.tap.select_tip": "選取 — 輕觸可挑選國家、地區或軍隊。\n拖曳滑動可移動地圖 · 長按省份可快速下達指令。",
+  "mobile.tap.order_once_tip": "指令 1× — 下次輕觸將下達 1 次行軍或情境指令\n（如同按右鍵），隨即返回選取模式。\n啟用中再次輕觸即可鎖定為連續下令模式。",
+  "mobile.tap.order_lock_tip": "鎖定指令 — 每次輕觸都會持續下達行軍或情境指令\n而不返回選取模式。\n再次輕觸或改選「選取」即可退出。",
+  "mobile.tap.box_tip": "框選 — 單指拖曳拉出選取方框以選取多支軍隊。\n雙指拖曳可平移或縮放地圖。",
+  "mobile.tap.pan_tip": "移動 — 安全平移並縮放地圖。\n任何輕觸皆不會選取部隊或誤發指令。",
+  "ui.prestige.flag_tip_fmt": "威望：{0} / 1,000",
+  "ui.prestige.eq_short_fmt": "均衡 {0}",
+  "ui.prestige.dossier_tip_fmt": "威望：{0} / 1,000（均衡值 {1}）\n隨經濟實力、生活水準、科技水平、巨型工程、盟友、附庸國與嚇阻力而提升；因惡名、國內動盪與違約毀諾而下滑。",
+  "ui.prestige.ranking_formula_fmt": "指數權重：GDP {0}% · 人口 {1}% · 陸軍實力 {2}% · 科技 {3}% · 威望 {4}%。",
+  "ui.prestige.ranking_formula_tip": "各項指標皆以目前可見的最大值作為基準進行換算。陸軍實力為公開的國家總量統計，並非部隊位置情報。艦隊與航空兵力未納入計算。威望反映外交實力、GDP、科技與國際地位。生活水準另行單獨比較。無領土國家不列入排名。各項權重可在 game/interface 中透過模組修改。"
+}

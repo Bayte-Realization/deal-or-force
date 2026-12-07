@@ -1,0 +1,19 @@
+{
+  "Defensive line": "防線",
+  "defensive line": "防線",
+  "Defence: {0:N0}/{1:N0} divisions at their posts. Defend + Alt/RMB redraws the line.": "防禦：{0:N0}/{1:N0} 個師已就位。「防禦」+ Alt/右鍵可重繪防線。",
+  "Front: LMB whole border / RMB section. Defend: RMB line on your land. Attack: RMB destination. Shift+RMB adds a phase; Alt+RMB redraws the active one.": "戰線：左鍵整條邊界 / 右鍵指定地段。防禦：右鍵於己方領土劃設防線。進攻：右鍵設定目標。Shift+右鍵新增階段；Alt+右鍵重繪目前階段。",
+  "Defence: select divisions → Defend → right-drag on controlled land and release. Divisions occupy and hold the line immediately.\nOffensive: Front → Attack → Execute. Prepare pauses. Shift + right-drag adds a phase; Alt + right-drag redraws the active phase; Esc cancels drawing.": "防禦：選取各師 → 防禦 → 在己方控制領土上按住右鍵拖曳後放開，部隊便會立即進駐並堅守防線。\n進攻：戰線 → 進攻 → 執行。點選「準備」可暫停推進。Shift + 右鍵拖曳可新增階段；Alt + 右鍵拖曳可重繪目前階段；Esc 取消繪製。",
+  "RMB-drag a connected line on controlled land. Release to distribute divisions evenly and hold immediately, in peace or war. Backtrack to shorten; Alt+RMB redraws the selected line; Esc cancels.": "在己方控制的領土上按住滑鼠右鍵拖曳出一條相連的線段。放開後各師將均勻進駐並立即進入駐守狀態——和平與戰時皆適用。沿原路回退可縮短線段；按 Alt+右鍵可重繪所選防線；按 Esc 取消。",
+  "Defensive line: {0:N0} posts · RMB drag on your land, release to assign · backtrack to shorten · Esc cancel.": "防線：{0:N0} 個陣位 · 在己方領土上右鍵拖曳後放開以指派 · 循原路回退可縮短 · Esc 取消。",
+  "Defensive line rejected: use connected controlled land. Existing orders were kept.": "防線無效：必須劃設於相連的己方控制領土上。原有指令已保留。",
+  "Select divisions on one defensive line before using Alt+RMB to redraw it.": "請先選取同一條防線上的各師，再使用 Alt+右鍵重繪。",
+  "Radicalism: weekly forecast": "激進程度：每週預測",
+  "Living conditions": "生活條件",
+  "Budget policy": "預算政策",
+  "Government and ideology": "政體與意識形態",
+  "Minority grievances": "少數族群不滿",
+  "Gradual recovery": "逐步平復",
+  "{0:+0.000;-0.000;0.000} pp/week": "{0:+0.000;-0.000;0.000} 個百分點/週",
+  "Improve living conditions and supply, control inflation, fund welfare or choose Social cohesion. Recovery is gradual; war and occupation slow it. Forecast excludes one-off events and scripted national modifiers.": "改善生活條件與補給供應、控制通膨、投入社會福利或選擇「社會凝聚力」方針。復甦過程循序漸進；戰爭與佔領將會減緩進度。預測未納入一次性事件與腳本國家修正。"
+}

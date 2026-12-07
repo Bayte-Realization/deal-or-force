@@ -1,0 +1,5 @@
+{
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.": "與敵國（{1}）相鄰的 {0:N0} 個省份不在你的任何戰線上。「全線」會全面對抗各敵國防線。",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|few": "與敵國（{1}）相鄰的 {0:N0} 個省份不在你的任何戰線上。「全線」會全面對抗各敵國防線。",
+  "{0:N0} province on the border with the enemy ({1}) is on none of your fronts. Whole front takes the line against every enemy.|many": "與敵國（{1}）相鄰的 {0:N0} 個省份不在你的任何戰線上。「全線」會全面對抗各敵國防線。"
+}

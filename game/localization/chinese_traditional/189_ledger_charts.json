@@ -1,0 +1,6 @@
+{
+  "Day {0:N0} · {1}": "第 {0:N0} 天 · {1}",
+  "Wheel for the rest": "滾動滑鼠滾輪檢視其餘項目",
+  "Shortages reduce growth and living standards. The shortest are first.": "物資短缺會拖累成長與生活水準。最缺的項目排在最前。",
+  "Positive is surplus; negative requires imports. The largest gaps are first.": "正值代表盈餘；負值代表須依賴進口。缺口最大者排在最前。"
+}
