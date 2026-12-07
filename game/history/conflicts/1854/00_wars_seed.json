@@ -1,0 +1,191 @@
+{
+  "_meta": {
+    "scenario_date": "1854-01-01",
+    "scenario_name": "Concert of Europe and the Eastern Question",
+    "source": "Section 5.3 design seed; Wikidata CC0; UCDP/PRIO reference-only conceptual taxonomy"
+  },
+  "wars": [
+    {
+      "id": "crimean_russo_turkish_war",
+      "name": "Crimean War (Russo-Turkish Theater Active Oct 1853)",
+      "start_date": "1853-10-16",
+      "attackers": [
+        "OTT"
+      ],
+      "defenders": [
+        "RUS"
+      ],
+      "region": "ua_43",
+      "theater_regions": [
+        "ua_43",
+        "tr_08"
+      ],
+      "note": "Ottoman Empire already at war with Russia; GBR and FRA enter 1854-03-27/28."
+    },
+    {
+      "id": "taiping_civil_war",
+      "name": "Taiping Civil War",
+      "start_date": "1850-12-01",
+      "attackers": [
+        "TPG"
+      ],
+      "defenders": [
+        "QIN"
+      ],
+      "region": "cn_js",
+      "theater_regions": [
+        "cn_js",
+        "cn_ah",
+        "cn_hb",
+        "cn_gx"
+      ],
+      "note": "Taiping Heavenly Kingdom controls Nanjing (Tianjing) and Yangtze Valley."
+    },
+    {
+      "id": "nian_rebellion",
+      "name": "Nian Rebellion",
+      "start_date": "1851-01-01",
+      "attackers": [],
+      "defenders": [
+        "QIN"
+      ],
+      "insurgent_tag": "NIAN",
+      "region": "cn_ah",
+      "note": "Northern Anhui/Henan agrarian insurrection against Qing rule."
+    },
+    {
+      "id": "caucasian_war",
+      "name": "Caucasian War",
+      "start_date": "1817-01-01",
+      "attackers": [
+        "RUS"
+      ],
+      "defenders": [
+        "IMA",
+        "CIR"
+      ],
+      "region": "ru_ce",
+      "theater_regions": [
+        "ru_ce",
+        "ru_da",
+        "ru_kda"
+      ],
+      "note": "Imam Shamil Caucasian Imamate & Circassia fighting Russian Imperial conquest."
+    },
+    {
+      "id": "toucouleur_jihad",
+      "name": "Toucouleur Campaigns of Umar Tall",
+      "start_date": "1852-09-01",
+      "attackers": [
+        "TOK"
+      ],
+      "defenders": [
+        "SOK"
+      ],
+      "region": "ml_1",
+      "note": "Umar Tall expansion across Upper Niger and Senegal valleys."
+    }
+  ],
+  "horizon_events": [
+    {
+      "id": "orange_river_convention",
+      "date": "1854-02-23",
+      "nations": [
+        "GBR",
+        "OFS"
+      ],
+      "title": "Bloemfontein (Orange River) Convention",
+      "summary": "GBR recognizes independence of Orange Free State (OFS)."
+    },
+    {
+      "id": "plan_of_ayutla",
+      "date": "1854-03-01",
+      "nations": [
+        "MEX"
+      ],
+      "title": "Plan of Ayutla",
+      "summary": "Liberal rebellion triggers overthrow of Santa Anna and La Reforma."
+    },
+    {
+      "id": "crimean_anglo_french_entry",
+      "date": "1854-03-27",
+      "nations": [
+        "GBR",
+        "FRA",
+        "RUS",
+        "OTT"
+      ],
+      "title": "Britain & France Declare War on Russia",
+      "summary": "Western powers join OTT in the Crimean War (SAR joins Jan 1855)."
+    },
+    {
+      "id": "convention_of_kanagawa",
+      "date": "1854-03-31",
+      "nations": [
+        "USA",
+        "JPN"
+      ],
+      "title": "Convention of Kanagawa",
+      "summary": "Perry expedition opens Shimoda and Hakodate ports, ending Sakoku isolation."
+    }
+  ],
+  "key_dependencies_seed": [
+    {
+      "overlord": "GBR",
+      "subject": "EIC",
+      "type": "dominion",
+      "note": "East India Company Charter Act 1853"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "HYD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "OUD",
+      "type": "protectorate",
+      "note": "Annexed by EIC Feb 1856 prior to 1857 uprising"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "GWA",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "MOL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "WAL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "SRB",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "EGY",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TUN",
+      "type": "client"
+    },
+    {
+      "overlord": "SWE",
+      "subject": "NOR",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "NLD",
+      "subject": "LUX",
+      "type": "personal_union"
+    }
+  ]
+}

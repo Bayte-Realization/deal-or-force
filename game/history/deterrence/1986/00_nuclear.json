@@ -1,0 +1,61 @@
+{
+  "_meta": {
+    "scenario_date": "1986-01-01",
+    "note": "Five declared NPT nuclear-weapon states (USA, SUN, GBR, FRA, CHN); Israel (ISR) authored as undeclared: true. IND tested a peaceful nuclear device (1974) without operational arsenal in 1986; ZAF covert device program remained unacknowledged."
+  },
+  "holders": {
+    "USA": 1,
+    "SUN": 1,
+    "GBR": 1,
+    "FRA": 1,
+    "CHN": 1
+  },
+  "undeclared": {
+    "ISR": true
+  },
+  "details": {
+    "USA": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1945,
+      "source": "SIPRI / FAS (reference-only)"
+    },
+    "SUN": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1949,
+      "source": "SIPRI / FAS (reference-only)"
+    },
+    "GBR": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1952,
+      "source": "SIPRI / FAS (reference-only)"
+    },
+    "FRA": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "RetaliatoryTriad",
+      "first_test": 1960,
+      "source": "SIPRI / FAS (reference-only)"
+    },
+    "CHN": {
+      "declared": true,
+      "tier": 1,
+      "doctrine": "NoFirstUse",
+      "first_test": 1964,
+      "source": "SIPRI / FAS (reference-only)"
+    },
+    "ISR": {
+      "declared": false,
+      "undeclared": true,
+      "tier": 1,
+      "posture": "nuclear_ambiguity",
+      "first_estimated": 1967,
+      "source": "Wikidata CC0 / SIPRI (reference-only)"
+    }
+  }
+}

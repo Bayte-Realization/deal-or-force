@@ -1,0 +1,1278 @@
+{
+  "_meta": {
+    "scenario_date": "1986-01-01",
+    "source": "Historical conflict registry (Wikidata CC0; UCDP/PRIO reference-only conceptual taxonomy)",
+    "war_count": 18
+  },
+  "wars": [
+    {
+      "id": "iran_iraq_war",
+      "name": "Iran-Iraq War",
+      "start_date": "1980-09-22",
+      "attackers": [
+        "IRQ"
+      ],
+      "defenders": [
+        "IRN"
+      ],
+      "region": "ir_10",
+      "theater_regions": [
+        "ir_10",
+        "iq_ba"
+      ],
+      "intensity": "major_interstate",
+      "tanka_note": "Tanker War in Persian Gulf & War of the Cities"
+    },
+    {
+      "id": "soviet_afghan_war",
+      "name": "Soviet-Afghan War",
+      "start_date": "1979-12-24",
+      "attackers": [
+        "SUN",
+        "AFG"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "afg_mujahideen"
+      ],
+      "region": "af_par",
+      "theater_regions": [
+        "af_par",
+        "af_nan",
+        "af_kan",
+        "af_her"
+      ],
+      "intensity": "major_counterinsurgency",
+      "sponsors": [
+        "USA",
+        "PAK",
+        "SAU",
+        "CHN",
+        "GBR"
+      ]
+    },
+    {
+      "id": "cambodian_vietnamese_war",
+      "name": "Cambodian-Vietnamese Conflict",
+      "start_date": "1978-12-25",
+      "attackers": [
+        "VNM",
+        "KHM"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "khm_cgdk"
+      ],
+      "region": "kh_2",
+      "theater_regions": [
+        "kh_2",
+        "kh_17"
+      ],
+      "intensity": "regional_war",
+      "sponsors": [
+        "CHN",
+        "THA",
+        "USA"
+      ]
+    },
+    {
+      "id": "angolan_civil_war",
+      "name": "Angolan Civil War & Border War",
+      "start_date": "1975-11-11",
+      "attackers": [
+        "AGO"
+      ],
+      "defenders": [
+        "ZAF"
+      ],
+      "insurgent_factions": [
+        "ago_unita"
+      ],
+      "region": "ao_ccu",
+      "theater_regions": [
+        "ao_ccu",
+        "ao_cnn",
+        "na_ok"
+      ],
+      "intensity": "proxy_war",
+      "cuban_expeditionary_support": "CUB",
+      "sponsors": [
+        "SUN",
+        "CUB",
+        "USA",
+        "ZAF"
+      ]
+    },
+    {
+      "id": "mozambican_civil_war",
+      "name": "Mozambican Civil War",
+      "start_date": "1977-05-30",
+      "attackers": [
+        "MOZ"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "moz_renamo"
+      ],
+      "region": "mz_s",
+      "theater_regions": [
+        "mz_s",
+        "mz_t",
+        "mz_g"
+      ],
+      "intensity": "civil_war",
+      "sponsors": [
+        "ZAF"
+      ]
+    },
+    {
+      "id": "second_sudanese_civil_war",
+      "name": "Second Sudanese Civil War",
+      "start_date": "1983-05-16",
+      "attackers": [
+        "SDN"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "sdn_spla"
+      ],
+      "region": "ss_jg",
+      "theater_regions": [
+        "ss_jg",
+        "ss_ec",
+        "ss_nu"
+      ],
+      "intensity": "civil_war",
+      "sponsors": [
+        "ETH",
+        "LBY"
+      ]
+    },
+    {
+      "id": "ethiopian_eritrean_wars",
+      "name": "Eritrean & Ethiopian Civil Wars",
+      "start_date": "1961-09-01",
+      "attackers": [
+        "ETH"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "eth_eplf",
+        "eth_tplf"
+      ],
+      "region": "er_sk",
+      "theater_regions": [
+        "er_sk",
+        "et_ti"
+      ],
+      "intensity": "civil_war",
+      "sponsors": [
+        "SUN",
+        "CUB"
+      ]
+    },
+    {
+      "id": "western_sahara_war",
+      "name": "Western Sahara War",
+      "start_date": "1975-10-31",
+      "attackers": [
+        "MAR"
+      ],
+      "defenders": [
+        "ESH"
+      ],
+      "insurgent_factions": [
+        "esh_polisario"
+      ],
+      "region": "eh_x01",
+      "intensity": "low_intensity",
+      "sponsors": [
+        "DZA"
+      ]
+    },
+    {
+      "id": "chadian_libyan_conflict",
+      "name": "Chadian-Libyan Conflict",
+      "start_date": "1978-01-29",
+      "attackers": [
+        "LBY"
+      ],
+      "defenders": [
+        "TCD"
+      ],
+      "insurgent_factions": [
+        "tcd_gunt"
+      ],
+      "region": "td_ti",
+      "theater_regions": [
+        "td_ti",
+        "td_bo",
+        "td_x01"
+      ],
+      "intensity": "interstate_proxy",
+      "french_deterrence": "FRA"
+    },
+    {
+      "id": "lebanese_civil_war",
+      "name": "Lebanese Civil War & South Lebanon Conflict",
+      "start_date": "1975-04-13",
+      "attackers": [
+        "LBN",
+        "ISR"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "lbn_hezbollah"
+      ],
+      "region": "lb_bi",
+      "intensity": "multisided_civil_war",
+      "external_forces": [
+        "SYR",
+        "ISR",
+        "IRN"
+      ]
+    },
+    {
+      "id": "nicaraguan_contra_war",
+      "name": "Nicaraguan Contra War",
+      "start_date": "1981-11-23",
+      "attackers": [
+        "NIC"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "nic_contras"
+      ],
+      "region": "ni_ji",
+      "theater_regions": [
+        "ni_ji",
+        "ni_an"
+      ],
+      "intensity": "proxy_insurgency",
+      "sponsors": [
+        "USA",
+        "HND",
+        "SUN",
+        "CUB"
+      ]
+    },
+    {
+      "id": "salvadoran_civil_war",
+      "name": "Salvadoran Civil War",
+      "start_date": "1979-10-15",
+      "attackers": [
+        "SLV"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "slv_fmln"
+      ],
+      "region": "sv_sa",
+      "intensity": "civil_war",
+      "sponsors": [
+        "USA",
+        "NIC",
+        "CUB"
+      ]
+    },
+    {
+      "id": "guatemalan_civil_war",
+      "name": "Guatemalan Civil War",
+      "start_date": "1960-11-13",
+      "attackers": [
+        "GTM"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "gtm_urng"
+      ],
+      "region": "gt_pe",
+      "intensity": "counterinsurgency"
+    },
+    {
+      "id": "peruvian_internal_conflict",
+      "name": "Peruvian Internal Conflict (Sendero Luminoso)",
+      "start_date": "1980-05-17",
+      "attackers": [
+        "PER"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "per_sendero"
+      ],
+      "region": "pe_aya",
+      "intensity": "insurgency"
+    },
+    {
+      "id": "colombian_armed_conflict",
+      "name": "Colombian Armed Conflict",
+      "start_date": "1964-05-27",
+      "attackers": [
+        "COL"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "col_farc"
+      ],
+      "region": "co_put",
+      "intensity": "insurgency"
+    },
+    {
+      "id": "sri_lankan_civil_war",
+      "name": "Sri Lankan Civil War (Eelam War I)",
+      "start_date": "1983-07-23",
+      "attackers": [
+        "LKA"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "lka_ltte"
+      ],
+      "region": "lk_71",
+      "intensity": "civil_war"
+    },
+    {
+      "id": "punjab_khalistan_insurgency",
+      "name": "Punjab Insurgency",
+      "start_date": "1981-09-09",
+      "attackers": [
+        "IND"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "ind_khalistan"
+      ],
+      "region": "in_pb",
+      "intensity": "low_intensity"
+    },
+    {
+      "id": "ugandan_bush_war",
+      "name": "Ugandan Bush War",
+      "start_date": "1981-02-06",
+      "attackers": [
+        "UGA"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "uga_nra"
+      ],
+      "region": "ug_107",
+      "intensity": "civil_war",
+      "note": "NRA captures Kampala on 1986-01-26"
+    },
+    {
+      "id": "northern_ireland_and_basque",
+      "name": "Northern Ireland Troubles & Basque ETA",
+      "start_date": "1969-08-14",
+      "attackers": [
+        "GBR",
+        "ESP"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "gbr_pira",
+        "esp_eta"
+      ],
+      "region": "gb_stb",
+      "theater_regions": [
+        "gb_stb",
+        "es_na"
+      ],
+      "intensity": "low_intensity_terrorism"
+    },
+    {
+      "id": "philippine_npa_moro",
+      "name": "Philippine CPP-NPA & Moro Insurgency",
+      "start_date": "1969-03-29",
+      "attackers": [
+        "PHL"
+      ],
+      "defenders": [],
+      "insurgent_factions": [
+        "phl_npa"
+      ],
+      "region": "ph_dao",
+      "intensity": "insurgency"
+    }
+  ],
+  "movements": [
+    {
+      "id": "afg_mujahideen",
+      "tag": "MJH",
+      "name": "Afghan Mujahideen Coalition",
+      "parent": "AFG",
+      "peoples": [
+        "pashtun",
+        "tajik"
+      ],
+      "faiths": [
+        "sunni"
+      ],
+      "headquarters": "af_par",
+      "homeland": [
+        "af_par",
+        "af_nan",
+        "af_kan",
+        "af_bds"
+      ],
+      "sponsors": [
+        "USA",
+        "PAK",
+        "SAU",
+        "CHN"
+      ],
+      "cadres": 95000,
+      "government": "provisional_government",
+      "ideology": "traditionalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "khm_cgdk",
+      "tag": "CDK",
+      "name": "Coalition Government of Democratic Kampuchea",
+      "parent": "KHM",
+      "peoples": [
+        "khmer"
+      ],
+      "faiths": [
+        "buddhist"
+      ],
+      "headquarters": "kh_2",
+      "homeland": [
+        "kh_2",
+        "kh_17"
+      ],
+      "sponsors": [
+        "CHN",
+        "THA",
+        "USA"
+      ],
+      "cadres": 45000,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "ago_unita",
+      "tag": "UNI",
+      "name": "UNITA",
+      "parent": "AGO",
+      "peoples": [
+        "ovimbundu"
+      ],
+      "faiths": [
+        "protestant"
+      ],
+      "headquarters": "ao_ccu",
+      "homeland": [
+        "ao_ccu",
+        "ao_mox"
+      ],
+      "sponsors": [
+        "ZAF",
+        "USA"
+      ],
+      "cadres": 40000,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "moz_renamo",
+      "tag": "RNM",
+      "name": "RENAMO",
+      "parent": "MOZ",
+      "peoples": [
+        "shona",
+        "makua"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "mz_s",
+      "homeland": [
+        "mz_s",
+        "mz_t"
+      ],
+      "sponsors": [
+        "ZAF"
+      ],
+      "cadres": 20000,
+      "government": "provisional_government",
+      "ideology": "conservatism",
+      "war_with_parent": true
+    },
+    {
+      "id": "sdn_spla",
+      "tag": "SPL",
+      "name": "SPLA / SPLM",
+      "parent": "SDN",
+      "peoples": [
+        "dinka"
+      ],
+      "faiths": [
+        "other_christian"
+      ],
+      "headquarters": "ss_jg",
+      "homeland": [
+        "ss_jg",
+        "ss_ec",
+        "ss_nu"
+      ],
+      "sponsors": [
+        "ETH",
+        "LBY"
+      ],
+      "cadres": 35000,
+      "government": "provisional_government",
+      "ideology": "socialism",
+      "war_with_parent": true
+    },
+    {
+      "id": "eth_eplf",
+      "tag": "EPL",
+      "name": "Eritrean People's Liberation Front (EPLF)",
+      "parent": "ETH",
+      "peoples": [
+        "tigrayan"
+      ],
+      "faiths": [
+        "ethiopian_orthodox"
+      ],
+      "headquarters": "er_sk",
+      "homeland": [
+        "er_sk",
+        "er_gb",
+        "er_du"
+      ],
+      "sponsors": [
+        "SDN"
+      ],
+      "cadres": 35000,
+      "government": "provisional_government",
+      "ideology": "socialism",
+      "war_with_parent": true
+    },
+    {
+      "id": "eth_tplf",
+      "tag": "TPL",
+      "name": "Tigray People's Liberation Front (TPLF)",
+      "parent": "ETH",
+      "peoples": [
+        "tigrayan"
+      ],
+      "faiths": [
+        "ethiopian_orthodox"
+      ],
+      "headquarters": "et_ti",
+      "homeland": [
+        "et_ti"
+      ],
+      "sponsors": [],
+      "cadres": 20000,
+      "government": "provisional_government",
+      "ideology": "communism",
+      "war_with_parent": true
+    },
+    {
+      "id": "esh_polisario",
+      "tag": "POLI",
+      "name": "Polisario Front",
+      "parent": "MAR",
+      "peoples": [
+        "arab_maghrebi"
+      ],
+      "faiths": [
+        "sunni"
+      ],
+      "headquarters": "eh_x01",
+      "homeland": [
+        "eh_x01"
+      ],
+      "sponsors": [
+        "DZA"
+      ],
+      "cadres": 12000,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": false
+    },
+    {
+      "id": "lbn_hezbollah",
+      "tag": "HZB",
+      "name": "Lebanese Armed Factions & Hezbollah",
+      "parent": "LBN",
+      "peoples": [
+        "arab_levantine"
+      ],
+      "faiths": [
+        "shia"
+      ],
+      "headquarters": "lb_bi",
+      "homeland": [
+        "lb_bi"
+      ],
+      "sponsors": [
+        "IRN",
+        "SYR"
+      ],
+      "cadres": 8000,
+      "government": "provisional_government",
+      "ideology": "theocratic_rule",
+      "war_with_parent": true
+    },
+    {
+      "id": "nic_contras",
+      "tag": "CNT",
+      "name": "Fuerza Democratica Nicaraguense (Contras)",
+      "parent": "NIC",
+      "peoples": [
+        "nicaraguan"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "ni_ji",
+      "homeland": [
+        "ni_ji",
+        "ni_an"
+      ],
+      "sponsors": [
+        "USA",
+        "HND"
+      ],
+      "cadres": 15000,
+      "government": "provisional_government",
+      "ideology": "conservatism",
+      "war_with_parent": true
+    },
+    {
+      "id": "slv_fmln",
+      "tag": "FML",
+      "name": "FMLN",
+      "parent": "SLV",
+      "peoples": [
+        "salvadoran"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "sv_sa",
+      "homeland": [
+        "sv_sa"
+      ],
+      "sponsors": [
+        "NIC",
+        "CUB"
+      ],
+      "cadres": 12000,
+      "government": "provisional_government",
+      "ideology": "socialism",
+      "war_with_parent": true
+    },
+    {
+      "id": "gtm_urng",
+      "tag": "URN",
+      "name": "URNG",
+      "parent": "GTM",
+      "peoples": [
+        "guatemalan"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "gt_pe",
+      "homeland": [
+        "gt_pe",
+        "gt_qz"
+      ],
+      "sponsors": [
+        "CUB"
+      ],
+      "cadres": 4000,
+      "government": "provisional_government",
+      "ideology": "socialism",
+      "war_with_parent": true
+    },
+    {
+      "id": "per_sendero",
+      "tag": "SNP",
+      "name": "Sendero Luminoso",
+      "parent": "PER",
+      "peoples": [
+        "peruvian"
+      ],
+      "faiths": [
+        "irreligion"
+      ],
+      "headquarters": "pe_aya",
+      "homeland": [
+        "pe_aya"
+      ],
+      "sponsors": [],
+      "cadres": 5000,
+      "government": "provisional_government",
+      "ideology": "communism",
+      "war_with_parent": true
+    },
+    {
+      "id": "col_farc",
+      "tag": "FRC",
+      "name": "FARC-EP",
+      "parent": "COL",
+      "peoples": [
+        "colombian"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "co_put",
+      "homeland": [
+        "co_put",
+        "co_ara"
+      ],
+      "sponsors": [],
+      "cadres": 4500,
+      "government": "provisional_government",
+      "ideology": "communism",
+      "war_with_parent": true
+    },
+    {
+      "id": "lka_ltte",
+      "tag": "LTT",
+      "name": "Liberation Tigers of Tamil Eelam",
+      "parent": "LKA",
+      "peoples": [
+        "tamil"
+      ],
+      "faiths": [
+        "hindu"
+      ],
+      "headquarters": "lk_71",
+      "homeland": [
+        "lk_71"
+      ],
+      "sponsors": [],
+      "cadres": 6000,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "ind_khalistan",
+      "tag": "KHL",
+      "name": "Khalistan Militants",
+      "parent": "IND",
+      "peoples": [
+        "punjabi"
+      ],
+      "faiths": [
+        "sikh"
+      ],
+      "headquarters": "in_pb",
+      "homeland": [
+        "in_pb"
+      ],
+      "sponsors": [
+        "PAK"
+      ],
+      "cadres": 2500,
+      "government": "provisional_government",
+      "ideology": "theocratic_rule",
+      "war_with_parent": true
+    },
+    {
+      "id": "gbr_pira",
+      "tag": "IRA",
+      "name": "Provisional Irish Republican Army",
+      "parent": "GBR",
+      "peoples": [
+        "irish"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "gb_stb",
+      "homeland": [
+        "gb_stb"
+      ],
+      "sponsors": [
+        "LBY"
+      ],
+      "cadres": 1500,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "esp_eta",
+      "tag": "ETA",
+      "name": "Euskadi Ta Askatasuna (ETA)",
+      "parent": "ESP",
+      "peoples": [
+        "basque"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "es_na",
+      "homeland": [
+        "es_na"
+      ],
+      "sponsors": [],
+      "cadres": 800,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "phl_npa",
+      "tag": "NPA",
+      "name": "New People's Army (CPP-NPA)",
+      "parent": "PHL",
+      "peoples": [
+        "tagalog"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "ph_dao",
+      "homeland": [
+        "ph_dao",
+        "ph_cag"
+      ],
+      "sponsors": [],
+      "cadres": 22000,
+      "government": "provisional_government",
+      "ideology": "communism",
+      "war_with_parent": true
+    },
+    {
+      "id": "pol_solidarity",
+      "tag": "SOLI",
+      "name": "Solidarity (Solidarnosc Underground)",
+      "parent": "POL",
+      "peoples": [
+        "polish"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "pl_pm",
+      "homeland": [
+        "pl_pm",
+        "pl_mz"
+      ],
+      "sponsors": [
+        "USA",
+        "VAT"
+      ],
+      "cadres": 0,
+      "government": "provisional_government",
+      "ideology": "conservatism",
+      "war_with_parent": false
+    },
+    {
+      "id": "zaf_anc_mk",
+      "tag": "ANC",
+      "name": "ANC / uMkhonto we Sizwe",
+      "parent": "ZAF",
+      "peoples": [
+        "zulu",
+        "xhosa"
+      ],
+      "faiths": [
+        "protestant"
+      ],
+      "headquarters": "za_gt",
+      "homeland": [
+        "za_gt",
+        "za_ec"
+      ],
+      "sponsors": [
+        "SUN",
+        "AGO",
+        "ZMB",
+        "SWE"
+      ],
+      "cadres": 10000,
+      "government": "provisional_government",
+      "ideology": "social_democracy",
+      "war_with_parent": true
+    },
+    {
+      "id": "nld_papua_opm",
+      "tag": "OPM",
+      "name": "Free Papua Movement (OPM)",
+      "parent": "IDN",
+      "peoples": [
+        "papuan"
+      ],
+      "faiths": [
+        "other_christian"
+      ],
+      "headquarters": "id_pa",
+      "homeland": [
+        "id_pa",
+        "id_pb"
+      ],
+      "sponsors": [
+        "VUT"
+      ],
+      "cadres": 1500,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": true
+    },
+    {
+      "id": "idn_fretilin",
+      "tag": "FRT",
+      "name": "FRETILIN (East Timor Resistance)",
+      "parent": "IDN",
+      "peoples": [
+        "timorese"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "tl_mf",
+      "homeland": [
+        "tl_mf"
+      ],
+      "sponsors": [
+        "PRT",
+        "MOZ",
+        "AGO"
+      ],
+      "cadres": 1200,
+      "government": "provisional_government",
+      "ideology": "socialism",
+      "war_with_parent": true
+    },
+    {
+      "id": "pal_plo",
+      "tag": "PLO",
+      "name": "Palestine Liberation Organization (First Intifada Prelude)",
+      "parent": "ISR",
+      "peoples": [
+        "arab_levantine"
+      ],
+      "faiths": [
+        "sunni"
+      ],
+      "headquarters": "ps_wbk",
+      "homeland": [
+        "ps_wbk",
+        "ps_gza"
+      ],
+      "sponsors": [
+        "IRQ",
+        "DZA",
+        "SUN"
+      ],
+      "cadres": 12000,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": false
+    }
+  ],
+  "tensions": [
+    {
+      "between": [
+        "USA",
+        "SUN"
+      ],
+      "structural": 80,
+      "tension": 75,
+      "grievance": [
+        60,
+        60
+      ]
+    },
+    {
+      "between": [
+        "IRN",
+        "IRQ"
+      ],
+      "structural": 95,
+      "tension": 100,
+      "grievance": [
+        95,
+        95
+      ]
+    },
+    {
+      "between": [
+        "USA",
+        "LBY"
+      ],
+      "structural": 75,
+      "tension": 80,
+      "grievance": [
+        70,
+        75
+      ]
+    },
+    {
+      "between": [
+        "USA",
+        "NIC"
+      ],
+      "structural": 70,
+      "tension": 75,
+      "grievance": [
+        65,
+        80
+      ]
+    },
+    {
+      "between": [
+        "IND",
+        "PAK"
+      ],
+      "structural": 80,
+      "tension": 65,
+      "grievance": [
+        70,
+        75
+      ]
+    },
+    {
+      "between": [
+        "KOR",
+        "PRK"
+      ],
+      "structural": 90,
+      "tension": 75,
+      "grievance": [
+        85,
+        85
+      ]
+    },
+    {
+      "between": [
+        "CHN",
+        "VNM"
+      ],
+      "structural": 75,
+      "tension": 70,
+      "grievance": [
+        65,
+        70
+      ]
+    },
+    {
+      "between": [
+        "ZAF",
+        "AGO"
+      ],
+      "structural": 80,
+      "tension": 85,
+      "grievance": [
+        75,
+        80
+      ]
+    },
+    {
+      "between": [
+        "MAR",
+        "DZA"
+      ],
+      "structural": 70,
+      "tension": 65,
+      "grievance": [
+        70,
+        65
+      ]
+    },
+    {
+      "between": [
+        "ETH",
+        "SOM"
+      ],
+      "structural": 80,
+      "tension": 70,
+      "grievance": [
+        75,
+        80
+      ]
+    },
+    {
+      "between": [
+        "YEM",
+        "YMD"
+      ],
+      "structural": 65,
+      "tension": 60,
+      "grievance": [
+        55,
+        55
+      ]
+    },
+    {
+      "between": [
+        "ISR",
+        "SYR"
+      ],
+      "structural": 90,
+      "tension": 85,
+      "grievance": [
+        85,
+        90
+      ]
+    }
+  ],
+  "sponsorships": [
+    {
+      "sponsor": "USA",
+      "client": "PAK",
+      "war": [
+        "AFG",
+        "afg_mujahideen"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "SAU",
+      "client": "PAK",
+      "war": [
+        "AFG",
+        "afg_mujahideen"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "SUN",
+      "client": "AFG",
+      "war": [
+        "SUN",
+        "afg_mujahideen"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "CUB",
+      "client": "AGO",
+      "war": [
+        "AGO",
+        "ago_unita"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "USA",
+      "client": "ZAF",
+      "war": [
+        "AGO",
+        "ago_unita"
+      ],
+      "level": 2
+    },
+    {
+      "sponsor": "USA",
+      "client": "SLV",
+      "war": [
+        "SLV",
+        "slv_fmln"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "USA",
+      "client": "HND",
+      "war": [
+        "NIC",
+        "nic_contras"
+      ],
+      "level": 3
+    },
+    {
+      "sponsor": "CHN",
+      "client": "THA",
+      "war": [
+        "VNM",
+        "khm_cgdk"
+      ],
+      "level": 2
+    }
+  ],
+  "horizon_events": [
+    {
+      "id": "aden_january_1986_civil_war",
+      "date": "1986-01-13",
+      "nation": "YMD",
+      "title_ru": "Аденский кризис (январская война в Южном Йемене)",
+      "title_en": "South Yemen Civil War (Aden January 1986 Crisis)",
+      "summary": "11-day intraparty war in YMD starting 13 Jan 1986; Ali Nasir Muhammad ousted, Haidar Abu Bakr al-Attas becomes Chairman."
+    },
+    {
+      "id": "uganda_nra_kampala",
+      "date": "1986-01-26",
+      "nation": "UGA",
+      "title_ru": "Взятие Кампалы Национальной армией сопротивления",
+      "title_en": "NRA Captures Kampala (Museveni Takes Power)",
+      "summary": "Yoweri Museveni ousts Tito Okello military junta on 26 Jan 1986."
+    },
+    {
+      "id": "philippines_1986_snap_election",
+      "date": "1986-02-07",
+      "nation": "PHL",
+      "title_ru": "Досрочные выборы на Филиппинах и Жёлтая революция (EDSA)",
+      "title_en": "Philippine Snap Election & People Power Revolution",
+      "summary": "Contested 7 Feb 1986 election (Ferdinand Marcos vs Corazon Aquino) triggers 22-25 Feb 1986 People Power uprising and regime change."
+    },
+    {
+      "id": "portugal_presidential_election_1986",
+      "date": "1986-02-16",
+      "nation": "PRT",
+      "title_ru": "Президентские выборы в Португалии (Мариу Соареш)",
+      "title_en": "Portuguese Presidential Runoff (Mario Soares Elected)",
+      "summary": "Civilian presidency transition from Ramalho Eanes to Mario Soares."
+    },
+    {
+      "id": "olof_palme_assassination",
+      "date": "1986-02-28",
+      "nation": "SWE",
+      "title_ru": "Убийство премьер-министра Улофа Пальме",
+      "title_en": "Assassination of Olof Palme",
+      "summary": "Ingvar Carlsson succeeds Olof Palme as Swedish Prime Minister."
+    },
+    {
+      "id": "france_cohabitation_1986",
+      "date": "1986-03-16",
+      "nation": "FRA",
+      "title_ru": "Парламентские выборы во Франции и первое «сосуществование»",
+      "title_en": "French Legislative Election & First Cohabitation (Chirac PM)",
+      "summary": "RPR-UDF wins Assembly majority; Jacques Chirac becomes Prime Minister under President Mitterrand."
+    },
+    {
+      "id": "chernobyl_nuclear_accident",
+      "date": "1986-04-26",
+      "nation": "SUN",
+      "region": "ua_32",
+      "title_ru": "Чернобыльская катастрофа",
+      "title_en": "Chernobyl Nuclear Disaster",
+      "summary": "Catastrophic nuclear accident in Ukrainian SSR triggers major economic, ecological, and glasnost shock."
+    },
+    {
+      "id": "reykjavik_summit_1986",
+      "date": "1986-10-11",
+      "nation": "ISL",
+      "parties": [
+        "USA",
+        "SUN"
+      ],
+      "title_ru": "Саммит в Рейкьявике",
+      "title_en": "Reykjavik Summit (Reagan-Gorbachev)",
+      "summary": "Historic arms-control talks stalling over SDI while laying groundwork for the 1987 INF Treaty."
+    },
+    {
+      "id": "israel_pm_rotation_1986",
+      "date": "1986-10-20",
+      "nation": "ISR",
+      "title_ru": "Ротация премьер-министра Израиля (Перес -> Шамир)",
+      "title_en": "Israeli National Unity PM Rotation (Peres to Shamir)",
+      "summary": "Yitzhak Shamir succeeds Shimon Peres under 1984 coalition rotation agreement."
+    }
+  ]
+}
