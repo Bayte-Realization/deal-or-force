@@ -617,6 +617,28 @@ max(сегодняшняя цель от усталости, долга и де�
 Форма правления из мода без новых полей работает как `party_system: none`. Наборы в коде
 остаются запасным вариантом для форм с известными id, поэтому старые моды не ломаются.
 
+**Сделано на шаге 3 (7 декабря 2026).** Все поля обеих таблиц читают `GovernmentCatalog` и
+`IdeologyCatalog` (`S/PoliticsCore.cs`); `prefers_governments` принимает и словарь весов
+(`PreferenceWeights`, `PreferenceFor`), несоответствие по-прежнему читает только список. Значения
+повторяют прежние наборы: `multi` и `parliament: true` стоят ровно у пяти форм бывшего
+`Democracies`, `single` — у однопартийного государства, `allowed_ideologies` пуст у всех.
+Временное правительство пока `none` с `constituent_election_days: 365`: `multi` оно получит на
+шаге 8b, иначе `Alternate` уже сейчас начал бы менять его курс. `sway_openness` взят из II.6,
+`consent` парламентской республики и хунты — из примеров выше, остальные значения выбраны по тому
+же ряду. `dovish`, `ban_tendency` и `promises` заполнены у всех двенадцати идеологий, у национализма
+ещё веса форм, `split_toward` и `backlash_target` из примера; пока их никто не читает. `drivers` и
+`shocks` пусты до шага 4, где появятся значения `unemployment`, `war_lost_recent` и другие; у хунты
+пока одно условие `appeal_when` — стабильность ниже 0,25. Имя значения в `drivers` и `appeal_when`
+проверяется правилом триггеров (`ScriptedValues.IsReadable`): неизвестное имя — ошибка данных с
+ближайшим именем, правило отбрасывается. Без `party_system` пять прежних демократий остаются `multi`,
+однопартийное государство — `single`, любая другая форма — `none`; `parliament`, `amend_share` и
+`may_ban_parties` без значения выводятся из `party_system`. Данные читают `ElectoralPolitics.Alternate`,
+`ParliamentaryPolitics.Eligible` и `OrganizationDiscipline.IsDemocratic` — третья копия того же
+списка. `SimBench --fingerprint 365` зёрен 1–5 совпадает с шагом 2 во всех 65 точках. Проверка —
+`FormableTests --regime-data-only` (данные, проверка имён, мод-проба шаблона
+`chronicles_of_aethelgard`) и `--regime-data-readers-only` (код без списка и метаморфная проверка
+трёх читателей с модом).
+
 ```jsonc
 "parliamentary_republic": {
   // ... существующие поля без изменений ...

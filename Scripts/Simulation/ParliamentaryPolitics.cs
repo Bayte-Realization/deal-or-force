@@ -44,11 +44,15 @@ public static class ParliamentaryPolitics
 {
     public static bool Enabled(Campaign campaign) => campaign?.Defines?.ParliamentEnabled == true;
 
+    /// <summary>
+    /// Whether the country has a chamber: its form of government says <c>"parliament": true</c>
+    /// (common/governments). Until step 3 of the parties design this was a list of five forms in
+    /// the code; the data now holds the same five.
+    /// </summary>
     public static bool Eligible(Nation nation)
     {
         if (nation is null || nation.Movement is not null || nation.Population <= 0) return false;
-        return nation.Government is "parliamentary_republic" or "presidential_republic"
-            or "federation" or "constitutional_monarchy" or "direct_democracy";
+        return PoliticsCore.GovernmentOf(nation).Parliament;
     }
 
     public static void Review(Campaign campaign, Nation nation)

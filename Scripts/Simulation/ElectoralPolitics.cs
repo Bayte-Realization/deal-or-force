@@ -293,9 +293,6 @@ public static partial class ElectoralPolitics
 
 public static partial class ElectoralPolitics
 {
-    private static readonly HashSet<string> Democracies = new(StringComparer.OrdinalIgnoreCase)
-    { "parliamentary_republic", "presidential_republic", "federation", "constitutional_monarchy", "direct_democracy" };
-
     /// <summary>
     /// The opposition that wins a democracy governs with its own creed. The person used to change
     /// and the governing ideology never did, so a democracy kept the agenda it had in 2024 for ever
@@ -303,6 +300,8 @@ public static partial class ElectoralPolitics
     /// the creed most of the electorate now holds, other than the outgoing one's - and the mood
     /// leans away from whoever wrote the laws, so the pendulum swings back in its turn. No price in
     /// stability: this is what a democracy is for. The player's own country is left to the player.
+    /// A democracy is a form whose data says <c>"party_system": "multi"</c> (common/governments);
+    /// the set of five it was until step 3 of the parties design is now that field's value.
     /// </summary>
     private static string DemocraticFallbackCreed(int index) => (((index % 5) + 5) % 5) switch
     {
@@ -315,7 +314,7 @@ public static partial class ElectoralPolitics
 
     private static void Alternate(Campaign c, Nation n)
     {
-        if (n.IsHuman || !Democracies.Contains(n.Government ?? "")) return;
+        if (n.IsHuman || PoliticsCore.GovernmentOf(n).PartySystem != PartySystemKind.Multi) return;
         foreach (var share in PoliticalMood.Shares(c, n))
         {
             if (share.Governing || string.Equals(share.Ideology, n.Ideology, StringComparison.OrdinalIgnoreCase)) continue;

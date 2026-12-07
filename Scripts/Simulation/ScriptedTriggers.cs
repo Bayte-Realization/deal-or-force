@@ -215,7 +215,7 @@ public sealed class ScriptedTrigger
             }
 
             var key = name[4..];
-            if (!ScriptedEffects.IsKnown(key) && !ScriptedValues.IsReadOnly(key))
+            if (!ScriptedValues.IsReadable(key))
             {
                 var sug = ScriptedEffects.SuggestClosestKey(key, ScriptedValues.AllReadableKeys());
                 var hint = string.IsNullOrEmpty(sug) ? "" : $" Did you mean '{sug}'?";
@@ -398,6 +398,14 @@ public static class ScriptedValues
 
     public static IEnumerable<string> AllReadableKeys() =>
         ReadOnly.Concat(ScriptedEffects.Vocabulary.Select(v => v.Key)).Concat(new[] { "year" });
+
+    /// <summary>
+    /// Whether a condition can read this value: a key an effect writes or one of the read-only
+    /// ones. Triggers, ideology drivers and a government's <c>appeal_when</c> are checked by this
+    /// one rule when the data loads.
+    /// </summary>
+    public static bool IsReadable(string key) =>
+        !string.IsNullOrWhiteSpace(key) && (ScriptedEffects.IsKnown(key) || IsReadOnly(key));
 
     public static bool IsReadOnly(string key)
     {
