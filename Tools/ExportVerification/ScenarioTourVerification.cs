@@ -40,7 +40,7 @@ public partial class ExportVerification
         if (game.FindChildren("*", "", true, false).OfType<GlobePresentation>().FirstOrDefault() is { } globe) globe.ShowSeasonThisSession(null, 7);
         await Wait(3.0);
         Check(world.ElapsedDays == 0, "the pictures are of the opening day");
-        var views = new[] { ("world", 28f, 25f, 12.5f), ("europe", 50f, 20f, 9f), ("central-asia", 36f, 66f, 8.6f), ("africa", -8f, 25f, 9.4f) };
+        var views = new[] { ("world", 28f, 25f, 12.5f), ("europe", 50f, 20f, 9f), ("central-asia", 36f, 66f, 8.6f), ("africa", -8f, 25f, 9.4f), ("berlin", 52.5f, 13.4f, 5.6f) };
         foreach (var (name, latitude, longitude, distance) in views)
         {
             game.VerificationFocusMap(latitude, longitude, distance);
