@@ -1,0 +1,8 @@
+{
+  "Hover over a region to inspect it before building. Click to queue one project; Escape or right-click finishes placement.": "Fahre über eine Region, um sie vor dem Bau zu prüfen. Klick reiht ein Projekt ein; Escape oder Rechtsklick beendet das Platzieren.",
+  "Move the pointer over the map to compare sites. This is a regional project, not an exact building footprint.": "Bewege den Zeiger über die Karte, um Standorte zu vergleichen. Dies ist ein Regionalprojekt, kein exakter Gebäudegrundriss.",
+  "Contract {0} · {1} working days · sites {2}/{3}": "Auftrag {0} · {1} Arbeitstage · Baustellen {2}/{3}",
+  "The contract is paid over time. Working days exclude waiting for a free site or funding; materials and future conditions can change the result.": "Der Auftrag wird über die Zeit bezahlt. Arbeitstage schließen das Warten auf einen freien Platz oder Geldmittel aus; Materialien und künftige Bedingungen können das Ergebnis ändern.",
+  "Click to build here": "Klicken, um hier zu bauen",
+  "Estimate at current prices, staffing and supply, not guaranteed GDP or profit.": "Schätzung zu aktuellen Preisen, Besetzung und Versorgung – kein garantiertes BIP oder Gewinn."
+}

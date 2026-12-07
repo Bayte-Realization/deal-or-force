@@ -1,0 +1,13 @@
+{
+  "There is no war to end": "Es gibt keinen Krieg zu beenden",
+  "The demand is empty; offer a white peace instead": "Die Forderung ist leer; biete stattdessen einen weißen Frieden an",
+  "You are not a belligerent in this war": "Du bist keine Kriegspartei in diesem Krieg",
+  "The map is not ready": "Die Karte ist noch nicht bereit",
+  "The demand includes ground that is not theirs to give": "Die Forderung enthält Boden, den sie nicht vergeben können",
+  "There is no such arrangement as '{0}'": "Es gibt keine Regelung namens ‚{0}‘",
+  "There is nobody left to answer to you": "Es ist niemand mehr da, der dir unterstehen könnte",
+  "{0} already answers to you": "{0} untersteht dir bereits",
+  "{0} answers to somebody else; that has to end first": "{0} untersteht jemand anderem; das muss zuerst enden",
+  "A country you are annexing whole cannot also answer to you": "Ein Land, das du ganz annektierst, kann dir nicht zugleich unterstehen",
+  "They will not sign: the demand is worth {0:0} and the war is worth {1:0}": "Sie unterschreiben nicht: Die Forderung ist {0:0} wert und der Krieg {1:0}"
+}
