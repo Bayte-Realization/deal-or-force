@@ -105,11 +105,11 @@ public static class PeacefulFormationAi
                 owners.Clear();
                 var total = 0;
                 var complete = true;
-                var is2024 = campaign.ScenarioId == "2024";
+                var baseWorld = ScenarioWorld.IsBaseWorld(campaign);
                 for (var ti = 0; ti < definition.RequiredTags.Length; ti++)
                 {
                     var tag = definition.RequiredTags[ti];
-                    var provs = is2024 ? ProvinceOwnership.ProvincesOf(tag) : campaign.ScenarioTerritories.GetValueOrDefault(tag, Array.Empty<int>());
+                    var provs = baseWorld ? ProvinceOwnership.ProvincesOf(tag) : campaign.ScenarioTerritories.GetValueOrDefault(tag, Array.Empty<int>());
                     if (((IReadOnlyCollection<int>)provs).Count == 0) { complete = false; }
                 }
                 foreach (var province in PeacefulFormation.Territory(campaign, definition))

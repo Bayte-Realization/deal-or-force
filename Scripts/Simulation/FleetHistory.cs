@@ -23,7 +23,7 @@ public static class FleetHistory
 {
     public static void Apply(Campaign campaign)
     {
-        foreach (var document in GameDataLoader.DataDocuments("history", "units", "2024"))
+        foreach (var document in ScenarioHistory.Documents("units"))
             using (document)
                 ReadFleets(campaign, document.RootElement);
 
@@ -49,7 +49,7 @@ public static class FleetHistory
         string[] files;
         try
         {
-            files = GameDataLoader.TopLevelDataFiles(directory, "history/units", errors, "2024");
+            files = GameDataLoader.TopLevelDataFiles(directory, "history/units", errors, ScenarioHistory.BookmarkFolders(campaign));
         }
         catch (Exception exception)
         {

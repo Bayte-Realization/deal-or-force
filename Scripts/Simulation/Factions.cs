@@ -132,8 +132,17 @@ public static class Factions
 {
     private static List<FactionDefinition> _catalog;
     private static readonly List<string> _documents = new();
+    /// <summary>The history the catalogue was read for (<see cref="ScenarioHistory.Key"/>): another world reads its own.</summary>
+    private static string _catalogKey;
 
-    public static IReadOnlyList<FactionDefinition> All => _catalog ??= Load();
+    public static IReadOnlyList<FactionDefinition> All => Catalog();
+
+    private static List<FactionDefinition> Catalog()
+    {
+        if (_catalog is not null && (ReferenceEquals(_catalogKey, ScenarioHistory.Key) || _catalogKey == ScenarioHistory.Key)) return _catalog;
+        _catalogKey = ScenarioHistory.Key;
+        return _catalog = Load();
+    }
 
     public static FactionDefinition Of(Nation nation) =>
         nation is null || string.IsNullOrEmpty(nation.FactionId) ? null : All.FirstOrDefault(f => f.Id == nation.FactionId);
@@ -144,7 +153,7 @@ public static class Factions
     public static void Merge(JsonElement root, List<string> errors)
     {
         var json = root.GetRawText();
-        _catalog ??= Load();
+        Catalog();
         _documents.Add(json);
         Merge(_catalog, json, errors);
     }
@@ -153,7 +162,7 @@ public static class Factions
     {
         var result = new List<FactionDefinition>();
         _documents.Clear();
-        foreach (var file in GameDataLoader.DataFiles("history", "factions", "2024"))
+        foreach (var file in ScenarioHistory.Files("factions"))
         {
             if (file is null || !File.Exists(file)) continue;
             try
@@ -247,7 +256,7 @@ public static class Factions
     /// </summary>
     public static int Found(Campaign campaign)
     {
-        if (campaign?.ProvinceMap is null || campaign.ScenarioId != "2024" || campaign.ElapsedDays != 0 ||
+        if (campaign?.ProvinceMap is null || !ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions) || campaign.ElapsedDays != 0 ||
             campaign.InitialDeploymentCompleted || !campaign.FeatureEnabled("de_facto_factions")) return 0;
         var founded = new List<Nation>();
         foreach (var definition in All)

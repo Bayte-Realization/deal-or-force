@@ -104,6 +104,13 @@ public static partial class CampaignFingerprint
         }
         foreach (var character in campaign.ScenarioId ?? "2024") Mix(ref hash, character);
         Mix(ref hash, -1);
+        // A world of its own, by the rule for everything added later: only when it is not 2024's.
+        if (campaign.OwnWorld)
+        {
+            MixText(ref hash, "own_world");
+            MixText(ref hash, campaign.HistoryFolder ?? "");
+            foreach (var flag in (campaign.ScenarioFlags ?? new HashSet<string>()).OrderBy(f => f, StringComparer.Ordinal)) MixText(ref hash, flag);
+        }
         if (!string.IsNullOrEmpty(campaign.MapId) &&
             !string.Equals(campaign.MapId, MapCatalog.StandardId, StringComparison.Ordinal))
         {

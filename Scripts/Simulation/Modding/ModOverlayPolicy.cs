@@ -117,11 +117,34 @@ public static class ModOverlayPolicy
     private static string _contentSignature = "";
 
     public static bool IsActive => _active;
+
+    /// <summary>
+    /// The running scenario's own <c>replace_paths</c> and <c>exclude_paths</c> (its manifest's), laid
+    /// under every mod's while that scenario is what is being built or played, and cleared when
+    /// another world is. Null for 2024 and for any scenario that declares none.
+    /// </summary>
+    public static ModLayerSpec ScenarioLayer => _scenarioLayer;
+    private static ModLayerSpec _scenarioLayer;
+    private static ModLayerSpec[] _modLayers = Array.Empty<ModLayerSpec>();
+
+    /// <summary>Set or clear the scenario's layer and recompute the policy with the mods' layers over it.</summary>
+    public static List<string> SetScenarioLayer(ModLayerSpec layer)
+    {
+        if (layer is null && _scenarioLayer is null) return new List<string>();
+        _scenarioLayer = layer;
+        return Rebuild(_modLayers);
+    }
     public static string ContentSignature => _contentSignature;
     public static IReadOnlyList<ModProvenanceEntry> Provenance => _provenance;
 
     public static void Reset()
     {
+        _modLayers = Array.Empty<ModLayerSpec>();
+        if (_scenarioLayer is not null)
+        {
+            Rebuild(_modLayers);
+            return;
+        }
         lock (Sync)
         {
             _active = false;
@@ -189,6 +212,13 @@ public static class ModOverlayPolicy
     /// </summary>
     public static List<string> Configure(IEnumerable<ModLayerSpec> layers)
     {
+        _modLayers = layers?.Where(layer => layer is not null).ToArray() ?? Array.Empty<ModLayerSpec>();
+        return Rebuild(_modLayers);
+    }
+
+    private static List<string> Rebuild(IEnumerable<ModLayerSpec> modLayers)
+    {
+        var layers = _scenarioLayer is null ? modLayers : new[] { _scenarioLayer }.Concat(modLayers);
         var errors = new List<string>();
         var replaced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -267,8 +297,9 @@ public static class ModOverlayPolicy
             prevSig = _contentSignature;
             prevActive = _active;
         }
+        var prevMods = _modLayers;
         errors = Configure(layers);
-        return new ScopeGuard(prevReplaced, prevExcluded, prevProvenance, prevSig, prevActive);
+        return new ScopeGuard(prevReplaced, prevExcluded, prevProvenance, prevSig, prevActive) { PreviousModLayers = prevMods };
     }
 
     /// <summary>True when a base-game virtual category folder is suppressed by an active <c>replace_paths</c> rule.</summary>
@@ -362,6 +393,7 @@ public static class ModOverlayPolicy
         private readonly string _prevSig;
         private readonly bool _prevActive;
         private bool _disposed;
+        public ModLayerSpec[] PreviousModLayers { get; init; } = Array.Empty<ModLayerSpec>();
 
         public ScopeGuard(HashSet<string> replaced, HashSet<string> excluded, ModProvenanceEntry[] provenance, string sig, bool wasActive)
         {
@@ -383,6 +415,7 @@ public static class ModOverlayPolicy
                 ModOverlayPolicy._provenance = _prevProvenance;
                 _contentSignature = _prevSig;
                 _active = _prevActive;
+                _modLayers = PreviousModLayers;
             }
         }
     }

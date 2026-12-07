@@ -336,8 +336,11 @@ public static class DemographyCatalog
             using (document) MergePops(document.RootElement, null);
         // Whose state each country is: history/countries says it now, beside the rest of what a
         // country is on the day the bookmark opens. history/pops still may, for a mod written
-        // before it moved; the later file wins either way.
-        foreach (var document in GameDataLoader.DataDocuments("history", "countries", "2024"))
+        // before it moved; the later file wins either way. The catalogue of peoples is the process's,
+        // read before any campaign exists, so it reads the base world's: a scenario with a history of
+        // its own declares its countries' peoples as its history is applied (HistoryDataLoader,
+        // "primary_cultures") and its roster's culture column, over these.
+        foreach (var document in GameDataLoader.DataDocuments("history", "countries", ScenarioHistory.BaseFolder))
             using (document) MergePrimaries(document.RootElement);
         CountryNames.InvalidateDisplayNames();
     }

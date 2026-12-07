@@ -1399,6 +1399,15 @@ public sealed class ModLoader
         var directory = Path.Combine(package.PhysicalRoot, "history", folder);
         var scenarioId = string.IsNullOrWhiteSpace(campaign?.ScenarioId) ? "2024" : campaign.ScenarioId;
         var yearFolder = campaign is not null ? campaign.Date.Year.ToString(CultureInfo.InvariantCulture) : "2024";
+        if (campaign is { OwnWorld: true })
+        {
+            // A scenario that brought its own world read its own package's history as it was built.
+            if (ScenarioHistory.Root.Length > 0 && string.Equals(Path.GetFullPath(package.PhysicalRoot).TrimEnd(Path.DirectorySeparatorChar),
+                    Path.GetFullPath(ScenarioHistory.Root).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                return Array.Empty<string>();
+            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors,
+                new[] { campaign.HistoryFolder, scenarioId, yearFolder }.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+        }
         if (string.Equals(scenarioId, "2024", StringComparison.OrdinalIgnoreCase))
             return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, "2024");
         return string.Equals(scenarioId, yearFolder, StringComparison.OrdinalIgnoreCase)

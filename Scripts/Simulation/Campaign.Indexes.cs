@@ -412,9 +412,12 @@ public sealed partial class Campaign
         ProvinceController = (ushort[])topology.ProvinceToNation.Clone();
         // Who held what before a mod's new countries took their ground: what their economies are measured from.
         var ownersBeforeNewCountries = NewCountries.HasPending(this) ? (ushort[])topology.ProvinceToNation.Clone() : null;
-        var politicalOverrides = ScenarioId == "2024" && topology.ProvinceCount > 1000
+        var politicalOverrides = ScenarioWorld.Flag(this, ScenarioWorld.UsesOwnershipTable) && topology.ProvinceCount > 1000
             ? ProvinceOwnership.Apply(this, topology, ProvinceController) : 0;
         if (politicalOverrides > 0) PoliticalOverridesApplied = politicalOverrides;
+        // A scenario that brings its own world lays its own map over that: its regions to their owners,
+        // the ground of the countries it does not have to their heirs, and its own province rows.
+        if (_pendingProvinceOwner is null) ScenarioWorldBuilder.LayOnGround(this, topology, ProvinceController);
         // The regions a mod's new countries list for themselves, the more particular word than the political map.
         NewCountries.LayOnGround(this, topology, ProvinceController);
         // Water is nobody's, which the file already says by naming none of it - but the raster
@@ -477,6 +480,9 @@ public sealed partial class Campaign
                 topology.ProvinceToNation[province] = 0;
                 ProvinceController[province] = 0;
             }
+
+        // What an own world holds on its first morning is its scenario's territories (ScenarioWorld.BookmarkProvinces).
+        if (!InitialDeploymentCompleted && ElapsedDays == 0) ScenarioWorldBuilder.RememberTerritories(this, topology);
 
         // Now that the map knows who owns what, make the region list agree with it. Both
         // passes are no-ops on a world that is already consistent, which is what makes them

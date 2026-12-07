@@ -1716,6 +1716,8 @@ public static class MilitaryBootstrap
     };
 
     private static Dictionary<string, float> _personnel;
+    /// <summary>The history the standing armies were read for (<see cref="ScenarioHistory.Key"/>).</summary>
+    private static string _personnelKey;
 
     public static void Seed(Campaign campaign)
     {
@@ -1791,6 +1793,14 @@ public static class MilitaryBootstrap
     /// </summary>
     public static void ResetPersonnel() => _personnel = null;
 
+    /// <summary>The standing armies of the world being built or played: read again when that world changes.</summary>
+    private static Dictionary<string, float> Personnel()
+    {
+        if (_personnel is not null && _personnelKey == ScenarioHistory.Key) return _personnel;
+        _personnelKey = ScenarioHistory.Key;
+        return _personnel = ParsePersonnel();
+    }
+
     /// <summary>
     /// Layer one package's own standing-army numbers over what is loaded. Later packages
     /// win per country, so a mod that doubles one army inherits the other two hundred and
@@ -1799,12 +1809,12 @@ public static class MilitaryBootstrap
     public static void MergePersonnel(string directory, List<string> errors)
     {
         if (string.IsNullOrWhiteSpace(directory) || !System.IO.Directory.Exists(directory)) return;
-        _personnel ??= ParsePersonnel();
+        Personnel();
 
         string[] files;
         try
         {
-            files = GameDataLoader.TopLevelDataFiles(directory, "history/units", errors, "2024");
+            files = GameDataLoader.TopLevelDataFiles(directory, "history/units", errors, ScenarioHistory.Folder);
         }
         catch (Exception exception)
         {
@@ -1830,16 +1840,17 @@ public static class MilitaryBootstrap
 
     public static float Personnel(string tag, long population)
     {
-        _personnel ??= ParsePersonnel();
-        return _personnel.TryGetValue(tag, out var value) ? value : population * DefaultTroopShare;
+        return Personnel().TryGetValue(tag, out var value) ? value : population * DefaultTroopShare;
     }
 
     private static Dictionary<string, float> ParsePersonnel()
     {
-        var data = GameDataLoader.LoadNumberMap("history", "units", "2024");
-        if (data.Count > 0) return data;
+        var data = ScenarioHistory.NumberMap("units");
+        if (data.Count > 0 || !ScenarioHistory.ReadsBaseFolder) return data;
 
-        // Compiled fallback keeps headless tests and incomplete mod workspaces bootable.
+        // Compiled fallback keeps headless tests and incomplete mod workspaces bootable. It is
+        // 2024's, so only the base world falls back to it: another world without a table of its
+        // own raises its armies from its population.
         var result = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in TroopRows2024)
         {

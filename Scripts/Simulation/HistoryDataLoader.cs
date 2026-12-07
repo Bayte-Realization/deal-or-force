@@ -24,7 +24,7 @@ public static class HistoryDataLoader
     {
         // A bookmark is a folder, so a mod that adds a hundred countries to 2024 adds a
         // file beside the base game's rather than editing it.
-        foreach (var file in GameDataLoader.DataFiles("history", "countries", "2024"))
+        foreach (var file in ScenarioHistory.Files("countries"))
             ApplyOptional(campaign, file, true, null);
     }
 
@@ -34,7 +34,7 @@ public static class HistoryDataLoader
     /// </summary>
     public static void ApplyBaseStates(Campaign campaign)
     {
-        foreach (var file in GameDataLoader.DataFiles("history", "states", "2024"))
+        foreach (var file in ScenarioHistory.Files("states"))
             ApplyOptional(campaign, file, false, null);
     }
 
@@ -53,7 +53,7 @@ public static class HistoryDataLoader
     /// </summary>
     public static void ApplyBaseDiplomacy(Campaign campaign)
     {
-        foreach (var file in GameDataLoader.DataFiles("history", "diplomacy", "2024"))
+        foreach (var file in ScenarioHistory.Files("diplomacy"))
         {
             if (file is null || !File.Exists(file)) continue;
             try { ApplyDiplomacy(campaign, StructuredData.ReadJson(file), null); }
@@ -377,7 +377,7 @@ public static class HistoryDataLoader
     {
         var stated = new Dictionary<int, RegionFigures>();
         var regions = RegionLookup(campaign);
-        foreach (var file in GameDataLoader.DataFiles("history", "states", "2024"))
+        foreach (var file in ScenarioHistory.Files("states"))
         {
             try
             {

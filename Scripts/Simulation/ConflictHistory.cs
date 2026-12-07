@@ -30,7 +30,7 @@ public static class ConflictHistory
     public static void Apply(Campaign campaign)
     {
         if (campaign is null) return;
-        foreach (var file in GameDataLoader.DataFiles("history", "conflicts", "2024"))
+        foreach (var file in ScenarioHistory.Files("conflicts"))
         {
             if (file is null || !File.Exists(file)) continue;
             try { Apply(campaign, StructuredData.ReadJson(file), null); }
