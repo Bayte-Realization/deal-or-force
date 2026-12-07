@@ -1,0 +1,9 @@
+{
+  "Embarked: this formation cannot launch a land assault until it disembarks.": "Embarcada: esta formación no puede lanzar un asalto terrestre hasta desembarcar.",
+  "Support fire only: this order helps a battle but does not occupy empty ground.": "Solo fuego de apoyo: esta orden ayuda en una batalla pero no ocupa terreno vacío.",
+  "March order: {0:N0} route step(s) remain. Arrival at the assigned position is still pending.": "Orden de marcha: quedan {0:N0} tramo(s) de ruta. La llegada a la posición asignada sigue pendiente.",
+  "The AI has not started this offensive plan ({0:P0} prepared). Readiness and strategy still determine when it can attack.": "La IA no ha iniciado este plan ofensivo ({0:P0} preparado). La preparación y la estrategia aún determinan cuándo puede atacar.",
+  "Embarked: {0:N0}": "Embarcadas: {0:N0}",
+  "Support fire only: {0:N0}": "Solo fuego de apoyo: {0:N0}",
+  "Marching: {0:N0}": "En marcha: {0:N0}"
+}
