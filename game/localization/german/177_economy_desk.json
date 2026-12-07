@@ -1,0 +1,11 @@
+{
+  "Week {0}": "Woche {0}",
+  "Treasury {0}": "Staatskasse {0}",
+  "Sites {0}/{1}": "Baustellen {0}/{1}",
+  "Open the week's taxes and spending.": "Steuern und Ausgaben dieser Woche öffnen.",
+  "Open the treasury and the debt.": "Staatskasse und Schulden öffnen.",
+  "Open this good on the market.": "Diese Ware auf dem Markt öffnen.",
+  "Open the construction queue.": "Bauwarteschlange öffnen.",
+  "Winter roads carry {0:P0} of fair-weather traffic.": "Winterstraßen tragen {0:P0} des Schönwetterverkehrs.",
+  "Winter roads there carry {0:P0} of fair-weather traffic.": "Winterstraßen dort tragen {0:P0} des Schönwetterverkehrs."
+}

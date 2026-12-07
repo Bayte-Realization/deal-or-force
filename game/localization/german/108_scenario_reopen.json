@@ -1,0 +1,10 @@
+{
+  "Edit selected scenario on map": "Gewähltes Szenario auf Karte bearbeiten",
+  "Could not open scenario": "Szenario konnte nicht geöffnet werden",
+  "Generated scenarios: use Edit current world on map to create a copy.": "Erzeugte Szenarien: Nutze „Aktuelle Welt auf Karte bearbeiten“, um eine Kopie anzulegen.",
+  "Workspace scenarios save in place; base and mod scenarios become independent copies.": "Arbeitsbereich-Szenarien speichern direkt an Ort und Stelle; Basis- und Mod-Szenarien werden eigenständige Kopien.",
+  "Editing a saved workspace scenario. Saving updates this scenario with backups.": "Gespeichertes Arbeitsbereich-Szenario wird bearbeitet. Speichern aktualisiert es mit Sicherungskopien.",
+  "New independent copy. Saving creates a new scenario; the source is not overwritten.": "Neue eigenständige Kopie. Speichern legt ein neues Szenario an; die Quelle bleibt unverändert.",
+  "Save scenario changes": "Szenarioänderungen speichern",
+  "Save new scenario copy": "Neue Szenariokopie speichern"
+}

@@ -1,0 +1,14 @@
+{
+  "Equipment replacements are disabled.": "Ausrüstungsersatz ist deaktiviert.",
+  "Equipment establishment is complete.": "Ausrüstungsbestand ist vollständig.",
+  "No funded national equipment delivery.": "Keine finanzierte nationale Ausrüstungslieferung.",
+  "Equipment deliveries resume after landing.": "Ausrüstungslieferungen laufen nach der Landung wieder an.",
+  "No supply route for equipment replacements.": "Keine Nachschubroute für Ausrüstungsersatz.",
+  "Equipment and personnel are replaced separately. Ammunition is a consumable, not equipment completeness.": "Ausrüstung und Personal werden getrennt ersetzt. Munition ist ein Verbrauchsgut, keine Soll-Ausrüstung.",
+  "Equipment deliveries await depot materials: {0}.": "Ausrüstungslieferungen warten auf Depotmaterialien: {0}.",
+  "Equipment delivery ceiling: +{0:0.0} percentage points/day; actual deliveries share depot stocks by reinforcement priority.": "Lieferobergrenze für Ausrüstung: +{0:0.0} Prozentpunkte/Tag; tatsächliche Lieferungen teilen Depotbestände nach Verstärkungspriorität zu.",
+  "Durable materials at that ceiling: {0}.": "Langlebige Güter an dieser Obergrenze: {0}.",
+  "Equipment deliveries continue in combat at a reduced rate.": "Ausrüstungslieferungen laufen im Gefecht verlangsamt weiter.",
+  "{0}: {1:0.###}": "{0}: {1:0.###}",
+  "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.": "{0}-Strategiedepot: {1:0.0} von {2:0.0} Kapazität ({3:P0})\nTägliche Auffüllung aus Industrie & Importen: +{4:0.00}\nTägliche Operationen: -{5:0.00}\nTäglicher Ersatz langlebiger Ausrüstung: -{6:0.00}\nPersonalverluste, langlebige Ausrüstung und Munition sind getrennt. Lieferungen verbrauchen echte Depotbestände."
+}
