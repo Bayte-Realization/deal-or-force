@@ -182,6 +182,8 @@ public static class Scenario1986Tests
         }
         var sovietInAfghanistan = campaign.Armies.Count(a => a.NationId == sov.Id && InAfghanistan(a));
         Check(sovietInAfghanistan >= 4, $"Soviet formations stand in Afghanistan on the first morning ({sovietInAfghanistan})");
+        var sovietAll = campaign.Armies.Count(a => a.NationId == sov.Id);
+        Check(sovietInAfghanistan * 2 <= sovietAll, $"most of the Soviet army is not in Afghanistan ({sovietInAfghanistan} of {sovietAll} formations are)");
         foreach (var (government, ally) in new[] { ("KHM", "VNM"), ("AGO", "CUB") })
         {
             var war = day0Wars.FirstOrDefault(w => w.CivilConflict && w.Involves(campaign.NationByTag(government).Id));

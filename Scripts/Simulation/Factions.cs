@@ -465,6 +465,16 @@ public static class Factions
             }
         }
 
+        // Third countries written into this war stand down with it: left at war with a side that has no war
+        // to make peace in, their troops would never go home.
+        if (Of(faction) is { } written && written.ParentAllies.Count + written.Allies.Count > 0)
+            foreach (var (tag, other) in written.ParentAllies.Select(a => (a.Tag, faction)).Concat(written.Allies.Select(a => (a.Tag, parent))))
+            {
+                if (campaign.NationByTag(tag) is not { } ally || Warfare.LiveWars(campaign).Any(w => !w.Ended && w.Opposes(ally.Id, other.Id))) continue;
+                if (CampaignDiplomacy.Peek(campaign, ally.Id, other.Id) is { Stance: DiplomaticStance.AtWar } stance)
+                    stance.Stance = DiplomaticStance.Neutral;
+            }
+
         // It is the state now: its name, its seat, its colour, and the peoples it is for.
         var formerName = faction.Name;
         faction.CustomName = NationNaming.TakeoverName(campaign, faction, parent);
@@ -1085,8 +1095,6 @@ public static class Factions
                 // a peace is what decides whose it is.
                 var held = Ground(campaign, parent, definition.HoldsRegions, definition.Holds, new());
                 foreach (var province in held) campaign.SetProvinceController(province, (ushort)born.MapIndex);
-                foreach (var (tag, fighters) in definition.ParentAllies) Join(campaign, war, tag, fighters, parent, born);
-                foreach (var (tag, fighters) in definition.Allies) Join(campaign, war, tag, fighters, born, parent);
                 break;
             }
             case "truce":
@@ -1117,6 +1125,41 @@ public static class Factions
     }
 
     /// <summary>
+    /// The third countries of every faction's war, or of one faction's. After the opening deployment on
+    /// purpose: a country at war is deployed with its whole army to that war, and the Union's would have
+    /// stood in Afghanistan to the last division. It joins afterwards, its army stays where it was posted,
+    /// and only the expeditionary brigades written for it stand at the front.
+    /// </summary>
+    internal static void JoinAllies(Campaign campaign, Nation only = null)
+    {
+        var nations = campaign.Nations;
+        for (var i = 0; i < nations.Count; i++)
+        {
+            var born = nations[i];
+            if (only is not null && born.Id != only.Id) continue;
+            if (Of(born) is not { } definition || definition.ParentAllies.Count + definition.Allies.Count == 0) continue;
+            if (campaign.NationById(born.SecededFromId) is not { } parent) continue;
+            var war = Warfare.LiveWars(campaign).FirstOrDefault(w => !w.Ended && w.Opposes(parent.Id, born.Id));
+            if (war is null) continue;
+            foreach (var (tag, fighters) in definition.ParentAllies) Join(campaign, war, tag, fighters, parent, born);
+            foreach (var (tag, fighters) in definition.Allies) Join(campaign, war, tag, fighters, born, parent);
+        }
+    }
+
+    /// <summary>Brigades stood up after the opening deployment have no province yet: they stand at the capital given.</summary>
+    private static void Post(Campaign campaign, int from, Nation at)
+    {
+        for (var index = from; index < campaign.Armies.Count; index++)
+        {
+            var army = campaign.Armies[index];
+            if (army.ProvinceId > 0) continue;
+            army.Latitude = at.CapitalLatitude;
+            army.Longitude = at.CapitalLongitude;
+            if (at.CapitalProvinceId > 0) army.ProvinceId = at.CapitalProvinceId;
+        }
+    }
+
+    /// <summary>
     /// A country that fights a faction's war from its first day on one side (<paramref name="side"/>)
     /// against the other: at war with it, in the war's coalition, and with fighters of its own stood
     /// up at the capital of the side it fights for - Soviet divisions round Kabul.
@@ -1134,13 +1177,7 @@ public static class Factions
         if (fighters <= 0) return;
         var first = campaign.Armies.Count;
         StandUp(campaign, ally, fighters);
-        for (var index = first; index < campaign.Armies.Count; index++)
-        {
-            var army = campaign.Armies[index];
-            army.Latitude = side.CapitalLatitude;
-            army.Longitude = side.CapitalLongitude;
-
-        }
+        Post(campaign, first, side);
     }
 
     private static void Answer(Campaign campaign, FactionDefinition definition, Nation born)
@@ -1379,12 +1416,15 @@ public static class Factions
                 today <= founding.AddDays(30) && campaign.NationByTag(definition.Tag) is null &&
                 campaign.FeatureEnabled("de_facto_factions") && ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions))
             {
+                var brigades = campaign.Armies.Count;
                 var born = Found(campaign, definition);
                 if (born is not null)
                 {
                     SettlePopulation(campaign, born);
                     campaign.LocateCapitals(preserveExisting: true);
                     campaign.InvalidateStateIndex();
+                    Post(campaign, brigades, born);
+                    JoinAllies(campaign, born);
                     foreach (var war in Warfare.LiveWars(campaign).Where(w => !w.Ended && w.Involves(born.Id)).ToList())
                         FrontPlanner.ReassignAi(campaign, war);
                     campaign.MarkStrategicChange();
@@ -1394,7 +1434,8 @@ public static class Factions
             }
             if (definition.TakesStateOn.Length > 0 && TryDay(definition.TakesStateOn, out var takeover) && today >= takeover &&
                 campaign.NationByTag(definition.Tag) is { SecededFromId: >= 0 } faction && !campaign.Fallen.Contains(faction.Id) &&
-                campaign.NationById(faction.SecededFromId) is { } parent && !campaign.Fallen.Contains(parent.Id) && parent.Movement is null &&
+                // Not the player's country: their war is theirs to lose, whatever the date in history.
+                campaign.NationById(faction.SecededFromId) is { IsHuman: false } parent && !campaign.Fallen.Contains(parent.Id) && parent.Movement is null &&
                 Warfare.LiveWars(campaign).FirstOrDefault(w => !w.Ended && w.Involves(faction.Id) && w.Involves(parent.Id) &&
                                                                w.Opposes(faction.Id, parent.Id)) is { } civilWar)
             {
@@ -1404,7 +1445,7 @@ public static class Factions
                 // rest of the homeland with it): Okello was in Kampala again by evening.
                 for (var province = 1; province <= campaign.ProvinceMap.ProvinceCount; province++)
                     if (campaign.ProvinceController[province] == (ushort)parent.MapIndex &&
-                        campaign.ProvinceMap.ProvinceToNation[province] != (ushort)parent.MapIndex)
+                        campaign.ProvinceMap.ProvinceToNation[province] == (ushort)faction.MapIndex)
                         campaign.SetProvinceController(province, (ushort)faction.MapIndex);
                 TakeOver(campaign, faction, parent, civilWar);
                 DiagnosticLogs.Write("simulation", $"FACTION_TOOK_STATE {faction.Tag} parent={parent.Tag} day={campaign.ElapsedDays}");
