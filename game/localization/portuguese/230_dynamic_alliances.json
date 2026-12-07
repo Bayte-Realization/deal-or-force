@@ -1,0 +1,19 @@
+{
+  "chronicle.alliance_strained": "A aliança entre {0} e {1} passa por tensões.",
+  "chronicle.alliance_ended": "{0} deixa sua aliança com {1}.",
+  "Alliance cohesion": "Coesão da aliança",
+  "At risk": "Em risco",
+  "Holding together": "Mantendo-se unida",
+  "Reaffirm alliance": "Reafirmar aliança",
+  "Existing commitment": "Compromisso existente",
+  "Mutual opinion": "Opinião mútua",
+  "Political differences": "Divergências políticas",
+  "Reputation risk": "Risco de reputação",
+  "Shared trade": "Comércio compartilhado",
+  "Mutual assurances": "Garantias mútuas",
+  "Sanctions against an ally": "Sanções contra um aliado",
+  "Fighting together": "Lutando juntos",
+  "Conflicting commitments": "Compromissos conflitantes",
+  "Bounded trust": "Confiança limitada",
+  "Restore trust by {0:P0}. Available every {1} days; unresolved conflicts can weaken it again.": "Restaura a confiança em {0:P0}. Disponível a cada {1} dias; conflitos não resolvidos podem enfraquecê-la novamente."
+}

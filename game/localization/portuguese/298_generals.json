@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "O exército de {0} dividiu-se: os oficiais que não aderiram retêm parte do país, e {1} está em guerra com o próprio governo.",
+  "chronicle.mass_desertion": "{0}: soldados estão desertando aos milhares — {2} em uma semana.",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0} ({1}, perícia {2:0}%, {3} vitórias / {4} derrotas)",
+  "chronicle.great_battle": "Batalha de {3}: {0} derrota {1}, com {2} no comando.",
+  "chronicle.general_fallen": "{2}, comandante de {0}, é morto, capturado ou afastado após a debandada em {3}.",
+  "Steady": "Firme",
+  "Thruster": "Arrojado",
+  "Stonewall": "Muralha de pedra",
+  "Reckless": "Temerário",
+  "general.trait.cautious": "Cauteloso",
+  "Inspiring": "Inspirador",
+  "Political appointee": "Nomeado político",
+  "Master of manoeuvre": "Mestre da manobra",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "Faz o que a doutrina manda e faz com competência. A maioria dos exércitos é comandada por alguém assim.",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "Força a ruptura e continua pressionando: um comandante que conquista terreno e gasta homens para isso.",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "Entrincheira-se e não recua. Lento no ataque, muito difícil de desalojar.",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "Corajoso, impaciente e descuidado com os flancos: brilhante quando funciona, uma debandada quando falha.",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "Nunca perde um exército e raramente vence uma guerra. Espera até as chances serem certas.",
+  "The troops would follow this commander anywhere, and in the end they do.": "As tropas seguiriam este comandante a qualquer lugar, e no fim seguem.",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "Deve o comando ao palácio e não à escola de estado-maior, e o exército sabe disso.",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "Um em uma geração: lê o terreno, encontra a brecha e já está em outro lugar quando o golpe cai."
+}

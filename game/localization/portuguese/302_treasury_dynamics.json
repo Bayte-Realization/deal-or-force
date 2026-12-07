@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "Estoura uma crise financeira em {0}: bancos quebram, o Estado os socorre e começa uma recessão (gravidade de {2} %).",
+  "chronicle.crisis_contagion": "A crise se espalha de {1} para {0} através do comércio (gravidade de {2} %).",
+  "chronicle.pandemic": "Uma pandemia varre o mundo; {0} é o mais atingido. As economias em toda parte se contraem.",
+  "chronicle.disaster_earthquake": "Um terremoto atinge {3} em {0}: danos de {2}.",
+  "chronicle.disaster_flood": "Enchentes varrem {3} em {0}: danos de {2}.",
+  "chronicle.disaster_storm": "Um furacão atinge {3} em {0}: danos de {2}.",
+  "chronicle.disaster_drought": "A seca assola {3} em {0}: perdas de {2}.",
+  "chronicle.disaster_epidemic": "Irrompe uma epidemia em {3}, {0}: custa {2}.",
+  "chronicle.disaster_industrial_accident": "Um desastre industrial em {3}, {0}: danos de {2}.",
+  "Recession: output -{0}": "Recessão: produção -{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "Uma crise financeira, seu contágio ou uma pandemia mantêm a economia em contração até {0}.",
+  "Treasury overflowing": "Tesouro transbordando",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "Reservas acima de {0} do PIB são gastas toda semana — benefícios e cortes de impostos onde os eleitores governam, desvios onde ninguém presta contas a eles. Invista-as ou veja-as sumir.",
+  "Earthquake": "Terremoto",
+  "Floods": "Enchentes",
+  "Hurricane": "Furacão",
+  "Drought": "Seca",
+  "Epidemic": "Epidemia",
+  "Industrial disaster": "Desastre industrial"
+}

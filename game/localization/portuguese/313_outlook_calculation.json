@@ -1,0 +1,8 @@
+{
+  "Show calculation": "Mostrar cálculo",
+  "Hide calculation": "Ocultar cálculo",
+  "How the target is calculated": "Como a meta é calculada",
+  "Target under current conditions: {0}": "Meta nas condições atuais: {0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} p.p.",
+  "Read the stability calculation without hovering. This does not change policy.": "Leia o cálculo da estabilidade sem passar o mouse. Isso não altera a política."
+}

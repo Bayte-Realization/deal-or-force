@@ -1,0 +1,11 @@
+{
+  "This exercise needs funding and an operational air formation at a controlled base": "Este exercício precisa de financiamento e de uma formação aérea operacional em uma base controlada",
+  "This exercise needs funding and serviceable ships not in combat or carrying troops": "Este exercício precisa de financiamento e de navios operacionais que não estejam em combate nem transportando tropas",
+  "Select a valid country.": "Selecione um país válido.",
+  "Insufficient army experience: need 25, available {0:0.#}.": "Experiência do exército insuficiente: exige 25, disponível {0:0.#}.",
+  "Insufficient treasury to organize field maneuvers.": "Tesouro insuficiente para organizar manobras de campo.",
+  "Select a friendly army.": "Selecione um exército aliado.",
+  "Formations in battle cannot be retrained.": "Formações em combate não podem ser retreinadas.",
+  "Insufficient army experience: need {0:0}, available {1:0.#}.": "Experiência do exército insuficiente: exige {0:0}, disponível {1:0.#}.",
+  "chronicle.military_exercises_conducted": "{0} realiza amplas manobras de campo do exército."
+}
