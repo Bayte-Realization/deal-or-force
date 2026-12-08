@@ -220,11 +220,13 @@ public static partial class ForeignAssistance
                 for (var ni = 0; ni < c.Nations.Count; ni++) donors.Add(c.Nations[ni]);
                 donors.Sort(CompareNationId);
             }
+            // The requester's war is the same for every donor: found once, not once per donor.
+            var requesterWar = FindWar(c, requester.Id, warId);
             for (var di = 0; di < donors.Count; di++)
             {
                 var donor = donors[di];
                 if (donor.Id == requester.Id || donor.Population <= 0 || donor.Treasury <= donor.Gdp * c.Defines.AiAidReserveOfGdp) continue;
-                var assessment = CanSubmit(c, requester.Id, donor.Id, (float)amount, warId);
+                var assessment = CanSubmit(c, requester.Id, donor.Id, (float)amount, warId, warResolved: true, resolvedWar: requesterWar);
                 if (!assessment.Allowed || assessment.Willingness < threshold || assessment.Willingness <= bestScore) continue;
                 best = donor; bestScore = assessment.Willingness;
             }
@@ -248,9 +250,15 @@ public static partial class ForeignAssistance
 
     /// <summary>Submission gates are separate from the live payment preview: a request's own
     /// cooldown must never prevent its addressed donor from answering it.</summary>
-    public static ForeignAssistanceAssessment CanSubmit(Campaign c, int requesterId, int donorId, float amount, int warId = -1)
+    public static ForeignAssistanceAssessment CanSubmit(Campaign c, int requesterId, int donorId, float amount, int warId = -1) =>
+        CanSubmit(c, requesterId, donorId, amount, warId, warResolved: false, resolvedWar: null);
+
+    /// <summary>The requester's war found once by a caller that asks about many donors; <paramref name="resolvedWar"/>
+    /// is what <see cref="Assess"/> would have found for this requester and <paramref name="warId"/>.</summary>
+    private static ForeignAssistanceAssessment CanSubmit(Campaign c, int requesterId, int donorId, float amount, int warId,
+        bool warResolved, StrategicWar resolvedWar)
     {
-        var assessment = Assess(c, requesterId, donorId, amount, warId);
+        var assessment = Assess(c, requesterId, donorId, amount, warId, warResolved, resolvedWar);
         if (!assessment.Allowed) return assessment;
         string refusal = null;
         var requests = c.AssistanceRequests;
@@ -374,7 +382,29 @@ public static partial class ForeignAssistance
     }
     public static bool Enabled(Campaign c) => c is not null && c.FeatureEnabled("foreign_assistance") && MechanicFeatures.SystemEnabled(c, nameof(ForeignAssistance)) &&
         (!(c.Defines.Features.ContainsKey("diplomacy") || c.FeatureOverrides.ContainsKey("diplomacy")) || c.FeatureEnabled("diplomacy"));
-    public static ForeignAssistanceAssessment Assess(Campaign c, int requesterId, int donorId, float amount, int warId = -1)
+    public static ForeignAssistanceAssessment Assess(Campaign c, int requesterId, int donorId, float amount, int warId = -1) =>
+        Assess(c, requesterId, donorId, amount, warId, warResolved: false, resolvedWar: null);
+
+    private static StrategicWar FindWar(Campaign c, int requesterId, int warId)
+    {
+        if (warId < 0)
+        {
+            var liveWars = Warfare.LiveWars(c);
+            for (var wi = 0; wi < liveWars.Count; wi++)
+            {
+                var w = liveWars[wi];
+                if (!w.Ended && w.Involves(requesterId)) return w;
+            }
+            return null;
+        }
+        var wars = c.Wars;
+        for (var wi = 0; wi < wars.Count; wi++)
+            if (wars[wi].Id == warId) return wars[wi];
+        return null;
+    }
+
+    private static ForeignAssistanceAssessment Assess(Campaign c, int requesterId, int donorId, float amount, int warId,
+        bool warResolved, StrategicWar resolvedWar)
     {
         var requester = c?.NationById(requesterId); var donor = c?.NationById(donorId);
         if (!Enabled(c)) return new(false, 0, 0, false, "Foreign assistance is disabled.");
@@ -396,22 +426,7 @@ public static partial class ForeignAssistance
         if (!float.IsFinite(c.Defines.AiAidCrisisTreasuryOfGdp) || c.Defines.AiAidCrisisTreasuryOfGdp < 0 ||
             !float.IsFinite(requester.WeeklyBalance) || !float.IsFinite(requester.PaymentArrears) || !float.IsFinite(requester.DebtArrears))
             return new(false, 0, 0, false, "The financial inputs are invalid.");
-        StrategicWar war = null;
-        if (warId < 0)
-        {
-            var liveWars = Warfare.LiveWars(c);
-            for (var wi = 0; wi < liveWars.Count; wi++)
-            {
-                var w = liveWars[wi];
-                if (!w.Ended && w.Involves(requesterId)) { war = w; break; }
-            }
-        }
-        else
-        {
-            var wars = c.Wars;
-            for (var wi = 0; wi < wars.Count; wi++)
-                if (wars[wi].Id == warId) { war = wars[wi]; break; }
-        }
+        var war = warResolved ? resolvedWar : FindWar(c, requesterId, warId);
         if (warId >= 0 && (war is null || war.Ended || !war.Involves(requesterId)))
             return new(false, 0, 0, false, "The requested war is no longer active.");
         if (!HasCurrentNeed(c, requester, war is not null))
