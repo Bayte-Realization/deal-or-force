@@ -869,6 +869,22 @@ public static class InfluenceAsks
     /// in it and its readiness for that power's protection is above InfluenceAiCounterweightReadiness: a
     /// rival of that power among those present in it or its land neighbours, the strongest by places.
     /// </summary>
+    /// <summary>
+    /// The candidate if it may be invited and ranks above the best so far - more places, then the lower id,
+    /// so the order the neighbours are read in (a set) never decides - else the best. No closure: no garbage a month.
+    /// </summary>
+    private static Nation Better(Campaign c, Nation actor, Nation power, InfluenceAsk counter, Nation other, Nation best)
+    {
+        if (other is null || other.Id == actor.Id || other.Id == power.Id) return best;
+        if (best is not null)
+        {
+            var mine = ForeignSway.Places(other);
+            var theirs = ForeignSway.Places(best);
+            if (mine < theirs || (mine == theirs && other.Id >= best.Id)) return best;
+        }
+        return Check(c, actor, other, counter, out _) == InfluenceRefusal.None ? other : best;
+    }
+
     private static void AiCounterweight(Campaign c, Nation actor)
     {
         var d = c.Defines;
@@ -885,17 +901,12 @@ public static class InfluenceAsks
         }
         if (counter is null || protection is null) return;
         Nation best = null;
-        void Consider(int id)
-        {
-            var other = c.NationById(id);
-            if (other is null || other.Id == actor.Id || other.Id == power.Id || (best is not null && ForeignSway.Places(other) <= ForeignSway.Places(best))) return;
-            if (Check(c, actor, other, counter, out _) != InfluenceRefusal.None) return;
-            best = other;
-        }
         if (actor.SwayStakes is { } stakes)
-            for (var i = 0; i < stakes.Count; i++) Consider(stakes[i].Actor);
-        foreach (var mapIndex in CampaignDiplomacy.Neighbours(c, actor.MapIndex))
-            if (c.NationByMapIndex(mapIndex) is { } neighbour) Consider(neighbour.Id);
+            for (var i = 0; i < stakes.Count; i++) best = Better(c, actor, power, counter, c.NationById(stakes[i].Actor), best);
+        // The set itself, so its enumerator is a struct and nothing is boxed; Better ranks without its order.
+        if (CampaignDiplomacy.Neighbours(c, actor.MapIndex) is HashSet<int> neighbours)
+            foreach (var mapIndex in neighbours)
+                best = Better(c, actor, power, counter, c.NationByMapIndex(mapIndex), best);
         // The readiness last, where it costs most: only a country with somebody to invite weighs it.
         if (best is not null && Readiness(c, actor, power, protection) > d.InfluenceAiCounterweightReadiness)
             Put(c, actor.Id, best.Id, counter.Id, out _);

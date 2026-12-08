@@ -806,6 +806,37 @@ public static class ForeignSwayProgrammeTests
             idle++;
         }
         Check(idle >= 40 && monthBytes == 0, $"the month of {idle} computers that weigh up to 12 countries and start nothing allocates {monthBytes} bytes");
+        // Step 12: the computer's influence asks and a month's passive review with the leverages, idle, allocate nothing either.
+        foreach (var x in actors) InfluenceAsks.AiMonth(c, x);
+        long askBytes = 0;
+        var askIdle = 0;
+        foreach (var x in actors)
+        {
+            var asks = counters.Asks.Count;
+            var events = Events();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            InfluenceAsks.AiMonth(c, x);
+            var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (counters.Asks.Count != asks || Events() != events) continue;
+            askBytes += bytes;
+            askIdle++;
+        }
+        ForeignSway.PrepareReviews(c);
+        foreach (var t in targets) ForeignSway.Review(c, t, passive: true);
+        long passiveBytes = 0;
+        var passiveIdle = 0;
+        foreach (var t in targets)
+        {
+            var events = Events();
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            ForeignSway.Review(c, t, passive: true);
+            var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (Events() != events) continue;
+            passiveBytes += bytes;
+            passiveIdle++;
+        }
+        Console.WriteLine($"INFO sway programmes: idle asks' month {askBytes} bytes over {askIdle} computers, passive reviews {passiveBytes} bytes over {passiveIdle} countries");
+        Check(askIdle >= 40 && askBytes == 0, $"the asks' month of {askIdle} computers that put none allocates {askBytes} bytes");
 
         // A still world, the pass alone, for the record: what a day allocates with and without a command.
         var d1 = c.ElapsedDays;

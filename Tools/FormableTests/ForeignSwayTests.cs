@@ -566,11 +566,13 @@ public static class ForeignSwayTests
         // Step 10 gives the block its one button at rest, "Start a programme" (II.7), and the programmes'
         // own Start and Stop inside the list it opens; every change goes through SwayCommand and the queue.
         // Step 11 adds, inside the open list too, the turn to another party for a programme through a party.
+        // Step 12 adds, inside the open list as well, the asks of influence and their "Ask" (InfluenceAskCommand).
         Check(!code.Contains("new Color(", StringComparison.Ordinal) &&
-              Regex.Matches(code, @"MakeButton\(ctx, ""ShellSway").Count == 3 &&
-              Regex.Matches(code, @"\.Enqueue\(").Count == 1 && code.Contains("Commands.Enqueue(new SwayCommand") &&
-              !Regex.IsMatch(code, @"\.Apply\(c|\.Apply\(world|ForeignSway\.Carry"),
-            "one button at rest and the programmes' Start/Stop and the turn to another party in the list it opens, every change through SwayCommand on the queue; no raw colour");
+              Regex.Matches(code, @"MakeButton\(ctx, ""ShellSway").Count == 4 &&
+              Regex.Matches(code, @"\.Enqueue\(").Count == 2 && code.Contains("Commands.Enqueue(new SwayCommand") &&
+              code.Contains("Commands.Enqueue(new InfluenceAskCommand") &&
+              !Regex.IsMatch(code, @"\.Apply\(c|\.Apply\(world|ForeignSway\.Carry|InfluenceAsks\.Put"),
+            "one button at rest and, in the list it opens, the programmes' Start/Stop, the turn to another party and the asks' Ask, every change through SwayCommand or InfluenceAskCommand on the queue; no raw colour");
         Check(code.Contains("ClipContents = true") && code.Contains("clip: true, expand: true") && code.Contains("AutowrapMode.WordSmart"),
             "rows clipped to the card and the reasons wrapped, so a long name cannot widen it past a phone's 600 px");
         Check(code.Contains("CampaignIntel.PlayerCanInspect(world, nation.Id)"),
@@ -581,14 +583,17 @@ public static class ForeignSwayTests
         var game = Path.Combine(Directory.GetParent(root)!.FullName, "game", "localization");
         foreach (var language in new[] { "english", "russian" })
         {
-            var text = File.ReadAllText(Path.Combine(game, language, "zz_491_foreign_sway.json"));
+            // Step 12 keeps the asks' lines in a file of its own beside the block's.
+            var text = File.ReadAllText(Path.Combine(game, language, "zz_491_foreign_sway.json")) +
+                       File.ReadAllText(Path.Combine(game, language, "zz_492_influence_asks.json"));
             var missing = keys.Where(k => !text.Contains($"\"{k}\"")).ToList();
             Check(keys.Count >= 20 && missing.Count == 0, $"{language}: every line of the block is translated ({keys.Count} keys; missing {string.Join(", ", missing)})");
             var programmes = ForeignSwayCatalog.Programmes.SelectMany(p => new[] { "shell.sway.programme_" + p.Id, "shell.sway.programme_hint_" + p.Id })
                 .Where(k => !text.Contains($"\"{k}\"")).ToList();
             Check(programmes.Count == 0, $"{language}: every kind of programme has its name and its hint ({string.Join(", ", programmes)})");
         }
-        var russian = File.ReadAllText(Path.Combine(game, "russian", "zz_491_foreign_sway.json"));
+        var russian = File.ReadAllText(Path.Combine(game, "russian", "zz_491_foreign_sway.json")) +
+                      File.ReadAllText(Path.Combine(game, "russian", "zz_492_influence_asks.json"));
         Check(!Regex.IsMatch(russian, @"\b(Вы|Вас|Вам|Ваш\w*|вы|вас|вам|ваш\w*)\b") && russian.Contains("Твоё влияние"),
             "the Russian text addresses the player with «ты»");
         Check(Loc.Get("opinion.sway_presence") != "opinion.sway_presence", "the opinion line has its text");
