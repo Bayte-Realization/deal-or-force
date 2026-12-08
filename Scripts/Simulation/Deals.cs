@@ -438,7 +438,10 @@ public static partial class Ultimatum
     /// </summary>
     public static float CashToBalance(Campaign c, Nation from, Nation to, Deal deal)
     {
-        var assessment = AssessDeal(c, from, to, deal);
+        // The count of the table is the same for a seat a player holds: AssessDeal refuses a human recipient
+        // ("They answer for themselves"), and an invalid table read as "already stands" priced a human
+        // seat's land and claims at nothing (a recognised border offered for 0.01, 8 December 2026).
+        var assessment = AssessNegotiatedDeal(c, from, to, deal);
         if (!assessment.Valid || assessment.Acceptable) return 0f;
         if (assessment.TerritoryProtected) return -1f;
         var shortfall = assessment.GrudgePenalty - assessment.ToValuation.Total;

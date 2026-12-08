@@ -156,6 +156,9 @@ public static class FingerprintPartsTests
         //    when the map moved under them without a capture (Warfare.FrontsBehind, work/fronts-0101): with
         //    Defines.FrontsFollowTheMap = false this branch gives the work/cores values above bit for bit, so the
         //    rest of the move below is the redraw alone.
+        //    Moved on 8 December 2026 (bug hunt, list item 7): a cheque to a human seat was priced at nothing (CashToBalance read the
+        //    refused table as already standing), so computer countries offered Serbia 0.01 for a claim; they now pay what it is worth.
+        //    Proved by reverting Deals.cs and AiDealTerms.cs: the previous values (2901309444514637469 / 5469026306452717140) came back.
         var s1 = Campaign.CreateBootstrap(1);
         MapRasterCatalog.ResetCatalog();
         HydrologyCatalog.ResetCatalog();
@@ -169,8 +172,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 2901309444514637469UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 5469026306452717140UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 861363442954333902UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 16787762668090233643UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)

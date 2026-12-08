@@ -65,7 +65,12 @@ public static partial class AiStatecraft
         PactWait(c, buyer, key, c.Defines.AiPactRetryDays);
         var price = Ultimatum.CashToBalance(c, buyer, seller, ask);
         if (!float.IsFinite(price) || price < 0f) return false;
-        var paying = MathF.Max(0.01f, MathF.Ceiling(price * 1.05f * 100f) / 100f);
+        // A table that stands with no cheque at all, for a clause that is worth something to the one giving
+        // it up, is a table the count misread: the floor is the clause's worth in cash, not a cent.
+        var floor = 0.01f;
+        if (ask.To.RenounceClaims && price == 0f)
+            floor = MathF.Max(floor, MathF.Ceiling(Ultimatum.TitlesWorth(c, seller, buyer) / Ultimatum.CashWeight(seller) * 100f) / 100f);
+        var paying = MathF.Max(floor, MathF.Ceiling(price * 1.05f * 100f) / 100f);
         if (paying > budget) return false;
         var deal = ask with { From = ask.From with { Cash = paying } };
         // Our own count of the same table: never pay more than the terms are worth to us.
