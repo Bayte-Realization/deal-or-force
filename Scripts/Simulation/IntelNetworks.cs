@@ -190,12 +190,13 @@ public static class IntelNetworks
     private static readonly Dictionary<int, List<DiplomaticRelation>> RowsByOwner = new();
     private static readonly Stack<List<DiplomaticRelation>> RowPool = new();
     private static readonly List<DiplomaticRelation> NoRows = new();
-    private static Campaign _rowsCampaign;
+    // Weak, so the table never keeps a finished world alive.
+    private static readonly WeakReference<Campaign> _rowsCampaign = new(null);
     private static int _rowsRevision = -1, _rowsCount = -1;
 
     private static List<DiplomaticRelation> RelationsOf(Campaign c, int ownerId)
     {
-        if (!ReferenceEquals(_rowsCampaign, c) || _rowsRevision != c.RelationTableRevision || _rowsCount != c.Relations.Count)
+        if (!_rowsCampaign.TryGetTarget(out var rowsOf) || !ReferenceEquals(rowsOf, c) || _rowsRevision != c.RelationTableRevision || _rowsCount != c.Relations.Count)
         {
             foreach (var rows in RowsByOwner.Values) { rows.Clear(); RowPool.Push(rows); }
             RowsByOwner.Clear();
@@ -204,7 +205,7 @@ public static class IntelNetworks
                 AddRow(relation.A, relation);
                 if (relation.B != relation.A) AddRow(relation.B, relation);
             }
-            _rowsCampaign = c;
+            _rowsCampaign.SetTarget(c);
             _rowsRevision = c.RelationTableRevision;
             _rowsCount = c.Relations.Count;
         }
