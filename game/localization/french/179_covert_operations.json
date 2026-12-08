@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0} a intercepté des cargaisons d'armes venues de {1} et destinées aux groupes insurgés de la région {3}.",
   "chronicle.covert_cyber_blackout": "Notre frappe cyber a paralysé les réseaux électriques et relais de commandement dans la région {3} ({1}).",
   "chronicle.covert_cyber_blackout_suspected": "Une panne générale et une perte de télémétrie ont paralysé la région {3}.",
-  "chronicle.covert_cyber_blackout_exposed": "{0} a remonté la piste du black-out cyber dans la région {3} jusqu'aux pirates militaires de {1}."
+  "chronicle.covert_cyber_blackout_exposed": "{0} a remonté la piste du black-out cyber dans la région {3} jusqu'aux pirates militaires de {1}.",
+  "Helped us to power": "Nous a portés au pouvoir"
 }

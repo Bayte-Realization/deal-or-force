@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0} hat Waffenlieferungen aus {1} abgefangen, die für Aufständische in {3} bestimmt waren.",
   "chronicle.covert_cyber_blackout": "Unser Cyberangriff hat Stromnetze und Befehlsrelais in {3} ({1}) lahmgelegt.",
   "chronicle.covert_cyber_blackout_suspected": "Ein massiver Stromausfall und der Ausfall der Telemetrie haben {3} lahmgelegt.",
-  "chronicle.covert_cyber_blackout_exposed": "{0} hat den Cyber-Blackout in {3} auf Militärhacker aus {1} zurückgeführt."
+  "chronicle.covert_cyber_blackout_exposed": "{0} hat den Cyber-Blackout in {3} auf Militärhacker aus {1} zurückgeführt.",
+  "Helped us to power": "Hat uns an die Macht gebracht"
 }

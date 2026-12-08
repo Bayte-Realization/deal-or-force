@@ -1,0 +1,12 @@
+{
+  "Seats: {0}": "Sitze: {0}",
+  "Governing parties: {0}": "Regierungsparteien: {0}",
+  "Minority government: {0}": "Minderheitsregierung: {0}",
+  "Poll, {0} day(s) to the election: {1}": "Umfrage, {0} Tag(e) bis zur Wahl: {1}",
+  "chronicle.coalition_formed": "{0}: {2} bildet mit {3} eine Regierung.",
+  "chronicle.coalition_left": "{0}: {2} verlässt die Regierung – das Versprechen „{3}“ wurde gebrochen.",
+  "chronicle.snap_election": "{0}: Die Regierung fand keine Mehrheit; Neuwahlen werden angesetzt.",
+  "Same politics for player countries": "Gleiche Politik für Spielerländer",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "An: Dein Land lebt nach derselben Politik wie jedes andere – eine Wahl kann eine andere Regierung und einen anderen Kurs bringen, Übergänge und die Neigungen eines Nachfolgers können seine Ideologie ändern, und ein Putsch kann aus dem Ausland bezahlt werden. Aus: Nur du änderst die Ideologie und Regierungsform deines Landes; Wahlen füllen weiterhin das Parlament.",
+  "Coups against player countries are disabled in campaign settings.": "Putsche gegen Spielerländer sind in den Kampagneneinstellungen deaktiviert."
+}

@@ -356,5 +356,18 @@
   "country.YEM.name.1986": "Yemen del Norte",
   "country.COD.name.1986": "Zaire",
   "country.MMR.name.1986": "Birmania",
-  "country.SWZ.name.1986": "Suazilandia"
+  "country.SWZ.name.1986": "Suazilandia",
+  "country.GZA.name": "Gobierno de Hamás en Gaza",
+  "country.ISI.name": "Estado Islámico",
+  "country.ISK.name": "Provincia de Jorasán del Estado Islámico",
+  "country.ISS.name": "Provincia del Sahel del Estado Islámico",
+  "country.ISM.name": "Provincia de Mozambique del Estado Islámico",
+  "country.JAS.name": "Boko Haram (JAS)",
+  "country.EMC.name": "Estado Mayor Central (disidencias de las FARC)",
+  "country.DIS.name": "Dawlah Islamiyah",
+  "country.BRV.name": "Barisan Revolusi Nasional",
+  "country.JAA.name": "Jaish al-Adl",
+  "country.KTH.name": "Kataib Hezbolá",
+  "country.KNO.name": "Organización Nacional Kuki",
+  "country.CPC.name": "Coalición de Patriotas por el Cambio"
 }

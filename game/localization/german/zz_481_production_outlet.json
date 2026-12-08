@@ -1,0 +1,16 @@
+{
+  "What your plants do once the home market is covered": "Was deine Werke tun, sobald der Heimatmarkt gedeckt ist",
+  "Your plants work at full rating while it pays and the world wants more: the surplus goes abroad. What the home market leaves goes into the stock, up to {0:0} weeks of home use. They slow down only when the price does not cover the inputs, or when the stock is full and nobody abroad wants more.": "Deine Werke laufen mit voller Auslastung, solange es sich lohnt und die Welt mehr will: Der Überschuss geht ins Ausland. Was der Heimatmarkt übrig lässt, kommt ins Lager, bis zu {0:0} Wochen Eigenbedarf. Sie drosseln erst, wenn der Preis die Einsatzstoffe nicht deckt oder wenn das Lager voll ist und im Ausland niemand mehr will.",
+  "{0}: for export · {1:P0} of rating": "{0}: für den Export · {1:P0} der Auslastung",
+  "{0}: into stock, {2:0.0} weeks held · {1:P0} of rating": "{0}: ins Lager, {2:0.0} Wochen gehalten · {1:P0} der Auslastung",
+  "{0}: slowed, the price does not cover the inputs · {1:P0} of rating": "{0}: gedrosselt, der Preis deckt die Einsatzstoffe nicht · {1:P0} der Auslastung",
+  "{0}: slowed, the stock is full · {1:P0} of rating": "{0}: gedrosselt, das Lager ist voll · {1:P0} der Auslastung",
+  "{0}: for home demand · {1:P0} of rating": "{0}: für den Inlandsbedarf · {1:P0} der Auslastung",
+  "Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.": "Erzeugt {0:0.0}, im Inland verbraucht {1:0.0}, exportiert {2:0.0}, auf Lager {3:0.0}.",
+  "Runs for home demand": "Läuft für den Inlandsbedarf",
+  "Runs for export": "Läuft für den Export",
+  "Runs into stock": "Läuft ins Lager",
+  "Slowed: no margin": "Gedrosselt: keine Marge",
+  "Slowed: stock full": "Gedrosselt: Lager voll",
+  "nothing is short; every unit works, the surplus goes to export and stock": "nichts fehlt; jede Einheit arbeitet, der Überschuss geht in Export und Lager"
+}

@@ -1,0 +1,8 @@
+{
+  "This is disabled by the scenario.": "该内容已被剧本禁用。",
+  "Opens in the era: {0}.": "在以下时代开放：{0}。",
+  "Closed from the era: {0}.": "自以下时代起关闭：{0}。",
+  "The conditions for this are not met.": "尚未满足其条件。",
+  "Unknown technology.": "未知科技。",
+  "Already researched.": "已经研究过。"
+}

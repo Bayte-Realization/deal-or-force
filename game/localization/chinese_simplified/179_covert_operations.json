@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0}截获了一批由{1}发往{3}叛乱组织的武器。",
   "chronicle.covert_cyber_blackout": "我方网络打击瘫痪了{1}{3}的电网与指挥中继节点。",
   "chronicle.covert_cyber_blackout_suspected": "一场大规模停电与遥测系统瘫痪席卷了{3}。",
-  "chronicle.covert_cyber_blackout_exposed": "{0}溯源查明{3}的大停电系{1}军方黑客所为。"
+  "chronicle.covert_cyber_blackout_exposed": "{0}溯源查明{3}的大停电系{1}军方黑客所为。",
+  "Helped us to power": "助我们上台"
 }

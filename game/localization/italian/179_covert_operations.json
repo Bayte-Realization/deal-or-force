@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0} ha intercettato spedizioni d'armi provenienti da {1} destinate ai ribelli in {3}.",
   "chronicle.covert_cyber_blackout": "Il nostro attacco informatico ha paralizzato reti elettriche e nodi di comando in {3}, {1}.",
   "chronicle.covert_cyber_blackout_suspected": "Un vasto blackout e un guasto alla telemetria hanno paralizzato {3}.",
-  "chronicle.covert_cyber_blackout_exposed": "{0} ha ricondotto il blackout informatico in {3} ad hacker militari di {1}."
+  "chronicle.covert_cyber_blackout_exposed": "{0} ha ricondotto il blackout informatico in {3} ad hacker militari di {1}.",
+  "Helped us to power": "Ci ha portato al potere"
 }

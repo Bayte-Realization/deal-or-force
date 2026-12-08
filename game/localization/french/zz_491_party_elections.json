@@ -1,0 +1,12 @@
+{
+  "Seats: {0}": "Sièges : {0}",
+  "Governing parties: {0}": "Partis au gouvernement : {0}",
+  "Minority government: {0}": "Gouvernement minoritaire : {0}",
+  "Poll, {0} day(s) to the election: {1}": "Sondage, {0} jour(s) avant l'élection : {1}",
+  "chronicle.coalition_formed": "{0} : {2} forme un gouvernement avec {3}.",
+  "chronicle.coalition_left": "{0} : {2} quitte le gouvernement – la promesse « {3} » n'a pas été tenue.",
+  "chronicle.snap_election": "{0} : le gouvernement n'a trouvé aucune majorité ; des élections anticipées sont convoquées.",
+  "Same politics for player countries": "Même politique pour les pays joués",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "Activé : ton pays vit selon la même politique que tous les autres – une élection peut amener un autre gouvernement et un autre cap, les transitions et les penchants d'un successeur peuvent changer son idéologie, et un coup d'État peut être payé depuis l'étranger. Désactivé : toi seul changes l'idéologie et la forme de gouvernement de ton pays ; les élections continuent de remplir le parlement.",
+  "Coups against player countries are disabled in campaign settings.": "Les coups d'État contre les pays joués sont désactivés dans les paramètres de campagne."
+}

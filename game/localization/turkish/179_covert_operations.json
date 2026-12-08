@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0}, {3} bölgesindeki isyancı gruplara yönelik {1} kaynaklı silah sevkiyatlarını ele geçirdi.",
   "chronicle.covert_cyber_blackout": "Siber saldırımız {1} ülkesinin {3} bölgesindeki elektrik şebekelerini ve komuta hatlarını felç etti.",
   "chronicle.covert_cyber_blackout_suspected": "Büyük çaplı bir elektrik ve telemetri kesintisi {3} bölgesini felç etti.",
-  "chronicle.covert_cyber_blackout_exposed": "{0}, {3} bölgesindeki siber karartmanın izini {1} askerî bilgisayar korsanlarına kadar sürdü."
+  "chronicle.covert_cyber_blackout_exposed": "{0}, {3} bölgesindeki siber karartmanın izini {1} askerî bilgisayar korsanlarına kadar sürdü.",
+  "Helped us to power": "Bizi iktidara getirdi"
 }

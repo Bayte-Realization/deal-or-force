@@ -11,5 +11,5 @@
   "plural": "single",
   "fonts": ["Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK HK", "Noto Sans HK", "Noto Sans CJK TC", "WenQuanYi Zen Hei", "WenQuanYi Micro Hei", "PingFang HK"],
   "direction": "ltr",
-  "coverage": 99
+  "coverage": 100
 }

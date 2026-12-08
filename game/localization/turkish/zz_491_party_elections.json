@@ -1,0 +1,12 @@
+{
+  "Seats: {0}": "Sandalye: {0}",
+  "Governing parties: {0}": "Hükümet partileri: {0}",
+  "Minority government: {0}": "Azınlık hükümeti: {0}",
+  "Poll, {0} day(s) to the election: {1}": "Anket, seçime {0} gün kaldı: {1}",
+  "chronicle.coalition_formed": "{0}: {2}, {3} ile hükümet kuruyor.",
+  "chronicle.coalition_left": "{0}: {2} hükümetten ayrılıyor – \"{3}\" sözü tutulmadı.",
+  "chronicle.snap_election": "{0}: hükümet çoğunluk bulamadı; erken seçim kararı alındı.",
+  "Same politics for player countries": "Oyuncu ülkeleri için aynı siyaset",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "Açık: ülken, diğer her ülke gibi aynı siyasetle yaşar – bir seçim başka bir hükümet ve rota getirebilir, geçişler ve halefin eğilimleri ideolojisini değiştirebilir, bir darbe de yurtdışından finanse edilebilir. Kapalı: ülkenin ideolojisini ve yönetim biçimini yalnızca sen değiştirirsin; seçimler yine de parlamentoyu doldurur.",
+  "Coups against player countries are disabled in campaign settings.": "Oyuncu ülkelerine karşı darbeler sefer ayarlarında devre dışı bırakılmış."
+}

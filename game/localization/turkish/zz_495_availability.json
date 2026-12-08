@@ -1,0 +1,8 @@
+{
+  "This is disabled by the scenario.": "Bu, senaryo tarafından devre dışı bırakıldı.",
+  "Opens in the era: {0}.": "Şu dönemde açılır: {0}.",
+  "Closed from the era: {0}.": "Şu dönemden itibaren kapalı: {0}.",
+  "The conditions for this are not met.": "Bunun koşulları sağlanmadı.",
+  "Unknown technology.": "Bilinmeyen teknoloji.",
+  "Already researched.": "Zaten araştırıldı."
+}

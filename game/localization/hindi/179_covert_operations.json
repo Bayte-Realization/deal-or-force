@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0} ने {3} के विद्रोही समूहों के लिए {1} से भेजी जा रही हथियारों की खेप पकड़ ली है.",
   "chronicle.covert_cyber_blackout": "हमारे साइबर प्रहार ने {3} ({1}) में बिजली ग्रिड और कमान संपर्क केंद्रों को ठप कर दिया है.",
   "chronicle.covert_cyber_blackout_suspected": "भारी ब्लैकआउट और टेलीमेट्री विफलता ने {3} को पंगु बना दिया है.",
-  "chronicle.covert_cyber_blackout_exposed": "{0} ने {3} में हुए साइबर ब्लैकआउट के तार {1} के सैन्य हैकरों से जोड़कर खोज निकाले हैं."
+  "chronicle.covert_cyber_blackout_exposed": "{0} ने {3} में हुए साइबर ब्लैकआउट के तार {1} के सैन्य हैकरों से जोड़कर खोज निकाले हैं.",
+  "Helped us to power": "हमें सत्ता में लाया"
 }

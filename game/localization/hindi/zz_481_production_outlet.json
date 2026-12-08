@@ -1,0 +1,16 @@
+{
+  "What your plants do once the home market is covered": "घरेलू बाज़ार की पूर्ति के बाद आपके कारख़ाने क्या करते हैं",
+  "Your plants work at full rating while it pays and the world wants more: the surplus goes abroad. What the home market leaves goes into the stock, up to {0:0} weeks of home use. They slow down only when the price does not cover the inputs, or when the stock is full and nobody abroad wants more.": "आपके कारख़ाने तब तक पूरी रेटिंग पर चलते हैं जब तक मुनाफ़ा है और दुनिया को और चाहिए: अधिशेष विदेश जाता है. घरेलू बाज़ार से जो बचता है वह भंडार में जाता है, घरेलू उपयोग के {0:0} हफ़्तों तक. वे तभी धीमे पड़ते हैं जब दाम लागत नहीं निकालता, या जब भंडार भर जाता है और विदेश में कोई और नहीं चाहता.",
+  "{0}: for export · {1:P0} of rating": "{0}: निर्यात के लिए · रेटिंग का {1:P0}",
+  "{0}: into stock, {2:0.0} weeks held · {1:P0} of rating": "{0}: भंडार में, {2:0.0} हफ़्ते का स्टॉक · रेटिंग का {1:P0}",
+  "{0}: slowed, the price does not cover the inputs · {1:P0} of rating": "{0}: धीमा, दाम लागत नहीं निकालता · रेटिंग का {1:P0}",
+  "{0}: slowed, the stock is full · {1:P0} of rating": "{0}: धीमा, भंडार भरा है · रेटिंग का {1:P0}",
+  "{0}: for home demand · {1:P0} of rating": "{0}: घरेलू माँग के लिए · रेटिंग का {1:P0}",
+  "Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.": "बना {0:0.0}, देश में खपा {1:0.0}, निर्यात हुआ {2:0.0}, भंडार में {3:0.0}.",
+  "Runs for home demand": "घरेलू माँग के लिए चल रहा है",
+  "Runs for export": "निर्यात के लिए चल रहा है",
+  "Runs into stock": "भंडार के लिए चल रहा है",
+  "Slowed: no margin": "धीमा: मुनाफ़ा नहीं",
+  "Slowed: stock full": "धीमा: भंडार भरा",
+  "nothing is short; every unit works, the surplus goes to export and stock": "कुछ भी कम नहीं है; हर इकाई काम कर रही है, अधिशेष निर्यात और भंडार में जाता है"
+}

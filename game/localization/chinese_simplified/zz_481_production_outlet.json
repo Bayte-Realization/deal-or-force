@@ -1,0 +1,16 @@
+{
+  "What your plants do once the home market is covered": "本国市场满足之后你的工厂做什么",
+  "Your plants work at full rating while it pays and the world wants more: the surplus goes abroad. What the home market leaves goes into the stock, up to {0:0} weeks of home use. They slow down only when the price does not cover the inputs, or when the stock is full and nobody abroad wants more.": "只要有利可图、世界还需要更多，你的工厂就按满额运转：盈余出口到国外。本国市场用不完的部分进入库存，最多相当于{0:0}周的国内用量。只有当价格抵不上投入成本，或库存已满而国外也没人再要时，它们才会减产。",
+  "{0}: for export · {1:P0} of rating": "{0}：用于出口 · 额定产能的{1:P0}",
+  "{0}: into stock, {2:0.0} weeks held · {1:P0} of rating": "{0}：入库，已存{2:0.0}周 · 额定产能的{1:P0}",
+  "{0}: slowed, the price does not cover the inputs · {1:P0} of rating": "{0}：减产，价格抵不上投入成本 · 额定产能的{1:P0}",
+  "{0}: slowed, the stock is full · {1:P0} of rating": "{0}：减产，库存已满 · 额定产能的{1:P0}",
+  "{0}: for home demand · {1:P0} of rating": "{0}：满足国内需求 · 额定产能的{1:P0}",
+  "Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.": "产出{0:0.0}，国内使用{1:0.0}，出口{2:0.0}，库存{3:0.0}。",
+  "Runs for home demand": "按国内需求运转",
+  "Runs for export": "按出口需求运转",
+  "Runs into stock": "为库存运转",
+  "Slowed: no margin": "减产：无利润空间",
+  "Slowed: stock full": "减产：库存已满",
+  "nothing is short; every unit works, the surplus goes to export and stock": "没有短缺；每个单位都在运转，盈余流向出口和库存"
+}

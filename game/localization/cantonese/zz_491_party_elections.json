@@ -1,0 +1,12 @@
+{
+  "Seats: {0}": "議席：{0}",
+  "Governing parties: {0}": "執政黨：{0}",
+  "Minority government: {0}": "少數派政府：{0}",
+  "Poll, {0} day(s) to the election: {1}": "民調，距離選舉{0}日：{1}",
+  "chronicle.coalition_formed": "{0}：{2}同{3}組成政府。",
+  "chronicle.coalition_left": "{0}：{2}退出政府——「{3}」嘅承諾被違背。",
+  "chronicle.snap_election": "{0}：政府攞唔到多數；提前舉行大選。",
+  "Same politics for player countries": "玩家國家適用同樣嘅政治",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "開：你嘅國家同其他所有國家一樣，受同樣嘅政治影響——選舉可能帶嚟另一個政府同另一條路線，權力交接同繼任者嘅傾向可能改變佢嘅意識形態，政變亦可能由外國出錢。關：只有你可以改變你國家嘅意識形態同政體；選舉仍然會產生議會。",
+  "Coups against player countries are disabled in campaign settings.": "針對玩家國家嘅政變已喺戰役設定入面停用。"
+}

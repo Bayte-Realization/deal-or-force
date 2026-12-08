@@ -356,5 +356,18 @@
   "country.YEM.name.1986": "Nordjemen",
   "country.COD.name.1986": "Zaire",
   "country.MMR.name.1986": "Birma",
-  "country.SWZ.name.1986": "Swasiland"
+  "country.SWZ.name.1986": "Swasiland",
+  "country.GZA.name": "Hamas-Regierung im Gazastreifen",
+  "country.ISI.name": "Islamischer Staat",
+  "country.ISK.name": "Provinz Chorasan des Islamischen Staates",
+  "country.ISS.name": "Provinz Sahel des Islamischen Staates",
+  "country.ISM.name": "Provinz Mosambik des Islamischen Staates",
+  "country.JAS.name": "Boko Haram (JAS)",
+  "country.EMC.name": "Zentraler Generalstab (FARC-Dissidenten)",
+  "country.DIS.name": "Dawlah Islamiyah",
+  "country.BRV.name": "Barisan Revolusi Nasional",
+  "country.JAA.name": "Dschaisch al-Adl",
+  "country.KTH.name": "Kataib Hisbollah",
+  "country.KNO.name": "Kuki National Organisation",
+  "country.CPC.name": "Koalition der Patrioten für den Wandel"
 }

@@ -1,0 +1,12 @@
+{
+  "Seats: {0}": "सीटें: {0}",
+  "Governing parties: {0}": "सत्तारूढ़ दल: {0}",
+  "Minority government: {0}": "अल्पमत सरकार: {0}",
+  "Poll, {0} day(s) to the election: {1}": "चुनाव में {0} दिन बाकी, सर्वेक्षण: {1}",
+  "chronicle.coalition_formed": "{0}: {2} ने {3} के साथ सरकार बनाई.",
+  "chronicle.coalition_left": "{0}: {2} ने सरकार छोड़ी – वादा \"{3}\" तोड़ा गया.",
+  "chronicle.snap_election": "{0}: सरकार को बहुमत नहीं मिला; मध्यावधि चुनाव बुलाए गए हैं.",
+  "Same politics for player countries": "खिलाड़ी देशों के लिए वही राजनीति",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "चालू: आपका देश भी हर दूसरे देश की तरह उसी राजनीति से चलता है – चुनाव दूसरी सरकार और दूसरी दिशा ला सकता है, सत्ता-हस्तांतरण और उत्तराधिकारी का झुकाव उसकी विचारधारा बदल सकता है, और तख़्तापलट का ख़र्च विदेश से उठाया जा सकता है. बंद: आपके देश की विचारधारा और शासन-प्रणाली केवल आप बदलते हैं; चुनाव फिर भी संसद को भरते हैं.",
+  "Coups against player countries are disabled in campaign settings.": "खिलाड़ी देशों के विरुद्ध तख़्तापलट अभियान-सेटिंग्स में बंद हैं."
+}

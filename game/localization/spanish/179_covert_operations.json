@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0} intercepta envíos de armas de {1} destinados a grupos insurgentes en {3}.",
   "chronicle.covert_cyber_blackout": "Nuestro ciberataque ha paralizado las redes eléctricas y repetidores de mando en {3}, {1}.",
   "chronicle.covert_cyber_blackout_suspected": "Un apagón masivo y fallo de telemetría ha paralizado {3}.",
-  "chronicle.covert_cyber_blackout_exposed": "{0} rastrea el apagón cibernético en {3} hasta piratas informáticos militares de {1}."
+  "chronicle.covert_cyber_blackout_exposed": "{0} rastrea el apagón cibernético en {3} hasta piratas informáticos militares de {1}.",
+  "Helped us to power": "Nos llevó al poder"
 }

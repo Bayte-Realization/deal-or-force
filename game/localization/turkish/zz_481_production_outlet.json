@@ -1,0 +1,16 @@
+{
+  "What your plants do once the home market is covered": "Yurt içi pazar karşılandıktan sonra tesislerin ne yaptığı",
+  "Your plants work at full rating while it pays and the world wants more: the surplus goes abroad. What the home market leaves goes into the stock, up to {0:0} weeks of home use. They slow down only when the price does not cover the inputs, or when the stock is full and nobody abroad wants more.": "Tesisler, kâr getirdiği ve dünya daha fazlasını istediği sürece tam kapasiteyle çalışır: fazla ürün yurtdışına gider. Yurt içi pazardan artan kısım, {0:0} haftalık yurt içi kullanıma kadar stoğa girer. Ancak fiyat girdileri karşılamadığında ya da stok dolu olup yurtdışında kimse daha fazlasını istemediğinde yavaşlarlar.",
+  "{0}: for export · {1:P0} of rating": "{0}: ihracat için · kapasite {1:P0}",
+  "{0}: into stock, {2:0.0} weeks held · {1:P0} of rating": "{0}: stoğa, {2:0.0} haftalık stok · kapasite {1:P0}",
+  "{0}: slowed, the price does not cover the inputs · {1:P0} of rating": "{0}: yavaşladı, fiyat girdileri karşılamıyor · kapasite {1:P0}",
+  "{0}: slowed, the stock is full · {1:P0} of rating": "{0}: yavaşladı, stok dolu · kapasite {1:P0}",
+  "{0}: for home demand · {1:P0} of rating": "{0}: yurt içi talep için · kapasite {1:P0}",
+  "Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.": "Üretilen {0:0.0}, yurt içinde kullanılan {1:0.0}, ihraç edilen {2:0.0}, stokta {3:0.0}.",
+  "Runs for home demand": "Yurt içi talep için çalışıyor",
+  "Runs for export": "İhracat için çalışıyor",
+  "Runs into stock": "Stoğa çalışıyor",
+  "Slowed: no margin": "Yavaşladı: kâr marjı yok",
+  "Slowed: stock full": "Yavaşladı: stok dolu",
+  "nothing is short; every unit works, the surplus goes to export and stock": "hiçbir şey eksik değil; her birim çalışıyor, fazla ürün ihracata ve stoğa gidiyor"
+}

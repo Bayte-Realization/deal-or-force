@@ -1,0 +1,16 @@
+{
+  "What your plants do once the home market is covered": "O que suas fábricas fazem quando o mercado interno está abastecido",
+  "Your plants work at full rating while it pays and the world wants more: the surplus goes abroad. What the home market leaves goes into the stock, up to {0:0} weeks of home use. They slow down only when the price does not cover the inputs, or when the stock is full and nobody abroad wants more.": "Suas fábricas trabalham na capacidade máxima enquanto compensa e o mundo quer mais: o excedente vai para o exterior. O que o mercado interno deixa vai para o estoque, até {0:0} semanas de consumo interno. Só reduzem o ritmo quando o preço não cobre os insumos, ou quando o estoque está cheio e ninguém no exterior quer mais.",
+  "{0}: for export · {1:P0} of rating": "{0}: para exportação · {1:P0} da capacidade",
+  "{0}: into stock, {2:0.0} weeks held · {1:P0} of rating": "{0}: para o estoque, {2:0.0} semanas retidas · {1:P0} da capacidade",
+  "{0}: slowed, the price does not cover the inputs · {1:P0} of rating": "{0}: reduzida, o preço não cobre os insumos · {1:P0} da capacidade",
+  "{0}: slowed, the stock is full · {1:P0} of rating": "{0}: reduzida, o estoque está cheio · {1:P0} da capacidade",
+  "{0}: for home demand · {1:P0} of rating": "{0}: para a demanda interna · {1:P0} da capacidade",
+  "Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.": "Produzido {0:0.0}, usado no país {1:0.0}, exportado {2:0.0}, em estoque {3:0.0}.",
+  "Runs for home demand": "Opera para a demanda interna",
+  "Runs for export": "Opera para exportação",
+  "Runs into stock": "Opera para o estoque",
+  "Slowed: no margin": "Reduzida: sem margem",
+  "Slowed: stock full": "Reduzida: estoque cheio",
+  "nothing is short; every unit works, the surplus goes to export and stock": "nada falta; todas as unidades trabalham, o excedente vai para a exportação e o estoque"
+}

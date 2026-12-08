@@ -356,5 +356,18 @@
   "country.YEM.name.1986": "Yémen du Nord",
   "country.COD.name.1986": "Zaïre",
   "country.MMR.name.1986": "Birmanie",
-  "country.SWZ.name.1986": "Swaziland"
+  "country.SWZ.name.1986": "Swaziland",
+  "country.GZA.name": "Gouvernement du Hamas à Gaza",
+  "country.ISI.name": "État islamique",
+  "country.ISK.name": "État islamique au Khorassan",
+  "country.ISS.name": "État islamique au Sahel",
+  "country.ISM.name": "État islamique au Mozambique",
+  "country.JAS.name": "Boko Haram (JAS)",
+  "country.EMC.name": "État-major central (dissidents des FARC)",
+  "country.DIS.name": "Dawlah Islamiyah",
+  "country.BRV.name": "Barisan Revolusi Nasional",
+  "country.JAA.name": "Jaych al-Adl",
+  "country.KTH.name": "Kataëb Hezbollah",
+  "country.KNO.name": "Organisation nationale kuki",
+  "country.CPC.name": "Coalition des patriotes pour le changement"
 }

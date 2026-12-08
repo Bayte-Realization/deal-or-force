@@ -1,0 +1,12 @@
+{
+  "Seats: {0}": "议席：{0}",
+  "Governing parties: {0}": "执政党：{0}",
+  "Minority government: {0}": "少数派政府：{0}",
+  "Poll, {0} day(s) to the election: {1}": "民调，距选举{0}天：{1}",
+  "chronicle.coalition_formed": "{0}：{2}与{3}组建政府。",
+  "chronicle.coalition_left": "{0}：{2}退出政府——“{3}”的承诺被违背。",
+  "chronicle.snap_election": "{0}：政府未能获得多数；提前举行大选。",
+  "Same politics for player countries": "玩家国家适用同样的政治",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "开启：你的国家与其他所有国家适用同样的政治——选举可能带来另一个政府和另一条路线，权力交接和继任者的倾向可能改变其意识形态，政变也可能由外国出资。关闭：只有你能改变你国家的意识形态和政体；选举仍会产生议会。",
+  "Coups against player countries are disabled in campaign settings.": "针对玩家国家的政变已在战役设置中禁用。"
+}

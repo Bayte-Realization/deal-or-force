@@ -62,5 +62,6 @@
   "chronicle.covert_insurgents_exposed": "{0} 截獲由 {1} 運往 {3} 接濟叛亂組織嘅軍火。",
   "chronicle.covert_cyber_blackout": "我方網絡突襲成功癱瘓 {1} 轄下 {3} 嘅供電網絡同指揮通訊中繼。",
   "chronicle.covert_cyber_blackout_suspected": "{3} 爆發大規模停電兼遙測系統全面癱瘓。",
-  "chronicle.covert_cyber_blackout_exposed": "{0} 追查 {3} 大規模網絡停電真相，發現幕後黑手係 {1} 嘅軍方駭客。"
+  "chronicle.covert_cyber_blackout_exposed": "{0} 追查 {3} 大規模網絡停電真相，發現幕後黑手係 {1} 嘅軍方駭客。",
+  "Helped us to power": "幫我哋上台"
 }
