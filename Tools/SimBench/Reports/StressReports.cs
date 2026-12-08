@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using DealOrForce.Simulation;
 
 namespace DealOrForce.Tools;
@@ -136,6 +137,11 @@ internal static class StressReports
         var processCpuBefore = Process.GetCurrentProcess().TotalProcessorTime.TotalMilliseconds;
         var peakHeap = GC.GetTotalMemory(false);
         var until = campaign.ElapsedDays + days;
+        // Lock waits: the runtime's own count of contended Monitor.Enter calls is free and always
+        // printed; --stress-contention also listens to the runtime's contention events for how
+        // long each wait lasted and on which thread (the listener costs a little per contention).
+        var contentionsBefore = Monitor.LockContentionCount;
+        using var contention = ctx.Has("--stress-contention") ? new ContentionListener(GetCurrentThreadId()) : null;
         var run = Stopwatch.StartNew();
         var dayClock = Stopwatch.StartNew();
         var dayTimes = new List<double>();
@@ -165,7 +171,17 @@ internal static class StressReports
                           $"alloc_mb_day={allocated / 1048576.0 / days:0.00} gen0={GC.CollectionCount(0) - gen0} gen1={GC.CollectionCount(1) - gen1} " +
                           $"gen2={GC.CollectionCount(2) - gen2} gc_pause_ms={(GC.GetTotalPauseDuration() - pauseBefore).TotalMilliseconds:0.0} " +
                           $"peak_heap_mb={peakHeap / 1048576.0:0} wars_open={campaign.Wars.Count(war => !war.Ended)} divisions={campaign.Armies.Count} " +
-                          $"relations={campaign.Relations.Count} fault={(campaign.SimulationFault.Length > 0 ? "yes" : "no")}");
+                          $"relations={campaign.Relations.Count} fault={(campaign.SimulationFault.Length > 0 ? "yes" : "no")} " +
+                          $"lock_contentions_day={(Monitor.LockContentionCount - contentionsBefore) / (double)days:0.0}");
+        if (contention is not null)
+        {
+            // Runtime events reach a listener from a dispatch thread, a little late.
+            System.Threading.Thread.Sleep(1500);
+            contention.Stop();
+            Console.WriteLine($"STRESSLOCK contentions={contention.Count} wait_ms_day={contention.WaitNs / 1e6 / days:0.00} " +
+                              $"sim_thread_contentions={contention.SimCount} sim_thread_wait_ms_day={contention.SimWaitNs / 1e6 / days:0.00} " +
+                              $"sim_thread_wait_share={100 * contention.SimWaitNs / 1e6 / Math.Max(1, wallMs):0.00}%");
+        }
 
         // Every scope, per day: top-level names first (wall time and garbage; a few of them run
         // inside another, so they do not add up to the day), then the scopes inside them, which
@@ -244,5 +260,43 @@ internal static class StressReports
         GC.Collect();
         Console.WriteLine($"STRESSMEM live_heap_mb={GC.GetTotalMemory(true) / 1048576.0:0} peak_working_set_mb={Process.GetCurrentProcess().PeakWorkingSet64 / 1048576.0:0}");
         return 0;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    /// <summary>
+    /// Sums the runtime's ContentionStop events (keyword 0x4000): how many Monitor.Enter calls
+    /// had to wait and for how long, all threads and the simulation thread alone.
+    /// </summary>
+    private sealed class ContentionListener : System.Diagnostics.Tracing.EventListener
+    {
+        private readonly ulong _simThread;
+        private volatile bool _on = true;
+        public long Count, SimCount;
+        public double WaitNs, SimWaitNs;
+
+        public ContentionListener(uint simThread) { _simThread = simThread; }
+
+        public void Stop() => _on = false;
+
+        protected override void OnEventSourceCreated(System.Diagnostics.Tracing.EventSource source)
+        {
+            if (source.Name == "Microsoft-Windows-DotNETRuntime")
+                EnableEvents(source, System.Diagnostics.Tracing.EventLevel.Informational, (System.Diagnostics.Tracing.EventKeywords)0x4000);
+        }
+
+        protected override void OnEventWritten(System.Diagnostics.Tracing.EventWrittenEventArgs e)
+        {
+            if (!_on || e.EventName is null || !e.EventName.StartsWith("ContentionStop", StringComparison.Ordinal)) return;
+            var at = e.PayloadNames?.IndexOf("DurationNs") ?? -1;
+            var ns = at >= 0 ? Convert.ToDouble(e.Payload[at]) : 0;
+            lock (this)
+            {
+                Count++;
+                WaitNs += ns;
+                if ((ulong)e.OSThreadId == _simThread) { SimCount++; SimWaitNs += ns; }
+            }
+        }
     }
 }
