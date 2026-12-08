@@ -27,6 +27,10 @@ public sealed partial class ProvinceVision
     internal int TerritoryControllerVersion = -1;
     internal ProvinceTopology TerritoryMap;
     internal ProvinceTopology StampMap;
+    // The stamp and map of the last finished build, written after it (CampaignIntel.Publish):
+    // a reader that finds its own here reads a finished vision without the cache's lock.
+    internal int PublishedStamp;
+    internal ProvinceTopology PublishedMap;
     public int Revision { get; internal set; }
     public bool Sees(int province) => province > 0 && province < Reach.Length && Reach[province] > 0;
 }
@@ -174,6 +178,36 @@ public static partial class CampaignIntel
     {
         if (c is null) return null;
         var cache = Caches.GetOrCreateValue(c);
+        // A vision already worked out for this hour's stamp is read without the lock. Nothing the
+        // stamp is made of moves inside a pass (no worker writes to the world), so a view whose
+        // last finished build carries this stamp and map is the one the locked path would return.
+        if ((uint)viewerId < 4096u)
+        {
+            var dense = System.Threading.Volatile.Read(ref cache.ViewersDense);
+            if ((uint)viewerId < (uint)dense.Length && System.Threading.Volatile.Read(ref dense[viewerId]) is { } known)
+            {
+                var map = c.ProvinceMap;
+                var stamp = HashCode.Combine(c.ElapsedDays, c.MapRevision, System.Threading.Volatile.Read(ref cache.Epoch),
+                    c.Armies.Count, c.Battles.Count, c.Fleets.Count, map?.ProvinceCount ?? 0);
+                if (System.Threading.Volatile.Read(ref known.PublishedStamp) == stamp &&
+                    ReferenceEquals(System.Threading.Volatile.Read(ref known.PublishedMap), map) &&
+                    known.Revision > 0 && known.Stamp == stamp && ReferenceEquals(known.StampMap, map))
+                    return known;
+            }
+        }
+        return VisionLocked(c, cache, viewerId);
+    }
+
+    /// <summary>A finished build, published for <see cref="Vision"/>'s read without the lock: the map, then the stamp, each written after everything before it.</summary>
+    private static ProvinceVision Publish(ProvinceVision view)
+    {
+        System.Threading.Volatile.Write(ref view.PublishedMap, view.StampMap);
+        System.Threading.Volatile.Write(ref view.PublishedStamp, view.Stamp);
+        return view;
+    }
+
+    private static ProvinceVision VisionLocked(Campaign c, Cache cache, int viewerId)
+    {
         lock (cache.SyncGate)
         {
             ProvinceVision view;
@@ -200,7 +234,7 @@ public static partial class CampaignIntel
                 view.Revision++;
                 view.FullReachValid = false;
                 view.Reach = Array.Empty<byte>();
-                return view;
+                return Publish(view);
             }
             if (view.Reach.Length != map.ProvinceCount + 1)
             {
@@ -228,7 +262,7 @@ public static partial class CampaignIntel
             var hasBattles = EnsureActorIndex(c, cache, stamp, map, Math.Clamp(c.Defines.LandingVisionRangeDegrees, .1f, 3f));
             if (TryReuseViewerVision(c, cache, view, nation, viewerId, territoryMatched, hasBattles,
                     borderDepth, armyDepth, out var actorSig, out var intelCount, out var intelEnabled, out var hasAirRecon))
-                return view;
+                return Publish(view);
 
             view.Revision++;
             view.Frontier.Clear();
@@ -289,7 +323,7 @@ public static partial class CampaignIntel
             IntelNetworks.RevealInto(c, viewerId, view.Reach);
             AirReconnaissance.RevealInto(c, viewerId, view.Reach);
             StampViewerVision(view, cache, actorSig, intelCount, intelEnabled, hasAirRecon);
-            return view;
+            return Publish(view);
         }
     }
 
