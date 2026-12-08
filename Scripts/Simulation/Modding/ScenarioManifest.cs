@@ -347,6 +347,38 @@ public sealed class ScenarioManifest
     public bool IsGenerated => GeneratedWorld || !string.IsNullOrWhiteSpace(HistoryFolder) ||
         !string.IsNullOrWhiteSpace(Roster) || !string.IsNullOrWhiteSpace(Ownership);
 
+    // ---- Manifest v2 (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 6): the fields of the eras. They are read
+    // and checked here; the eras' code (steps R2-R5) and the content layers (E3-E4) consume them.
+    // A manifest that names none of them is a v1 manifest, and 2024's is one.
+
+    /// <summary>
+    /// <c>"manifest_version"</c>: 1 (the default) or 2. The v2 fields are accepted whatever the number
+    /// says; the number only lets a later game refuse a manifest written for a newer format.
+    /// </summary>
+    public int ManifestVersion { get; set; } = 1;
+
+    /// <summary><c>"era_set"</c>: the id of the set of eras this world's ladder is (<c>common/eras</c>), or empty for none.</summary>
+    public string EraSet { get; set; } = "";
+
+    /// <summary><c>"era"</c>: the era the world opens in, an id of <see cref="EraSet"/>; empty for none.</summary>
+    public string Era { get; set; } = "";
+
+    /// <summary>
+    /// <c>"content"</c>: folders of content laid under the scenario, a string or a list, from the scenario's
+    /// package (<c>"../_eras/modern_history/content/"</c>), in the order they apply. Empty for 2024.
+    /// </summary>
+    public List<string> Content { get; set; } = new();
+
+    /// <summary><c>"horizon_days"</c>: how many days from the start dated content of the scenario may fire; null for no horizon.</summary>
+    public int? HorizonDays { get; set; }
+
+    /// <summary><c>"norms"</c>: the world norms the scenario opens with, each 0..1, by norm id.</summary>
+    public Dictionary<string, float> Norms { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True when the manifest names anything of the eras: an era set, an era, content layers, norms or a horizon.</summary>
+    public bool HasEraFields =>
+        EraSet.Length > 0 || Era.Length > 0 || Content.Count > 0 || Norms.Count > 0 || HorizonDays.HasValue;
+
     public string SourceFile { get; set; } = "";
 
     public bool HasExplicitStartDate =>
@@ -474,6 +506,7 @@ public static class ScenarioManifestLoader
             if (result.HistoryFolder.Length > 0 &&
                 (result.HistoryFolder.Contains('/') || result.HistoryFolder.Contains('\\') || result.HistoryFolder.Contains("..")))
                 errors.Add($"history_folder '{result.HistoryFolder}' must be a folder name, not a path.");
+            ReadEraFields(root, result, errors);
             var mapCountries = ReadString(root, "map_countries");
             if (mapCountries.Length > 0)
             {
@@ -498,7 +531,9 @@ public static class ScenarioManifestLoader
                 if (flagsEl.ValueKind == JsonValueKind.Object)
                 {
                     foreach (var prop in flagsEl.EnumerateObject())
-                        if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        if (!ScenarioWorld.DefaultFlags.ContainsKey(prop.Name))
+                            errors.Add($"flags.{prop.Name} is not a scenario flag (known: {string.Join(", ", ScenarioWorld.DefaultFlags.Keys)}).");
+                        else if (prop.Value.ValueKind is JsonValueKind.True or JsonValueKind.False)
                             result.Flags[prop.Name] = prop.Value.GetBoolean();
                         else
                             errors.Add($"flags.{prop.Name} must be true or false.");
@@ -731,6 +766,51 @@ public static class ScenarioManifestLoader
             target.Add(new StartingTruceSpec { Between = between, Days = days });
         }
     }
+
+    /// <summary>The v2 fields: era set and era, content layers, norms and the horizon.</summary>
+    private static void ReadEraFields(JsonElement root, ScenarioManifest result, List<string> errors)
+    {
+        result.ManifestVersion = ReadNullableInt(root, "manifest_version", errors) ?? 1;
+        if (result.ManifestVersion is < 1 or > 2)
+            errors.Add($"manifest_version {result.ManifestVersion} is not known to this game (1 or 2).");
+        result.EraSet = ReadString(root, "era_set");
+        result.Era = ReadString(root, "era");
+        if (result.Era.Length > 0 && result.EraSet.Length == 0)
+            errors.Add($"era '{result.Era}' needs an era_set to be an era of.");
+        foreach (var (key, value) in new[] { ("era_set", result.EraSet), ("era", result.Era) })
+            if (value.Length > 0 && !IsId(value)) errors.Add($"{key} '{value}' must be an id (letters, digits and underscores).");
+
+        if (root.TryGetProperty("content", out var contentEl) && contentEl.ValueKind != JsonValueKind.Null)
+        {
+            if (contentEl.ValueKind == JsonValueKind.String)
+            {
+                if (contentEl.GetString()?.Trim() is { Length: > 0 } one) result.Content.Add(one);
+            }
+            else if (contentEl.ValueKind == JsonValueKind.Array) result.Content = ReadStringList(root, "content", errors);
+            else errors.Add("content must be a folder or a list of folders.");
+            foreach (var folder in result.Content)
+                if (Path.IsPathRooted(folder) || folder.Replace("\\", "/").Split('/').Count(part => part == "..") > 1)
+                    errors.Add($"content '{folder}' must be a relative folder of the package (one '../' at most).");
+        }
+
+        var horizon = ReadNullableInt(root, "horizon_days", errors);
+        if (horizon is <= 0) errors.Add($"horizon_days {horizon} must be positive.");
+        else result.HorizonDays = horizon;
+
+        if (root.TryGetProperty("norms", out var normsEl) && normsEl.ValueKind != JsonValueKind.Null)
+        {
+            if (normsEl.ValueKind != JsonValueKind.Object) errors.Add("norms must be an object of norm ids to numbers from 0 to 1.");
+            else
+                foreach (var prop in normsEl.EnumerateObject())
+                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetSingle(out var number) && number is >= 0f and <= 1f)
+                        result.Norms[prop.Name] = number;
+                    else
+                        errors.Add($"norms.{prop.Name} must be a number from 0 to 1.");
+        }
+    }
+
+    private static bool IsId(string value) =>
+        value.Length > 0 && value.All(c => c is '_' or (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9'));
 
     private static string ReadString(JsonElement el, string key) =>
         el.TryGetProperty(key, out var prop) && prop.ValueKind == JsonValueKind.String ? (prop.GetString()?.Trim() ?? "") : "";

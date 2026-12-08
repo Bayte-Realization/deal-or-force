@@ -440,6 +440,17 @@ public static class ModValidator
                         "Use a map id from the map catalogue: world_standard, world_tactical, world_compact or a mod's map.");
             }
 
+            // Content layers of a v2 manifest must be folders that exist.
+            if (manifest.Content.Count > 0)
+            {
+                var missingContent = new List<string>();
+                ScenarioWorld.From(manifest, file).ContentFolders(missingContent);
+                foreach (var folder in missingContent)
+                    report.Add(ModDiagnosticSeverity.Error, "ERR_SCENARIO_CONTENT_MISSING", rel, $"content:{folder}",
+                        $"Content folder '{folder}' is not there (it is read from the scenario's own folder).",
+                        "Name a folder that exists, such as \"content/\" beside scenario.json, or remove the line.");
+            }
+
             // Start date validation.
             if (manifest.HasExplicitStartDate && !manifest.TryResolveStartDate(out _, out var dateErr))
             {

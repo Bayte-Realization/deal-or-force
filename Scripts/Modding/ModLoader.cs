@@ -1399,8 +1399,8 @@ public sealed class ModLoader
     private static IEnumerable<string> BookmarkDataFiles(ModPackage package, string folder, Campaign campaign)
     {
         var directory = Path.Combine(package.PhysicalRoot, "history", folder);
-        var scenarioId = string.IsNullOrWhiteSpace(campaign?.ScenarioId) ? "2024" : campaign.ScenarioId;
-        var yearFolder = campaign is not null ? campaign.Date.Year.ToString(CultureInfo.InvariantCulture) : "2024";
+        var scenarioId = string.IsNullOrWhiteSpace(campaign?.ScenarioId) ? ScenarioHistory.BaseScenarioId : campaign.ScenarioId;
+        var yearFolder = campaign is not null ? campaign.Date.Year.ToString(CultureInfo.InvariantCulture) : ScenarioHistory.BaseFolder;
         if (campaign is { OwnWorld: true })
         {
             // A scenario that brought its own world read its own package's history as it was built.
@@ -1410,8 +1410,8 @@ public sealed class ModLoader
             return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors,
                 new[] { campaign.HistoryFolder, scenarioId, yearFolder }.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
         }
-        if (string.Equals(scenarioId, "2024", StringComparison.OrdinalIgnoreCase))
-            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, "2024");
+        if (string.Equals(scenarioId, ScenarioHistory.BaseScenarioId, StringComparison.OrdinalIgnoreCase))
+            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, ScenarioHistory.BaseFolder);
         return string.Equals(scenarioId, yearFolder, StringComparison.OrdinalIgnoreCase)
             ? GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, scenarioId)
             : GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, scenarioId, yearFolder);

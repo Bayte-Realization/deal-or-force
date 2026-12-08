@@ -27,7 +27,7 @@ public static class Scenario2024GoldenTests
     }
 
     /// <summary>Seed, then the expected fingerprints on day 0, day 30 and day 365.</summary>
-    private static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
+    internal static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
     {
         // Measured on 7 December 2026 at work/cores 7446b0ec, in Debug here and in Release by SimBench;
         // the same on 8 December at d071262f (the Antigravity merge).

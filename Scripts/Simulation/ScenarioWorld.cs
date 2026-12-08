@@ -127,6 +127,25 @@ public sealed class ScenarioWorld
         return scenarioDirectory;
     }
 
+    /// <summary>
+    /// The content folders the manifest names (<see cref="ScenarioManifest.Content"/>), resolved against the
+    /// scenario's own folder - <c>"../_eras/modern_history/content/"</c> is the scenarios folder's - in the
+    /// order they apply; a folder that is not there is left out and named in <paramref name="missing"/>.
+    /// </summary>
+    public IReadOnlyList<string> ContentFolders(List<string> missing = null)
+    {
+        var found = new List<string>();
+        foreach (var relative in Manifest?.Content ?? new List<string>())
+        {
+            string path;
+            try { path = Path.GetFullPath(Path.Combine(ScenarioDirectory, relative)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar); }
+            catch (Exception) { missing?.Add(relative); continue; }
+            if (Directory.Exists(path)) found.Add(path);
+            else missing?.Add(relative);
+        }
+        return found;
+    }
+
     /// <summary>A path the manifest names, from the package, then from the scenario's own folder; null if it leaves both.</summary>
     public string PackagePath(string relative)
     {
