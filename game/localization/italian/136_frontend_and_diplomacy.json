@@ -438,5 +438,9 @@
   "{0} · day {1}": "{0} · giorno {1}",
   "{0} · resource potential {1:0.##}": "{0} · potenziale risorse {1:0.##}",
   "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\nPotenziale {2:0.##} ({3:P1} del totale mondiale). Individua questa regione; non viene impartito alcun ordine.",
-  "{0}: ordered {1} of {2} selected.": "{0}: ordine impartito a {1} su {2} selezionati."
+  "{0}: ordered {1} of {2} selected.": "{0}: ordine impartito a {1} su {2} selezionati.",
+  "The world in 1986": "Il mondo nel 1986",
+  "1 January 1986. Gorbachev has been General Secretary for ten months; the Warsaw Pact still stands on the Elbe, Germany is two states and Yugoslavia is one. The Iran-Iraq war is in its sixth year, the Soviet army is in its seventh in Afghanistan, and from Angola to Nicaragua the Cold War is fought by proxy. A test version: the countries, borders and wars are 1986's; the era's own events, characters and parties come later.": "1° gennaio 1986. Gorbačëv è segretario generale da dieci mesi; il Patto di Varsavia presidia ancora l'Elba, la Germania è divisa in due Stati e la Jugoslavia è unita. La guerra Iran-Iraq è al sesto anno, l'esercito sovietico al settimo in Afghanistan e, dall'Angola al Nicaragua, la Guerra Fredda si combatte per procura. Versione di prova: paesi, confini e guerre sono quelli del 1986; gli eventi, i personaggi e i partiti propri dell'epoca arriveranno più avanti.",
+  "country.DDR.map": "GERMANIA EST",
+  "country.SOV.map": "URSS"
 }

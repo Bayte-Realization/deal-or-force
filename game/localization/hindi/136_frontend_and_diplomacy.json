@@ -438,5 +438,9 @@
   "{0} · day {1}": "{0} · दिन {1}",
   "{0} · resource potential {1:0.##}": "{0} · संसाधन क्षमता {1:0.##}",
   "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\nक्षमता {2:0.##} (विश्व कुल का {3:P1}). इस क्षेत्र को मानचित्र पर दिखाएँ; कोई आदेश जारी नहीं होता.",
-  "{0}: ordered {1} of {2} selected.": "{0}: चयनित {2} में से {1} को आदेश दिया गया."
+  "{0}: ordered {1} of {2} selected.": "{0}: चयनित {2} में से {1} को आदेश दिया गया.",
+  "The world in 1986": "1986 में विश्व",
+  "1 January 1986. Gorbachev has been General Secretary for ten months; the Warsaw Pact still stands on the Elbe, Germany is two states and Yugoslavia is one. The Iran-Iraq war is in its sixth year, the Soviet army is in its seventh in Afghanistan, and from Angola to Nicaragua the Cold War is fought by proxy. A test version: the countries, borders and wars are 1986's; the era's own events, characters and parties come later.": "1 जनवरी 1986. गोर्बाचेव को महासचिव बने दस महीने हो चुके हैं; वारसा संधि अब भी एल्बे पर कायम है, जर्मनी दो राज्यों में बंटा है और यूगोस्लाविया एक है. ईरान-इराक युद्ध अपने छठे वर्ष में है, सोवियत सेना अफगानिस्तान में सातवें वर्ष में है, और अंगोला से निकारागुआ तक शीत युद्ध छद्म रूप से लड़ा जा रहा है. परीक्षण संस्करण: देश, सीमाएं और युद्ध 1986 के हैं; इस युग की अपनी घटनाएं, पात्र और दल बाद में आएंगे.",
+  "country.DDR.map": "पूर्वी जर्मनी",
+  "country.SOV.map": "सोवियत संघ"
 }

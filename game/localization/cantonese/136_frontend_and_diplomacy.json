@@ -438,5 +438,9 @@
   "{0} · day {1}": "{0} · 第 {1} 日",
   "{0} · resource potential {1:0.##}": "{0} · 資源潛力 {1:0.##}",
   "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\n潛力 {2:0.##}（佔全球總量 {3:P1}）。定位呢個地區；唔會發出任何指令。",
-  "{0}: ordered {1} of {2} selected.": "{0}：已選 {2} 支入面有 {1} 支收到指令。"
+  "{0}: ordered {1} of {2} selected.": "{0}：已選 {2} 支入面有 {1} 支收到指令。",
+  "The world in 1986": "1986 年世界局勢",
+  "1 January 1986. Gorbachev has been General Secretary for ten months; the Warsaw Pact still stands on the Elbe, Germany is two states and Yugoslavia is one. The Iran-Iraq war is in its sixth year, the Soviet army is in its seventh in Afghanistan, and from Angola to Nicaragua the Cold War is fought by proxy. A test version: the countries, borders and wars are 1986's; the era's own events, characters and parties come later.": "1986 年 1 月 1 日。戈爾巴喬夫出任總書記已經十個月；華沙公約組織仲陳兵易北河，德國分為兩個國家，南斯拉夫仲係一個整體。兩伊戰爭進入第六年，蘇軍喺阿富汗進入第七年，由安哥拉到尼加拉瓜，冷戰正透過代理人進行。測試版本：國家、邊界同戰爭都係 1986 年格局；屬於嗰個時代嘅事件、人物同政黨會喺之後加入。",
+  "country.DDR.map": "東德",
+  "country.SOV.map": "蘇聯"
 }
