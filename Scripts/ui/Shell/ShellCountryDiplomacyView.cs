@@ -57,10 +57,10 @@ internal static class ShellCountryDiplomacyView
             PopulateOwnSummary(ctx, root, world, nation, observing);
         else if (!observing && world.Player is { } player)
             PopulateBilateralCard(ctx, root, world, player, nation);
-        // Foreign sway, read only (step 9): in your own dossier the powers present in your country, in
-        // another's the largest stakes there and your own (ShellCountrySwayView).
+        // Foreign sway (steps 9 and 10): in your own dossier the powers present in your country, in
+        // another's the largest stakes there, your own, and your programmes there (ShellCountrySwayView).
         if (isOwn || (!observing && world.Player is not null))
-            ShellCountrySwayView.Populate(ctx, root, world, world.Player, nation, isOwn);
+            ShellCountrySwayView.Populate(ctx, root, world, world.Player, nation, isOwn, observing, onMutated);
 
         PopulateWars(ctx, root, world, nation);
         ShellCountryDiplomacyStanding.PopulateStandoffs(ctx, root, world, nation, openCountry);

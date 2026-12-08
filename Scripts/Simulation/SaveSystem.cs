@@ -1397,6 +1397,8 @@ public static partial class SaveSystem
         public string[] PartyIdeologyOrder;
         /// <summary>The version of the sway data (ForeignSway); 0 in a save from before step 9 of the influence design, which the load fills.</summary>
         public int SwayVersion;
+        /// <summary>The ids of the kinds of sway programme in the order of their bits (ForeignSway, step 10); absent in a save from before.</summary>
+        public string[] SwayProgrammeOrder;
 
         public static CampaignSave Capture(Campaign campaign, string modFingerprint) =>
             Capture(campaign, modFingerprint, includeRelations: true);
@@ -1462,7 +1464,8 @@ public static partial class SaveSystem
             InitialDeploymentCompleted = campaign.InitialDeploymentCompleted,
             HumanSeats = new List<int>(campaign.HumanSeats),
             PartyIdeologyOrder = campaign.PartyIdeologyOrder is { } partyOrder ? (string[])partyOrder.Clone() : null,
-            SwayVersion = campaign.SwayVersion
+            SwayVersion = campaign.SwayVersion,
+            SwayProgrammeOrder = ForeignSway.ProgrammeOrder()
         };
 
         private static void PopulateCapturedCollections(CampaignSave save, Campaign campaign, bool includeRelations)
@@ -1844,7 +1847,7 @@ public static partial class SaveSystem
             PartyPolitics.AfterLoad(campaign, PartyIdeologyOrder);
             // The index of ties built again from the loaded relations. A save from before step 9 of the
             // influence design loads as it was written; its first day fills the passive stakes (II.8).
-            ForeignSway.AfterLoad(campaign);
+            ForeignSway.AfterLoad(campaign, SwayProgrammeOrder);
         }
 
         private static Dictionary<string, int> CommodityIdTable()

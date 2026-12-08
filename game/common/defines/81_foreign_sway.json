@@ -1,7 +1,7 @@
 // Deal or Force - foreign sway, the presence one country keeps in another (Scripts/Simulation/ForeignSway.cs;
 // docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, Part II, II.6). Step 9 of the design: the stakes, their passive
-// base, the thresholds and the opinion term. The programmes, the seam with the parties, what the thresholds
-// do and the countermeasures add their numbers here in the next steps.
+// base, the thresholds and the opinion term; step 10 the programmes. The seam with the parties, what the
+// thresholds do and the countermeasures add their numbers here in the next steps.
 //
 // Each country keeps the stakes of up to six powers. About once a month, on its own week, each stake's
 // passive level is worked out (common/foreign_sway/00_passive_sources.json); each week, on the country's own
@@ -44,5 +44,58 @@
   "SwayOpinionMax": 10,
   // The era's norm sponsorship_mult (docs/PLAN_0_10_3_0_RU.md): how much a week of influence achieves.
   // 1 is the world of 2024; the eras line brings the norm itself and reads it in this place.
-  "SponsorshipMult": 1.0
+  "SponsorshipMult": 1.0,
+
+  // ---- step 10: the programmes (common/foreign_sway/10_programmes.json; II.3.1, II.3.3, II.5) ----------------
+  // false: no programme starts, runs or is paid, the computer chooses none and a public campaign gives no stake;
+  // the world is the one of step 9, bit for bit.
+  "SwayProgrammesEnabled": true,
+  // A programme's growth takes this share of itself from the other powers' stakes there, by their size (the tug of
+  // war): stakes share a country rather than add up.
+  "SwayErosion": 0.25,
+  // Every power but the one holding the sphere grows this much slower there.
+  "SwaySphereDamping": 0.85,
+  // Each sphere a power holds makes all its programmes this much dearer in political credit.
+  "SphereUpkeep": 0.15,
+  // Prices grow by half at 8000 km between the capitals: a small neighbour is cheap, a large far country dear.
+  "DistancePriceFactor": 0.5,
+  "SwayPriceDistanceKm": 8000,
+  // After four weeks without money or credit a power's weekly programmes in a country end; till then they stand still.
+  "SwayUnpaidWeeksEnd": 4,
+  // eff = (0.6 + 0.8 * (1 - ideological distance)) * (1 - R) * (1 - stake / 100) * crowding * damping * era;
+  // R = 0.15 + 0.4 * max(0, authority) + 0.3 * (1 - sway_openness of the government) + 0.3 * counter-intelligence,
+  // at most 0.8 (the laws of step 13 add to it).
+  "SwayAffinityBase": 0.6,
+  "SwayAffinitySpan": 0.8,
+  "SwayResistanceBase": 0.15,
+  "SwayResistanceAuthority": 0.4,
+  "SwayResistanceClosed": 0.3,
+  "SwayResistanceCounterIntelligence": 0.3,
+  "SwayResistanceMax": 0.8,
+  // The computer looks at its programmes once a month, each country on its own day, through the player's command.
+  // It weighs at most 12 countries (its stakes, land neighbours, three largest trade partners) and every kind:
+  // score = value * aff * afford * room * fit * liking - risk (fit: the kind's ai_weight in 10_programmes.json; liking:
+  // sway_programmes of its character in common/ai_strategy); it starts the best above SwayAiStartScore.
+  "SwayAiCycleDays": 30,
+  "SwayAiCandidates": 12,
+  "SwayAiStartScore": 0.35,
+  // afford = 1 - price a week / (SwayBudgetShare * weekly income).
+  "SwayBudgetShare": 0.03,
+  // risk = exposure * 52 * counter-intelligence * SwayAiCaution.
+  "SwayAiCaution": 1.0,
+  // value = sway_appetite * (its subject 1.5 | a rival's sphere or its own weight under pressure 1.2 | 1)
+  //         * (1 + the share of its trade with the country).
+  "SwayAiSubjectValue": 1.5,
+  "SwayAiRivalSphereValue": 1.2,
+  // A programme that has held the stake under 15 for half a year is stopped, and so is one it cannot afford.
+  "SwayAiPatienceDays": 182,
+  "SwayAiKeepAbove": 15,
+  // It layers its instruments: a country where it already runs a programme is worth 1 + SwayAiFocus to the next...
+  "SwayAiFocus": 1.5,
+  // ...and mixes them: each programme of a kind it runs makes the next of that kind worth 1 / (1 + 0.5 * how many).
+  "SwayAiKindSpread": 0.5,
+  // With no place or no money left the computer runs a public campaign instead (common/public_outreach, sway_stake),
+  // one at a time and no sooner than 180 days after it began the last one.
+  "SwayAiOutreach": true,
+  "SwayAiOutreachDays": 180
 }

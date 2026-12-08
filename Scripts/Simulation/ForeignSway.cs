@@ -161,7 +161,7 @@ public sealed partial class DiplomaticRelation
 /// the index of its trade agreements and missions (built once, kept by the commands that make them),
 /// its overlord and the proxy wars backed in it.
 /// </summary>
-public static class ForeignSway
+public static partial class ForeignSway
 {
     /// <summary>The <see cref="Campaign.SwayVersion"/> this build writes.</summary>
     public const int CurrentVersion = 1;
@@ -322,7 +322,20 @@ public static class ForeignSway
                 continue;
             }
             if (nation.SwayReviewDay == day) continue;
-            Review(c, nation, PassiveDue(c, nation, day, interval));
+            using (SimProfiler.Measure("  sway:reviews"))
+                Review(c, nation, PassiveDue(c, nation, day, interval));
+            if (++done % 16 == 0 || Campaign.StageOverdue()) yield return 0;
+        }
+        // Then the computer's month (step 10): the countries whose day of the cycle it is choose,
+        // start and stop programmes through the player's own command (ForeignSway.Programmes.cs).
+        if (!ProgrammesOn(c)) yield break;
+        var cycle = Math.Clamp(c.Defines.SwayAiCycleDays, 7, 365);
+        for (var id = (cycle - (day % cycle + cycle) % cycle) % cycle; id < nations.Count; id += cycle)
+        {
+            var actor = nations[id];
+            if (actor is null || actor.Id != id || !IsCountry(c, actor) || c.IsHumanControlled(actor)) continue;
+            using (SimProfiler.Measure("  sway:computer"))
+                AiMonth(c, actor);
             if (++done % 16 == 0 || Campaign.StageOverdue()) yield return 0;
         }
     }
@@ -383,11 +396,20 @@ public static class ForeignSway
     /// before step 9 (version 0) is not touched here - a world loads as the world that was saved - and
     /// is filled by the first day's pass, with nothing drawn (II.8).
     /// </summary>
-    public static void AfterLoad(Campaign c)
+    public static void AfterLoad(Campaign c) => AfterLoad(c, null);
+
+    /// <summary>
+    /// After a load: the indexes are built again from the loaded world when first asked, and the
+    /// programmes' masks are read in the order of kinds the save was written in (<paramref name="programmeOrder"/>,
+    /// null in a save from before step 10, which has none).
+    /// </summary>
+    public static void AfterLoad(Campaign c, string[] programmeOrder)
     {
         if (c is null) return;
         c.SwayTies = null;
+        c.SwayHeld = null;
         c.SwayTermsLive = true;
+        RemapProgrammes(c, programmeOrder);
     }
 
     /// <summary>The system switched off: every pair's term back to nothing; the stakes are kept as they stand.</summary>
@@ -405,7 +427,11 @@ public static class ForeignSway
         if (stakes is null) return;
         var removed = Scratch.Removed;
         removed.Clear();
-        for (var i = 0; i < stakes.Count; i++) removed.Add(stakes[i].Actor);
+        for (var i = 0; i < stakes.Count; i++)
+        {
+            removed.Add(stakes[i].Actor);
+            NoteUnheld(c, stakes[i].Actor, nation.Id);
+        }
         stakes.Clear();
         for (var i = 0; i < removed.Count; i++) WritePairTerm(c, nation, removed[i]);
         removed.Clear();
@@ -426,6 +452,15 @@ public static class ForeignSway
         public readonly List<int> Sponsors = new(4);
         public readonly List<(int Actor, float Passive)> Entering = new(8);
         public readonly float[] Parts = new float[SourceCount];
+        /// <summary>The week's growth from programmes and what the others' growth erodes, by the stake's place (step 10).</summary>
+        public readonly float[] Gains = new float[16];
+        public readonly float[] Erosion = new float[16];
+        /// <summary>The computer's candidates for a programme: (country, value), at most <see cref="Defines.SwayAiCandidates"/> kept.</summary>
+        public readonly List<(int Id, float Value)> AiCandidates = new(32);
+        /// <summary>How many programmes of each kind the computer's power runs, counted once a month.</summary>
+        public readonly int[] KindsRun = new int[32];
+        /// <summary>What each kind is worth in the candidate weighed, before its price and risk.</summary>
+        public readonly float[] KindWorth = new float[32];
         /// <summary>(country, backer) for every proxy backing in force, in the campaign's order.</summary>
         public readonly List<(int Target, int Sponsor)> Backing = new(32);
         public bool ImagesOn, OrganisationsOn;
@@ -522,6 +557,7 @@ public static class ForeignSway
                 if (!gone && (stake.Passive > 0f || stake.Programmes != 0 || stake.Stake >= d.SwayDropBelow)) continue;
                 stakes.RemoveAt(i);
                 scratch.Removed.Add(stake.Actor);
+                NoteUnheld(c, stake.Actor, target.Id);
             }
         }
 
@@ -560,12 +596,14 @@ public static class ForeignSway
                     (weakest < 0 || stakes[i].Stake < stakes[weakest].Stake)) weakest = i;
             if (weakest < 0) return null;
             Scratch.Removed.Add(stakes[weakest].Actor);
+            NoteUnheld(c, stakes[weakest].Actor, target.Id);
             stakes.RemoveAt(weakest);
         }
         var stake = new SwayStake { Actor = actorId, SinceDay = c.ElapsedDays };
         var at = 0;
         while (at < stakes.Count && stakes[at].Actor < actorId) at++;
         stakes.Insert(at, stake);
+        NoteHeld(c, actorId, target.Id);
         return stake;
     }
 
@@ -583,6 +621,12 @@ public static class ForeignSway
         var pull = MathF.Max(0f, d.SwayPassivePull) * SponsorshipNorm(c);
         var decay = Math.Clamp(d.SwayDecay, 0f, 1f);
         var keep = Math.Clamp(d.SwayAidWeeklyKeep, 0f, 1f);
+        // Step 10: the programmes pay their week and give their growth, and each growth takes a share
+        // of the others' stakes (II.3.1). Without a programme here nothing below changes: the week is
+        // step 9's to the bit.
+        var gains = Scratch.Gains;
+        var erosion = Scratch.Erosion;
+        var moving = ProgrammesOn(c) && ProgrammeWeek(c, target, stakes, gains, erosion);
         for (var i = 0; i < stakes.Count; i++)
         {
             var stake = stakes[i];
@@ -591,7 +635,9 @@ public static class ForeignSway
             var grows = relation is null || (relation.Stance != DiplomaticStance.AtWar && relation.Opinion >= d.SwayNoGrowthOpinion);
             var up = grows ? pull * MathF.Max(0f, stake.Passive - before) : 0f;
             var down = decay * MathF.Max(0f, before - stake.Passive);
-            stake.Stake = Math.Clamp(before + up - down, 0f, 100f);
+            stake.Stake = moving && i < gains.Length
+                ? Math.Clamp(before + gains[i] + up - down - erosion[i], 0f, 100f)
+                : Math.Clamp(before + up - down, 0f, 100f);
             stake.WeeklyDelta = stake.Stake - before;
             if (stake.AidRecent > 0f)
             {

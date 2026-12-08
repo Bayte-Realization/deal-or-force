@@ -5,7 +5,8 @@
     "cooldown_days": 240,
     "gdp_cost_share": 0.00003,
     "nation_impulse": 0.12,
-    "culture_impulse": 0.18
+    "culture_impulse": 0.18,
+    "sway_stake": 4
   },
   "public_dialogue": {
     "name": "Public dialogue",
@@ -13,6 +14,7 @@
     "cooldown_days": 180,
     "gdp_cost_share": 0.00002,
     "nation_impulse": 0.24,
-    "culture_impulse": 0
+    "culture_impulse": 0,
+    "sway_stake": 6
   }
 }

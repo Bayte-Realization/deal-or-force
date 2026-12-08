@@ -6,6 +6,11 @@
 // acts on a war it has already decided it wants, and sociability bends the opinion it wants
 // before it offers trade, a pact or an alliance. One is the ordinary case for both.
 //
+// `sway_appetite` and `sway_vigilance` are its character abroad (foreign sway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md
+// II.5): appetite multiplies what every country is worth to its programmes (0 never starts one), vigilance how
+// closely it watches other powers at home (the countermeasures). `sway_programmes` is its taste for each kind of
+// programme (common/foreign_sway/10_programmes.json), a multiple on that kind's score; a kind it does not name is 1.
+//
 // Nothing here removes a check. An aggressive profile still needs a cause, a prepared plan,
 // reachable ground and a government that could give the reason. It only decides how often a
 // country with all of that actually moves - which is the difference between a world where
@@ -16,22 +21,26 @@
     "default": {
       "spearhead_share": 0.12, "advance_share_attacker": 0.58, "advance_share_defender": 0.34,
       "defend_share": 0.26, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.18, "aggression": 1.0, "sociability": 1.0
+      "execute_planning_threshold": 0.18, "aggression": 1.0, "sociability": 1.0,
+      "sway_appetite": 1.0, "sway_vigilance": 1.0
     },
     "major_offensive": {
       "spearhead_share": 0.20, "advance_share_attacker": 0.72, "advance_share_defender": 0.46,
       "defend_share": 0.18, "offensive_stance": "Aggressive", "defensive_stance": "Balanced",
-      "execute_planning_threshold": 0.28, "aggression": 1.15, "sociability": 0.9
+      "execute_planning_threshold": 0.28, "aggression": 1.15, "sociability": 0.9,
+      "sway_appetite": 1.2, "sway_vigilance": 1.0, "sway_programmes": { "advisers": 1.3, "presence": 0.9 }
     },
     "defensive": {
       "spearhead_share": 0.06, "advance_share_attacker": 0.38, "advance_share_defender": 0.18,
       "defend_share": 0.44, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.42, "aggression": 0.7, "sociability": 1.0
+      "execute_planning_threshold": 0.42, "aggression": 0.7, "sociability": 1.0,
+      "sway_appetite": 0.8, "sway_vigilance": 1.2, "sway_programmes": { "advisers": 1.2 }
     },
     "minor_power": {
       "spearhead_share": 0.10, "advance_share_attacker": 0.52, "advance_share_defender": 0.28,
       "defend_share": 0.30, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.24, "aggression": 0.85, "sociability": 1.15
+      "execute_planning_threshold": 0.24, "aggression": 0.85, "sociability": 1.15,
+      "sway_appetite": 0.9, "sway_vigilance": 1.0, "sway_programmes": { "presence": 1.15 }
     },
 
     // --- the characters a country can have instead ----------------------------------------
@@ -40,62 +49,71 @@
     "blitzkrieg": {
       "spearhead_share": 0.30, "advance_share_attacker": 0.82, "advance_share_defender": 0.50,
       "defend_share": 0.12, "offensive_stance": "Aggressive", "defensive_stance": "Balanced",
-      "execute_planning_threshold": 0.22, "aggression": 1.5, "sociability": 0.8
+      "execute_planning_threshold": 0.22, "aggression": 1.5, "sociability": 0.8,
+      "sway_appetite": 0.7, "sway_vigilance": 0.9, "sway_programmes": { "advisers": 1.4, "investment": 0.8 }
     },
     // Grinds forward and keeps what it takes. Slow to start, hard to stop, and it does not
     // care much how many men the ground costs.
     "attrition": {
       "spearhead_share": 0.06, "advance_share_attacker": 0.40, "advance_share_defender": 0.14,
       "defend_share": 0.64, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.42, "aggression": 1.05, "sociability": 0.85
+      "execute_planning_threshold": 0.42, "aggression": 1.05, "sociability": 0.85,
+      "sway_appetite": 0.8, "sway_vigilance": 1.1
     },
     // Every formation on its own ground and none of them anywhere else. Attacks almost never,
     // and is unpleasant to attack.
     "fortress": {
       "spearhead_share": 0.04, "advance_share_attacker": 0.30, "advance_share_defender": 0.14,
       "defend_share": 0.52, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.46, "aggression": 0.55, "sociability": 0.95
+      "execute_planning_threshold": 0.46, "aggression": 0.55, "sociability": 0.95,
+      "sway_appetite": 0.6, "sway_vigilance": 1.4, "sway_programmes": { "advisers": 1.2 }
     },
     // Fights far from home, which needs a navy, a plan and a reason: goes to war readily but
     // only where it can actually arrive.
     "expeditionary": {
       "spearhead_share": 0.18, "advance_share_attacker": 0.62, "advance_share_defender": 0.40,
       "defend_share": 0.22, "offensive_stance": "Aggressive", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.30, "aggression": 1.25, "sociability": 1.0
+      "execute_planning_threshold": 0.30, "aggression": 1.25, "sociability": 1.0,
+      "sway_appetite": 1.3, "sway_vigilance": 1.0, "sway_programmes": { "advisers": 1.4 }
     },
     // A large army that exists to hold the country together and to be seen holding it
     // together. Rarely leaves, rarely invites anybody in.
     "garrison_state": {
       "spearhead_share": 0.05, "advance_share_attacker": 0.32, "advance_share_defender": 0.16,
       "defend_share": 0.48, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.44, "aggression": 0.5, "sociability": 0.85
+      "execute_planning_threshold": 0.44, "aggression": 0.5, "sociability": 0.85,
+      "sway_appetite": 0.7, "sway_vigilance": 1.3, "sway_programmes": { "advisers": 1.25 }
     },
     // Treaties before battles: reaches out early and often, and keeps its army small enough
     // that it has to.
     "trading_state": {
       "spearhead_share": 0.08, "advance_share_attacker": 0.44, "advance_share_defender": 0.24,
       "defend_share": 0.34, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.36, "aggression": 0.6, "sociability": 1.35
+      "execute_planning_threshold": 0.36, "aggression": 0.6, "sociability": 1.35,
+      "sway_appetite": 1.3, "sway_vigilance": 0.9, "sway_programmes": { "investment": 1.6, "presence": 1.1, "advisers": 0.7 }
     },
     // Has a list of things it considers its own, and works down it. The most dangerous
     // character here, and the one most likely to be isolated for it.
     "irredentist": {
       "spearhead_share": 0.16, "advance_share_attacker": 0.70, "advance_share_defender": 0.42,
       "defend_share": 0.22, "offensive_stance": "Aggressive", "defensive_stance": "Balanced",
-      "execute_planning_threshold": 0.20, "aggression": 1.4, "sociability": 0.75
+      "execute_planning_threshold": 0.20, "aggression": 1.4, "sociability": 0.75,
+      "sway_appetite": 1.2, "sway_vigilance": 1.2, "sway_programmes": { "presence": 1.4, "investment": 0.8 }
     },
     // Wants to be left alone by everybody, including its own neighbours.
     "isolated": {
       "spearhead_share": 0.06, "advance_share_attacker": 0.40, "advance_share_defender": 0.20,
       "defend_share": 0.42, "offensive_stance": "Balanced", "defensive_stance": "Cautious",
-      "execute_planning_threshold": 0.40, "aggression": 0.8, "sociability": 0.6
+      "execute_planning_threshold": 0.40, "aggression": 0.8, "sociability": 0.6,
+      "sway_appetite": 0.4, "sway_vigilance": 1.5
     },
     // Guards its home waters fiercely while preparing amphibious thrusts and courting
     // maritime partners to reclaim lost homeland across a strait.
     "maritime_reclaimer": {
       "spearhead_share": 0.22, "advance_share_attacker": 0.74, "advance_share_defender": 0.42,
       "defend_share": 0.20, "offensive_stance": "Aggressive", "defensive_stance": "Balanced",
-      "execute_planning_threshold": 0.20, "aggression": 1.45, "sociability": 1.25
+      "execute_planning_threshold": 0.20, "aggression": 1.45, "sociability": 1.25,
+      "sway_appetite": 1.1, "sway_vigilance": 1.1, "sway_programmes": { "investment": 1.25 }
     }
   },
 

@@ -165,6 +165,15 @@ public static partial class CampaignFingerprint
             Mix(ref hash, stake.Programmes);
             MixText(ref hash, stake.BackedPartyId ?? "");
             Mix(ref hash, stake.Tier);
+            // The programmes' counters (step 10), once one has ever run: a world without programmes mixes as before.
+            if (stake.ProgrammesSinceDay != -1 || stake.LastPaidDay != -1 || stake.UnpaidWeeks != 0 || stake.InvestmentWeeksLeft != 0)
+            {
+                MixText(ref hash, "sway_programmes");
+                Mix(ref hash, stake.ProgrammesSinceDay);
+                Mix(ref hash, stake.LastPaidDay);
+                Mix(ref hash, stake.UnpaidWeeks);
+                Mix(ref hash, stake.InvestmentWeeksLeft);
+            }
         }
     }
 

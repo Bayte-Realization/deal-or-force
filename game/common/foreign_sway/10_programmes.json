@@ -1,0 +1,73 @@
+// Deal or Force - the programmes of foreign sway (Scripts/Simulation/ForeignSway.Programmes.cs;
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, II.3.1, II.3.3 and II.6). Step 10 of the design.
+//
+// A programme is what a power pays for, week after week, to raise its stake in a country beyond the
+// passive base. Each week, on the country's own day, it adds growth * eff to the stake, where
+//   eff = (0.6 + 0.8 * (1 - ideological distance)) * (1 - resistance) * (1 - stake / 100)
+//         * crowding * (0.85 when another power holds the sphere here) * the era's sponsorship_mult,
+// and a quarter of that growth is taken from the other powers' stakes there (the tug of war).
+// The scalars are in common/defines/81_foreign_sway.json; the places a power has, in 00_passive_sources.json.
+//
+// Fields of a programme (a mod may add a kind whole, with the next bit; 31 at most):
+//   name                    the English name; the game shows shell.sway.programme_<id> when translated
+//   reach                   who it works through: public, elites, military, party (for the dossier)
+//   growth                  points a week before eff
+//   gdp_cost_share          paid each week: this share of the target's GDP times the distance factor
+//                           (1 + DistancePriceFactor * min(1, km between capitals / SwayPriceDistanceKm))
+//   political_points        political credit each week, dearer by SphereUpkeep for every sphere the power holds
+//   weeks                   0: runs until stopped; more: ends by itself after so many weeks (one such kind a stake)
+//   one_off_gdp_share       paid once at the start, the same way as gdp_cost_share
+//   one_off_to_target       the share of that payment that goes into the target's treasury
+//   trade_agreement_growth  growth multiplied by this while the two hold a trade agreement
+//   exposure                the weekly chance of being found out (read from step 11; the computer weighs it now)
+//   public_image_weekly     each paid week the country's people think this much better of the power
+//   army_experience_weekly  each paid week the target's army gains this much experience
+//   ai_weight               how the computer weighs the kind (1 leaves the design's score), times ai_trade_agreement
+//                           in a country it holds a trade agreement with and ai_ally in its ally or subject
+//   requires                not_at_war (a war ends every programme between the two), min_opinion of the
+//                           target's government towards the power, or_alliance (an alliance will do instead);
+//                           a week without the opinion it needs is neither paid nor grown
+{
+  "programmes": {
+    "presence": {
+      "name": "Culture and media",
+      "reach": "public",
+      "growth": 0.8,
+      "gdp_cost_share": 0.00002,
+      "political_points": 0.05,
+      "exposure": 0.001,
+      // About the design's 0.05 a month.
+      "public_image_weekly": 0.012,
+      "ai_weight": 1.0,
+      "requires": { "not_at_war": true }
+    },
+    "investment": {
+      "name": "Investment and loans",
+      "reach": "elites",
+      // +6 over 12 weeks before eff; a trade agreement doubles it.
+      "growth": 0.5,
+      "weeks": 12,
+      "one_off_gdp_share": 0.002,
+      "one_off_to_target": 0.5,
+      "trade_agreement_growth": 2.0,
+      // The computer lends where it trades: the doubled growth makes it the better choice there.
+      "ai_weight": 0.7,
+      "ai_trade_agreement": 1.8,
+      "requires": { "not_at_war": true }
+    },
+    "advisers": {
+      "name": "Advisers and training",
+      "reach": "military",
+      "growth": 0.6,
+      "gdp_cost_share": 0.00003,
+      "political_points": 0.1,
+      "exposure": 0.001,
+      // A quarter of what a week of peace teaches an army by itself.
+      "army_experience_weekly": 0.05,
+      // The computer trains the armies of its allies and subjects first.
+      "ai_weight": 1.0,
+      "ai_ally": 1.3,
+      "requires": { "not_at_war": true, "min_opinion": 10, "or_alliance": true }
+    }
+  }
+}

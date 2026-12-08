@@ -8,14 +8,20 @@ namespace DealOrForce;
 
 /// <summary>
 /// The "Influence" block of the dossier's Diplomacy tab (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
-/// II.1 and II.7, step 9): read only. In another country's dossier the three largest stakes as bars
+/// II.1 and II.7, steps 9 and 10). In another country's dossier the three largest stakes as bars
 /// marked at the three thresholds (the powers other than you only with a network there that opens
-/// the dossier), your own stake, its weekly change and the sources of its passive base. In your own
-/// dossier the powers present in your country. No button; every row is clipped to the card, so the
-/// block keeps to a phone's 600 px at any interface size. Zero simulation mutations; no raw colour.
+/// the dossier), your own stake, its weekly change and the sources of its passive base, and one
+/// button, "Start a programme", that opens the programmes there: each with its price, a running one
+/// with "Stop", the others with "Start" or why not (II.7: +1 button at rest). Both go through
+/// <see cref="SwayCommand"/>, the computer's own command. In your own dossier the powers present in
+/// your country. Every row is clipped to the card, so the block keeps to a phone's 600 px at any
+/// interface size. No raw colour.
 /// </summary>
 internal static class ShellCountrySwayView
 {
+    /// <summary>The country whose programmes list is open (-1: none), kept while the dossier is drawn again.</summary>
+    private static int _programmesOpenFor = -1;
+
     private static readonly string[] SourceKeys =
     {
         "shell.sway.source_trade", "shell.sway.source_mission", "shell.sway.source_organisations",
@@ -23,18 +29,21 @@ internal static class ShellCountrySwayView
         "shell.sway.source_identity", "shell.sway.source_esteem"
     };
 
-    public static void Populate(ShellContext ctx, VBoxContainer root, Campaign world, Nation player, Nation nation, bool isOwn)
+    public static void Populate(ShellContext ctx, VBoxContainer root, Campaign world, Nation player, Nation nation, bool isOwn,
+        bool observing = false, Action onMutated = null)
     {
         if (world is null || nation is null || !ForeignSway.Enabled(world)) return;
         if (isOwn) PopulateOwn(ctx, root, world, nation);
-        else if (player is not null) PopulateForeign(ctx, root, world, player, nation);
+        else if (player is not null) PopulateForeign(ctx, root, world, player, nation, observing, onMutated);
     }
 
-    private static void PopulateForeign(ShellContext ctx, VBoxContainer root, Campaign world, Nation player, Nation nation)
+    private static void PopulateForeign(ShellContext ctx, VBoxContainer root, Campaign world, Nation player, Nation nation,
+        bool observing, Action onMutated)
     {
         var stakes = nation.SwayStakes;
         var mine = ForeignSway.StakeOf(nation, player.Id);
-        if (stakes is not { Count: > 0 } && mine is null) return;
+        var programmes = !observing && ForeignSway.ProgrammesOn(world) && ForeignSway.IsCountry(world, nation);
+        if (stakes is not { Count: > 0 } && mine is null && !programmes) return;
         var seesAll = CampaignIntel.PlayerCanInspect(world, nation.Id);
         var largest = ForeignSway.Largest(nation);
         var card = ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipSwayCard", "icon_world",
@@ -55,24 +64,149 @@ internal static class ShellCountrySwayView
             card.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, Loc.Get("shell.sway.others_hidden"), "shell.sans", 10, "shell.paper_faint", clip: true));
 
         if (mine is null)
-        {
             card.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, Loc.Get("shell.sway.yours_none"), "shell.sans", 11, "shell.paper_muted", clip: true));
-            return;
-        }
-        var line = ShellCountryDiplomacyView.MakeLabel(ctx,
-            Loc.Format("shell.sway.yours_fmt", Points(mine.Stake), Weekly(mine.WeeklyDelta)) + " · " + TierName(mine.Tier),
-            "shell.sans", 11, "shell.paper", clip: true);
-        line.MouseFilter = Control.MouseFilterEnum.Stop;
-        line.TooltipText = Ui.Tip(Loc.Get("shell.sway.hint"));
-        card.AddChild(line);
-        var reasons = Reasons(world, nation, player);
-        if (reasons.Length > 0)
+        else
         {
-            var why = ShellCountryDiplomacyView.MakeLabel(ctx, reasons, "shell.sans", 10, "shell.paper_faint");
-            why.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            why.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            card.AddChild(why);
+            var line = ShellCountryDiplomacyView.MakeLabel(ctx,
+                Loc.Format("shell.sway.yours_fmt", Points(mine.Stake), Weekly(mine.WeeklyDelta)) + " · " + TierName(mine.Tier),
+                "shell.sans", 11, "shell.paper", clip: true);
+            line.MouseFilter = Control.MouseFilterEnum.Stop;
+            line.TooltipText = Ui.Tip(Loc.Get("shell.sway.hint"));
+            card.AddChild(line);
+            var reasons = Reasons(world, nation, player);
+            if (reasons.Length > 0)
+            {
+                var why = ShellCountryDiplomacyView.MakeLabel(ctx, reasons, "shell.sans", 10, "shell.paper_faint");
+                why.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                why.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                card.AddChild(why);
+            }
         }
+        if (programmes) AddProgrammes(ctx, card, world, player, nation, mine, onMutated);
+    }
+
+    /// <summary>
+    /// "Start a programme" (II.1, II.7): one button at rest; it opens the kinds of programme there,
+    /// your places in use, each kind's price and what it does, and its own Start or Stop with the
+    /// reason it cannot be done. Both run <see cref="SwayCommand"/> through the campaign's queue.
+    /// </summary>
+    private static void AddProgrammes(ShellContext ctx, VBoxContainer card, Campaign world, Nation player, Nation nation,
+        SwayStake mine, Action onMutated)
+    {
+        var running = mine?.Programmes ?? 0;
+        var count = System.Numerics.BitOperations.PopCount((uint)running);
+        var toggle = MakeButton(ctx, "ShellSwayProgrammes",
+            count > 0 ? Loc.Format("shell.sway.programmes_fmt", count) : Loc.Get("shell.sway.programmes_button"),
+            disabled: false, Loc.Get("shell.sway.programmes_hint"));
+        card.AddChild(toggle);
+        var list = new VBoxContainer
+        {
+            Name = "ShellSwayProgrammeList", Visible = _programmesOpenFor == nation.Id, ClipContents = true,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        list.AddThemeConstantOverride("separation", 4);
+        card.AddChild(list);
+        var target = nation.Id;
+        toggle.Pressed += () =>
+        {
+            ctx.PlayCue?.Invoke("ui_select");
+            list.Visible = !list.Visible;
+            _programmesOpenFor = list.Visible ? target : -1;
+        };
+
+        var d = world.Defines;
+        list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
+            Loc.Format("shell.sway.places_fmt", ForeignSway.ProgrammesRun(world, player.Id), ForeignSway.Places(player),
+                ForeignSway.SpheresHeld(world, player.Id)),
+            "shell.sans", 10, "shell.paper_faint", clip: true));
+        foreach (var p in ForeignSwayCatalog.Programmes)
+        {
+            var on = (running & p.Bit) != 0;
+            var row = new HBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            row.AddThemeConstantOverride("separation", 6);
+            list.AddChild(row);
+            var text = new VBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            text.AddThemeConstantOverride("separation", 0);
+            row.AddChild(text);
+            var name = ShellCountryDiplomacyView.MakeLabel(ctx, ProgrammeName(p), "shell.sans", 11,
+                on ? "shell.state.info" : "shell.paper", clip: true, expand: true);
+            name.MouseFilter = Control.MouseFilterEnum.Stop;
+            name.TooltipText = Ui.Tip(ProgrammeHint(p));
+            text.AddChild(name);
+            text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, PriceLine(world, d, p, player, nation, mine, on),
+                "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
+
+            var action = on ? SwayAction.Stop : SwayAction.Start;
+            var refusal = ForeignSway.Refusal(world, player.Id, target, action, p.Id);
+            var button = MakeButton(ctx, "ShellSwayProgramme_" + p.Id,
+                Loc.Get(on ? "shell.sway.stop" : "shell.sway.start"), refusal.Length > 0,
+                refusal.Length > 0 ? refusal : ProgrammeHint(p));
+            button.CustomMinimumSize = new Vector2(84, 26);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+            var id = p.Id;
+            button.Pressed += () =>
+            {
+                ctx.PlayCue?.Invoke("ui_select");
+                _programmesOpenFor = target;
+                world.Commands.Enqueue(new SwayCommand { IssuerId = player.Id, TargetId = target, Action = action, Programme = id });
+                world.Commands.ApplyAll(world);
+                onMutated?.Invoke();
+            };
+            row.AddChild(button);
+        }
+    }
+
+    /// <summary>The kind's name in the player's language, the data's English name when not translated.</summary>
+    internal static string ProgrammeName(SwayProgramme p)
+    {
+        var key = "shell.sway.programme_" + p.Id;
+        var text = Loc.Get(key);
+        return text == key ? p.Name : text;
+    }
+
+    private static string ProgrammeHint(SwayProgramme p)
+    {
+        var key = "shell.sway.programme_hint_" + p.Id;
+        var text = Loc.Get(key);
+        return text == key ? ProgrammeName(p) : text;
+    }
+
+    /// <summary>"0.02 bn and 0.05 credit a week" or "1.2 bn once, 8 weeks left"; a running one says it is running or unpaid.</summary>
+    private static string PriceLine(Campaign world, Defines d, SwayProgramme p, Nation player, Nation nation, SwayStake mine, bool on)
+    {
+        string price;
+        if (p.Timed)
+            price = Loc.Format("shell.sway.price_once_fmt", Fmt.Money(ForeignSway.OneOffMoney(d, p, player, nation)),
+                on && mine is not null ? mine.InvestmentWeeksLeft : p.Weeks);
+        else
+            price = Loc.Format("shell.sway.price_weekly_fmt", Fmt.Money(ForeignSway.WeeklyMoney(d, p, player, nation)),
+                Fmt.Number(ForeignSway.WeeklyCredit(world, p, player.Id), "0.##"));
+        if (!on) return price;
+        return mine is { UnpaidWeeks: > 0 } && !p.Timed
+            ? price + " · " + Loc.Format("shell.sway.unpaid_fmt", mine.UnpaidWeeks)
+            : price + " · " + Loc.Get("shell.sway.running");
+    }
+
+    private static Button MakeButton(ShellContext ctx, string name, string text, bool disabled, string tip)
+    {
+        var button = new Button
+        {
+            Name = name, Text = text, Disabled = disabled, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            CustomMinimumSize = new Vector2(0, 28), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            FocusMode = Control.FocusModeEnum.None,
+            MouseDefaultCursorShape = disabled ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
+            TooltipText = string.IsNullOrEmpty(tip) ? "" : Ui.Tip(tip)
+        };
+        button.AddThemeStyleboxOverride("normal", ctx.BorderedBox("shell.plate_top", "shell.engrave", 1, 2, 6, 3, 6, 3));
+        button.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 6, 3, 6, 3));
+        button.AddThemeStyleboxOverride("disabled", ctx.BorderedBox("shell.well_bottom", "shell.rule", 1, 2, 6, 3, 6, 3));
+        button.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 6, padY: 3));
+        button.AddThemeFontOverride("font", ctx.Font("shell.sans"));
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        button.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        button.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_ghost"));
+        return button;
     }
 
     private static void PopulateOwn(ShellContext ctx, VBoxContainer root, Campaign world, Nation nation)

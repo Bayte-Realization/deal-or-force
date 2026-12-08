@@ -32,6 +32,23 @@ public sealed record AiStrategyDefinition(
     /// opinions should not behave alike, and with this they do not.
     /// </summary>
     public float Sociability { get; init; } = 1f;
+
+    /// <summary>
+    /// How much this country wants presence abroad (foreign sway's programmes, II.5 of
+    /// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md), as a multiple on what every candidate country is
+    /// worth to it. 0 never starts a programme; 1 is the ordinary case.
+    /// </summary>
+    public float SwayAppetite { get; init; } = 1f;
+
+    /// <summary>How closely it watches other powers' presence at home (read by the countermeasures of step 13); 1 is the ordinary case.</summary>
+    public float SwayVigilance { get; init; } = 1f;
+
+    /// <summary>Its taste for each kind of programme by id (<c>sway_programmes</c>), a multiple on the kind's score; a kind it does not name is 1.</summary>
+    public IReadOnlyDictionary<string, float> SwayProgrammes { get; init; }
+
+    /// <summary>Its taste for one kind of programme, 1 when the profile does not name it.</summary>
+    public float SwayPreference(string programmeId) =>
+        SwayProgrammes is not null && programmeId is not null && SwayProgrammes.TryGetValue(programmeId, out var liking) ? liking : 1f;
 }
 
 /// <summary>Moddable operational doctrine profiles used by the same order commands as players.</summary>
@@ -106,7 +123,11 @@ public static class AiStrategyCatalog
                 // range rather than to 0..1: the point of an aggressive profile is to be above
                 // one, and of a cautious one to be below it.
                 Aggression = M.Clamp(Number("aggression", baseline.Aggression), 0.25f, 2.5f),
-                Sociability = M.Clamp(Number("sociability", baseline.Sociability), 0.25f, 2.5f)
+                Sociability = M.Clamp(Number("sociability", baseline.Sociability), 0.25f, 2.5f),
+                // Its character abroad (foreign sway's programmes): 0 to 3, 1 the ordinary case.
+                SwayAppetite = M.Clamp(Number("sway_appetite", baseline.SwayAppetite), 0f, 3f),
+                SwayVigilance = M.Clamp(Number("sway_vigilance", baseline.SwayVigilance), 0f, 3f),
+                SwayProgrammes = Likings(value, baseline.SwayProgrammes, entry.Name, errors)
             };
             if (profile.SpearheadShare > profile.AdvanceShareAttacker || profile.AdvanceShareAttacker + profile.DefendShare > 1.05f)
             {
@@ -120,6 +141,28 @@ public static class AiStrategyCatalog
                 if (entry.Value.ValueKind == JsonValueKind.String && Definitions.ContainsKey(entry.Value.GetString() ?? ""))
                     CountryProfiles[entry.Name] = entry.Value.GetString()!;
                 else errors?.Add($"Country '{entry.Name}' references an unknown AI profile '{entry.Value.GetString()}'.");
+    }
+
+    /// <summary><c>sway_programmes</c>: kind id -> a multiple from 0 to 3; what the profile does not name stays as the baseline had it.</summary>
+    private static IReadOnlyDictionary<string, float> Likings(JsonElement value, IReadOnlyDictionary<string, float> baseline,
+        string profile, List<string> errors)
+    {
+        if (!value.TryGetProperty("sway_programmes", out var element)) return baseline;
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            errors?.Add($"AI profile '{profile}': sway_programmes is an object of programme -> multiple.");
+            return baseline;
+        }
+        var likings = baseline is null
+            ? new Dictionary<string, float>(StringComparer.Ordinal)
+            : new Dictionary<string, float>(baseline, StringComparer.Ordinal);
+        foreach (var kind in element.EnumerateObject())
+        {
+            if (kind.Value.ValueKind == JsonValueKind.Number && kind.Value.TryGetSingle(out var liking) && float.IsFinite(liking))
+                likings[kind.Name] = M.Clamp(liking, 0f, 3f);
+            else errors?.Add($"AI profile '{profile}': sway_programmes.{kind.Name} is a number.");
+        }
+        return likings;
     }
 
     /// <summary>
