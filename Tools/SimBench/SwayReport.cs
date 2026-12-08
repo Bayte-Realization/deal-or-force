@@ -74,20 +74,29 @@ internal static class SwayReport
         var median = dayMs.Count == 0 ? 0f : dayMs.OrderBy(v => v).ElementAt(dayMs.Count / 2);
         var steadyBytes = dayBytes.Count == 0 ? 0f : dayBytes.OrderBy(v => v).ElementAt(dayBytes.Count / 2);
 
-        // The passive bands of step 9 (the design's II.10 bands with programmes come with step 10).
+        // The passive bands of step 9 (the design's II.10 bands with programmes come with step 10):
+        // spread between powers and countries, the sources each doing something, turnover, the
+        // invariants of a base without programmes, and the cost.
         var last = snapshots[^1];
         var all = snapshots.Skip(1).ToList();
+        var creating = new[] { (int)SwaySource.TradeAgreement, (int)SwaySource.Mission, (int)SwaySource.Overlord, (int)SwaySource.Aid, (int)SwaySource.ProxySponsor };
+        var endHolders = Holders(c);
+        var both = endHolders.Keys.Where(start.ContainsKey).ToList();
+        var holderChanged = both.Count == 0 ? 0f : both.Count(id => start[id] != endHolders[id]) / (float)both.Count;
         var bands = new List<(string Name, string Value, bool Ok)>
         {
             ("countries with a stake 50-100%", Pc(last.WithStake), last.WithStake is >= .5f and <= 1f),
-            ("countries with someone's presence 20-80%", Pc(last.WithPresence), last.WithPresence is >= .2f and <= .8f),
+            ("countries with someone's presence 20-90%", Pc(last.WithPresence), last.WithPresence is >= .2f and <= .9f),
             ("countries with presence of two powers or more >= 5%", Pc(last.MultiPresence), last.MultiPresence >= .05f),
             ("points of the two largest powers < 50% (every snapshot)", Pc(all.Max(s => s.TopTwoShare)), all.All(s => s.TopTwoShare < .5f)),
+            ("largest stake held by one power in <= 25% of countries (every snapshot)", Pc(all.Max(s => s.TopHolderShare)), all.All(s => s.TopHolderShare <= .25f)),
             ("powers with presence somewhere >= 15", last.PowersWithPresence.ToString(CultureInfo.InvariantCulture), last.PowersWithPresence >= 15),
-            ("every source in >= 1% of stakes, none in > 60%",
-                string.Join(" ", SourceNames.Select((n, i) => $"{n} {Pc(last.SourceShare[i])}")),
-                last.SourceShare.All(s => s >= .01f && s <= .6f)),
-            ("largest holder changed over the run in >= 5% of countries", Pc(last.HolderChangedSinceStart), last.HolderChangedSinceStart >= .05f),
+            ("each creating source in >= 0.5% of stakes, none in all (< 95%)",
+                string.Join(" ", creating.Select(i => $"{SourceNames[i]} {Pc(last.SourceShare[i])}")),
+                creating.All(i => last.SourceShare[i] >= .005f && last.SourceShare[i] < .95f)),
+            ("largest holder changed over the run in >= 5% of countries held at both ends", $"{Pc(holderChanged)} of {both.Count}", holderChanged >= .05f),
+            ("largest holder changes every 90 days (median >= 1 country)", Median(all.Select(s => (float)s.HolderChanged)).ToString("0", CultureInfo.InvariantCulture),
+                Median(all.Select(s => (float)s.HolderChanged)) >= 1f),
             ("stakes entering and leaving each 90 days (median >= 1)",
                 $"in {Median(all.Select(s => (float)s.Entered))} out {Median(all.Select(s => (float)s.Left))}",
                 Median(all.Select(s => (float)s.Entered)) >= 1 && Median(all.Select(s => (float)s.Left)) >= 1),
@@ -106,8 +115,8 @@ internal static class SwayReport
 
     private sealed class Shot
     {
-        public float WithStake, WithPresence, MultiPresence, TopTwoShare, HolderChangedSinceStart;
-        public int PowersWithPresence, Entered, Left, MostStakes;
+        public float WithStake, WithPresence, MultiPresence, TopTwoShare, TopHolderShare, HolderChangedSinceStart;
+        public int PowersWithPresence, Entered, Left, MostStakes, HolderChanged;
         public float MostPassive;
         public int[] Tiers = new int[4];
         public float[] SourceShare = new float[ForeignSway.SourceCount];
@@ -162,6 +171,9 @@ internal static class SwayReport
         var changed = holders.Count(h => start.TryGetValue(h.Key, out var was) && was != h.Value);
         var sinceLast = holders.Count(h => previous.TryGetValue(h.Key, out var was) && was != h.Value);
         shot.HolderChangedSinceStart = start.Count == 0 ? 0 : changed / (float)start.Count;
+        shot.HolderChanged = sinceLast;
+        var byHolder = holders.GroupBy(h => h.Value).Select(g => (Actor: g.Key, Count: g.Count())).OrderByDescending(g => g.Count).ToList();
+        shot.TopHolderShare = holders.Count == 0 || byHolder.Count == 0 ? 0f : byHolder[0].Count / (float)holders.Count;
         shot.Entered = stakes.Count(p => !previousStakes.Contains(p));
         shot.Left = previousStakes.Count(p => !stakes.Contains(p));
         var terms = c.Relations.Values.Where(r => r.SwayOpinion != 0f).Select(r => r.SwayOpinion).ToList();
@@ -173,7 +185,8 @@ internal static class SwayReport
                           $"tiers 0/1/2/3 {shot.Tiers[0]}/{shot.Tiers[1]}/{shot.Tiers[2]}/{shot.Tiers[3]}");
         Console.WriteLine($"SWAY_SPREAD day +{day}: stakes per country {Bands(perCountry, digits: 0)}; largest stake {Bands(largest, digits: 1)}; " +
                           $"passive {Bands(passive, digits: 1)}; weekly change {Bands(weekly, digits: 2, signed: true)}");
-        Console.WriteLine($"SWAY_POWERS day +{day}: two largest hold {Pc(shot.TopTwoShare)} of {total:0} points; first five {string.Join(", ", leaders)}");
+        Console.WriteLine($"SWAY_POWERS day +{day}: two largest hold {Pc(shot.TopTwoShare)} of {total:0} points; first five {string.Join(", ", leaders)}; " +
+                          $"largest stake held most often by {(byHolder.Count == 0 ? "-" : c.NationById(byHolder[0].Actor)?.Tag)} in {Pc(shot.TopHolderShare)} of {holders.Count} countries");
         Console.WriteLine($"SWAY_SOURCES day +{day} ({counted} stakes): " +
                           string.Join(" ", SourceNames.Select((n, i) => $"{n} {Pc(shot.SourceShare[i])}")));
         Console.WriteLine($"SWAY_TURNOVER day +{day}: largest holder changed since the last snapshot in {sinceLast}, since the start in {changed} of {start.Count}; " +

@@ -192,6 +192,7 @@ public static class FingerprintPartsTests
         s1Off.Defines.MandateFromPopularity = false;
         s1Off.Defines.PartyElections = false;
         s1Off.Defines.PoliticsStrikesPlayers = false;
+        s1Off.Defines.ForeignSwayEnabled = false;
         s1Off.IsPaused = false;
         for (var d = 0; d < 30; d++) s1Off.TickDay();
         // The same world as step 5 left it: elections from parties off, the player's country (Serbia)
@@ -207,8 +208,22 @@ public static class FingerprintPartsTests
         s1Five.AttachProvinceTopology(s1FiveMap);
         s1Five.Defines.PartyElections = false;
         s1Five.Defines.PoliticsStrikesPlayers = false;
+        s1Five.Defines.ForeignSwayEnabled = false;
         s1Five.IsPaused = false;
         for (var d = 0; d < 30; d++) s1Five.TickDay();
+        // The same world as step 8 left it: no foreign sway (step 9 of the influence design).
+        var s1NoSway = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoSwayMap, out var s1NoSwayMsg), s1NoSwayMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noSwayHydrology, out _))
+            s1NoSwayMap.AttachHydrology(noSwayHydrology);
+        s1NoSway.AttachProvinceTopology(s1NoSwayMap);
+        s1NoSway.Defines.ForeignSwayEnabled = false;
+        s1NoSway.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoSway.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
@@ -269,8 +284,18 @@ public static class FingerprintPartsTests
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
         Check(CampaignFingerprint.Of(s1Five) == 17918603645641098620UL && WithoutDoctrineCancelHash(s1Five) == 6845563275393232093UL,
             $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
-        Check(s1Day30Before == 7564504596371179796UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 2688928515768307357UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(CampaignFingerprint.Of(s1NoSway) == 2688928515768307357UL && WithoutDoctrineCancelHash(s1NoSway) == 7564504596371179796UL,
+            $"seed 1 day 30 without foreign sway restores the step-8 baselines exactly ({CampaignFingerprint.Of(s1NoSway)} / {WithoutDoctrineCancelHash(s1NoSway)})");
+        // Moved on 8 December 2026 by step 9 of the influence design (foreign sway, work/influence-0103),
+        // by one switch and nothing else. Every country keeps the stakes of foreign powers with their
+        // passive base, filled on the first day (CampaignFingerprint.MixNationSway, "sway_version"), and
+        // the pair's term of opinion enters the batch settle and Explain (ForeignSway.OpinionTerm; the
+        // relation mixes it as "sway_opinion"), which moves the opinions and the world with them. Proof:
+        // with Defines.ForeignSwayEnabled false this test gives the step-8 values 2688928515768307357 /
+        // 7564504596371179796 bit for bit (s1NoSway above); s1Off and s1Five turn it off too, so their
+        // older proofs hold unchanged. The values below were read on this branch (FPVAL).
+        Check(s1Day30Before == 3893216703140192250UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 14428214732943893347UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

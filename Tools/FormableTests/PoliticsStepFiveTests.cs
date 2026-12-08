@@ -732,6 +732,8 @@ public static class PoliticsStepFiveTests
         before.Defines.MandateFromPopularity = false;
         before.Defines.PartyElections = false;
         before.Defines.PoliticsStrikesPlayers = false;
+        // Step 4's world had no foreign sway either (step 9 of the influence design).
+        before.Defines.ForeignSwayEnabled = false;
         before.IsPaused = false;
         var off = new List<string>();
         for (var day = 1; day <= 90; day++)
