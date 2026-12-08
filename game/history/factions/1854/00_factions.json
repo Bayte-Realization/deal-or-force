@@ -1,0 +1,141 @@
+{
+  "factions": [
+    {
+      "id": "nian_rebellion_1854",
+      "tag": "NIA",
+      "name": "Nian Rebellion",
+      "parent": "QIN",
+      "colour": "#b54a3f",
+      "description": "Mounted agrarian insurgents across the Huai River plain in northern Anhui, Henan and Shandong, striking Qing garrisons in loose coordination with the Taiping.",
+      "capital": "Bengbu",
+      "capital_at": [
+        117.39,
+        32.92
+      ],
+      "government": "provisional_government",
+      "ideology": "agrarianism",
+      "peoples": [
+        "han"
+      ],
+      "areas": [
+        [
+          [
+            114.5,
+            32.6
+          ],
+          [
+            118.2,
+            32.6
+          ],
+          [
+            118.2,
+            34.4
+          ],
+          [
+            114.5,
+            34.4
+          ]
+        ]
+      ],
+      "relation": "war",
+      "fighters": 45000,
+      "militia": 4,
+      "stability": 0.42,
+      "war_support": 0.82,
+      "claims_state": false,
+      "war_name": "Nian Rebellion"
+    },
+    {
+      "id": "small_swords_shanghai_1854",
+      "tag": "SHX",
+      "name": "Small Swords Society",
+      "parent": "QIN",
+      "colour": "#c83e37",
+      "description": "Triad-affiliated insurgents holding the walled city of Shanghai since September 1853 alongside coastal Fujian networks.",
+      "capital": "Shanghai",
+      "capital_at": [
+        121.47,
+        31.23
+      ],
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "peoples": [
+        "han"
+      ],
+      "areas": [
+        [
+          [
+            121.1,
+            30.8
+          ],
+          [
+            122.0,
+            30.8
+          ],
+          [
+            122.0,
+            31.6
+          ],
+          [
+            121.1,
+            31.6
+          ]
+        ]
+      ],
+      "relation": "war",
+      "fighters": 12000,
+      "militia": 2,
+      "stability": 0.4,
+      "war_support": 0.8,
+      "claims_state": false,
+      "war_name": "Small Swords Uprising"
+    },
+    {
+      "id": "karenni_states_1854",
+      "tag": "KRN",
+      "name": "Karenni Red Karen States",
+      "parent": "MMR",
+      "colour": "#6b8f58",
+      "description": "Independent hill principalities of eastern Burma along the Salween defending autonomy between Konbaung Burma and British Lower Burma.",
+      "capital": "Loikaw",
+      "capital_at": [
+        97.21,
+        19.67
+      ],
+      "government": "federation",
+      "ideology": "traditionalism",
+      "peoples": [
+        "karen"
+      ],
+      "areas": [
+        [
+          [
+            96.8,
+            18.8
+          ],
+          [
+            97.9,
+            18.8
+          ],
+          [
+            97.9,
+            20.1
+          ],
+          [
+            96.8,
+            20.1
+          ]
+        ]
+      ],
+      "relation": "peace",
+      "fighters": 6000,
+      "militia": 2,
+      "stability": 0.58,
+      "war_support": 0.65,
+      "claims_state": false,
+      "patrons": [
+        "EIC"
+      ]
+    }
+  ]
+}

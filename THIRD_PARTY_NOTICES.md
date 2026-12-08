@@ -406,6 +406,7 @@ The rasters in `game/map_data/` are built from open data, and the builders are i
 | `gfx/water/river_courses.bin.gz`, `gfx/water/lake_shores.png` | [Natural Earth](https://www.naturalearthdata.com/) 1:10m rivers and lakes with the European supplement, baked by `Tools/TerrainCompiler/bake_waters.py` | public domain |
 | `rivers.png`, `lakes.png`, `hydrography/` | [Natural Earth](https://www.naturalearthdata.com/) rivers and lakes | public domain |
 | `cities/00_cities.json` and the `city.*` names in `localization/*/24_cities.json` | [Natural Earth](https://www.naturalearthdata.com/) populated places, read by `Tools/CityCompiler` | public domain |
+| `history/provinces/1854/ownership.csv`, `history/provinces/1619/ownership.csv` | Historical boundaries derived from [aourednik/historical-basemaps](https://github.com/aourednik/historical-basemaps) (`world_1600.geojson`, `world_1815.geojson`, `world_1880.geojson`), [OpenHistoricalMap](https://www.openhistoricalmap.org/copyright) date-filtered reference facts, and [Natural Earth](https://www.naturalearthdata.com/) `ne_10m_admin_1_states_provinces` | `aourednik/historical-basemaps`: GPL-3.0 (owner-approved copyleft with attribution); `OpenHistoricalMap`: CC0 1.0 Public Domain; `Natural Earth`: Public Domain |
 
 The terrain once took its elevation from WorldClim 2.1, which is licensed CC BY-NC-SA 4.0 —
 non-commercial — and could not have shipped in a game that is sold. It was replaced by the

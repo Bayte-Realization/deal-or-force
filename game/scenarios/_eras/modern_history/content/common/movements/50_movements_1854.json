@@ -1,0 +1,172 @@
+{
+  "polish_national_underground_1854": {
+    "tag": "PLU",
+    "name": "Polish National Underground",
+    "description": "Clandestine independence circles across Congress Poland and Lithuania preparing resistance against Russian autocracy.",
+    "colour": "#dc143c",
+    "worlds": [
+      "1854"
+    ],
+    "peoples": [
+      "polish"
+    ],
+    "faiths": [
+      "catholic"
+    ],
+    "headquarters": "pl_mz",
+    "homeland": [
+      "pl_mz",
+      "pl_ld",
+      "pl_lu"
+    ],
+    "support": {
+      "pl_mz": 0.42,
+      "pl_ld": 0.35,
+      "pl_lu": 0.38
+    },
+    "treasury": 0.015,
+    "cadres": 8000,
+    "legitimacy": 0.65,
+    "government": "provisional_government",
+    "ideology": "nationalism",
+    "traits": [
+      "armed_wing"
+    ]
+  },
+  "hungarian_constitutional_opposition_1854": {
+    "tag": "HNG",
+    "name": "Hungarian Constitutional Opposition",
+    "description": "Passive resistance led by Ferenc Deak alongside Lajos Kossuth's exiles after the 1849 defeat, refusing neo-absolutist centralization from Vienna.",
+    "colour": "#436f4d",
+    "worlds": [
+      "1854"
+    ],
+    "peoples": [
+      "hungarian"
+    ],
+    "faiths": [
+      "catholic"
+    ],
+    "headquarters": "hu_pe",
+    "homeland": [
+      "hu_pe",
+      "hu_bk",
+      "hu_hb"
+    ],
+    "support": {
+      "hu_pe": 0.5,
+      "hu_bk": 0.42
+    },
+    "treasury": 0.02,
+    "cadres": 6000,
+    "legitimacy": 0.7,
+    "government": "parliamentary_republic",
+    "ideology": "liberalism",
+    "traits": [
+      "nonviolence",
+      "diaspora_lobby"
+    ]
+  },
+  "young_italy_risorgimento_1854": {
+    "tag": "RSG",
+    "name": "Italian National Society (Mazzinians)",
+    "description": "Mazzinian republicans and nationalist networks across Lombardy-Venetia, the Papal States and Two Sicilies working toward Italian unification.",
+    "colour": "#2f9e44",
+    "worlds": [
+      "1854"
+    ],
+    "peoples": [
+      "italian"
+    ],
+    "faiths": [
+      "catholic"
+    ],
+    "headquarters": "it_bs",
+    "homeland": [
+      "it_bs",
+      "it_ve",
+      "it_rm"
+    ],
+    "support": {
+      "it_bs": 0.45,
+      "it_ve": 0.42
+    },
+    "treasury": 0.015,
+    "cadres": 7000,
+    "legitimacy": 0.62,
+    "government": "parliamentary_republic",
+    "ideology": "nationalism",
+    "traits": [
+      "armed_wing"
+    ]
+  },
+  "sepoy_mutiny_precursors_1854": {
+    "tag": "MPY",
+    "name": "Hindustani & Sepoy Discontent",
+    "description": "Growing resentment among Bengal Army sepoys and dispossessed northern Indian nobles over Dalhousie's Doctrine of Lapse.",
+    "colour": "#e07a24",
+    "worlds": [
+      "1854"
+    ],
+    "peoples": [
+      "hindustani"
+    ],
+    "faiths": [
+      "hindu",
+      "sunni"
+    ],
+    "headquarters": "in_up",
+    "homeland": [
+      "in_up",
+      "in_hr",
+      "in_br"
+    ],
+    "support": {
+      "in_up": 0.35,
+      "in_hr": 0.3
+    },
+    "treasury": 0.01,
+    "cadres": 12000,
+    "legitimacy": 0.45,
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "traits": [
+      "armed_wing"
+    ]
+  },
+  "american_abolitionists_1854": {
+    "tag": "ABL",
+    "name": "American Abolitionist Movement",
+    "description": "Anti-slavery societies, Underground Railroad networks and Free-Soil organizers rallying across the northern United States as the Kansas-Nebraska debate erupts.",
+    "colour": "#3b6ea5",
+    "worlds": [
+      "1854"
+    ],
+    "peoples": [
+      "american",
+      "african_american"
+    ],
+    "faiths": [
+      "protestant"
+    ],
+    "headquarters": "us_ma",
+    "homeland": [
+      "us_ma",
+      "us_ny",
+      "us_oh"
+    ],
+    "support": {
+      "us_ma": 0.48,
+      "us_ny": 0.38,
+      "us_oh": 0.35
+    },
+    "treasury": 0.02,
+    "cadres": 5000,
+    "legitimacy": 0.68,
+    "government": "parliamentary_republic",
+    "ideology": "liberalism",
+    "traits": [
+      "nonviolence"
+    ]
+  }
+}

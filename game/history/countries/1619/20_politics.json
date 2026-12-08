@@ -27,10 +27,10 @@
       "service_total_levy"
     ],
     "cabinet": {
-      "foreign": "coalition_builder",
+      "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
-      "defense": "offensive_strategist",
-      "interior": "constitutional_jurist"
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
     }
   },
   "BAV": {
@@ -44,9 +44,9 @@
       "service_cadre"
     ],
     "cabinet": {
-      "foreign": "coalition_builder",
+      "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
-      "defense": "deep_battle_marshal",
+      "defense": "quartermaster_general",
       "interior": "security_chief"
     }
   },
@@ -58,7 +58,13 @@
     ],
     "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "SAX": {
     "government": "absolute_monarchy",
@@ -68,7 +74,13 @@
     ],
     "laws": [
       "administration_central"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "BRG": {
     "government": "absolute_monarchy",
@@ -78,7 +90,13 @@
     ],
     "laws": [
       "administration_central"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "HES": {
     "government": "absolute_monarchy",
@@ -88,7 +106,29 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HSD": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "WUR": {
     "government": "constitutional_monarchy",
@@ -98,7 +138,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "BAD": {
     "government": "absolute_monarchy",
@@ -108,7 +154,13 @@
     ],
     "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "BRU": {
     "government": "absolute_monarchy",
@@ -118,7 +170,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MEK": {
     "government": "absolute_monarchy",
@@ -128,7 +186,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "POM": {
     "government": "absolute_monarchy",
@@ -138,7 +202,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MAI": {
     "government": "theocracy",
@@ -148,7 +218,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KOL": {
     "government": "theocracy",
@@ -158,7 +234,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TRI": {
     "government": "theocracy",
@@ -168,7 +250,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MNS": {
     "government": "theocracy",
@@ -178,7 +266,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "WBG": {
     "government": "theocracy",
@@ -188,7 +282,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "SLZ": {
     "government": "theocracy",
@@ -198,37 +298,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "HAM": {
-    "government": "parliamentary_republic",
-    "ideology": "liberalism",
-    "primary_cultures": [
-      "german"
     ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "BRE": {
-    "government": "parliamentary_republic",
-    "ideology": "liberalism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "AUG": {
-    "government": "parliamentary_republic",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "trade_open"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "HOL": {
     "government": "absolute_monarchy",
@@ -237,78 +313,30 @@
       "german"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MAG": {
-    "government": "theocracy",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "fiscal_balanced"
-    ]
-  },
-  "REG": {
-    "government": "parliamentary_republic",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "fiscal_balanced"
-    ]
-  },
-  "ULC": {
-    "government": "parliamentary_republic",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "STR": {
-    "government": "parliamentary_republic",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "LOR": {
     "government": "absolute_monarchy",
     "ideology": "conservatism",
     "primary_cultures": [
-      "french"
+      "german"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "FRK": {
-    "government": "parliamentary_republic",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
     ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "NUR": {
-    "government": "parliamentary_republic",
-    "ideology": "conservatism",
-    "primary_cultures": [
-      "german"
-    ],
-    "laws": [
-      "trade_open"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "SXW": {
     "government": "absolute_monarchy",
@@ -317,8 +345,110 @@
       "german"
     ],
     "laws": [
-      "service_cadre"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ANH": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "OLD": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "NAS": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CLV": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ANS": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BAM": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "OSN": {
     "government": "theocracy",
@@ -328,7 +458,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "PAS": {
     "government": "theocracy",
@@ -338,7 +474,317 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LGE": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "walloon"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LOR": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "PAD": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HLD": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TRN": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LIP": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "WLD": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SPY": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HAM": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BRE": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LUB": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "AUG": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "REG": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ULC": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "STR": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "FRK": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "NUR": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "AAC": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "DOR": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "CHE": {
     "government": "federation",
@@ -347,9 +793,30 @@
       "swiss_german"
     ],
     "laws": [
-      "service_territorial_militia",
-      "administration_local"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "VLS": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "ESP": {
     "government": "absolute_monarchy",
@@ -358,9 +825,8 @@
       "spanish"
     ],
     "laws": [
-      "trade_protected",
       "administration_central",
-      "service_professional"
+      "security_military"
     ],
     "cabinet": {
       "foreign": "realpolitik_envoy",
@@ -376,18 +842,23 @@
       "portuguese"
     ],
     "laws": [
-      "trade_protected"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "FRA": {
     "government": "absolute_monarchy",
-    "ideology": "traditionalism",
+    "ideology": "conservatism",
     "primary_cultures": [
       "french"
     ],
     "laws": [
-      "administration_central",
-      "trade_protected"
+      "administration_central"
     ],
     "cabinet": {
       "foreign": "realpolitik_envoy",
@@ -403,14 +874,13 @@
       "english"
     ],
     "laws": [
-      "trade_open",
-      "administration_regular"
+      "trade_open"
     ],
     "cabinet": {
-      "foreign": "coalition_builder",
+      "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
       "defense": "quartermaster_general",
-      "interior": "constitutional_jurist"
+      "interior": "security_chief"
     }
   },
   "SCO": {
@@ -421,7 +891,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "IRL": {
     "government": "constitutional_monarchy",
@@ -430,25 +906,30 @@
       "irish"
     ],
     "laws": [
-      "administration_central"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "NLD": {
-    "government": "federation",
+    "government": "parliamentary_republic",
     "ideology": "liberalism",
     "primary_cultures": [
       "dutch"
     ],
     "laws": [
       "trade_open",
-      "currency_hard",
-      "service_professional"
+      "fiscal_discipline"
     ],
     "cabinet": {
-      "foreign": "trade_negotiator",
+      "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
-      "defense": "offensive_strategist",
-      "interior": "constitutional_jurist"
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
     }
   },
   "VNC": {
@@ -458,9 +939,14 @@
       "italian"
     ],
     "laws": [
-      "trade_open",
-      "currency_hard"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "SAV": {
     "government": "absolute_monarchy",
@@ -470,7 +956,77 @@
     ],
     "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MIL": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "administration_central"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "NAP": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "administration_central"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SIC": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SRN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "PAP": {
     "government": "theocracy",
@@ -480,7 +1036,13 @@
     ],
     "laws": [
       "administration_central"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TUS": {
     "government": "absolute_monarchy",
@@ -490,7 +1052,13 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "GEN": {
     "government": "parliamentary_republic",
@@ -499,29 +1067,94 @@
       "italian"
     ],
     "laws": [
-      "trade_open",
-      "currency_hard"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MOD": {
     "government": "absolute_monarchy",
-    "ideology": "traditionalism",
+    "ideology": "conservatism",
     "primary_cultures": [
       "italian"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "PRM": {
     "government": "absolute_monarchy",
-    "ideology": "traditionalism",
+    "ideology": "conservatism",
     "primary_cultures": [
       "italian"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MNT": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LUC": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "URB": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "italian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MLT": {
     "government": "theocracy",
@@ -531,7 +1164,13 @@
     ],
     "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "SMR": {
     "government": "parliamentary_republic",
@@ -541,7 +1180,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MCO": {
     "government": "absolute_monarchy",
@@ -550,8 +1195,14 @@
       "french"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "AND": {
     "government": "constitutional_monarchy",
@@ -561,7 +1212,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "RAG": {
     "government": "parliamentary_republic",
@@ -571,34 +1228,45 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "DNK": {
-    "government": "constitutional_monarchy",
+    "government": "absolute_monarchy",
     "ideology": "conservatism",
     "primary_cultures": [
       "danish"
     ],
     "laws": [
-      "trade_open",
-      "administration_central"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "SWE": {
-    "government": "constitutional_monarchy",
+    "government": "absolute_monarchy",
     "ideology": "conservatism",
     "primary_cultures": [
       "swedish"
     ],
     "laws": [
-      "service_mass",
+      "service_cadre",
       "administration_central"
     ],
     "cabinet": {
-      "foreign": "coalition_builder",
-      "economy": "industrial_mobiliser",
-      "defense": "deep_battle_marshal",
-      "interior": "constitutional_jurist"
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
     }
   },
   "PLC": {
@@ -608,25 +1276,30 @@
       "polish"
     ],
     "laws": [
-      "administration_local",
-      "trade_open"
+      "service_cadre"
     ],
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
-      "defense": "offensive_strategist",
-      "interior": "constitutional_jurist"
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
     }
   },
   "KUR": {
-    "government": "constitutional_monarchy",
+    "government": "absolute_monarchy",
     "ideology": "conservatism",
     "primary_cultures": [
       "latvian"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "RUS": {
     "government": "absolute_monarchy",
@@ -635,9 +1308,14 @@
       "russian"
     ],
     "laws": [
-      "administration_central",
-      "service_territorial_militia"
-    ]
+      "administration_central"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "CRK": {
     "government": "absolute_monarchy",
@@ -646,18 +1324,30 @@
       "crimean_tatar"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "NOG": {
-    "government": "provisional_government",
+    "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
       "tatar"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KTL": {
     "government": "absolute_monarchy",
@@ -667,7 +1357,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "IME": {
     "government": "absolute_monarchy",
@@ -677,7 +1373,61 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KAK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "georgian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CIR": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "adyghe"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SHM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "avar"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TRA": {
     "government": "constitutional_monarchy",
@@ -687,7 +1437,13 @@
     ],
     "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MOL": {
     "government": "absolute_monarchy",
@@ -697,7 +1453,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "WAL": {
     "government": "absolute_monarchy",
@@ -707,7 +1469,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "OTT": {
     "government": "absolute_monarchy",
@@ -722,7 +1490,7 @@
     "cabinet": {
       "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
-      "defense": "deep_battle_marshal",
+      "defense": "quartermaster_general",
       "interior": "security_chief"
     }
   },
@@ -734,12 +1502,12 @@
     ],
     "laws": [
       "administration_central",
-      "trade_open"
+      "service_cadre"
     ],
     "cabinet": {
       "foreign": "realpolitik_envoy",
-      "economy": "industrial_mobiliser",
-      "defense": "offensive_strategist",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
       "interior": "security_chief"
     }
   },
@@ -751,7 +1519,13 @@
     ],
     "laws": [
       "administration_central"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TUN": {
     "government": "military_junta",
@@ -760,8 +1534,14 @@
       "arab_maghrebi"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "DZA": {
     "government": "military_junta",
@@ -770,8 +1550,14 @@
       "arab_maghrebi"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TRP": {
     "government": "military_junta",
@@ -781,7 +1567,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MAR": {
     "government": "absolute_monarchy",
@@ -790,8 +1582,14 @@
       "arab_maghrebi"
     ],
     "laws": [
-      "service_cadre"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "OMN": {
     "government": "theocracy",
@@ -800,8 +1598,14 @@
       "omani_arab"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "ZAY": {
     "government": "theocracy",
@@ -810,8 +1614,46 @@
       "arab_yemeni"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HDR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_yemeni"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MHR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_yemeni"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "HDJ": {
     "government": "theocracy",
@@ -821,7 +1663,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "BUK": {
     "government": "absolute_monarchy",
@@ -830,8 +1678,14 @@
       "uzbek"
     ],
     "laws": [
-      "administration_central"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KHI": {
     "government": "absolute_monarchy",
@@ -841,7 +1695,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KZH": {
     "government": "absolute_monarchy",
@@ -850,8 +1710,14 @@
       "kazakh"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "YAR": {
     "government": "absolute_monarchy",
@@ -861,7 +1727,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "ZUN": {
     "government": "federation",
@@ -870,8 +1742,14 @@
       "mongol"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "CHA": {
     "government": "absolute_monarchy",
@@ -880,8 +1758,14 @@
       "mongol"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KHA": {
     "government": "federation",
@@ -891,7 +1775,61 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KHO": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mongol"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BDK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tajik"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KRG": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "khakas"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MIG": {
     "government": "absolute_monarchy",
@@ -900,11 +1838,10 @@
       "han"
     ],
     "laws": [
-      "trade_protected",
-      "administration_meritocratic"
+      "administration_central"
     ],
     "cabinet": {
-      "foreign": "trade_negotiator",
+      "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
       "defense": "quartermaster_general",
       "interior": "security_chief"
@@ -917,25 +1854,47 @@
       "manchu"
     ],
     "laws": [
-      "service_total_levy",
-      "fiscal_war"
+      "service_cadre",
+      "administration_central"
     ],
     "cabinet": {
       "foreign": "realpolitik_envoy",
-      "economy": "industrial_mobiliser",
-      "defense": "deep_battle_marshal",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
       "interior": "security_chief"
     }
   },
   "TIB": {
     "government": "absolute_monarchy",
-    "ideology": "traditionalism",
+    "ideology": "theocratic_rule",
     "primary_cultures": [
       "tibetan"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TWK": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KOR": {
     "government": "absolute_monarchy",
@@ -944,9 +1903,14 @@
       "korean"
     ],
     "laws": [
-      "administration_meritocratic",
-      "trade_autarky"
-    ]
+      "administration_central"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "RYU": {
     "government": "absolute_monarchy",
@@ -955,8 +1919,14 @@
       "ryukyuan"
     ],
     "laws": [
-      "fiscal_balanced"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "JPN": {
     "government": "absolute_monarchy",
@@ -965,9 +1935,414 @@
       "japanese"
     ],
     "laws": [
-      "administration_central",
+      "administration_central"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "AIN": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ainu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "DAI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "vietnamese"
+    ],
+    "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "NGY": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "vietnamese"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CHP": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "vietnamese"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KHM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "khmer"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LAN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "lao"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "THA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "thai"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LNA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "thai"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TAU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "burmese"
+    ],
+    "laws": [
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ARK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rakhine"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SHAN": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "shan"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ATJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "acehnese"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "JOH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "PTN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "PRKH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MTR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "javanese"
+    ],
+    "laws": [
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BAN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "sundanese"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BLI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "balinese"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MAK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "buginese"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TER": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BNJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "dayak"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SMN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "dayak"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BRN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bruneian_malay"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SUL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "moro"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MGU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "moro"
+    ],
+    "laws": [
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MUG": {
     "government": "absolute_monarchy",
@@ -976,13 +2351,12 @@
       "persian"
     ],
     "laws": [
-      "administration_central",
-      "trade_open"
+      "administration_central"
     ],
     "cabinet": {
-      "foreign": "trade_negotiator",
+      "foreign": "realpolitik_envoy",
       "economy": "orthodox_treasurer",
-      "defense": "offensive_strategist",
+      "defense": "quartermaster_general",
       "interior": "security_chief"
     }
   },
@@ -993,8 +2367,14 @@
       "marathi"
     ],
     "laws": [
-      "service_total_levy"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "BIJ": {
     "government": "absolute_monarchy",
@@ -1003,8 +2383,14 @@
       "kannada"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "GOL": {
     "government": "absolute_monarchy",
@@ -1014,7 +2400,13 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "VIJ": {
     "government": "absolute_monarchy",
@@ -1024,7 +2416,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MYR": {
     "government": "absolute_monarchy",
@@ -1034,7 +2432,29 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "IKR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kannada"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MAD": {
     "government": "absolute_monarchy",
@@ -1043,8 +2463,14 @@
       "tamil"
     ],
     "laws": [
-      "trade_open"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TNJ": {
     "government": "absolute_monarchy",
@@ -1054,37 +2480,29 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
-  "MEW": {
+  "GNG": {
     "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
-      "rajasthani"
+      "tamil"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "MRW": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "rajasthani"
     ],
-    "laws": [
-      "fiscal_balanced"
-    ]
-  },
-  "AMB": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "rajasthani"
-    ],
-    "laws": [
-      "fiscal_balanced"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "TVN": {
     "government": "absolute_monarchy",
@@ -1094,7 +2512,13 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KOC": {
     "government": "absolute_monarchy",
@@ -1104,7 +2528,253 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CLU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malayali"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MEW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MRW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "AMB": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BIK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "JSL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BUN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ORH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "REW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GAR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CGH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KHU": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "odia"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KCB": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bengali"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TPR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bengali"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MNPR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "meitei"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "ASU": {
     "government": "absolute_monarchy",
@@ -1113,18 +2783,78 @@
       "assamese"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
-  "KND": {
+  "JNT": {
     "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
-      "sinhalese"
+      "khasi"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "LDK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ladakhi"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KGR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "punjabi"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GRW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "NPL": {
     "government": "absolute_monarchy",
@@ -1134,169 +2864,45 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "ARK": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "rakhine"
     ],
-    "laws": [
-      "trade_open"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
-  "TAU": {
+  "KND": {
     "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
-      "burmese"
-    ],
-    "laws": [
-      "administration_central"
-    ]
-  },
-  "THA": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "thai"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "LAN": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "lao"
+      "sinhalese"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "KHM": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "khmer"
     ],
-    "laws": [
-      "fiscal_balanced"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
-  "DAI": {
+  "MDV": {
     "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
-      "vietnamese"
-    ],
-    "laws": [
-      "administration_meritocratic"
-    ]
-  },
-  "ATJ": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "malay"
-    ],
-    "laws": [
-      "trade_open",
-      "administration_central"
-    ]
-  },
-  "JOH": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "malay"
+      "maldivian"
     ],
     "laws": [
       "trade_open"
-    ]
-  },
-  "PTN": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "malay"
     ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "MTR": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "javanese"
-    ],
-    "laws": [
-      "fiscal_war",
-      "administration_central"
-    ]
-  },
-  "BAN": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "sundanese"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "MAK": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "buginese"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "TER": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "malay"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "BRN": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "bruneian_malay"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "SUL": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "moro"
-    ],
-    "laws": [
-      "trade_open"
-    ]
-  },
-  "MGU": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "moro"
-    ],
-    "laws": [
-      "service_territorial_militia"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "ETH": {
     "government": "absolute_monarchy",
@@ -1305,8 +2911,94 @@
       "amhara"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ORM": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "oromo"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ADL": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "somali"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "AJU": {
+    "government": "theocracy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "somali"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MJE": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "somali"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SWA": {
+    "government": "parliamentary_republic",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "swahili"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "FUN": {
     "government": "absolute_monarchy",
@@ -1316,37 +3008,29 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "AJU": {
-    "government": "theocracy",
-    "ideology": "theocratic_rule",
-    "primary_cultures": [
-      "somali"
     ],
-    "laws": [
-      "trade_open"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
-  "SWA": {
+  "DFR": {
     "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
-      "swahili"
+      "fur"
     ],
     "laws": [
-      "trade_open"
-    ]
-  },
-  "BOR": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "kanuri"
+      "fiscal_balanced"
     ],
-    "laws": [
-      "administration_central"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "WAD": {
     "government": "absolute_monarchy",
@@ -1356,27 +3040,93 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BGMR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kanuri"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BOR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kanuri"
+    ],
+    "laws": [
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "HAU": {
-    "government": "absolute_monarchy",
+    "government": "federation",
     "ideology": "traditionalism",
     "primary_cultures": [
       "hausa"
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
-  "JOL": {
+  "KEB": {
     "government": "absolute_monarchy",
     "ideology": "traditionalism",
     "primary_cultures": [
-      "wolof"
+      "hausa"
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KWR": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hausa"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "DND": {
     "government": "absolute_monarchy",
@@ -1385,8 +3135,110 @@
       "songhai"
     ],
     "laws": [
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SGH": {
+    "government": "military_junta",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bambara"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MOS": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mossi"
+    ],
+    "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "JOL": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "wolof"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KBU": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mandinka"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "FTJ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "fulani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "AKN": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "akan"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "DAH": {
     "government": "absolute_monarchy",
@@ -1396,17 +3248,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
-  },
-  "BNI": {
-    "government": "absolute_monarchy",
-    "ideology": "traditionalism",
-    "primary_cultures": [
-      "edo"
     ],
-    "laws": [
-      "administration_central"
-    ]
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "OYO": {
     "government": "absolute_monarchy",
@@ -1416,7 +3264,45 @@
     ],
     "laws": [
       "service_cadre"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BNI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "edo"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "NRR": {
+    "government": "theocracy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "igbo"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "KON": {
     "government": "absolute_monarchy",
@@ -1425,8 +3311,14 @@
       "bakongo"
     ],
     "laws": [
-      "fiscal_balanced"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "LOA": {
     "government": "absolute_monarchy",
@@ -1435,8 +3327,14 @@
       "bakongo"
     ],
     "laws": [
-      "fiscal_balanced"
-    ]
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "NDO": {
     "government": "absolute_monarchy",
@@ -1445,8 +3343,30 @@
       "mbundu"
     ],
     "laws": [
-      "service_total_levy"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MTM": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mbundu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "LBA": {
     "government": "absolute_monarchy",
@@ -1456,7 +3376,13 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "LUN": {
     "government": "absolute_monarchy",
@@ -1466,7 +3392,109 @@
     ],
     "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KBA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "luba"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "RWA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hutu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BDI": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hutu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BNY": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ganda"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BUG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ganda"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ANK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ganda"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MUT": {
     "government": "absolute_monarchy",
@@ -1475,8 +3503,46 @@
       "shona"
     ],
     "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BTV": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "shona"
+    ],
+    "laws": [
       "fiscal_balanced"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MRV": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "chewa"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "IMR": {
     "government": "absolute_monarchy",
@@ -1485,8 +3551,30 @@
       "malagasy"
     ],
     "laws": [
-      "administration_central"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SKL": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malagasy"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "IRO": {
     "government": "federation",
@@ -1495,9 +3583,14 @@
       "native_american"
     ],
     "laws": [
-      "administration_local",
-      "service_territorial_militia"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "HUR": {
     "government": "federation",
@@ -1507,7 +3600,13 @@
     ],
     "laws": [
       "trade_open"
-    ]
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "POW": {
     "government": "federation",
@@ -1516,8 +3615,14 @@
       "native_american"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "CRE": {
     "government": "federation",
@@ -1526,8 +3631,14 @@
       "native_american"
     ],
     "laws": [
-      "administration_local"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "CHR": {
     "government": "federation",
@@ -1536,8 +3647,46 @@
       "native_american"
     ],
     "laws": [
-      "administration_local"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CHO": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CHK": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "PUE": {
     "government": "federation",
@@ -1546,8 +3695,14 @@
       "native_american"
     ],
     "laws": [
-      "administration_local"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "ITZ": {
     "government": "absolute_monarchy",
@@ -1556,17 +3711,1101 @@
       "maya"
     ],
     "laws": [
-      "service_territorial_militia"
-    ]
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   },
   "MAP": {
-    "government": "provisional_government",
+    "government": "federation",
     "ideology": "traditionalism",
     "primary_cultures": [
       "mapuche"
     ],
     "laws": [
-      "service_total_levy"
-    ]
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TON": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tongan"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HAW": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "polynesian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MKL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SHB": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "FUL": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KMP": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CNS": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BSH": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BRX": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MND": {
+    "government": "theocracy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "VRD": {
+    "government": "theocracy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HLB": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "service_cadre"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ZWB": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HOZ": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SWB": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "REU": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ECHS": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "WRT": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HHL": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "FRG": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SLM": {
+    "government": "absolute_monarchy",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "german"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GRUB": {
+    "government": "federation",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "romansh"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GNV": {
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "primary_cultures": [
+      "french"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ABK": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "abkhaz"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MGL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "georgian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "HMZ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "persian"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KOT": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "DWG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "rajasthani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BTR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KUT": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "gujarati"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "NAV": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "gujarati"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BTP": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hindustani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SIK": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bhutanese"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BTN": {
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "primary_cultures": [
+      "bhutanese"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KSH": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "baloch"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KAL": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "baloch"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CRB": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "sundanese"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TID": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KED": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "PHG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "malay"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MGA": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "burmese"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MSN": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "fulani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KRT": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bambara"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GUR": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mossi"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "DAG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "dagomba"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MNDG": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hausa"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "YKE": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "luba"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BMN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "hutu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MLD": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "swahili"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KLW": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "swahili"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ZNZ": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "swahili"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SFA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "shona"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KNG": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mandinka"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SNG": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "mandinka"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "TEM": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "temne"
+    ],
+    "laws": [
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BLN": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "ovimbundu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KZA": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "herero"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "ZUL": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "zulu"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SWT": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "swazi"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "XHS": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "xhosa"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SHO": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "sotho"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GGR": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "tswana"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CHB": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "bemba"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KSM": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "luo"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "SML": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "CLM": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "native_american"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GUA": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "guarani"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   }
 }

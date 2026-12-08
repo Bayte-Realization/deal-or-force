@@ -3,12 +3,9 @@
     "head_of_state": "Matthias of Austria",
     "state_age": 62,
     "state_trait": "diplomat",
-    "head_of_government": "Ferdinand II",
-    "gov_age": 41,
-    "gov_trait": "ideologue",
     "ministers": {
       "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
       },
       "economy": {
@@ -16,71 +13,92 @@
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
+        "age": 47,
         "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
+        "age": 45,
         "option": "security_chief"
       }
-    }
+    },
+    "head_of_government": "Ferdinand II",
+    "gov_age": 41,
+    "gov_trait": "ideologue"
   },
   "BOH": {
     "head_of_state": "Bohemian Estates Directorate",
     "state_age": 49,
     "state_trait": "hawk",
-    "head_of_government": "Vaclav Vilim z Roupova",
-    "gov_age": 39,
-    "gov_trait": "reformer",
     "ministers": {
       "foreign": {
-        "age": 48,
-        "option": "coalition_builder"
+        "age": 46,
+        "option": "realpolitik_envoy"
       },
       "economy": {
         "age": 48,
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
-        "option": "offensive_strategist"
+        "age": 47,
+        "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
-        "option": "constitutional_jurist"
+        "age": 45,
+        "option": "security_chief"
       }
-    }
+    },
+    "head_of_government": "Vaclav Vilim z Roupova",
+    "gov_age": 39,
+    "gov_trait": "reformer"
   },
   "BAV": {
     "head_of_state": "Maximilian I of Bavaria",
     "state_age": 46,
     "state_trait": "iron_hand",
-    "head_of_government": "Johann Tserclaes von Tilly",
-    "gov_age": 60,
-    "gov_trait": "veteran_commander",
     "ministers": {
       "foreign": {
-        "age": 48,
-        "option": "coalition_builder"
+        "age": 46,
+        "option": "realpolitik_envoy"
       },
       "economy": {
         "age": 48,
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
-        "option": "deep_battle_marshal"
+        "age": 47,
+        "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
+        "age": 45,
         "option": "security_chief"
       }
-    }
+    },
+    "head_of_government": "Johann Tserclaes von Tilly",
+    "gov_age": 60,
+    "gov_trait": "veteran_commander"
   },
   "PAL": {
     "head_of_state": "Frederick V of the Palatinate",
     "state_age": 23,
     "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
     "head_of_government": "Christian of Anhalt",
     "gov_age": 51,
     "gov_trait": "hawk"
@@ -88,12 +106,48 @@
   "SAX": {
     "head_of_state": "John George I of Saxony",
     "state_age": 34,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "BRG": {
     "head_of_state": "John Sigismund of Brandenburg",
     "state_age": 47,
     "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
     "head_of_government": "Adam von Schwarzenberg",
     "gov_age": 36,
     "gov_trait": "technocrat"
@@ -101,148 +155,1045 @@
   "HES": {
     "head_of_state": "Maurice of Hesse-Kassel",
     "state_age": 47,
-    "state_trait": "reformer"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HSD": {
+    "head_of_state": "Louis V of Hesse-Darmstadt",
+    "state_age": 42,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "WUR": {
     "head_of_state": "John Frederick of Wurttemberg",
     "state_age": 37,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "BAD": {
     "head_of_state": "George Frederick of Baden-Durlach",
     "state_age": 46,
-    "state_trait": "hawk"
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "BRU": {
     "head_of_state": "Frederick Ulrich of Brunswick",
     "state_age": 28,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MEK": {
     "head_of_state": "Adolf Frederick I of Mecklenburg",
     "state_age": 31,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "POM": {
     "head_of_state": "Francis of Pomerania",
     "state_age": 42,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MAI": {
     "head_of_state": "Johann Schweikhard von Kronberg",
     "state_age": 66,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "KOL": {
-    "head_of_state": "Ferdinand of Bavaria (Cologne)",
+    "head_of_state": "Ferdinand of Bavaria",
     "state_age": 42,
-    "state_trait": "ideologue"
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "TRI": {
     "head_of_state": "Lothar von Metternich",
     "state_age": 68,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MNS": {
-    "head_of_state": "Ferdinand of Bavaria (Munster)",
+    "head_of_state": "Ferdinand of Bavaria",
     "state_age": 42,
-    "state_trait": "ideologue"
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "WBG": {
     "head_of_state": "Johann Gottfried von Aschhausen",
     "state_age": 44,
-    "state_trait": "iron_hand"
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "SLZ": {
     "head_of_state": "Markus Sittikus von Hohenems",
     "state_age": 45,
-    "state_trait": "diplomat"
-  },
-  "HAM": {
-    "head_of_state": "Vincent Moller",
-    "state_age": 59,
-    "state_trait": "technocrat"
-  },
-  "BRE": {
-    "head_of_state": "Daniel von Buren",
-    "state_age": 59,
-    "state_trait": "diplomat"
-  },
-  "AUG": {
-    "head_of_state": "Matthaeus Welser",
-    "state_age": 66,
-    "state_trait": "technocrat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "HOL": {
-    "head_of_state": "Christian IV (Holstein)",
+    "head_of_state": "Christian IV of Holstein",
     "state_age": 42,
-    "state_trait": "hawk"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MAG": {
     "head_of_state": "Christian William of Brandenburg",
     "state_age": 32,
-    "state_trait": "hawk"
-  },
-  "REG": {
-    "head_of_state": "Regensburg Rat",
-    "state_age": 54,
-    "state_trait": "diplomat"
-  },
-  "ULC": {
-    "head_of_state": "Ulm Council",
-    "state_age": 54,
-    "state_trait": "diplomat"
-  },
-  "STR": {
-    "head_of_state": "Strasbourg Magistrat",
-    "state_age": 54,
-    "state_trait": "diplomat"
-  },
-  "LOR": {
-    "head_of_state": "Henry II of Lorraine",
-    "state_age": 56,
-    "state_trait": "diplomat"
-  },
-  "FRK": {
-    "head_of_state": "Frankfurt Rat",
-    "state_age": 54,
-    "state_trait": "technocrat"
-  },
-  "NUR": {
-    "head_of_state": "Nuremberg Rat",
-    "state_age": 54,
-    "state_trait": "technocrat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "SXW": {
     "head_of_state": "John Ernest I of Saxe-Weimar",
     "state_age": 25,
-    "state_trait": "hawk"
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ANH": {
+    "head_of_state": "Christian I of Anhalt-Bernburg",
+    "state_age": 51,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "OLD": {
+    "head_of_state": "Anthony Gunther of Oldenburg",
+    "state_age": 36,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NAS": {
+    "head_of_state": "Louis II of Nassau-Weilburg",
+    "state_age": 54,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CLV": {
+    "head_of_state": "Wolfgang Wilhelm of Neuburg",
+    "state_age": 41,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ANS": {
+    "head_of_state": "Joachim Ernst of Ansbach",
+    "state_age": 36,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BAM": {
+    "head_of_state": "Johann Gottfried von Aschhausen",
+    "state_age": 44,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "OSN": {
-    "head_of_state": "Philipp Sigismund",
-    "state_age": 51,
-    "state_trait": "diplomat"
+    "head_of_state": "Eitel Frederick of Hohenzollern",
+    "state_age": 37,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "PAS": {
     "head_of_state": "Leopold V of Austria",
     "state_age": 33,
-    "state_trait": "iron_hand"
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LGE": {
+    "head_of_state": "Ferdinand of Bavaria",
+    "state_age": 42,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LOR": {
+    "head_of_state": "Henry II of Lorraine",
+    "state_age": 56,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PAD": {
+    "head_of_state": "Ferdinand of Bavaria",
+    "state_age": 42,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HLD": {
+    "head_of_state": "Ferdinand of Bavaria",
+    "state_age": 42,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TRN": {
+    "head_of_state": "Carlo Gaudenzio Madruzzo",
+    "state_age": 57,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LIP": {
+    "head_of_state": "Simon VII of Lippe",
+    "state_age": 32,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "WLD": {
+    "head_of_state": "Christian of Waldeck",
+    "state_age": 34,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SPY": {
+    "head_of_state": "Philipp Christoph von Sotern",
+    "state_age": 52,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HAM": {
+    "head_of_state": "Hamburg Senate",
+    "state_age": 49,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BRE": {
+    "head_of_state": "Bremen Senate",
+    "state_age": 49,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LUB": {
+    "head_of_state": "Lubeck Senate",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AUG": {
+    "head_of_state": "Augsburg Council",
+    "state_age": 49,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "REG": {
+    "head_of_state": "Regensburg Council",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ULC": {
+    "head_of_state": "Ulm Council",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "STR": {
+    "head_of_state": "Strasbourg Magistrat",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "FRK": {
+    "head_of_state": "Frankfurt Rat",
+    "state_age": 49,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NUR": {
+    "head_of_state": "Nuremberg Council",
+    "state_age": 49,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AAC": {
+    "head_of_state": "Aachen Council",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "DOR": {
+    "head_of_state": "Dortmund Council",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "CHE": {
-    "head_of_state": "Hans Jakob Holzhalb",
-    "state_age": 57,
-    "state_trait": "diplomat"
+    "head_of_state": "Tagsatzung of Zurich",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "VLS": {
+    "head_of_state": "Valais Diet",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "ESP": {
     "head_of_state": "Philip III of Spain",
     "state_age": 41,
-    "state_trait": "ideologue",
-    "head_of_government": "Baltasar de Zuniga",
-    "gov_age": 58,
-    "gov_trait": "diplomat",
+    "state_trait": "diplomat",
     "ministers": {
       "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
       },
       "economy": {
@@ -250,33 +1201,51 @@
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
+        "age": 47,
         "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
+        "age": 45,
         "option": "security_chief"
       }
-    }
+    },
+    "head_of_government": "Duke of Uceda",
+    "gov_age": 38,
+    "gov_trait": "technocrat"
   },
   "PRT": {
-    "head_of_state": "Philip III (II of Portugal)",
+    "head_of_state": "Philip II of Portugal",
     "state_age": 41,
-    "state_trait": "ideologue",
-    "head_of_government": "Diego de Silva y Mendoza",
-    "gov_age": 55,
-    "gov_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Marquis of Alenquer",
+    "gov_age": 59,
+    "gov_trait": "technocrat"
   },
   "FRA": {
     "head_of_state": "Louis XIII of France",
     "state_age": 18,
-    "state_trait": "iron_hand",
-    "head_of_government": "Charles d Albert de Luynes",
-    "gov_age": 41,
-    "gov_trait": "diplomat",
+    "state_trait": "diplomat",
     "ministers": {
       "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
       },
       "economy": {
@@ -284,53 +1253,92 @@
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
+        "age": 47,
         "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
+        "age": 45,
         "option": "security_chief"
       }
-    }
+    },
+    "head_of_government": "Charles d Albert de Luynes",
+    "gov_age": 41,
+    "gov_trait": "hawk"
   },
   "ENG": {
     "head_of_state": "James I of England",
     "state_age": 53,
     "state_trait": "diplomat",
-    "head_of_government": "George Villiers",
-    "gov_age": 27,
-    "gov_trait": "diplomat",
     "ministers": {
       "foreign": {
-        "age": 48,
-        "option": "coalition_builder"
+        "age": 46,
+        "option": "realpolitik_envoy"
       },
       "economy": {
         "age": 48,
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
+        "age": 47,
         "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
-        "option": "constitutional_jurist"
+        "age": 45,
+        "option": "security_chief"
       }
-    }
+    },
+    "head_of_government": "George Villiers of Buckingham",
+    "gov_age": 27,
+    "gov_trait": "populist"
   },
   "SCO": {
     "head_of_state": "James VI of Scotland",
     "state_age": 53,
     "state_trait": "diplomat",
-    "head_of_government": "Earl of Dunfermline",
-    "gov_age": 64,
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Earl of Mar",
+    "gov_age": 57,
     "gov_trait": "diplomat"
   },
   "IRL": {
     "head_of_state": "Oliver St John",
     "state_age": 60,
-    "state_trait": "iron_hand"
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "NLD": {
     "head_of_state": "Maurice of Nassau",
@@ -338,127 +1346,7 @@
     "state_trait": "veteran_commander",
     "ministers": {
       "foreign": {
-        "age": 48,
-        "option": "trade_negotiator"
-      },
-      "economy": {
-        "age": 48,
-        "option": "orthodox_treasurer"
-      },
-      "defense": {
-        "age": 48,
-        "option": "offensive_strategist"
-      },
-      "interior": {
-        "age": 48,
-        "option": "constitutional_jurist"
-      }
-    }
-  },
-  "VNC": {
-    "head_of_state": "Antonio Priuli",
-    "state_age": 71,
-    "state_trait": "diplomat"
-  },
-  "SAV": {
-    "head_of_state": "Charles Emmanuel I of Savoy",
-    "state_age": 57,
-    "state_trait": "hawk"
-  },
-  "PAP": {
-    "head_of_state": "Pope Paul V",
-    "state_age": 67,
-    "state_trait": "ideologue",
-    "head_of_government": "Scipione Borghese",
-    "gov_age": 42,
-    "gov_trait": "diplomat"
-  },
-  "TUS": {
-    "head_of_state": "Cosimo II de Medici",
-    "state_age": 29,
-    "state_trait": "reformer"
-  },
-  "GEN": {
-    "head_of_state": "Pietro Durazzo",
-    "state_age": 59,
-    "state_trait": "technocrat"
-  },
-  "MOD": {
-    "head_of_state": "Cesare d Este",
-    "state_age": 57,
-    "state_trait": "diplomat"
-  },
-  "PRM": {
-    "head_of_state": "Ranuccio I Farnese",
-    "state_age": 50,
-    "state_trait": "iron_hand"
-  },
-  "MLT": {
-    "head_of_state": "Alof de Wignacourt",
-    "state_age": 72,
-    "state_trait": "veteran_commander"
-  },
-  "SMR": {
-    "head_of_state": "Captains Regent of San Marino",
-    "state_age": 44,
-    "state_trait": "diplomat"
-  },
-  "MCO": {
-    "head_of_state": "Honore II of Monaco",
-    "state_age": 22,
-    "state_trait": "diplomat"
-  },
-  "AND": {
-    "head_of_state": "Co-Princes of Andorra",
-    "state_age": 49,
-    "state_trait": "diplomat"
-  },
-  "RAG": {
-    "head_of_state": "Rector of Ragusa",
-    "state_age": 54,
-    "state_trait": "diplomat"
-  },
-  "DNK": {
-    "head_of_state": "Christian IV of Denmark",
-    "state_age": 42,
-    "state_trait": "hawk"
-  },
-  "SWE": {
-    "head_of_state": "Gustavus Adolphus",
-    "state_age": 25,
-    "state_trait": "veteran_commander",
-    "head_of_government": "Axel Oxenstierna",
-    "gov_age": 36,
-    "gov_trait": "technocrat",
-    "ministers": {
-      "foreign": {
-        "age": 48,
-        "option": "coalition_builder"
-      },
-      "economy": {
-        "age": 48,
-        "option": "industrial_mobiliser"
-      },
-      "defense": {
-        "age": 48,
-        "option": "deep_battle_marshal"
-      },
-      "interior": {
-        "age": 48,
-        "option": "constitutional_jurist"
-      }
-    }
-  },
-  "PLC": {
-    "head_of_state": "Sigismund III Vasa",
-    "state_age": 53,
-    "state_trait": "ideologue",
-    "head_of_government": "Stanislaw Zolkiewski",
-    "gov_age": 72,
-    "gov_trait": "veteran_commander",
-    "ministers": {
-      "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
       },
       "economy": {
@@ -466,24 +1354,575 @@
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
-        "option": "offensive_strategist"
+        "age": 47,
+        "option": "quartermaster_general"
       },
       "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Johan van Oldenbarnevelt",
+    "gov_age": 72,
+    "gov_trait": "technocrat"
+  },
+  "VNC": {
+    "head_of_state": "Antonio Priuli",
+    "state_age": 71,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
         "age": 48,
-        "option": "constitutional_jurist"
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
       }
     }
+  },
+  "SAV": {
+    "head_of_state": "Charles Emmanuel I of Savoy",
+    "state_age": 57,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MIL": {
+    "head_of_state": "Duke of Feria (Governor)",
+    "state_age": 32,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NAP": {
+    "head_of_state": "Duke of Osuna (Viceroy)",
+    "state_age": 45,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SIC": {
+    "head_of_state": "Count of Castro (Viceroy)",
+    "state_age": 41,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SRN": {
+    "head_of_state": "Viceroy of Sardinia",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PAP": {
+    "head_of_state": "Pope Paul V",
+    "state_age": 67,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TUS": {
+    "head_of_state": "Cosimo II de Medici",
+    "state_age": 29,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GEN": {
+    "head_of_state": "Giovanni Battista Lercari",
+    "state_age": 71,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MOD": {
+    "head_of_state": "Cesare d Este",
+    "state_age": 57,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PRM": {
+    "head_of_state": "Ranuccio I Farnese",
+    "state_age": 50,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MNT": {
+    "head_of_state": "Ferdinando Gonzaga",
+    "state_age": 32,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LUC": {
+    "head_of_state": "Gonfaloniere of Lucca",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "URB": {
+    "head_of_state": "Francesco Maria II della Rovere",
+    "state_age": 70,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MLT": {
+    "head_of_state": "Alof de Wignacourt",
+    "state_age": 72,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SMR": {
+    "head_of_state": "Captains Regent",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MCO": {
+    "head_of_state": "Honore II of Monaco",
+    "state_age": 22,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AND": {
+    "head_of_state": "Co-Princes of Andorra",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "RAG": {
+    "head_of_state": "Rector of Ragusa",
+    "state_age": 54,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "DNK": {
+    "head_of_state": "Christian IV of Denmark",
+    "state_age": 42,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SWE": {
+    "head_of_state": "Gustavus Adolphus",
+    "state_age": 25,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Axel Oxenstierna",
+    "gov_age": 36,
+    "gov_trait": "technocrat"
+  },
+  "PLC": {
+    "head_of_state": "Sigismund III Vasa",
+    "state_age": 53,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Stanislaw Zolkiewski",
+    "gov_age": 72,
+    "gov_trait": "veteran_commander"
   },
   "KUR": {
     "head_of_state": "Friedrich Kettler",
     "state_age": 50,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "RUS": {
     "head_of_state": "Michael I Romanov",
     "state_age": 23,
     "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
     "head_of_government": "Patriarch Filaret",
     "gov_age": 66,
     "gov_trait": "iron_hand"
@@ -491,48 +1930,10 @@
   "CRK": {
     "head_of_state": "Canibek Giray",
     "state_age": 51,
-    "state_trait": "hawk"
-  },
-  "NOG": {
-    "head_of_state": "Isterek Bey",
-    "state_age": 49,
-    "state_trait": "hawk"
-  },
-  "KTL": {
-    "head_of_state": "Bagrat VII of Kartli",
-    "state_age": 50,
-    "state_trait": "diplomat"
-  },
-  "IME": {
-    "head_of_state": "George III of Imereti",
-    "state_age": 39,
-    "state_trait": "hawk"
-  },
-  "TRA": {
-    "head_of_state": "Gabriel Bethlen",
-    "state_age": 39,
-    "state_trait": "veteran_commander"
-  },
-  "MOL": {
-    "head_of_state": "Radu Mihnea",
-    "state_age": 33,
-    "state_trait": "diplomat"
-  },
-  "WAL": {
-    "head_of_state": "Gavril Movila",
-    "state_age": 34,
-    "state_trait": "diplomat"
-  },
-  "OTT": {
-    "head_of_state": "Osman II",
-    "state_age": 15,
     "state_trait": "hawk",
-    "head_of_government": "Kara Mehmed Pasha",
-    "gov_age": 51,
-    "gov_trait": "iron_hand",
     "ministers": {
       "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
       },
       "economy": {
@@ -540,14 +1941,247 @@
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
-        "option": "deep_battle_marshal"
+        "age": 47,
+        "option": "quartermaster_general"
       },
       "interior": {
-        "age": 48,
+        "age": 45,
         "option": "security_chief"
       }
     }
+  },
+  "NOG": {
+    "head_of_state": "Ishterek Biy",
+    "state_age": 49,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KTL": {
+    "head_of_state": "Simon II of Kartli",
+    "state_age": 18,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "IME": {
+    "head_of_state": "George III of Imereti",
+    "state_age": 34,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KAK": {
+    "head_of_state": "Teimuraz I of Kakheti",
+    "state_age": 30,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CIR": {
+    "head_of_state": "Kabardian Princes",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SHM": {
+    "head_of_state": "Eldar Shamkhal",
+    "state_age": 39,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TRA": {
+    "head_of_state": "Gabor Bethlen",
+    "state_age": 39,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MOL": {
+    "head_of_state": "Gaspar Graziani",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "WAL": {
+    "head_of_state": "Gavril Movila",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "OTT": {
+    "head_of_state": "Osman II",
+    "state_age": 18,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Oekuz Mehmed Pasha",
+    "gov_age": 62,
+    "gov_trait": "technocrat"
   },
   "IRN": {
     "head_of_state": "Abbas I of Persia",
@@ -555,203 +2189,1282 @@
     "state_trait": "reformer",
     "ministers": {
       "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
-      },
-      "economy": {
-        "age": 48,
-        "option": "industrial_mobiliser"
-      },
-      "defense": {
-        "age": 48,
-        "option": "offensive_strategist"
-      },
-      "interior": {
-        "age": 48,
-        "option": "security_chief"
-      }
-    }
-  },
-  "EGY": {
-    "head_of_state": "Mustafa Pasha (Egypt)",
-    "state_age": 49,
-    "state_trait": "iron_hand"
-  },
-  "TUN": {
-    "head_of_state": "Yusuf Dey",
-    "state_age": 54,
-    "state_trait": "iron_hand"
-  },
-  "DZA": {
-    "head_of_state": "Suleiman Pasha (Algiers)",
-    "state_age": 49,
-    "state_trait": "hawk"
-  },
-  "TRP": {
-    "head_of_state": "Sharif Pasha (Tripoli)",
-    "state_age": 49,
-    "state_trait": "iron_hand"
-  },
-  "MAR": {
-    "head_of_state": "Zaydan al-Nasir",
-    "state_age": 49,
-    "state_trait": "iron_hand"
-  },
-  "OMN": {
-    "head_of_state": "Nabhani Council",
-    "state_age": 49,
-    "state_trait": "diplomat"
-  },
-  "ZAY": {
-    "head_of_state": "Al-Mansur al-Qasim",
-    "state_age": 60,
-    "state_trait": "ideologue"
-  },
-  "HDJ": {
-    "head_of_state": "Idris II ibn Hasan",
-    "state_age": 54,
-    "state_trait": "diplomat"
-  },
-  "BUK": {
-    "head_of_state": "Imam Quli Khan of Bukhara",
-    "state_age": 37,
-    "state_trait": "diplomat"
-  },
-  "KHI": {
-    "head_of_state": "Arab Muhammad Khan",
-    "state_age": 49,
-    "state_trait": "hawk"
-  },
-  "KZH": {
-    "head_of_state": "Esim Khan",
-    "state_age": 54,
-    "state_trait": "veteran_commander"
-  },
-  "YAR": {
-    "head_of_state": "Abd al-Latif Afak Khan",
-    "state_age": 34,
-    "state_trait": "diplomat"
-  },
-  "ZUN": {
-    "head_of_state": "Kharkhul",
-    "state_age": 44,
-    "state_trait": "hawk"
-  },
-  "CHA": {
-    "head_of_state": "Ligdan Khan",
-    "state_age": 31,
-    "state_trait": "hawk"
-  },
-  "KHA": {
-    "head_of_state": "Abadai Sain Khan",
-    "state_age": 44,
-    "state_trait": "diplomat"
-  },
-  "MIG": {
-    "head_of_state": "Wanli Emperor",
-    "state_age": 56,
-    "state_trait": "ideologue",
-    "head_of_government": "Fang Congzhe",
-    "gov_age": 59,
-    "gov_trait": "diplomat",
-    "ministers": {
-      "foreign": {
-        "age": 48,
-        "option": "trade_negotiator"
       },
       "economy": {
         "age": 48,
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
+        "age": 47,
         "option": "quartermaster_general"
       },
       "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Imam Quli Khan",
+    "gov_age": 37,
+    "gov_trait": "veteran_commander"
+  },
+  "EGY": {
+    "head_of_state": "Cafer Pasha of Egypt",
+    "state_age": 44,
+    "state_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
         "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
         "option": "security_chief"
       }
     }
+  },
+  "TUN": {
+    "head_of_state": "Yusuf Dey",
+    "state_age": 49,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "DZA": {
+    "head_of_state": "Sharif Khodja",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TRP": {
+    "head_of_state": "Suleiman Dey",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MAR": {
+    "head_of_state": "Zaydan al-Nasir",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "OMN": {
+    "head_of_state": "Makhzum bin al-Fallah",
+    "state_age": 44,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ZAY": {
+    "head_of_state": "Al-Mansur al-Qasim",
+    "state_age": 60,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HDR": {
+    "head_of_state": "Abdallah ibn Umar al-Kathiri",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MHR": {
+    "head_of_state": "Afrar Sultan of Qishn",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HDJ": {
+    "head_of_state": "Idris ibn Hasan",
+    "state_age": 54,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BUK": {
+    "head_of_state": "Imam Quli Khan",
+    "state_age": 37,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KHI": {
+    "head_of_state": "Arab Muhammad Khan",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KZH": {
+    "head_of_state": "Esim Khan",
+    "state_age": 49,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "YAR": {
+    "head_of_state": "Abd al-Latif Khan",
+    "state_age": 24,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ZUN": {
+    "head_of_state": "Kharkhul",
+    "state_age": 49,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CHA": {
+    "head_of_state": "Ligdan Khan",
+    "state_age": 31,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KHA": {
+    "head_of_state": "Abtai Sain Khan Line",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KHO": {
+    "head_of_state": "Baibagas Khan",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BDK": {
+    "head_of_state": "Mirza Shahrukh Line",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KRG": {
+    "head_of_state": "Nomchi Bek",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MIG": {
+    "head_of_state": "Wanli Emperor",
+    "state_age": 56,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Fang Congzhe",
+    "gov_age": 64,
+    "gov_trait": "technocrat"
   },
   "LJN": {
     "head_of_state": "Nurhaci",
     "state_age": 60,
     "state_trait": "veteran_commander",
-    "head_of_government": "Daišan",
-    "gov_age": 36,
-    "gov_trait": "hawk",
     "ministers": {
       "foreign": {
-        "age": 48,
+        "age": 46,
         "option": "realpolitik_envoy"
-      },
-      "economy": {
-        "age": 48,
-        "option": "industrial_mobiliser"
-      },
-      "defense": {
-        "age": 48,
-        "option": "deep_battle_marshal"
-      },
-      "interior": {
-        "age": 48,
-        "option": "security_chief"
-      }
-    }
-  },
-  "TIB": {
-    "head_of_state": "Karma Phuntsok Namgyal",
-    "state_age": 33,
-    "state_trait": "iron_hand"
-  },
-  "KOR": {
-    "head_of_state": "Gwanghaegun of Joseon",
-    "state_age": 44,
-    "state_trait": "diplomat"
-  },
-  "RYU": {
-    "head_of_state": "Sho Nei",
-    "state_age": 55,
-    "state_trait": "diplomat"
-  },
-  "JPN": {
-    "head_of_state": "Go-Mizunoo",
-    "state_age": 23,
-    "state_trait": "diplomat",
-    "head_of_government": "Tokugawa Hidetada",
-    "gov_age": 40,
-    "gov_trait": "iron_hand"
-  },
-  "MUG": {
-    "head_of_state": "Jahangir",
-    "state_age": 50,
-    "state_trait": "iron_hand",
-    "head_of_government": "Nur Jahan",
-    "gov_age": 42,
-    "gov_trait": "diplomat",
-    "ministers": {
-      "foreign": {
-        "age": 48,
-        "option": "trade_negotiator"
       },
       "economy": {
         "age": 48,
         "option": "orthodox_treasurer"
       },
       "defense": {
-        "age": 48,
-        "option": "offensive_strategist"
+        "age": 47,
+        "option": "quartermaster_general"
       },
       "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Hong Taiji",
+    "gov_age": 27,
+    "gov_trait": "hawk"
+  },
+  "TIB": {
+    "head_of_state": "Karma Phuntsok Namgyal",
+    "state_age": 33,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
         "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
         "option": "security_chief"
       }
     }
+  },
+  "TWK": {
+    "head_of_state": "Kamachat Aslamie",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KOR": {
+    "head_of_state": "Gwanghaegun of Joseon",
+    "state_age": 44,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Yi Hang-bok",
+    "gov_age": 63,
+    "gov_trait": "diplomat"
+  },
+  "RYU": {
+    "head_of_state": "Sho Nei",
+    "state_age": 55,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "JPN": {
+    "head_of_state": "Tokugawa Hidetada",
+    "state_age": 40,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Doi Toshikatsu",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  },
+  "AIN": {
+    "head_of_state": "Ainu Chieftains",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "DAI": {
+    "head_of_state": "Trinh Tung",
+    "state_age": 69,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NGY": {
+    "head_of_state": "Nguyen Phuc Nguyen",
+    "state_age": 56,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CHP": {
+    "head_of_state": "Po Nit",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KHM": {
+    "head_of_state": "Chey Chettha II",
+    "state_age": 43,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LAN": {
+    "head_of_state": "Voravongsa II",
+    "state_age": 34,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "THA": {
+    "head_of_state": "Songtham of Ayutthaya",
+    "state_age": 29,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LNA": {
+    "head_of_state": "Thado Kyaw",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TAU": {
+    "head_of_state": "Anaukpetlun",
+    "state_age": 41,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ARK": {
+    "head_of_state": "Min Khamaung",
+    "state_age": 42,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SHAN": {
+    "head_of_state": "Sao Kham Hpa",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ATJ": {
+    "head_of_state": "Iskandar Muda",
+    "state_age": 36,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "JOH": {
+    "head_of_state": "Abdullah Maayat Shah",
+    "state_age": 48,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PTN": {
+    "head_of_state": "Raja Biru",
+    "state_age": 53,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PRKH": {
+    "head_of_state": "Mukaddam Shah",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MTR": {
+    "head_of_state": "Sultan Agung of Mataram",
+    "state_age": 26,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BAN": {
+    "head_of_state": "Abulmafakhir Mahmud",
+    "state_age": 23,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BLI": {
+    "head_of_state": "Dalem Di Made",
+    "state_age": 34,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MAK": {
+    "head_of_state": "Sultan Alauddin of Gowa",
+    "state_age": 33,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TER": {
+    "head_of_state": "Mudafar Syah I",
+    "state_age": 29,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BNJ": {
+    "head_of_state": "Sultan Mustain Billah",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SMN": {
+    "head_of_state": "Ratu Sepudak",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BRN": {
+    "head_of_state": "Abdul Jalilul Akbar",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SUL": {
+    "head_of_state": "Muwallil Wasit",
+    "state_age": 34,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MGU": {
+    "head_of_state": "Sultan Muhammad Kudarat",
+    "state_age": 38,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MUG": {
+    "head_of_state": "Jahangir",
+    "state_age": 50,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
+    "head_of_government": "Asaf Khan",
+    "gov_age": 50,
+    "gov_trait": "technocrat"
   },
   "AHM": {
     "head_of_state": "Murtaza Nizam Shah II",
     "state_age": 39,
     "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    },
     "head_of_government": "Malik Ambar",
     "gov_age": 71,
     "gov_trait": "veteran_commander"
@@ -759,286 +3472,3497 @@
   "BIJ": {
     "head_of_state": "Ibrahim Adil Shah II",
     "state_age": 48,
-    "state_trait": "reformer"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "GOL": {
     "head_of_state": "Muhammad Qutb Shah",
     "state_age": 26,
-    "state_trait": "diplomat"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "VIJ": {
     "head_of_state": "Rama Deva Raya",
-    "state_age": 19,
-    "state_trait": "diplomat"
+    "state_age": 18,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MYR": {
     "head_of_state": "Chamaraja Wadiyar V",
-    "state_age": 16,
-    "state_trait": "hawk"
+    "state_age": 18,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "IKR": {
+    "head_of_state": "Venkatappa Nayaka",
+    "state_age": 49,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MAD": {
     "head_of_state": "Muttu Virappa Nayaka",
     "state_age": 34,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "TNJ": {
     "head_of_state": "Raghunatha Nayaka",
-    "state_age": 39,
-    "state_trait": "reformer"
-  },
-  "MEW": {
-    "head_of_state": "Amar Singh I of Mewar",
-    "state_age": 60,
-    "state_trait": "veteran_commander"
-  },
-  "MRW": {
-    "head_of_state": "Gaj Singh of Marwar",
-    "state_age": 24,
-    "state_trait": "hawk"
-  },
-  "AMB": {
-    "head_of_state": "Bhau Singh of Amber",
     "state_age": 44,
-    "state_trait": "diplomat"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GNG": {
+    "head_of_state": "Krishnappa Nayaka",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "TVN": {
     "head_of_state": "Ravi Varma of Venad",
-    "state_age": 39,
-    "state_trait": "diplomat"
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "KOC": {
     "head_of_state": "Vira Kerala Varma",
     "state_age": 44,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CLU": {
+    "head_of_state": "Zamorin of Calicut",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MEW": {
+    "head_of_state": "Amar Singh I",
+    "state_age": 60,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MRW": {
+    "head_of_state": "Gaj Singh of Marwar",
+    "state_age": 24,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AMB": {
+    "head_of_state": "Bhau Singh of Amber",
+    "state_age": 41,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BIK": {
+    "head_of_state": "Sur Singh of Bikaner",
+    "state_age": 25,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "JSL": {
+    "head_of_state": "Kalyan Das of Jaisalmer",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BUN": {
+    "head_of_state": "Ratan Singh Hada",
+    "state_age": 39,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ORH": {
+    "head_of_state": "Bir Singh Deo",
+    "state_age": 44,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "REW": {
+    "head_of_state": "Vikramaditya Singh",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GAR": {
+    "head_of_state": "Prem Narayan of Garha",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CGH": {
+    "head_of_state": "Haihaya of Ratanpur",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KHU": {
+    "head_of_state": "Purushottama Deva",
+    "state_age": 34,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KCB": {
+    "head_of_state": "Lakshmi Narayan",
+    "state_age": 54,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TPR": {
+    "head_of_state": "Yashodhar Manikya",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MNPR": {
+    "head_of_state": "Khagemba",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "ASU": {
     "head_of_state": "Pratap Singha",
-    "state_age": 59,
-    "state_trait": "iron_hand"
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "JNT": {
+    "head_of_state": "Dhan Manik",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LDK": {
+    "head_of_state": "Jamyang Namgyal Line",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KGR": {
+    "head_of_state": "Trilok Chand of Kangra",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GRW": {
+    "head_of_state": "Shyam Shah of Garhwal",
+    "state_age": 34,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NPL": {
+    "head_of_state": "Rama Shah of Gorkha",
+    "state_age": 34,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "KND": {
     "head_of_state": "Senarat of Kandy",
     "state_age": 49,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
-  "NPL": {
-    "head_of_state": "Rama Shah of Gorkha",
+  "MDV": {
+    "head_of_state": "Ibrahim Kalaafaan Line",
     "state_age": 39,
-    "state_trait": "reformer"
-  },
-  "ARK": {
-    "head_of_state": "Min Khamaung",
-    "state_age": 42,
-    "state_trait": "hawk"
-  },
-  "TAU": {
-    "head_of_state": "Anaukpetlun",
-    "state_age": 41,
-    "state_trait": "veteran_commander"
-  },
-  "THA": {
-    "head_of_state": "Songtham of Ayutthaya",
-    "state_age": 29,
-    "state_trait": "diplomat"
-  },
-  "LAN": {
-    "head_of_state": "Upanyuvarat",
-    "state_age": 22,
-    "state_trait": "diplomat"
-  },
-  "KHM": {
-    "head_of_state": "Chey Chettha II",
-    "state_age": 43,
-    "state_trait": "diplomat"
-  },
-  "DAI": {
-    "head_of_state": "Trinh Tung",
-    "state_age": 69,
-    "state_trait": "iron_hand"
-  },
-  "ATJ": {
-    "head_of_state": "Iskandar Muda",
-    "state_age": 36,
-    "state_trait": "veteran_commander"
-  },
-  "JOH": {
-    "head_of_state": "Abdullah Ma ayat Shah",
-    "state_age": 48,
-    "state_trait": "diplomat"
-  },
-  "PTN": {
-    "head_of_state": "Raja Biru of Patani",
-    "state_age": 53,
-    "state_trait": "diplomat"
-  },
-  "MTR": {
-    "head_of_state": "Sultan Agung of Mataram",
-    "state_age": 26,
-    "state_trait": "veteran_commander"
-  },
-  "BAN": {
-    "head_of_state": "Pangeran Ranamanggala",
-    "state_age": 44,
-    "state_trait": "iron_hand"
-  },
-  "MAK": {
-    "head_of_state": "Sultan Alauddin of Gowa",
-    "state_age": 33,
-    "state_trait": "reformer"
-  },
-  "TER": {
-    "head_of_state": "Mudafar Syah I",
-    "state_age": 24,
-    "state_trait": "diplomat"
-  },
-  "BRN": {
-    "head_of_state": "Abdul Jailul Akbar",
-    "state_age": 44,
-    "state_trait": "diplomat"
-  },
-  "SUL": {
-    "head_of_state": "Muwallil Wasit",
-    "state_age": 34,
-    "state_trait": "hawk"
-  },
-  "MGU": {
-    "head_of_state": "Kachil Kudarat",
-    "state_age": 38,
-    "state_trait": "veteran_commander"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "ETH": {
     "head_of_state": "Susenyos I",
     "state_age": 47,
-    "state_trait": "iron_hand"
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ORM": {
+    "head_of_state": "Abba Gadaa Council",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ADL": {
+    "head_of_state": "Imam of Aussa",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AJU": {
+    "head_of_state": "Imam of Ajuran",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MJE": {
+    "head_of_state": "Sultan of Warsangali",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SWA": {
+    "head_of_state": "Sultan of Mombasa",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "FUN": {
     "head_of_state": "Badi I of Sennar",
     "state_age": 39,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
-  "AJU": {
-    "head_of_state": "Ajuran Imamate",
-    "state_age": 44,
-    "state_trait": "iron_hand"
-  },
-  "SWA": {
-    "head_of_state": "Hassan ibn Ahmad",
+  "DFR": {
+    "head_of_state": "Sulayman Solong",
     "state_age": 39,
-    "state_trait": "diplomat"
-  },
-  "BOR": {
-    "head_of_state": "Ibrahim III of Bornu",
-    "state_age": 44,
-    "state_trait": "diplomat"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "WAD": {
-    "head_of_state": "Tunjur Sovereign",
+    "head_of_state": "Abd al-Karim Line",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BGMR": {
+    "head_of_state": "Burkomanda Line",
     "state_age": 44,
-    "state_trait": "hawk"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BOR": {
+    "head_of_state": "Idris Alooma Successors",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "HAU": {
-    "head_of_state": "Muhammad Nazaki of Kano",
-    "state_age": 44,
-    "state_trait": "diplomat"
+    "head_of_state": "Kutumbi of Kano",
+    "state_age": 39,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
-  "JOL": {
-    "head_of_state": "Bourba Jolof",
+  "KEB": {
+    "head_of_state": "Kanta of Kebbi Line",
     "state_age": 44,
-    "state_trait": "hawk"
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KWR": {
+    "head_of_state": "Aku Uka of Wukari",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "DND": {
-    "head_of_state": "Askia al-Amin",
+    "head_of_state": "Askia Nuh Line",
     "state_age": 44,
-    "state_trait": "veteran_commander"
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SGH": {
+    "head_of_state": "Pasha of Timbuktu",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MOS": {
+    "head_of_state": "Mogho Naba",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "JOL": {
+    "head_of_state": "Burba Jolof",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KBU": {
+    "head_of_state": "Mansa of Kaabu",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "FTJ": {
+    "head_of_state": "Satigi Samba Lamu",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AKN": {
+    "head_of_state": "Bonohene / Denkyirahene",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "DAH": {
-    "head_of_state": "Kopon of Allada",
+    "head_of_state": "Toxonu of Allada",
     "state_age": 44,
-    "state_trait": "diplomat"
-  },
-  "BNI": {
-    "head_of_state": "Ohuan of Benin",
-    "state_age": 44,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "OYO": {
-    "head_of_state": "Abipa / Obalokun",
+    "head_of_state": "Alaafin Abipa Line",
     "state_age": 44,
-    "state_trait": "hawk"
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BNI": {
+    "head_of_state": "Oba Ohuan",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NRR": {
+    "head_of_state": "Eze Nri",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "KON": {
     "head_of_state": "Alvaro III of Kongo",
     "state_age": 24,
-    "state_trait": "diplomat"
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "LOA": {
-    "head_of_state": "Maloango Council",
+    "head_of_state": "Maloango of Loango",
     "state_age": 44,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "NDO": {
     "head_of_state": "Ngola Mbandi",
     "state_age": 37,
-    "state_trait": "iron_hand"
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MTM": {
+    "head_of_state": "Kambolo Matamba",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "LBA": {
-    "head_of_state": "Ilunga Sungu",
+    "head_of_state": "Ilunga Mbidi Line",
     "state_age": 44,
-    "state_trait": "hawk"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "LUN": {
-    "head_of_state": "Lueji / Chibinda",
+    "head_of_state": "Mwata Yamvo Line",
     "state_age": 44,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KBA": {
+    "head_of_state": "Shyaam a-Mbul",
+    "state_age": 39,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "RWA": {
+    "head_of_state": "Kigeli II Nyamuheshera",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BDI": {
+    "head_of_state": "Ntare Line",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BNY": {
+    "head_of_state": "Omukama of Bunyoro",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BUG": {
+    "head_of_state": "Kabaka Kateregga Line",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ANK": {
+    "head_of_state": "Omugabe of Nkore",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MUT": {
     "head_of_state": "Gatsi Rusere",
-    "state_age": 59,
-    "state_trait": "diplomat"
+    "state_age": 54,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BTV": {
+    "head_of_state": "Mambo of Torwa",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MRV": {
+    "head_of_state": "Kalonga Muzura",
+    "state_age": 39,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "IMR": {
     "head_of_state": "Andrianjaka",
-    "state_age": 44,
-    "state_trait": "iron_hand"
+    "state_age": 39,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SKL": {
+    "head_of_state": "Andriamandisoarivo Line",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "IRO": {
-    "head_of_state": "Haudenosaunee Grand Council",
+    "head_of_state": "Grand Council of Onondaga",
     "state_age": 49,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "HUR": {
-    "head_of_state": "Wendat Confederacy",
+    "head_of_state": "Wendat Council",
     "state_age": 49,
-    "state_trait": "diplomat"
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "POW": {
     "head_of_state": "Opchanacanough",
     "state_age": 65,
-    "state_trait": "hawk"
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "CRE": {
-    "head_of_state": "Muscogee Council",
-    "state_age": 49,
-    "state_trait": "diplomat"
+    "head_of_state": "Creek National Council",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "CHR": {
-    "head_of_state": "Cherokee Council",
-    "state_age": 49,
-    "state_trait": "diplomat"
+    "head_of_state": "Cherokee Town Councils",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CHO": {
+    "head_of_state": "Choctaw Council",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CHK": {
+    "head_of_state": "Chickasaw Council",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "PUE": {
     "head_of_state": "Pueblo Elders",
-    "state_age": 49,
-    "state_trait": "diplomat"
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "ITZ": {
-    "head_of_state": "Ahaw Can Ek",
+    "head_of_state": "Ah Can Ek",
     "state_age": 44,
-    "state_trait": "ideologue"
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   },
   "MAP": {
     "head_of_state": "Lientur",
     "state_age": 39,
-    "state_trait": "veteran_commander"
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TON": {
+    "head_of_state": "Tui Tonga Uluakimata I Line",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HAW": {
+    "head_of_state": "Alii of Oahu & Hawaii",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MKL": {
+    "head_of_state": "John Albert II of Mecklenburg",
+    "state_age": 29,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SHB": {
+    "head_of_state": "Ernst of Schaumburg",
+    "state_age": 50,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "FUL": {
+    "head_of_state": "Johann Friedrich von Schwalbach",
+    "state_age": 52,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KMP": {
+    "head_of_state": "Johann Eucharius von Wolffurt",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CNS": {
+    "head_of_state": "Jakob Fugger (Bishop)",
+    "state_age": 52,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BSH": {
+    "head_of_state": "Wilhelm Rink von Baldenstein",
+    "state_age": 53,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BRX": {
+    "head_of_state": "Karl of Austria (Brixen)",
+    "state_age": 29,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MND": {
+    "head_of_state": "Christian of Brunswick-Luneburg",
+    "state_age": 53,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "VRD": {
+    "head_of_state": "Philip Sigismund of Brunswick",
+    "state_age": 51,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HLB": {
+    "head_of_state": "Christian of Brunswick",
+    "state_age": 20,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ZWB": {
+    "head_of_state": "John II of Zweibrucken",
+    "state_age": 35,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HOZ": {
+    "head_of_state": "Johann Georg of Hohenzollern",
+    "state_age": 42,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SWB": {
+    "head_of_state": "Karl Gunther of Schwarzburg",
+    "state_age": 43,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "REU": {
+    "head_of_state": "Heinrich Posthumus Reuss",
+    "state_age": 47,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ECHS": {
+    "head_of_state": "Johann Christoph von Westerstetten",
+    "state_age": 56,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "WRT": {
+    "head_of_state": "Ludwig of Lowenstein-Wertheim",
+    "state_age": 50,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HHL": {
+    "head_of_state": "Georg Friedrich of Hohenlohe",
+    "state_age": 50,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "FRG": {
+    "head_of_state": "Wratislaus I of Furstenberg",
+    "state_age": 35,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SLM": {
+    "head_of_state": "Philipp Otto of Salm",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GRUB": {
+    "head_of_state": "Three Leagues Diet",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GNV": {
+    "head_of_state": "Syndics of Geneva",
+    "state_age": 44,
+    "state_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ABK": {
+    "head_of_state": "Putu Sharvashidze",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MGL": {
+    "head_of_state": "Levan II Dadiani",
+    "state_age": 28,
+    "state_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "HMZ": {
+    "head_of_state": "Firuz Shah of Hormuz",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KOT": {
+    "head_of_state": "Madho Singh Hada",
+    "state_age": 29,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "DWG": {
+    "head_of_state": "Punja of Dungarpur",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BTR": {
+    "head_of_state": "Bundela of Panna",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KUT": {
+    "head_of_state": "Bharmalji I Jadeja",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "NAV": {
+    "head_of_state": "Jasaji Jam",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BTP": {
+    "head_of_state": "Gokul Jat Precursors",
+    "state_age": 39,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SIK": {
+    "head_of_state": "Lepcha Chieftains",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BTN": {
+    "head_of_state": "Zhabdrung Ngawang Namgyal",
+    "state_age": 25,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KSH": {
+    "head_of_state": "Ali Sher Khan Anchan",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KAL": {
+    "head_of_state": "Mir Ahmad Precursors",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CRB": {
+    "head_of_state": "Panembahan Ratu I",
+    "state_age": 49,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TID": {
+    "head_of_state": "Mole Majimo",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KED": {
+    "head_of_state": "Sulaiman Shah II",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PHG": {
+    "head_of_state": "Abdul Ghafur Muhiuddin",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MGA": {
+    "head_of_state": "Mogaung Sawbwa",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MSN": {
+    "head_of_state": "Ardo of Macina",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KRT": {
+    "head_of_state": "Massassi Chiefdoms",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GUR": {
+    "head_of_state": "Nunbado of Gurma",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "DAG": {
+    "head_of_state": "Ya Na Dariziogo Line",
+    "state_age": 44,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MNDG": {
+    "head_of_state": "Mai of Mandara",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "YKE": {
+    "head_of_state": "Lunda-Luapula Chiefs",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BMN": {
+    "head_of_state": "Omukama of Karagwe",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MLD": {
+    "head_of_state": "Sultan of Malindi",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KLW": {
+    "head_of_state": "Sultan of Kilwa",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ZNZ": {
+    "head_of_state": "Mwinyi Mkuu",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SFA": {
+    "head_of_state": "Quiteve of Sofala",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KNG": {
+    "head_of_state": "Dyula Merchants of Kong",
+    "state_age": 44,
+    "state_trait": "industrialist",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SNG": {
+    "head_of_state": "Mansa of Niumi",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TEM": {
+    "head_of_state": "Bai of Temne",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BLN": {
+    "head_of_state": "Soma of Bailundo",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KZA": {
+    "head_of_state": "Ovambo Kings",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ZUL": {
+    "head_of_state": "Nguni Paramounts",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SWT": {
+    "head_of_state": "Dlamini Chief",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "XHS": {
+    "head_of_state": "Tshawe Paramounts",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SHO": {
+    "head_of_state": "Kwena & Hurutshe Chiefs",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GGR": {
+    "head_of_state": "Tswana Kgosi",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CHB": {
+    "head_of_state": "Chitimukulu Line",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KSM": {
+    "head_of_state": "Nabongo of Wanga",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "SML": {
+    "head_of_state": "Zipa Remnants",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "CLM": {
+    "head_of_state": "Shuar Confederates",
+    "state_age": 44,
+    "state_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GUA": {
+    "head_of_state": "Guarani Caciques",
+    "state_age": 44,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   }
 }

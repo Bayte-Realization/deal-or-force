@@ -1,0 +1,92 @@
+{
+  "axes_meta": {
+    "source": "PLAN_0_10_3_0_RU.md (5 government era axes + 1619 estates note)",
+    "estates_1619": ["nobility", "clergy", "burghers"],
+    "hos_modes": ["hereditary", "diet_elected", "parliament_confidence", "direct_election", "party_center", "junta_council", "clerical_synod"],
+    "legitimacy_axes": ["dynasty", "mandate", "doctrine", "force", "sanctity"]
+  },
+  "parliamentary_republic": {
+    "hos_mode": "parliament_confidence",
+    "hog_split": true,
+    "term_months": 48,
+    "fiscal_veto_share": 0.50,
+    "legitimacy_axis": "mandate"
+  },
+  "presidential_republic": {
+    "hos_mode": "direct_election",
+    "hog_split": false,
+    "term_months": 48,
+    "fiscal_veto_share": 0.50,
+    "legitimacy_axis": "mandate"
+  },
+  "constitutional_monarchy": {
+    "hos_mode": "hereditary",
+    "hog_split": true,
+    "term_months": 0,
+    "fiscal_veto_share": 0.50,
+    "legitimacy_axis": "dynasty"
+  },
+  "estates_monarchy": {
+    "hos_mode": "diet_elected",
+    "hog_split": true,
+    "term_months": 0,
+    "fiscal_veto_share": 0.67,
+    "legitimacy_axis": "dynasty"
+  },
+  "absolute_monarchy": {
+    "hos_mode": "hereditary",
+    "hog_split": false,
+    "term_months": 0,
+    "fiscal_veto_share": 0.00,
+    "legitimacy_axis": "dynasty"
+  },
+  "one_party_state": {
+    "hos_mode": "party_center",
+    "hog_split": true,
+    "term_months": 60,
+    "fiscal_veto_share": 0.00,
+    "legitimacy_axis": "doctrine"
+  },
+  "military_junta": {
+    "hos_mode": "junta_council",
+    "hog_split": false,
+    "term_months": 0,
+    "fiscal_veto_share": 0.00,
+    "legitimacy_axis": "force"
+  },
+  "theocracy": {
+    "hos_mode": "clerical_synod",
+    "hog_split": false,
+    "term_months": 0,
+    "fiscal_veto_share": 0.00,
+    "legitimacy_axis": "sanctity"
+  },
+  "federation": {
+    "hos_mode": "diet_elected",
+    "hog_split": true,
+    "term_months": 48,
+    "fiscal_veto_share": 0.60,
+    "legitimacy_axis": "mandate"
+  },
+  "technocracy": {
+    "hos_mode": "party_center",
+    "hog_split": false,
+    "term_months": 60,
+    "fiscal_veto_share": 0.34,
+    "legitimacy_axis": "doctrine"
+  },
+  "direct_democracy": {
+    "hos_mode": "direct_election",
+    "hog_split": false,
+    "term_months": 24,
+    "fiscal_veto_share": 0.50,
+    "legitimacy_axis": "mandate"
+  },
+  "provisional_government": {
+    "hos_mode": "junta_council",
+    "hog_split": true,
+    "term_months": 24,
+    "fiscal_veto_share": 0.34,
+    "legitimacy_axis": "mandate"
+  }
+}

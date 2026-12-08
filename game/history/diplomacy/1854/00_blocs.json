@@ -12,25 +12,38 @@
     {
       "name": "German Confederation Defense Pact",
       "members": [
+        "ANH",
         "AUT",
-        "PRU",
-        "BAV",
-        "HAN",
-        "SAX",
-        "WUR",
         "BAD",
-        "HES",
-        "HEK",
-        "SXW",
-        "MEK",
-        "OLD",
-        "BRU",
-        "NAS",
-        "HAM",
+        "BAV",
         "BRE",
+        "BRU",
         "FFM",
+        "HAM",
+        "HAN",
+        "HEH",
+        "HEK",
+        "HES",
+        "HOL",
+        "LIE",
+        "LIP",
+        "LUB",
         "LUX",
-        "LIE"
+        "MEK",
+        "MKS",
+        "NAS",
+        "OLD",
+        "PRU",
+        "REU",
+        "SAX",
+        "SHL",
+        "SWB",
+        "SXA",
+        "SXC",
+        "SXE",
+        "SXW",
+        "WLD",
+        "WUR"
       ]
     },
     {
@@ -48,25 +61,38 @@
       "charter": "cooperation",
       "doctrine": "sovereign_equality",
       "members": [
+        "ANH",
         "AUT",
-        "PRU",
-        "BAV",
-        "HAN",
-        "SAX",
-        "WUR",
         "BAD",
-        "HES",
-        "HEK",
-        "SXW",
-        "MEK",
-        "OLD",
-        "BRU",
-        "NAS",
-        "HAM",
+        "BAV",
         "BRE",
+        "BRU",
         "FFM",
+        "HAM",
+        "HAN",
+        "HEH",
+        "HEK",
+        "HES",
+        "HOL",
+        "LIE",
+        "LIP",
+        "LUB",
         "LUX",
-        "LIE"
+        "MEK",
+        "MKS",
+        "NAS",
+        "OLD",
+        "PRU",
+        "REU",
+        "SAX",
+        "SHL",
+        "SWB",
+        "SXA",
+        "SXC",
+        "SXE",
+        "SXW",
+        "WLD",
+        "WUR"
       ]
     },
     {
@@ -74,20 +100,30 @@
       "charter": "development",
       "doctrine": "common_market",
       "members": [
-        "PRU",
-        "BAV",
-        "HAN",
-        "SAX",
-        "WUR",
+        "ANH",
         "BAD",
-        "HES",
-        "HEK",
-        "SXW",
-        "OLD",
+        "BAV",
         "BRU",
-        "NAS",
         "FFM",
-        "LUX"
+        "HAN",
+        "HEH",
+        "HEK",
+        "HES",
+        "LIP",
+        "LUX",
+        "NAS",
+        "OLD",
+        "PRU",
+        "REU",
+        "SAX",
+        "SHL",
+        "SWB",
+        "SXA",
+        "SXC",
+        "SXE",
+        "SXW",
+        "WLD",
+        "WUR"
       ]
     }
   ],
@@ -245,6 +281,116 @@
     {
       "overlord": "EIC",
       "subject": "SIK",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "JND",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "NAB",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KPR",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KHP",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KUT",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "JUN",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BHV",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KLH",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "REW",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BUN",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "KOT",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "ALW",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "BTP",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "ORH",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "PNA",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "RMP",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "THG",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "DHR",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "NGP",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "JHN",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "SRM",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "MNPR",
       "type": "protectorate"
     }
   ],

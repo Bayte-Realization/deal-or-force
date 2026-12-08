@@ -438,5 +438,9 @@
   "{0} · day {1}": "{0} · {1}. gün",
   "{0} · resource potential {1:0.##}": "{0} · kaynak potansiyeli {1:0.##}",
   "{0} · {1}\nPotential {2:0.##} ({3:P1} of world total). Locate this region; no orders are issued.": "{0} · {1}\nPotansiyel {2:0.##} (dünya toplamının {3:P1} kadarı). Bu bölgeyi göster; emir verilmez.",
-  "{0}: ordered {1} of {2} selected.": "{0}: seçili {2} birlikten {1} tanesine emir verildi."
+  "{0}: ordered {1} of {2} selected.": "{0}: seçili {2} birlikten {1} tanesine emir verildi.",
+  "The world in 1986": "1986'da Dünya",
+  "1 January 1986. Gorbachev has been General Secretary for ten months; the Warsaw Pact still stands on the Elbe, Germany is two states and Yugoslavia is one. The Iran-Iraq war is in its sixth year, the Soviet army is in its seventh in Afghanistan, and from Angola to Nicaragua the Cold War is fought by proxy. A test version: the countries, borders and wars are 1986's; the era's own events, characters and parties come later.": "1 Ocak 1986. Gorbaçov on aydır genel sekreter; Varşova Paktı hâlâ Elbe'de duruyor, Almanya iki devlet, Yugoslavya ise tek. İran-Irak Savaşı altıncı yılında, Sovyet ordusu Afganistan'da yedinci yılında ve Angola'dan Nikaragua'ya Soğuk Savaş vekiller üzerinden yürütülüyor. Deneme sürümü: ülkeler, sınırlar ve savaşlar 1986'ya ait; döneme özgü olaylar, karakterler ve partiler daha sonra eklenecek.",
+  "country.DDR.map": "DOĞU ALMANYA",
+  "country.SOV.map": "SSCB"
 }
