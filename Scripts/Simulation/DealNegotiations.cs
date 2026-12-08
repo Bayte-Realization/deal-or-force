@@ -284,6 +284,8 @@ public static class DealNegotiations
     internal static Ultimatum.DealOutcome AnswerByRule(Campaign c, DealOffer paper, Ultimatum.DealAssessment known = null)
     {
         if (c is null || paper is null || !paper.Pending || paper.ExpiresDay <= c.ElapsedDays) return null;
+        // An influence ask (II.12) is an ultimatum the player answers by hand; no standing rule signs or refuses it.
+        if (paper.SwayAsk.Length > 0) return null;
         var from = c.NationById(paper.FromId);
         var to = c.NationById(paper.ToId);
         if (from is null || to?.IsHuman != true) return null;

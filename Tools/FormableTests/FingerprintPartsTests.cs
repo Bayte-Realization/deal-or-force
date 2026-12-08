@@ -235,6 +235,7 @@ public static class FingerprintPartsTests
             s1NoProgrammesMap.AttachHydrology(noProgrammesHydrology);
         s1NoProgrammes.AttachProvinceTopology(s1NoProgrammesMap);
         s1NoProgrammes.Defines.SwayProgrammesEnabled = false;
+        s1NoProgrammes.Defines.SwayThresholdsEnabled = false;
         s1NoProgrammes.IsPaused = false;
         for (var d = 0; d < 30; d++) s1NoProgrammes.TickDay();
         // The same world as step 10 left it: programmes without the seam with the parties (step 11 of the influence design).
@@ -248,8 +249,22 @@ public static class FingerprintPartsTests
             s1NoSeamMap.AttachHydrology(noSeamHydrology);
         s1NoSeam.AttachProvinceTopology(s1NoSeamMap);
         s1NoSeam.Defines.SwayPartiesEnabled = false;
+        s1NoSeam.Defines.SwayThresholdsEnabled = false;
         s1NoSeam.IsPaused = false;
         for (var d = 0; d < 30; d++) s1NoSeam.TickDay();
+        // The same world as step 11 left it: the seam without what the thresholds do (step 12 of the influence design).
+        var s1NoThresholds = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoThresholdsMap, out var s1NoThresholdsMsg), s1NoThresholdsMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noThresholdsHydrology, out _))
+            s1NoThresholdsMap.AttachHydrology(noThresholdsHydrology);
+        s1NoThresholds.AttachProvinceTopology(s1NoThresholdsMap);
+        s1NoThresholds.Defines.SwayThresholdsEnabled = false;
+        s1NoThresholds.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoThresholds.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
@@ -345,8 +360,19 @@ public static class FingerprintPartsTests
         // attraction, organisation and share from abroad move ("party_foreign"). Proof: with
         // Defines.SwayPartiesEnabled false this test gives the step-10 values 13655618110515678287 /
         // 17276233856359077418 bit for bit (s1NoSeam above). The values below were read on this branch (FPVAL).
-        Check(s1Day30Before == 12604606913112316455UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 9071570803258426946UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(CampaignFingerprint.Of(s1NoThresholds) == 9071570803258426946UL && WithoutDoctrineCancelHash(s1NoThresholds) == 12604606913112316455UL,
+            $"seed 1 day 30 without what the thresholds of foreign sway do restores the step-11 baselines exactly ({CampaignFingerprint.Of(s1NoThresholds)} / {WithoutDoctrineCancelHash(s1NoThresholds)})");
+        // Moved on 8 December 2026 by step 12 of the influence design (what the thresholds of foreign sway do,
+        // work/influence-0103), by one switch and nothing else. Inside 30 days: the investment's half paid into
+        // a treasury is now a debt, repaid a share a week and read with the arms leverage (advisers, a leased
+        // base) on the month's passive review, which raises the stake's level (mixed as "sway_thresholds");
+        // subjects' wish to be free, the price of war ("sway_weight", "sphere"), the willingness to ally and the
+        // political branch of submission read the stakes; the officers read a backed party. Proof: with
+        // Defines.SwayThresholdsEnabled false this test gives the step-11 values 9071570803258426946 /
+        // 12604606913112316455 bit for bit (s1NoThresholds above); the older proofs turn it off too (s1NoSeam,
+        // s1NoProgrammes). The values below were read on this branch (FPVAL).
+        Check(s1Day30Before == 6024404283920315441UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 14774262215280604396UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

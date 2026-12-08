@@ -717,13 +717,19 @@ public static class InfluenceAsks
                 break;
             }
             case InfluenceAsk.Join:
+            {
+                // Unrecognised unless given freely: the country it broke from keeps its grievance and its reason for war.
+                var mother = c.NationById(target.SecededFromId);
                 if (target.IsSubject) SubjectSystem.Release(c, target);
                 PeacefulFormation.IntegratePartner(c, asker, target, combineCultures: false);
+                if (!voluntary && mother is not null && mother.Id != asker.Id && ForeignSway.IsCountry(c, mother))
+                    OpinionSystem.Remember(c, CampaignDiplomacy.Get(c, mother.Id, asker.Id), "took_our_land");
                 ForeignSway.RaiseAlarm(c, asker, target);
                 c.Chronicle.Record(c, "influence_join", asker.Id, target.Id, isPublic: true);
                 c.MarkMapChanged();
                 done = true;
                 break;
+            }
             case InfluenceAsk.Counterweight:
                 ForeignSway.Counterweigh(c, asker, target, ask.StakeGain);
                 c.Chronicle.Record(c, "influence_counterweight", asker.Id, target.Id, isPublic: true);
