@@ -22,7 +22,7 @@ public static class ScenarioGeneratorTests
 {
     public const string TestWorldId = "test_20_countries";
 
-    private const ulong Base2024Seed42DayZero = 3274945665040818386UL; // after the conflicts of 2024 (8 December 2026); it was 15476982517201904408
+    private const ulong Base2024Seed42DayZero = 15578630980274374763UL; // bug hunt batches 1-3 (Kosovo as KOS), 8 December 2026; it was 3274945665040818386 (and 15476982517201904408 before the conflicts of 2024)
 
     private static readonly string[] TestWorldTags =
         { "USA", "MEX", "CUB", "BRA", "GBR", "WEU", "ITA", "RUS", "KAZ", "EGY", "NGA", "COD", "ETH", "ZAF", "TUR", "IND", "CHN", "JPN", "IDN", "AUS" };

@@ -382,7 +382,7 @@
     "caucasus": { "name": "Caucasus", "adjective": "Caucasian", "macro": true,
       "countries": ["GEO", "ARM", "AZE"], "bbox": [38.0, 44.6, 39.0, 50.5] },
     "balkans": { "name": "Balkans", "adjective": "Balkan", "macro": true,
-      "countries": ["ALB", "BIH", "BGR", "GRC", "MKD", "MNE", "SRB", "XKX", "HRV", "SVN", "ROU"],
+      "countries": ["ALB", "BIH", "BGR", "GRC", "MKD", "MNE", "SRB", "KOS", "HRV", "SVN", "ROU"],
       "bbox": [38.4, 46.6, 13.0, 24.6] },
     "anatolia": { "name": "Anatolia", "adjective": "Anatolian", "countries": ["TUR"],
       "macro": true, "bbox": [36.0, 42.2, 26.0, 45.2] },

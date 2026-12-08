@@ -395,6 +395,18 @@ public sealed partial class Nation
     public float WeeklyBalance;
 
     /// <summary>
+    /// What the budget at the rates then set gave when the weekly pass settled <see cref="WeeklyBalance"/>,
+    /// and a signature of those rates. Not saved: after a load both are unknown until the next pass.
+    /// The window shows an 'at current rates' figure only when the rates have moved since.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public float SettledPlanBalance;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool SettledPlanKnown;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int SettledRatesSignature;
+
+    /// <summary>
     /// Where the week's balance came from, and where stability and war support are being
     /// pushed. These are what the interface shows when a number is hovered, and they are
     /// refilled each economic week rather than rebuilt - a country is not allowed to make

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -6,8 +7,12 @@ namespace DealOrForce.Simulation;
 
 public static partial class Warfare
 {
-    private static readonly Dictionary<int, LandBattle> AssignmentBattles = new();
-    public static int RepairedBattleAssignments { get; private set; }
+    // Filled and read inside one synchronous reconcile, so it belongs to the stepping thread.
+    [ThreadStatic] private static Dictionary<int, LandBattle> _assignmentBattles;
+    private static Dictionary<int, LandBattle> AssignmentBattles => _assignmentBattles ??= new();
+    // A bench counter shared by every campaign in the process, so it is added to atomically.
+    private static int _repairedBattleAssignments;
+    public static int RepairedBattleAssignments => Volatile.Read(ref _repairedBattleAssignments);
 
     /// <summary>Old peace/terrain code ended reports without releasing their formations.
     /// Repair only provably nonexistent assignments, never cancel a live participant.</summary>
@@ -42,7 +47,7 @@ public static partial class Warfare
         }
         if (repaired > 0)
         {
-            RepairedBattleAssignments += repaired;
+            Interlocked.Add(ref _repairedBattleAssignments, repaired);
             campaign.MarkStrategicChange();
             DiagnosticLogs.Write("simulation", $"BATTLE_ASSIGNMENT_REPAIR day={campaign.ElapsedDays} formations={repaired}");
         }

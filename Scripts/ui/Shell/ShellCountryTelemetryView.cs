@@ -56,7 +56,7 @@ internal static class ShellCountryTelemetryView
                 ? "shell.state.warning_text"
                 : "shell.paper";
         var debtInflTip = showTreasury
-            ? Loc.Format("shell.aaa.debt_ratio_tip_fmt", Fmt.MoneyExact(debt), Fmt.Pc($"{debtPct:0.1}%"), Fmt.Percent(nation.Inflation))
+            ? Loc.Format("shell.aaa.debt_ratio_tip_fmt", Fmt.MoneyExact(debt), Fmt.PercentPoints(debtPct), Fmt.Percent(nation.Inflation))
             : $"{Loc.Get("Inflation")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(nation.Inflation)}";
         AddPillCard(ctx, grid, "icon_inflation", Loc.Get("shell.aaa.debt_and_inflation"),
             debtInflVal, debtInflTok, tooltip: debtInflTip);

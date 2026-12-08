@@ -548,8 +548,8 @@ public partial class DealOrForceGame
         _researchDetailCost.Text = Loc.Format("Invested: {0} / {1} points", points.ToString("0.0"), diffusion.EffectiveCost.ToString("0.0"));
         _researchDetailCost.Visible = _researchDetailTime.Visible = !known;
         var weeks = ResearchWorkspace.Weeks(diffusion.EffectiveCost - points, pace);
-        _researchDetailTime.Text = weeks.HasValue ? Loc.Format(state == ResearchWorkspace.State.Blocked
-            ? "Once unlocked: {0} week(s) at this pace." : "About {0} week(s) at this pace.", weeks.Value) : Tr("No research progress at the current pace.");
+        _researchDetailTime.Text = weeks.HasValue ? Loc.Format(Plural.Key(state == ResearchWorkspace.State.Blocked
+            ? "Once unlocked: {0} week at this pace." : "About {0} week at this pace.", weeks.Value), weeks.Value) : Tr("No research progress at the current pace.");
         _researchDetailTime.TooltipText = Ui.Tip(Tr("Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries."));
         _researchStart.Text = Tr(known ? "Researched" : state == ResearchWorkspace.State.Active ? "Researching" : "Start research");
         _researchStart.Disabled = observing || !ResearchWorkspace.CanStart(_campaign, nation, technology);

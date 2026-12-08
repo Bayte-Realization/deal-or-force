@@ -122,10 +122,11 @@ public static class VisualSyncAndKernelTests
         runner.SyncClockState(paused: false, speed: 5);
         try
         {
-            // Wait until at least one snapshot is published and verify clock/map lockstep.
+            // Wait until at least one snapshot is published and verify clock/map lockstep. The loops end when the
+            // version advanced; the 45 s deadline only bounds a hang on a loaded machine, it is not a speed claim.
             WorldVisualState latest = null;
             var sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < 5000)
+            while (sw.ElapsedMilliseconds < 45000)
             {
                 if (runner.TryAcquireLatestVisualSnapshot(out var snap))
                 {
@@ -148,7 +149,7 @@ public static class VisualSyncAndKernelTests
             runner.NotifyVisualFramePresented(latest.Version);
             var verBefore = latest.Version;
             sw.Restart();
-            while (sw.ElapsedMilliseconds < 5000)
+            while (sw.ElapsedMilliseconds < 45000)
             {
                 if (runner.TryAcquireLatestVisualSnapshot(out var next) && next.Version > verBefore)
                 {

@@ -2,21 +2,22 @@
 # Rechecked on 8 December 2026 at d071262f (the Antigravity merge): GOLDEN_OK, 14 of 14.
 # Check:  dotnet run -c Release --project Tools/SimBench -- 365 1 --fingerprint 365 --expect Tools/SimBench/reference/2024-seed1-365.txt
 # It prints GOLDEN_OK when every FINGERPRINT line below is reproduced bit for bit; any other line here is information only.
-# WORLD after 365 day(s): people 7,687,955,403, GDP 121,516.7, treasuries 4,403.65, public debt 1,167.7, wars open 16, divisions 2,571, hulls 2,104.
-# GROUPS after 365 day(s): 81,158 of 7,687,955,403 people; folded 19,139 group(s), counted under another trade 72,463,076, another faith 66,838, another people 33,776.
+# WORLD after 365 day(s): people 7,688,025,815, GDP 120,789.6, treasuries 4,439.90, public debt 1,170.3, wars open 16, divisions 2,523, hulls 2,104.
+# GROUPS after 365 day(s): 80,988 of 7,688,025,815 people; folded 19,060 group(s), counted under another trade 72,376,958, another faith 64,926, another people 33,889.
 # Read again on 8 December 2026 on work/cores after the merges of the outlet rule, the conflicts of 2024, parties 1-6, the scale wave and eras E0-R1 (the line now also prints the world without the popularity of ideologies).
 # Read again on 8 December 2026 after work/berlin-1986 was merged into work/cores: Berlin as two provinces of the base map moved every mapped value (the WORLD and GROUPS lines above too); with the pre-Berlin map files the previous lines came back bit for bit (the merge commit has the proof). Previous day 0 / day 365: 6540746747391048148 / 4988141176716349867.
-FINGERPRINT day 0: 3150097567898930351 (without the retirement clock 3150097567898930351; without the popularity of ideologies 3150097567898930351)
-FINGERPRINT day 30: 1222823905567967662 (without the retirement clock 564811616527592254; without the popularity of ideologies 14365970141347345187)
-FINGERPRINT day 60: 2925587119549090340 (without the retirement clock 10459631623828915380; without the popularity of ideologies 10160413151363308759)
-FINGERPRINT day 90: 7170674428858145534 (without the retirement clock 16913894616280675610; without the popularity of ideologies 8256724934854410385)
-FINGERPRINT day 120: 1627039556942727718 (without the retirement clock 12502141643223452700; without the popularity of ideologies 7296162325289381265)
-FINGERPRINT day 150: 13487102936618787550 (without the retirement clock 1935786775313555528; without the popularity of ideologies 437138627559640779)
-FINGERPRINT day 180: 16914374560657369282 (without the retirement clock 18236695824633916855; without the popularity of ideologies 5084146919282201)
-FINGERPRINT day 210: 15498728623904401182 (without the retirement clock 520152303782003102; without the popularity of ideologies 17303633204571988811)
-FINGERPRINT day 240: 9158120395670087481 (without the retirement clock 1703326866318834664; without the popularity of ideologies 1017734444958676914)
-FINGERPRINT day 270: 15998214017931900696 (without the retirement clock 8049063918479678869; without the popularity of ideologies 18271795353174281932)
-FINGERPRINT day 300: 7695746523353122396 (without the retirement clock 7181852104288378957; without the popularity of ideologies 16879201073855064114)
-FINGERPRINT day 330: 9136810683890076287 (without the retirement clock 3537303330907998382; without the popularity of ideologies 11198458245393596908)
-FINGERPRINT day 360: 7211091897523666533 (without the retirement clock 8625635319454199508; without the popularity of ideologies 8486987761565701502)
-FINGERPRINT day 365: 10191575770513506390 (without the retirement clock 4515146753027691946; without the popularity of ideologies 12675822199620593999)
+# Read again on 8 December 2026 after work/bughunt-0101 batches 1-3 were merged (Kosovo's politics row filed as KOS instead of XKX moves day 0; the priced cheque to a human seat, Deals.cs / AiDealTerms.cs, moves day 30 on; the HOU ruler duplicate removed): every FINGERPRINT line, WORLD and GROUPS moved; with those four files put back the previous lines come back bit for bit.
+FINGERPRINT day 0: 16561362617829302110 (without the retirement clock 16561362617829302110; without the popularity of ideologies 16561362617829302110)
+FINGERPRINT day 30: 11252956574531188775 (without the retirement clock 3721988840225636951; without the popularity of ideologies 4887673385439302574)
+FINGERPRINT day 60: 17380852892053455623 (without the retirement clock 15630667313675970151; without the popularity of ideologies 5626035256420581197)
+FINGERPRINT day 90: 1252377190717206626 (without the retirement clock 10511657897687065518; without the popularity of ideologies 11022095848049374167)
+FINGERPRINT day 120: 11854747815235083821 (without the retirement clock 9272364605689962307; without the popularity of ideologies 5356950691260120025)
+FINGERPRINT day 150: 8319045240484849882 (without the retirement clock 12004615314647689428; without the popularity of ideologies 11387290015634928360)
+FINGERPRINT day 180: 5414840663784993217 (without the retirement clock 3700856675621781128; without the popularity of ideologies 13545560151809037807)
+FINGERPRINT day 210: 14710773511661725689 (without the retirement clock 3416194020938393325; without the popularity of ideologies 4541946390390735448)
+FINGERPRINT day 240: 11685509669884935571 (without the retirement clock 8666361733006915918; without the popularity of ideologies 452014949762905795)
+FINGERPRINT day 270: 15135611008633690340 (without the retirement clock 15377744961521040397; without the popularity of ideologies 14567142772755977936)
+FINGERPRINT day 300: 13844974762428387553 (without the retirement clock 1910302447335701280; without the popularity of ideologies 1803492757416448716)
+FINGERPRINT day 330: 12161664398491731432 (without the retirement clock 14488038994523652114; without the popularity of ideologies 10872940657861338960)
+FINGERPRINT day 360: 5821592086650602315 (without the retirement clock 18440462544509981085; without the popularity of ideologies 15214251594231485031)
+FINGERPRINT day 365: 13942555697623945525 (without the retirement clock 8320976489777986131; without the popularity of ideologies 3802385027051442927)

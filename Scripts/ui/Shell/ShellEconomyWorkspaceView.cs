@@ -38,6 +38,7 @@ internal sealed class ShellEconomyWorkspaceView
 
     private ScrollContainer _rightScroll;
     private Label _balanceBigLabel;
+    private float _meterRevenue, _meterExpenses;
     private Control _balanceMeter;
     private Label _forecastNoteLabel;
     private Label _treasuryReportLabel;
@@ -305,15 +306,7 @@ internal sealed class ShellEconomyWorkspaceView
     private float _budgetNameWidth;
 
     /// <summary>One width for every row's name, so the sliders start on one line: the widest name, 116 to 172.</summary>
-    private float BudgetNameColumnWidth()
-    {
-        if (_budgetNameWidth > 0f) return _budgetNameWidth;
-        var font = _ctx.Font("shell.sans");
-        var widest = 0f;
-        foreach (var line in BudgetCore.FiscalLines)
-            widest = Mathf.Max(widest, font.GetStringSize("▸ " + Loc.Get(line.Name), HorizontalAlignment.Left, -1, Ui.Text(12)).X);
-        return _budgetNameWidth = Mathf.Clamp(Mathf.Ceil(widest + 14f), 116f, 172f);
-    }
+    private float BudgetNameColumnWidth() => _budgetNameWidth > 0f ? _budgetNameWidth : _budgetNameWidth = ShellEconomyCharts.WidestBudgetName(_ctx);
 
     private void BuildBudgetSliderRow(BudgetLine line)
     {
@@ -438,8 +431,7 @@ internal sealed class ShellEconomyWorkspaceView
         rightCol.AddChild(dblRule);
 
         _balanceMeter = new Control { CustomMinimumSize = new Vector2(0, 10) };
-        _balanceMeter.Draw += () => ShellEconomyCharts.DrawBalanceMeter(_balanceMeter,
-            ObserverUiRules.ResolveInspectedNation(_ctx.World, _ctx.GetSelectedNation?.Invoke(), preferLanded: true));
+        _balanceMeter.Draw += () => ShellEconomyCharts.DrawBalanceMeter(_balanceMeter, _meterRevenue, _meterExpenses);
         rightCol.AddChild(_balanceMeter);
 
         _forecastNoteLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -725,23 +717,32 @@ internal sealed class ShellEconomyWorkspaceView
         }
         _syncingSliders = false;
 
-        _revSumLabel.Text = Fmt.Money(revTotal);
-        _expSumLabel.Text = Fmt.Money(expTotal);
         ShellEconomyCharts.RefreshTaxEfficiencyBanner(_ctx, _taxEfficiencyBanner, n, weeklyOut, atWar);
 
-        var bal = revTotal - expTotal;
+        // One source for the balance: what the weekly pass settled, as the top panel and the treasury follow; the rows are only the lines the player sets.
+        var reading = BudgetReading.Of(n, weeklyOut, atWar);
+        var bal = reading.Balance;
+        _revSumLabel.Text = Fmt.Money(reading.Revenue);
+        _expSumLabel.Text = Fmt.Money(reading.Expenses);
+        _revSumLabel.TooltipText = _expSumLabel.TooltipText = Ui.Tip(Loc.Get("shell.ws.eco.settled_total_tip"));
+        _revSumLabel.MouseFilter = _expSumLabel.MouseFilter = Control.MouseFilterEnum.Stop;
         var debtPct = (sheet.Principal / MathF.Max(0.01f, n.Gdp)) * 100f;
         var inflPct = n.Inflation * 100f;
 
-        ShellEconomyCharts.RefreshFiscalSummaryRibbon(_ribbon, n, sheet, revTotal, expTotal, bal, debtPct, inflPct);
+        ShellEconomyCharts.RefreshFiscalSummaryRibbon(_ribbon, n, sheet, reading.Revenue, reading.Expenses, bal, debtPct, inflPct);
         ShellEconomyCharts.RefreshBaseMetricsStrip(_baseStrip, world, n);
 
         _balanceBigLabel.Text = Fmt.MoneyDelta(bal);
         _balanceBigLabel.AddThemeColorOverride("font_color", Ui.Colour(bal < -0.0005f ? "shell.state.negative_text" : "shell.state.positive"));
+        _meterRevenue = reading.Revenue;
+        _meterExpenses = reading.Expenses;
         _balanceMeter.QueueRedraw();
+        _balanceBigLabel.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.settled_balance_tip_fmt", Fmt.MoneyDelta(bal), Fmt.Money(reading.Revenue), Fmt.Money(reading.Expenses)));
 
         var yrCash = n.Treasury + bal * 52f;
-        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.Pc($"{debtPct:0.1}%"), Fmt.Pc($"{inflPct:0.1}%"));
+        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
+        if (reading.PlannedDiffers)
+            _forecastNoteLabel.Text += "\n" + Loc.Format("shell.ws.eco.at_current_rates_fmt", Fmt.MoneyDelta(reading.PlannedBalance));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 
@@ -752,7 +753,7 @@ internal sealed class ShellEconomyWorkspaceView
         ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox, n, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
         ShellEconomyCharts.PopulateSpendingStack(_ctx, _spendingStackBar, _expSharesScratch, expTotal);
 
-        _debtSummaryLabel.Text = Fmt.Pc($"{Fmt.Money(sheet.Principal)} · {debtPct:0.1}% {Loc.Get("GDP")}");
+        _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {Fmt.PercentPoints(debtPct)} {Loc.Get("GDP")}";
         var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
         var chosenAmt = maxRepay * ((_selectedQuarter + 1) * 0.25f);
         _repayAllBtn.Text = $"{Loc.Get("Repay all we can")} · {Fmt.Money(chosenAmt)}";
@@ -760,7 +761,7 @@ internal sealed class ShellEconomyWorkspaceView
         _repayAmountField.Text = Fmt.Money(chosenAmt);
         _repayPreviewLabel.Text = Loc.Format("shell.after_repay_fmt",
             Fmt.Money(MathF.Max(0f, sheet.Cash - chosenAmt)),
-            Fmt.Pc($"{((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f):0.1}%"));
+            Fmt.PercentPoints((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f));
 
         var chipNorm = _ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2);
         var chipOn = _ctx.PressedWellStyle(underlineBottom: true, padX: 5, padY: 2);

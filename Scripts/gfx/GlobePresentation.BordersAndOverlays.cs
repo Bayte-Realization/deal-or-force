@@ -316,14 +316,14 @@ public sealed partial class GlobePresentation
         _frontPreview.Visible = false;
         var pixels = _frontPixels ??= new byte[256 * 256 * 4];
         var borderTargets = _borderTargetPixels ??= new byte[256 * 256 * 4];
-        var controllers = _borderControllerPixels ??= new byte[256 * 256 * 2];
+        var controllers = _borderControllerPixels ??= new byte[256 * 256 * 4];
         Array.Clear(borderTargets);
         Array.Clear(controllers);
         var liveControl = _campaign.ProvinceController ?? _campaign.ProvinceMap.ProvinceToNation;
         for (var p = 1; p < liveControl.Length; p++)
         {
-            controllers[p * 2] = (byte)(liveControl[p] & 255);
-            controllers[p * 2 + 1] = (byte)(liveControl[p] >> 8);
+            controllers[p * 4] = (byte)(liveControl[p] & 255);
+            controllers[p * 4 + 1] = (byte)(liveControl[p] >> 8);
         }
         Array.Clear(pixels);
         PaintLiveWarFronts(pixels, liveControl, _campaign.ProvinceMap);
@@ -367,8 +367,18 @@ public sealed partial class GlobePresentation
                 // The whole front faces several countries; each post marks the border with
                 // the enemy actually next to it.
                 if (line.Kind == Simulation.FrontLineKind.Defence)
-                    PutBorderTarget(borderTargets, province, line.NationId, line.AllEnemies
-                        ? Simulation.BorderFronts.EnemyAt(_campaign, line.NationId, province) : line.BorderNationId);
+                {
+                    var firstEnemy = line.BorderNationId;
+                    if (line.AllEnemies)
+                    {
+                        Simulation.BorderFronts.EnemiesAt(_campaign, line.NationId, province, out firstEnemy, out var secondEnemy);
+                        // A corner post between two enemies: the second rides in the controller table's blue and alpha.
+                        var second = _campaign.NationById(secondEnemy)?.MapIndex ?? 0;
+                        controllers[province * 4 + 2] = (byte)(second & 255);
+                        controllers[province * 4 + 3] = (byte)(second >> 8);
+                    }
+                    PutBorderTarget(borderTargets, province, line.NationId, firstEnemy);
+                }
             }
         }
         _drawingPlanId = -1;
@@ -393,7 +403,7 @@ public sealed partial class GlobePresentation
         UpdateBorderTexture(ref _borderPlanTexture, ref _borderPlanImage, borderTargets, Image.Format.Rgba8, "border_plan_targets");
         CommitFrontMesh();
         _frontPreview.Visible = _frontMesh.GetSurfaceCount() > 0;
-        UpdateBorderTexture(ref _borderControllerTexture, ref _borderControllerImage, controllers, Image.Format.Rg8, "border_controller_ids");
+        UpdateBorderTexture(ref _borderControllerTexture, ref _borderControllerImage, controllers, Image.Format.Rgba8, "border_controller_ids");
 
         if (_frontImage is null) _frontImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
         else _frontImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);

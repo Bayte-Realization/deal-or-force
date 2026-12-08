@@ -117,6 +117,10 @@ public static class Fmt
         }
     }
 
+    /// <summary>A figure already in percent, to one decimal: 0.5 reads "0.5%", 12.34 reads "12.3%". A custom format "0.1"
+    /// is not one decimal, the 1 is a literal digit and 0.5% read "01%".</summary>
+    public static string PercentPoints(float percent) => Unit("fmt.percent", "{0}%", percent.ToString("0.0", Digits));
+
     /// <summary>A change in a share, in percentage points, sign always shown.</summary>
     public static string PercentDelta(float share)
     {

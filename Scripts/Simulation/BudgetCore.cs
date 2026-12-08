@@ -599,6 +599,20 @@ public static class BudgetCore
         };
     }
 
+    /// <summary>A hash of every rate the player sets, to tell whether any moved since the weekly pass. No allocation.</summary>
+    public static int RatesSignature(Nation nation)
+    {
+        if (nation is null) return 0;
+        var hash = 17;
+        for (var i = 0; i < Lines.Count; i++)
+        {
+            var line = Lines[i];
+            if (!line.PlayerSet) continue;
+            hash = unchecked(hash * 31 + BitConverter.SingleToInt32Bits(RateOf(nation, line)));
+        }
+        return hash;
+    }
+
     public static void SetRate(Nation nation, BudgetLine line, float value)
     {
         if (nation is null || line is null || !line.PlayerSet) return;

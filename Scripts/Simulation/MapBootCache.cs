@@ -151,11 +151,20 @@ public static class MapBootCache
         "_riverCrossings",
         BindingFlags.Instance | BindingFlags.NonPublic);
 
+    /// <summary>The cache folder named by the DOF_CACHE_DIR environment variable (a rooted path), or null. It wins over every
+    /// other place, so a test stand or a second worktree can keep its own cache and never move another's files.</summary>
+    public static string CacheDirectoryOverride()
+    {
+        var path = Environment.GetEnvironmentVariable("DOF_CACHE_DIR");
+        return !string.IsNullOrWhiteSpace(path) && Path.IsPathRooted(path) ? path : null;
+    }
+
     /// <summary>Resolve the writable user cache directory matching <see cref="LakeRegions"/>.</summary>
     public static string DefaultWritableCacheDirectory()
     {
         try
         {
+            if (CacheDirectoryOverride() is { } overridden) return overridden;
             var args = Environment.GetCommandLineArgs();
             for (var i = 0; i < args.Length; i++)
             {

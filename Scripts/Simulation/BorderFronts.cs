@@ -125,12 +125,39 @@ public static class BorderFronts
         var control = campaign.ProvinceController ?? map.ProvinceToNation;
         FillEnemies(campaign, nationId, WholeFrontEnemies);
         if (WholeFrontEnemies.Count == 0) return result;
-        var friendly = MilitaryAccess.Controllers(campaign, nationId);
         var hostile = FillHostileFlags(campaign, own.MapIndex);
+        var friendly = FillSideFlags(campaign, nationId, own.MapIndex, hostile);
         for (var p = 1; p <= map.ProvinceCount; p++)
-            if (!map.IsWater(p) && friendly.Contains(control[p]) && TouchesHostile(map, control, hostile, p))
+        {
+            var holder = control[p];
+            if (!map.IsWater(p) && holder > 0 && holder < friendly.Length && friendly[holder] && TouchesHostile(map, control, hostile, p))
                 result.Add(p);
+        }
         return result;
+    }
+
+    private static bool[] WholeFrontSide = Array.Empty<bool>();
+
+    /// <summary>
+    /// The map codes whose land a whole front may post troops on: the country's own and that of the
+    /// nations fighting on its side of a live war. A country that only granted passage, or an
+    /// overlord that is not in the war, is not on the list: their land is a place to stand in, not a front.
+    /// </summary>
+    private static bool[] FillSideFlags(Campaign campaign, int nationId, int ownMapIndex, bool[] hostile)
+    {
+        if (WholeFrontSide.Length < WholeFrontHostile.Length) WholeFrontSide = new bool[WholeFrontHostile.Length];
+        Array.Clear(WholeFrontSide);
+        if (ownMapIndex > 0 && ownMapIndex < WholeFrontSide.Length) WholeFrontSide[ownMapIndex] = true;
+        var live = Warfare.LiveWars(campaign);
+        for (var index = 0; index < live.Count; index++)
+        {
+            var war = live[index];
+            if (war.Ended || !war.Involves(nationId)) continue;
+            foreach (var id in war.Side(war.IsAttacking(nationId)))
+                if (campaign.NationById(id) is { MapIndex: > 0 } mate && mate.MapIndex < WholeFrontSide.Length && !hostile[mate.MapIndex])
+                    WholeFrontSide[mate.MapIndex] = true;
+        }
+        return WholeFrontSide;
     }
 
     private static bool[] FillHostileFlags(Campaign campaign, int ownMapIndex)
@@ -239,10 +266,22 @@ public static class BorderFronts
     /// <summary>An enemy at war with this country holding land next to this province, or -1.</summary>
     public static int EnemyAt(Campaign campaign, int nationId, int province)
     {
+        EnemiesAt(campaign, nationId, province, out var first, out _);
+        return first;
+    }
+
+    /// <summary>
+    /// The two enemies of this country with land next to this province, lowest id first (-1 where there is
+    /// none). A post on a corner between two enemies faces both, and the planned edge is drawn to either of
+    /// them (planned_border in the map shader); a third is not drawn separately, the front itself still holds.
+    /// </summary>
+    public static void EnemiesAt(Campaign campaign, int nationId, int province, out int first, out int second)
+    {
+        first = -1;
+        second = -1;
         var map = campaign.ProvinceMap;
-        if (map is null || province <= 0 || province > map.ProvinceCount) return -1;
+        if (map is null || province <= 0 || province > map.ProvinceCount) return;
         var control = campaign.ProvinceController ?? map.ProvinceToNation;
-        var best = -1;
         var live = Warfare.LiveWars(campaign);
         for (var index = 0; index < live.Count; index++)
         {
@@ -250,17 +289,17 @@ public static class BorderFronts
             if (war.Ended || !war.Involves(nationId)) continue;
             foreach (var enemyId in war.EnemiesOf(nationId))
             {
+                if (enemyId == nationId || enemyId == first || enemyId == second) continue;
                 var enemy = campaign.NationById(enemyId);
-                if (enemy is null || enemy.MapIndex <= 0 || enemyId == nationId) continue;
+                if (enemy is null || enemy.MapIndex <= 0) continue;
+                var touches = false;
                 foreach (var n in map.Neighbors[province])
-                    if (control[n] == enemy.MapIndex && !map.IsWater(n) && (best < 0 || enemyId < best))
-                    {
-                        best = enemyId;
-                        break;
-                    }
+                    if (control[n] == enemy.MapIndex && !map.IsWater(n)) { touches = true; break; }
+                if (!touches) continue;
+                if (first < 0 || enemyId < first) { second = first; first = enemyId; }
+                else if (second < 0 || enemyId < second) second = enemyId;
             }
         }
-        return best;
     }
 
     /// <summary>The war a post on a whole front belongs to, or null when no war claims it.</summary>

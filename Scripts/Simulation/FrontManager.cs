@@ -196,7 +196,9 @@ public static class FrontManager
     }
 
     private static readonly ConditionalWeakTable<Campaign, Scratch> Boards = new();
-    private static Scratch Active;
+    // The board of the look now running on this thread; every public entry sets it before it reads it,
+    // and a second campaign stepping on another thread has its own.
+    [ThreadStatic] private static Scratch Active;
 
     private static Dictionary<int, float> EnemyPower => Active.EnemyPower;
     private static Dictionary<int, List<Army>> Allocated => Active.Allocated;
@@ -263,7 +265,8 @@ public static class FrontManager
         campaign is not null && Boards.TryGetValue(campaign, out var board) ? board.Lines : Array.Empty<DrawnFrontLine>();
 
     /// <summary>Re-postings made since the campaign began, for the bench and the console.</summary>
-    public static int Reposts { get; private set; }
+    [ThreadStatic] private static int _reposts;
+    public static int Reposts { get => _reposts; private set => _reposts = value; }
 
     internal static int QuietFrontCacheHits(Campaign campaign) =>
         campaign is not null && Boards.TryGetValue(campaign, out var board) ? board.QuietFrontHits : 0;
@@ -403,10 +406,12 @@ public static class FrontManager
     }
 
     /// <summary>Divisions called up from idleness since the campaign began, for the bench.</summary>
-    public static int CalledUp { get; private set; }
+    [ThreadStatic] private static int _calledUp;
+    public static int CalledUp { get => _calledUp; private set => _calledUp = value; }
 
     /// <summary>The same, by country id.</summary>
-    public static readonly Dictionary<int, int> CalledUpBy = new();
+    [ThreadStatic] private static Dictionary<int, int> _calledUpBy;
+    public static Dictionary<int, int> CalledUpBy => _calledUpBy ??= new();
 
     /// <summary>Both sides of one war, each country on its own sector of its side's front.</summary>
     public static void Balance(Campaign campaign, StrategicWar war)

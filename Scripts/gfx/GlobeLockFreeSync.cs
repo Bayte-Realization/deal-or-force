@@ -391,7 +391,7 @@ public sealed partial class GlobePresentation
     {
         var pixels = _frontPixels ??= new byte[256 * 256 * 4];
         var borderTargets = _borderTargetPixels ??= new byte[256 * 256 * 4];
-        var controllers = _borderControllerPixels ??= new byte[256 * 256 * 2];
+        var controllers = _borderControllerPixels ??= new byte[256 * 256 * 4];
         Array.Clear(pixels);
         Array.Clear(borderTargets);
         Array.Clear(controllers);
@@ -400,8 +400,8 @@ public sealed partial class GlobePresentation
         var limit = Math.Min(liveControl.Length, 256 * 256);
         for (var p = 1; p < limit; p++)
         {
-            controllers[p * 2] = (byte)(liveControl[p] & 255);
-            controllers[p * 2 + 1] = (byte)(liveControl[p] >> 8);
+            controllers[p * 4] = (byte)(liveControl[p] & 255);
+            controllers[p * 4 + 1] = (byte)(liveControl[p] >> 8);
         }
 
         for (var i = 0; i < visual.WarBelligerentCount; i++)
@@ -424,6 +424,9 @@ public sealed partial class GlobePresentation
             borderTargets[write + 1] = (byte)(entry.OwnerMapIndex >> 8);
             borderTargets[write + 2] = (byte)(entry.ForeignMapIndex & 255);
             borderTargets[write + 3] = (byte)(entry.ForeignMapIndex >> 8);
+            // A corner post between two enemies: the second one rides in the controller table's blue and alpha.
+            controllers[write + 2] = (byte)(entry.SecondForeignMapIndex & 255);
+            controllers[write + 3] = (byte)(entry.SecondForeignMapIndex >> 8);
         }
 
         for (var i = 0; i < visual.DestroyedProvinceCount; i++)
@@ -439,7 +442,7 @@ public sealed partial class GlobePresentation
         }
 
         UpdateBorderTexture(ref _borderPlanTexture, ref _borderPlanImage, borderTargets, Image.Format.Rgba8, "border_plan_targets");
-        UpdateBorderTexture(ref _borderControllerTexture, ref _borderControllerImage, controllers, Image.Format.Rg8, "border_controller_ids");
+        UpdateBorderTexture(ref _borderControllerTexture, ref _borderControllerImage, controllers, Image.Format.Rgba8, "border_controller_ids");
         if (_frontImage is null) _frontImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
         else _frontImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
         UpdateMapImage("front_membership", _frontImage, ref _frontTexture);

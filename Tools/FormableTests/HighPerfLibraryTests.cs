@@ -393,12 +393,15 @@ static class HighPerfLibraryTests
         var stampBackup = stampPath is null ? null : stampPath + ".hp_test_bak";
         var hadBoot = bootRasterPath is not null && File.Exists(bootRasterPath);
         var hadStamp = stampPath is not null && File.Exists(stampPath);
+        var lakesPath = string.IsNullOrWhiteSpace(cacheDir) ? null : Path.Combine(cacheDir, LakeRegions.BootCacheFileName);
+        var lakesBackup = lakesPath is null ? null : lakesPath + ".hp_test_bak";
+        var hadLakes = lakesPath is not null && File.Exists(lakesPath);
         if (hadBoot) File.Move(bootRasterPath!, bootBackup!, overwrite: true);
         if (hadStamp) File.Move(stampPath!, stampBackup!, overwrite: true);
 
         try
         {
-            VerifyShippedAndBootRasterFastBootPaths(w, h, cacheDir, bootRasterPath);
+            VerifyShippedAndBootRasterFastBootPaths(w, h, cacheDir, bootRasterPath, lakesPath);
             VerifyWaterByProvinceAndDonorFidelity(w, h, cacheDir);
         }
         finally
@@ -409,10 +412,19 @@ static class HighPerfLibraryTests
             if (hadBoot) File.Move(bootBackup!, bootRasterPath!, overwrite: true);
             if (stampPath is not null && File.Exists(stampPath) && !hadStamp) File.Delete(stampPath);
             if (hadStamp) File.Move(stampBackup!, stampPath!, overwrite: true);
+            // The backup exists only once the test got as far as stepping the lakes file aside; a failure before that
+            // must not hide its own assertion behind a FileNotFoundException, and a backup of nothing is not kept.
+            var movedAside = lakesBackup is not null && File.Exists(lakesBackup);
+            if (movedAside && hadLakes) File.Move(lakesBackup!, lakesPath!, overwrite: true);
+            else if (!hadLakes)
+            {
+                if (lakesPath is not null && File.Exists(lakesPath)) File.Delete(lakesPath);
+                if (movedAside) File.Delete(lakesBackup!);
+            }
         }
     }
 
-    private static void VerifyShippedAndBootRasterFastBootPaths(int w, int h, string cacheDir, string bootRasterPath)
+    private static void VerifyShippedAndBootRasterFastBootPaths(int w, int h, string cacheDir, string bootRasterPath, string lakesPath)
     {
         var mapBootExists = (!string.IsNullOrWhiteSpace(cacheDir) && File.Exists(Path.Combine(cacheDir, MapBootCache.FileName))) ||
                             File.Exists(GameDataLoader.FindDataFile("cache", MapBootCache.FileName) ?? "");
@@ -439,6 +451,14 @@ static class HighPerfLibraryTests
         }
 
         // Now load States via WorldMapSource (writes world_raster_boot_v1.bin v2 cleanly when missing), then verify Span2D & world_raster_boot_v1.bin.
+        // The cold repair writes the boot raster only when lakes_boot_v1.bin does not already answer for it, so the
+        // user copy of the lakes file steps aside here (the caller puts it back); a stand with its own fresh cache
+        // folder has a matching one, a long-used Documents folder had a stale one.
+        if (lakesPath is not null && File.Exists(lakesPath)) File.Move(lakesPath, lakesPath + ".hp_test_bak", overwrite: true);
+        // A cache folder without map_boot_v2.bin skips the branch above, and an earlier suite may have left the grids decoded:
+        // drop them so the load below is a cold one in every cache folder.
+        WorldMapSource.ReleaseDecodedGrids();
+        TerritorialTopology.ResetCatalog();
         var repairedStates = WorldMapSource.States;
         Check(TerritorialTopology.IsPreRepaired(repairedStates), "WorldMapSource.States returns pre-repaired grid");
         if (bootRasterPath is not null)

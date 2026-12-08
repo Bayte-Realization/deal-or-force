@@ -728,7 +728,8 @@ public static class PoliticsStepFiveTests
         // Read again on the merged world (work/cores with the outlet rule and the conflicts of 2024, 8 December
         // 2026); before the merge they were 2714336462383325198 / 6443308960507690422 / 6323204705972347656.
         // Berlin in two provinces (8 December 2026) moved them from 16182551455323867221, 369114607666914923, 4475244716000782292.
-        var step4 = new Dictionary<int, ulong> { [30] = 14553655953334052682UL, [60] = 9785412880530331409UL, [90] = 1253219665887432522UL };
+        // Bug hunt batches 1-3 merged on 8 December 2026 (Kosovo as KOS, a priced cheque): were 14553655953334052682 / 9785412880530331409 / 1253219665887432522.
+        var step4 = new Dictionary<int, ulong> { [30] = 2049065369315211656UL, [60] = 10546713429304994759UL, [90] = 5293400231097550464UL };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
         before.Defines.PartyElections = false;

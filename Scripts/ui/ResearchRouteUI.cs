@@ -87,7 +87,7 @@ public partial class DealOrForceGame
         var estimate = ResearchRoute.Price(path, nation, Cost, pace);
         _researchRouteSummary.Text = !double.IsFinite(estimate.RemainingPoints) ? Tr("Route estimate unavailable.") : Loc.Format("{0} discoveries remaining · {1} points in total",
             path.Steps.Length, estimate.RemainingPoints.ToString("0.0")) + "\n" +
-            (estimate.Weeks.HasValue ? Loc.Format("About {0} week(s) for the route at today's pace.", estimate.Weeks.Value)
+            (estimate.Weeks.HasValue ? Loc.Format(Plural.Key("About {0} week for the route at today's pace.", estimate.Weeks.Value), estimate.Weeks.Value)
                 : Tr("No research progress at the current pace."));
         var caveat = Tr("Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.");
         _researchRouteSummary.TooltipText = Ui.Tip(caveat);

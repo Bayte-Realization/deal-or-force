@@ -118,6 +118,16 @@ static class CountryHistoryTests
         var folder = Path.Combine(GameDataLoader.DataFolder("history") ?? "", "countries", "2024");
         Check(Directory.Exists(folder), "the year's country files are in one folder");
         var strangers = new List<string>();
+        var unknownTags = new List<string>();
+        // A country the table defines (common/countries, faction states included) or a movement a ruler may lead.
+        var knownTags = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(GameDataLoader.DataFolder("common") ?? "", "countries"), "*.json"))
+        {
+            using var table = JsonDocument.Parse(File.ReadAllText(file), GameDataLoader.ForgivingJson);
+            foreach (var row in table.RootElement.EnumerateObject())
+                if (row.Value.ValueKind == JsonValueKind.Object) knownTags.Add(row.Name);
+        }
+        foreach (var movement in MovementCatalog.All) knownTags.Add(movement.Tag);
         var entries = 0;
         if (Directory.Exists(folder))
             foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
@@ -128,11 +138,20 @@ static class CountryHistoryTests
                 {
                     if (country.Value.ValueKind != JsonValueKind.Object) continue;
                     entries++;
+                    if (!file.EndsWith("25_rulers.json", StringComparison.Ordinal) && !knownTags.Contains(country.Name)) unknownTags.Add($"{Path.GetFileName(file)}: {country.Name}");
                     foreach (var key in country.Value.EnumerateObject())
                         if (!accepted.Contains(key.Name))
                             strangers.Add($"{Path.GetFileName(file)}: {country.Name}.{key.Name}");
                 }
             }
+        // A row for a tag the country table does not have is dropped without a word in a release (8 December 2026:
+        // Kosovo's politics sat under XKX while the country is KOS, and a second Houthi row sat under HOU).
+        Check(unknownTags.Count == 0, "every country in the files ApplyCountries reads is a country the table knows by that tag" +
+            (unknownTags.Count > 0 ? $" - unknown: {string.Join(", ", unknownTags.Take(8))}" : ""));
+        // HOU is the Houthi movement's legacy tag; the movement is founded as HTH, which has its own row. A second row
+        // under HOU named the same two leaders for a country that is never founded.
+        var rulersText = File.ReadAllText(Path.Combine(folder, "25_rulers.json"));
+        Check(!rulersText.Contains("\"HOU\""), "the Houthi leaders stand once, under HTH, not again under the legacy movement tag HOU");
         Check(entries > 0, $"the year's country files were read back ({entries} entries)");
         Check(strangers.Count == 0, "and every key in them is one this loader actually reads" +
             (strangers.Count > 0 ? $" - unread keys: {string.Join(", ", strangers.Take(6))}" : ""));

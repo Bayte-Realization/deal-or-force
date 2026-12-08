@@ -300,6 +300,30 @@ public static class DealTermsTests
         Check(strongerClaimant && AiStatecraft.TryRecogniseBorder(world, holder, claimant) &&
               TerritorialClaims.TitleOf(world, claimant, claimed) == TerritorialTitle.None,
             "a computer government buys a stronger rival's renunciation, and a computer claimant signs it");
+
+        // Bug hunt 8 December, list item 7: when the claimant was the player's seat the table could not be assessed
+        // for a human recipient, CashToBalance read "not valid" as "already acceptable" and priced the renunciation
+        // at nothing, so Bosnia offered Serbia 0.01 for a claim worth hundreds of points.
+        (Campaign World, Nation Holder, Nation Claimant) Seat(bool human)
+        {
+            var w = World();
+            var (h, cl) = (Tag(w, "POL"), Tag(w, "DEU"));
+            Calm(w, h, cl);
+            w.StatesOf(h).Where(s => s.MapIndex != h.CapitalStateMapIndex).OrderByDescending(s => s.Population).First().CoreTags.Add(cl.Tag);
+            h.Treasury = cl.Treasury = 5000f;
+            if (human) w.ConfigureSinglePlayer(cl.Id);
+            return (w, h, cl);
+        }
+        var aiSeat = Seat(false);
+        var aiPrice = Ultimatum.CashToBalance(aiSeat.World, aiSeat.Holder, aiSeat.Claimant, Ask(new Ultimatum.Side { RenounceClaims = true }));
+        var (seat, seatHolder, seatClaimant) = Seat(true);
+        var seatAsk = Ask(new Ultimatum.Side { RenounceClaims = true });
+        Check(seatClaimant.IsHuman, "set-up: the claimant is the player's seat");
+        var seatPrice = Ultimatum.CashToBalance(seat, seatHolder, seatClaimant, seatAsk);
+        Check(seatPrice > 1f && seatPrice >= aiPrice * 0.5f,
+            $"a claim held by a human seat is priced as a computer's is, not at the floor ({seatPrice:0.00} against {aiPrice:0.00})");
+        Check(Ultimatum.AssessNegotiatedDeal(seat, seatHolder, seatClaimant, WithCash(seatAsk, seatPrice)).Acceptable,
+            "and that cheque closes the table for the human seat's side");
     }
 
     static void UltimatumTerms()

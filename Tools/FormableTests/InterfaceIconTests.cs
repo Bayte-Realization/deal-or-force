@@ -106,8 +106,8 @@ static class InterfaceIconTests
             Path.Combine(GameDataLoader.DataFolder(), "gui", "31_action_icons.json"))))
         {
             var roles = actionDocument.RootElement.GetProperty("campaign").GetProperty("icons").EnumerateObject().ToArray();
-            Check(roles.Count(role => role.Name.StartsWith("action.", StringComparison.Ordinal)) == 35,
-                "thirty-five action roles are declared in moddable data");
+            Check(roles.Count(role => role.Name.StartsWith("action.", StringComparison.Ordinal)) == 38,
+                "thirty-eight action roles are declared in moddable data (three guarantee captions added)");
             Check(roles.Count(role => role.Name.StartsWith("social.", StringComparison.Ordinal)) == 7,
                 "seven social metric roles are declared separately from actions");
             Check(roles.All(role => SpriteCatalog.Has("icon_" + role.Value.GetString())),

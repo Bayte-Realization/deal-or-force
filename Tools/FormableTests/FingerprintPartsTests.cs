@@ -37,6 +37,13 @@ public static class FingerprintPartsTests
         Check(baseline != noMapBaseline, "attached province controllers alter fingerprint");
         // 27 November: AbandonDoctrineCommand, CancelDoctrineStudyCommand, and AbandonStrategicDoctrineCommand
         // joined Defines.FeatureCommands; removing only those three restores the exact prior baselines below.
+        // Moved on 8 December 2026 (bug hunt, list item 6): Kosovo's politics row was filed under XKX and read as an unknown
+        // country, so Kosovo opened with no government or ideology; it is KOS now (proved by reverting 20_politics.json: the old values return).
+        // Merged work/bughunt-0101 batches 1-3 on 8 December 2026. Old values here: unmapped day 0 without the bindings 6196944549897098019,
+        // mapped 9207163350358937043, unmapped 3274945665040818386, mapped 45990602334619442; s1Off 3302964451289992503 / 14553655953334052682,
+        // s1Five 10348559004683638175 / 18077124714446462954, seed 1 day 30 529888457675872659 / 1222823905567967662. The day-0 move is Kosovo's
+        // politics row (XKX renamed KOS: Kosovo now opens with a government and an ideology); day 30 adds the border-recognition price (a cheque to a
+        // human seat is priced, Deals.cs / AiDealTerms.cs). With those files and the HOU ruler duplicate put back to work/cores, the old values return bit for bit.
         var noMapBefore = WithoutDoctrineCancelHash(Campaign.CreateBootstrap(42));
         // Moved on 7 December 2026 (0.10.0.5): the base scenario opens as Serbia instead of South Korea
         // (game/scenarios/2024/scenario.json), and the human seat is part of the fingerprint.
@@ -50,11 +57,11 @@ public static class FingerprintPartsTests
         // value: mapped day 0 were 10936409292885004112 / 6254468247282616409, seed 1 day 30 s1Off 3217514492171427460 /
         // 16182551455323867221, s1Five 17918603645641098620 / 6845563275393232093, without the bindings 7564504596371179796,
         // with them 2688928515768307357. With the pre-Berlin map files the old values come back (proof in the merge commit message).
-        Check(noMapBefore == 6196944549897098019UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
+        Check(noMapBefore == 16358392338544047946UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 9207163350358937043UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
-        Check(noMapBaseline == 3274945665040818386UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 45990602334619442UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(mappedBefore == 4821883522500341442UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(noMapBaseline == 15578630980274374763UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
+        Check(baseline == 2172464687444251871UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -164,6 +171,9 @@ public static class FingerprintPartsTests
         //    when the map moved under them without a capture (Warfare.FrontsBehind, work/fronts-0101): with
         //    Defines.FrontsFollowTheMap = false this branch gives the work/cores values above bit for bit, so the
         //    rest of the move below is the redraw alone.
+        //    Moved on 8 December 2026 (bug hunt, list item 7): a cheque to a human seat was priced at nothing (CashToBalance read the
+        //    refused table as already standing), so computer countries offered Serbia 0.01 for a claim; they now pay what it is worth.
+        //    Proved by reverting Deals.cs and AiDealTerms.cs: the previous values (2901309444514637469 / 5469026306452717140) came back.
         //    And on 7 December 2026 by the conflicts of 1 January 2024 (see the day-0 note above).
         //    Moved again on 7 December 2026 by step 2 of the parties design: the weekly review of
         //    GovernanceEvents rolls Escalation.Roll of the country and the day instead of drawing
@@ -266,15 +276,15 @@ public static class FingerprintPartsTests
         // the merged step-5 world (s1Five: 17918603645641098620 / 6845563275393232093). Before the merge the
         // same values were 6482109321895862427 / 2714336462383325198, 8580423870838423300 /
         // 13597406334046197089 and, for the full world, 4116788509406441406 / 2857547260915218531.
-        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 3302964451289992503UL &&
-              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 14553655953334052682UL,
+        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 4580448639740627729UL &&
+              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 2049065369315211656UL,
             "seed 1 day 30 with the mandate read as before, without elections from parties and without the popularity of ideologies restores the step-3 baselines exactly");
-        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 14553655953334052682UL,
+        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 2049065369315211656UL,
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
-        Check(CampaignFingerprint.Of(s1Five) == 10348559004683638175UL && WithoutDoctrineCancelHash(s1Five) == 18077124714446462954UL,
+        Check(CampaignFingerprint.Of(s1Five) == 18341070857954523478UL && WithoutDoctrineCancelHash(s1Five) == 16283808066165241003UL,
             $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
-        Check(s1Day30Before == 529888457675872659UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 1222823905567967662UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 721445433103878362UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 11252956574531188775UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

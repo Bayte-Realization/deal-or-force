@@ -37,8 +37,11 @@ public static class Scenario2024GoldenTests
         // Berlin in two provinces (work/berlin-1986, merged 8 December 2026) moved all twelve numbers; before it they were
         // seed 1: 6540746747391048148 / 2688928515768307357 / 4988141176716349867, seed 42: 6254468247282616409 /
         // 17532842534093717740 / 5890519855119851707 (the pre-Berlin map files give them back; proof in the merge commit).
-        (1, 3150097567898930351UL, 1222823905567967662UL, 10191575770513506390UL),
-        (42, 45990602334619442UL, 5982270296631178929UL, 513539059970287738UL),
+        // Bug hunt batches 1-3 merged on 8 December 2026 (Kosovo's politics row as KOS moves day 0; the priced cheque to a human seat moves day 30 on):
+        // seed 1 were 3150097567898930351 / 1222823905567967662 / 10191575770513506390, seed 42 were 45990602334619442 /
+        // 5982270296631178929 / 513539059970287738 (reverting 20_politics.json, 25_rulers.json, Deals.cs and AiDealTerms.cs gives them back at day 0 and 30).
+        (1, 16561362617829302110UL, 11252956574531188775UL, 13942555697623945525UL),
+        (42, 2172464687444251871UL, 17075830387349139837UL, 13879007855336587806UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

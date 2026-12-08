@@ -63,7 +63,7 @@ public partial class DealOrForceGame
             ? ""
             : "\n" + Simulation.Loc.Format("Requires: {0}", string.Join(", ",
                 technology.Requires.Select(id => Tr(TechnologyCatalog.Of(id)?.Name ?? id))));
-        var time = weeks < 0 ? "" : "\n" + Simulation.Loc.Format("About {0} week(s) at this pace.", weeks);
+        var time = weeks < 0 ? "" : "\n" + Simulation.Loc.Format(Simulation.Plural.Key("About {0} week at this pace.", weeks), weeks);
         return $"{Tr(technology.Name)}\n{Tr(technology.Description)}\n\n{string.Join("\n", effects)}" +
                "\n" + Simulation.Loc.Format("Effective cost: {0} research points.",
                    ResearchSystem.CostFor(_campaign, nation, technology).ToString("0")) +

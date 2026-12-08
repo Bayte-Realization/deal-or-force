@@ -31,7 +31,10 @@ public static class ScenarioPipelineTests
     //   seed 2: day 30 3632688213220699118, day 60 5033453620600324522, day 90 11234141513024430277
     // The day-0 value moved on 7 December 2026 (work/conflicts-2024) with the armed movements the conflicts
     // audit added (docs/CONFLICTS_2024_AUDIT_RU.md); the SimBench figures above are of the world before them.
-    private const ulong Base2024Seed42DayZero = 3274945665040818386UL;
+    // Old 3274945665040818386 (before the bug hunt merge).
+    // Moved on 8 December 2026 (bug hunt, list item 6): Kosovo's politics row is filed under KOS now, not XKX, so it opens with a
+    // government and an ideology; the same value as FingerprintPartsTests names. Reverting 20_politics.json brings 15476982517201904408 back.
+    private const ulong Base2024Seed42DayZero = 15578630980274374763UL; // bug hunt batches 1-3 (Kosovo as KOS), 8 December 2026; it was 3274945665040818386 (and 15476982517201904408 before the conflicts of 2024)
 
     private static void Check(bool ok, string label)
     {

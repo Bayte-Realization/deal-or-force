@@ -289,6 +289,7 @@ public static class LakeRegions
     {
         try
         {
+            if (MapBootCache.CacheDirectoryOverride() is { } overridden) return overridden;
             var args = Environment.GetCommandLineArgs();
             var isVerifyBuild = false;
             for (var i = 0; i < args.Length; i++)

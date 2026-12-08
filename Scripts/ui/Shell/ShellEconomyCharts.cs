@@ -92,14 +92,14 @@ internal static class ShellEconomyCharts
         UpdateMiniGauge(r.FlowFill, r.FlowRest, revTotal / MathF.Max(0.001f, revTotal + expTotal),
             Ui.Colour(bal < -0.0005f ? "shell.state.negative" : "shell.state.positive"));
 
-        r.DebtVal.Text = Fmt.Pc($"{debtPct:0.1}%");
+        r.DebtVal.Text = Fmt.PercentPoints(debtPct);
         r.DebtVal.AddThemeColorOverride("font_color",
             Ui.Colour(debtPct > 90f ? "shell.state.negative_text" : debtPct > 55f ? "shell.state.warning_text" : "shell.paper"));
         r.DebtSub.Text = Fmt.Money(sheet.Principal);
         UpdateMiniGauge(r.DebtFill, r.DebtRest, debtPct / 140f,
             Ui.Colour(debtPct > 90f ? "shell.state.negative" : debtPct > 55f ? "shell.state.warning" : "shell.state.info"));
 
-        r.InflVal.Text = Fmt.Pc($"{inflPct:0.1}%");
+        r.InflVal.Text = Fmt.PercentPoints(inflPct);
         r.InflVal.AddThemeColorOverride("font_color",
             Ui.Colour(inflPct > 9f ? "shell.state.negative_text" : inflPct > 4.5f ? "shell.state.warning_text" : "shell.state.positive"));
         r.InflSub.Text = Loc.Get(inflPct > 9f ? "shell.ws.eco.inflation_hot" : inflPct > 4.5f ? "shell.ws.eco.inflation_warm" : "shell.ws.eco.inflation_cool");
@@ -345,20 +345,23 @@ internal static class ShellEconomyCharts
         }
     }
 
-    public static void DrawBalanceMeter(Control meter, Nation n)
+    /// <summary>
+    /// Revenue against spending, from the same settled figures as the balance label and the top panel.
+    /// The well is the larger of the two. The fill is revenue's share of it (green when revenue covers
+    /// spending, red when not) and the tick marks spending, so a surplus is a full green fill with the
+    /// tick short of the end, and a deficit a red fill that stops short of a tick at the end - never a
+    /// full red bar for a shortfall of a few per cent.
+    /// </summary>
+    public static void DrawBalanceMeter(Control meter, float revenue, float expenses)
     {
-        if (n is null) return;
         var w = meter.Size.X;
         var h = meter.Size.Y;
         if (w <= 4f) return;
 
         meter.DrawRect(new Rect2(0, 1, w, h - 2), Ui.Colour("shell.well_top"));
-        var rev = MathF.Max(0.001f, n.WeeklyTaxIncome + n.WeeklyTariffIncome);
-        var exp = MathF.Max(0.001f, n.WeeklyExpenses);
-        var denom = MathF.Max(rev, exp);
-        var fillCol = rev >= exp ? Ui.Colour("shell.state.positive", 0.72f) : Ui.Colour("shell.state.negative", 0.78f);
-        meter.DrawRect(new Rect2(0, 1, Math.Clamp(exp / denom, 0f, 1f) * w, h - 2), fillCol);
-        meter.DrawRect(new Rect2(Math.Clamp(rev / denom * w - 1f, 0f, w - 2f), 0, 2f, h), Ui.Colour("shell.paper"));
+        var fillCol = revenue >= expenses ? Ui.Colour("shell.state.positive", 0.72f) : Ui.Colour("shell.state.negative", 0.78f);
+        meter.DrawRect(new Rect2(0, 1, BudgetReading.MeterFill(revenue, expenses) * w, h - 2), fillCol);
+        meter.DrawRect(new Rect2(Math.Clamp(BudgetReading.MeterMarker(revenue, expenses) * w - 1f, 0f, w - 2f), 0, 2f, h), Ui.Colour("shell.paper"));
     }
 
     public static void DrawTreasuryChart(Control chart, ShellContext ctx, Campaign world, Nation n)
@@ -615,5 +618,15 @@ internal static class ShellEconomyCharts
             compliance);
         nodes.BodyLabel.Text = msg;
         nodes.Root.TooltipText = Ui.Tip(msg);
+    }
+
+    /// <summary>One width for every budget row's name, so the sliders start on one line: the widest name, 116 to 172.</summary>
+    public static float WidestBudgetName(ShellContext ctx)
+    {
+        var font = ctx.Font("shell.sans");
+        var widest = 0f;
+        foreach (var line in BudgetCore.FiscalLines)
+            widest = Mathf.Max(widest, font.GetStringSize("▸ " + Loc.Get(line.Name), HorizontalAlignment.Left, -1, Ui.Text(12)).X);
+        return Mathf.Clamp(Mathf.Ceil(widest + 14f), 116f, 172f);
     }
 }
