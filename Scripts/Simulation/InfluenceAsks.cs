@@ -318,7 +318,11 @@ public static class InfluenceAsks
         if (CampaignDiplomacy.AtWar(c, asker.Id, target.Id)) return InfluenceRefusal.AtWar;
         if (ask.Result == InfluenceAsk.Counterweight) return CheckCounterweight(c, asker, target);
         var stake = ForeignSway.StakeOf(target, asker.Id);
-        if (stake is { LastAskDay: >= 0 } && c.ElapsedDays - stake.LastAskDay < Math.Max(0, c.Defines.InfluenceAskCooldownDays))
+        // The ultimatum after a backed coup (II.12, the second way to the second rung) is put to the new regime
+        // once per coup, whatever the asker asked the old one: the refusal whose roll brought the coup set the
+        // pause the same day, and the pause (90 days) outlasts the ask's own window (60).
+        var afterCoup = ask.AfterBackedCoupDays > 0 && AfterCoupOpen(target, asker.Id, c.ElapsedDays, ask.AfterBackedCoupDays);
+        if (!afterCoup && stake is { LastAskDay: >= 0 } && c.ElapsedDays - stake.LastAskDay < Math.Max(0, c.Defines.InfluenceAskCooldownDays))
             return InfluenceRefusal.Waiting;
         if (stake is null || stake.Stake < ask.MinStake) return InfluenceRefusal.Stake;
         var subjectOfAsker = target.IsSubject && target.OverlordId == asker.Id;
@@ -387,11 +391,18 @@ public static class InfluenceAsks
     }
 
     private const string CounterweightKey = "influence_counterweight";
-    private const string BackedCoupDayKey = "sway_backed_coup_day", BackedCoupByKey = "sway_backed_coup_by";
+    private const string BackedCoupDayKey = "sway_backed_coup_day", BackedCoupByKey = "sway_backed_coup_by",
+        AfterCoupAskedKey = "sway_after_coup_asked";
 
     private static bool BackedCoupWithin(Nation target, int actorId, int day, int days) =>
         target.DecisionAvailableDay.TryGetValue(BackedCoupByKey, out var by) && by == actorId &&
         target.DecisionAvailableDay.TryGetValue(BackedCoupDayKey, out var on) && day - on <= days;
+
+    /// <summary>The backer's coup is within the window and no ask after it has been put since (the day it was put is kept on the country).</summary>
+    private static bool AfterCoupOpen(Nation target, int actorId, int day, int days) =>
+        BackedCoupWithin(target, actorId, day, days) &&
+        !(target.DecisionAvailableDay.TryGetValue(AfterCoupAskedKey, out var asked) &&
+          asked >= target.DecisionAvailableDay.GetValueOrDefault(BackedCoupDayKey, int.MaxValue));
 
     private static bool PaperWaiting(Campaign c, int fromId, int toId)
     {
@@ -552,6 +563,8 @@ public static class InfluenceAsks
         if (ask.Result == InfluenceAsk.Counterweight) record.HolderId = ForeignSway.Largest(asker)?.Actor ?? -1;
         c.SwayCounters.Asks.Add(record);
         if (ForeignSway.StakeOf(target, asker.Id) is { } stake) stake.LastAskDay = c.ElapsedDays;
+        // The coup's ultimatum is put once; the usual pause holds after it.
+        if (ask.AfterBackedCoupDays > 0) target.DecisionAvailableDay[AfterCoupAskedKey] = c.ElapsedDays;
         if (ask.Result == InfluenceAsk.Counterweight)
             asker.DecisionAvailableDay[CounterweightKey] = c.ElapsedDays + Math.Max(0, c.Defines.InfluenceAskCooldownDays);
         c.MarkStrategicChange();

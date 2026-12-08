@@ -471,7 +471,12 @@ public static class ForeignSwayThresholdTests
         Check((stake.Programmes & ForeignSwayCatalog.Programme("advisers").Bit) == 0, "its money and arms there stop (the advisers end)");
         Check(c.SwayCounters.CoupsBacked == coupsBefore + 1 && PartyPolitics.RulingOf(n)?.Id == party.Id,
             "the coup it backs is rolled at once and, at stability 0.05, puts its party in");
-        Check(MathF.Abs(stake.Stake - (100f - 20f)) < 1e-3f, $"the coup's winner gains x1.25 (to 100) and the refusal takes 20 ({stake.Stake:0.0})");
+        // The new regime gets the satellite ultimatum at once (II.12, the second way to the second rung), and its
+        // answer has its own price: 25 burned if it signs, 20 lost if it refuses too.
+        var ultimatum = c.SwayCounters.Asks.LastOrDefault(r => r.Ask == "satellite_after_coup");
+        var answered = ultimatum?.Outcome == "accepted" ? 25f : 20f;
+        Check(ultimatum is { AfterCoup: true, Outcome: "accepted" or "refused" } && MathF.Abs(stake.Stake - (100f - answered - 20f)) < 1e-3f,
+            $"the coup's winner gains x1.25 (to 100), the satellite ultimatum put at once is {ultimatum?.Outcome ?? "not put"} (-{answered:0}) and the refusal takes 20 ({stake.Stake:0.0})");
         Check(Statecraft.CasusBelli(c, asker, n) == "influence_refusal", "the asker has a reason for war");
         Check(Statecraft.CasusBelli(c, n, asker) != "influence_refusal", "the refuser has none against it");
         SetDay(c, c.ElapsedDays + 731);
