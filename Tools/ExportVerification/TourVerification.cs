@@ -469,6 +469,13 @@ public partial class ExportVerification
                 await Wait(1.6);
                 GD.Print($"TOUR_SCREEN {name} country={nation.Tag} language={Loc.Language}");
                 if (TourFit) MeasureFit(game, name);
+                if (name == "Diplomacy")
+                {
+                    var rowProblems = game.VerificationDiplomacyRowProblems();
+                    GD.Print($"TOUR_DIPLOMACY_ROWS {(rowProblems.Length == 0 ? "ok" : rowProblems)}");
+                    Check(rowProblems.Length == 0, "the first open of diplomacy lists two countries or more, each flag inside its own row" +
+                        (rowProblems.Length == 0 ? "" : ": " + rowProblems));
+                }
                 await Capture("screen-" + name.Replace(' ', '-').ToLowerInvariant() + suffix);
             }
             CloseTourScreens(game);

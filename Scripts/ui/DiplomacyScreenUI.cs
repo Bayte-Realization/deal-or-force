@@ -67,6 +67,8 @@ public partial class DealOrForceGame
     private int _diplomacyPendingWarTarget = -1;
     private int _diplomacyListBuiltDay = int.MinValue;
     private string _diplomacyListBuiltKey = "";
+    private bool _diplomacyRelayoutQueued;
+    private bool _diplomacySettledOnce;
 
     /// <summary>One row of the country list, kept open so the list can move under it.</summary>
     private sealed class DiplomacyRow
@@ -478,6 +480,9 @@ public partial class DealOrForceGame
                 _diplomacySelectedId = _selectedNation?.Id ?? -1;
                 RebuildDiplomacyList(force: true);
                 ForceDiplomacyRefresh();
+                // The first open lays the rows out in the first frame, before the list has a width to wrap
+                // its text into: once more on the next, with the width known (list item 1, 8 December).
+                if (!_diplomacySettledOnce) QueueDiplomacyRelayout();
             }
             finally
             {
@@ -608,11 +613,61 @@ public partial class DealOrForceGame
                                      (query.Length > 0 ? " · " + Tr("found by name") : "");
             _diplomacyCountryEmpty.Visible = matches.Length == 0;
             FitNegotiationTypography(_diplomacyLayer, full: added);
+            if (added) QueueDiplomacyRelayout();
         }
         finally
         {
             _campaign.ExitRead();
         }
+    }
+
+    /// <summary>
+    /// Sorts the list's rows once more on the frame after they were built, and lets every row take its height
+    /// from the column it holds at the width it now has. Untouched, the first open of diplomacy drew one row
+    /// with its flag hundreds of pixels below it: the height was read in the first frame, when the text still
+    /// wrapped into no width at all. Only the heights and the sort are redone, never the rows themselves, so
+    /// a press that is under way still lands on the row it began on.
+    /// </summary>
+    private void QueueDiplomacyRelayout()
+    {
+        if (_diplomacyRelayoutQueued) return;
+        _diplomacyRelayoutQueued = true;
+        Callable.From(RelayoutDiplomacyList).CallDeferred();
+    }
+
+    private void RelayoutDiplomacyList()
+    {
+        _diplomacyRelayoutQueued = false;
+        if (_diplomacyLayer is not { Visible: true } || _diplomacyListRows is null) return;
+        _diplomacySettledOnce = true;
+        foreach (var row in _diplomacyRows)
+        {
+            if (!row.Select.Visible || row.Identity.GetParent() is not Control column) continue;
+            FitDiplomacyName(row);
+            row.Select.CustomMinimumSize = new Vector2(0, MathF.Max(44f, column.GetCombinedMinimumSize().Y + 8f));
+        }
+        _diplomacyListRows.QueueSort();
+        FitNegotiationTypography(_diplomacyLayer, full: true);
+    }
+
+    /// <summary>
+    /// For the screens tour: what is wrong with the country list as drawn, or an empty string. After the first
+    /// open there are at least two rows, and every row's flag sits inside its own row's rectangle.
+    /// </summary>
+    internal string VerificationDiplomacyRowProblems()
+    {
+        var shown = _diplomacyRows.Where(row => row.Select.Visible && row.Nation is not null && row.Select.IsVisibleInTree()).ToList();
+        if (shown.Count < 2) return $"{shown.Count} row(s) on the list";
+        var problems = new List<string>();
+        foreach (var row in shown.Take(12))
+        {
+            var rowRect = row.Select.GetGlobalRect();
+            var flagRect = row.Flag.GetGlobalRect();
+            var centre = flagRect.GetCenter();
+            if (!rowRect.HasPoint(centre))
+                problems.Add($"{row.Nation.Tag}: flag at y={centre.Y:0} outside its row y={rowRect.Position.Y:0}..{rowRect.End.Y:0}");
+        }
+        return string.Join("; ", problems);
     }
 
     /// <summary>
@@ -657,7 +712,8 @@ public partial class DealOrForceGame
 
         row.Flag = FlagBadge("", 18);
         // A fixed slot, so the names line up down the list whatever each flag's proportions.
-        var flagSlot = new CenterContainer { CustomMinimumSize = new Vector2(40, 0), MouseFilter = MouseFilterEnum.Ignore };
+        // Its height is fixed too: a row's height must not depend on whether the flag's texture has loaded yet.
+        var flagSlot = new CenterContainer { CustomMinimumSize = new Vector2(40, 24), MouseFilter = MouseFilterEnum.Ignore };
         flagSlot.AddChild(row.Flag);
         inner.AddChild(flagSlot);
         // The name and, under it, what the state says it is: the two facts a player scans a
