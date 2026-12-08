@@ -139,7 +139,7 @@ public static class ForeignSwayProgrammeTests
             ForeignSwayCatalog.Merge("""
                 { "programmes": { "presence": { "growth": 1.2 }, "aid_workers": { "growth": 0.3, "gdp_cost_share": 0.00001, "colour": 1,
                   "requires": { "min_opinion": 20, "friendly": true } } },
-                  "slots_by_gdp": [ [10, 2], [0, 1] ] }
+                  "slots": { "by_gdp": [ [10, 2], [0, 1] ] } }
                 """, errors);
             Check(ForeignSwayCatalog.Programme("presence").Growth == 1.2f && ForeignSwayCatalog.Programme("aid_workers") is { Index: 3, MinOpinion: 20f } &&
                   ForeignSwayCatalog.SlotsFor(0f) == 1 && errors.Count == 3,
@@ -709,7 +709,7 @@ public static class ForeignSwayProgrammeTests
     {
         try
         {
-            ForeignSwayCatalog.Merge("""{ "slots_by_gdp": [ [0, 1] ] }""");
+            ForeignSwayCatalog.Merge("""{ "slots": { "by_gdp": [ [0, 1] ] } }""");
             var (c, n) = Market("default");
             var actor = n[1];
             Months(c, actor, 1);

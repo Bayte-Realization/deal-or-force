@@ -7,7 +7,7 @@ namespace DealOrForce.Simulation;
 /// <summary>
 /// The data of foreign sway (common/foreign_sway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, II.3.2,
 /// II.3.3 and II.6): how many points of passive presence each source gives a power in a country
-/// (<c>passive</c>), how many programmes a power runs by its GDP (<c>slots_by_gdp</c>) and the kinds
+/// (<c>passive</c>), how many programmes a power runs by its GDP (<c>slots.by_gdp</c>) and the kinds
 /// of programmes (<c>programmes</c>, step 10). A mod writes only the numbers it changes, or a new
 /// kind whole; a missing file leaves the design's numbers.
 /// </summary>
@@ -85,9 +85,19 @@ public static class ForeignSwayCatalog
         foreach (var entry in root.EnumerateObject())
         {
             if (entry.Name.StartsWith("//", StringComparison.Ordinal)) continue;
-            if (entry.Name == "slots_by_gdp")
+            if (entry.Name == "slots")
             {
-                MergeSlots(entry.Value, errors);
+                if (entry.Value.ValueKind != JsonValueKind.Object)
+                {
+                    errors?.Add("common/foreign_sway: `slots` is an object holding `by_gdp`.");
+                    continue;
+                }
+                foreach (var field in entry.Value.EnumerateObject())
+                {
+                    if (field.Name.StartsWith("//", StringComparison.Ordinal)) continue;
+                    if (field.Name == "by_gdp") MergeSlots(field.Value, errors);
+                    else errors?.Add($"common/foreign_sway: slots `{field.Name}` is not known here; `slots` holds `by_gdp`.");
+                }
                 continue;
             }
             if (entry.Name == "programmes")
@@ -97,7 +107,7 @@ public static class ForeignSwayCatalog
             }
             if (entry.Name != "passive")
             {
-                errors?.Add($"common/foreign_sway: `{entry.Name}` is not known here; the files hold `passive`, `slots_by_gdp` and `programmes`.");
+                errors?.Add($"common/foreign_sway: `{entry.Name}` is not known here; the files hold `passive`, `slots` and `programmes`.");
                 continue;
             }
             if (entry.Value.ValueKind != JsonValueKind.Object)
@@ -134,12 +144,12 @@ public static class ForeignSwayCatalog
         }
     }
 
-    /// <summary><c>slots_by_gdp</c>: a list of [GDP, programmes], replacing the table whole; GDP ascending, programmes 0 to 31.</summary>
+    /// <summary><c>slots.by_gdp</c>: a list of [GDP, programmes], replacing the table whole; GDP ascending, programmes 0 to 31.</summary>
     private static void MergeSlots(JsonElement value, List<string> errors)
     {
         if (value.ValueKind != JsonValueKind.Array)
         {
-            errors?.Add("common/foreign_sway: `slots_by_gdp` is a list of [GDP, programmes].");
+            errors?.Add("common/foreign_sway: `slots.by_gdp` is a list of [GDP, programmes].");
             return;
         }
         var rows = new List<(float Gdp, int Slots)>();
@@ -150,7 +160,7 @@ public static class ForeignSwayCatalog
                 row[1].ValueKind != JsonValueKind.Number || !row[1].TryGetInt32(out var slots) || slots < 0 || slots > MaxProgrammes ||
                 (rows.Count > 0 && gdp <= rows[^1].Gdp))
             {
-                errors?.Add("common/foreign_sway: each row of `slots_by_gdp` is [GDP from 0, programmes 0-31], GDP ascending; the table is kept as it was.");
+                errors?.Add("common/foreign_sway: each row of `slots.by_gdp` is [GDP from 0, programmes 0-31], GDP ascending; the table is kept as it was.");
                 return;
             }
             rows.Add((gdp, slots));
