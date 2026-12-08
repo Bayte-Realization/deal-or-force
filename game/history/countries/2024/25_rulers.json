@@ -2278,14 +2278,6 @@
     "state_trait": "ideologue",
     "gov_trait": "veteran_commander"
   },
-  "HOU": {
-    "head_of_state": "Abdul-Malik al-Houthi",
-    "head_of_government": "Mahdi al-Mashat",
-    "state_age": 44,
-    "gov_age": 38,
-    "state_trait": "ideologue",
-    "gov_trait": "veteran_commander"
-  },
   "PKK": {
     "head_of_state": "Cemil Bayik",
     "head_of_government": "Murat Karayilan",

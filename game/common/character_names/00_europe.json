@@ -80,7 +80,7 @@
     "female_family": ["Papadopoulou","Papageorgiou","Papadimitriou","Georgiou","Nikolaou","Dimitriou","Ioannou","Konstantinou","Pavlou","Petrou","Vasileiou","Christou","Oikonomou","Stavrou","Alexandrou","Theodorou","Mihailidou","Georgiadou","Nikolaidou","Antoniadou","Dimitriadou","Karagianni","Pappa","Ralli"]
   },
   "albanian": {
-    "countries": ["ALB","XKX","KOS"], "cultures": ["albanian","kosovar_albanian"],
+    "countries": ["ALB","KOS"], "cultures": ["albanian","kosovar_albanian"],
     "male": ["Agron","Altin","Arben","Ardian","Artan","Bashkim","Bujar","Dritan","Edmond","Erion","Fatmir","Fatos","Flamur","Gazmend","Ilir","Luan","Mentor","Mirjan","Petrit","Shkelzen","Sokol","Taulant","Valon","Ylli"],
     "female": ["Adelina","Albana","Alketa","Anila","Arta","Besa","Blerta","Dafina","Drita","Edlira","Elira","Ermira","Fjolla","Flutura","Gentiana","Iliriana","Lindita","Lirije","Majlinda","Mimoza","Ornela","Shpresa","Teuta","Valbona"],
     "family": ["Hoxha","Prifti","Gjoka","Dervishi","Leka","Kola","Meta","Gashi","Krasniqi","Berisha","Shala","Hoti","Morina","Kelmendi","Deda","Marku","Pasha","Lleshi","Balla","Nika","Rama","Zeneli","Bardhi","Osmani"]

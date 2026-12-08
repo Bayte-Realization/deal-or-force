@@ -37,14 +37,16 @@ public static class FingerprintPartsTests
         Check(baseline != noMapBaseline, "attached province controllers alter fingerprint");
         // 27 November: AbandonDoctrineCommand, CancelDoctrineStudyCommand, and AbandonStrategicDoctrineCommand
         // joined Defines.FeatureCommands; removing only those three restores the exact prior baselines below.
+        // Moved on 8 December 2026 (bug hunt, list item 6): Kosovo's politics row was filed under XKX and read as an unknown
+        // country, so Kosovo opened with no government or ideology; it is KOS now (proved by reverting 20_politics.json: the old values return).
         var noMapBefore = WithoutDoctrineCancelHash(Campaign.CreateBootstrap(42));
         // Moved on 7 December 2026 (0.10.0.5): the base scenario opens as Serbia instead of South Korea
         // (game/scenarios/2024/scenario.json), and the human seat is part of the fingerprint.
-        Check(noMapBefore == 15894358259171863725UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
+        Check(noMapBefore == 16973239061026332528UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 1710006210462583228UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
-        Check(noMapBaseline == 15476982517201904408UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 6206975937939779497UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(mappedBefore == 9675382193806554209UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(noMapBaseline == 8633272503849140357UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
+        Check(baseline == 4809796829711364096UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -167,8 +169,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6041990355024039324UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 15383027920163059497UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 2901309444514637469UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 5469026306452717140UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)
