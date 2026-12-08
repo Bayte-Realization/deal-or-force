@@ -3,7 +3,7 @@
     "production.cells_per_page": 20,
     "production.grid_columns": 10,
     "production.cell_size": 28,
-    "production.map_shade": 0.30,
+    "production.map_shade": 0.0,
     "production.line_gap": 8
   },
   "colors": {
