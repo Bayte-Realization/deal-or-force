@@ -681,8 +681,7 @@ public static class SubjectSystem
             if (type.SharesOverlordPolitics &&
                 (subject.Government != overlord.Government || subject.Ideology != overlord.Ideology))
             {
-                subject.Government = overlord.Government;
-                subject.Ideology = overlord.Ideology;
+                PoliticsCore.SetRegime(campaign, subject, overlord.Government, overlord.Ideology, RegimeCause.Overlord, overlord.Id);
                 subject.PoliticsChangedDay = campaign.ElapsedDays;
             }
 

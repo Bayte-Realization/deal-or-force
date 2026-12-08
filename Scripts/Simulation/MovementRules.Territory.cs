@@ -578,9 +578,11 @@ public static partial class MovementRules
         // A restoration keeps the government the country had when it fell; nothing was founded anew.
         if (!restoration)
         {
-            nation.Government = !string.IsNullOrWhiteSpace(definition.Government) && definition.Government != "provisional_government"
-                ? definition.Government
-                : peacefully ? "parliamentary_republic" : "presidential_republic";
+            PoliticsCore.SetRegime(campaign, nation,
+                !string.IsNullOrWhiteSpace(definition.Government) && definition.Government != "provisional_government"
+                    ? definition.Government
+                    : peacefully ? "parliamentary_republic" : "presidential_republic",
+                null, RegimeCause.Secession);
             nation.StartGovernment = "";
             nation.StartIdeology = "";
         }

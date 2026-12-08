@@ -313,8 +313,7 @@ public static class CivilWarOutbreak
         foreach (var _ in SecessionEvents.UprisingStages(c, nation, regions, r => report = r, born =>
         {
             born.Name = $"rising:{template}:{parentTag}:{parentName}";
-            born.Ideology = ideology;
-            born.Government = "provisional_government";
+            PoliticsCore.SetRegime(c, born, "provisional_government", ideology, RegimeCause.CivilWar, nation.Id);
             born.LastCivilWarDay = c.ElapsedDays;
             if (rebelFaith.Length > 0) born.DeclaredReligion = rebelFaith;
         })) yield return 0;

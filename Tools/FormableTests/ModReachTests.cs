@@ -357,6 +357,10 @@ static class ModReachTests
             (_, _, _) => GovernmentCatalog.Knows("reach_gov")),
         new("common/ideologies", "common/ideologies/90_reach.json", "{\"reach_ideo\":{\"name\":\"Reach Ideo\"}}",
             (_, _, _) => IdeologyCatalog.Knows("reach_ideo")),
+        // Party names and templates (PartyCatalog): a mod's template for a base ideology, and a pattern key.
+        new("common/parties", "common/parties/90_reach.json",
+            "{\"patterns\":{\"liberalism\":[\"party_name.reach\"]},\"reach_party\":{\"ideology\":\"liberalism\",\"names\":[\"party_name.reach\"]}}",
+            (_, _, _) => PartyCatalog.Templates.Any(t => t.Id == "reach_party") && PartyCatalog.Pattern("liberalism").Contains("party_name.reach")),
         new("common/technologies", "common/technologies/90_reach.json", "{\"reach_tech\":{\"name\":\"Reach Tech\",\"category\":\"industry\",\"cost\":10}}",
             (_, _, _) => TechnologyCatalog.Of("reach_tech") is not null),
         new("common/tactical_doctrines", "common/tactical_doctrines/90_reach.json", "{\"reach_tac\":{\"name\":\"Reach Tac\",\"experience\":\"army\",\"nodes\":[{\"id\":\"reach_tac_1\",\"name\":\"One\",\"days\":30,\"cost\":10}]}}",

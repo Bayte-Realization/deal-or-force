@@ -1392,6 +1392,19 @@ public sealed partial class Campaign
                 }
             }
             yield return 0;
+            // And what the people lean towards, with memory: each country on its own day of the
+            // week, pulled by its conditions and its own figures, pushed by the chronicle
+            // (PartyPolitics, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md I.3.1).
+            using (var parties = ModSimulationPasses.RunStaged(this, SimulationPass.Parties, PartyPolitics.TickStages).GetEnumerator())
+            {
+                while (true)
+                {
+                    bool more;
+                    using (SimProfiler.Measure("parties")) more = parties.MoveNext();
+                    if (!more) break;
+                    yield return 0;
+                }
+            }
 
             // And whether a promise made in public has come true or missed its date. Checked
             // continuously, so early fulfilment is credited the day it happens; a government

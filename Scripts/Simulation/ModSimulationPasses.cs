@@ -30,7 +30,9 @@ public enum SimulationPass
     /// <summary>Events and decisions (EventSystem): what fires today and what the computer answers. Per day.</summary>
     Events,
     /// <summary>Whether each country still agrees with its government (PoliticalMood). Per day.</summary>
-    PoliticalMood
+    PoliticalMood,
+    /// <summary>The popularity of ideologies with its memory, and from step 5 of the parties design the parties (PartyPolitics). Per day, right after PoliticalMood.</summary>
+    Parties
 }
 
 /// <summary>Replace one existing pass, or decorate it by calling original once, synchronously.

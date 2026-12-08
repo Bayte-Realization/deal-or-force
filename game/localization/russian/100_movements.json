@@ -84,6 +84,8 @@
   "The headquarters is on its way to {0}: {1} days.": "Штаб в пути в {0}: ещё {1} дн.",
   "WHERE IT STANDS": "ПОЛОЖЕНИЕ",
   "ITS FOLLOWING": "СТОРОННИКИ",
+  "Its followers' ideologies": "Идеологии сторонников",
+  "What the people who follow it think: the ideologies of the regions where it has support, weighed by how many follow it there.": "Что думают те, кто за ним идёт: идеологии регионов, где у него есть поддержка, с весом по числу сторонников в каждом.",
   "No following anywhere yet.": "Сторонников пока нигде нет.",
   "Play as this movement to give it orders.": "Чтобы отдавать приказы, играй за это движение.",
   "ACTIONS": "ДЕЙСТВИЯ",

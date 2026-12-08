@@ -276,6 +276,13 @@ public sealed partial class MovementState
     /// <summary>The first day each action may be used again, by action id (and region for the regional ones).</summary>
     public readonly Dictionary<string, int> ReadyOnDay = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The days countries cracked down on it within the last year, oldest first: the weekly review of
+    /// its methods counts them (MovementMethods). Kept here, not read off the chronicle, whose
+    /// capacity would let lines of any other kind push the older ones out of the count.
+    /// </summary>
+    public readonly List<int> CrackdownDays = new();
+
     /// <summary>Last week's income, in billions, and where it came from - for the panel.</summary>
     public float IncomeWeekly;
     public float DonationsWeekly;
@@ -393,7 +400,7 @@ public static partial class Movements
             var mapIndex = existing?.MapIndex ?? FreeMapIndex(campaign);
             if (mapIndex <= 0) continue;
 
-            var nation = existing ?? campaign.AddNation(new Nation
+            var nation = existing ?? campaign.AddNation(PoliticsCore.Founded(campaign, new Nation
             {
                 Tag = definition.Tag,
                 Iso = definition.Tag,
@@ -408,10 +415,8 @@ public static partial class Movements
                 OutputScale = 1f,
                 Stability = 0.6f,
                 WarSupport = 0.8f,
-                Government = definition.Government,
-                Ideology = definition.Ideology,
                 PoliticsChangedDay = 0
-            });
+            }, definition.Government, definition.Ideology, RegimeCause.Secession, -1));
             nation.Movement = new MovementState
             {
                 Id = definition.Id,
@@ -424,8 +429,7 @@ public static partial class Movements
             {
                 nation.Treasury = definition.Treasury;
                 nation.ManpowerReserve = definition.Cadres;
-                nation.Government = definition.Government;
-                nation.Ideology = definition.Ideology;
+                PoliticsCore.SetRegime(campaign, nation, definition.Government, definition.Ideology, RegimeCause.Secession);
                 campaign.Fallen.Remove(nation.Id);
             }
             foreach (var (regionId, share) in definition.Support)

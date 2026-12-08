@@ -30,6 +30,31 @@
 // front in the world, and the planner re-tasked its divisions with it. Military modifiers belong
 // to what is temporary and chosen - a spirit a decision brings - and to research.
 //
+// The party fields (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.5). Step 3 of that design reads
+// two of them: `party_system` "multi" is a democracy whose elections can swing its creed (and
+// counts as democratic in an organisation's discipline), and `parliament` seats a chamber with
+// a peace caucus (ParliamentaryPolitics). The others wait for the steps that read them.
+//
+//   party_system               none · single · multi. Left out, the five forms the code once
+//                              listed as democracies are multi, the one-party state single, and
+//                              any other form none, so a mod written before these fields keeps
+//                              what it had.
+//   parliament                 true or false; left out, true exactly for multi.
+//   seats                      { "rule": "proportional" or "majoritarian", "threshold": 0.05 }:
+//                              how votes become seats, and the share under which a party wins none.
+//   max_parties                how many parties, legal or underground, the country can hold
+//                              (up to PartyMaximum, 6). 6 when left out.
+//   amend_share                the share of seats a coalition needs to change the form of
+//                              government; 0 needs none. Left out, 0.66 for multi, 0 otherwise.
+//   may_ban_parties            true or false; left out, false for multi, true otherwise.
+//   consent                    0-1: what a ban costs, and how little a legal opposition presses
+//                              on the regime. 0.5 when left out.
+//   allowed_ideologies         the ideologies a party may legally hold here; empty means all.
+//   appeal_when                [{ "value", "above" or "below", "factor" }]: when people want this
+//                              form more. The value is any a trigger reads, checked on loading.
+//   constituent_election_days  a provisional arrangement's days to its constituent vote.
+//   sway_openness              0-1, how open the arrangement is to foreign sway. 0.7 when left out.
+//
 // The first entry is what a country is when nothing has said otherwise.
 
 {
@@ -42,7 +67,15 @@
     "militia": 1.05,
     "war_restraint": 1.4,
     "effects": { "stability": 0.00010, "living": 0.00004 },
-    "modifiers": { "tax_efficiency": 0.05, "research_speed": 0.03 }
+    "modifiers": { "tax_efficiency": 0.05, "research_speed": 0.03 },
+    "party_system": "multi",
+    "parliament": true,
+    "seats": { "rule": "proportional", "threshold": 0.05 },
+    "max_parties": 6,
+    "amend_share": 0.66,
+    "may_ban_parties": false,
+    "consent": 0.9,
+    "sway_openness": 1.0
   },
 
   "presidential_republic": {
@@ -54,7 +87,16 @@
     "militia": 1.05,
     "war_restraint": 1.0,
     "effects": { "war_support": 0.00006, "growth": 0.0008 },
-    "modifiers": { "construction_speed": 0.03, "war_support_weekly": 0.0002 }
+    "modifiers": { "construction_speed": 0.03, "war_support_weekly": 0.0002 },
+    // Fewer parties, more often one governing alone; a ban is possible, and dear.
+    "party_system": "multi",
+    "parliament": true,
+    "seats": { "rule": "majoritarian", "threshold": 0.05 },
+    "max_parties": 6,
+    "amend_share": 0.66,
+    "may_ban_parties": true,
+    "consent": 0.75,
+    "sway_openness": 1.0
   },
 
   "constitutional_monarchy": {
@@ -66,7 +108,15 @@
     "militia": 1.05,
     "war_restraint": 1.3,
     "effects": { "stability": 0.00014, "radicalism": -0.00006 },
-    "modifiers": { "tax_efficiency": 0.03, "stability_weekly": 0.0002 }
+    "modifiers": { "tax_efficiency": 0.03, "stability_weekly": 0.0002 },
+    "party_system": "multi",
+    "parliament": true,
+    "seats": { "rule": "proportional", "threshold": 0.05 },
+    "max_parties": 6,
+    "amend_share": 0.66,
+    "may_ban_parties": false,
+    "consent": 0.85,
+    "sway_openness": 0.9
   },
 
   "absolute_monarchy": {
@@ -78,7 +128,14 @@
     "militia": 0.85,
     "war_restraint": 0.5,
     "effects": { "stability": 0.00018, "radicalism": 0.00012, "literacy": -0.00004, "growth": -0.0012 },
-    "modifiers": { "tax_efficiency": -0.05, "research_speed": -0.05, "stability_weekly": 0.0002 }
+    "modifiers": { "tax_efficiency": -0.05, "research_speed": -0.05, "stability_weekly": 0.0002 },
+    "party_system": "none",
+    "parliament": false,
+    "max_parties": 4,
+    "amend_share": 0,
+    "may_ban_parties": true,
+    "consent": 0.2,
+    "sway_openness": 0.35
   },
 
   "one_party_state": {
@@ -90,7 +147,15 @@
     "militia": 1.15,
     "war_restraint": 0.4,
     "effects": { "stability": 0.00016, "war_support": 0.00010, "radicalism": 0.00010, "living": -0.00005 },
-    "modifiers": { "construction_speed": 0.08, "research_speed": -0.03, "trade_reach": -0.02 }
+    "modifiers": { "construction_speed": 0.08, "research_speed": -0.03, "trade_reach": -0.02 },
+    // The ruling party and up to two of its wings are legal; the rest is underground.
+    "party_system": "single",
+    "parliament": false,
+    "max_parties": 5,
+    "amend_share": 0,
+    "may_ban_parties": true,
+    "consent": 0.15,
+    "sway_openness": 0.35
   },
 
   "military_junta": {
@@ -102,7 +167,18 @@
     "militia": 1.0,
     "war_restraint": 0.15,
     "effects": { "war_support": 0.00016, "radicalism": 0.00020, "growth": -0.0024, "literacy": -0.00006 },
-    "modifiers": { "output": -0.03, "tax_efficiency": -0.05, "war_support_weekly": 0.0004 }
+    "modifiers": { "output": -0.03, "tax_efficiency": -0.05, "war_support_weekly": 0.0004 },
+    "party_system": "none",
+    "parliament": false,
+    "max_parties": 4,
+    "amend_share": 0,
+    "may_ban_parties": true,
+    "consent": 0.1,
+    "sway_openness": 0.4,
+    // A lost war will join this (war_lost_recent above 0.5, x1.5) once the value exists.
+    "appeal_when": [
+      { "value": "stability", "below": 0.25, "factor": 1.3 }
+    ]
   },
 
   "theocracy": {
@@ -114,7 +190,14 @@
     "militia": 1.1,
     "war_restraint": 0.4,
     "effects": { "stability": 0.00015, "radicalism": -0.00004, "growth": -0.0016, "literacy": -0.00008 },
-    "modifiers": { "research_speed": -0.08, "stability_weekly": 0.0003 }
+    "modifiers": { "research_speed": -0.08, "stability_weekly": 0.0003 },
+    "party_system": "none",
+    "parliament": false,
+    "max_parties": 4,
+    "amend_share": 0,
+    "may_ban_parties": true,
+    "consent": 0.25,
+    "sway_openness": 0.35
   },
 
   "federation": {
@@ -126,7 +209,15 @@
     "militia": 0.95,
     "war_restraint": 1.2,
     "effects": { "radicalism": -0.00012, "living": 0.00005, "war_support": -0.00006 },
-    "modifiers": { "construction_cost": 0.05, "tax_efficiency": -0.02, "trade_reach": 0.02 }
+    "modifiers": { "construction_cost": 0.05, "tax_efficiency": -0.02, "trade_reach": 0.02 },
+    "party_system": "multi",
+    "parliament": true,
+    "seats": { "rule": "proportional", "threshold": 0.05 },
+    "max_parties": 6,
+    "amend_share": 0.66,
+    "may_ban_parties": false,
+    "consent": 0.9,
+    "sway_openness": 1.0
   },
 
   "technocracy": {
@@ -138,7 +229,14 @@
     "militia": 0.85,
     "war_restraint": 0.9,
     "effects": { "growth": 0.0026, "literacy": 0.00010, "stability": -0.00006 },
-    "modifiers": { "research_speed": 0.1, "output": 0.02 }
+    "modifiers": { "research_speed": 0.1, "output": 0.02 },
+    "party_system": "none",
+    "parliament": false,
+    "max_parties": 4,
+    "amend_share": 0,
+    "may_ban_parties": true,
+    "consent": 0.4,
+    "sway_openness": 0.6
   },
 
   "direct_democracy": {
@@ -150,7 +248,15 @@
     "militia": 1.15,
     "war_restraint": 1.5,
     "effects": { "radicalism": -0.00018, "living": 0.00008, "war_support": -0.00014, "growth": -0.0008 },
-    "modifiers": { "tax_efficiency": 0.03, "war_support_weekly": -0.0004 }
+    "modifiers": { "tax_efficiency": 0.03, "war_support_weekly": -0.0004 },
+    "party_system": "multi",
+    "parliament": true,
+    "seats": { "rule": "proportional", "threshold": 0.05 },
+    "max_parties": 6,
+    "amend_share": 0.66,
+    "may_ban_parties": false,
+    "consent": 1.0,
+    "sway_openness": 1.0
   },
 
   "provisional_government": {
@@ -162,6 +268,16 @@
     "militia": 0.7,
     "war_restraint": 0.6,
     "effects": { "stability": -0.00020, "radicalism": 0.00018, "growth": -0.0020 },
-    "modifiers": { "tax_efficiency": -0.1, "construction_speed": -0.1 }
+    "modifiers": { "tax_efficiency": -0.1, "construction_speed": -0.1 },
+    // Holds no elections of its own yet: its constituent vote, and with it "multi", come with
+    // the provisional government's own step of the parties design.
+    "party_system": "none",
+    "parliament": false,
+    "max_parties": 6,
+    "amend_share": 0,
+    "may_ban_parties": false,
+    "consent": 0.5,
+    "constituent_election_days": 365,
+    "sway_openness": 0.8
   }
 }

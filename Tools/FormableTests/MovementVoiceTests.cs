@@ -41,8 +41,12 @@ static class MovementVoiceTests
               "The world is taking it seriously, and that is pulling it back from the gun.",
             "standing in the world is allowed to be the reason it softens");
 
+        // A crackdown is remembered on the movement and written in the chronicle (MovementDealings).
         for (var i = 0; i < 4; i++)
+        {
+            MovementMethods.RememberCrackdown(c, movement.Movement);
             c.Chronicle.Record(c, "movement_crackdown", host.Id, movement.Id);
+        }
         movement.Movement.Legitimacy = 0.05f;
         Check(MovementMethods.LoudestPressure(c, movement) == "Crackdowns this year are pushing it toward the gun.",
             "a year of crackdowns outweighs a calm following");

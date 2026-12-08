@@ -15,7 +15,35 @@
 // `mismatch_stability` every week, which is the honest way to say "this is an unstable
 // arrangement" rather than "this is not allowed".
 //
+// `prefers_governments` may also be { "form": weight }: the same list, with how much more one
+// form is wanted than another (a plain list weighs each form 1). The weights are read by the
+// parties (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.2); the list alone decides the mismatch.
+//
 // `effects` are weekly, except `growth`, which is annual.
+//
+// The party fields (same design, I.5). The popularity of ideologies (PartyPolitics, a share
+// for each ideology that every country keeps and reviews once a week) reads breadth, drivers and
+// shocks; the parties of the next steps read the rest:
+//
+//   breadth          how wide a range of opinion the ideology gathers (1 when left out).
+//   drivers          [{ "value", "above" or "below", "span", "push" }]: what the country's
+//                    condition does to its popularity - its target is multiplied by
+//                    1 + push * clamp((value - above) / span, 0, 1), or (below - value) for a
+//                    ceiling. The value is any a trigger reads (unemployment, urbanisation,
+//                    debt_ratio, war_lost_recent and occupied_share were added for this), and a
+//                    name no country has is an error when the data loads, never a silent zero.
+//   shocks           { "kind of chronicle line": amount }: a public line of that kind adds the
+//                    amount to the ideology in the country the line is about, "kind@target" in
+//                    the country it names as its target; each weekly review adds what is left
+//                    and keeps 0.75 of it (ShockKeep in common/defines/80_parties.json). A
+//                    movement has no popularity: a line a movement writes (general_strike) lands
+//                    only through @target, the country struck. SimBench --popularity counts, for
+//                    each answer, the pushes that landed and those that fell on a movement.
+//   split_toward     the ideology a split of its party goes to; left out, the voters' second.
+//   dovish           the share of its party's seats that sits with the peace caucus (0.2).
+//   ban_tendency     0-1, how readily a government of this ideology bans a party (0.3).
+//   backlash_target  true if exposed foreign meddling turns the country towards it.
+//   promises         what a coalition partner of this ideology asks for (common/promises).
 //
 // The first entry is what a country believes when nothing has said otherwise.
 
@@ -30,7 +58,15 @@
     "prefers_governments": ["parliamentary_republic", "presidential_republic", "constitutional_monarchy", "federation", "direct_democracy"],
     "militia": 0.95,
     "effects": { "growth": 0.0022, "living": 0.00006, "literacy": 0.00006, "war_support": -0.00008 },
-    "modifiers": { "trade_reach": 0.03, "research_speed": 0.05 }
+    "modifiers": { "trade_reach": 0.03, "research_speed": 0.05 },
+    "dovish": 0.3,
+    "ban_tendency": 0.05,
+    "promises": ["curb_inflation", "refill_the_treasury"],
+    "drivers": [
+      { "value": "urbanisation", "above": 0.65, "span": 0.25, "push": 0.15 },
+      { "value": "inflation", "above": 0.04, "span": 0.1, "push": 0.1 }
+    ],
+    "shocks": { "political_scandal": 0.006, "anti_war_protests": 0.005, "debt_restructured": 0.004 }
   },
 
   "conservatism": {
@@ -43,7 +79,15 @@
     "prefers_governments": ["parliamentary_republic", "presidential_republic", "constitutional_monarchy", "absolute_monarchy"],
     "militia": 1.0,
     "effects": { "stability": 0.00014, "radicalism": -0.00008, "growth": 0.0006, "literacy": -0.00002 },
-    "modifiers": { "tax_efficiency": 0.02, "stability_weekly": 0.0002 }
+    "modifiers": { "tax_efficiency": 0.02, "stability_weekly": 0.0002 },
+    "dovish": 0.15,
+    "ban_tendency": 0.25,
+    "promises": ["refill_the_treasury", "restore_order"],
+    "drivers": [
+      { "value": "stability", "below": 0.55, "span": 0.35, "push": 0.12 },
+      { "value": "credit_confidence", "below": 0.6, "span": 0.4, "push": 0.1 }
+    ],
+    "shocks": { "mass_protests": 0.008, "general_strike@target": 0.006 }
   },
 
   "social_democracy": {
@@ -56,7 +100,14 @@
     "prefers_governments": ["parliamentary_republic", "presidential_republic", "constitutional_monarchy", "federation"],
     "militia": 1.0,
     "effects": { "living": 0.00012, "radicalism": -0.00014, "literacy": 0.00008, "growth": -0.0004 },
-    "modifiers": { "tax_efficiency": 0.04, "research_speed": 0.02 }
+    "modifiers": { "tax_efficiency": 0.04, "research_speed": 0.02 },
+    "dovish": 0.4,
+    "ban_tendency": 0.1,
+    "promises": ["raise_the_floor", "settle_the_schools"],
+    "drivers": [
+      { "value": "unemployment", "above": 0.04, "span": 0.1, "push": 0.3 }
+    ],
+    "shocks": { "pandemic": 0.008, "financial_crisis": 0.008, "anti_war_protests": 0.005 }
   },
 
   "socialism": {
@@ -69,7 +120,15 @@
     "prefers_governments": ["parliamentary_republic", "one_party_state", "federation", "direct_democracy"],
     "militia": 1.1,
     "effects": { "living": 0.00014, "radicalism": -0.00010, "growth": -0.0018, "literacy": 0.00010 },
-    "modifiers": { "construction_speed": 0.05, "output": -0.02 }
+    "modifiers": { "construction_speed": 0.05, "output": -0.02 },
+    "dovish": 0.35,
+    "ban_tendency": 0.35,
+    "promises": ["raise_the_floor"],
+    "drivers": [
+      { "value": "unemployment", "above": 0.12, "span": 0.15, "push": 0.3 },
+      { "value": "standard_of_living", "below": 0.55, "span": 0.2, "push": 0.15 }
+    ],
+    "shocks": { "general_strike@target": 0.015, "financial_crisis": 0.01, "sovereign_default": 0.006 }
   },
 
   "communism": {
@@ -82,7 +141,15 @@
     "prefers_governments": ["one_party_state"],
     "militia": 1.25,
     "effects": { "literacy": 0.00014, "war_support": 0.00008, "growth": -0.0032, "living": -0.00004 },
-    "modifiers": { "construction_speed": 0.08, "output": -0.03, "trade_reach": -0.03 }
+    "modifiers": { "construction_speed": 0.08, "output": -0.03, "trade_reach": -0.03 },
+    "dovish": 0.1,
+    "ban_tendency": 0.8,
+    "promises": ["raise_the_floor"],
+    "drivers": [
+      { "value": "standard_of_living", "below": 0.45, "span": 0.2, "push": 0.25 },
+      { "value": "unemployment", "above": 0.2, "span": 0.2, "push": 0.15 }
+    ],
+    "shocks": { "general_strike@target": 0.008, "sovereign_insolvency": 0.01, "state_collapse": 0.015 }
   },
 
   "nationalism": {
@@ -92,10 +159,22 @@
     "colour": "#7A6A3A",
     "economic": 0.15,
     "authority": 0.60,
-    "prefers_governments": ["presidential_republic", "one_party_state", "military_junta", "absolute_monarchy"],
+    "prefers_governments": { "presidential_republic": 1.0, "one_party_state": 0.7,
+                             "military_junta": 0.5, "absolute_monarchy": 0.4 },
     "militia": 1.3,
     "effects": { "war_support": 0.00018, "stability": 0.00008, "radicalism": 0.00008, "growth": -0.0006 },
-    "modifiers": { "trade_reach": -0.02, "war_support_weekly": 0.0003 }
+    "modifiers": { "trade_reach": -0.02, "war_support_weekly": 0.0003 },
+    "split_toward": "fascism",
+    "dovish": 0.05,
+    "ban_tendency": 0.6,
+    "backlash_target": true,
+    "promises": ["restore_order"],
+    "drivers": [
+      { "value": "war_lost_recent", "above": 0.0, "span": 1.0, "push": 0.35 },
+      { "value": "occupied_share", "above": 0.02, "span": 0.2, "push": 0.3 },
+      { "value": "unemployment", "above": 0.08, "span": 0.12, "push": 0.15 }
+    ],
+    "shocks": { "war_started@target": 0.03, "war_started": 0.01, "peace_signed@target": 0.02, "sovereign_default": 0.01, "annexed_by_referendum@target": 0.015 }
   },
 
   "fascism": {
@@ -108,7 +187,16 @@
     "prefers_governments": ["one_party_state", "military_junta"],
     "militia": 1.3,
     "effects": { "war_support": 0.00030, "stability": 0.00010, "radicalism": 0.00024, "living": -0.00010, "growth": -0.0014 },
-    "modifiers": { "construction_speed": 0.05, "research_speed": -0.05, "trade_reach": -0.05, "war_support_weekly": 0.0005 }
+    "modifiers": { "construction_speed": 0.05, "research_speed": -0.05, "trade_reach": -0.05, "war_support_weekly": 0.0005 },
+    "dovish": 0,
+    "ban_tendency": 0.95,
+    "promises": ["restore_order"],
+    "drivers": [
+      { "value": "war_lost_recent", "above": 0.3, "span": 0.7, "push": 0.3 },
+      { "value": "inflation", "above": 0.08, "span": 0.2, "push": 0.25 },
+      { "value": "state.radicalism", "above": 0.05, "span": 0.25, "push": 0.2 }
+    ],
+    "shocks": { "financial_crisis": 0.006, "sovereign_insolvency": 0.01, "peace_signed@target": 0.01, "state_collapse": 0.01 }
   },
 
   "theocratic_rule": {
@@ -121,7 +209,15 @@
     "prefers_governments": ["theocracy", "absolute_monarchy"],
     "militia": 1.15,
     "effects": { "stability": 0.00016, "radicalism": -0.00006, "literacy": -0.00010, "growth": -0.0018 },
-    "modifiers": { "research_speed": -0.05, "stability_weekly": 0.0002 }
+    "modifiers": { "research_speed": -0.05, "stability_weekly": 0.0002 },
+    "dovish": 0.1,
+    "ban_tendency": 0.7,
+    "promises": ["restore_order"],
+    "drivers": [
+      { "value": "literacy", "below": 0.6, "span": 0.3, "push": 0.15 },
+      { "value": "stability", "below": 0.35, "span": 0.3, "push": 0.1 }
+    ],
+    "shocks": { "natural_disaster": 0.008, "pandemic": 0.006 }
   },
 
   "libertarianism": {
@@ -134,7 +230,15 @@
     "prefers_governments": ["federation", "presidential_republic", "direct_democracy"],
     "militia": 0.9,
     "effects": { "growth": 0.0038, "living": -0.00010, "radicalism": 0.00010, "literacy": -0.00006 },
-    "modifiers": { "output": 0.03, "tax_efficiency": -0.08, "trade_reach": 0.04 }
+    "modifiers": { "output": 0.03, "tax_efficiency": -0.08, "trade_reach": 0.04 },
+    "dovish": 0.3,
+    "ban_tendency": 0.05,
+    "promises": ["curb_inflation", "refill_the_treasury"],
+    "drivers": [
+      { "value": "debt_ratio", "above": 0.08, "span": 0.5, "push": 0.15 },
+      { "value": "inflation", "above": 0.05, "span": 0.15, "push": 0.1 }
+    ],
+    "shocks": { "sovereign_default": 0.008, "debt_restructured": 0.006 }
   },
 
   "technocratic_rule": {
@@ -147,7 +251,16 @@
     "prefers_governments": ["technocracy", "one_party_state", "presidential_republic"],
     "militia": 0.85,
     "effects": { "growth": 0.0028, "literacy": 0.00012, "radicalism": 0.00006, "war_support": -0.00006 },
-    "modifiers": { "research_speed": 0.08, "construction_cost": -0.03 }
+    "modifiers": { "research_speed": 0.08, "construction_cost": -0.03 },
+    "dovish": 0.2,
+    "ban_tendency": 0.4,
+    "promises": ["stem_brain_drain", "settle_the_schools"],
+    "drivers": [
+      { "value": "debt_ratio", "above": 0.3, "span": 0.7, "push": 0.15 },
+      { "value": "credit_confidence", "below": 0.5, "span": 0.4, "push": 0.15 },
+      { "value": "brain_drain", "above": 0.02, "span": 0.08, "push": 0.1 }
+    ],
+    "shocks": { "pandemic": 0.01, "sovereign_insolvency": 0.012, "natural_disaster": 0.006, "financial_crisis": 0.006 }
   },
 
   "traditionalism": {
@@ -160,7 +273,15 @@
     "prefers_governments": ["absolute_monarchy", "constitutional_monarchy", "theocracy"],
     "militia": 0.95,
     "effects": { "stability": 0.00016, "radicalism": -0.00004, "growth": -0.0010, "literacy": -0.00003 },
-    "modifiers": { "research_speed": -0.03, "stability_weekly": 0.0002 }
+    "modifiers": { "research_speed": -0.03, "stability_weekly": 0.0002 },
+    "dovish": 0.1,
+    "ban_tendency": 0.5,
+    "promises": ["restore_order"],
+    "drivers": [
+      { "value": "urbanisation", "below": 0.4, "span": 0.3, "push": 0.15 },
+      { "value": "stability", "below": 0.45, "span": 0.3, "push": 0.08 }
+    ],
+    "shocks": { "political_scandal": 0.005, "natural_disaster": 0.004 }
   },
 
   "agrarianism": {
@@ -173,6 +294,13 @@
     "prefers_governments": ["parliamentary_republic", "federation", "direct_democracy"],
     "militia": 1.05,
     "effects": { "living": 0.00008, "stability": 0.00008, "growth": -0.0022, "literacy": -0.00004 },
-    "modifiers": { "output": -0.02, "living_weekly": 0.0002 }
+    "modifiers": { "output": -0.02, "living_weekly": 0.0002 },
+    "dovish": 0.3,
+    "ban_tendency": 0.2,
+    "promises": ["raise_the_floor", "mend_the_war_scars"],
+    "drivers": [
+      { "value": "urbanisation", "below": 0.45, "span": 0.3, "push": 0.25 }
+    ],
+    "shocks": { "natural_disaster": 0.006, "financial_crisis": 0.004 }
   }
 }

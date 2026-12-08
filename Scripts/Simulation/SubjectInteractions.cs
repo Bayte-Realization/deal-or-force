@@ -727,8 +727,7 @@ public static class SubjectInteractions
             {
                 var cost = SubsidyCost(campaign, subject) * 0.75f;
                 { var ledgerBefore = overlord.Treasury; overlord.Treasury -= cost; MoneyLedger.Book(overlord, MoneyFlow.Tribute, overlord.Treasury - ledgerBefore); }
-                subject.Government = overlord.Government;
-                subject.Ideology = overlord.Ideology;
+                PoliticsCore.SetRegime(campaign, subject, overlord.Government, overlord.Ideology, RegimeCause.Overlord, overlord.Id);
                 Rulers.ReplaceHeadOfState(campaign, subject, "");
                 subject.LibertyDesire = MathF.Max(0f, subject.LibertyDesire - 0.10f);
                 subject.SubjectIntegrationProgress = M.Clamp01(subject.SubjectIntegrationProgress + 0.10f);
@@ -1266,8 +1265,10 @@ public static class CountryRelease
 
         if (!string.IsNullOrWhiteSpace(options.CustomName))
             born.CustomName = options.CustomName.Trim();
-        born.Government = GovernmentCatalog.Knows(options.Government) ? options.Government : parent.Government;
-        born.Ideology = IdeologyCatalog.Knows(options.Ideology) ? options.Ideology : parent.Ideology;
+        PoliticsCore.SetRegime(campaign, born,
+            GovernmentCatalog.Knows(options.Government) ? options.Government : parent.Government,
+            IdeologyCatalog.Knows(options.Ideology) ? options.Ideology : parent.Ideology,
+            RegimeCause.Secession, parent.Id);
         born.StartGovernment = born.Government;
         born.StartIdeology = born.Ideology;
         // A reactivated historical tag is a newly established administration, not the

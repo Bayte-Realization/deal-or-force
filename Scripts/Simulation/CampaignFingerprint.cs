@@ -30,7 +30,15 @@ public static partial class CampaignFingerprint
     /// five years and then split. Without it is for the bench alone: a build with the diet against
     /// a build or a run without one, where only the diet keeps that clock and nothing else may differ.
     /// </summary>
-    public static ulong Of(Campaign campaign, bool longCampaignClock)
+    public static ulong Of(Campaign campaign, bool longCampaignClock) => Of(campaign, longCampaignClock, parties: true);
+
+    /// <summary>
+    /// The same number, with or without the popularity of ideologies (PartyPolitics: the ideology
+    /// order and each country's kept shares). Without is for the bench and the tests alone: it is
+    /// the number the world had before the parties existed, so a run that leaves it unchanged has
+    /// shown that keeping popularity changed nothing else.
+    /// </summary>
+    public static ulong Of(Campaign campaign, bool longCampaignClock, bool parties)
     {
         if (campaign is null) return 0;
         var hash = 14695981039346656037UL;
@@ -58,8 +66,12 @@ public static partial class CampaignFingerprint
         MixGrandProjects(campaign, ref hash);
         MixDormantRelationsOrder(campaign, ref hash);
 
+        if (parties) MixPartyIdeologyOrder(campaign, ref hash);
         foreach (var nation in Ordered(campaign.Nations, nation => nation.Id))
+        {
             MixNation(nation, longCampaignClock, ref hash);
+            if (parties) MixNationParties(nation, ref hash);
+        }
 
         foreach (var state in Ordered(campaign.States, state => state.MapIndex))
             MixState(state, ref hash);

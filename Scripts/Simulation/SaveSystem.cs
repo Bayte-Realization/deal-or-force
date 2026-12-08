@@ -1393,6 +1393,8 @@ public static partial class SaveSystem
         public float[] ProvinceOccupation = Array.Empty<float>();
         public ushort[] ProvinceOwner = Array.Empty<ushort>();
         public ushort[] ProvinceState = Array.Empty<ushort>();
+        /// <summary>The ideology ids every country's popularity is written in (PartyPolitics). Absent in a save from before the parties.</summary>
+        public string[] PartyIdeologyOrder;
 
         public static CampaignSave Capture(Campaign campaign, string modFingerprint) =>
             Capture(campaign, modFingerprint, includeRelations: true);
@@ -1456,7 +1458,8 @@ public static partial class SaveSystem
             NextBattleId = campaign.NextBattleId,
             MapRevision = campaign.MapRevision,
             InitialDeploymentCompleted = campaign.InitialDeploymentCompleted,
-            HumanSeats = new List<int>(campaign.HumanSeats)
+            HumanSeats = new List<int>(campaign.HumanSeats),
+            PartyIdeologyOrder = campaign.PartyIdeologyOrder is { } partyOrder ? (string[])partyOrder.Clone() : null
         };
 
         private static void PopulateCapturedCollections(CampaignSave save, Campaign campaign, bool includeRelations)
@@ -1803,6 +1806,7 @@ public static partial class SaveSystem
             campaign.CivilWarBudget = CivilWarBudget?.Copy(campaign.ElapsedDays) ??
                 CivilWarBudgetState.FromLegacy(campaign);
             if (CivilWarBudget is null) CivilWarOutbreak.RestoreMilitaryCoupMemory(campaign);
+            MovementMethods.RestoreCrackdowns(campaign);
         }
 
         private void NormalizeAfterRestore(Campaign campaign)
@@ -1832,6 +1836,8 @@ public static partial class SaveSystem
             TradeNetwork.FileLoadedRoutes(campaign);
             global::DealOrForce.Simulation.DiseasesAndDisasters.NormalizeAfterLoad(campaign);
             global::DealOrForce.Simulation.PrestigeSystem.NormalizeAfterLoad(campaign, seedLegacy: !PrestigeSaved);
+            // The popularity arrays put in the catalogue's order by id; a save from before has none.
+            PartyPolitics.AfterLoad(campaign, PartyIdeologyOrder);
         }
 
         private static Dictionary<string, int> CommodityIdTable()

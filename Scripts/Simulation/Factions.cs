@@ -617,13 +617,13 @@ public static class Factions
                     SecessionEvents.AssignDistinctSurvivorIdentity(campaign, participant, parent, cleanFallback);
                 }
                 if (participant.Government == "provisional_government")
-                    participant.Government = participant.Ideology switch
+                    PoliticsCore.SetRegime(campaign, participant, participant.Ideology switch
                     {
                         "communism" or "socialism" => "one_party_state",
                         "nationalism" or "fascism" => "presidential_republic",
                         "theocratic_rule" => "theocracy",
                         _ => "parliamentary_republic"
-                    };
+                    }, null, RegimeCause.CivilWar);
             }
             else if (participant.SecededFromId >= 0 && war.WinnerId == participant.Id &&
                      campaign.NationById(participant.SecededFromId) is { } parent &&
@@ -652,13 +652,13 @@ public static class Factions
                 if (participant.FoundedCultures.Count > 0)
                     DemographyCatalog.Declare(participant.Tag, participant.FoundedCultures);
                 if (participant.Government == "provisional_government")
-                    participant.Government = participant.Ideology switch
+                    PoliticsCore.SetRegime(campaign, participant, participant.Ideology switch
                     {
                         "communism" or "socialism" => "one_party_state",
                         "nationalism" or "fascism" => "presidential_republic",
                         "theocratic_rule" => "theocracy",
                         _ => "parliamentary_republic"
-                    };
+                    }, null, RegimeCause.CivilWar);
                 campaign.LocateCapitals(preserveExisting: true);
                 campaign.Chronicle.Record(campaign, "regime_change", participant.Id, parent.Id, place: formerName);
             }
@@ -693,12 +693,12 @@ public static class Factions
             }
             else if (participant.Government == "provisional_government" && !string.IsNullOrEmpty(participant.FoundedInRevolt))
             {
-                participant.Government = participant.Ideology switch
+                PoliticsCore.SetRegime(campaign, participant, participant.Ideology switch
                 {
                     "communism" or "socialism" => "one_party_state",
                     "theocratic_rule" => "theocracy",
                     _ => "parliamentary_republic"
-                };
+                }, null, RegimeCause.CivilWar);
             }
         }
     }
@@ -978,7 +978,7 @@ public static class Factions
         foreach (var province in ground) touched.Add(topology.ProvinceToState[province]);
         var parentPopulation = Math.Max(1L, campaign.StatesOf(parent).Sum(state => Math.Max(0L, state.Population)));
 
-        var born = campaign.AddNation(new Nation
+        var born = campaign.AddNation(PoliticsCore.Founded(campaign, new Nation
         {
             Tag = definition.Tag,
             Iso = definition.Tag,
@@ -1000,10 +1000,8 @@ public static class Factions
             EducationSpending = parent.EducationSpending,
             Stability = definition.Stability,
             WarSupport = definition.WarSupport,
-            Government = definition.Government,
-            Ideology = definition.Ideology,
             PoliticsChangedDay = -3650
-        });
+        }, definition.Government, definition.Ideology, RegimeCause.CivilWar, parent.Id));
         born.FactionId = definition.Id;
         born.SecededFromId = parent.Id;
         born.RevoltParentId = parent.Id;

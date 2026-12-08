@@ -573,8 +573,7 @@ public static class StateFailure
         var rising = SecessionEvents.Uprising(c, nation, ground, born =>
         {
             born.Name = $"rising:{template}@{seed.Id}@{regionName}:{parentTag}:{parentName}";
-            born.Ideology = ideology;
-            born.Government = government;
+            PoliticsCore.SetRegime(c, born, government, ideology, RegimeCause.CivilWar, nation.Id);
             born.LastCivilWarDay = c.ElapsedDays;
             if (faith.Length > 0) born.DeclaredReligion = faith;
         }, countsAsOutbreak);
@@ -904,8 +903,7 @@ public static class StateFailure
         var d = c.Defines;
         var oldIdeology = nation.Ideology;
         var oldGovernment = nation.Government;
-        nation.Ideology = creed;
-        nation.Government = Known("provisional_government", nation.Government);
+        PoliticsCore.SetRegime(c, nation, Known("provisional_government", nation.Government), creed, RegimeCause.StateFailure);
         nation.PoliticsChangedDay = c.ElapsedDays;
         nation.LastRevolutionDay = c.ElapsedDays;
         // The crowd has what it wanted, for now; and a new order is briefly believed in.
@@ -963,8 +961,7 @@ public static class StateFailure
         var report = SecessionEvents.Uprising(c, nation, ground, born =>
         {
             born.Name = $"rising:loyalist_government:{parentTag}:{parentName}";
-            born.Ideology = oldIdeology;
-            born.Government = oldGovernment;
+            PoliticsCore.SetRegime(c, born, oldGovernment, oldIdeology, RegimeCause.CivilWar, nation.Id);
             born.LastCivilWarDay = c.ElapsedDays;
             if (nation.DeclaredReligion.Length > 0) born.DeclaredReligion = nation.DeclaredReligion;
         });

@@ -549,6 +549,8 @@ public sealed class ModLoader
         ("rulers", () => Rulers.ResetCatalog(), Rulers.MergeCommon),
         ("governments", () => GovernmentCatalog.ResetCatalog(), GovernmentCatalog.Merge),
         ("ideologies", () => IdeologyCatalog.ResetCatalog(), IdeologyCatalog.Merge),
+        // After both catalogues it names: a pattern or template is checked against them.
+        ("parties", () => PartyCatalog.ResetCatalog(), PartyCatalog.Merge),
         ("technologies", () => TechnologyCatalog.ResetCatalog(), TechnologyCatalog.Merge),
         ("tactical_doctrines", () => TacticalDoctrineCatalog.ResetCatalog(), TacticalDoctrineCatalog.Merge),
         ("strategic_doctrines", () => StrategicDoctrineCatalog.ResetCatalog(), StrategicDoctrineCatalog.Merge),

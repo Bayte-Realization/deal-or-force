@@ -231,6 +231,9 @@ public static class GovernmentPromises
                 }
                 campaign.Chronicle.Record(campaign, kept ? "promise_kept" : "promise_broken",
                     nation.Id, subject: definition.Value.Name, isPublic: true);
+                // A coalition partner that joined on this promise stays, or leaves on a broken one
+                // (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.4).
+                PartyPolitics.OnPromiseConcluded(campaign, nation, definition.Value.Id, kept);
                 campaign.MarkStrategicChange();
             }
         }

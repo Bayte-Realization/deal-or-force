@@ -2,7 +2,8 @@
 
 Copying a `.cs` file with the same class name into a mod **does not** replace the
 compiled game. Data overlays replace declared data; a DLL implementing
-`IGlobalityMod` can also replace or decorate twelve explicit simulation passes (eight of them since 0.9.4.3):
+`IGlobalityMod` can also replace or decorate thirteen explicit simulation passes (eight of them since 0.9.4.3,
+`Parties` since the popularity of ideologies):
 
 | `SimulationPass` | Existing call replaced | Timing |
 | --- | --- | --- |
@@ -18,6 +19,7 @@ compiled game. Data overlays replace declared data; a DLL implementing
 | `AiStatecraft` | `AiStatecraft.TickStages` | Each day: the computer governments' laws, deals and plans |
 | `Events` | `EventSystem.TickStages` | Each day: what fires and what the computer answers |
 | `PoliticalMood` | `PoliticalMood.TickStages` | Each day: whether a country still agrees with its government |
+| `Parties` | `PartyPolitics.TickStages` | Each day, right after `PoliticalMood`: the popularity of ideologies, each country on its own day of the week |
 
 "Each step" passes run once per **simulation step**, which is not necessarily a whole day; "each day" passes
 run once for every whole day a step crossed (a campaign stepping one hour at a time runs them on the step that
@@ -71,9 +73,10 @@ the continuation, not arbitrary calls made by trusted .NET code.
 выполняется в фоновом треде.
 
 Это реальные точки замены существующих вызовов, а не подмена любого класса C# или
-любого GDScript. С 0.9.4.3 поддержаны двенадцать проходов из таблицы: пять идут каждый шаг
-симуляции, семь (экономика, набор войск, мнения, исследования, решения компьютерных
-правительств, события, политические настроения) — раз за каждый прошедший день. Оверлеи `game/` по-прежнему
+любого GDScript. Поддержаны тринадцать проходов из таблицы: пять идут каждый шаг
+симуляции, восемь (экономика, набор войск, мнения, исследования, решения компьютерных
+правительств, события, политические настроения и с шага 4 проекта партий популярность идеологий,
+`Parties`) — раз за каждый прошедший день. Оверлеи `game/` по-прежнему
 предпочтительнее там, где достаточно данных, условий, событий, YAML и модификаторов.
 
 Вызов `original()` сохраняет штатную работу и позволяет дополнить её до/после.

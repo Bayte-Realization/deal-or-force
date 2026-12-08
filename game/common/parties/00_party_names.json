@@ -1,0 +1,37 @@
+// Deal or Force - the names of parties (Scripts/Simulation/PartyCatalog.cs, PartyPolitics.Parties.cs;
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.5).
+//
+// A party founded without a template (10_templates.json) takes a name from these patterns, the most
+// particular key first: "ideology|form" (the form of government it wants), then "ideology", then
+// "*|form", then "*". Within a key the name is drawn among those no party of the country already
+// bears. A mod's new ideology or form needs nothing here: its parties take a name from "*".
+//
+// The values are keys of translation (localization/*/zz_490_parties.json). Russian names begin with
+// the noun - "Союз…", "Партия…", "Фронт…" - and keep within 28 letters so a row fits a phone's
+// 600 px. The country is not part of the name: the dossier already shows it.
+{
+  "patterns": {
+    "liberalism": ["party_name.liberal_union", "party_name.freedom_party", "party_name.citizens_forum", "party_name.open_society"],
+    "conservatism": ["party_name.conservative_union", "party_name.order_party", "party_name.stability_union"],
+    "conservatism|absolute_monarchy": ["party_name.crown_union"],
+    "conservatism|constitutional_monarchy": ["party_name.crown_union"],
+    "social_democracy": ["party_name.social_democrats", "party_name.labour_party", "party_name.solidarity_party"],
+    "socialism": ["party_name.socialist_party", "party_name.workers_front", "party_name.left_union"],
+    "communism": ["party_name.communist_party", "party_name.workers_vanguard", "party_name.communist_league"],
+    "nationalism": ["party_name.patriots_union", "party_name.nation_party", "party_name.national_unity_front"],
+    "nationalism|military_junta": ["party_name.officers_union"],
+    "fascism": ["party_name.renewal_legion", "party_name.order_front", "party_name.will_party"],
+    "theocratic_rule": ["party_name.faith_party", "party_name.faithful_union", "party_name.righteous_assembly"],
+    "libertarianism": ["party_name.liberty_league", "party_name.free_market_party", "party_name.owners_union"],
+    "technocratic_rule": ["party_name.progress_party", "party_name.experts_union", "party_name.future_party"],
+    "traditionalism": ["party_name.tradition_union", "party_name.roots_party", "party_name.elders_council"],
+    "traditionalism|absolute_monarchy": ["party_name.throne_union"],
+    "agrarianism": ["party_name.peasants_union", "party_name.farmers_party", "party_name.land_party"],
+    "*|military_junta": ["party_name.salvation_committee"],
+    "*|direct_democracy": ["party_name.citizens_assembly"],
+    "*|federation": ["party_name.regions_union"],
+    "*|theocracy": ["party_name.faithful_council"],
+    "*": ["party_name.peoples_party", "party_name.citizens_union", "party_name.renewal_party", "party_name.unity_party",
+          "party_name.reform_party", "party_name.justice_party", "party_name.dignity_party", "party_name.common_good_party"]
+  }
+}

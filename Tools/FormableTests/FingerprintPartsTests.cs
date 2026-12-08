@@ -161,6 +161,13 @@ public static class FingerprintPartsTests
         //    Defines.FrontsFollowTheMap = false this branch gives the work/cores values above bit for bit, so the
         //    rest of the move below is the redraw alone.
         //    And on 7 December 2026 by the conflicts of 1 January 2024 (see the day-0 note above).
+        //    Moved again on 7 December 2026 by step 2 of the parties design: the weekly review of
+        //    GovernanceEvents rolls Escalation.Roll of the country and the day instead of drawing
+        //    campaign.Random once or twice for every eligible country, so the shared stream every
+        //    later system draws from no longer shifts with it. With the two old draws put back (and the
+        //    rest of step 2 kept) this test gives 6041990355024039324 / 15383027920163059497 bit for bit;
+        //    the other two items of the step (an ultimatum's PoliticsChangedDay, helped_us_to_power)
+        //    leave SimBench --fingerprint 365 of seeds 1-5 unchanged when reverted one at a time.
         var s1 = Campaign.CreateBootstrap(1);
         MapRasterCatalog.ResetCatalog();
         HydrologyCatalog.ResetCatalog();
@@ -172,6 +179,76 @@ public static class FingerprintPartsTests
         s1.AttachProvinceTopology(s1Map);
         s1.IsPaused = false;
         for (var d = 0; d < 30; d++) s1.TickDay();
+        // The same world with the governing mandate read as before the parties (MandateFromPopularity off).
+        var s1Off = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1OffMap, out var s1OffMsg), s1OffMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var offHydrology, out _))
+            s1OffMap.AttachHydrology(offHydrology);
+        s1Off.AttachProvinceTopology(s1OffMap);
+        s1Off.Defines.MandateFromPopularity = false;
+        s1Off.Defines.PartyElections = false;
+        s1Off.Defines.PoliticsStrikesPlayers = false;
+        s1Off.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1Off.TickDay();
+        // The same world as step 5 left it: elections from parties off, the player's country (Serbia)
+        // spared the computer's politics as before step 6.
+        var s1Five = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1FiveMap, out var s1FiveMsg), s1FiveMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var fiveHydrology, out _))
+            s1FiveMap.AttachHydrology(fiveHydrology);
+        s1Five.AttachProvinceTopology(s1FiveMap);
+        s1Five.Defines.PartyElections = false;
+        s1Five.Defines.PoliticsStrikesPlayers = false;
+        s1Five.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1Five.TickDay();
+        //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
+        //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
+        //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
+        //    gives the step-3 values 6482109321895862427 / 2714336462383325198 bit for bit, because no
+        //    other system reads it yet (SimBench --fingerprint 365, seeds 1-5, says the same at every 30 days).
+        //    Moved again on 8 December 2026 by step 5 of the parties design, two things measured apart.
+        //    First the fingerprint takes in each country's parties (CampaignFingerprint.MixNationParties
+        //    after the popularity: ids, names, standing, support, momentum, organisation and cohesion to
+        //    0.001). Then the governing mandate reads the kept popularity (MandateFromPopularity, I.3.1),
+        //    which moves the regions' radicalism and the world with it. With the switch off and the
+        //    popularity and parties left out, seed 1 day 30 is the step-3/4 world bit for bit (below).
+        //    The first step-5 build claimed that nothing else moved; that held at day 30 only: its party
+        //    lines pushed older lines out of the 2,048-line chronicle, from which the movements counted
+        //    their crackdowns, and the world parted from step 4 at day 90. The movements now count their
+        //    own crackdowns (MovementState.CrackdownDays), and PoliticsStepFiveTests --parties-world-only
+        //    holds the world outside the parties the same with and without party life for 150 days, and
+        //    equal to step 4 at days 30-90 with the switch off (from day 120 the full year of crackdowns
+        //    the clipped chronicle had let go of counts again).
+        //    The step-5 review (8 December 2026) moved the baselines from 8780261774401414445 /
+        //    4291390978743023364 to the values below, by two causes and nothing else: the calibrated
+        //    parties (PartyTemperature, OrganisationWeight, incumbency, SeedParties 5 and the seeded
+        //    cohesion; 80_parties.json) change only the party numbers in the mix, and the switch
+        //    MandateFromPopularity, on by default, moves the world. Proof: with the switch off and the
+        //    parties left out the step-3 values come back bit for bit (the first check), and with it on
+        //    the world outside the parties is no longer the step-3 world (the second).
+        //    Moved again on 8 December 2026 by step 6 of the parties design (elections from parties), by
+        //    two switches and nothing else. Elections from parties (Defines.PartyElections) seat every
+        //    multi-party country from its support on its first review and put a coalition round its ruling
+        //    party; the chamber reads the seats (ParliamentaryPolitics) and the fingerprint mixes them
+        //    (CampaignFingerprint.MixNationParties, "party_seats"). The same politics for the player's
+        //    country (Defines.PoliticsStrikesPlayers, on by default) lets GovernanceEvents and a successor's
+        //    drift reach Serbia, the seat of this world. Proof: with both switches off this test gives the
+        //    step-5 values 8580423870838423300 / 13597406334046197089 bit for bit (s1Five below), and with
+        //    the mandate off too the step-3 values (s1Off). The step-6 values: 8880382549695960005 /
+        //    12841277968399112140 (PartnerIncumbencyShare 0.25 included).
+        //    The step-6 review (8 December 2026) moved them to the values below by the same two switches
+        //    and nothing else: the reach of a coalition 0.2 and the elected fatigue (0.01 · years² up to
+        //    0.7, 80_parties.json), the chamber's caucus taken from where its doves sit, and the
+        //    government voted out neither mended nor seeking partners while its hand-over is pending.
+        //    With both switches off the step-5 values still come back bit for bit (s1Five).
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
         // Moved on 7 December 2026 by the outlet rule (ProductionOutlet: national stocks, plants held at
@@ -179,11 +256,24 @@ public static class FingerprintPartsTests
         // day-30 values return exactly to the conflicts-of-2024 values 15396604004160027987 and
         // 13602217931798198990 (checked at the merge on 8 December 2026; before those conflicts the outlet
         // rule's own proof returned them to 6041990355024039324 and 15383027920163059497).
-        Check(s1Day30Before == 17447431839008679891UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 600989420666069310UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        // Merged into work/cores on 8 December 2026 with the outlet rule and the conflicts of 2024: every
+        // value below was read again on the merged world (FPVAL). The parties' own proofs above hold in it:
+        // the switches give the merged step-3 world (s1Off: 3217514492171427460 / 16182551455323867221) and
+        // the merged step-5 world (s1Five: 17918603645641098620 / 6845563275393232093). Before the merge the
+        // same values were 6482109321895862427 / 2714336462383325198, 8580423870838423300 /
+        // 13597406334046197089 and, for the full world, 4116788509406441406 / 2857547260915218531.
+        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 3217514492171427460UL &&
+              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 16182551455323867221UL,
+            "seed 1 day 30 with the mandate read as before, without elections from parties and without the popularity of ideologies restores the step-3 baselines exactly");
+        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 16182551455323867221UL,
+            "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
+        Check(CampaignFingerprint.Of(s1Five) == 17918603645641098620UL && WithoutDoctrineCancelHash(s1Five) == 6845563275393232093UL,
+            $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
+        Check(s1Day30Before == 7564504596371179796UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 2688928515768307357UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
-    private static ulong WithoutDoctrineCancelHash(Campaign campaign)
+    private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)
     {
         var cmds = campaign.Defines.FeatureCommands;
         var had1 = cmds.TryGetValue("AbandonDoctrineCommand", out var v1);
@@ -192,7 +282,7 @@ public static class FingerprintPartsTests
         cmds.Remove("AbandonDoctrineCommand");
         cmds.Remove("CancelDoctrineStudyCommand");
         cmds.Remove("AbandonStrategicDoctrineCommand");
-        try { return CampaignFingerprint.Of(campaign); }
+        try { return CampaignFingerprint.Of(campaign, longCampaignClock: true, parties); }
         finally
         {
             if (had1) cmds["AbandonDoctrineCommand"] = v1;

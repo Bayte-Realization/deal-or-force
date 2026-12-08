@@ -368,7 +368,7 @@ internal static class ConsoleWorldCommands
             if (GovernmentCatalog.Knows(word)) government = word;
             else ideology = word;
         }
-        if (!campaign.ChangePolitics(campaign.Player.Id, government, ideology, out var refusal))
+        if (!campaign.ChangePolitics(campaign.Player.Id, government, ideology, RegimeCause.Console, out var refusal))
             return $"Refused: {ConsoleContext.EscapeBb(refusal)}";
         ctx.Refresh();
         return $"{campaign.Player.Tag} is now {campaign.Player.Ideology} · {campaign.Player.Government}. " +

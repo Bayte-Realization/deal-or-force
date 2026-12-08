@@ -215,7 +215,7 @@ public sealed class ScriptedTrigger
             }
 
             var key = name[4..];
-            if (!ScriptedEffects.IsKnown(key) && !ScriptedValues.IsReadOnly(key))
+            if (!ScriptedValues.IsReadable(key))
             {
                 var sug = ScriptedEffects.SuggestClosestKey(key, ScriptedValues.AllReadableKeys());
                 var hint = string.IsNullOrEmpty(sug) ? "" : $" Did you mean '{sug}'?";
@@ -390,7 +390,9 @@ public static class ScriptedValues
         "ally_count", "active_wars", "organization_count", "subject_count", "is_subject",
         "is_movement", "active_movements",
         "weekly_balance", "tax_rate", "military_spending", "welfare_spending", "education_spending",
-        "mainland_reclamation_pending", "mainland_reclamation_war", "facing_mainland_reclamation"
+        "mainland_reclamation_pending", "mainland_reclamation_war", "facing_mainland_reclamation",
+        // What the popularity of ideologies is driven by (CountryConditions, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md I.3.1).
+        "unemployment", "urbanisation", "debt_ratio", "war_lost_recent", "occupied_share"
     };
 
     /// <summary>The numbers a condition can read that no effect writes: wars, allies, DEFCON and the like.</summary>
@@ -398,6 +400,14 @@ public static class ScriptedValues
 
     public static IEnumerable<string> AllReadableKeys() =>
         ReadOnly.Concat(ScriptedEffects.Vocabulary.Select(v => v.Key)).Concat(new[] { "year" });
+
+    /// <summary>
+    /// Whether a condition can read this value: a key an effect writes or one of the read-only
+    /// ones. Triggers, ideology drivers and a government's <c>appeal_when</c> are checked by this
+    /// one rule when the data loads.
+    /// </summary>
+    public static bool IsReadable(string key) =>
+        !string.IsNullOrWhiteSpace(key) && (ScriptedEffects.IsKnown(key) || IsReadOnly(key));
 
     public static bool IsReadOnly(string key)
     {
@@ -501,6 +511,11 @@ public static class ScriptedValues
             case "mainland_reclamation_pending": value = MainlandReclamation.HasPendingReclamation(campaign, nation) ? 1f : 0f; return true;
             case "mainland_reclamation_war": value = MainlandReclamation.InReclamationWar(campaign, nation) ? 1f : 0f; return true;
             case "facing_mainland_reclamation": value = MainlandReclamation.FacingReclamationWar(campaign, nation) ? 1f : 0f; return true;
+            case "unemployment": value = CountryConditions.Unemployment(campaign, nation); return true;
+            case "urbanisation": value = CountryConditions.Urbanisation(campaign, nation); return true;
+            case "debt_ratio": value = CountryConditions.DebtRatio(nation); return true;
+            case "war_lost_recent": value = CountryConditions.WarLostRecent(campaign, nation); return true;
+            case "occupied_share": value = CountryConditions.OccupiedShare(campaign, nation); return true;
             default: return false;
         }
     }

@@ -509,7 +509,7 @@ public static class KinStatecraft
         var (kind, id) = NationNaming.BaseFor(campaign, country, new[] { region.MapIndex }, culture, "movement", rising: true);
         if (string.IsNullOrWhiteSpace(kind)) { kind = "culture"; id = culture; }
 
-        var born = campaign.AddNation(new Nation
+        var born = campaign.AddNation(PoliticsCore.Founded(campaign, new Nation
         {
             Tag = tag,
             Iso = tag,
@@ -527,12 +527,10 @@ public static class KinStatecraft
             OutputScale = 1f,
             Stability = 0.55f,
             WarSupport = 0.85f,
-            Government = "provisional_government",
-            Ideology = "nationalism",
             PoliticsChangedDay = campaign.ElapsedDays,
             FoundNameKind = kind,
             FoundNameId = id
-        });
+        }, "provisional_government", "nationalism", RegimeCause.Secession, host.Id));
         born.FoundNameForm = NationNaming.FormFor(born.Government, born.Ideology, "", culture);
         born.Name = NationNaming.Render(campaign, born, false);
         if (string.IsNullOrWhiteSpace(born.Name)) born.Name = DemographyCatalog.CultureName(culture);

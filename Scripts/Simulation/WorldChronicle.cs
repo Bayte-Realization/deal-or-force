@@ -21,11 +21,15 @@ public sealed partial class WorldChronicle
     {
         var actor = campaign.NationById(actorId);
         if (actor is null) return;
+        var target = campaign.NationById(targetId);
         _entries.Add(new(_next++, campaign.ElapsedDays, campaign.Date, kind, actorId, targetId,
-            actor.Name, campaign.NationById(targetId)?.Name ?? "", subject, place, isPublic));
+            actor.Name, target?.Name ?? "", subject, place, isPublic));
         if (_entries.Count > Capacity) _entries.RemoveRange(0, _entries.Count - Capacity);
-        if (isPublic) SocialMemory.Witness(campaign, kind, actorId, targetId);
-        if (isPublic) NationalCourses.Witness(campaign, kind, actor, campaign.NationById(targetId));
+        if (!isPublic) return;
+        SocialMemory.Witness(campaign, kind, actorId, targetId);
+        NationalCourses.Witness(campaign, kind, actor, target);
+        // One lookup of the kind among the ideologies' shocks (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.1).
+        PartyPolitics.Witness(campaign, kind, actor, target);
     }
 
     public ChronicleEntry[] Read(int viewerId, int countryId, bool world) => _entries

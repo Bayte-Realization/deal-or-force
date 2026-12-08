@@ -80,10 +80,11 @@ public static class OrganizationDiscipline
     /// <summary>
     /// An elected form of government run by a creed that keeps elections meaningful. The form
     /// alone made Russia and Belarus "presidential republics", and assemblies of autocracies
-    /// suspended one another for coups as if they were the Council of Europe.
+    /// suspended one another for coups as if they were the Council of Europe. An elected form is
+    /// one whose data says <c>"party_system": "multi"</c>, the same five forms the code listed.
     /// </summary>
-    public static bool IsDemocratic(Nation n) => n?.Government is "parliamentary_republic" or "presidential_republic" or
-        "constitutional_monarchy" or "federation" or "direct_democracy" &&
+    public static bool IsDemocratic(Nation n) => n is not null &&
+        PoliticsCore.GovernmentOf(n).PartySystem == PartySystemKind.Multi &&
         PoliticsCore.IdeologyOf(n).Authority < 0.5f;
 
     /// <summary>

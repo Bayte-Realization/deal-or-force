@@ -6,6 +6,86 @@ namespace DealOrForce.Simulation;
 
 public static partial class CampaignFingerprint
 {
+    /// <summary>The order the popularity arrays are written in (Campaign.PartyIdeologyOrder), once it exists.</summary>
+    private static void MixPartyIdeologyOrder(Campaign campaign, ref ulong hash)
+    {
+        if (campaign.PartyIdeologyOrder is not { } order) return;
+        MixText(ref hash, "party_ideology_order");
+        Mix(ref hash, order.Length);
+        foreach (var id in order) MixText(ref hash, id);
+    }
+
+    /// <summary>
+    /// A country's popularity of ideologies (PartyPolitics), once it has been reviewed: the shares
+    /// and the unspent pushes to 0.001, as docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md (I.7) asks, and the
+    /// day of the last review.
+    /// </summary>
+    private static void MixNationParties(Nation nation, ref ulong hash)
+    {
+        if (nation.Parties is not { } parties) return;
+        MixText(ref hash, "parties");
+        Mix(ref hash, parties.Initialized ? 1 : 0);
+        Mix(ref hash, parties.LastReviewDay);
+        MixThousandths(ref hash, parties.Popularity);
+        MixThousandths(ref hash, parties.Shock);
+        // The parties (step 5): who they are, who rules, and their numbers to 0.001 (I.7). A save from
+        // step 4 has none until its next review and mixes as it did.
+        if (parties.Parties is not { Count: > 0 } list) return;
+        MixText(ref hash, "party_list");
+        Mix(ref hash, list.Count);
+        MixText(ref hash, parties.GoverningIdeology ?? "");
+        Mix(ref hash, parties.NextPartySerial);
+        Mix(ref hash, parties.LastLifeDay);
+        MixThousandth(ref hash, parties.Unrepresented);
+        if (parties.DemandMonths is { } demand) foreach (var months in demand) Mix(ref hash, months);
+        foreach (var party in list)
+        {
+            MixText(ref hash, party.Id);
+            MixText(ref hash, party.Ideology);
+            MixText(ref hash, party.Platform);
+            MixText(ref hash, party.NameKey);
+            Mix(ref hash, (int)party.Status);
+            Mix(ref hash, (int)party.Role);
+            MixThousandth(ref hash, party.Support);
+            MixThousandth(ref hash, party.Momentum);
+            MixThousandth(ref hash, party.Organisation);
+            MixThousandth(ref hash, party.Cohesion);
+            Mix(ref hash, party.WeakMonths);
+            Mix(ref hash, party.RulingSinceDay);
+        }
+        // Elections from parties (step 6): seats, votes, the partners' conditions and the
+        // government's days, once the country has had a government put together from seats. With
+        // elections from parties off no country has, and the number is step 5's.
+        var seated = parties.GovernmentFormedDay >= 0;
+        foreach (var party in list) seated |= party.Seats != 0f || party.Votes != 0f;
+        if (!seated) return;
+        MixText(ref hash, "party_seats");
+        Mix(ref hash, parties.GovernmentFormedDay);
+        Mix(ref hash, parties.CoalitionDeadlineDay);
+        Mix(ref hash, parties.SnapElectionDay);
+        Mix(ref hash, parties.Minority ? 1 : 0);
+        MixText(ref hash, nation.Elections?.WinnerPartyId ?? "");
+        MixText(ref hash, nation.PreviousIdeology ?? "");
+        Mix(ref hash, nation.PreviousIdeologyDay);
+        foreach (var party in list)
+        {
+            MixThousandth(ref hash, party.Seats);
+            MixThousandth(ref hash, party.Votes);
+            MixText(ref hash, party.PromiseId ?? "");
+            Mix(ref hash, party.LeftGovernmentDay);
+        }
+    }
+
+    private static void MixThousandth(ref ulong hash, float value) =>
+        Mix(ref hash, float.IsFinite(value) ? (long)MathF.Round(value * 1000f) : long.MinValue);
+
+    private static void MixThousandths(ref ulong hash, float[] values)
+    {
+        if (values is null) { Mix(ref hash, -1); return; }
+        Mix(ref hash, values.Length);
+        foreach (var value in values) Mix(ref hash, float.IsFinite(value) ? (long)MathF.Round(value * 1000f) : long.MinValue);
+    }
+
     private static void MixCivilWarOutbreakBudget(Campaign campaign, ref ulong hash)
     {
         var outbreakBudget = CivilWarOutbreak.Budget(campaign);

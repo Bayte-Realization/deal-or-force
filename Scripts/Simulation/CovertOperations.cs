@@ -280,6 +280,10 @@ public static class CovertOperations
             return Loc.Format("Their government is too steady: no officer would risk it above {0} stability.", Fmt.Percent(c.Defines.CoupStabilityThreshold * 1.25f));
         if (definition.Effect == "coup" && (target.IsSubject || c.ElapsedDays - target.LastCoupDay < c.Defines.CoupGraceDays))
             return Loc.Get("The army there is in no state to move against anyone now.");
+        // A player's country can be overthrown from abroad unless the campaign keeps its politics the
+        // player's own (PoliticsStrikesPlayers, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md 1.5).
+        if (definition.Effect == "coup" && target.IsHuman && !c.Defines.PoliticsStrikesPlayers)
+            return Loc.Get("Coups against player countries are disabled in campaign settings.");
         if (definition.Effect == "theft" && TheftTarget(owner, target) is null) return Loc.Get("They know nothing we could use.");
         var cost = Cost(c, owner, definition);
         if (owner.Treasury < cost) return Loc.Format("It costs {0}.", Fmt.Money(cost));
@@ -483,11 +487,15 @@ public static class CovertOperations
                 // The officers we paid take power, and the new government looks to the ones who
                 // paid them: our creed, if it is not already theirs, and a debt of gratitude.
                 if (target.Stability >= d.CoupStabilityThreshold * 1.25f || target.IsSubject) return null;
-                Coups.Seize(c, target);
+                Coups.Seize(c, target, RegimeCause.CovertCoup, owner.Id);
                 var creed = PoliticsCore.IdeologyOf(owner);
-                if (creed is not null && !string.IsNullOrEmpty(creed.Id)) target.Ideology = creed.Id;
+                if (creed is not null && !string.IsNullOrEmpty(creed.Id))
+                    PoliticsCore.SetRegime(c, target, null, creed.Id, RegimeCause.CovertCoup, owner.Id);
+                // The debt is a remembered reason (common/opinion_modifiers, "helped_us_to_power"),
+                // not a number written over the opinion: the next settle of the pair worked the
+                // opinion out again from its reasons and the gratitude was gone within the week.
                 if (CampaignDiplomacy.Get(c, target.Id, owner.Id) is { } grateful)
-                    grateful.Opinion = MathF.Min(100f, grateful.Opinion + 40f * power);
+                    OpinionSystem.Remember(c, grateful, "helped_us_to_power", power);
                 return definition.Name;
             }
             case "theft":

@@ -44,11 +44,15 @@ public static class ParliamentaryPolitics
 {
     public static bool Enabled(Campaign campaign) => campaign?.Defines?.ParliamentEnabled == true;
 
+    /// <summary>
+    /// Whether the country has a chamber: its form of government says <c>"parliament": true</c>
+    /// (common/governments). Until step 3 of the parties design this was a list of five forms in
+    /// the code; the data now holds the same five.
+    /// </summary>
     public static bool Eligible(Nation nation)
     {
         if (nation is null || nation.Movement is not null || nation.Population <= 0) return false;
-        return nation.Government is "parliamentary_republic" or "presidential_republic"
-            or "federation" or "constitutional_monarchy" or "direct_democracy";
+        return PoliticsCore.GovernmentOf(nation).Parliament;
     }
 
     public static void Review(Campaign campaign, Nation nation)
@@ -68,12 +72,21 @@ public static class ParliamentaryPolitics
         var p = nation.Parliament ??= new ParliamentState();
         var approval = ElectoralPolitics.Approval(campaign, nation);
         var atWar = InLiveWar(campaign, nation.Id);
+        // With elections from parties (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.4; step 6) the
+        // chamber is the seats: the government's bloc is the ruling party's and its partners' share,
+        // the rest is the opposition, and the peace caucus never falls below the seats' own doves,
+        // Σ seats · dovish of their ideologies, each sitting in the caucus from its own bloc. Fatigue,
+        // debt and shortages still move it every review between elections, so the mandate of peace
+        // works as it did: the members a war adds beyond the seats' doves leave the government's
+        // benches (the opposition is against the government already), and at peace the caucus beyond
+        // them is a share of the opposition, as before the seats.
+        var seated = PartyPolitics.Seated(campaign, nation, out var government, out var governmentDoves, out var oppositionDoves);
 
         if (!atWar)
         {
-            p.RulingBlocShare = Math.Clamp(0.25f + approval * 0.55f, 0.20f, 0.85f);
-            var remaining = 1.0f - p.RulingBlocShare;
-            p.DovishShare = Math.Clamp(remaining * 0.20f, 0.05f, 0.30f);
+            PeaceChamber(approval, seated, government, governmentDoves, oppositionDoves, out var dovish, out var ruling);
+            p.DovishShare = dovish;
+            p.RulingBlocShare = ruling;
             p.OppositionShare = Math.Max(0.05f, 1.0f - p.RulingBlocShare - p.DovishShare);
             p.PeaceMandateActive = false;
             p.PeaceMandateDay = -1;
@@ -85,21 +98,15 @@ public static class ParliamentaryPolitics
             var debtStress = nation.DebtCondition >= DebtCondition.Stressed ? 0.15f : 0f;
             var shortageStress = nation.ShortageIndex > 0.20f ? 0.15f : 0f;
 
-            var targetDovish = Math.Clamp(0.12f + fatigue * 0.75f + debtStress + shortageStress, 0.05f, 0.88f);
-            p.DovishShare = Math.Clamp(p.DovishShare + (targetDovish - p.DovishShare) * 0.65f, 0.05f, 0.88f);
-            var rem = 1.0f - p.DovishShare;
-            // A caucus above 85% leaves less than the usual 10% ruling floor plus
-            // 5% opposition. Keep the anti-war vote and opposition reserve; the
-            // ruling floor must fit the actual seats, not reverse Clamp's bounds.
-            var rulingCeiling = rem - 0.05f;
-            var rulingFloor = Math.Min(0.10f, rulingCeiling);
-            var safeCeiling = Math.Max(rulingFloor, rulingCeiling);
-            p.RulingBlocShare = Math.Clamp(rem * approval, rulingFloor, safeCeiling);
-            p.OppositionShare = Math.Max(0.05f, 1.0f - p.RulingBlocShare - p.DovishShare);
+            WarChamber(p.DovishShare, fatigue, debtStress, shortageStress, approval, seated, government, governmentDoves, oppositionDoves,
+                out var dovish, out var ruling, out var opposition);
+            p.DovishShare = dovish;
+            p.RulingBlocShare = ruling;
+            p.OppositionShare = opposition;
 
             p.MilitaryBudgetCutActive = p.DovishShare >= campaign.Defines.ParliamentAntiWarThreshold;
 
-            if (p.DovishShare >= 0.50f || (p.DovishShare + p.OppositionShare >= 0.65f && fatigue >= campaign.Defines.ParliamentPeaceMandateFatigue))
+            if (MandateCalled(campaign.Defines, p.DovishShare, p.OppositionShare, fatigue))
             {
                 if (!p.PeaceMandateActive)
                 {
@@ -146,6 +153,64 @@ public static class ParliamentaryPolitics
         p.LastReviewDay = campaign.ElapsedDays;
         campaign.MarkStrategicChange();
         NationalModifiers.Invalidate(nation);
+    }
+
+    /// <summary>
+    /// The chamber at peace: from the seats (step 6), the caucus a fifth of the opposition but never
+    /// below the seats' doves; otherwise the government's bloc from approval and a fifth of the rest.
+    /// </summary>
+    internal static void PeaceChamber(float approval, bool seated, float government, float governmentDoves, float oppositionDoves,
+        out float dovish, out float ruling)
+    {
+        if (seated)
+        {
+            dovish = Math.Clamp(Math.Max(Math.Clamp((1f - government) * 0.20f, 0.05f, 0.30f), governmentDoves + oppositionDoves), 0.05f, 0.88f);
+            ruling = Math.Max(0f, SeatedRulingBloc(dovish, government, governmentDoves, oppositionDoves, war: false));
+            return;
+        }
+        ruling = Math.Clamp(0.25f + approval * 0.55f, 0.20f, 0.85f);
+        var remaining = 1.0f - ruling;
+        dovish = Math.Clamp(remaining * 0.20f, 0.05f, 0.30f);
+    }
+
+    /// <summary>
+    /// One review of the chamber at war: the caucus moves 65% of the way to its target (fatigue, debt
+    /// and shortages; with seats, never below the seats' doves), the government's bloc is its seats'
+    /// share (SeatedRulingBloc) or approval's of the rest, the opposition what is left.
+    /// </summary>
+    internal static void WarChamber(float dovish, float fatigue, float debtStress, float shortageStress, float approval,
+        bool seated, float government, float governmentDoves, float oppositionDoves, out float nextDovish, out float ruling, out float opposition)
+    {
+        var targetDovish = Math.Clamp(0.12f + fatigue * 0.75f + debtStress + shortageStress, 0.05f, 0.88f);
+        if (seated) targetDovish = Math.Clamp(Math.Max(targetDovish, governmentDoves + oppositionDoves), 0.05f, 0.88f);
+        nextDovish = Math.Clamp(dovish + (targetDovish - dovish) * 0.65f, 0.05f, 0.88f);
+        var rem = 1.0f - nextDovish;
+        // A caucus above 85% leaves less than the usual 10% ruling floor plus
+        // 5% opposition. Keep the anti-war vote and opposition reserve; the
+        // ruling floor must fit the actual seats, not reverse Clamp's bounds.
+        var rulingCeiling = rem - 0.05f;
+        var rulingFloor = Math.Min(0.10f, rulingCeiling);
+        var safeCeiling = Math.Max(rulingFloor, rulingCeiling);
+        ruling = Math.Clamp(seated ? SeatedRulingBloc(nextDovish, government, governmentDoves, oppositionDoves, war: true) : rem * approval,
+            rulingFloor, safeCeiling);
+        opposition = Math.Max(0.05f, 1.0f - ruling - nextDovish);
+    }
+
+    /// <summary>Whether the chamber forces a peace mandate: a dovish majority, or the caucus and the opposition together at 65% once fatigue reaches ParliamentPeaceMandateFatigue.</summary>
+    internal static bool MandateCalled(Defines d, float dovish, float opposition, float fatigue) =>
+        dovish >= 0.50f || (dovish + opposition >= 0.65f && fatigue >= d.ParliamentPeaceMandateFatigue);
+
+    /// <summary>
+    /// The government's bloc of a chamber of seats with a peace caucus of <paramref name="caucus"/>:
+    /// the government's seats less its own doves; a caucus smaller than the seats' doves (on its way
+    /// to them) takes from each bloc by its doves, a larger one takes the rest from the government's
+    /// benches at war and from the opposition's at peace. The opposition is what is left.
+    /// </summary>
+    internal static float SeatedRulingBloc(float caucus, float government, float governmentDoves, float oppositionDoves, bool war)
+    {
+        var doves = governmentDoves + oppositionDoves;
+        if (caucus <= doves) return government - (doves > 0f ? caucus / doves : 0f) * governmentDoves;
+        return government - governmentDoves - (war ? caucus - doves : 0f);
     }
 
     public static void Tick(Campaign campaign)
