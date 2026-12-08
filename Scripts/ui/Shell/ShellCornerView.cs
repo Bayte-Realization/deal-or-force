@@ -678,7 +678,7 @@ internal sealed class ShellCornerView
                 }
                 UpdateCell("War", Fmt.Pc($"{wsPct}%"), "", wsPct < 40 ? "shell.state.negative_text" : "shell.state.warning_text",
                     Fmt.Pc($"{score:+#;-#;0}%"), score >= 0 ? "shell.state.positive" : "shell.state.negative",
-                    $"{Loc.Get("Wars")}{DealOrForce.Simulation.Loc.Colon}{openWars.Count} · {Loc.Get("War score")}{DealOrForce.Simulation.Loc.Colon}{score:+#;-#;0}% · {Loc.Get("War support")}{DealOrForce.Simulation.Loc.Colon}{wsPct}%", openScreen == "Wars");
+                    Fmt.Pc($"{Loc.Get("Wars")}{DealOrForce.Simulation.Loc.Colon}{openWars.Count} · {Loc.Get("War score")}{DealOrForce.Simulation.Loc.Colon}{score:+#;-#;0}% · {Loc.Get("War support")}{DealOrForce.Simulation.Loc.Colon}{wsPct}%"), openScreen == "Wars");
             }
         }
     }

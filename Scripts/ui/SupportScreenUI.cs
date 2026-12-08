@@ -797,7 +797,7 @@ public partial class DealOrForceGame
             formation.Strength > 0.35f ? "state.warning" : "state.negative");
         row.Strength.Text = Loc.Format("{0:P0} · {1:0} km", formation.Strength, type.RangeKm);
         row.Loss.Text = _campaign.SupportLossesToday.TryGetValue(formation.Id, out var loss) && loss > 0.0005f
-            ? Loc.Format("−{0:0.0}%", loss * 100f) : "";
+            ? Fmt.Pc(Loc.Format("−{0:0.0}%", loss * 100f)) : "";
         row.Loss.TooltipText = Ui.Tip("Strength lost over the front yesterday: the enemy's fighters, missile brigades and guns.");
 
         // Where it is in its day, in words: on the road with the days left, deploying, cut off.

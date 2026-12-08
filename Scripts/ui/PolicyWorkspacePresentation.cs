@@ -121,14 +121,16 @@ public partial class DealOrForceGame
         cell.SizeFlagsHorizontal = number ? SizeFlags.Fill : SizeFlags.ExpandFill;
         if (number)
         {
-            cell.CustomMinimumSize = new Vector2(MathF.Max(66f, Ui.NumberFont.GetStringSize(cell.Text, HorizontalAlignment.Left, -1, 12).X + 6f), 0); cell.HorizontalAlignment = HorizontalAlignment.Right;
+            // Measured at the size the label is drawn at: the text-size setting (a phone's, above all)
+            // raises Ui.Text, and a header measured at a flat 12 px was cut to "Sélection" there.
+            cell.CustomMinimumSize = new Vector2(MathF.Max(66f, Ui.NumberFont.GetStringSize(cell.Text, HorizontalAlignment.Left, -1, cell.GetThemeFontSize("font_size")).X + 6f), 0); cell.HorizontalAlignment = HorizontalAlignment.Right;
             cell.AddThemeFontOverride("font", Ui.NumberFont);
         }
         table.AddChild(cell); return cell;
     }
 
     private static string PolicyPercentage(float value, bool signed = false) =>
-        (value * 100f).ToString(signed ? "+0.##;-0.##;0" : "0.##", CultureInfo.CurrentCulture) + "%";
+        Fmt.Pc((value * 100f).ToString(signed ? "+0.##;-0.##;0" : "0.##", CultureInfo.CurrentCulture) + "%");
 
     // The game uses a 1080-line design canvas. At 720p a twelve-unit caption otherwise
     // becomes eight physical pixels. Reflow this document instead of shrinking its text;
@@ -157,7 +159,10 @@ public partial class DealOrForceGame
             {
                 if (!label.HasMeta("policy_base_width")) label.SetMeta("policy_base_width", label.CustomMinimumSize.X);
                 var width = label.GetMeta("policy_base_width").AsSingle();
-                label.CustomMinimumSize = new Vector2(compact && width > 0 ? 90 : width, label.CustomMinimumSize.Y);
+                // The column is never narrower than its own caption at the size now drawn (compact type is
+                // half as big again): "Sélectionnée" needs more than the 90 the compact table gave a column.
+                var drawn = label.GetThemeFont("font").GetStringSize(label.Text, HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X + 6f;
+                label.CustomMinimumSize = new Vector2(width > 0 ? MathF.Max(compact ? 90 : width, drawn) : width, label.CustomMinimumSize.Y);
             }
         }
     }

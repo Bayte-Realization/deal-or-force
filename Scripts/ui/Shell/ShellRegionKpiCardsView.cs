@@ -60,7 +60,7 @@ internal static class ShellRegionKpiCardsView
             : Loc.Format("shell.ws.reg.gdp_share_fmt", gdpShare);
         AddKpiCard(ctx, grid, "icon_economy", Loc.Get("shell.ws.reg.kpi_gdp"),
             Fmt.Money(estGdp), "shell.brass_hi", ecoSub, hasDamage ? "shell.state.negative_text" : "shell.paper_faint",
-            $"{Loc.Get("shell.ws.reg.kpi_gdp")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Money(estGdp)} ({gdpShare}%)\n{Loc.Get(RegionalStatistics.GdpExplanation)}");
+            Fmt.Pc($"{Loc.Get("shell.ws.reg.kpi_gdp")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Money(estGdp)} ({gdpShare}%)") + $"\n{Loc.Get(RegionalStatistics.GdpExplanation)}");
 
         // 3. Stability & Unrest Bar
         var stabCard = CreateKpiPlate(ctx, $"{Loc.Get("Stability")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(state.Stability)} · {Loc.Get("Radicalism")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(state.Radicalism)}");

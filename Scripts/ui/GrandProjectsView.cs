@@ -477,7 +477,7 @@ internal sealed class GrandProjectsView
         {
             var st = states[i];
             var occupiedTag = GrandProjects.FindInState(world, st.MapIndex) is not null ? " ★" : "";
-            regionPicker.AddItem($"{st.DisplayName} ({Fmt.People(st.Population)}, {MathF.Round(st.Literacy * 100f)}%){occupiedTag}", st.MapIndex);
+            regionPicker.AddItem(Fmt.Pc($"{st.DisplayName} ({Fmt.People(st.Population)}, {MathF.Round(st.Literacy * 100f)}%){occupiedTag}"), st.MapIndex);
             if (st.MapIndex == _selectedStateMapIndex) selectedIdx = i;
         }
         if (states.Length > 0) regionPicker.Selected = selectedIdx;

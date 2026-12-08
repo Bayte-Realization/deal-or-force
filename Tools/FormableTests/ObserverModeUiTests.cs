@@ -230,7 +230,7 @@ public static class ObserverModeUiTests
                     "obs_outliner:war:" + war.Id,
                     "obs_war:" + war.Id,
                     WarNames.Of(campaign, war),
-                    $"{war.WarScore:+#;-#;0}%",
+                    Fmt.Pc($"{war.WarScore:+#;-#;0}%"),
                     war.Intensity >= 2 ? ShellAlertSeverity.Critical : ShellAlertSeverity.Warning,
                     "Wars",
                     war.Id));

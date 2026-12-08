@@ -40,15 +40,17 @@ public static class ChartSpan
             if (!names.Contains(name)) names.Add(name);
         }
         if (names.Count == 0) return string.Empty;
-        if (names.Count == 1) return onlyGap == 7 ? "one point a week" : "one point " + names[0];
-        return string.Join(", then ", names);
+        if (names.Count == 1) return onlyGap == 7 ? Loc.Get("one point a week") : Loc.Format("one point {0}", names[0]);
+        var text = names[0];
+        for (var index = 1; index < names.Count; index++) text = Loc.Format("{0}, then {1}", text, names[index]);
+        return text;
     }
 
     private static string Name(int gap) => gap switch
     {
-        7 => "a week",
-        28 => "every fourth week",
-        91 => "a quarter",
-        _ => $"every {gap} days"
+        7 => Loc.Get("a week"),
+        28 => Loc.Get("every fourth week"),
+        91 => Loc.Get("a quarter"),
+        _ => Loc.Format("every {0} days", gap)
     };
 }

@@ -213,8 +213,13 @@ public partial class DealOrForceGame
         _diplomacySearch.TextSubmitted += _ => OpenFirstDiplomacySearchResult();
         list.AddChild(_diplomacySearch);
 
-        var filters = new HBoxContainer();
-        filters.AddThemeConstantOverride("separation", 4);
+        // A flow, not a row: five equal columns cut "Neighbours" to "Neighbo" at every size where the
+        // list is narrower than five captions (the pill's clip cut it with no ellipsis; trimming it
+        // would only have written "Neigh…"). The buttons keep their own width, take what the column
+        // holds and the rest goes to a second line, so no caption is ever shortened or pushes the window.
+        var filters = new HFlowContainer();
+        filters.AddThemeConstantOverride("h_separation", 4);
+        filters.AddThemeConstantOverride("v_separation", 4);
         list.AddChild(filters);
         AddDiplomacyFilter(filters, "All", DiplomacyFilter.All);
         AddDiplomacyFilter(filters, "Allies", DiplomacyFilter.Allies);
@@ -440,18 +445,10 @@ public partial class DealOrForceGame
         return button;
     }
 
-    private void AddDiplomacyFilter(HBoxContainer parent, string caption, DiplomacyFilter filter)
+    private void AddDiplomacyFilter(Container parent, string caption, DiplomacyFilter filter)
     {
         var button = ActionButton(caption, () => SetDiplomacyFilter(filter), 0, 28, filter == _diplomacyFilter);
         button.SetMeta("atlas_tab_button", true);
-        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        // Five filters share the list's width: in a phone's larger type their words asked for more
-        // than the column and pushed the whole window past the screen's edge, its cross with it.
-        // An expanded icon is not taken off the width the caption is trimmed to, so the cut came
-        // out under the icon with no ellipsis ("Neighbo"): the icon keeps its max width, the text the rest.
-        button.ExpandIcon = false;
-        button.ClipText = true;
-        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         StyleButton(button, filter == _diplomacyFilter);
         parent.AddChild(button);
         _diplomacyFilterButtons[filter] = button;

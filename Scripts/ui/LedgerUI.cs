@@ -470,7 +470,7 @@ public partial class DealOrForceGame
     private void ShowLedgerMilitary(Nation nation, IReadOnlyList<NationHistorySample> samples, IReadOnlyList<int> days)
     {
         _ledgerLineA.SetData("Operational power", "Divisions weighted by strength, organisation and supply", days,
-            new[] { Series("Power", Red, samples, sample => sample.MilitaryPower) }, StrategicChartFormat.Number);
+            new[] { Series("Military power", Red, samples, sample => sample.MilitaryPower) }, StrategicChartFormat.Number);
         _ledgerLineB.SetData("Manpower reserve", "Millions available for reinforcement", days,
             new[] { Series("Reserve", Gold, samples, sample => sample.ManpowerMillions) }, StrategicChartFormat.Millions);
         var armies = _campaign.Armies.Where(army => army.NationId == nation.Id).OrderByDescending(army => army.Power).Take(8).ToArray();

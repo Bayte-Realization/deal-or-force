@@ -196,7 +196,7 @@ internal sealed class ShellStripView
             AddWovenPaperTag(
                 isFront: true, flagTag: "", title: $"{Loc.Get("Front")} {enemyName}",
                 divsText: $"{frontDivs} {Loc.Get("shell.div_short")}", orderGlyph: "icon_shell_fight",
-                statusText: $"{Loc.Get("Live")} · {score:+#;-#;0}%", groupText: "",
+                statusText: Fmt.Pc($"{Loc.Get("Live")} · {score:+#;-#;0}%"), groupText: "",
                 stripeColor: Ui.Colour("shell.state.negative"), selected: false,
                 compactMode: _dock.CompactStripTokens, compactCount: frontDivs.ToString(CultureInfo.InvariantCulture),
                 onClick: () => { _ctx.OpenWarLedger?.Invoke(); _ctx.ShowWarDetail?.Invoke(capturedWar.Id); });

@@ -112,12 +112,28 @@ public static class FrenchTypographyTests
             ("Clique sur une région du pays sur la carte.", "Touche une région du pays sur la carte."),
             ("Clique de nouveau sur le bouton en surbrillance pour confirmer.", "Touche de nouveau le bouton en surbrillance pour confirmer."),
             ("La reconnaissance survole le territoire ennemi, en temps de guerre.", "La reconnaissance survole le territoire ennemi, en temps de guerre."),
+            ("Clic G : revendiquer · Clic D : restituer · Maj : cadre · WASD / Clic M : déplacer la carte", "Appui : revendiquer · Appui long : restituer · Glisse : déplacer la carte"),
+            ("Clic gauche : sélectionner · Ctrl : basculer · Maj : plage · glisser : groupe · clic droit : changer de base", "Appui : sélectionner · glisser : groupe · appui long : changer de base"),
+            ("Un clic bascule une. Ctrl bascule ; Maj sélectionne une plage. Utilise la barre.", "Un appui bascule une. Utilise la barre."),
+            ("Mode observateur (lecture seule) : inspection de {0}. Clique sur un autre pays pour basculer aussitôt · F4 revient à la vue Monde · F7 quitte le mode observateur ou prend le contrôle.", "Mode observateur (lecture seule) : inspection de {0}. Touche un autre pays pour basculer aussitôt."),
+            ("Observation de {0} · F4 retour au monde · F7 prendre le contrôle · Ctrl+F9 masque l'interface", "Observation de {0}"),
+            ("Le bouton gauche prend des terres, le droit les rend · le pinceau procède province par province · clique sur une région ci-dessous pour tout prendre ou tout rendre · WASD et le bouton central déplacent la caméra", "Un appui prend des terres, un appui long les rend · le pinceau procède province par province · touche une région ci-dessous pour tout prendre ou tout rendre"),
+            ("Après le combat : {0} étape(s). Alt+H annule la file ; H quitte le combat.", "Après le combat : {0} étape(s)."),
+            ("Enregistré avec le scénario. Ctrl+Z annule une modification ici comme sur la carte.", "Enregistré avec le scénario."),
+            ("Appliquer à {0} région(s) : {1} au total. Remboursable via Ctrl+Z jusqu'à ton ordre suivant.", "Appliquer à {0} région(s) : {1} au total. Remboursable jusqu'à ton ordre suivant."),
+            ("Sauvegardes compressées par défaut · F5 sauvegarde rapide · F9 chargement rapide", "Sauvegardes compressées par défaut"),
+            ("Clic gauche : réduire les dépenses. Clic droit ou Maj+clic : relever les impôts.", "Appui : réduire les dépenses. Appui long : relever les impôts."),
             ("Alt + molette pour zoomer ; Ctrl + molette pour déplacer la vue, avec Maj de haut en bas.", "Pince pour zoomer, glisse pour déplacer la vue."),
         })
         {
-            var got = MobileTextAdapter.Adapt(from, true, language: "french");
-            Check(got == to, $"phone French '{from}' reads '{got}' (wanted '{to}')");
+            // The text goes through the table's own typography first, as a loaded row does: no-break spaces before : ;
+            var loaded = FrenchTypography.Apply(from);
+            var got = MobileTextAdapter.Adapt(loaded, true, language: "french");
+            var wanted = FrenchTypography.Apply(to);
+            Check(got == wanted, $"phone French '{loaded}' reads '{got}' (wanted '{wanted}')");
         }
+        Check(MobileTextAdapter.Adapt("Annule (S) la sélection (Ctrl+S) · {0} unité(s) (e)", true, language: "english") == "Annule la sélection · {0} unité(s) (e)",
+            "a phone drops the (S) and (Ctrl+S) hotkey badges and keeps the (s) and (e) plural markers");
         var dump = Environment.GetEnvironmentVariable("DOF_DUMP_PHONE_FRENCH");
         if (!string.IsNullOrEmpty(dump))
         {

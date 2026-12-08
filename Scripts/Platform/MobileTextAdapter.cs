@@ -22,8 +22,8 @@ public static class MobileTextAdapter
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex ParenHotkeyRx = new(
-        @"\s*\((?:(?:Ctrl|Shift|Maj|Alt)\+)*(?:Space|Esc|Escape|Del|Delete|F(?:1[0-2]|[1-9])|Пробел|Espace|Échap|Entrée|Suppr|(?![se]\))[A-Z])\)",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        @"\s*\((?:(?i:(?:Ctrl|Shift|Maj|Alt)\+))*(?:(?i:Space|Esc|Escape|Del|Delete|F(?:1[0-2]|[1-9])|Пробел|Espace|Échap|Entrée|Suppr)|(?![se]\))[A-Z])\)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly (Regex Pattern, string Replacement)[] PhraseReplacements =
     {
@@ -120,9 +120,30 @@ public static class MobileTextAdapter
         (Compile(@"(\b[Ff]ais glisser) (?:le|l') ?(?:bouton (?:gauche|droit)|clic (?:gauche|droit))"), "$1 le doigt"),
         (Compile(@"\b(?:le )?bouton (?:gauche|droit) de la souris\b"), "le doigt"),
         (Compile(@"\s*\((?:ou )?(?:Ctrl|Maj|Alt)\s*\+[^)]*\)"), ""),
+        // "Right click or Shift+click" is one PC gesture with two spellings: a finger has the first.
+        (CompileI(@"\s+ou\s+(?:Ctrl|Maj|Alt)\s*\+\s*clic(?: (?:droit|gauche))?"), ""),
+        (Compile(@"\s*\((?:clic gauche/droit|clic gauche ou droit)\)"), ""),
+        (Compile(@"\s*\(cadre clic gauche\)"), ""), (Compile(@"\(glisser clic gauche\)"), "(glisser)"),
+        (Compile(@"Déplacement direct : glisse avec le clic gauche ou droit[^\n]*"),
+            "Déplacement direct : glisse avec un doigt pour déplacer la carte. Sélection au cadre : glisse pour encadrer des armées."),
+        (Compile(@"\bGlisser gauche\b"), "Glisser"), (Compile(@"\bGlisser milieu\b"), "Glisser à deux doigts"),
+        (Compile(@"\bModes de souris\b"), "Modes tactiles"),
+        (Compile(@"Fais glisser le (?:bouton gauche|doigt|clic gauche) sur la carte pour revendiquer · le (?:bouton |clic )?droit pour restituer"),
+            "Fais glisser le doigt sur la carte pour revendiquer · fais un appui long pour restituer"),
+        (Compile(@"Le bouton gauche prend des terres, le droit les rend"), "Un appui prend des terres, un appui long les rend"),
+        (Compile(@"\s*·\s*WASD et le bouton central déplacent la caméra"), ""),
+        (Compile(@"\s*\((?:Ctrl|Maj|Alt) [^)]*\)"), ""),
+        (Compile(@"\bOu maintiens le bouton droit et glisse pour\b"), "Ou fais un appui long glissé pour"),
+        (Compile(@"\b([Cc])lique ou (?:appuie sur (?:[A-Z]|Entrée)|touche)\b"), "$1lique"),
+        (Compile(@"\s+ou avec Espace\.\s*Entrée ne déclare jamais la guerre\."), "."),
+        (Compile(@"Remboursable via (?:Ctrl|Maj|Alt)\+[A-Z] jusqu"), "Remboursable jusqu"),
+        (Compile(@",? puis appuie sur F(?:1[0-2]|[1-9]) pour [^.]*"), ""),
+        (Compile(@"Au combat : H quitte immédiatement la bataille\.\s*"), "Au combat : "),
+        (Compile(@"\bGlisse avec le bouton gauche pour\b"), "Glisse avec un doigt pour"),
+        (Compile(@"\ble bouton droit les restitue\b"), "un appui long les restitue"),
         // A modifier and a click is a PC gesture: the whole clause goes, up to its separator.
-        (CompileI(@"\s*[,;]?\s*\b(?:Ctrl|Maj|Alt)\s*\+\s*(?:clic droit|clic gauche|clic|glisser)\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
-        (Compile(@"\s*[·•]\s*WASD\s*:\s*[^·.\n]*"), ""),
+        (CompileI(@"\s*[,;]?\s*\b(?:Ctrl|Maj|Alt)\s*\+\s*(?:clic droit|clic gauche|clic|glisser|molette)\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (Compile(@"\s*[·•]\s*WASD\s*:\s*[^·.\n]*?(?=\s*[·.]|\n|$)"), ""),
         (CompileI(@"\s*[,;]?\s*\b(?:Ctrl|Maj|Alt)-clic\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
         (Compile(@"\bdouble-clique pour\b"), "touche deux fois pour"),
         // Whole hints that name keys and mouse buttons: what is left for a finger is said as a finger does it.
@@ -130,6 +151,17 @@ public static class MobileTextAdapter
             "Appui : revendiquer · Appui long : restituer · Glisse : déplacer la carte"),
         (Compile(@"\s*[;,]?\s*(?:Ctrl|Maj) (?:bascule|inverse) ; Maj sélectionne une plage"), ""),
         (Compile(@"\s*;\s*ZQSD ou les touches configurées déplacent (?:la vue|la caméra)(?: \(WASD par défaut\))?"), ""),
+        // Clauses that name a key a finger has not got, up to their separator. Both halves go: the key and what it did.
+        (Compile(@"\s*Défendre \+\.|\s*Attaque \+\."), ""),
+        (Compile(@"\s*[—,;·]?\s*(?:(?:Ctrl|Maj|Alt)\+)+(?:[A-Z0-9.]|F(?:1[0-2]|[1-9]))(?:\.\.[0-9])?(?:\s*/\s*(?:(?:Ctrl|Maj|Alt)\+)*[A-Z0-9.])*(?:\s*:)?(?:\s[^·;.\n]*?)?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (Compile(@"(?:\s*[·;]\s*|(?<=^|[.!?]\s))(?:Ctrl|Maj|Alt|Échap)\s*:\s*[^·;.\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (Compile(@"\s*[·;]\s*(?:Ctrl|Maj|Alt|Échap)\s+[^·;.:\n]+?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (Compile(@"\s*[·;]\s*\.\s+[^·;.\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (Compile(@"\s*[·;]\s*(?=\.(?:\s|$))"), ""),
+        (Compile(@"(?:\s*[·;]\s*|(?<=^|[.!?]\s))\b(?:B|G|H|K)\b(?:\s*:)?\s+[^·;.\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (Compile(@"\s*[·,;]\s*F(?:1[0-2]|[1-9])\b[^·;.\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)|(?<=[.\-]\s)F(?:1[0-2]|[1-9])\b[^·;.\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)\.?"), ""),
+        (Compile(@"\.\s*;\s*"), ". "),
+        (Compile(@"\s*[·;]\s*(?=\.(?:\s|$))"), ""),
         (Compile(@"\bClic G\b"), "Appui"), (Compile(@"\bClic D\b"), "Appui long"), (Compile(@"\bClic M\b"), "Glissement à deux doigts"),
     };
 
@@ -180,6 +212,9 @@ public static class MobileTextAdapter
 
         // Separators; spaces before . and , only - never before : ; ! ?
         (Compile(@"(?:\s*[·•]\s*){2,}"), " · "), (Compile(@"^\s*[·•]\s*|\s*[·•]\s*$"), ""),
+        (Compile(@"\s*[·•]\s*(?=\.(?:\s|$))"), ""),
+        (Compile(@"\s+-\s*\.?\s*$"), ""),
+        (Compile(@"(?<=\s)-\s+(?=-\s)"), ""),
         (Compile(@"[ \t]+([.,])(?!\p{L})"), "$1"),
         (Compile(@"\.(?:\s*\.)+"), "."),
         (Compile(@"^[\s,;.]+$"), ""),
@@ -206,6 +241,10 @@ public static class MobileTextAdapter
         }
         var french = IsFrench(language ?? DealOrForce.Simulation.Loc.Language);
         var result = text;
+        // The loaded French table holds U+00A0/U+202F before : ; ! ? (FrenchTypography.ApplyToTable);
+        // the whole-phrase rules below are written with ordinary spaces. Match on ordinary spaces and
+        // set the no-break ones again at the end.
+        if (french) result = result.Replace(' ', ' ').Replace(' ', ' ');
         if (french)
             for (var i = 0; i < FrenchPreReplacements.Length; i++)
                 result = FrenchPreReplacements[i].Pattern.Replace(result, FrenchPreReplacements[i].Replacement);
@@ -215,7 +254,8 @@ public static class MobileTextAdapter
         var rules = french ? FrenchReplacements : PhraseReplacements;
         for (var i = 0; i < rules.Length; i++)
             result = rules[i].Pattern.Replace(result, rules[i].Replacement);
-        return MultiSpaceRx.Replace(result, " ").Trim();
+        result = MultiSpaceRx.Replace(result, " ").Trim();
+        return french ? DealOrForce.Simulation.FrenchTypography.Apply(result) : result;
     }
 
     /// <summary>Whether a language writes French: its culture's language is fr (fr-FR, fr-BE, fr-CA...).</summary>

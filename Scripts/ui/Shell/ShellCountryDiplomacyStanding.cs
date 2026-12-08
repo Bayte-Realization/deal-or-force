@@ -32,7 +32,7 @@ internal static class ShellCountryDiplomacyStanding
             .Where(x => x.Other is not null)
             .Select(x => new FlagTileSpec(
                 x.Other,
-                Detail: $"{Loc.Get(StageLabel(x.Stage))} ({x.Tension}%)",
+                Detail: Fmt.Pc($"{Loc.Get(StageLabel(x.Stage))} ({x.Tension}%)"),
                 CornerTag: x.Stage >= TensionStage.Clashes ? "!" : "",
                 AccentTok: x.Stage >= TensionStage.Clashes ? "shell.state.negative" : "shell.state.warning"))
             .ToList();

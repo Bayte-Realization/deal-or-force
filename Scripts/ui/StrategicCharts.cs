@@ -285,7 +285,7 @@ public sealed partial class StrategicLineChart : Control
             StrategicChartFormat.MoneyBillions when Fmt.MoneyIsLocalised => Fmt.Money(value),
             StrategicChartFormat.Percent => Fmt.Pc((value * 100f).ToString("F" + decimals) + "%"),
             StrategicChartFormat.MoneyBillions => $"{(value < 0f ? "−" : "")}${MathF.Abs(value).ToString("F" + decimals)}B",
-            StrategicChartFormat.Millions => value.ToString("F" + decimals) + "M",
+            StrategicChartFormat.Millions => DealOrForce.Simulation.Loc.Format("{0}M", value.ToString("F" + decimals)),
             _ => value.ToString("F" + decimals)
         };
 
@@ -297,7 +297,7 @@ public sealed partial class StrategicLineChart : Control
         StrategicChartFormat.Percent => Fmt.Pc($"{value * 100f:0.#}%"),
         // A debt reads −$0.34B, as it does everywhere else (Fmt.Money), not $-0.34B.
         StrategicChartFormat.MoneyBillions => $"{(value < 0f ? "−" : "")}${MathF.Abs(value):0.##}B",
-        StrategicChartFormat.Millions => $"{value:0.##}M",
+        StrategicChartFormat.Millions => DealOrForce.Simulation.Loc.Format("{0}M", $"{value:0.##}"),
         StrategicChartFormat.Index => $"{value:0.#}",
         _ => $"{value:0.##}"
     };
