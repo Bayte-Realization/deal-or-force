@@ -75,12 +75,16 @@
         [[37.0, 36.55], [37.05, 36.68], [37.45, 36.67], [37.7, 36.7], [38.05, 36.86], [38.0, 36.7], [37.8, 36.62], [37.7, 36.4], [37.55, 36.27], [37.3, 36.3], [37.12, 36.43]],
         [[38.75, 36.72], [39.45, 36.72], [40.1, 36.88], [40.25, 36.82], [40.15, 36.5], [39.3, 36.42], [38.85, 36.45]]
       ],
+      // The front with Damascus had stood since 2020 under Turkish guard: a ceasefire, not a war.
+      // With the war open, Turkey joined it on the second day and went on to take Syria apart.
       "claims_state": true,
-      "relation": "war", "war_name": "Syrian Civil War",
+      "relation": "truce", "truce_days": 330, "war_name": "Syrian Civil War",
       "parent_modifier": "syrian_army_overstretched",
       "army_share": 0.0, "fighters": 50000, "parent_fighters": 30000, "militia": 4, "population": 1900000,
       "stability": 0.42, "war_support": 0.82,
-      "overlord": "TUR", "subject_type": "client"
+      // Not "client": a client may be absorbed, and the computer in Ankara integrated these zones
+      // into Turkey within five weeks. Turkey never annexed them.
+      "overlord": "TUR", "subject_type": "associated_state"
     },
     {
       "id": "syrian_salvation_government", "tag": "HTS", "name": "Syrian Salvation Government",
@@ -519,10 +523,9 @@
   ],
 
   "sponsorships": [
-    // Idlib opens under the 2020 ceasefire (a truce, no war on the first day), so nobody is
-    // arming a side of it yet; the backers of a war that reopens are the computer's to choose.
+    // Idlib and the Turkish-held north open under ceasefires (a truce, no war on the first day), so
+    // nobody is arming a side of them yet; the backers of a war that reopens are the computer's to choose.
     { "sponsor": "USA", "client": "SDF", "war": ["SYR", "SDF"], "level": 2 },
-    { "sponsor": "TUR", "client": "SIG", "war": ["SYR", "SIG"], "level": 2 },
     // Gaza: American munitions under the standing aid and the emergency transfers of late 2023,
     // German arms licences; Iranian money and know-how for Hamas, little that could cross in.
     { "sponsor": "USA", "client": "ISR", "war": ["ISR", "GZA"], "level": 2 },
