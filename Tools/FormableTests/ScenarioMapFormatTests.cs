@@ -32,6 +32,8 @@ public static class ScenarioMapFormatTests
         public readonly Dictionary<string, int> Regions = new();
         public readonly Dictionary<string, int> LandOf = new();
         public int DayZeroFailures;
+        public readonly HashSet<string> Seatless = new(StringComparer.Ordinal);
+        public readonly HashSet<string> WithCapital = new(StringComparer.Ordinal);
         public string DayZeroFirst = "";
     }
 
@@ -50,6 +52,9 @@ public static class ScenarioMapFormatTests
                 else Compare(map, standard!, stats);
             }
             foreach (var era in new[] { "1854", "1619" }) Table(era);
+            PickerWaitsForTheMap();
+            AfterAnother2024World(MapCatalog.TacticalId);
+            AfterAnother2024World(MapCatalog.CompactId);
         }
         finally
         {
@@ -62,15 +67,18 @@ public static class ScenarioMapFormatTests
         }
     }
 
-    private static Stats Scenario1986(string mapId)
+    private static Stats Scenario1986(string mapId) => Scenario1986(mapId, false, out _);
+
+    private static Stats Scenario1986(string mapId, bool keepCatalogs, out Campaign built)
     {
         Check(MapCatalog.SetActiveMap(mapId), $"{mapId} is a playable map pack here");
-        ProvinceOwnership.ResetCatalog();
+        if (!keepCatalogs) ProvinceOwnership.ResetCatalog();
         var entry = ScenarioLibrary.Discover(Array.Empty<string>(), "").First(e => e.Id == "1986");
         var campaign = ScenarioLibrary.Create(entry, 1986);
         new ModLoader().ApplyCampaignData(campaign);
         Check(ScenarioCatalog.LastWorldErrors.Count == 0, $"{mapId}: 1986 builds without a complaint: " + string.Join("; ", ScenarioCatalog.LastWorldErrors.Take(5)));
         Check(ScenarioWorldCheck.AttachMap(campaign, out var message), $"{mapId}: the map attaches: " + message);
+        built = campaign;
         var map = campaign.ProvinceMap;
         var stats = new Stats { Provinces = map.ProvinceCount };
         int OwnerAt(float longitude, float latitude)
@@ -121,6 +129,14 @@ public static class ScenarioMapFormatTests
         }
         foreach (var state in campaign.States)
             if (!string.IsNullOrEmpty(state.NationId)) stats.Regions[state.NationId] = stats.Regions.GetValueOrDefault(state.NationId) + 1;
+        foreach (var nation in campaign.Nations)
+        {
+            if (nation.CapitalProvinceId <= 0 && nation.CapitalStateMapIndex <= 0) continue;
+            stats.WithCapital.Add(nation.Tag);
+            if (campaign.HasOwnedLand(nation) && !CapitalCore.HasSeat(campaign, nation)) stats.Seatless.Add(nation.Tag);
+        }
+        foreach (var tag in new[] { "IRQ", "DEU", "DDR", "SOV", "USA" })
+            Check(!stats.Seatless.Contains(tag), $"{mapId}: {tag} has a government seat it owns (not 'Government in exile')");
         var report = ScenarioWorldCheck.DayZero(campaign, ScenarioWorld.Locate(campaign.ScenarioId));
         stats.DayZeroFailures = report.Failures.Count;
         stats.DayZeroFirst = report.Failures.FirstOrDefault() ?? "";
@@ -130,8 +146,76 @@ public static class ScenarioMapFormatTests
         return stats;
     }
 
+    /// <summary>
+    /// The picker builds one world after another on the same map in one process (2024 first, then the scenario). The second must carry
+    /// nothing of the first: every province's owner and controller is a country of THIS world, the ground under Moscow and Kyiv is
+    /// the Soviet Union's (what a click picks), and every country with a seat on Standard has one.
+    /// </summary>
+    private static void AfterAnother2024World(string mapId)
+    {
+        Check(MapCatalog.SetActiveMap(MapCatalog.StandardId), "standard playable");
+        ProvinceOwnership.ResetCatalog();
+        Check(MapCatalog.SetActiveMap(mapId), $"{mapId} playable");
+        ProvinceOwnership.ResetCatalog();
+        var all = ScenarioLibrary.Discover(Array.Empty<string>(), "");
+        var first = ScenarioLibrary.Create(all.First(e => e.Id == "2024"), 3);
+        new ModLoader().ApplyCampaignData(first);
+        Check(ScenarioWorldCheck.AttachMap(first, out var m0), $"{mapId}: 2024 attaches: " + m0);
+        var second = Scenario1986(mapId, keepCatalogs: true, out var campaign);
+        var map = campaign.ProvinceMap;
+        var members = campaign.Nations.Select(n => n.MapIndex).ToHashSet();
+        var sov = campaign.NationByTag("SOV")!;
+        int At(float longitude, float latitude) =>
+            map.CellToProvince[(int)((90f - latitude) / 180f * map.Height) * map.Width + (int)((longitude + 180f) / 360f * map.Width)];
+        Check(map.ProvinceToNation[At(37.62f, 55.75f)] == sov.MapIndex, $"{mapId} after 2024: the province under Moscow picks as SOV");
+        Check(map.ProvinceToNation[At(30.52f, 50.45f)] == sov.MapIndex, $"{mapId} after 2024: the province under Kyiv picks as SOV");
+        Check(map.ProvinceToNation[At(76.95f, 43.24f)] == sov.MapIndex, $"{mapId} after 2024: the province under Almaty picks as SOV");
+        foreach (var (name, lon, lat) in new[] { ("Moscow", 37.62f, 55.75f), ("Kyiv", 30.52f, 50.45f), ("Almaty", 76.95f, 43.24f), ("Tbilisi", 44.80f, 41.72f), ("Riga", 24.10f, 56.95f) })
+            Check(campaign.NationByMapIndex(map.ProvinceToNation[At(lon, lat)]) is { Tag: "SOV" },
+                $"{mapId}: a click on {name} resolves to the nation SOV (not {campaign.NationByMapIndex(map.ProvinceToNation[At(lon, lat)])?.Tag ?? "nobody"})");
+        Check(campaign.Nations.GroupBy(n => n.MapIndex).All(g => g.Count() == 1), $"{mapId}: every country has its own map index");
+        var strangers = 0;
+        var differ = 0;
+        for (var province = 1; province <= map.ProvinceCount; province++)
+        {
+            if (map.IsWater(province)) continue;
+            var owner = map.ProvinceToNation[province];
+            if (owner != 0 && !members.Contains(owner)) strangers++;
+            if (campaign.ProvinceController[province] != owner) differ++;
+        }
+        Check(strangers == 0, $"{mapId} after 2024: every owner is a country of the 1986 world ({strangers} are not)");
+        Check(differ <= 50, $"{mapId} after 2024: day zero's occupations are a handful of provinces, not a world ({differ} differ)");
+        var ukr = campaign.NationByTag("UKR");
+        Check(ukr is null || !campaign.HasOwnedLand(ukr), $"{mapId} after 2024: no Ukraine on the map of 1986");
+    }
+
+    /// <summary>
+    /// Before the map of a switched format is applied the campaign has no province map: no capital has a seat ("Government in exile"),
+    /// and a click resolves through the 2024 raster, so the Soviet Union could not be picked. The picker's rebuild of a scenario must
+    /// therefore wait for the map before it returns, as the other rebuild and loading a save do (found 9 December 2026).
+    /// </summary>
+    private static void PickerWaitsForTheMap()
+    {
+        var campaign = ScenarioLibrary.Create(ScenarioLibrary.Discover(Array.Empty<string>(), "").First(e => e.Id == "1986"), 1986);
+        new ModLoader().ApplyCampaignData(campaign);
+        Check(campaign.ProvinceMap is null && campaign.Nations.Where(n => n.CapitalStateMapIndex > 0 || n.CapitalProvinceId > 0).All(n => !CapitalCore.HasSeat(campaign, n)),
+            "a world with no province map attached has no seat anywhere (what the picker showed before the map came)");
+        var root = System.IO.Path.GetFullPath(System.IO.Path.Combine(GameDataLoader.DataFolder(), ".."));
+        var source = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Scripts", "ui", "ScenarioWorkbenchUI.cs"));
+        var start = source.IndexOf("RebuildAuthoredScenarioWithLoading(ScenarioEntry entry)", StringComparison.Ordinal);
+        var body = source.Substring(start, source.IndexOf("private void CreateScenarioCopy", start, StringComparison.Ordinal) - start);
+        var bind = body.IndexOf("_globe.BindCampaign(next)", StringComparison.Ordinal);
+        var wait = body.IndexOf("await WaitForMapPresentation()", StringComparison.Ordinal);
+        var ready = body.IndexOf("await LoadingPhase(\"Ready\"", StringComparison.Ordinal);
+        Check(bind > 0 && wait > bind && ready > wait, "the picker's scenario rebuild waits for the map presentation after binding the globe and before it reports Ready");
+    }
+
     private static void Compare(string mapId, Stats standard, Stats other)
     {
+        var lost = other.Seatless.Except(standard.Seatless).OrderBy(t => t, StringComparer.Ordinal).ToList();
+        // Compact cuts the world to about 10,400 provinces: a country of a few provinces can have its capital's one province go to a neighbour.
+        var allowed = mapId == MapCatalog.TacticalId ? 0 : Math.Max(2, standard.WithCapital.Count / 100);
+        Check(lost.Count <= allowed, $"{mapId}: no country with a seat on Standard lost it here ({lost.Count} of {standard.WithCapital.Count}, at most {allowed}: {string.Join(",", lost.Take(30))})");
         foreach (var tag in Majors)
         {
             var regions = standard.Regions.GetValueOrDefault(tag);

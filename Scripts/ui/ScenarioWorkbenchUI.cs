@@ -437,6 +437,11 @@ public partial class DealOrForceGame
             _globe.BindCampaign(next);
             ResetTrends();
             ResetStrategicAudioState();
+            // The map of a changed format is built on a worker and given to the campaign when it is applied: until then
+            // the campaign has no province map, so no capital has a seat ("Government in exile") and a click resolves
+            // through the 2024 raster (the Soviet Union could not be picked, 2024's borders were on screen). The other
+            // rebuild (RebuildCampaignWithLoading) and loading a save wait for it; this one did not.
+            await WaitForMapPresentation();
             ApplyAllSettings();
             next.IsPaused = true;
             Refresh();
