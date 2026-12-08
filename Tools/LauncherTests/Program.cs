@@ -194,17 +194,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.9.4.3", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.9.4.3", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("6 декабря 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("6 December 2026", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
-          enMarkdown.Contains("Godot 4.8 RC 1", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 28 → 29", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 28 → 29", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Окна модов", StringComparison.Ordinal) &&
-          enMarkdown.Contains("Mod windows", StringComparison.Ordinal),
-        "Both PortAlpha 0.9.4.3 changelogs carry the 6 December 2026 date, the Android version code and the mod windows");
+    Check(ruMarkdown.Contains("PortAlpha 0.10.2.0", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.10.2.0", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("8 декабря 2026", StringComparison.Ordinal) &&
+          enMarkdown.Contains("8 December 2026", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("Godot 4.8 RC 2", StringComparison.Ordinal) &&
+          enMarkdown.Contains("Godot 4.8 RC 2", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("`versionCode` 29 → 30", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 29 → 30", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("Мир как письменный договор", StringComparison.Ordinal) &&
+          enMarkdown.Contains("Peace as a written treaty", StringComparison.Ordinal),
+        "Both PortAlpha 0.10.2.0 changelogs carry the 8 December 2026 date, the Android version code and the peace treaties");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
