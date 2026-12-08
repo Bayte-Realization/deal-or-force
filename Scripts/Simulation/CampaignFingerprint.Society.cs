@@ -28,7 +28,35 @@ public static partial class CampaignFingerprint
         Mix(ref hash, parties.LastReviewDay);
         MixThousandths(ref hash, parties.Popularity);
         MixThousandths(ref hash, parties.Shock);
+        // The parties (step 5): who they are, who rules, and their numbers to 0.001 (I.7). A save from
+        // step 4 has none until its next review and mixes as it did.
+        if (parties.Parties is not { Count: > 0 } list) return;
+        MixText(ref hash, "party_list");
+        Mix(ref hash, list.Count);
+        MixText(ref hash, parties.GoverningIdeology ?? "");
+        Mix(ref hash, parties.NextPartySerial);
+        Mix(ref hash, parties.LastLifeDay);
+        MixThousandth(ref hash, parties.Unrepresented);
+        if (parties.DemandMonths is { } demand) foreach (var months in demand) Mix(ref hash, months);
+        foreach (var party in list)
+        {
+            MixText(ref hash, party.Id);
+            MixText(ref hash, party.Ideology);
+            MixText(ref hash, party.Platform);
+            MixText(ref hash, party.NameKey);
+            Mix(ref hash, (int)party.Status);
+            Mix(ref hash, (int)party.Role);
+            MixThousandth(ref hash, party.Support);
+            MixThousandth(ref hash, party.Momentum);
+            MixThousandth(ref hash, party.Organisation);
+            MixThousandth(ref hash, party.Cohesion);
+            Mix(ref hash, party.WeakMonths);
+            Mix(ref hash, party.RulingSinceDay);
+        }
     }
+
+    private static void MixThousandth(ref ulong hash, float value) =>
+        Mix(ref hash, float.IsFinite(value) ? (long)MathF.Round(value * 1000f) : long.MinValue);
 
     private static void MixThousandths(ref ulong hash, float[] values)
     {

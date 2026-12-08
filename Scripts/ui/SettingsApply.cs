@@ -113,6 +113,12 @@ public partial class DealOrForceGame
                     _campaign.Defines.CivilWarStrikesPlayers = SettingsCatalog.Flag("civil_wars_players");
                 break;
 
+            case "real_party_names":
+                // Templates of real parties (common/parties, "real": true) name parties only when on.
+                if (_campaign is not null)
+                    _campaign.Defines.RealPartyNames = SettingsCatalog.Flag("real_party_names");
+                break;
+
             case "sim_tempo_preset":
                 ApplyTempoPresetSetting(SettingsCatalog.Chosen("sim_tempo_preset"), applyAll: _applyingEverySetting);
                 break;

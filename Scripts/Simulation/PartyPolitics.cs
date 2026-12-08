@@ -30,10 +30,11 @@ public sealed partial class Defines
 }
 
 /// <summary>
-/// The parties' state of one country (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.2). Step 4 of the
-/// design keeps the popularity of ideologies with its memory; the parties themselves come in step 5.
-/// Null on a country that has never been reviewed - a save from before the parties, a movement, a
-/// country founded today - and filled by its first review from what it thinks now.
+/// The parties' state of one country (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.2): the popularity
+/// of ideologies with its memory (step 4) and the parties (step 5). Null on a country that has never
+/// been reviewed - a save from before the parties, a movement, a country founded today - and filled
+/// by its first review from what it thinks now; a save from step 4 has the popularity and no parties,
+/// and its next review seeds them.
 /// </summary>
 public sealed class PartySystemState
 {
@@ -45,6 +46,91 @@ public sealed class PartySystemState
 
     /// <summary>Pushes from the chronicle not yet spent, in the same order; each review adds them and keeps <see cref="Defines.ShockKeep"/> of them.</summary>
     public float[] Shock;
+
+    /// <summary>
+    /// The parties, at most <see cref="Defines.PartyMaximum"/> and the form's <c>max_parties</c>, in
+    /// the order they were founded (a stable order: the review walks it, the fingerprint mixes it).
+    /// Exactly one rules once the country has been seeded.
+    /// </summary>
+    public List<Party> Parties = new(6);
+
+    /// <summary>The share of the people no party speaks for: 1 − Σ Support.</summary>
+    public float Unrepresented;
+
+    /// <summary>The course the government holds; equal to Nation.Ideology (the ruling party follows every SetRegime).</summary>
+    public string GoverningIdeology = "";
+
+    /// <summary>The share behind parties whose platform is today's form, and the organised share pressing for another (I.3.2, 8).</summary>
+    public float RegimeSupport, RegimePressure;
+
+    /// <summary>The number the next party's id takes ("SRB.p7").</summary>
+    public int NextPartySerial;
+
+    /// <summary>
+    /// For each ideology, in the order of <see cref="Popularity"/>: how many party reviews in a row
+    /// (every <see cref="Defines.PartyLifeDays"/>) its people have stood more than
+    /// <see cref="Defines.FoundingGap"/> above what its parties gather. Two and a party may be founded.
+    /// </summary>
+    public byte[] DemandMonths;
+
+    /// <summary>The day the parties last lived a month (founding, splitting, merging, dissolving, history); -1 before.</summary>
+    public int LastLifeDay = -1;
+}
+
+public enum PartyStatus : byte { Legal, Underground, Banned }
+
+/// <summary>A party's place: <see cref="Partner"/> and <see cref="Wing"/> come with coalitions (step 6) and wings (step 8a).</summary>
+public enum PartyRole : byte { Opposition, Partner, Ruling, Wing }
+
+/// <summary>Why a party's support moved at its last review (I.3.2, 5); each has its own line of translation.</summary>
+public enum PartyCause : byte
+{
+    None, Conditions, Drivers, Shock, Foreign, Incumbency, Status, Organisation, Cohesion, Platform
+}
+
+/// <summary>
+/// One party (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.2): an ideology and the form of government
+/// it wants (its platform), with support, organisation and cohesion. Public fields are saved as they
+/// are; the numbers are not rounded, so a loaded world goes on exactly as the saved one would have.
+/// </summary>
+public sealed class Party
+{
+    /// <summary>The country's tag and a serial: "SRB.p7". Never reused within the country.</summary>
+    public string Id = "";
+    /// <summary>The template (common/parties) the party was founded from; "" for a name from the shared patterns.</summary>
+    public string Template = "";
+    public string Ideology = "";
+    /// <summary>The form of government the party wants: an id in common/governments.</summary>
+    public string Platform = "";
+    /// <summary>The name as a key of translation; NameArg is reserved for a name with a part to fill.</summary>
+    public string NameKey = "", NameArg = "";
+    public PartyStatus Status;
+    public PartyRole Role;
+    /// <summary>The share of the whole people behind the party, and the wave it rides (I.3.2, 4).</summary>
+    public float Support, Momentum;
+    public float Organisation = .3f, Cohesion = .7f;
+    public int FoundedDay, RulingSinceDay = -1;
+    /// <summary>Party reviews of the month in a row under <see cref="Defines.DissolveSupport"/>.</summary>
+    public int WeakMonths;
+    /// <summary>The support at each of the last twelve monthly reviews, × 250, oldest first: the arrow and the sparkline.</summary>
+    public byte[] History = new byte[12];
+    /// <summary>The two largest reasons its support moved at the last review, as shares of the people (signed).</summary>
+    public PartyCause CauseKind1, CauseKind2;
+    public float CauseValue1, CauseValue2;
+    /// <summary>For a <see cref="PartyCause.Drivers"/> reason: the value that drove it (a key a trigger reads, e.g. "inflation").</summary>
+    public string CauseDriver1 = "", CauseDriver2 = "";
+    /// <summary>
+    /// What the party's attraction was made of at its last review, as logarithms of the factors of
+    /// I.3.2 (2): the form it wants, organisation, cohesion, legal standing, being in power. The next
+    /// review's reasons are the change in each. <see cref="AppealDay"/> is -1 until the first review.
+    /// </summary>
+    public float LastPlatform, LastOrganisation, LastCohesion, LastStatus, LastIncumbency;
+    public int AppealDay = -1;
+
+    // Where the party stands in the parties' tables (its ideology and platform as indexes), worked
+    // out once per plan instead of two dictionary lookups per review. Internal: not saved, not in
+    // the fingerprint. Ideology and Platform are written only when a party is founded.
+    internal int IndexStamp = -1, IdeologyAt = -1, PlatformAt = -1;
 }
 
 public sealed partial class Nation
@@ -222,13 +308,15 @@ public static class CountryConditions
 /// of the build order). <see cref="PoliticalMood"/> says what a country leans towards today and has
 /// no memory; this keeps a share for every ideology that the conditions pull slowly, the country's
 /// own figures (drivers in common/ideologies) bend, and public lines of the chronicle push
-/// (shocks). Nothing reads it yet but the dossier: the mandate and the parties take it from step 5.
+/// (shocks). The parties (step 5, PartyPolitics.Parties.cs) stand on it: their support follows how
+/// close the people are to them and what they want, and they are founded, split, merge and dissolve.
 ///
 /// Same rules for every country, played or not, and every country is reviewed: no level of detail.
-/// No random number is drawn. Each country is reviewed once a week on its own day,
-/// (day + id) % <see cref="Defines.PopularityReviewDays"/> == 0, with no allocation once it has its arrays.
+/// No random number is drawn from the campaign: the parties' few rolls are Escalation.Roll. Each
+/// country is reviewed once a week on its own day, (day + id) % <see cref="Defines.PopularityReviewDays"/>
+/// == 0, with no allocation once it has its arrays.
 /// </summary>
-public static class PartyPolitics
+public static partial class PartyPolitics
 {
     /// <summary>A driver of one ideology, its value named by index into <see cref="Plan.Values"/>.</summary>
     private readonly struct DriverRule
@@ -280,6 +368,8 @@ public static class PartyPolitics
     private sealed class Plan
     {
         public int Revision = int.MinValue;
+        /// <summary>Unique to this plan (above zero once built): a party's cached places in its tables are good while it matches.</summary>
+        public int Stamp = -2;
         public string[] Ids = Array.Empty<string>();
         public float[] Economic = Array.Empty<float>();
         public float[] Authority = Array.Empty<float>();
@@ -301,20 +391,53 @@ public static class PartyPolitics
         public Reaction[] Slots = Array.Empty<Reaction>();
         public long[] Landed = Array.Empty<long>(), OnMovement = Array.Empty<long>(), Unreviewed = Array.Empty<long>();
         public int Count => Ids.Length;
+
+        // ---- the parties (step 5) ----
+        /// <summary>The <see cref="GovernmentCatalog.Revision"/> the forms below were read at.</summary>
+        public int GovernmentRevision = int.MinValue;
+        public Dictionary<string, int> IdeologyIndex = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>L1 distance between two ideologies' positions, as PoliticalMood measures it: [i * Count + j].</summary>
+        public float[] Distance = Array.Empty<float>();
+        /// <summary>PoliticsCore.IdeologicalDistance between two ideologies: [i * Count + j].</summary>
+        public float[] Apart = Array.Empty<float>();
+        /// <summary>Where a split of each ideology's party goes (split_toward), or -1 for the voters' second ideology.</summary>
+        public int[] SplitToward = Array.Empty<int>();
+        public string[] Governments = Array.Empty<string>();
+        public Dictionary<string, int> GovernmentIndex = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>How much ideology i wants form g: [i * Governments.Length + g]; below zero means outside its list (PlatformOutsideWeight).</summary>
+        public float[] Preference = Array.Empty<float>();
+        /// <summary>Each form's appeal_when, its value read like a driver's.</summary>
+        public AppealRule[][] GovernmentAppeal = Array.Empty<AppealRule[]>();
+        /// <summary>exp(−Distance / τ) for the temperature last asked for (PartyPolitics.NearTable).</summary>
+        public NearCache Near;
+    }
+
+    /// <summary>One <c>appeal_when</c> of a form of government, its value read straight.</summary>
+    private readonly struct AppealRule
+    {
+        public readonly Func<Campaign, Nation, float> Reader;
+        public readonly bool Below;
+        public readonly float Line, Factor;
+
+        public AppealRule(Func<Campaign, Nation, float> reader, bool below, float line, float factor)
+        {
+            Reader = reader; Below = below; Line = line; Factor = factor;
+        }
     }
 
     private static readonly object PlanLock = new();
     private static Plan _plan = new();
+    private static int _stamps;
 
     private static Plan CurrentPlan()
     {
         var plan = Volatile.Read(ref _plan);
-        if (plan.Revision == IdeologyCatalog.Revision) return plan;
+        if (plan.Revision == IdeologyCatalog.Revision && plan.GovernmentRevision == GovernmentCatalog.Revision) return plan;
         lock (PlanLock)
         {
             plan = _plan;
             var revision = IdeologyCatalog.Revision;
-            if (plan.Revision == revision) return plan;
+            if (plan.Revision == revision && plan.GovernmentRevision == GovernmentCatalog.Revision) return plan;
             plan = Build(revision);
             Volatile.Write(ref _plan, plan);
             return plan;
@@ -327,6 +450,7 @@ public static class PartyPolitics
         var plan = new Plan
         {
             Revision = revision,
+            Stamp = Interlocked.Increment(ref _stamps),
             Ids = new string[all.Count],
             Economic = new float[all.Count],
             Authority = new float[all.Count],
@@ -383,7 +507,52 @@ public static class PartyPolitics
         plan.Landed = new long[slots.Count];
         plan.OnMovement = new long[slots.Count];
         plan.Unreviewed = new long[slots.Count];
+        BuildParties(plan, all);
         return plan;
+    }
+
+    /// <summary>What the parties read from both catalogues, laid out once per revision of either.</summary>
+    private static void BuildParties(Plan plan, IReadOnlyList<IdeologyDefinition> all)
+    {
+        var count = all.Count;
+        plan.GovernmentRevision = GovernmentCatalog.Revision;
+        plan.Distance = new float[count * count];
+        plan.Apart = new float[count * count];
+        plan.SplitToward = new int[count];
+        for (var i = 0; i < count; i++)
+        {
+            plan.IdeologyIndex[all[i].Id] = i;
+            for (var j = 0; j < count; j++)
+            {
+                var economic = all[i].Economic - all[j].Economic;
+                var authority = all[i].Authority - all[j].Authority;
+                plan.Distance[i * count + j] = MathF.Abs(economic) + MathF.Abs(authority);
+                // PoliticsCore.IdeologicalDistance, from the two positions.
+                plan.Apart[i * count + j] = Math.Clamp(MathF.Sqrt(economic * economic + authority * authority) / 2.8284f, 0f, 1f);
+            }
+        }
+        for (var i = 0; i < count; i++)
+            plan.SplitToward[i] = !string.IsNullOrWhiteSpace(all[i].SplitToward) && plan.IdeologyIndex.TryGetValue(all[i].SplitToward.Trim(), out var toward) && toward != i
+                ? toward : -1;
+        var forms = GovernmentCatalog.All;
+        plan.Governments = new string[forms.Count];
+        plan.Preference = new float[count * forms.Count];
+        plan.GovernmentAppeal = new AppealRule[forms.Count][];
+        for (var g = 0; g < forms.Count; g++)
+        {
+            var form = forms[g];
+            plan.Governments[g] = form.Id;
+            plan.GovernmentIndex[form.Id] = g;
+            var rules = new AppealRule[form.AppealWhen.Count];
+            for (var r = 0; r < rules.Length; r++)
+            {
+                var appeal = form.AppealWhen[r];
+                rules[r] = new AppealRule(ReaderOf(appeal.Value.Trim().ToLowerInvariant()), appeal.Below, appeal.Line, appeal.Factor);
+            }
+            plan.GovernmentAppeal[g] = rules;
+            for (var i = 0; i < count; i++)
+                plan.Preference[i * forms.Count + g] = all[i].PreferenceFor(form.Id, -1f);
+        }
     }
 
     /// <summary>
@@ -527,18 +696,33 @@ public static class PartyPolitics
         ApplyFloor(state.Popularity, c.Defines.PopularityFloor);
         state.Initialized = true;
         state.LastReviewDay = c.ElapsedDays;
+        // The parties are seeded from the same shares (I.7), with nothing drawn; a country filled
+        // again with its parties standing (a mod changed the catalogue) keeps them.
+        PartyScratch(plan.Count, plan.Values.Length, plan.Governments.Length);
+        ReviewParties(c, nation, state, plan, 0f, reasons: false);
     }
 
     /// <summary>One weekly review (I.3.1): the target from the regions, bent by the drivers, approached; the pushes added and spent.</summary>
     private static void Review(Campaign c, Nation nation, PartySystemState state, Plan plan)
     {
         var count = plan.Count;
-        Scratch(count, plan.Values.Length);
+        var valueCount = plan.Values.Length;
+        Scratch(count, valueCount);
+        PartyScratch(count, valueCount, plan.Governments.Length);
         var target = _target;
         var popularity = state.Popularity;
         var shock = state.Shock;
         if (!TargetInto(c, nation, plan, target, _appeal, out var totals))
             for (var i = 0; i < count; i++) target[i] = popularity[i];
+
+        // What the conditions alone call for, and each value's part of each ideology's drivers: the
+        // parties' reasons (step 5) split this review's change by them. Kept beside the arithmetic of
+        // step 4, which is unchanged to the bit.
+        var undriven = _undriven;
+        var drive = _drive;
+        Array.Clear(drive, 0, valueCount * count);
+        double unbent = 0;
+        for (var i = 0; i < count; i++) { undriven[i] = (float)target[i]; unbent += target[i]; }
 
         // Drivers: each distinct value read once, then D_i = Σ push · clamp((v − line) / span, 0, 1).
         var values = _values;
@@ -552,13 +736,23 @@ public static class PartyPolitics
             {
                 var rule = drivers[d];
                 var x = rule.Below ? rule.Line - values[rule.Value] : values[rule.Value] - rule.Line;
-                push += rule.Push * M.Clamp01(x / rule.Span);
+                var part = rule.Push * M.Clamp01(x / rule.Span);
+                push += part;
+                drive[rule.Value * count + i] += part;
             }
             var bent = target[i] * MathF.Max(0f, 1f + push);
             target[i] = bent;
             sum += bent;
         }
         if (!(sum > 0)) for (var i = 0; i < count; i++) { target[i] = popularity[i]; sum += popularity[i]; }
+        if (!(unbent > 0)) { unbent = 0; for (var i = 0; i < count; i++) { undriven[i] = (float)target[i]; unbent += target[i]; } }
+        for (var i = 0; i < count; i++) undriven[i] = unbent > 0 ? (float)(undriven[i] / unbent) : 0f;
+        for (var v = 0; v < valueCount; v++)
+        {
+            var mean = 0f;
+            for (var i = 0; i < count; i++) mean += undriven[i] * drive[v * count + i];
+            _driveMean[v] = mean;
+        }
 
         var days = Math.Max(1, c.ElapsedDays - Math.Max(0, state.LastReviewDay));
         var rate = (float)Math.Min(1.0, days / Math.Max(1.0, c.Defines.PopularityResponseDays));
@@ -566,11 +760,15 @@ public static class PartyPolitics
         for (var i = 0; i < count; i++)
         {
             var aim = (float)(target[i] / sum);
+            _dCond[i] = (undriven[i] - popularity[i]) * rate;
+            _dDrv[i] = (aim - undriven[i]) * rate;
+            _dShock[i] = shock[i];
             popularity[i] += (aim - popularity[i]) * rate + shock[i];
             shock[i] *= keep;
         }
         ApplyFloor(popularity, c.Defines.PopularityFloor);
         state.LastReviewDay = c.ElapsedDays;
+        ReviewParties(c, nation, state, plan, rate, reasons: true);
     }
 
     private static void ReadValues(Campaign c, Nation nation, Plan plan, in Totals totals, float[] values)
@@ -803,12 +1001,15 @@ public static class PartyPolitics
             }
             var popularity = new float[plan.Count];
             var shock = new float[plan.Count];
+            var demand = new byte[plan.Count];
             for (var j = 0; j < plan.Count; j++)
             {
                 var i = from[j];
                 popularity[j] = i >= 0 ? state.Popularity[i] : floor;
                 shock[j] = i >= 0 && state.Shock is { } pushes && i < pushes.Length ? pushes[i] : 0f;
+                demand[j] = i >= 0 && state.DemandMonths is { } months && i < months.Length ? months[i] : (byte)0;
             }
+            state.DemandMonths = demand;
             if (!permutation)
             {
                 // The ideologies the save knew share what the new ones at the floor leave.

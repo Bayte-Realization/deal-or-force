@@ -333,8 +333,18 @@ public static class GovernmentCatalog
     public static void Validate(JsonElement root, List<string> problems) =>
         DataCatalogLoader.ValidateNamedDefinitions(root, (id, element) => Read(id, element, problems));
 
-    private static void Sort() =>
+    /// <summary>
+    /// Bumped every time the catalogue is read again or a mod merges into it, like
+    /// <see cref="IdeologyCatalog.Revision"/>: what the parties worked out from the forms (the
+    /// ideologies' wishes for each form, the forms' <c>appeal_when</c>) is worked out again.
+    /// </summary>
+    public static int Revision { get; private set; }
+
+    private static void Sort()
+    {
         DataCatalogLoader.RebuildSortedById(Definitions, ById, d => d.Order, d => d.Id);
+        Revision++;
+    }
 
     private static GovernmentDefinition Read(string id, JsonElement element, List<string> errors)
     {
@@ -910,6 +920,9 @@ public static class PoliticsCore
         if (setsGovernment) n.Government = government;
         if (setsIdeology) n.Ideology = ideology;
         System.Threading.Interlocked.Increment(ref RegimesWritten[(int)cause]);
+        // The ruling party follows the regime: found or found anew (step 5 of the parties design).
+        // A country with no parties yet (founded today, never reviewed) is left to its first review.
+        PartyPolitics.OnRegimeChanged(c, n, cause, partyId);
         return "";
     }
 

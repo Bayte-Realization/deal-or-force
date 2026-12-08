@@ -718,17 +718,25 @@ public static class PoliticsStepFourTests
         var d1 = c.ElapsedDays;
         for (var d = 1; d <= 7; d++) { SetDay(c, d1 + d); PartyPolitics.Tick(c); }
         long bytes = 0;
+        var steady = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         for (var d = 8; d <= 35; d++)
         {
             SetDay(c, d1 + d);
+            // Since step 5 the parties live a month on the fourth week after filling: a founding or a
+            // split makes its party, its name and a line of the chronicle. Those days are events, not
+            // the pass's steady garbage, and are left out of it (PoliticsStepFiveTests measures the same).
+            var events = PartyPolitics.Events.Sum();
             var before = GC.GetAllocatedBytesForCurrentThread();
             PartyPolitics.Tick(c);
-            bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+            var spent = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (PartyPolitics.Events.Sum() != events) continue;
+            bytes += spent;
+            steady++;
         }
         clock.Stop();
-        var perDay = bytes / 28.0;
-        Check(perDay <= 256, $"no steady garbage: {perDay:0} bytes a day over four weeks (the pass's own enumerator)");
+        var perDay = bytes / (double)Math.Max(1, steady);
+        Check(steady >= 14 && perDay <= 256, $"no steady garbage: {perDay:0} bytes a day over {steady} of four weeks' days without a party's founding, split, merger or dissolution (the pass's own enumerator)");
         var ms = clock.Elapsed.TotalMilliseconds / 28;
         Check(ms < 2.0, $"time on a still world: {ms:0.000} ms a day in this build (budget 0.15 ms on a PC core in Release; SimBench --popularity measures it)");
 
@@ -775,7 +783,10 @@ public static class PoliticsStepFourTests
         var dossier = File.ReadAllText(Path.Combine(root, "ui", "Shell", "ShellCountryDossierView.cs"));
         var telemetry = File.ReadAllText(Path.Combine(root, "ui", "Shell", "ShellCountryTelemetryView.cs"));
         var society = Regex.Match(dossier, @"public static void PopulateSociety\(.*?\n    }", RegexOptions.Singleline).Value;
-        var bar = Regex.Match(telemetry, @"internal static void AddPopularityBar\(.*?\n}", RegexOptions.Singleline).Value;
+        // The bar and the share bar it draws with, method by method: since step 5 the parties' rows
+        // (with the tab's one new button, PoliticsStepFiveTests) stand between them in the same class.
+        var bar = Regex.Match(telemetry, @"internal static void AddPopularityBar\(.*?\n    }", RegexOptions.Singleline).Value +
+                  Regex.Match(telemetry, @"private static void AddShareBar\(.*?\n    }", RegexOptions.Singleline).Value;
         Check(society.Contains("ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation)") &&
               bar.Contains("PartyPolitics.PopularityOf(world, nation, out _)") &&
               !telemetry.Contains("new Color(", StringComparison.Ordinal) && !bar.Contains("Button", StringComparison.Ordinal),

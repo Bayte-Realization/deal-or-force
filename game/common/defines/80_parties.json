@@ -1,6 +1,6 @@
-// Deal or Force - the popularity of ideologies (Scripts/Simulation/PartyPolitics.cs;
-// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.1 and I.5). The parties themselves add their
-// numbers here in the next steps of the same design.
+// Deal or Force - the popularity of ideologies and the parties (Scripts/Simulation/PartyPolitics.cs,
+// PartyPolitics.Parties.cs; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.1-I.3.3 and I.5). Elections,
+// coalitions and the parties' commands add their numbers here in the next steps of the same design.
 //
 // Every country keeps a share for each ideology. Each week, on the country's own day, the share
 // moves towards what its regions' conditions and the laws they live under call for, bent by the
@@ -22,5 +22,78 @@
   // `war_lost_recent` reads 1 for two years after a peace signed on the losing side, then fades to
   // 0 over two more.
   "WarLostRecentDays": 730,
-  "WarLostFadeDays": 730
+  "WarLostFadeDays": 730,
+
+  // ---- the parties (step 5) ----
+  // Each country holds at most this many parties, legal or not; a form's `max_parties`
+  // (common/governments) may ask for fewer.
+  "PartyMaximum": 6,
+  // A party's attraction: how close the people's ideologies stand to its own, times how much they
+  // want its platform (the form of government it stands for) to the power PlatformWeight, times
+  // (0.5 + organisation), (0.75 + 0.25 cohesion), its standing and, if it rules, its approval and
+  // years in power. An ideology's voters want a form outside its `prefers_governments` this much.
+  "PlatformOutsideWeight": 0.15,
+  "PlatformWeight": 0.5,
+  // The ruling party: (IncumbencyBase + IncumbencyApproval · approval) · (1 − fatigue), the fatigue
+  // PartyFatigue a year in power up to PartyFatigueCap.
+  "IncumbencyBase": 0.8,
+  "IncumbencyApproval": 0.4,
+  "PartyFatigue": 0.04,
+  "PartyFatigueCap": 0.3,
+  // Underground and banned parties draw this much of a legal one's attraction.
+  "UndergroundAppeal": 0.4,
+  "BannedAppeal": 0.15,
+  // How far those who vote for nobody stand from every party: the share of nobody is
+  // exp(−0.9 / 0.5) against the parties' attractions.
+  "UnrepresentedDistance": 0.9,
+  // Support moves in waves: the momentum keeps 0.6 of itself and takes 0.4 of the gap each week,
+  // so a party overshoots its target a little and comes back.
+  "PartyMomentumKeep": 0.6,
+  // Organisation follows √support (+0.1 in power) at 5% a week; underground it loses 0.01 a week,
+  // banned 0.04; never under 0.05.
+  "OrganisationRate": 0.05,
+  "OrganisationRulingBonus": 0.1,
+  "OrganisationUnderground": 0.01,
+  "OrganisationBanned": 0.04,
+  "OrganisationFloor": 0.05,
+  // Cohesion rests at 0.7 and returns 2% of the way a week; it loses 0.01 a week while voters of
+  // another ideology give at least 30% of the party's attraction, a ruling party with more than
+  // half the parties' support gains 0.01, and a party that falls from power loses 0.1. The design
+  // says 40%: measured (SimBench --parties, three years, seed 1), no party anywhere then lost
+  // cohesion and none split; at 30% about 13 split a year once the first year is over.
+  "CohesionRest": 0.7,
+  "CohesionPull": 0.02,
+  "CohesionSplitVoters": 0.01,
+  "SplitVotersShare": 0.3,
+  "CohesionMajority": 0.01,
+  "CohesionLeaveGovernment": 0.1,
+  // The parties live a month every 28 days, on a weekly review (a multiple of PopularityReviewDays).
+  "PartyLifeDays": 28,
+  // Founding: an ideology's people stand 0.08 above what its parties gather two months running,
+  // there is room, and a roll comes under 0.5. At most one a month.
+  "FoundingGap": 0.08,
+  "FoundingMonths": 2,
+  "FoundingChance": 0.5,
+  // Splitting: cohesion under 0.3, support above 10%, a roll under 0.35; (1 − cohesion) · 0.4 of the
+  // support and organisation leaves, and the old party is left with cohesion 0.6.
+  "SplitCohesion": 0.3,
+  "SplitSupport": 0.1,
+  "SplitChance": 0.35,
+  "SplitShare": 0.4,
+  "SplitCohesionAfter": 0.6,
+  // Merging: two legal parties out of power that want one form, closer than 0.25 in ideology and
+  // both under 8%. The larger keeps 70% of the smaller's organisation on top of its own. The design
+  // says 5%: measured, two such parties never stood in one country in three years; at 8% about
+  // three merge a year.
+  "MergeDistance": 0.25,
+  "MergeSupport": 0.08,
+  "MergeOrganisationKeep": 0.7,
+  // Dissolving: a party out of power under 1% for twelve months in a row.
+  "DissolveSupport": 0.01,
+  "DissolveMonths": 12,
+  // A country's first parties: the ruling one (its ideology and its form, organisation 0.6) and up
+  // to four more from the ideologies with at least 7%, largest first.
+  "SeedParties": 4,
+  "SeedPartyShare": 0.07,
+  "SeedRulingOrganisation": 0.6
 }

@@ -1,0 +1,11 @@
+// The parties' lives (PartyPolitics.Parties.cs; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.5):
+// a split reaches the rail beside the map, a founding the country's own news, a merger and a
+// dissolution only the chronicle.
+{
+  "importance": {
+    "party_split": 2,
+    "party_founded": 1,
+    "party_merged": 0,
+    "party_dissolved": 0
+  }
+}

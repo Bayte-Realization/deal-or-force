@@ -42,6 +42,12 @@
     "description": "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.",
     "default": true
   },
+  "real_party_names": {
+    "category": "game", "scope": "campaign", "order": 106, "kind": "toggle",
+    "name": "Real party names",
+    "description": "On: the parties of a few large countries may bear the names of real parties. Off: every party's name is made up. Only new parties are named by it.",
+    "default": false
+  },
   "event_interval": {
     "category": "game", "scope": "campaign", "order": 107, "kind": "choice",
     "name": "Events",

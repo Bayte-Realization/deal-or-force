@@ -1,0 +1,52 @@
+// Deal or Force - party templates (Scripts/Simulation/PartyCatalog.cs; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.5).
+//
+// When a country founds a party, the first template that fits is taken before the shared patterns
+// (00_party_names.json): the most particular first - those for given countries, then for a given form
+// of government, then by id - and only one party of a country may come from a template.
+//
+//   ideology     the party's ideology (required).
+//   government   the form it wants (its platform); left out, any.
+//   countries    the country tags it is for; left out, any country.
+//   names        keys of translation; the first no party of the country bears is taken.
+//   trigger      a condition on the country, written as everywhere else
+//                ({ "min_war_lost_recent": 0.3 }); left out, always.
+//   promises     what a coalition partner of this party asks for (read from step 6 of the design).
+//   real         true for a real party: it names parties only when the campaign option
+//                "Real party names" is on. Off by default - the owner's decision of 7 December
+//                2026: names are generated, real parties are a setting.
+{
+  "officers_union": {
+    "ideology": "nationalism",
+    "government": "military_junta",
+    "names": ["party_name.officers_union"],
+    "trigger": { "min_war_lost_recent": 0.3 },
+    "promises": ["restore_order"]
+  },
+  "veterans_league": {
+    "ideology": "nationalism",
+    "names": ["party_name.veterans_league"],
+    "trigger": { "min_war_lost_recent": 0.5 }
+  },
+  "resistance_front": {
+    "ideology": "nationalism",
+    "names": ["party_name.resistance_front"],
+    "trigger": { "min_occupied_share": 0.1 }
+  },
+  "bread_and_work": {
+    "ideology": "socialism",
+    "names": ["party_name.bread_and_work"],
+    "trigger": { "min_unemployment": 0.15 }
+  },
+
+  // ---- real parties, only with the campaign option ----
+  "gbr_labour": { "ideology": "social_democracy", "countries": ["GBR"], "names": ["party_name.real.gbr_labour"], "real": true },
+  "gbr_conservative": { "ideology": "conservatism", "countries": ["GBR"], "names": ["party_name.real.gbr_conservative"], "real": true },
+  "gbr_liberal_democrats": { "ideology": "liberalism", "countries": ["GBR"], "names": ["party_name.real.gbr_liberal_democrats"], "real": true },
+  "usa_democratic": { "ideology": "social_democracy", "countries": ["USA"], "names": ["party_name.real.usa_democratic"], "real": true },
+  "usa_democratic_liberal": { "ideology": "liberalism", "countries": ["USA"], "names": ["party_name.real.usa_democratic"], "real": true },
+  "usa_republican": { "ideology": "conservatism", "countries": ["USA"], "names": ["party_name.real.usa_republican"], "real": true },
+  "deu_spd": { "ideology": "social_democracy", "countries": ["DEU"], "names": ["party_name.real.deu_spd"], "real": true },
+  "deu_cdu": { "ideology": "conservatism", "countries": ["DEU"], "names": ["party_name.real.deu_cdu"], "real": true },
+  "deu_fdp": { "ideology": "liberalism", "countries": ["DEU"], "names": ["party_name.real.deu_fdp"], "real": true },
+  "jpn_ldp": { "ideology": "conservatism", "countries": ["JPN"], "names": ["party_name.real.jpn_ldp"], "real": true }
+}

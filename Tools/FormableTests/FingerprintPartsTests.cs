@@ -177,13 +177,18 @@ public static class FingerprintPartsTests
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
         //    gives the step-3 values 6482109321895862427 / 2714336462383325198 bit for bit, because no
         //    other system reads it yet (SimBench --fingerprint 365, seeds 1-5, says the same at every 30 days).
+        //    Moved again on 8 December 2026 by step 5 of the parties design: the fingerprint takes in each
+        //    country's parties (CampaignFingerprint.MixNationParties after the popularity: ids, names,
+        //    standing, support, momentum, organisation and cohesion to 0.001). Nothing else moved: with the
+        //    party list left out of the mix this test gives the step-4 values 2359131736181931883 /
+        //    2130078105403613274 bit for bit, and without the popularity the step-3 values above.
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
         Check(WithoutDoctrineCancelHash(s1, parties: false) == 6482109321895862427UL &&
               CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) == 2714336462383325198UL,
             "seed 1 day 30 without the popularity of ideologies restores the step-3 baselines exactly");
-        Check(s1Day30Before == 2359131736181931883UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 2130078105403613274UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 8780261774401414445UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 4291390978743023364UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

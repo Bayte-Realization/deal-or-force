@@ -398,6 +398,170 @@ internal static class ShellCountryTelemetryView
         AddShareBar(ctx, card, segments, legendRows: 5);
     }
 
+    /// <summary>Whether the dossier shows all of a country's parties; kept while it is rebuilt.</summary>
+    private static bool _allParties;
+
+    /// <summary>The party whose reasons are open in the dossier, by id; "" for none.</summary>
+    private static string _openParty = "";
+
+    /// <summary>
+    /// The country's parties under the popularity bar (PartyPolitics; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
+    /// I.1 and I.6): the three largest - colour, name, "ideology · form", standing, share, the move
+    /// over the month - and one button, "All", for up to six. Tapping a row opens its two reasons,
+    /// organisation and cohesion in place; rows are not buttons, so the tab gains one button. Every
+    /// text is clipped to the card, so a name of 28 letters fits a phone's 600 px at any size.
+    /// Underground and banned parties of a country the player cannot inspect show a range.
+    /// </summary>
+    internal static void AddPartyRows(ShellContext ctx, VBoxContainer card, Campaign world, Nation nation)
+    {
+        var parties = PartyPolitics.PartiesOf(nation);
+        if (parties.Count == 0) return;
+        var header = new HBoxContainer { Name = "ShellSocietyPartiesHeader", ClipContents = true };
+        header.AddThemeConstantOverride("separation", 6);
+        var title = ShellCountryDossierView.MakeLabel(ctx, Loc.Get("shell.parties"), "shell.sans", 11, "shell.paper_muted", clip: true, expand: true);
+        title.TooltipText = Loc.Get("shell.parties_hint");
+        title.MouseFilter = Control.MouseFilterEnum.Pass;
+        header.AddChild(title);
+        var nobody = nation.Parties?.Unrepresented ?? 0f;
+        if (nobody >= 0.005f)
+            header.AddChild(ShellCountryDossierView.MakeLabel(ctx, Loc.Format("shell.party_unrepresented", Fmt.Percent(nobody)),
+                "shell.sans", 10, "shell.paper_faint", tabular: true));
+        card.AddChild(header);
+
+        var known = CampaignIntel.PlayerCanInspect(world, nation.Id);
+        var fallback = Ui.Colour("shell.paper_faint");
+        var hidden = new List<Control>(parties.Count);
+        for (var i = 0; i < parties.Count; i++)
+        {
+            var row = PartyRow(ctx, parties[i], known, fallback);
+            row.Visible = i < 3 || _allParties;
+            if (i >= 3) hidden.Add(row);
+            card.AddChild(row);
+        }
+        if (parties.Count <= 3) return;
+        var more = new Button
+        {
+            Name = "ShellSocietyPartiesAll",
+            Text = _allParties ? Loc.Get("shell.parties_fewer") : Loc.Format("shell.parties_all", parties.Count),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            FocusMode = Control.FocusModeEnum.None
+        };
+        more.AddThemeStyleboxOverride("normal", ctx.BorderedBox("shell.well_bottom", "shell.paper_muted", 1, 2, 7, 2, 7, 2));
+        more.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.paper", 1, 2, 7, 2, 7, 2));
+        more.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 7, padY: 2));
+        more.AddThemeFontOverride("font", ctx.Font("shell.sans"));
+        more.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        more.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        var count = parties.Count;
+        more.Pressed += () =>
+        {
+            ctx.PlayCue?.Invoke("ui_select");
+            _allParties = !_allParties;
+            foreach (var row in hidden) row.Visible = _allParties;
+            more.Text = _allParties ? Loc.Get("shell.parties_fewer") : Loc.Format("shell.parties_all", count);
+        };
+        card.AddChild(more);
+    }
+
+    /// <summary>One party: a tappable row and its reasons under it, hidden until tapped.</summary>
+    private static VBoxContainer PartyRow(ShellContext ctx, Party party, bool known, Color fallback)
+    {
+        var box = new VBoxContainer { Name = "ShellSocietyParty", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Stop };
+        box.AddThemeConstantOverride("separation", 1);
+        var ideology = IdeologyCatalog.Of(party.Ideology);
+        var colour = string.IsNullOrWhiteSpace(ideology?.Colour) ? fallback : Color.FromString(ideology.Colour.Trim(), fallback);
+
+        var line = new HBoxContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        line.AddThemeConstantOverride("separation", 6);
+        line.AddChild(new ColorRect
+        {
+            CustomMinimumSize = new Vector2(8, 8),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            Color = colour,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
+        var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        names.AddThemeConstantOverride("separation", 0);
+        names.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx, Loc.Get(party.NameKey), "shell.sans", 11,
+            party.Role == PartyRole.Ruling ? "shell.paper" : "shell.paper_muted", clip: true, expand: true)));
+        var platform = GovernmentCatalog.Of(party.Platform);
+        var standing = party.Role == PartyRole.Ruling ? Loc.Get("shell.party_ruling")
+            : party.Status == PartyStatus.Underground ? Loc.Get("shell.party_underground")
+            : party.Status == PartyStatus.Banned ? Loc.Get("shell.party_banned") : "";
+        var sub = Loc.Get(ideology?.Name ?? party.Ideology) + " · " + Loc.Get(platform?.Name ?? party.Platform) +
+                  (standing.Length > 0 ? " · " + standing : "");
+        names.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx, sub, "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
+        line.AddChild(names);
+
+        var veiled = !known && party.Status != PartyStatus.Legal;
+        var share = veiled ? Range(party.Support) : Fmt.Percent(party.Support);
+        var pct = Quiet(ShellCountryDossierView.MakeLabel(ctx, share, "shell.sans", 11, "shell.paper", tabular: true));
+        pct.HorizontalAlignment = HorizontalAlignment.Right;
+        line.AddChild(pct);
+        if (!veiled)
+        {
+            var moved = party.Support - PartyPolitics.MonthAgo(party);
+            var arrow = moved >= 0.005f ? "▲" : moved <= -0.005f ? "▼" : "·";
+            var tone = moved >= 0.005f ? "shell.state.positive" : moved <= -0.005f ? "shell.state.negative" : "shell.paper_faint";
+            var mark = Quiet(ShellCountryDossierView.MakeLabel(ctx, arrow, "shell.sans", 10, tone));
+            mark.TooltipText = Loc.Format("shell.party_month", Fmt.PercentDelta(moved));
+            mark.MouseFilter = Control.MouseFilterEnum.Pass;
+            line.AddChild(mark);
+        }
+        box.AddChild(line);
+
+        var details = new VBoxContainer { Visible = _openParty == party.Id, ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        details.AddThemeConstantOverride("separation", 0);
+        details.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx, Reasons(party, veiled), "shell.sans", 10, "shell.paper_muted", clip: true, expand: true)));
+        details.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx,
+            Loc.Format("shell.party_details", Fmt.Percent(party.Organisation), Fmt.Percent(party.Cohesion)),
+            "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
+        box.AddChild(details);
+        box.GuiInput += input =>
+        {
+            if (input is not InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left }) return;
+            details.Visible = !details.Visible;
+            _openParty = details.Visible ? party.Id : _openParty == party.Id ? "" : _openParty;
+            ctx.PlayCue?.Invoke("ui_select");
+            box.AcceptEvent();
+        };
+        return box;
+    }
+
+    private static Label Quiet(Label label)
+    {
+        label.MouseFilter = Control.MouseFilterEnum.Ignore;
+        return label;
+    }
+
+    /// <summary>"≈ 10–20%": a share known only to the nearest tenth.</summary>
+    private static string Range(float share)
+    {
+        var low = MathF.Floor(Math.Clamp(share, 0f, 0.999f) * 10f) / 10f;
+        return Loc.Format("shell.party_range", (low * 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture),
+            ((low + 0.1f) * 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The party's two reasons as "+3.1% · prices; −1.8% · events"; none for a party the player cannot see into.</summary>
+    private static string Reasons(Party party, bool veiled)
+    {
+        if (veiled || party.CauseKind1 == PartyCause.None) return Loc.Get("shell.party_no_reasons");
+        var first = Reason(party.CauseKind1, party.CauseDriver1, party.CauseValue1);
+        var text = party.CauseKind2 == PartyCause.None ? first : first + "; " + Reason(party.CauseKind2, party.CauseDriver2, party.CauseValue2);
+        return Loc.Format("shell.party_reasons", text);
+    }
+
+    private static string Reason(PartyCause kind, string driver, float value)
+    {
+        var key = "party_cause." + kind.ToString().ToLowerInvariant();
+        if (kind == PartyCause.Drivers && !string.IsNullOrEmpty(driver) && Loc.Has("party_cause.driver." + driver))
+            key = "party_cause.driver." + driver;
+        return Fmt.PercentDelta(value) + " · " + Loc.Get(key);
+    }
+
     /// <summary>
     /// A stacked bar of shares in their own colours (from data, not the palette) with the first
     /// <paramref name="legendRows"/> named under it; the segments come largest first.
