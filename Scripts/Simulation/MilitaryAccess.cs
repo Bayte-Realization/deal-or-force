@@ -193,16 +193,22 @@ public static class MilitaryAccess
         // Refresh retirement before reading RetiredDay. Relations alone count as enemies only
         // for active countries, while the live belligerents above count regardless of retirement.
         var active = enemies is null ? null : c.ActiveNations;
+        // Each of these is a handful of entries or none, so the tests that ask them first ask only
+        // when there is something to find; the rest of the walk is the relation row.
+        var anyHostile = hostile.Count > 0;
+        var anySameSide = sameSide.Count > 0;
+        var ownOverlord = own.IsSubject ? own.OverlordId : int.MinValue;
+        var ownCode = own.MapIndex;
         foreach (var pair in byMapIndex)
         {
             var mapIndex = pair.Key;
             if (mapIndex <= 0) continue;
             var code = (ushort)mapIndex;
             var host = pair.Value;
-            var atHome = mapIndex == own.MapIndex;
+            var atHome = mapIndex == ownCode;
             if (atHome) allowed.Add(code);
             if (atHome && enemies is null) continue;
-            if (host is null || (host.Id != guest && hostile.Contains(host.Id))) continue;
+            if (host is null || (anyHostile && host.Id != guest && hostile.Contains(host.Id))) continue;
             var rel = RelationWith(host.Id);
             if (rel?.Stance == DiplomaticStance.AtWar)
             {
@@ -210,8 +216,8 @@ public static class MilitaryAccess
                 continue;
             }
             if (!atHome && ((rel is not null && rel.GrantsMilitaryAccess(host.Id)) ||
-                own.AnswersTo(host.Id) || host.AnswersTo(guest) ||
-                sameSide.Contains(host.Id)))
+                ownOverlord == host.Id || (host.IsSubject && host.OverlordId == guest) ||
+                (anySameSide && sameSide.Contains(host.Id))))
             {
                 allowed.Add(code);
             }

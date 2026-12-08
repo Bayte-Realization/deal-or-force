@@ -74,6 +74,11 @@ public static class AllianceSystem
         private readonly Stack<List<Nation>> _pool = new();
         private int _revision = int.MinValue;
         private int _stanceVersion = int.MinValue;
+        // The sleeping table is only walked again when a row has come or gone; the allied rows in it
+        // (a row sleeps only while it is neutral, so there are almost none) are kept between walks.
+        private readonly List<DiplomaticRelation> _sleepingAllied = new();
+        private Dictionary<long, DiplomaticRelation> _sleepingRef;
+        private int _sleepingCount = -1, _sleepingMove = int.MinValue;
 
         internal OfferScan(Campaign campaign) { _campaign = campaign; }
 
@@ -100,16 +105,27 @@ public static class AllianceSystem
             // the order the rows arrive in decides nothing.
             var edgeCount = campaign.Caches.Protectors.EdgeRelations(campaign, out var edgeRows);
             for (var i = 0; i < edgeCount; i++) AddRow(campaign, edgeRows[i]);
-            AddTable(campaign, campaign.DormantRelations);
+            AddSleeping(campaign);
             foreach (var list in _allies.Values)
                 if (list.Count > 1) list.Sort(static (left, right) => left.Id.CompareTo(right.Id));
             _revision = campaign.AllianceRevision;
             _stanceVersion = stanceVersion;
         }
 
-        private void AddTable(Campaign campaign, Dictionary<long, DiplomaticRelation> table)
+        private void AddSleeping(Campaign campaign)
         {
-            foreach (var relation in table.Values) AddRow(campaign, relation);
+            var table = campaign.DormantRelations;
+            if (!ReferenceEquals(_sleepingRef, table) || _sleepingCount != table.Count ||
+                _sleepingMove != campaign.RelationMoveRevision)
+            {
+                _sleepingAllied.Clear();
+                foreach (var relation in table.Values)
+                    if (relation.Stance == DiplomaticStance.Allied) _sleepingAllied.Add(relation);
+                _sleepingRef = table;
+                _sleepingCount = table.Count;
+                _sleepingMove = campaign.RelationMoveRevision;
+            }
+            for (var i = 0; i < _sleepingAllied.Count; i++) AddRow(campaign, _sleepingAllied[i]);
         }
 
         private void AddRow(Campaign campaign, DiplomaticRelation relation)
