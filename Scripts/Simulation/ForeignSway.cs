@@ -346,7 +346,15 @@ public static partial class ForeignSway
             if (nation.SwayReviewDay == day) continue;
             using (SimProfiler.Measure("  sway:reviews"))
                 Review(c, nation, PassiveDue(c, nation, day, interval));
-            if (++done % 16 == 0 || Campaign.StageOverdue()) yield return 0;
+            if (++done % 16 == 0 || Campaign.StageOverdue())
+            {
+                yield return 0;
+                // Read again into the scratch of the thread that goes on: a step begun on the simulation
+                // thread is finished on the main thread when a command is written (BackgroundSimRunner.RunWrite),
+                // and the scratch is the thread's own. Without this the rest of the day's reviews read the
+                // other thread's lists - stale or empty - and the world depended on when the player clicked.
+                Prepare(c, Scratch);
+            }
         }
         // Then the computer's month (step 10): the countries whose day of the cycle it is choose,
         // start and stop programmes through the player's own command (ForeignSway.Programmes.cs).
@@ -399,13 +407,17 @@ public static partial class ForeignSway
         {
             var nation = nations[id];
             if (nation is null || nation.Id != id || !IsCountry(c, nation)) continue;
-            // Read again after each yield: nothing in between may have left its own lists here.
-            if (id % 32 == 0) Prepare(c, Scratch);
             PassiveReview(c, nation, fill: true);
             Scratch.Removed.Clear();
             Tiers(c.Defines, nation.SwayStakes);
             nation.SwayReviewDay = day;
-            if ((id + 1) % 32 == 0) yield return 0;
+            if ((id + 1) % 32 == 0)
+            {
+                yield return 0;
+                // Read again after each yield, whatever id comes next: the step may go on on another
+                // thread (TickStages above), and nothing in between may have left its own lists here.
+                Prepare(c, Scratch);
+            }
         }
         // The terms once every list is filled: each reads both directions.
         for (var id = 0; id < nations.Count; id++)
