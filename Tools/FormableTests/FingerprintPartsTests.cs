@@ -237,6 +237,11 @@ public static class FingerprintPartsTests
         //    step-5 values 8580423870838423300 / 13597406334046197089 bit for bit (s1Five below), and with
         //    the mandate off too the step-3 values (s1Off). The step-6 values: 8880382549695960005 /
         //    12841277968399112140 (PartnerIncumbencyShare 0.25 included).
+        //    The step-6 review (8 December 2026) moved them to the values below by the same two switches
+        //    and nothing else: the reach of a coalition 0.2 and the elected fatigue (0.01 · years² up to
+        //    0.7, 80_parties.json), the chamber's caucus taken from where its doves sit, and the
+        //    government voted out neither mended nor seeking partners while its hand-over is pending.
+        //    With both switches off the step-5 values still come back bit for bit (s1Five).
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
         Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 6482109321895862427UL &&
@@ -246,8 +251,8 @@ public static class FingerprintPartsTests
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
         Check(CampaignFingerprint.Of(s1Five) == 8580423870838423300UL && WithoutDoctrineCancelHash(s1Five) == 13597406334046197089UL,
             $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
-        Check(s1Day30Before == 12841277968399112140UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 8880382549695960005UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 4116788509406441406UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 2857547260915218531UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

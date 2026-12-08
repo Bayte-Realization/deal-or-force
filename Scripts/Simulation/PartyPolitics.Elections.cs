@@ -25,7 +25,7 @@ public sealed partial class Defines
     public float MajoritarianPower { get; set; } = 2.2f;
 
     /// <summary>The farthest (PoliticsCore.IdeologicalDistance) a partner may stand from the party that leads a coalition.</summary>
-    public float CoalitionMaxDistance { get; set; } = 0.6f;
+    public float CoalitionMaxDistance { get; set; } = 0.2f;
 
     /// <summary>The course changes only when the candidate stands nearer the coalition's seats than the course by more than this.</summary>
     public float IdeologyHysteresis { get; set; } = 0.1f;
@@ -41,6 +41,18 @@ public sealed partial class Defines
 
     /// <summary>What share of the ruling party's power over its attraction (its departure from 1) a coalition partner has.</summary>
     public float PartnerIncumbencyShare { get; set; } = 0.25f;
+
+    /// <summary>
+    /// The fatigue of a ruling party where the parties fight the elections (PartyPolitics.ElectsParties):
+    /// ElectedFatigue · years^ElectedFatiguePower up to ElectedFatigueCap, in place of PartyFatigue's
+    /// 0.04 a year up to 0.3. A first term costs about what it did (0.16 after four years), a second
+    /// much more (0.64 after eight): with step 5's fatigue the party in power kept the lift its
+    /// organisation and IncumbencyBase give it for good once the vote had chosen it, and won 96-97% of
+    /// the second wave of elections (step 6 review, SimBench --parties 3650).
+    /// </summary>
+    public float ElectedFatigue { get; set; } = 0.01f;
+    public float ElectedFatiguePower { get; set; } = 2f;
+    public float ElectedFatigueCap { get; set; } = 0.7f;
 
     /// <summary>What a ruling party loses in cohesion when an election puts it out of power.</summary>
     public float CohesionLostElection { get; set; } = 0.15f;
@@ -482,6 +494,23 @@ public static partial class PartyPolitics
     }
 
     /// <summary>
+    /// The incumbent refused an election it lost (ElectionAction.RefuseResult): the government that
+    /// was voted out stays as it stands. Without a majority of the new seats it is a minority
+    /// government that seeks no partner - the party it kept from power among them - and calls no snap
+    /// election until the next election.
+    /// </summary>
+    public static void OnResultRefused(Campaign c, Nation n)
+    {
+        if (!ElectsParties(c, n)) return;
+        var state = n.Parties;
+        if (!HasSeats(state)) return;
+        state.CoalitionDeadlineDay = -1;
+        state.SnapElectionDay = -1;
+        state.Minority = !(GovernmentSeats(state) > 0.5f);
+        c.MarkStrategicChange();
+    }
+
+    /// <summary>
     /// The government between elections, on each weekly review: seats for a multi-party country that
     /// has none; a course no party in government holds any more (its partner left) worked out again;
     /// a majority lost (a split, a partner gone) mended by the computer's rule, or else
@@ -490,6 +519,10 @@ public static partial class PartyPolitics
     private static void Maintain(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
         if (!c.Defines.PartyElections || !Competes(plan, nation, form)) return;
+        // A government voted out waits for its hand-over (ElectoralPolitics.Transfer) as it stands: it
+        // takes in no partner, makes no promise and calls no snap election while the winner is about
+        // to take office.
+        if (nation.Elections is { TransferOnDay: >= 0 }) return;
         if (!HasSeats(state))
         {
             SeatFromSupport(c, nation, state, plan, form);
@@ -541,19 +574,36 @@ public static partial class PartyPolitics
     /// </summary>
     public static bool Seated(Campaign c, Nation n, out float government, out float dovish)
     {
-        government = dovish = 0f;
+        var seated = Seated(c, n, out government, out var governmentDoves, out var oppositionDoves);
+        dovish = governmentDoves + oppositionDoves;
+        return seated;
+    }
+
+    /// <summary>
+    /// The same, with the seats' doves where they sit: Σ seats · dovish of the parties in government
+    /// and of the parties outside it, each as a share of all the seats.
+    /// </summary>
+    public static bool Seated(Campaign c, Nation n, out float government, out float governmentDoves, out float oppositionDoves)
+    {
+        government = governmentDoves = oppositionDoves = 0f;
         if (c is null || !c.Defines.PartyElections || !Enabled(c) || n?.Parties?.Parties is not { Count: > 0 } parties) return false;
-        double total = 0, inGovernment = 0, doves = 0;
+        double total = 0, inGovernment = 0, doves = 0, outDoves = 0;
         foreach (var party in parties)
         {
             if (!(party.Seats > 0f)) continue;
             total += party.Seats;
-            if (party.Role is PartyRole.Ruling or PartyRole.Partner) inGovernment += party.Seats;
-            doves += party.Seats * M.Clamp01(IdeologyCatalog.Of(party.Ideology).Dovish);
+            var dove = party.Seats * M.Clamp01(IdeologyCatalog.Of(party.Ideology).Dovish);
+            if (party.Role is PartyRole.Ruling or PartyRole.Partner)
+            {
+                inGovernment += party.Seats;
+                doves += dove;
+            }
+            else outDoves += dove;
         }
         if (!(total > 0)) return false;
         government = (float)(inGovernment / total);
-        dovish = (float)(doves / total);
+        governmentDoves = (float)(doves / total);
+        oppositionDoves = (float)(outDoves / total);
         return true;
     }
 

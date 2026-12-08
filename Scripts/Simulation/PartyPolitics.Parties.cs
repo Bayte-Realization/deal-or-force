@@ -438,6 +438,9 @@ public static partial class PartyPolitics
         var delta = MathF.Max(0f, d.OrganisationWeight);
         var near = NearTable(plan, temperature);
         var approval = -1f;
+        // Where the parties fight the elections the power of the party in power tires by ElectedFatigue's
+        // curve (step 6 review); elsewhere by PartyFatigue's.
+        var elected = ElectsParties(c, nation);
         float lnUnderground = float.NaN, lnBanned = float.NaN;
         // A coalition partner shares PartnerIncumbencyShare of the ruling party's power over its
         // attraction (I.3.2, 2); worked out once, from the ruling party, the first time a partner asks.
@@ -487,7 +490,7 @@ public static partial class PartyPolitics
             if (party.Role == PartyRole.Ruling)
             {
                 if (approval < 0f) approval = M.Clamp01(ElectoralPolitics.Approval(c, nation));
-                incumbency = RulingIncumbency(c, party, approval);
+                incumbency = RulingIncumbency(c, party, approval, elected);
                 lnInc = MathF.Log(incumbency);
             }
             else if (party.Role == PartyRole.Partner)
@@ -497,7 +500,7 @@ public static partial class PartyPolitics
                     var ruling = RulingOf(nation);
                     if (approval < 0f) approval = M.Clamp01(ElectoralPolitics.Approval(c, nation));
                     var share = MathF.Max(0f, d.PartnerIncumbencyShare);
-                    partnerIncumbency = ruling is null ? 1f : MathF.Max(1e-4f, 1f + share * (RulingIncumbency(c, ruling, approval) - 1f));
+                    partnerIncumbency = ruling is null ? 1f : MathF.Max(1e-4f, 1f + share * (RulingIncumbency(c, ruling, approval, elected) - 1f));
                 }
                 incumbency = partnerIncumbency;
                 lnInc = MathF.Log(incumbency);
@@ -514,12 +517,17 @@ public static partial class PartyPolitics
         unrepresented = sum > 0 ? (float)(nobody / sum) : 1f;
     }
 
-    /// <summary>The ruling party's power over its attraction: (base + approval · weight) · (1 − fatigue of its years in power).</summary>
-    private static float RulingIncumbency(Campaign c, Party party, float approval)
+    /// <summary>
+    /// The ruling party's power over its attraction: (base + approval · weight) · (1 − fatigue of its
+    /// years in power); the fatigue by ElectedFatigue's curve where the parties fight the elections.
+    /// </summary>
+    private static float RulingIncumbency(Campaign c, Party party, float approval, bool elected)
     {
         var d = c.Defines;
         var years = Math.Max(0, c.ElapsedDays - Math.Max(0, party.RulingSinceDay)) / 365f;
-        var fatigue = MathF.Min(MathF.Max(0f, d.PartyFatigueCap), MathF.Max(0f, d.PartyFatigue) * years);
+        var fatigue = elected
+            ? MathF.Min(MathF.Max(0f, d.ElectedFatigueCap), MathF.Max(0f, d.ElectedFatigue) * MathF.Pow(years, MathF.Max(1f, d.ElectedFatiguePower)))
+            : MathF.Min(MathF.Max(0f, d.PartyFatigueCap), MathF.Max(0f, d.PartyFatigue) * years);
         return MathF.Max(1e-4f, (d.IncumbencyBase + d.IncumbencyApproval * approval) * (1f - fatigue));
     }
 

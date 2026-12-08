@@ -297,7 +297,10 @@ public static partial class ElectoralPolitics
             case ElectionAction.RefuseResult:
                 e.TransferOnDay = -1; e.Result = "Incumbent refused to leave"; e.WinnerPartyId = "";
                 e.DisputedUntilDay = c.ElapsedDays + 730; e.Control = Math.Min(1, e.Control + .08f);
-                Discontent(c, n, 1f); c.Chronicle.Record(c, "election_refused", n.Id, place: e.Winner); break;
+                Discontent(c, n, 1f); c.Chronicle.Record(c, "election_refused", n.Id, place: e.Winner);
+                // The government voted out stays as it stands, a minority without a majority of the
+                // new seats (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.4).
+                PartyPolitics.OnResultRefused(c, n); break;
             case ElectionAction.Postpone:
                 n.NextElectionDay = Math.Max(c.ElapsedDays + 1, n.NextElectionDay) + Math.Clamp(c.Defines.ElectionPostponeDays, 1, 365);
                 e.LastPostponedRound = e.Round; e.Result = "Election postponed";

@@ -138,9 +138,14 @@
   // majoritarian, vote^2.2 / Σ vote^2.2.
   "MajoritarianPower": 2.2,
   // The largest party governs alone above half the seats; otherwise it adds legal partners nearest
-  // its ideology, no farther than 0.6 (IdeologicalDistance), until it has more than half. With no
-  // such majority it governs alone, a minority government.
-  "CoalitionMaxDistance": 0.6,
+  // its ideology, no farther than 0.2 (IdeologicalDistance), until it has more than half. With no
+  // such majority it governs alone, a minority government. The first reach, 0.6, took in nearly every
+  // party (two neighbouring ideologies stand 0.1-0.3 apart): no minority government in ten years on
+  // either seed and a snap election or two, mechanics with one outcome (I.9). At 0.2 a social
+  // democrat finds the agrarians, a liberal the libertarians, a conservative the traditionalists and
+  // nationalists: 14-18% of the governments are minorities and 7-8 snap elections are called in ten
+  // years (step 6 review, SimBench --parties 3650, seeds 1 and 2).
+  "CoalitionMaxDistance": 0.2,
   // The course is the ideology of a party in government nearest the government's seat-weighted
   // position, and changes only when the nearest stands closer than the course by more than 0.1.
   "IdeologyHysteresis": 0.1,
@@ -157,6 +162,18 @@
   // (SimBench --parties 2000, seeds 1 and 2; the band of I.9 is 50-70% won). A quarter: 55% won;
   // none: 61-63%.
   "PartnerIncumbencyShare": 0.25,
+  // Where the parties fight the elections the ruling party tires by 0.01 · years² up to 0.7, in
+  // place of PartyFatigue's 0.04 a year up to 0.3: a first term costs what it did (0.16 after four
+  // years), a second far more (0.64 after eight). With the old fatigue a party the vote had put in
+  // power kept the lift of IncumbencyBase and of its organisation for good: it won 76% of the
+  // elections of ten years, 96-97% of the second wave (year 8), and the governments' seats grew to a
+  // median of 0.73-0.76. A lower lift instead (0.6-1.2 + 0.4 · approval) lost the first wave - the
+  // scenario's governments - by 66-90% and still kept 79-95% of the second. With this curve: won
+  // 61-65% over ten years, 63-65% of the first wave and 58-64% of the second (the band of I.9 is
+  // 50-70%); 0.0125 · years²: 57-58%, the second wave 48-49%.
+  "ElectedFatigue": 0.01,
+  "ElectedFatiguePower": 2,
+  "ElectedFatigueCap": 0.7,
   // What a ruling party loses in cohesion when an election puts it out of power.
   "CohesionLostElection": 0.15,
   // For a year after a course changed by an election, alliances and organisations read the nearer

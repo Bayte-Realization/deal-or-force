@@ -53,6 +53,47 @@ internal static class WarStuckReport
         private long warDays, mandateDays, cutDays, mandatesBegun;
         private double dovishAtWar;
         private readonly HashSet<int> mandated = new();
+        // The same world read by two shadow chambers on every review day (ParliamentaryPolitics'
+        // own arithmetic, nothing applied): the chamber of before, from approval, and the chamber of
+        // seats. The worlds of an A/B part after a few months (wars begun differ by a third), so their
+        // mandates count different wars; the shadows count the same ones.
+        private readonly Shadow byApproval = new(false), bySeats = new(true);
+
+        private sealed class Shadow
+        {
+            public readonly bool Seats;
+            public readonly Dictionary<int, (float Dovish, bool Active)> State = new();
+            public readonly HashSet<int> Mandated = new();
+            public long Begun, Days;
+            public Shadow(bool seats) => Seats = seats;
+        }
+
+        private static void Review(Campaign c, Nation n, bool atWar, Shadow shadow)
+        {
+            var approval = ElectoralPolitics.Approval(c, n);
+            var seated = PartyPolitics.Seated(c, n, out var government, out var governmentDoves, out var oppositionDoves) && shadow.Seats;
+            shadow.State.TryGetValue(n.Id, out var state);
+            if (!atWar)
+            {
+                ParliamentaryPolitics.PeaceChamber(approval, seated, government, governmentDoves, oppositionDoves, out var dovish, out _);
+                shadow.State[n.Id] = (dovish, false);
+                return;
+            }
+            if (!shadow.State.ContainsKey(n.Id)) state = (0.10f, false);
+            var fatigue = WarWeariness.NationalFatigue(c, n);
+            var debt = n.DebtCondition >= DebtCondition.Stressed ? 0.15f : 0f;
+            var shortage = n.ShortageIndex > 0.20f ? 0.15f : 0f;
+            ParliamentaryPolitics.WarChamber(state.Dovish, fatigue, debt, shortage, approval, seated, government, governmentDoves, oppositionDoves,
+                out var next, out _, out var opposition);
+            var active = state.Active;
+            if (ParliamentaryPolitics.MandateCalled(c.Defines, next, opposition, fatigue))
+            {
+                if (!active) { shadow.Begun++; shadow.Mandated.Add(n.Id); }
+                active = true;
+            }
+            else if (fatigue < 0.20f) active = false;
+            shadow.State[n.Id] = (next, active);
+        }
 
         public Tally(Campaign c)
         {
@@ -71,13 +112,22 @@ internal static class WarStuckReport
             }
             foreach (var id in started.Keys)
                 if (!live.Contains(id) && !ended.ContainsKey(id)) ended[id] = c.ElapsedDays;
+            var interval = Math.Max(1, c.Defines.ParliamentReviewDays);
+            var reviewDay = c.ElapsedDays > 0 && c.ElapsedDays % interval == 19;
             foreach (var n in c.Nations)
             {
                 if (n.Parliament is not { } p || !ParliamentaryPolitics.Eligible(n) || c.Fallen.Contains(n.Id)) continue;
                 if (p.PeaceMandateActive && p.PeaceMandateDay == c.ElapsedDays) { mandatesBegun++; mandated.Add(n.Id); }
                 var atWar = false;
                 foreach (var war in c.Wars) if (!war.Ended && war.Involves(n.Id)) { atWar = true; break; }
+                if (reviewDay)
+                {
+                    Review(c, n, atWar, byApproval);
+                    Review(c, n, atWar, bySeats);
+                }
                 if (!atWar) continue;
+                if (byApproval.State.TryGetValue(n.Id, out var a) && a.Active) byApproval.Days++;
+                if (bySeats.State.TryGetValue(n.Id, out var b) && b.Active) bySeats.Days++;
                 warDays++;
                 dovishAtWar += p.DovishShare;
                 if (p.PeaceMandateActive) mandateDays++;
@@ -101,6 +151,9 @@ internal static class WarStuckReport
                 $"mandate_days={mandateDays} ({(warDays > 0 ? mandateDays / (double)warDays : 0):0.000}) budget_cut_days={cutDays} " +
                 $"({(warDays > 0 ? cutDays / (double)warDays : 0):0.000}) mandates_begun={mandatesBegun} countries_mandated={mandated.Count} " +
                 $"mean_dovish_at_war={(warDays > 0 ? dovishAtWar / warDays : 0):0.000}");
+            Console.WriteLine($"WARS_PARLIAMENT_SHADOW same world, approval chamber: mandates_begun={byApproval.Begun} countries_mandated={byApproval.Mandated.Count} " +
+                $"mandate_days={byApproval.Days} ({(warDays > 0 ? byApproval.Days / (double)warDays : 0):0.000}); seats chamber: mandates_begun={bySeats.Begun} " +
+                $"countries_mandated={bySeats.Mandated.Count} mandate_days={bySeats.Days} ({(warDays > 0 ? bySeats.Days / (double)warDays : 0):0.000})");
         }
     }
 

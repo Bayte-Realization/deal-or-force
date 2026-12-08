@@ -43,15 +43,24 @@ public static class PoliticsStepSixTests
     }
 
     [TestSuite("--party-government-only", Order = 2944, IncludeInDefaultRun = true,
-        Description = "A government between elections: the chamber from the seats with the fatigue caucus as a floor (peace and war, against the chamber of before), a partner's promise made through the command, a broken one taking the partner out and the walk-out not asked back, a deadline and then a snap election, a kept promise, a split carrying its seats, the settled distance of alliances for a year after an elected course, and the gates of PoliticsStrikesPlayers.")]
+        Description = "A government between elections: the chamber from the seats with the fatigue caucus as a floor (peace and war, against the chamber of before), a partner's promise made through the command, a broken one taking the partner out and the walk-out not asked back, a deadline and then a snap election, a kept promise, a split carrying its seats, a government voted out that waits for its hand-over without taking in partners, a refused result governing as a minority, the settled distance of alliances for a year after an elected course, and the gates of PoliticsStrikesPlayers.")]
     public static void RunGovernment()
     {
         Parliament();
         Promises();
         KeptPromise();
         SplitSeats();
+        PendingHandOver();
+        RefusedResult();
         Settled();
         Gates();
+    }
+
+    [TestSuite("--politics-parity-only", Order = 2946, IncludeInDefaultRun = true,
+        Description = "I.9.5, the passive rules: one seed, the same passive passes (elections, parties, chamber, promises, governance transitions, successors), every country at peace the player's or the computer's; with PoliticsStrikesPlayers on the two worlds give one fingerprint (a hand-over the computer decides on the day is given the same command by the player), with it off they part.")]
+    public static void RunParity()
+    {
+        PassiveParity();
     }
 
     [TestSuite("--party-elections-world-only", Order = 2945, IncludeInDefaultRun = true,
@@ -68,9 +77,10 @@ public static class PoliticsStepSixTests
     {
         var d = Campaign.CreateBootstrap(6).Defines;
         Check(d.PartyElections && d.ElectionNoise == 0.06f && d.ElectionControlWeight == 0.15f && d.MajoritarianPower == 2.2f &&
-              d.CoalitionMaxDistance == 0.6f && d.IdeologyHysteresis == 0.1f && d.CoalitionDeadlineDays == 90 &&
-              d.SnapElectionNoticeDays == 45 && d.PollDays == 90 && d.IdeologyGraceDays == 365 && d.CohesionLostElection == 0.15f,
-            "the defines of step 6 load from common/defines/80_parties.json at the design's values");
+              d.CoalitionMaxDistance == 0.2f && d.IdeologyHysteresis == 0.1f && d.CoalitionDeadlineDays == 90 &&
+              d.SnapElectionNoticeDays == 45 && d.PollDays == 90 && d.IdeologyGraceDays == 365 && d.CohesionLostElection == 0.15f &&
+              d.ElectedFatigue == 0.01f && d.ElectedFatiguePower == 2f && d.ElectedFatigueCap == 0.7f,
+            "the defines of step 6 load from common/defines/80_parties.json at their calibrated values (the reach 0.2, the elected fatigue 0.01 · years² up to 0.7)");
         Check(d.PoliticsStrikesPlayers && SettingsCatalog.Of("politics_players") is { Campaign: true },
             "the player's country lives by the same politics by default, and the campaign option politics_players can turn it off");
         var root = FindRoot();
@@ -148,18 +158,18 @@ public static class PoliticsStepSixTests
     private static void Coalition()
     {
         var (c, n) = Country(44);
-        var a = P(n, 91, "liberalism", 0.40f, 0.40f, PartyRole.Ruling);
-        var b = P(n, 92, "social_democracy", 0.15f, 0.15f);
-        var k = P(n, 93, "conservatism", 0.20f, 0.20f);
+        var a = P(n, 91, "conservatism", 0.40f, 0.40f, PartyRole.Ruling);
+        var b = P(n, 92, "traditionalism", 0.15f, 0.15f);
+        var k = P(n, 93, "nationalism", 0.20f, 0.20f);
         var x = P(n, 94, "communism", 0.25f, 0.25f);
-        Set(c, n, "liberalism", a, b, k, x);
-        var nearest = PoliticsCore.IdeologicalDistance(Ideology("liberalism"), Ideology("social_democracy")) <
-                      PoliticsCore.IdeologicalDistance(Ideology("liberalism"), Ideology("conservatism")) ? b : k;
+        Set(c, n, "conservatism", a, b, k, x);
+        var nearest = PoliticsCore.IdeologicalDistance(Ideology("conservatism"), Ideology("traditionalism")) <
+                      PoliticsCore.IdeologicalDistance(Ideology("conservatism"), Ideology("nationalism")) ? b : k;
         PartyPolitics.FormGovernment(c, n, a.Id);
         Check(a.Role == PartyRole.Ruling && nearest.Role == PartyRole.Partner && x.Role == PartyRole.Opposition &&
               n.Parties.Parties.Count(p => p.Role == PartyRole.Partner) == 1 && !n.Parties.Minority,
             $"40% of the seats takes the nearest partner ({nearest.Ideology}) and stops past half; the far one stays out");
-        Check(n.Ideology == "liberalism" && n.Parties.GoverningIdeology == "liberalism" && n.HeadOfGovernmentPartyId == a.Id &&
+        Check(n.Ideology == "conservatism" && n.Parties.GoverningIdeology == "conservatism" && n.HeadOfGovernmentPartyId == a.Id &&
               PartyPolitics.GovernmentOf(n).SequenceEqual(new[] { a, nearest }),
             "the course is the senior party's, nearest the seats; the head of government is of it");
 
@@ -177,21 +187,21 @@ public static class PoliticsStepSixTests
         {
             var (c, n) = Country(45);
             c.Defines.IdeologyHysteresis = margin;
-            var s = P(n, 91, "social_democracy", 0.20f, 0.20f, PartyRole.Ruling);
-            var l = P(n, 92, "liberalism", 0.35f, 0.35f);
+            var s = P(n, 91, "agrarianism", 0.20f, 0.20f, PartyRole.Ruling);
+            var l = P(n, 92, "social_democracy", 0.35f, 0.35f);
             var k = P(n, 93, "conservatism", 0.25f, 0.25f);
             var x = P(n, 94, "communism", 0.20f, 0.20f);
-            Set(c, n, "social_democracy", s, l, k, x);
+            Set(c, n, "agrarianism", s, l, k, x);
             var changed = PartyPolitics.Events[(int)PartyPolitics.PartyEvent.CourseChanged];
             PartyPolitics.FormGovernment(c, n, l.Id);
             if (margin > 0f)
-                Check(PartyPolitics.RulingOf(n) == l && s.Role == PartyRole.Partner && n.Ideology == "social_democracy" &&
+                Check(PartyPolitics.RulingOf(n) == l && s.Role == PartyRole.Partner && n.Ideology == "agrarianism" &&
                       PartyPolitics.Events[(int)PartyPolitics.PartyEvent.CourseChanged] == changed,
-                    "liberals (35%) lead with social democrats (20%): liberalism stands nearer the seats, but by less than the margin of 0.1, so the course stays social democratic");
+                    "social democrats (35%) lead with agrarians (20%): social democracy stands nearer the seats, but by less than the margin of 0.1, so the course stays agrarian");
             else
-                Check(PartyPolitics.RulingOf(n) == l && n.Ideology == "liberalism" && n.Parties.GoverningIdeology == "liberalism" &&
+                Check(PartyPolitics.RulingOf(n) == l && n.Ideology == "social_democracy" && n.Parties.GoverningIdeology == "social_democracy" &&
                       n.PoliticsChangedDay == c.ElapsedDays && PartyPolitics.Events[(int)PartyPolitics.PartyEvent.CourseChanged] == changed + 1,
-                    "with no margin the same coalition turns the course to liberalism (SetRegime by Election, the day counted)");
+                    "with no margin the same coalition turns the course to social democracy (SetRegime by Election, the day counted)");
         }
     }
 
@@ -313,12 +323,14 @@ public static class PoliticsStepSixTests
             $"the government holds the ruling party's and its partner's seats ({government:0.00})");
         var expected = 0.45f * 0.4f + 0.35f * 0.35f + 0.2f * 0.3f;
         Check(MathF.Abs(doves - expected) < 1e-5f, $"the seats' doves are Σ seats · dovish of their ideologies ({doves:0.000})");
+        PartyPolitics.Seated(c, dem, out _, out var governmentDoves, out var oppositionDoves);
+        Check(MathF.Abs(governmentDoves - (0.45f * 0.4f + 0.35f * 0.35f)) < 1e-5f && MathF.Abs(oppositionDoves - 0.2f * 0.3f) < 1e-5f,
+            "and where they sit: the government's doves and the opposition's");
         ParliamentaryPolitics.Review(c, dem);
         var p = dem.Parliament;
-        Check(MathF.Abs(p.DovishShare - doves) < 1e-5f && MathF.Abs(p.RulingBlocShare - government * (1f - doves)) < 1e-5f &&
+        Check(MathF.Abs(p.DovishShare - doves) < 1e-5f && MathF.Abs(p.RulingBlocShare - (government - governmentDoves)) < 1e-5f &&
               MathF.Abs(p.RulingBlocShare + p.OppositionShare + p.DovishShare - 1f) < 1e-4f && !p.PeaceMandateActive,
-            $"at peace the chamber is the seats: the caucus at the seats' doves ({p.DovishShare:0.000}, above the old 30% cap), the government's bloc its seats of the rest");
-        var peaceDoves = p.DovishShare;
+            $"at peace the chamber is the seats: the caucus at the seats' doves ({p.DovishShare:0.000}, above the old 30% cap), each from its own bloc; the government's bloc its seats less its doves");
 
         c.Wars.Add(new StrategicWar { Id = 1, StartedDay = 0, AttackerId = aut.Id, DefenderId = dem.Id, WarScore = -5f });
         SetDay(c, 49);
@@ -348,6 +360,14 @@ public static class PoliticsStepSixTests
             c.Wars.Add(new StrategicWar { Id = 3, StartedDay = 0, AttackerId = aut.Id, DefenderId = dem.Id, WarScore = -40f });
             for (var day = 139; day <= 259; day += 30) { SetDay(c, day); ParliamentaryPolitics.Review(c, dem); }
             Check(dem.Parliament.PeaceMandateActive, $"an exhausted country at war gets its peace mandate {(on ? "from the seats" : "as before")} (caucus {dem.Parliament.DovishShare:0.00})");
+            if (!on) continue;
+            var q = dem.Parliament;
+            var ceiling = 1f - q.DovishShare - 0.05f;
+            var floor = MathF.Min(0.10f, ceiling);
+            var bloc = Math.Clamp(government - governmentDoves - (q.DovishShare - doves), floor, MathF.Max(floor, ceiling));
+            Check(q.DovishShare > doves + 0.05f && MathF.Abs(q.RulingBlocShare - bloc) < 1e-4f &&
+                  MathF.Abs(q.RulingBlocShare + q.OppositionShare + q.DovishShare - 1f) < 1e-4f,
+                $"the members a war adds to the caucus beyond the seats' doves leave the government's benches; the opposition keeps its seats but its doves ({q.RulingBlocShare:0.000} / {q.OppositionShare:0.000} / {q.DovishShare:0.000})");
         }
         c.Defines.PartyElections = true;
     }
@@ -363,11 +383,11 @@ public static class PoliticsStepSixTests
             PromiseCatalog.Apply(Pledge, JsonDocument.Parse("{\"name\": \"Test pledge\", \"duration_days\": 30, \"check\": {\"min_stability\": 2}}").RootElement, null);
             list.Insert(0, Pledge);
             n.Promises.Clear();
-            var a = P(n, 91, "liberalism", 0.40f, 0.40f, PartyRole.Ruling);
+            var a = P(n, 91, "agrarianism", 0.40f, 0.40f, PartyRole.Ruling);
             var b = P(n, 92, "social_democracy", 0.15f, 0.15f);
             var x = P(n, 93, "communism", 0.25f, 0.25f);
             var y = P(n, 94, "communism", 0.20f, 0.20f, platform: "one_party_state");
-            Set(c, n, "liberalism", a, b, x, y);
+            Set(c, n, "agrarianism", a, b, x, y);
             PartyPolitics.FormGovernment(c, n, a.Id);
             var promise = n.Promises.FirstOrDefault(p => p.Id == Pledge);
             Check(b.Role == PartyRole.Partner && b.PromiseId == Pledge && promise is not null && promise.MadeDay == c.ElapsedDays,
@@ -411,10 +431,10 @@ public static class PoliticsStepSixTests
             PromiseCatalog.Apply(Pledge, JsonDocument.Parse("{\"name\": \"Test pledge\", \"duration_days\": 30, \"check\": {\"min_stability\": 0}}").RootElement, null);
             list.Insert(0, Pledge);
             n.Promises.Clear();
-            var a = P(n, 91, "liberalism", 0.40f, 0.40f, PartyRole.Ruling);
+            var a = P(n, 91, "agrarianism", 0.40f, 0.40f, PartyRole.Ruling);
             var b = P(n, 92, "social_democracy", 0.15f, 0.15f);
             var x = P(n, 93, "communism", 0.45f, 0.45f);
-            Set(c, n, "liberalism", a, b, x);
+            Set(c, n, "agrarianism", a, b, x);
             PartyPolitics.FormGovernment(c, n, a.Id);
             Check(b.PromiseId == Pledge, "the partner asks for the pledge");
             SetDay(c, c.ElapsedDays + 1);
@@ -449,6 +469,79 @@ public static class PoliticsStepSixTests
         Check(splinter is not null && splinter.Seats > 0f && splinter.Role == PartyRole.Opposition &&
               MathF.Abs(n.Parties.Parties.Sum(p => p.Seats) - 1f) < 1e-5f && a.Seats < 0.60f,
             $"a split carries its share of the seats into opposition, the seats still one ({a.Seats:0.000} + {splinter?.Seats:0.000} + {b.Seats:0.000})");
+    }
+
+    /// <summary>
+    /// The conservatives lose to the social democrats in the player's country (the same politics, the
+    /// default) and the hand-over waits for the player. With the traditionalists they would hold a
+    /// majority of the new seats, so a weekly review that mended the government would take them in.
+    /// </summary>
+    private static (Campaign C, Nation N, Party Ruling, Party Near, Party Winner) Defeated(int seed)
+    {
+        var (c, n) = Country(seed);
+        n.IsHuman = true;
+        var r = P(n, 91, "conservatism", 0.30f, role: PartyRole.Ruling);
+        var t = P(n, 92, "traditionalism", 0.25f);
+        var w = P(n, 93, "social_democracy", 0.40f);
+        var x = P(n, 94, "socialism", 0.05f);
+        Set(c, n, "conservatism", r, t, w, x);
+        n.Elections.Control = 0f;
+        n.NextElectionDay = c.ElapsedDays;
+        ElectoralPolitics.Tick(c);
+        return (c, n, r, t, w);
+    }
+
+    private static void PendingHandOver()
+    {
+        var (c, n, r, t, w) = Defeated(47);
+        var e = n.Elections;
+        var seats = r.Seats + t.Seats;
+        Check(e.TransferOnDay > c.ElapsedDays && e.WinnerPartyId == w.Id && PartyPolitics.RulingOf(n) == r && r.Seats < 0.5f && seats > 0.5f &&
+              PoliticsCore.IdeologicalDistance(Ideology("conservatism"), Ideology("traditionalism")) <= c.Defines.CoalitionMaxDistance,
+            $"the social democrats win ({w.Seats:0.00} of the seats) and the hand-over waits; the conservatives ({r.Seats:0.00}) and the traditionalists within reach would hold {seats:0.00}");
+        var since = c.Chronicle.Entries[^1].Sequence;
+        var promises = n.Promises.Count;
+        var reviews = 0;
+        for (var day = c.ElapsedDays + 1; day < e.TransferOnDay; day++)
+        {
+            SetDay(c, day);
+            PartyPolitics.Tick(c);
+            GovernmentPromises.Tick(c);
+            if (n.Parties.LastReviewDay == day) reviews++;
+        }
+        Check(reviews >= 3 && PartyPolitics.RulingOf(n) == r && t.Role == PartyRole.Opposition && w.Role == PartyRole.Opposition &&
+              n.Parties.Parties.All(p => p.Role != PartyRole.Partner) && n.Promises.Count == promises &&
+              n.Parties.CoalitionDeadlineDay < 0 && n.Parties.SnapElectionDay < 0 &&
+              !c.Chronicle.Entries.Any(l => l.Sequence > since && l.ActorId == n.Id && l.Kind is PartyPolitics.CoalitionKind or PartyPolitics.SnapKind),
+            "every day of the pending hand-over (PartyPolitics.Tick): the government voted out takes in no partner, makes no promise and calls no snap election");
+        SetDay(c, e.TransferOnDay);
+        ElectoralPolitics.Tick(c);
+        Check(PartyPolitics.RulingOf(n) == w && e.TransferOnDay < 0 && (Rulers.HasDualExecutive(n) ? n.HeadOfGovernmentPartyId : n.HeadOfStatePartyId) == w.Id,
+            "on the day of the hand-over the winner takes office with its party and puts its government together");
+    }
+
+    private static void RefusedResult()
+    {
+        var (c, n, r, t, w) = Defeated(47);
+        var e = n.Elections;
+        var next = n.NextElectionDay;
+        n.PoliticalPoints = 1000f;
+        new ElectionCommand { IssuerId = n.Id, Action = ElectionAction.RefuseResult }.Apply(c);
+        Check(e.TransferOnDay < 0 && e.Result == "Incumbent refused to leave" && PartyPolitics.RulingOf(n) == r && n.Parties.Minority &&
+              n.Parties.CoalitionDeadlineDay < 0 && n.Ideology == "conservatism",
+            "the result refused, the government voted out stays as it stands: a minority of the new seats");
+        var since = c.Chronicle.Entries[^1].Sequence;
+        var d0 = c.ElapsedDays;
+        for (var day = d0 + 1; day <= d0 + 200; day++)
+        {
+            SetDay(c, day);
+            PartyPolitics.Tick(c);
+            GovernmentPromises.Tick(c);
+        }
+        Check(PartyPolitics.RulingOf(n) == r && t.Role == PartyRole.Opposition && w.Role == PartyRole.Opposition && n.Parties.Minority &&
+              n.Parties.SnapElectionDay < 0 && n.NextElectionDay == next &&
+              !c.Chronicle.Entries.Any(l => l.Sequence > since && l.ActorId == n.Id && l.Kind is PartyPolitics.CoalitionKind or PartyPolitics.SnapKind),
+            "and for 200 days it seeks no partner - not the party it kept from power, not the one within reach - and calls no snap election: the next election is the calendar's");
     }
 
     private static void Settled()
@@ -609,6 +702,104 @@ public static class PoliticsStepSixTests
             "every new line is translated into Russian, its placeholders kept");
         var description = ru.First(p => p.Key.StartsWith("On: your country lives", StringComparison.Ordinal)).Value;
         Check(Regex.IsMatch(description, @"\bтвоя\b|\bты\b|\bтвоей\b"), "the option's Russian text speaks to the player with «ты»");
+    }
+
+    // ---- I.9.5: the passive rules for a player's country and the computer's -------------------------
+
+    /// <summary>
+    /// One seed, three worlds on the same passive passes - elections, parties, chamber, promises and
+    /// governance transitions every day, a successor in the countries without elections on one day -
+    /// from day 730 (a successor's drift waits for it) for 420 days, elections spread over them. Every
+    /// country at peace that nobody plays is the player's in two of them and the computer's in the
+    /// first. The computer's only commands on these passes are its answer to an election it lost (and
+    /// a postponement at war, kept out by peace): the player gives the same answer on the same day,
+    /// the rest is the rules'. With PoliticsStrikesPlayers on the player's world is the computer's,
+    /// fingerprint for fingerprint; with it off the same countries keep their politics and it is not.
+    /// </summary>
+    private static void PassiveParity()
+    {
+        // A weekly roll of GovernanceEvents forty times the game's, so that transitions reach the
+        // player's countries inside the window (the same in every world).
+        GovernanceEvents.Merge("{\"base\": 0.2}");
+        try { PassiveParityWorlds(); }
+        finally { GovernanceEvents.ResetCatalog(); }
+    }
+
+    private static void PassiveParityWorlds()
+    {
+        const int seed = 57, days = 420, start = 730;
+        var computer = Campaign.CreateBootstrap(seed);
+        var player = Campaign.CreateBootstrap(seed);
+        var kept = Campaign.CreateBootstrap(seed);
+        kept.Defines.PoliticsStrikesPlayers = false;
+        var worlds = new[] { computer, player, kept };
+        foreach (var w in worlds)
+        {
+            SetDay(w, start);
+            FillWeek(w);
+            ElectoralPolitics.Tick(w);
+        }
+        var marked = computer.Nations
+            .Where(n => n.Population > 0 && n.Movement is null && !n.IsHuman && !Warfare.OpenWars(computer).Any(w => !w.Ended && w.Involves(n.Id)))
+            .Select(n => n.Id).ToList();
+        foreach (var w in new[] { player, kept })
+            foreach (var id in marked) w.NationById(id).IsHuman = true;
+        var d0 = computer.ElapsedDays;
+        foreach (var w in worlds)
+            foreach (var n in w.Nations)
+                if (n.Elections is { Suspended: false } && n.NextElectionDay > d0)
+                    n.NextElectionDay = d0 + 5 + (n.Id * 37) % (days - 60);
+        var electing = marked.Where(id => PartyPolitics.ElectsParties(computer, computer.NationById(id))).ToList();
+        var rounds = electing.ToDictionary(id => id, id => computer.NationById(id).Elections?.Round ?? 0);
+        var successors = marked.Where(id => !ElectoralPolitics.Eligible(computer.NationById(id))).ToList();
+        int handOvers = 0, refusals = 0, transitions = 0, drifts = 0, keptTransitions = 0;
+        for (var day = 1; day <= days; day++)
+        {
+            foreach (var w in worlds)
+            {
+                SetDay(w, d0 + day);
+                ElectoralPolitics.Tick(w);
+            }
+            // A hand-over the computer answered on the day of its election, the player answers the same way.
+            foreach (var id in marked)
+            {
+                var mine = computer.NationById(id).Elections;
+                var theirs = player.NationById(id).Elections;
+                if (theirs is not { TransferOnDay: >= 0 } || theirs.LastDay != d0 + day || mine is not { TransferOnDay: < 0 }) continue;
+                var refused = mine.Result == "Incumbent refused to leave";
+                new ElectionCommand { IssuerId = id, Action = refused ? ElectionAction.RefuseResult : ElectionAction.AcceptResult }.Apply(player);
+                handOvers++;
+                if (refused) refusals++;
+            }
+            foreach (var w in worlds)
+            {
+                PartyPolitics.Tick(w);
+                ParliamentaryPolitics.Tick(w);
+                GovernmentPromises.Tick(w);
+                GovernanceEvents.Tick(w);
+            }
+            transitions += computer.GovernanceRecent.Count(r => marked.Contains(r.Nation.Id));
+            keptTransitions += kept.GovernanceRecent.Count(r => marked.Contains(r.Nation.Id));
+            if (day != 120) continue;
+            foreach (var id in successors)
+                foreach (var w in worlds)
+                {
+                    var n = w.NationById(id);
+                    var was = n.Ideology;
+                    Rulers.ReplaceHeadOfState(w, n, "ruler_died");
+                    if (w == computer && n.Ideology != was) drifts++;
+                }
+        }
+        var elections = electing.Sum(id => (computer.NationById(id).Elections?.Round ?? 0) - rounds[id]);
+        Console.WriteLine($"INFO politics step 6: parity on seed {seed}, {marked.Count} countries the player's: {elections} elections from parties, " +
+                          $"{handOvers} hand-overs answered ({refusals} refused), {transitions} governance transitions, {drifts} successors' drifts");
+        Check(electing.Count > 20 && elections > 20 && handOvers > 0 && transitions > 0 && drifts > 0,
+            $"the window holds what the gates guard: elections from parties ({elections}), lost ones answered ({handOvers}), governance transitions ({transitions}) and successors' drifts ({drifts}) in the player's countries");
+        var print = CampaignFingerprint.Of(computer);
+        Check(CampaignFingerprint.Of(player) == print,
+            "with PoliticsStrikesPlayers on, an idle player's country and the computer's give one fingerprint on the passive rules");
+        Check(CampaignFingerprint.Of(kept) != print && keptTransitions == 0,
+            "with it off the same countries keep their politics: no governance transition reaches them, and the world parts");
     }
 
     // ---- helpers ------------------------------------------------------------------------------------
