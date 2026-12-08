@@ -33,6 +33,8 @@
   "shell.ws.eco.ribbon_debt": "DEBT / GDP",
   "shell.ws.eco.ribbon_inflation": "INFLATION",
   "shell.ws.eco.rev_exp_fmt": "+{0} / −{1}",
+  "shell.ws.eco.at_current_rates_fmt": "At current rates: {0} a week",
+  "shell.ws.eco.settled_balance_tip_fmt": "Weekly balance, as in the top panel: {0}\nRevenue {1}, spending {2}, every budget line counted.",
   "shell.ws.eco.credit_headroom_fmt": "Credit {0}",
   "shell.ws.eco.inflation_cool": "Stable prices",
   "shell.ws.eco.inflation_warm": "Elevated pressure",

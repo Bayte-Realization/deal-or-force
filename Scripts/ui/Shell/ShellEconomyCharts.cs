@@ -345,20 +345,23 @@ internal static class ShellEconomyCharts
         }
     }
 
-    public static void DrawBalanceMeter(Control meter, Nation n)
+    /// <summary>
+    /// Revenue against spending, from the same settled figures as the balance label and the top panel.
+    /// The well is the larger of the two. The fill is revenue's share of it (green when revenue covers
+    /// spending, red when not) and the tick marks spending, so a surplus is a full green fill with the
+    /// tick short of the end, and a deficit a red fill that stops short of a tick at the end - never a
+    /// full red bar for a shortfall of a few per cent.
+    /// </summary>
+    public static void DrawBalanceMeter(Control meter, float revenue, float expenses)
     {
-        if (n is null) return;
         var w = meter.Size.X;
         var h = meter.Size.Y;
         if (w <= 4f) return;
 
         meter.DrawRect(new Rect2(0, 1, w, h - 2), Ui.Colour("shell.well_top"));
-        var rev = MathF.Max(0.001f, n.WeeklyTaxIncome + n.WeeklyTariffIncome);
-        var exp = MathF.Max(0.001f, n.WeeklyExpenses);
-        var denom = MathF.Max(rev, exp);
-        var fillCol = rev >= exp ? Ui.Colour("shell.state.positive", 0.72f) : Ui.Colour("shell.state.negative", 0.78f);
-        meter.DrawRect(new Rect2(0, 1, Math.Clamp(exp / denom, 0f, 1f) * w, h - 2), fillCol);
-        meter.DrawRect(new Rect2(Math.Clamp(rev / denom * w - 1f, 0f, w - 2f), 0, 2f, h), Ui.Colour("shell.paper"));
+        var fillCol = revenue >= expenses ? Ui.Colour("shell.state.positive", 0.72f) : Ui.Colour("shell.state.negative", 0.78f);
+        meter.DrawRect(new Rect2(0, 1, BudgetReading.MeterFill(revenue, expenses) * w, h - 2), fillCol);
+        meter.DrawRect(new Rect2(Math.Clamp(BudgetReading.MeterMarker(revenue, expenses) * w - 1f, 0f, w - 2f), 0, 2f, h), Ui.Colour("shell.paper"));
     }
 
     public static void DrawTreasuryChart(Control chart, ShellContext ctx, Campaign world, Nation n)

@@ -1,6 +1,9 @@
 {
   "Page {0} / {1}": "Страница {0} / {1}",
   "Once unlocked: {0} week(s) at this pace.": "После открытия доступа: около {0} нед.",
+  "Once unlocked: {0} week at this pace.": "После открытия доступа: примерно {0} неделя.",
+  "Once unlocked: {0} week at this pace.|few": "После открытия доступа: примерно {0} недели.",
+  "Once unlocked: {0} week at this pace.|many": "После открытия доступа: примерно {0} недель.",
   "Catalogue": "Каталог",
   "Dependencies": "Связи",
   "Any status": "Любая готовность",

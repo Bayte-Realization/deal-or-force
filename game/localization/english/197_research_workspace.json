@@ -1,6 +1,9 @@
 {
   "Page {0} / {1}": "Page {0} / {1}",
   "Once unlocked: {0} week(s) at this pace.": "Once unlocked: {0} week(s) at this pace.",
+  "Once unlocked: {0} week at this pace.": "Once unlocked: {0} week at this pace.",
+  "Once unlocked: {0} week at this pace.|few": "Once unlocked: {0} weeks at this pace.",
+  "Once unlocked: {0} week at this pace.|many": "Once unlocked: {0} weeks at this pace.",
   "Catalogue": "Catalogue",
   "Dependencies": "Dependencies",
   "Any status": "Any status",

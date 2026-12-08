@@ -38,6 +38,8 @@ internal sealed class ShellEconomyWorkspaceView
 
     private ScrollContainer _rightScroll;
     private Label _balanceBigLabel;
+    private float _meterRevenue;
+    private float _meterExpenses;
     private Control _balanceMeter;
     private Label _forecastNoteLabel;
     private Label _treasuryReportLabel;
@@ -419,8 +421,7 @@ internal sealed class ShellEconomyWorkspaceView
         rightCol.AddChild(dblRule);
 
         _balanceMeter = new Control { CustomMinimumSize = new Vector2(0, 10) };
-        _balanceMeter.Draw += () => ShellEconomyCharts.DrawBalanceMeter(_balanceMeter,
-            ObserverUiRules.ResolveInspectedNation(_ctx.World, _ctx.GetSelectedNation?.Invoke(), preferLanded: true));
+        _balanceMeter.Draw += () => ShellEconomyCharts.DrawBalanceMeter(_balanceMeter, _meterRevenue, _meterExpenses);
         rightCol.AddChild(_balanceMeter);
 
         _forecastNoteLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -686,19 +687,28 @@ internal sealed class ShellEconomyWorkspaceView
         _expSumLabel.Text = Fmt.Money(expTotal);
         ShellEconomyCharts.RefreshTaxEfficiencyBanner(_ctx, _taxEfficiencyBanner, n, weeklyOut, atWar);
 
-        var bal = revTotal - expTotal;
+        // One source for the balance: what the weekly pass settled, as the top panel and the treasury follow.
+        // The rows above are only the lines the player sets, so their sum is not the balance.
+        var reading = BudgetReading.Of(n, weeklyOut, atWar);
+        var bal = reading.Balance;
         var debtPct = (sheet.Principal / MathF.Max(0.01f, n.Gdp)) * 100f;
         var inflPct = n.Inflation * 100f;
 
-        ShellEconomyCharts.RefreshFiscalSummaryRibbon(_ribbon, n, sheet, revTotal, expTotal, bal, debtPct, inflPct);
+        ShellEconomyCharts.RefreshFiscalSummaryRibbon(_ribbon, n, sheet, reading.Revenue, reading.Expenses, bal, debtPct, inflPct);
         ShellEconomyCharts.RefreshBaseMetricsStrip(_baseStrip, world, n);
 
         _balanceBigLabel.Text = Fmt.MoneyDelta(bal);
         _balanceBigLabel.AddThemeColorOverride("font_color", Ui.Colour(bal < -0.0005f ? "shell.state.negative_text" : "shell.state.positive"));
+        _meterRevenue = reading.Revenue;
+        _meterExpenses = reading.Expenses;
         _balanceMeter.QueueRedraw();
+        _balanceBigLabel.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.settled_balance_tip_fmt", Fmt.MoneyDelta(bal), Fmt.Money(reading.Revenue), Fmt.Money(reading.Expenses)));
 
         var yrCash = n.Treasury + bal * 52f;
         _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
+        if (reading.PlannedDiffers)
+            _forecastNoteLabel.Text += "
+" + Loc.Format("shell.ws.eco.at_current_rates_fmt", Fmt.MoneyDelta(reading.PlannedBalance));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 

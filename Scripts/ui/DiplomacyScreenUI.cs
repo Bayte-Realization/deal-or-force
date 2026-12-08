@@ -1888,11 +1888,11 @@ public partial class DealOrForceGame
         var ourLost = CountLostHomeland(world, player, nation, out var ourLostNames);
         if (ourLost > 0)
             AddPill(Simulation.Loc.Format("dyn.ui.revanchism_badge_ours_fmt", ourLost), "shell.state.warning_text",
-                Simulation.Loc.Format("dyn.ui.revanchism_tip_ours_fmt", ourLost, ourLostNames));
+                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_ours_fmt", ourLost), ourLost, ourLostNames));
         var theirLost = CountLostHomeland(world, nation, player, out var theirLostNames);
         if (theirLost > 0)
             AddPill(Simulation.Loc.Format("dyn.ui.revanchism_badge_theirs_fmt", theirLost), "shell.state.negative_text",
-                Simulation.Loc.Format("dyn.ui.revanchism_tip_theirs_fmt", theirLost, theirLostNames));
+                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_theirs_fmt", theirLost), theirLost, theirLostNames));
     }
 
     internal static void AppendShellDiplomacyDynamismCard(
@@ -1925,12 +1925,12 @@ public partial class DealOrForceGame
         }
         var ourLost = CountLostHomeland(world, player, nation, out var ourNames);
         if (ourLost > 0)
-            AddNote(Simulation.Loc.Format("dyn.ui.revanchism_we_claim_fmt", ourLost, ourNames),
-                "shell.state.warning_text", Simulation.Loc.Format("dyn.ui.revanchism_tip_ours_fmt", ourLost, ourNames));
+            AddNote(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_we_claim_fmt", ourLost), ourLost, ourNames),
+                "shell.state.warning_text", Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_ours_fmt", ourLost), ourLost, ourNames));
         var theirLost = CountLostHomeland(world, nation, player, out var theirNames);
         if (theirLost > 0)
-            AddNote(Simulation.Loc.Format("dyn.ui.revanchism_they_claim_fmt", theirLost, theirNames),
-                "shell.state.negative_text", Simulation.Loc.Format("dyn.ui.revanchism_tip_theirs_fmt", theirLost, theirNames));
+            AddNote(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_they_claim_fmt", theirLost), theirLost, theirNames),
+                "shell.state.negative_text", Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_theirs_fmt", theirLost), theirLost, theirNames));
     }
 
     internal static string EraDisplayKey(GlobalEraRegime era) => era switch
@@ -2021,19 +2021,19 @@ public partial class DealOrForceGame
         if (ourLost > 0)
         {
             var ourLbl = giving(text(
-                Simulation.Loc.Format("dyn.ui.revanchism_we_claim_fmt", ourLost, ourNames),
+                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_we_claim_fmt", ourLost), ourLost, ourNames),
                 12, Ui.Colour("state.warning")));
             ourLbl.MouseFilter = MouseFilterEnum.Pass;
-            ourLbl.TooltipText = Ui.Tip(Simulation.Loc.Format("dyn.ui.revanchism_tip_ours_fmt", ourLost, ourNames));
+            ourLbl.TooltipText = Ui.Tip(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_ours_fmt", ourLost), ourLost, ourNames));
             box.AddChild(ourLbl);
         }
         if (theirLost > 0)
         {
             var theirLbl = giving(text(
-                Simulation.Loc.Format("dyn.ui.revanchism_they_claim_fmt", theirLost, theirNames),
+                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_they_claim_fmt", theirLost), theirLost, theirNames),
                 12, Ui.Colour("state.negative")));
             theirLbl.MouseFilter = MouseFilterEnum.Pass;
-            theirLbl.TooltipText = Ui.Tip(Simulation.Loc.Format("dyn.ui.revanchism_tip_theirs_fmt", theirLost, theirNames));
+            theirLbl.TooltipText = Ui.Tip(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_theirs_fmt", theirLost), theirLost, theirNames));
             box.AddChild(theirLbl);
         }
     }
