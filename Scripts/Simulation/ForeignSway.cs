@@ -624,7 +624,7 @@ public static partial class ForeignSway
         }
         entering.Clear();
         // Step 12 (II.12): a country born of a rising a power backed starts with that power's stake high.
-        if (scratch.ThresholdsOn && firstReview && !fill) SplinterBorn(c, target, scratch.Sponsors);
+        if (scratch.ThresholdsOn && firstReview && !fill) SplinterBorn(c, target);
         target.SwayPassiveDay = c.ElapsedDays;
     }
 

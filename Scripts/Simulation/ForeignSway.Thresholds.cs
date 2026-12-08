@@ -506,19 +506,71 @@ public static partial class ForeignSway
 
     // ---- the second path to land: a country born of a backed rising (II.12) ---------------------------
 
-    /// <summary>
-    /// The first review of a country that seceded (it has a parent and is no faction): each power that
-    /// backed a proxy war in it has its stake raised to SponsoredSplinterStake once.
-    /// </summary>
-    private static void SplinterBorn(Campaign c, Nation target, List<int> sponsors)
+    // A country "born of a backed rising" (II.12: born with stake 80 to its sponsor) is marked on two days, the
+    // same rule on both: a power arming it (ProxyWars, a sponsorship still live) in a war against the state it
+    // broke from (SecededFromId on the other side), while it is a country and no faction - a faction fights for
+    // the whole state, not to leave it, and the one that wins takes the state over (Factions.TakeOver,
+    // SettleCivilWarSurvivors clear SecededFromId then). The first day is its first review: a movement armed
+    // before it took its ground is backed the week it is born. The second is the day its war ends with it
+    // standing (SecessionStands): a country born in a civil war is reviewed within a week of its birth, mostly
+    // before anybody backs it, and ProxyWars ends the backing as "war over" before the next review would see it.
+
+    /// <summary>The first review of a country that seceded: each power arming its rising has its stake raised once.</summary>
+    private static void SplinterBorn(Campaign c, Nation target)
     {
-        if (target.SecededFromId < 0 || target.FactionId.Length > 0 || sponsors.Count == 0) return;
-        for (var i = 0; i < sponsors.Count; i++)
+        if (target.SecededFromId < 0 || target.FactionId.Length > 0) return;
+        var all = c.Sponsorships;
+        for (var i = 0; i < all.Count; i++)
+            if (all[i].ClientId == target.Id && BacksRising(c, all[i], target))
+                MarkSplinter(c, target, all[i].SponsorId);
+    }
+
+    /// <summary>
+    /// A war has ended and the peace has settled who stands (Factions.SettleCivilWarSurvivors): each power whose
+    /// arming of a rising in it was live to the end has its stake in the country that stands raised once, the
+    /// stake made if there is none (a place freed for it as for a counterweight). Reads the war's own
+    /// sponsorships, before ProxyWars ends them; a war no power armed a rising in costs a walk of the list.
+    /// </summary>
+    internal static void SecessionStands(Campaign c, StrategicWar war)
+    {
+        if (c is null || war is null || !ThresholdsOn(c) || c.Sponsorships.Count == 0) return;
+        var all = c.Sponsorships;
+        for (var i = 0; i < all.Count; i++)
         {
-            if (StakeOf(target, sponsors[i]) is not { SplinterBacked: false } stake) continue;
+            var s = all[i];
+            if (s.Ended || s.WarId != war.Id || c.NationById(s.ClientId) is not { } client || !c.HasOwnedLand(client) ||
+                !BacksRising(c, s, client)) continue;
+            MarkSplinter(c, client, s.SponsorId);
+        }
+    }
+
+    /// <summary>A live sponsorship of this country by a country, in a war against the state it rose against.</summary>
+    private static bool BacksRising(Campaign c, Sponsorship s, Nation client)
+    {
+        if (s.Ended || s.WarId < 0 || s.SponsorId == client.Id || client.SecededFromId < 0 || client.FactionId.Length > 0 ||
+            !IsCountry(c, client) || !IsCountry(c, c.NationById(s.SponsorId))) return false;
+        var war = c.WarById(s.WarId);
+        return war is not null && war.Involves(client.Id) && war.Involves(client.SecededFromId) &&
+               war.IsAttacking(client.Id) != war.IsAttacking(client.SecededFromId);
+    }
+
+    /// <summary>The sponsor's stake in the country raised to SponsoredSplinterStake once, made if there is none.</summary>
+    private static void MarkSplinter(Campaign c, Nation target, int sponsorId)
+    {
+        var scratch = Scratch;
+        var removedBefore = scratch.Removed.Count;
+        var stake = StakeOf(target, sponsorId) ?? Admit(c, target, sponsorId, float.PositiveInfinity);
+        if (stake is { SplinterBacked: false })
+        {
             stake.Stake = MathF.Max(stake.Stake, Math.Clamp(c.Defines.SponsoredSplinterStake, 0f, 100f));
             stake.SplinterBacked = true;
             c.SwayCounters.SplintersBacked++;
+            Tiers(c.Defines, target.SwayStakes);
+        }
+        for (var i = scratch.Removed.Count - 1; i >= removedBefore; i--)
+        {
+            WritePairTerm(c, target, scratch.Removed[i]);
+            scratch.Removed.RemoveAt(i);
         }
     }
 
