@@ -98,7 +98,8 @@ public static class AllianceSystem
             // The awake rows come from the shared walk of the table (ProtectorIndex.EdgeRelations);
             // the sleeping table is small and is read whole. The lists are sorted by id below, so
             // the order the rows arrive in decides nothing.
-            AddRows(campaign, campaign.Caches.Protectors.EdgeRelations(campaign));
+            var edgeCount = campaign.Caches.Protectors.EdgeRelations(campaign, out var edgeRows);
+            for (var i = 0; i < edgeCount; i++) AddRow(campaign, edgeRows[i]);
             AddTable(campaign, campaign.DormantRelations);
             foreach (var list in _allies.Values)
                 if (list.Count > 1) list.Sort(static (left, right) => left.Id.CompareTo(right.Id));
@@ -106,24 +107,23 @@ public static class AllianceSystem
             _stanceVersion = stanceVersion;
         }
 
-        private void AddTable(Campaign campaign, Dictionary<long, DiplomaticRelation> table) =>
-            AddRows(campaign, table.Values);
-
-        private void AddRows(Campaign campaign, IEnumerable<DiplomaticRelation> rows)
+        private void AddTable(Campaign campaign, Dictionary<long, DiplomaticRelation> table)
         {
-            foreach (var relation in rows)
-            {
-                if (relation.Stance != DiplomaticStance.Allied) continue;
-                var a = campaign.NationById(relation.A);
-                var b = campaign.NationById(relation.B);
-                if (a is null || b is null || a.Id == b.Id) continue;
-                if (!_allies.TryGetValue(a.Id, out var aList))
-                    _allies[a.Id] = aList = _pool.Count > 0 ? _pool.Pop() : new List<Nation>();
-                aList.Add(b);
-                if (!_allies.TryGetValue(b.Id, out var bList))
-                    _allies[b.Id] = bList = _pool.Count > 0 ? _pool.Pop() : new List<Nation>();
-                bList.Add(a);
-            }
+            foreach (var relation in table.Values) AddRow(campaign, relation);
+        }
+
+        private void AddRow(Campaign campaign, DiplomaticRelation relation)
+        {
+            if (relation.Stance != DiplomaticStance.Allied) return;
+            var a = campaign.NationById(relation.A);
+            var b = campaign.NationById(relation.B);
+            if (a is null || b is null || a.Id == b.Id) return;
+            if (!_allies.TryGetValue(a.Id, out var aList))
+                _allies[a.Id] = aList = _pool.Count > 0 ? _pool.Pop() : new List<Nation>();
+            aList.Add(b);
+            if (!_allies.TryGetValue(b.Id, out var bList))
+                _allies[b.Id] = bList = _pool.Count > 0 ? _pool.Pop() : new List<Nation>();
+            bList.Add(a);
         }
     }
 

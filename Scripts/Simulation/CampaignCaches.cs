@@ -116,36 +116,48 @@ internal sealed partial class CampaignCaches
 
     internal sealed class AiTemperamentCache
     {
-        // One generation per day; readers take the current one without a lock, because the
-        // workers of a parallel pass all ask for the same few thousand rows at once.
-        private sealed class Generation
+        // Sixteen stripes by country: the workers of a parallel pass ask for the same few
+        // thousand rows at once, and one lock for all of them made them queue. A stripe keeps
+        // its own day and clears its own table, so nothing is allocated from one day to the next.
+        private const int Stripes = 16;
+
+        private sealed class Stripe
         {
-            public readonly int Day;
-            public readonly System.Collections.Concurrent.ConcurrentDictionary<int, DealOrForce.Simulation.AiTemperament.Character> Characters = new();
-            public Generation(int day) { Day = day; }
+            public readonly object Gate = new();
+            public int Day = int.MinValue;
+            public readonly Dictionary<int, DealOrForce.Simulation.AiTemperament.Character> Characters = new();
         }
 
-        private readonly object _gate = new();
-        private volatile Generation _generation = new(int.MinValue);
+        private readonly Stripe[] _stripes = CreateStripes();
+
+        private static Stripe[] CreateStripes()
+        {
+            var stripes = new Stripe[Stripes];
+            for (var i = 0; i < stripes.Length; i++) stripes[i] = new Stripe();
+            return stripes;
+        }
 
         public bool TryGet(int day, int nationId, out DealOrForce.Simulation.AiTemperament.Character character)
         {
-            var generation = _generation;
-            if (generation.Day != day)
+            var stripe = _stripes[nationId & (Stripes - 1)];
+            lock (stripe.Gate)
             {
-                lock (_gate)
+                if (stripe.Day != day)
                 {
-                    generation = _generation;
-                    if (generation.Day != day) _generation = generation = new Generation(day);
+                    stripe.Day = day;
+                    stripe.Characters.Clear();
                 }
+                return stripe.Characters.TryGetValue(nationId, out character);
             }
-            return generation.Characters.TryGetValue(nationId, out character);
         }
 
         public void Store(int day, int nationId, DealOrForce.Simulation.AiTemperament.Character character)
         {
-            var generation = _generation;
-            if (generation.Day == day) generation.Characters[nationId] = character;
+            var stripe = _stripes[nationId & (Stripes - 1)];
+            lock (stripe.Gate)
+            {
+                if (stripe.Day == day) stripe.Characters[nationId] = character;
+            }
         }
     }
 
@@ -260,40 +272,53 @@ internal sealed partial class CampaignCaches
 
     internal sealed class ExclaveSurveyCache
     {
-        // One generation per (map, revisions); readers take the current one without a lock.
-        private sealed class Generation
+        // Sixteen stripes by country, each with its own (map, revisions) key and table: one lock
+        // for every country made the workers of a parallel pass queue, and a table cleared in
+        // place allocates nothing when the key moves.
+        private const int Stripes = 16;
+
+        private sealed class Stripe
         {
-            public readonly ProvinceTopology Map;
-            public readonly int MapRevision, CapitalRevision;
-            public readonly System.Collections.Concurrent.ConcurrentDictionary<int, StrategicExclaves.Survey> Surveys = new();
-            public Generation(ProvinceTopology map, int mapRevision, int capitalRevision)
-            { Map = map; MapRevision = mapRevision; CapitalRevision = capitalRevision; }
-            public bool Matches(ProvinceTopology map, int mapRevision, int capitalRevision) =>
-                ReferenceEquals(Map, map) && MapRevision == mapRevision && CapitalRevision == capitalRevision;
+            public readonly object Gate = new();
+            public ProvinceTopology Map;
+            public int MapRevision = -1;
+            public int CapitalRevision = -1;
+            public readonly Dictionary<int, StrategicExclaves.Survey> Surveys = new();
         }
 
-        private readonly object _gate = new();
-        private volatile Generation _generation = new(null, -1, -1);
+        private readonly Stripe[] _stripes = CreateStripes();
+
+        private static Stripe[] CreateStripes()
+        {
+            var stripes = new Stripe[Stripes];
+            for (var i = 0; i < stripes.Length; i++) stripes[i] = new Stripe();
+            return stripes;
+        }
 
         public bool TryGet(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, out StrategicExclaves.Survey survey)
         {
-            var generation = _generation;
-            if (!generation.Matches(map, mapRevision, capitalRevision))
+            var stripe = _stripes[nationMapIndex & (Stripes - 1)];
+            lock (stripe.Gate)
             {
-                lock (_gate)
+                if (!ReferenceEquals(stripe.Map, map) || stripe.MapRevision != mapRevision || stripe.CapitalRevision != capitalRevision)
                 {
-                    generation = _generation;
-                    if (!generation.Matches(map, mapRevision, capitalRevision))
-                        _generation = generation = new Generation(map, mapRevision, capitalRevision);
+                    stripe.Surveys.Clear();
+                    stripe.Map = map;
+                    stripe.MapRevision = mapRevision;
+                    stripe.CapitalRevision = capitalRevision;
                 }
+                return stripe.Surveys.TryGetValue(nationMapIndex, out survey);
             }
-            return generation.Surveys.TryGetValue(nationMapIndex, out survey);
         }
 
         public void Store(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, StrategicExclaves.Survey survey)
         {
-            var generation = _generation;
-            if (generation.Matches(map, mapRevision, capitalRevision)) generation.Surveys[nationMapIndex] = survey;
+            var stripe = _stripes[nationMapIndex & (Stripes - 1)];
+            lock (stripe.Gate)
+            {
+                if (ReferenceEquals(stripe.Map, map) && stripe.MapRevision == mapRevision && stripe.CapitalRevision == capitalRevision)
+                    stripe.Surveys[nationMapIndex] = survey;
+            }
         }
     }
 

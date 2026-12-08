@@ -72,7 +72,14 @@ internal sealed class ProtectorIndex
         public Dictionary<long, DiplomaticRelation> RelationsRef;
         public int AllianceRevision, StanceVersion, MutationVersion, MoveRevision;
         public DiplomaticRelation[] Rows;
+        public int Count;
     }
+
+    // Two buffers taken in turn, so a rebuild writes the one nobody is reading and allocates
+    // nothing once they have grown to the size of the world's alliances.
+    private readonly DiplomaticRelation[][] _edgeBuffers = { Array.Empty<DiplomaticRelation>(), Array.Empty<DiplomaticRelation>() };
+    private readonly int[] _edgeUsed = new int[2];
+    private int _edgeBuffer;
 
     private volatile EdgeList _edges;
 
@@ -83,14 +90,14 @@ internal sealed class ProtectorIndex
     /// is made again only when an alliance or guarantee changes or a row leaves or enters the
     /// table; a new neutral row cannot change the answer.
     /// </summary>
-    internal DiplomaticRelation[] EdgeRelations(Campaign c)
+    internal int EdgeRelations(Campaign c, out DiplomaticRelation[] rows)
     {
         var current = _edges;
-        if (Fresh(current, c)) return current.Rows;
+        if (Fresh(current, c)) { rows = current.Rows; return current.Count; }
         lock (_gate)
         {
             current = _edges;
-            if (Fresh(current, c)) return current.Rows;
+            if (Fresh(current, c)) { rows = current.Rows; return current.Count; }
             var next = new EdgeList
             {
                 RelationsRef = c.Relations,
@@ -99,12 +106,24 @@ internal sealed class ProtectorIndex
                 MutationVersion = DiplomaticRelation.ProtectorMutationVersion,
                 MoveRevision = c.RelationMoveRevision
             };
-            var rows = new List<DiplomaticRelation>(256);
+            _edgeBuffer ^= 1;
+            var buffer = _edgeBuffers[_edgeBuffer];
+            var count = 0;
             foreach (var rel in c.Relations.Values)
-                if (rel.Stance == DiplomaticStance.Allied || rel.GuaranteeByA || rel.GuaranteeByB) rows.Add(rel);
-            next.Rows = rows.ToArray();
+            {
+                if (rel.Stance != DiplomaticStance.Allied && !rel.GuaranteeByA && !rel.GuaranteeByB) continue;
+                if (count == buffer.Length) Array.Resize(ref buffer, Math.Max(256, buffer.Length * 2));
+                buffer[count++] = rel;
+            }
+            // Rows left over from a longer list are let go, so the buffer holds nothing the table has dropped.
+            if (_edgeUsed[_edgeBuffer] > count) Array.Clear(buffer, count, _edgeUsed[_edgeBuffer] - count);
+            _edgeUsed[_edgeBuffer] = count;
+            _edgeBuffers[_edgeBuffer] = buffer;
+            next.Rows = buffer;
+            next.Count = count;
             _edges = next;
-            return next.Rows;
+            rows = buffer;
+            return count;
         }
     }
 
@@ -173,8 +192,8 @@ internal sealed class ProtectorIndex
             _overProt.Clear();
             _overAlly.Clear();
 
-            var edgeRows = EdgeRelations(c);
-            for (var edgeIndex = 0; edgeIndex < edgeRows.Length; edgeIndex++)
+            var edgeCount = EdgeRelations(c, out var edgeRows);
+            for (var edgeIndex = 0; edgeIndex < edgeCount; edgeIndex++)
             {
                 var rel = edgeRows[edgeIndex];
                 var allied = rel.Stance == DiplomaticStance.Allied;

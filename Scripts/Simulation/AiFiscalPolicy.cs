@@ -66,10 +66,10 @@ public static class AiFiscalPolicy
             else
             {
                 // The campaign list in its own order, only this country's rows (FiscalLedgerIndex).
-                var sites = c.Caches.FiscalLedger.SitesOf(c, n.Id);
-                for (var si = 0; si < sites.Length; si++)
+                var siteCount = c.Caches.FiscalLedger.SitesOf(c, n.Id, out var sites, out var siteStart);
+                for (var si = 0; si < siteCount; si++)
                 {
-                    var project = sites[si];
+                    var project = sites[siteStart + si];
                     if (project.NationId != n.Id) continue;
                     if (!float.IsFinite(project.Cost) || !float.IsFinite(project.Paid)) return Invalid();
                     capital += PaymentsWithin(c, n, project.Cost, project.Paid, project.DurationDays, weeks);
@@ -79,10 +79,10 @@ public static class AiFiscalPolicy
         var promised = 0d;
         if (c.FeatureEnabled("deals"))
         {
-            var papers = c.Caches.FiscalLedger.PapersFrom(c, n.Id);
-            for (var di = 0; di < papers.Length; di++)
+            var paperCount = c.Caches.FiscalLedger.PapersFrom(c, n.Id, out var papers, out var paperStart);
+            for (var di = 0; di < paperCount; di++)
             {
-                var paper = papers[di];
+                var paper = papers[paperStart + di];
                 if (!paper.Pending || paper.ExpiresDay <= c.ElapsedDays || paper.FromId != n.Id) continue;
                 if (paper.From is null || !float.IsFinite(paper.From.Cash) || paper.From.Cash < 0) return Invalid();
                 // This is the sender's own existing promise, not an unaccepted incoming
