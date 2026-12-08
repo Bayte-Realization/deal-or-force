@@ -604,10 +604,13 @@ public static class InfluenceAsks
             if (record is not null) { record.Outcome = "withdrawn"; record.ClosedDay = c.ElapsedDays; }
             return new(false, Loc.Get(paper.Reason));
         }
+        if (CloseIfGone(c, paper)) return new(false, Loc.Get(paper.Reason));
         if (reply == DealReply.Decline || asker is null || target is null || ask is null)
         {
-            if (asker is not null && target is not null && ask is not null) Refuse(c, asker, target, ask, record);
+            // Closed first: a coup the refusal rolls puts the backer's ultimatum at once, and this paper, still
+            // waiting, would stand in its way (PaperWaiting).
             DealNegotiations.Close(c, paper, DealOfferState.Declined, "influence.paper.refused");
+            if (asker is not null && target is not null && ask is not null) Refuse(c, asker, target, ask, record);
             return new(false, Loc.Get(paper.Reason));
         }
         // The check once more, but not the pause the paper itself started.
@@ -636,16 +639,37 @@ public static class InfluenceAsks
         return paper;
     }
 
-    /// <summary>A paper of an ask that ran out of days (DealNegotiations.Tick): a lapse is a refusal (II.12: refusing is always possible, and has its price).</summary>
-    internal static void Lapse(Campaign c, DealOffer paper)
+    /// <summary>
+    /// A paper of an ask that ran out of days (DealNegotiations.Tick, Respond): a lapse is a refusal (II.12: refusing
+    /// is always possible, and has its price). True when the paper was closed here instead - its asker or its
+    /// addressee is no longer a country, and nobody is left to pay or be paid - so the caller does not close it again.
+    /// </summary>
+    internal static bool Lapse(Campaign c, DealOffer paper)
     {
+        if (CloseIfGone(c, paper)) return true;
         var asker = c.NationById(paper.FromId);
         var target = c.NationById(paper.ToId);
         var ask = Find(paper.SwayAsk);
-        if (asker is null || target is null || ask is null) return;
+        if (asker is null || target is null || ask is null) return false;
         var record = RecordOf(c, paper);
         Refuse(c, asker, target, ask, record);
         if (record is not null) record.Outcome = "lapsed";
+        return false;
+    }
+
+    /// <summary>
+    /// A paper whose asker or addressee is no longer a country (dead, retired, a movement again) is closed as
+    /// invalid with no price: a refusal would pay the dead country's treasury its debts, roll a coup in the
+    /// player's country for a backer that is gone and remember being pressed by nobody. True when closed.
+    /// </summary>
+    internal static bool CloseIfGone(Campaign c, DealOffer paper)
+    {
+        if (c is null || paper is null || !paper.Pending) return false;
+        if (ForeignSway.IsCountry(c, c.NationById(paper.FromId)) && ForeignSway.IsCountry(c, c.NationById(paper.ToId))) return false;
+        var record = RecordOf(c, paper);
+        if (record is not null) { record.Outcome = "invalidated"; record.ClosedDay = c.ElapsedDays; }
+        DealNegotiations.Close(c, paper, DealOfferState.Invalidated, "influence.paper.gone");
+        return true;
     }
 
     private static InfluenceAskRecord RecordOf(Campaign c, DealOffer paper)
@@ -760,6 +784,12 @@ public static class InfluenceAsks
     /// </summary>
     private static void Refuse(Campaign c, Nation asker, Nation target, InfluenceAsk ask, InfluenceAskRecord record)
     {
+        // Nobody left to pay or to be paid (a paper outliving its asker is closed before this; CloseIfGone).
+        if (!ForeignSway.IsCountry(c, asker) || !ForeignSway.IsCountry(c, target))
+        {
+            if (record is not null) { record.Outcome = "invalidated"; record.ClosedDay = c.ElapsedDays; }
+            return;
+        }
         if (record is not null) { record.Outcome = "refused"; record.ClosedDay = c.ElapsedDays; }
         var stake = ForeignSway.StakeOf(target, asker.Id);
         if (stake is not null)

@@ -60,6 +60,7 @@
   "influence.refuse.rival": "Только соперник державы, которая на тебя давит.",
   "influence.paper.refused": "Отказано. Цена отказа уплачена.",
   "influence.paper.accepted": "Принято.",
+  "influence.paper.gone": "Одной из сторон больше нет. Ничего не уплачено.",
 
   "shell.sway.asks_header": "Просьбы влияния",
   "shell.sway.ask_button": "Просить",

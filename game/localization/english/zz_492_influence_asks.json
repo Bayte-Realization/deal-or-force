@@ -60,6 +60,7 @@
   "influence.refuse.rival": "Only a rival of the power pressing on you.",
   "influence.paper.refused": "Refused. The price of refusing is paid.",
   "influence.paper.accepted": "Accepted.",
+  "influence.paper.gone": "One side is gone. Nothing was paid.",
 
   "shell.sway.asks_header": "Asks of influence",
   "shell.sway.ask_button": "Ask",

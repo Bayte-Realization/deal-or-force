@@ -189,8 +189,8 @@ public static class DealNegotiations
         if (!authorised) return new(false, Loc.Get("Only the addressed country may answer; only the proposer may withdraw."));
         if (paper.ExpiresDay <= c.ElapsedDays)
         {
-            if (paper.SwayAsk.Length > 0) InfluenceAsks.Lapse(c, paper);
-            Close(c, paper, DealOfferState.Expired, "The offer has expired.");
+            if (paper.SwayAsk.Length == 0 || !InfluenceAsks.Lapse(c, paper))
+                Close(c, paper, DealOfferState.Expired, "The offer has expired.");
             return new(false, Loc.Get(paper.Reason));
         }
         // An influence ask (II.12) is answered by its own rules: a no pays its refusal's price.
@@ -243,11 +243,13 @@ public static class DealNegotiations
         foreach (var paper in c.DealOffers.Where(o => o.Pending).ToArray())
         {
             if (++ticked % 32 == 0 || Campaign.StageOverdue()) yield return 0;
+            // An influence ask whose asker (or addressee) is no longer a country is void, with no price (II.12).
+            if (paper.SwayAsk.Length > 0 && InfluenceAsks.CloseIfGone(c, paper)) continue;
             if (paper.ExpiresDay <= c.ElapsedDays)
             {
                 // A lapsed influence ask is a refusal, with its price (II.12).
-                if (paper.SwayAsk.Length > 0) InfluenceAsks.Lapse(c, paper);
-                Close(c, paper, DealOfferState.Expired, "The offer has expired.");
+                if (paper.SwayAsk.Length == 0 || !InfluenceAsks.Lapse(c, paper))
+                    Close(c, paper, DealOfferState.Expired, "The offer has expired.");
             }
             else if (!c.FeatureEnabled("deals")) Close(c, paper, DealOfferState.Invalidated, "Deals are disabled in this campaign.");
             else if (c.NationById(paper.ToId)?.IsHuman != true)
