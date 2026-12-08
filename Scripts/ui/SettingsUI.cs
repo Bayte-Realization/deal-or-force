@@ -38,6 +38,9 @@ public partial class DealOrForceGame
         _settingsLayer.Visible = false;
         _settingsLayer.MouseFilter = MouseFilterEnum.Stop;
         AddChild(_settingsLayer);
+        // Settings open from the main menu too, before the campaign shell installs the touch scroller;
+        // without it the section buttons on the left took a finger's drag and the list never moved.
+        TouchScrollController.EnsureInstalled(this);
 
         var veil = new ColorRect { Color = MenuChromeTheme.VeilColor, MouseFilter = MouseFilterEnum.Stop };
         veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

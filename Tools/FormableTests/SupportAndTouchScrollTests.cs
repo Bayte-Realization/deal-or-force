@@ -93,6 +93,10 @@ static class SupportAndTouchScrollTests
             "NewShellUI docks and raises _formationBar above _newShellRoot");
         Check(newShellSrc.Contains("TouchScrollController.EnsureInstalled(this);", StringComparison.Ordinal),
             "NewShellUI installs TouchScrollController on shell startup");
+
+        var settingsSrc = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "SettingsUI.cs"));
+        Check(settingsSrc.Contains("TouchScrollController.EnsureInstalled(this);", StringComparison.Ordinal),
+            "SettingsUI installs TouchScrollController, so the section list scrolls by a finger from the main menu too");
     }
 
     private static void RunTouchScrollControllerContractTests(string root)
