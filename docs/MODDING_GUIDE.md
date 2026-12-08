@@ -2013,6 +2013,9 @@ any line a language has not written — so a translation is usable from its firs
 **Adding a language from a mod.** Drop `localization/<id>/_language.json` and any number of tables
 into the mod; no code, no manifest entry. The worked example is `mods/_templates/language_mod/`
 (Polish). `loc <id> template` in the console writes every line the game has to translate.
+The launcher reads the same folders (the game's and those of enabled mods): the language is on its
+picker too, and a table named `*launcher*.json` beside the descriptor (`480_launcher.json` in the base
+game; English text as the key) gives it the launcher's words - without one the launcher reads English.
 
 **Changing an existing language.** A table in `localization/french/` of your mod overrides the lines
 it names; mods load after the base game, later mods after earlier ones. A `_language.json` there

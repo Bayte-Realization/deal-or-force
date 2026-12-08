@@ -97,6 +97,18 @@ try
         "An unreadable settings file is left alone, not replaced");
     L.Use("english");
 
+    // The launcher's languages: tables, picker, the choice written, the fall back, letters not boxes.
+    Exception? languageFailure = null;
+    var languageThread = new Thread(() =>
+    {
+        try { LanguageChecks.Run((ok, message) => Check(ok, message), temporary); }
+        catch (Exception ex) { languageFailure = ex; }
+    });
+    languageThread.SetApartmentState(ApartmentState.STA);
+    languageThread.Start();
+    languageThread.Join();
+    if (languageFailure is not null) throw new Exception("Language checks failed", languageFailure);
+
     // Start options: the renderer as engine flags, the safe map as the game's own flag after `--`.
     var options = new StartOptions();
     Check(!options.EngineArguments().Any() && !options.GameArguments().Any(), "Automatic start passes nothing, so the game's own setting and fallback chain rule");

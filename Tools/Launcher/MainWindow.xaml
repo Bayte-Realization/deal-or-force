@@ -60,6 +60,21 @@
     </ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <!-- A row of the language list: the quiet button, left-aligned, the current language outlined in blue. -->
+  <Style x:Key="LanguageRow" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Padding" Value="10,6"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
+     <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+    </Border><ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Background" Value="#1B2733"/><Setter TargetName="Frame" Property="BorderBrush" Value="#7C8997"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#6DA7E6"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+   <Style.Triggers><DataTrigger Binding="{Binding Current}" Value="True">
+    <Setter Property="BorderBrush" Value="#6DA7E6"/><Setter Property="Background" Value="#1D3552"/>
+   </DataTrigger></Style.Triggers>
+  </Style>
   <!-- The one primary action: button.primary_fill / _hover / _pressed / primary_border. -->
   <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
    <Setter Property="Background" Value="#1D4477"/><Setter Property="BorderBrush" Value="#6DA7E6"/>
@@ -176,8 +191,30 @@
            RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Deal or Force">
      <Image.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.6" Color="Black"/></Image.Effect>
     </Image>
-    <Button x:Name="LanguageButton" DockPanel.Dock="Right" Click="LanguageClick" VerticalAlignment="Top" Padding="10,4" FontSize="12"
-            ToolTip="Switch the launcher and the game between English and Russian."/>
+    <!-- The language picker (0.10.3): every language the game has, each in its own name with its flag. -->
+    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Top">
+     <Button x:Name="LanguageButton" Click="LanguageClick" Padding="10,4" FontSize="12" HorizontalAlignment="Right"
+             AutomationProperties.Name="Language" ToolTip="Choose the language of the launcher and the game."/>
+     <Popup x:Name="LanguagePopup" PlacementTarget="{Binding ElementName=LanguageButton}" Placement="Bottom" StaysOpen="False"
+            AllowsTransparency="True" PopupAnimation="Fade" HorizontalOffset="0" VerticalOffset="4">
+      <Border Background="#F2111923" BorderBrush="#3B4856" BorderThickness="1" CornerRadius="4" Padding="6" Margin="0,0,8,8">
+       <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.55" Color="Black"/></Border.Effect>
+       <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="LanguageList">
+         <ItemsControl.ItemTemplate><DataTemplate>
+          <Button Click="LanguagePicked" Tag="{Binding Id}" Margin="0,0,0,3" MinWidth="230" ToolTip="{Binding EnglishName}"
+                  AutomationProperties.Name="{Binding NativeName}" Style="{StaticResource LanguageRow}">
+           <StackPanel Orientation="Horizontal">
+            <Image Source="{Binding Flag}" Width="24" Height="16" Stretch="UniformToFill" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="{Binding NativeName}" FontFamily="{Binding Font}" FontSize="14" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+           </StackPanel>
+          </Button>
+         </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </ScrollViewer>
+      </Border>
+     </Popup>
+    </StackPanel>
     <StackPanel Margin="20,6,12,0" VerticalAlignment="Top">
      <TextBlock x:Name="VersionLabel" FontSize="19" Foreground="{StaticResource TextAccent}" FontFamily="Georgia"/>
      <TextBlock x:Name="BuildLabel" Style="{StaticResource Note}" Margin="0,4,0,0"/>

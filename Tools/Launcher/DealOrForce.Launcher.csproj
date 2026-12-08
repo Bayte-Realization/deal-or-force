@@ -26,5 +26,22 @@
     <Resource Include="../../game/gfx/interface/brand/menu_world.png" Link="Art/menu_world.png" />
     <Resource Include="../../game/gfx/interface/brand_logo_banner.png" Link="Brand.png" />
     <Resource Include="../../icon.ico" Link="App.ico" />
+    <!-- The languages of the game (0.10.3): a copy of the descriptors, the launcher's tables and the flags of
+         the language list, so the launcher speaks them wherever it is started. The files on disk are read
+         on top of this copy (L.Reload). -->
+    <EmbeddedResource Include="../../game/localization/**/_language.json" LogicalName="loc/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../game/localization/**/480_launcher.json" LogicalName="loc/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Resource Include="../../game/gfx/flags/flag_gbr.png" Link="Flags/flag_gbr.png" />
+    <Resource Include="../../game/gfx/flags/flag_rus.png" Link="Flags/flag_rus.png" />
+    <Resource Include="../../game/gfx/flags/flag_fra.png" Link="Flags/flag_fra.png" />
+    <Resource Include="../../game/gfx/flags/flag_deu.png" Link="Flags/flag_deu.png" />
+    <Resource Include="../../game/gfx/flags/flag_esp.png" Link="Flags/flag_esp.png" />
+    <Resource Include="../../game/gfx/flags/flag_ita.png" Link="Flags/flag_ita.png" />
+    <Resource Include="../../game/gfx/flags/flag_bra.png" Link="Flags/flag_bra.png" />
+    <Resource Include="../../game/gfx/flags/flag_tur.png" Link="Flags/flag_tur.png" />
+    <Resource Include="../../game/gfx/flags/flag_ind.png" Link="Flags/flag_ind.png" />
+    <Resource Include="../../game/gfx/flags/flag_chn.png" Link="Flags/flag_chn.png" />
+    <Resource Include="../../game/gfx/flags/flag_twn.png" Link="Flags/flag_twn.png" />
+    <Resource Include="../../game/gfx/flags/flag_hkg.png" Link="Flags/flag_hkg.png" />
   </ItemGroup>
 </Project>
