@@ -318,9 +318,11 @@ public static class FingerprintPartsTests
         // computer runs public campaigns, which now give their sponsor a stake. Proof: with
         // Defines.SwayProgrammesEnabled false this test gives the step-9 values 14428214732943893347 /
         // 3893216703140192250 bit for bit (s1NoProgrammes above). The values below were read on this
-        // branch (FPVAL).
-        Check(s1Day30Before == 1968838742367447159UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 10712198905655696086UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        // branch (FPVAL), again after the computer's weights for the kinds were set to the kinds' band
+        // (presence 0.75, investment 0.85, the irredentist's taste for presence 1.85): the switch's proof
+        // is the same.
+        Check(s1Day30Before == 17276233856359077418UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 13655618110515678287UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

@@ -98,7 +98,7 @@
       "spearhead_share": 0.16, "advance_share_attacker": 0.70, "advance_share_defender": 0.42,
       "defend_share": 0.22, "offensive_stance": "Aggressive", "defensive_stance": "Balanced",
       "execute_planning_threshold": 0.20, "aggression": 1.4, "sociability": 0.75,
-      "sway_appetite": 1.2, "sway_vigilance": 1.2, "sway_programmes": { "presence": 1.4, "investment": 0.8 }
+      "sway_appetite": 1.2, "sway_vigilance": 1.2, "sway_programmes": { "presence": 1.85, "investment": 0.8 }
     },
     // Wants to be left alone by everybody, including its own neighbours.
     "isolated": {

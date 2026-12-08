@@ -684,17 +684,31 @@ public static class ForeignSwayProgrammeTests
         var (c, n) = Market("default");
         var actor = n[1];
         Months(c, actor, 1);
-        var target = c.Nations.First(x => ForeignSway.StakeOf(x, actor.Id) is { Programmes: not 0 });
+        // The rule is for a weekly programme: an investment ends by itself after its 12 weeks and is never
+        // stopped. The computer's first one if it is weekly, or else culture and media where its first runs,
+        // started by the same command.
+        var weekly = ForeignSwayCatalog.Programme("presence").Bit | ForeignSwayCatalog.Programme("advisers").Bit;
+        var target = c.Nations.FirstOrDefault(x => ForeignSway.StakeOf(x, actor.Id) is { } s && (s.Programmes & weekly) != 0);
+        if (target is null)
+        {
+            target = c.Nations.First(x => ForeignSway.StakeOf(x, actor.Id) is { Programmes: not 0 });
+            var start = new SwayCommand { IssuerId = actor.Id, TargetId = target.Id, Action = SwayAction.Start, Programme = "presence" };
+            start.Apply(c);
+            Check(start.Done, $"culture and media starts beside the computer's first programme ({start.Refused})");
+        }
         var stake = ForeignSway.StakeOf(target, actor.Id);
         stake.Stake = 10f;
         var stops = c.SwayCounters.StoppedByComputer;
         SetDay(c, stake.ProgrammesSinceDay + 150);
         ForeignSway.AiMonth(c, actor);
         Check(c.SwayCounters.StoppedByComputer == stops, "under 15 for five months it is kept");
+        // What ran there before: the computer may have laid an investment there in the meantime, which runs on;
+        // nothing is started in that country the month of the stop, so the stopped kind does not come back.
+        var weeklyBefore = stake.Programmes & weekly;
         SetDay(c, stake.ProgrammesSinceDay + 190);
         ForeignSway.AiMonth(c, actor);
-        Check(c.SwayCounters.StoppedByComputer > stops && (stake.Programmes == 0 || stake.ProgrammesSinceDay == c.ElapsedDays),
-            "a programme that has held the stake under 15 for half a year is stopped");
+        Check(c.SwayCounters.StoppedByComputer > stops && weeklyBefore != 0 && (stake.Programmes & weeklyBefore) == 0,
+            $"a programme that has held the stake under 15 for half a year is stopped (kinds there {weeklyBefore} -> {stake.Programmes})");
         var (w, m) = Market("default", seed: 32);
         Months(w, m[1], 1);
         var held = w.Nations.First(x => ForeignSway.StakeOf(x, m[1].Id) is { Programmes: not 0 });

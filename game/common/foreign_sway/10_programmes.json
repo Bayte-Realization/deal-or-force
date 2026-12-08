@@ -23,7 +23,10 @@
 //   public_image_weekly     each paid week the country's people think this much better of the power
 //   army_experience_weekly  each paid week the target's army gains this much experience
 //   ai_weight               how the computer weighs the kind (1 leaves the design's score), times ai_trade_agreement
-//                           in a country it holds a trade agreement with and ai_ally in its ally or subject
+//                           in a country it holds a trade agreement with and ai_ally in its ally or subject;
+//                           presence 0.75 and investment 0.85 keep each kind between 5% and 45% of programme
+//                           time over ten years (SimBench --sway, seeds 1-3: presence 40-43%, investment 15-16%,
+//                           advisers 41-44%); at 1.0 and 0.7 culture and media took 49-51% of it
 //   requires                not_at_war (a war ends every programme between the two), min_opinion of the
 //                           target's government towards the power, or_alliance (an alliance will do instead);
 //                           a week without the opinion it needs is neither paid nor grown
@@ -38,7 +41,7 @@
       "exposure": 0.001,
       // About the design's 0.05 a month.
       "public_image_weekly": 0.012,
-      "ai_weight": 1.0,
+      "ai_weight": 0.75,
       "requires": { "not_at_war": true }
     },
     "investment": {
@@ -51,7 +54,7 @@
       "one_off_to_target": 0.5,
       "trade_agreement_growth": 2.0,
       // The computer lends where it trades: the doubled growth makes it the better choice there.
-      "ai_weight": 0.7,
+      "ai_weight": 0.85,
       "ai_trade_agreement": 1.8,
       "requires": { "not_at_war": true }
     },

@@ -461,6 +461,8 @@ public static partial class ForeignSway
         public readonly int[] KindsRun = new int[32];
         /// <summary>What each kind is worth in the candidate weighed, before its price and risk.</summary>
         public readonly float[] KindWorth = new float[32];
+        /// <summary>The countries where the computer stopped a programme this month: none is started there the same month.</summary>
+        public readonly List<int> AiStopped = new(8);
         /// <summary>(country, backer) for every proxy backing in force, in the campaign's order.</summary>
         public readonly List<(int Target, int Sponsor)> Backing = new(32);
         public bool ImagesOn, OrganisationsOn;

@@ -713,7 +713,11 @@ public static partial class ForeignSway
         var day = c.ElapsedDays;
         var held = Held(c).Of(actor.Id);
 
-        // 1. What does not pay off is stopped.
+        // 1. What does not pay off is stopped, and nothing is started in that country the same month: a
+        // programme stopped for holding the stake low is not started again at once (with an investment still
+        // running there its half year would never begin anew, and the two would follow each other monthly).
+        var stopped = Scratch.AiStopped;
+        stopped.Clear();
         if (held is not null)
             for (var h = 0; h < held.Count; h++)
             {
@@ -726,7 +730,9 @@ public static partial class ForeignSway
                     var p = ForeignSwayCatalog.ProgrammeAt(BitOperations.TrailingZeroCount(bits));
                     if (p is null || p.Timed) continue;
                     if (patient && Afford(WeeklyMoney(d, p, actor, host), budget) > 0f) continue;
-                    new SwayCommand { IssuerId = actor.Id, TargetId = host.Id, Action = SwayAction.Stop, Programme = p.Id }.Apply(c);
+                    var stop = new SwayCommand { IssuerId = actor.Id, TargetId = host.Id, Action = SwayAction.Stop, Programme = p.Id };
+                    stop.Apply(c);
+                    if (stop.Done && (stopped.Count == 0 || stopped[^1] != host.Id)) stopped.Add(host.Id);
                 }
             }
         if (!(appetite > 0f)) return;
@@ -767,6 +773,7 @@ public static partial class ForeignSway
             {
                 var (targetId, value) = candidates[ci];
                 if (value * mostAff * focus * anyKind is var ceiling && (ceiling <= d.SwayAiStartScore || ceiling < bestScore)) break;
+                if (stopped.Count > 0 && stopped.Contains(targetId)) continue;
                 var host = c.NationById(targetId);
                 var stake = StakeOf(host, actor.Id);
                 var relation = CampaignDiplomacy.Peek(c, host.Id, actor.Id);

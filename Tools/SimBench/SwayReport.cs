@@ -92,6 +92,14 @@ internal static class SwayReport
         var startShares = started.Select(v => v / (float)startedAll).ToArray();
         var runningAll = Math.Max(1, last.RunningByKind.Sum());
         var runningShares = last.RunningByKind.Select(v => v / (float)runningAll).ToArray();
+        // The kinds' share of programme time over the run: what ran at each 90-day snapshot, summed. A
+        // share of starts measures how long a kind lasts as much as how often it is chosen (an investment
+        // ends after 12 weeks, the others run until stopped), so the ceiling of II.10 is read from time.
+        var weeksByKind = new long[kinds.Count];
+        foreach (var shot in snapshots.Skip(1))
+            for (var k = 0; k < weeksByKind.Length && k < shot.RunningByKind.Length; k++) weeksByKind[k] += shot.RunningByKind[k];
+        var weeksAll = Math.Max(1L, weeksByKind.Sum());
+        var timeShares = weeksByKind.Select(v => v / (float)weeksAll).ToArray();
         var everSphere = sphereHolders.Count(h => h.Value.Count > 0);
         var changedSphere = sphereHolders.Count(h => h.Value.Count > 1);
         var sphereTurnover = everSphere == 0 ? 0f : changedSphere / (float)everSphere;
@@ -134,12 +142,15 @@ internal static class SwayReport
             ("countries without anyone's weight 30-60%", Pc(last.WithoutWeight), last.WithoutWeight is >= .3f and <= .6f),
             ("spheres that changed holder over the run >= 10%", $"{Pc(sphereTurnover)} of {everSphere}", sphereTurnover >= .1f),
             ("computer countries below the median GDP running a programme >= 30%", Pc(last.SmallRunning), last.SmallRunning >= .3f),
-            ("each kind >= 5% of the computer's starts, the most frequent < 45%",
+            ("each kind >= 5% of the computer's starts",
                 string.Join(" ", kinds.Select((k, i) => $"{k.Id} {Pc(startShares[i])}")),
-                startShares.All(v => v >= .05f) && startShares.Max() < .45f),
-            ("each kind >= 5% of the programmes running at the end, the most frequent < 45%",
+                startShares.All(v => v >= .05f)),
+            ("each kind >= 5% of programme time over the run, the most frequent < 45%",
+                string.Join(" ", kinds.Select((k, i) => $"{k.Id} {Pc(timeShares[i])}")),
+                timeShares.All(v => v >= .05f) && timeShares.Max() < .45f),
+            ("each kind >= 5% of the programmes running at the end",
                 string.Join(" ", kinds.Select((k, i) => $"{k.Id} {Pc(runningShares[i])}")),
-                runningShares.All(v => v >= .05f) && runningShares.Max() < .45f),
+                runningShares.All(v => v >= .05f)),
             ("ForeignSway line: median <= 0.15 ms a day", $"{median:0.0000} ms", median <= .15f),
             ("no steady garbage: median day <= 1 KB", $"{steadyBytes:0} bytes", steadyBytes <= 1024f)
         };
