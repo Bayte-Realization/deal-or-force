@@ -73,7 +73,7 @@ public sealed partial class StrategicLineChart : Control
         _hoverIndex = Mathf.Clamp(Mathf.RoundToInt(ratio * (_days.Count - 1)), 0, _days.Count - 1);
         var reading = Simulation.Loc.Format("Day {0:N0}\n", _days[_hoverIndex]) +
                       string.Join("\n", _series.Select(series => Simulation.Loc.Format(
-                          "{0}: {1}", series.Name, Format(ValueAt(series, _hoverIndex), _format))));
+                          "{0}: {1}", DealOrForce.Simulation.Loc.Get(series.Name), Format(ValueAt(series, _hoverIndex), _format))));
         // A mark is explained where the eye is: the column the pointer is in, not a legend
         // somewhere else on the panel that would have to be counted against tick marks.
         var window = MathF.Max(0.01f, _days.Count <= 1 ? 1f : 0.6f / (_days.Count - 1));
@@ -100,7 +100,7 @@ public sealed partial class StrategicLineChart : Control
         var legendLine = 18f;
         var names = new List<(string Name, Color Color, float Width)>();
         foreach (var series in _series)
-            names.Add((series.Name, series.Color, font.GetStringSize(series.Name, HorizontalAlignment.Left, -1, legendFont).X + 28f));
+            names.Add((LocName(series.Name), series.Color, font.GetStringSize(LocName(series.Name), HorizontalAlignment.Left, -1, legendFont).X + 28f));
         var rows = 1;
         var used = 0f;
         var room = MathF.Max(80f, Size.X - 24f);
@@ -120,7 +120,7 @@ public sealed partial class StrategicLineChart : Control
         DrawStyleBox(InstrumentMaterials.Meter("surface.inset", inset: true), _plot);
         if (_days.Count == 0 || _series.Count == 0 || _series.All(series => series.Values.Count == 0))
         {
-            DrawString(font, _plot.GetCenter(), "History will appear after the first simulation week.",
+            DrawString(font, _plot.GetCenter(), DealOrForce.Simulation.Loc.Get("History will appear after the first simulation week."),
                 HorizontalAlignment.Center, -1, 12, Ui.Colour("text.hint"));
             return;
         }
@@ -215,9 +215,9 @@ public sealed partial class StrategicLineChart : Control
             legendX += name.Width;
         }
 
-        DrawString(font, new Vector2(_plot.Position.X, _plot.End.Y + 15), $"day {_days[0]:N0}",
+        DrawString(font, new Vector2(_plot.Position.X, _plot.End.Y + 15), DealOrForce.Simulation.Loc.Format("day {0}", _days[0].ToString("N0", DealOrForce.Simulation.Loc.Culture)),
             HorizontalAlignment.Left, -1, 9, Ui.Colour("chart.tick"));
-        DrawString(font, new Vector2(_plot.End.X - 90, _plot.End.Y + 15), $"day {_days[^1]:N0}",
+        DrawString(font, new Vector2(_plot.End.X - 90, _plot.End.Y + 15), DealOrForce.Simulation.Loc.Format("day {0}", _days[^1].ToString("N0", DealOrForce.Simulation.Loc.Culture)),
             HorizontalAlignment.Right, 90, 9, Ui.Colour("chart.tick"));
         // What a point is, under the axis it belongs to: history is kept weekly, then every
         // fourth week, then quarterly, so the spacing changes across a long curve. The row below
@@ -282,18 +282,22 @@ public sealed partial class StrategicLineChart : Control
         ? Format(value, format)
         : format switch
         {
+            StrategicChartFormat.MoneyBillions when Fmt.MoneyIsLocalised => Fmt.Money(value),
+            StrategicChartFormat.Percent => Fmt.Pc((value * 100f).ToString("F" + decimals) + "%"),
             StrategicChartFormat.MoneyBillions => $"{(value < 0f ? "−" : "")}${MathF.Abs(value).ToString("F" + decimals)}B",
             StrategicChartFormat.Millions => value.ToString("F" + decimals) + "M",
-            StrategicChartFormat.Percent => (value * 100f).ToString("F" + decimals) + "%",
             _ => value.ToString("F" + decimals)
         };
 
+    private static string LocName(string name) => DealOrForce.Simulation.Loc.Get(name);
+
     internal static string Format(float value, StrategicChartFormat format) => format switch
     {
+        StrategicChartFormat.MoneyBillions when Fmt.MoneyIsLocalised => Fmt.Money(value),
+        StrategicChartFormat.Percent => Fmt.Pc($"{value * 100f:0.#}%"),
         // A debt reads −$0.34B, as it does everywhere else (Fmt.Money), not $-0.34B.
         StrategicChartFormat.MoneyBillions => $"{(value < 0f ? "−" : "")}${MathF.Abs(value):0.##}B",
         StrategicChartFormat.Millions => $"{value:0.##}M",
-        StrategicChartFormat.Percent => $"{value * 100f:0.#}%",
         StrategicChartFormat.Index => $"{value:0.#}",
         _ => $"{value:0.##}"
     };
@@ -353,7 +357,7 @@ public sealed partial class StrategicBarChart : Control
         if (_hover >= 0 && _hover < _entries.Count)
         {
             var entry = _entries[_hover];
-            TooltipText = Ui.Tip(Simulation.Loc.Format("{0}: {1}", entry.Name,
+            TooltipText = Ui.Tip(Simulation.Loc.Format("{0}: {1}", Simulation.Loc.Get(entry.Name),
                               StrategicLineChart.Format(entry.Value, _format)) +
                           (string.IsNullOrWhiteSpace(entry.Detail) ? "" : "\n" + entry.Detail));
         }
@@ -368,7 +372,7 @@ public sealed partial class StrategicBarChart : Control
         DrawString(font, new Vector2(15, 24), _title, HorizontalAlignment.Left, -1, 16, Ui.Colour("text.accent"));
         DrawString(font, new Vector2(15, 43), _subtitle, HorizontalAlignment.Left, MathF.Max(40f, Size.X - 180f), 12, Ui.Colour("text.caption"));
         if (MaxScroll > 1f)
-            DrawString(font, new Vector2(Size.X - 158, 24), "Wheel for the rest", HorizontalAlignment.Right, 146, 12, Ui.Colour("text.hint"));
+            DrawString(font, new Vector2(Size.X - 158, 24), Simulation.Loc.Get("Wheel for the rest"), HorizontalAlignment.Right, 146, 12, Ui.Colour("text.hint"));
         _barRects.Clear();
         if (_entries.Count == 0) return;
 
@@ -380,7 +384,7 @@ public sealed partial class StrategicBarChart : Control
             var y = PlotTop - _scroll + index * RowHeight;
             if (y + RowHeight < PlotTop || y > Size.Y - 6f) continue;
             var entry = _entries[index];
-            DrawString(font, new Vector2(14, y + 17), entry.Name, HorizontalAlignment.Left, labelWidth - 18, 14,
+            DrawString(font, new Vector2(14, y + 17), Simulation.Loc.Get(entry.Name), HorizontalAlignment.Left, labelWidth - 18, 14,
                 index == _hover ? Ui.Colour("chart.row_hover") : Ui.Colour("text.body"));
             var background = new Rect2(labelWidth, y + 5, barWidth, 16);
             DrawStyleBox(InstrumentMaterials.Meter("surface.inset", inset: true), background);

@@ -22,7 +22,7 @@ public static class MobileTextAdapter
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex ParenHotkeyRx = new(
-        @"\s*\((?:(?:Ctrl|Shift|Maj|Alt)\+)*(?:Space|Esc|Escape|Del|Delete|F(?:1[0-2]|[1-9])|Пробел|Espace|Échap|Entrée|Suppr|[A-Z])\)",
+        @"\s*\((?:(?:Ctrl|Shift|Maj|Alt)\+)*(?:Space|Esc|Escape|Del|Delete|F(?:1[0-2]|[1-9])|Пробел|Espace|Échap|Entrée|Suppr|(?![se]\))[A-Z])\)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly (Regex Pattern, string Replacement)[] PhraseReplacements =
@@ -125,6 +125,12 @@ public static class MobileTextAdapter
         (Compile(@"\s*[·•]\s*WASD\s*:\s*[^·.\n]*"), ""),
         (CompileI(@"\s*[,;]?\s*\b(?:Ctrl|Maj|Alt)-clic\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
         (Compile(@"\bdouble-clique pour\b"), "touche deux fois pour"),
+        // Whole hints that name keys and mouse buttons: what is left for a finger is said as a finger does it.
+        (Compile(@"Clic G : revendiquer · Clic D : restituer · Maj : cadre · WASD / Clic M : déplacer la carte"),
+            "Appui : revendiquer · Appui long : restituer · Glisse : déplacer la carte"),
+        (Compile(@"\s*[;,]?\s*(?:Ctrl|Maj) (?:bascule|inverse) ; Maj sélectionne une plage"), ""),
+        (Compile(@"\s*;\s*ZQSD ou les touches configurées déplacent (?:la vue|la caméra)(?: \(WASD par défaut\))?"), ""),
+        (Compile(@"\bClic G\b"), "Appui"), (Compile(@"\bClic D\b"), "Appui long"), (Compile(@"\bClic M\b"), "Glissement à deux doigts"),
     };
 
     private static readonly (Regex Pattern, string Replacement)[] FrenchReplacements =
@@ -174,7 +180,7 @@ public static class MobileTextAdapter
 
         // Separators; spaces before . and , only - never before : ; ! ?
         (Compile(@"(?:\s*[·•]\s*){2,}"), " · "), (Compile(@"^\s*[·•]\s*|\s*[·•]\s*$"), ""),
-        (Compile(@"[ \t]+([.,])"), "$1"),
+        (Compile(@"[ \t]+([.,])(?!\p{L})"), "$1"),
         (Compile(@"\.(?:\s*\.)+"), "."),
         (Compile(@"^[\s,;.]+$"), ""),
         (Compile(@"^[\s.;:/]+(?=\p{L})"), ""),

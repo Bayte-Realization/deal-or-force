@@ -495,7 +495,7 @@ internal static class ConsoleDiplomacyCommands
             });
 
         return ConsoleContext.EscapeBb(
-            $"{nation.Tag}{DealOrForce.Simulation.Loc.Colon}{divisions.Length:N0} division(s) · {divisions.Sum(army => army.Personnel):N0} men · " +
+            $"{nation.Tag}: {divisions.Length:N0} division(s) · {divisions.Sum(army => army.Personnel):N0} men · " +
             $"{campaign.ArmyGroups.Count(group => group.NationId == nation.Id)} headquarters\n" +
             $"  fighting {divisions.Count(army => army.InBattle)} · marching {divisions.Count(army => army.IsMoving)} · " +
             $"cut off {divisions.Count(army => army.CutOff)} · recovering {divisions.Count(army => army.Recovering > 0f)}\n" +

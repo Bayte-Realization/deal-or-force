@@ -255,7 +255,7 @@ public static class HistoricalScenariosDataTests
         HashSet<string> rosterTags,
         List<int> baseLandPids,
         int minFrontier,
-        string? expectOccupiedController)
+        string expectOccupiedController)
     {
         var ownPath = Path.Combine(historyRoot, "provinces", year, "ownership.csv");
         Check(File.Exists(ownPath), $"{year} provinces/{year}/ownership.csv exists");

@@ -317,7 +317,7 @@ internal static class ShellCountryDiplomacyView
 
             var warTitle = enemies.Count == 1 ? enemies[0].DisplayName : WarNames.Of(world, war);
             top.AddChild(MakeLabel(ctx, warTitle, "shell.sans", 11, "shell.paper", clip: true, expand: true));
-            top.AddChild(MakeLabel(ctx, $"{scoreInt:+#;-#;0}%", "shell.sans", 12,
+            top.AddChild(MakeLabel(ctx, Fmt.Pc($"{scoreInt:+#;-#;0}%"), "shell.sans", 12,
                 scoreInt > 0 ? "shell.state.positive" : (scoreInt < 0 ? "shell.state.negative_text" : "shell.paper_muted"),
                 tabular: true));
 

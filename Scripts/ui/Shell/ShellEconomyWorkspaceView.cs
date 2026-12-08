@@ -484,7 +484,7 @@ internal sealed class ShellEconomyWorkspaceView
         for (var i = 0; i < 4; i++)
         {
             var idx = i;
-            var qb = new Button { Text = $"{(i + 1) * 25}%", CustomMinimumSize = new Vector2(44, 25), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
+            var qb = new Button { Text = Fmt.Pc($"{(i + 1) * 25}%"), CustomMinimumSize = new Vector2(44, 25), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
             qb.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
             qb.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             qb.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _selectedQuarter = idx; Refresh(); };
@@ -566,6 +566,9 @@ internal sealed class ShellEconomyWorkspaceView
         b.AddThemeFontOverride("font", _ctx.Font(primary ? "shell.serif_semibold" : "shell.sans"));
         b.AddThemeFontSizeOverride("font_size", Ui.Text(primary ? 14 : 12));
         b.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        // The caption is never cut: a longer word than the 126 px asks for its own width (the spacer gives way).
+        var captionWidth = _ctx.Font(primary ? "shell.serif_semibold" : "shell.sans").GetStringSize(text, HorizontalAlignment.Left, -1, Ui.Text(primary ? 14 : 12)).X + 30f;
+        b.CustomMinimumSize = new Vector2(MathF.Max(b.CustomMinimumSize.X, captionWidth), b.CustomMinimumSize.Y);
         b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); onClick(); };
         return b;
     }
@@ -710,7 +713,7 @@ internal sealed class ShellEconomyWorkspaceView
                 if (child is Button qb) qb.Disabled = isObsNow;
 
             var amt = BudgetCore.Amount(n, node.Line, weeklyOut, atWar);
-            node.RateLabel.Text = $"{(rate * 100f):0.#}%";
+            node.RateLabel.Text = Fmt.Pc($"{(rate * 100f):0.#}%");
             node.MoneyLabel.Text = Fmt.Money(amt);
             var focused = _focusedLineId == id;
             if (node.QuickBar.Visible != focused) node.QuickBar.Visible = focused;
@@ -738,7 +741,7 @@ internal sealed class ShellEconomyWorkspaceView
         _balanceMeter.QueueRedraw();
 
         var yrCash = n.Treasury + bal * 52f;
-        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), $"{debtPct:0.1}%", $"{inflPct:0.1}%");
+        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.Pc($"{debtPct:0.1}%"), Fmt.Pc($"{inflPct:0.1}%"));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 
@@ -749,7 +752,7 @@ internal sealed class ShellEconomyWorkspaceView
         ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox, n, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
         ShellEconomyCharts.PopulateSpendingStack(_ctx, _spendingStackBar, _expSharesScratch, expTotal);
 
-        _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {debtPct:0.1}% {Loc.Get("GDP")}";
+        _debtSummaryLabel.Text = Fmt.Pc($"{Fmt.Money(sheet.Principal)} · {debtPct:0.1}% {Loc.Get("GDP")}");
         var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
         var chosenAmt = maxRepay * ((_selectedQuarter + 1) * 0.25f);
         _repayAllBtn.Text = $"{Loc.Get("Repay all we can")} · {Fmt.Money(chosenAmt)}";
@@ -757,7 +760,7 @@ internal sealed class ShellEconomyWorkspaceView
         _repayAmountField.Text = Fmt.Money(chosenAmt);
         _repayPreviewLabel.Text = Loc.Format("shell.after_repay_fmt",
             Fmt.Money(MathF.Max(0f, sheet.Cash - chosenAmt)),
-            $"{((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f):0.1}%");
+            Fmt.Pc($"{((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f):0.1}%"));
 
         var chipNorm = _ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2);
         var chipOn = _ctx.PressedWellStyle(underlineBottom: true, padX: 5, padY: 2);

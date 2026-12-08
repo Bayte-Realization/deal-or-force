@@ -447,6 +447,9 @@ public partial class DealOrForceGame
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         // Five filters share the list's width: in a phone's larger type their words asked for more
         // than the column and pushed the whole window past the screen's edge, its cross with it.
+        // An expanded icon is not taken off the width the caption is trimmed to, so the cut came
+        // out under the icon with no ellipsis ("Neighbo"): the icon keeps its max width, the text the rest.
+        button.ExpandIcon = false;
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         StyleButton(button, filter == _diplomacyFilter);

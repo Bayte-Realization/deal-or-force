@@ -121,7 +121,7 @@ public partial class DealOrForceGame
         cell.SizeFlagsHorizontal = number ? SizeFlags.Fill : SizeFlags.ExpandFill;
         if (number)
         {
-            cell.CustomMinimumSize = new Vector2(66, 0); cell.HorizontalAlignment = HorizontalAlignment.Right;
+            cell.CustomMinimumSize = new Vector2(MathF.Max(66f, Ui.NumberFont.GetStringSize(cell.Text, HorizontalAlignment.Left, -1, 12).X + 6f), 0); cell.HorizontalAlignment = HorizontalAlignment.Right;
             cell.AddThemeFontOverride("font", Ui.NumberFont);
         }
         table.AddChild(cell); return cell;

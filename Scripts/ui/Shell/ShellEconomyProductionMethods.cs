@@ -276,6 +276,6 @@ internal static class ShellEconomyProductionMethods
     private static string FormatPctDelta(float mul)
     {
         var pct = (int)MathF.Round((mul - 1f) * 100f);
-        return pct >= 0 ? $"+{pct}%" : $"{pct}%";
+        return pct >= 0 ? Fmt.Pc($"+{pct}%") : Fmt.Pc($"{pct}%");
     }
 }

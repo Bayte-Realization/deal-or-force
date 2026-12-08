@@ -92,6 +92,31 @@ public static class Fmt
     /// <summary>A share of one, as whole percent.</summary>
     public static string Percent(float share) => Unit("fmt.percent", "{0}%", (share * 100f).ToString("0.#", Digits));
 
+    /// <summary>
+    /// Writes the percent sign of a ready-made string the reader's way: "20%" reads "20 %" where the
+    /// table says "{0} %". English (and a table that names no unit) keeps the string as it came.
+    /// </summary>
+    public static string Pc(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.IndexOf('%') < 0) return text;
+        var template = Loc.Get("fmt.percent");
+        if (string.IsNullOrEmpty(template) || template == "fmt.percent" || !template.StartsWith("{0}", StringComparison.Ordinal)) return text;
+        var suffix = template.Substring(3);
+        if (suffix == "%") return text;
+        return System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d)%", suffix);
+    }
+
+    /// <summary>True when the language writes money with its own units ("184,8 Md$") rather than "$184.8B".</summary>
+    public static bool MoneyIsLocalised
+    {
+        get
+        {
+            var template = Loc.Get("fmt.money.B");
+            return !string.IsNullOrEmpty(template) && template != "fmt.money.B" && template.Contains("{0}") &&
+                   !template.StartsWith("${0}", StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>A change in a share, in percentage points, sign always shown.</summary>
     public static string PercentDelta(float share)
     {

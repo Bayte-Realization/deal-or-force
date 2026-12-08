@@ -271,7 +271,7 @@ public static class ShellAlerts
             var enemyId = war.EnemiesOf(nation.Id).FirstOrDefault();
             var enemyName = campaign.NationById(enemyId)?.DisplayName ?? Loc.Get("Enemy");
             var score = (int)Math.Round(war.IsAttacking(nation.Id) ? war.WarScore : -war.WarScore);
-            warRows.Add(new("outliner:" + topic, topic, enemyName, $"{score:+#;-#;0}%",
+            warRows.Add(new("outliner:" + topic, topic, enemyName, Fmt.Pc($"{score:+#;-#;0}%"),
                 ShellAlertSeverity.Important, "Wars", war.Id));
         }
         if (warRows.Count > 0)
@@ -302,7 +302,7 @@ public static class ShellAlerts
             {
                 new("outliner:construction:lead", "construction",
                     sites.Count > 1 ? $"{siteName} x{sites.Count}" : siteName,
-                    $"{Math.Clamp(lead.Progress * 100f, 0f, 100f):0}%",
+                    Fmt.Pc($"{Math.Clamp(lead.Progress * 100f, 0f, 100f):0}%"),
                     ShellAlertSeverity.Important, "Economy", -1)
             };
             groups.Add(new("construction", Loc.Get("Construction"), rows));
@@ -319,7 +319,7 @@ public static class ShellAlerts
                 : 0f;
             groups.Add(new("research", Loc.Get("Research"), new[]
             {
-                new ShellOutlinerRow("outliner:research", "research", techTitle, $"{pct:0}%",
+                new ShellOutlinerRow("outliner:research", "research", techTitle, Fmt.Pc($"{pct:0}%"),
                     ShellAlertSeverity.Opportunity, "Research", -1)
             }));
         }
@@ -333,7 +333,7 @@ public static class ShellAlerts
                 if (!nation.Market.TryGetValue(good, out var quote)) continue;
                 var def = CommodityCatalog.Get(good);
                 marketRows.Add(new("outliner:good:" + good, "watchlist:" + good,
-                    Loc.Get(def.Name), $"{Math.Clamp(quote.Satisfaction * 100f, 0f, 100f):0}%",
+                    Loc.Get(def.Name), Fmt.Pc($"{Math.Clamp(quote.Satisfaction * 100f, 0f, 100f):0}%"),
                     quote.Satisfaction < 0.7f ? ShellAlertSeverity.Warning : ShellAlertSeverity.Opportunity,
                     "Trade", (int)good));
             }

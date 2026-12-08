@@ -92,14 +92,14 @@ internal static class ShellEconomyCharts
         UpdateMiniGauge(r.FlowFill, r.FlowRest, revTotal / MathF.Max(0.001f, revTotal + expTotal),
             Ui.Colour(bal < -0.0005f ? "shell.state.negative" : "shell.state.positive"));
 
-        r.DebtVal.Text = $"{debtPct:0.1}%";
+        r.DebtVal.Text = Fmt.Pc($"{debtPct:0.1}%");
         r.DebtVal.AddThemeColorOverride("font_color",
             Ui.Colour(debtPct > 90f ? "shell.state.negative_text" : debtPct > 55f ? "shell.state.warning_text" : "shell.paper"));
         r.DebtSub.Text = Fmt.Money(sheet.Principal);
         UpdateMiniGauge(r.DebtFill, r.DebtRest, debtPct / 140f,
             Ui.Colour(debtPct > 90f ? "shell.state.negative" : debtPct > 55f ? "shell.state.warning" : "shell.state.info"));
 
-        r.InflVal.Text = $"{inflPct:0.1}%";
+        r.InflVal.Text = Fmt.Pc($"{inflPct:0.1}%");
         r.InflVal.AddThemeColorOverride("font_color",
             Ui.Colour(inflPct > 9f ? "shell.state.negative_text" : inflPct > 4.5f ? "shell.state.warning_text" : "shell.state.positive"));
         r.InflSub.Text = Loc.Get(inflPct > 9f ? "shell.ws.eco.inflation_hot" : inflPct > 4.5f ? "shell.ws.eco.inflation_warm" : "shell.ws.eco.inflation_cool");
@@ -334,7 +334,7 @@ internal static class ShellEconomyCharts
             }
             if (frac >= 0.06f)
             {
-                var sl2 = new Label { Text = $"{pct}%", ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+                var sl2 = new Label { Text = Fmt.Pc($"{pct}%"), ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
                 sl2.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
                 sl2.AddThemeFontSizeOverride("font_size", Ui.Text(11));
                 sl2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
@@ -425,7 +425,9 @@ internal static class ShellEconomyCharts
         var xY = padT + ch + 13f;
         chart.DrawString(tabFont, new Vector2(padL, xY), Loc.Get("shell.ws.eco.chart_6m"), HorizontalAlignment.Left, 48f, 10, faint);
         chart.DrawString(tabFont, new Vector2(padL + cw * 0.5f - 20f, xY), Loc.Get("shell.ws.eco.chart_3m"), HorizontalAlignment.Center, 40f, 10, faint);
-        chart.DrawString(tabFont, new Vector2(padL + cw - 44f, xY), Loc.Get("shell.ws.eco.chart_now"), HorizontalAlignment.Right, 44f, 10, bright);
+        var nowText = Loc.Get("shell.ws.eco.chart_now");
+        var nowWidth = MathF.Max(44f, tabFont.GetStringSize(nowText, HorizontalAlignment.Left, -1, 10).X + 2f);
+        chart.DrawString(tabFont, new Vector2(padL + cw - nowWidth, xY), nowText, HorizontalAlignment.Right, nowWidth, 10, bright);
     }
 
     public static PanelContainer BuildMiniGauge(ShellContext ctx, float fraction01, Color fillColor, out ColorRect fillRect, out Control restCtrl)

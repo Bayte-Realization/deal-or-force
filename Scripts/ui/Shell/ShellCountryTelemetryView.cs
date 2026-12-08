@@ -49,14 +49,14 @@ internal static class ShellCountryTelemetryView
         var debt = SovereignFinance.Outstanding(nation);
         var debtPct = (debt / MathF.Max(0.01f, nation.Gdp)) * 100f;
         var inflPct = nation.Inflation * 100f;
-        var debtInflVal = showTreasury ? $"{debtPct:0.#}% · {inflPct:0.0}%" : $"— · {inflPct:0.0}%";
+        var debtInflVal = showTreasury ? Fmt.Pc($"{debtPct:0.#}% · {inflPct:0.0}%") : Fmt.Pc($"— · {inflPct:0.0}%");
         var debtInflTok = (showTreasury && debtPct > 90f) || nation.Inflation > 0.12f
             ? "shell.state.negative_text"
             : (showTreasury && debtPct > 55f) || nation.Inflation > 0.06f
                 ? "shell.state.warning_text"
                 : "shell.paper";
         var debtInflTip = showTreasury
-            ? Loc.Format("shell.aaa.debt_ratio_tip_fmt", Fmt.MoneyExact(debt), $"{debtPct:0.1}%", Fmt.Percent(nation.Inflation))
+            ? Loc.Format("shell.aaa.debt_ratio_tip_fmt", Fmt.MoneyExact(debt), Fmt.Pc($"{debtPct:0.1}%"), Fmt.Percent(nation.Inflation))
             : $"{Loc.Get("Inflation")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(nation.Inflation)}";
         AddPillCard(ctx, grid, "icon_inflation", Loc.Get("shell.aaa.debt_and_inflation"),
             debtInflVal, debtInflTok, tooltip: debtInflTip);

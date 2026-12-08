@@ -121,7 +121,7 @@ public static class WindowFit
         }
         // Rare by design, so it is written down: each one is a window to give a layout of its own.
         if (scale < 1f)
-            GD.Print(FormattableString.Invariant($"WINDOW_FIT {panel.Name} drawn at {scale:0.00}{DealOrForce.Simulation.Loc.Colon}needs {need.X:0}x{need.Y:0}, has {room.Size.X:0}x{room.Size.Y:0}"));
+            GD.Print(FormattableString.Invariant($"WINDOW_FIT {panel.Name} drawn at {scale:0.00}: needs {need.X:0}x{need.Y:0}, has {room.Size.X:0}x{room.Size.Y:0}"));
         panel.PivotOffset = Vector2.Zero;
         panel.Scale = new Vector2(scale, scale);
         panel.OffsetLeft = room.Position.X;

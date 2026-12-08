@@ -184,7 +184,7 @@ internal static class ConsoleDebugCommands
         if (words.Length == 0)
             return ConsoleContext.EscapeBb(string.Join("\n", campaign.Defines.Features.Keys.Concat(campaign.FeatureOverrides.Keys)
                 .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(id => id)
-                .Select(id => $"{id}{DealOrForce.Simulation.Loc.Colon}{(campaign.FeatureEnabled(id) ? "on" : "off")}")));
+                .Select(id => $"{id}: {(campaign.FeatureEnabled(id) ? "on" : "off")}")));
         if (words.Length == 1) return ConsoleContext.EscapeBb($"{words[0]}: {(campaign.FeatureEnabled(words[0]) ? "on" : "off")}");
         if (words.Length != 2 || (words[1] != "on" && words[1] != "off")) return "Usage: feature aviation on|off";
         if (ctx.GetNetworkConnected()) return "Mechanic switches must be changed by deterministic scenario scripts in multiplayer.";

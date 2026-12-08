@@ -97,7 +97,7 @@ public static class TouchAudit
         var census = Run(anyNode);
         var tag = string.IsNullOrWhiteSpace(label) ? "screen" : label.Trim();
         var head =
-            $"{tag}{DealOrForce.Simulation.Loc.Colon}{census.Buttons} buttons, {census.Labels} captions ({census.Characters:N0} characters), " +
+            $"{tag}: {census.Buttons} buttons, {census.Labels} captions ({census.Characters:N0} characters), " +
             $"{census.OuterPanels} panels ({census.Panels} with nested), {census.Targets.Count} targets; " +
             $"{census.Small.Count} under {SmallDp:0} dp, {census.Overlaps.Count} overlapping, " +
             $"{census.Targets.Count(t => t.OutsideSafeArea)} in the cut-out, {census.Clipped} captions cut. " +

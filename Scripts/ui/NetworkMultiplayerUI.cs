@@ -334,7 +334,7 @@ public partial class DealOrForceGame
     /// <summary>Tell a machine why it cannot play, then let it go once the message has had time to arrive.</summary>
     private void TurnAwayNetworkPeer(long peerId, string reason)
     {
-        GD.Print($"[net] turning away peer {peerId}{DealOrForce.Simulation.Loc.Colon}{reason}");
+        GD.Print($"[net] turning away peer {peerId}: {reason}");
         _networkStatus.Text = Simulation.Loc.Format("A player could not join: {0}", reason);
         RpcId(peerId, nameof(ClientNetworkLobbyRefusal), reason);
         var peer = _networkPeer;
@@ -799,7 +799,7 @@ public partial class DealOrForceGame
         if (!_networkRecoveryRequests.TryAcquire(peer, _networkSessionClock)) return;
         var summary = reason ?? "";
         if (summary.Length > 160) summary = summary[..160];
-        GD.Print($"[net] resynchronising peer {peer}{DealOrForce.Simulation.Loc.Colon}{summary}");
+        GD.Print($"[net] resynchronising peer {peer}: {summary}");
         SendNetworkSnapshot(peer);
     }
 

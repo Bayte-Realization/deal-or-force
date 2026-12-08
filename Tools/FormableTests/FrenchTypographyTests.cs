@@ -102,7 +102,11 @@ public static class FrenchTypographyTests
         foreach (var (from, to) in new[]
         {
             ("Clic droit pour marcher ou attaquer · Maj+clic droit ajoute une étape", "Appui long pour marcher ou attaquer"),
-            ("La molette zoome ; ZQSD ou les touches configurées déplacent la vue.", "Le pincement zoome ; ZQSD ou les touches configurées déplacent la vue."),
+            ("La molette zoome ; ZQSD ou les touches configurées déplacent la vue.", "Le pincement zoome."),
+            ("Clic G : revendiquer · Clic D : restituer · Maj : cadre · WASD / Clic M : déplacer la carte", "Appui : revendiquer · Appui long : restituer · Glisse : déplacer la carte"),
+            ("Un clic en sélectionne une. Ctrl inverse ; Maj sélectionne une plage. Utilise la barre.", "Un appui en sélectionne une. Utilise la barre."),
+            ("Exporte par .json, .yaml ou .yml", "Exporte par .json, .yaml ou .yml"),
+            ("Il reste {0} semaine(s) et la région(s) est sélectionnée(s).", "Il reste {0} semaine(s) et la région(s) est sélectionnée(s)."),
             ("Tu dessines le traité sur la carte avec le bouton gauche de la souris : les provinces", "Tu dessines le traité sur la carte avec le doigt : les provinces"),
             ("Le clic droit sur la province arrête une marche.", "L'appui long sur la province arrête une marche."),
             ("Clique sur une région du pays sur la carte.", "Touche une région du pays sur la carte."),
