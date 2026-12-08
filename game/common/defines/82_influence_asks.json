@@ -79,10 +79,12 @@
   // The computer asks once the readiness is within 0.15 of the bar, and weighs the ask's notoriety at 0.05 a point.
   "InfluenceAiBluff": 0.15,
   "InfluenceAiInfamyWeight": 0.05,
-  // A country invites a counterweight when a power holds 45 there and its readiness for that power's protection
-  // is above 0.6.
+  // A country invites a counterweight when a neighbour holds 45 there and its readiness for that neighbour's
+  // protection is above 0.6.
   "InfluenceAiCounterweightStake": 45,
   "InfluenceAiCounterweightReadiness": 0.6,
+  // A country whose invitation of a counterweight was turned down does not invite again for a year.
+  "InfluenceCounterweightWaitDays": 365,
 
   // ---- the era's norms (docs/PLAN_0_10_3_0_RU.md) --------------------------------------------------------------
   // Held here until the eras line brings them; 1 is the world of 2024. annex_infamy_mult also prices land asks.

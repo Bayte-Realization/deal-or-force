@@ -138,8 +138,10 @@ internal static class SwayReport
             ("stakes entering and leaving each 90 days (median >= 1)",
                 $"in {Median(all.Select(s => (float)s.Entered))} out {Median(all.Select(s => (float)s.Left))}",
                 Median(all.Select(s => (float)s.Entered)) >= 1 && Median(all.Select(s => (float)s.Left)) >= 1),
-            ("at most 6 stakes and passive <= 25 everywhere", $"stakes {all.Max(s => s.MostStakes)} passive {all.Max(s => s.MostPassive):0.00}",
-                all.All(s => s.MostStakes <= 6 && s.MostPassive <= 25.0001f)),
+            // Step 12: the leverages raise the level past the passive cap (debt up to +15, arms +10).
+            ("at most 6 stakes and passive <= 25 everywhere (+ the leverages' 25 with the thresholds on)", $"stakes {all.Max(s => s.MostStakes)} passive {all.Max(s => s.MostPassive):0.00}",
+                all.All(s => s.MostStakes <= 6 && s.MostPassive <= c.Defines.SwayPassiveCap +
+                    (ForeignSway.ThresholdsOn(c) ? c.Defines.DebtLeverageStake + c.Defines.MilLeverageStake : 0f) + .0001f)),
             // Step 10 (II.10): the snowball's ceiling.
             ("one power holds <= 25% of all spheres (every snapshot from the third year with >= 4 spheres)",
                 Pc(late.Where(s => s.Tiers[3] >= 4).Select(s => s.TopSphereShare).DefaultIfEmpty(0f).Max()),

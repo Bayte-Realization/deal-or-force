@@ -37,6 +37,9 @@ public sealed partial class Defines
     /// <summary>A country invites a counterweight (II.12) when a power holds at least this stake in it and its readiness for that power's protection is above the next.</summary>
     public float InfluenceAiCounterweightStake { get; set; } = 45f;
     public float InfluenceAiCounterweightReadiness { get; set; } = 0.6f;
+
+    /// <summary>A country whose invitation of a counterweight was turned down does not invite again for so many days.</summary>
+    public int InfluenceCounterweightWaitDays { get; set; } = 365;
 }
 
 /// <summary>One row of common/influence_asks (II.12, "Данные"): what a power may ask of a country through its influence, and what refusing it costs.</summary>
@@ -777,6 +780,7 @@ public static class InfluenceAsks
         }
         if (ask.Result != InfluenceAsk.Counterweight)
             OpinionSystem.Remember(c, CampaignDiplomacy.Get(c, target.Id, asker.Id), "sought_our_submission");
+        else asker.DecisionAvailableDay[CounterweightKey] = c.ElapsedDays + Math.Max(0, c.Defines.InfluenceCounterweightWaitDays);
         c.Chronicle.Record(c, "influence_ask_refused", target.Id, asker.Id, isPublic: target.IsHuman || asker.IsHuman);
         c.MarkStrategicChange();
         DiagnosticLogs.Write("simulation", $"INFLUENCE_ASK_REFUSED ask={ask.Id} by={target.Tag} to={asker.Tag} day={c.ElapsedDays}");
@@ -841,6 +845,9 @@ public static class InfluenceAsks
                     var ask = AskList[k];
                     if (ask.Result == InfluenceAsk.Counterweight || ask.AfterBackedCoupDays > 0 || !(ask.AiWeight > 0f)) continue;
                     if (Check(c, actor, target, ask, out _) != InfluenceRefusal.None) continue;
+                    // A solvent, steady country refuses for next to nothing (Free, public knowledge): the computer
+                    // does not ask it, so a refusal is never sought for its casus belli alone.
+                    if (Free(c, target)) continue;
                     var readiness = Readiness(c, target, actor, ask);
                     if (readiness < ask.MinReadiness - MathF.Max(0f, d.InfluenceAiBluff)) continue;
                     var infamy = MathF.Max(0f, ask.BaseInfamy) * EraNorm(c, ask.EraNorm) * ask.PressureInfamy;
@@ -867,7 +874,9 @@ public static class InfluenceAsks
         var d = c.Defines;
         if (actor.IsSubject || ForeignSway.Largest(actor) is not { } holder || holder.Stake < d.InfluenceAiCounterweightStake) return;
         var power = c.NationById(holder.Actor);
-        if (power is null) return;
+        // II.12: a neighbour pressing on it (S >= 45), and not while an invitation is still answered or refused lately.
+        if (power is null || !CampaignDiplomacy.SharesLandBorder(c, actor.MapIndex, power.MapIndex)) return;
+        if (actor.DecisionAvailableDay.TryGetValue(CounterweightKey, out var until) && until > c.ElapsedDays) return;
         InfluenceAsk counter = null, protection = null;
         for (var k = 0; k < AskList.Count; k++)
         {
@@ -875,7 +884,6 @@ public static class InfluenceAsks
             if (protection is null && AskList[k].Result == InfluenceAsk.CreateSubject && AskList[k].FromSubjectKind.Length == 0) protection = AskList[k];
         }
         if (counter is null || protection is null) return;
-        if (Readiness(c, actor, power, protection) <= d.InfluenceAiCounterweightReadiness) return;
         Nation best = null;
         void Consider(int id)
         {
@@ -888,7 +896,9 @@ public static class InfluenceAsks
             for (var i = 0; i < stakes.Count; i++) Consider(stakes[i].Actor);
         foreach (var mapIndex in CampaignDiplomacy.Neighbours(c, actor.MapIndex))
             if (c.NationByMapIndex(mapIndex) is { } neighbour) Consider(neighbour.Id);
-        if (best is not null) Put(c, actor.Id, best.Id, counter.Id, out _);
+        // The readiness last, where it costs most: only a country with somebody to invite weighs it.
+        if (best is not null && Readiness(c, actor, power, protection) > d.InfluenceAiCounterweightReadiness)
+            Put(c, actor.Id, best.Id, counter.Id, out _);
     }
 }
 
