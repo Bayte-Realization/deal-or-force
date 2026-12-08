@@ -507,6 +507,8 @@ public static class MovementAi
     {
         public bool Built;
         public int KnownPairCount = -1;
+        /// <summary>The campaign's RelationCreateRevision when every created relation was last in the index.</summary>
+        public int CreateKnown = -1;
         public List<DiplomaticRelation>[] ByNation = Array.Empty<List<DiplomaticRelation>>();
         public readonly HashSet<long> Seen = new();
     }
@@ -518,6 +520,7 @@ public static class MovementAi
     {
         if (campaign is null || relation is null || !OpinionIndexes.TryGetValue(campaign, out var index) || !index.Built) return;
         if (AddRelation(index, relation) && index.KnownPairCount >= 0) index.KnownPairCount++;
+        if (index.CreateKnown == campaign.RelationCreateRevision - 1) index.CreateKnown = campaign.RelationCreateRevision;
     }
 
     /// <summary>
@@ -653,9 +656,17 @@ public static class MovementAi
         var asleep = campaign.DormantRelations.Count;
         if (index.Built)
         {
+            // Rows were dropped and none made since the index last heard of every one: a walk of
+            // both tables would find nothing new, so only the count moves.
+            if (totalPairs < index.KnownPairCount && index.CreateKnown == campaign.RelationCreateRevision)
+            {
+                index.KnownPairCount = totalPairs;
+                yield break;
+            }
             foreach (var relation in campaign.Relations.Values) AddRelation(index, relation);
             foreach (var relation in campaign.DormantRelations.Values) AddRelation(index, relation);
             index.KnownPairCount = campaign.Relations.Count + campaign.DormantRelations.Count;
+            index.CreateKnown = campaign.RelationCreateRevision;
             yield break;
         }
         var rows = System.Buffers.ArrayPool<DiplomaticRelation>.Shared.Rent(Math.Max(1, awake + asleep));
@@ -681,6 +692,7 @@ public static class MovementAi
             foreach (var relation in campaign.DormantRelations.Values) AddRelation(index, relation);
         }
         index.KnownPairCount = campaign.Relations.Count + campaign.DormantRelations.Count;
+        index.CreateKnown = campaign.RelationCreateRevision;
         index.Built = true;
     }
 
@@ -688,11 +700,17 @@ public static class MovementAi
     {
         var index = OpinionIndexes.GetValue(campaign, static _ => new OpinionIndex());
         var totalPairs = campaign.Relations.Count + campaign.DormantRelations.Count;
-        if (!index.Built || index.KnownPairCount != totalPairs)
+        if (index.Built && index.KnownPairCount != totalPairs && totalPairs < index.KnownPairCount &&
+            index.CreateKnown == campaign.RelationCreateRevision)
+        {
+            index.KnownPairCount = totalPairs;
+        }
+        else if (!index.Built || index.KnownPairCount != totalPairs)
         {
             foreach (var relation in campaign.Relations.Values) AddRelation(index, relation);
             foreach (var relation in campaign.DormantRelations.Values) AddRelation(index, relation);
             index.KnownPairCount = totalPairs;
+            index.CreateKnown = campaign.RelationCreateRevision;
             index.Built = true;
         }
         if ((uint)nationId >= (uint)index.ByNation.Length) return null;
