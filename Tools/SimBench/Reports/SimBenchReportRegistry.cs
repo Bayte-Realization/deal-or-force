@@ -94,7 +94,8 @@ internal static class SimBenchReportRegistry
         "--split-regions",
         "--stress-save-dir",
         "--stress-chunks",
-        "--stress-no-profiler"
+        "--stress-no-profiler",
+        "--stress-no-save"
     };
 
     private static readonly Lazy<IReadOnlyList<RegisteredSimBenchReport>> CachedReports =

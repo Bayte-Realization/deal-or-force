@@ -204,6 +204,10 @@ internal static class StressReports
                               $"over33={chunks.Count(ms => ms > 33.3)}");
         }
 
+        // The gate for changes that must not move the simulation: the world's hash after the run.
+        Console.WriteLine($"STRESSPRINT day={campaign.ElapsedDays} fingerprint={CampaignFingerprint.Of(campaign):X16} rng={campaign.Random.State}");
+        if (ctx.Has("--stress-no-save")) return 0;
+
         // The save: written compressed as the game writes it, read back, and the map attached.
         var folder = ctx.Arg("--stress-save-dir") ?? Path.Combine(Path.GetTempPath(), "dof-stress-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);

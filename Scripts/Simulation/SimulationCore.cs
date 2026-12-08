@@ -613,7 +613,7 @@ public sealed partial class Campaign
     public readonly List<DrawnFrontLine> FrontLines = new();
     public int NextFrontLineId;
     public readonly List<LandBattle> Battles = new();
-    public readonly List<ConstructionProject> Construction = new();
+    public readonly RevisionList<ConstructionProject> Construction = new();
     public readonly List<PendingCampaignEvent> PendingEvents = new();
 
     /// <summary>
@@ -651,6 +651,9 @@ public sealed partial class Campaign
     /// </summary>
     public bool IsHumanControlled(Nation nation) => !ObserverMode && nation is { IsHuman: true };
     public readonly Dictionary<long, DiplomaticRelation> Relations = new(PairKeyComparer.Instance);
+    /// <summary>Counts every insert into and removal from <see cref="Relations"/>, so an index over its
+    /// enumeration order knows when that order may have moved.</summary>
+    internal int RelationTableRevision;
     public readonly List<int> HumanSeats = new();
     public readonly CampaignCommandQueue Commands;
     public readonly CampaignHistory History = new();

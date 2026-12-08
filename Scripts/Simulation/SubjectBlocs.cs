@@ -170,7 +170,7 @@ public static class SubjectBlocs
         foreach (var unit in campaign.SupportFormations.Where(unit => unit.NationId == absorb.Id)) unit.NationId = keep.Id;
         foreach (var order in campaign.SupportOrders.Where(order => order.NationId == absorb.Id)) order.NationId = keep.Id;
         foreach (var order in campaign.Recruitment.Where(order => order.NationId == absorb.Id)) order.NationId = keep.Id;
-        foreach (var project in campaign.Construction.Where(project => project.NationId == absorb.Id)) project.NationId = keep.Id;
+        foreach (var project in campaign.Construction.Where(project => project.NationId == absorb.Id)) project.NationId = keep.Id; campaign.Construction.Touch();
         foreach (var child in absorbChildren) child.OverlordId = keep.Id;
 
         SubjectSystem.Release(campaign, absorb);

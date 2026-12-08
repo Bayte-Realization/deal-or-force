@@ -39,7 +39,7 @@ public sealed class DealOffer
 
 public sealed partial class Campaign
 {
-    public readonly List<DealOffer> DealOffers = new();
+    public readonly RevisionList<DealOffer> DealOffers = new();
     public int NextDealOfferId = 1;
     [JsonIgnore] public int DealInboxRevision;
 }
