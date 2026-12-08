@@ -62,6 +62,14 @@ internal static class SimulationProbeReports
         var fingerprintDays = fingerprintAt + 1 < ctx.Args.Length && int.TryParse(ctx.Args[fingerprintAt + 1], out var fd) ? fd : 60;
         campaign.IsPaused = false;
         var firstDay = campaign.ElapsedDays;
+        // `--expect <file>`: the reference of step E0 (Tools/SimBench/reference/, docs/ERAS_BASELINES_RU.md).
+        // Every FINGERPRINT line of this run must equal the line of the same day in the file.
+        var expectPath = ctx.Arg("--expect");
+        var produced = new List<string>();
+        var dayZero = $"FINGERPRINT day 0: {CampaignFingerprint.Of(campaign)} " +
+                      $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)})";
+        Console.WriteLine(dayZero);
+        produced.Add(dayZero);
         for (var day = 1; day <= fingerprintDays; day++)
         {
             campaign.TickDay();
@@ -72,9 +80,14 @@ internal static class SimulationProbeReports
                 return 1;
             }
             if (day % 30 == 0 || day == fingerprintDays)
-                Console.WriteLine($"FINGERPRINT day {day}: {CampaignFingerprint.Of(campaign)} " +
-                                  $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)})");
+            {
+                var line = $"FINGERPRINT day {day}: {CampaignFingerprint.Of(campaign)} " +
+                           $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)})";
+                Console.WriteLine(line);
+                produced.Add(line);
+            }
         }
+        if (expectPath is not null && GoldenDiffers(expectPath, produced)) return 1;
         LongCampaignReport.Census(campaign, $"after {fingerprintDays} day(s)");
         {
             long groups = 0, people = 0;
@@ -84,6 +97,38 @@ internal static class SimulationProbeReports
                               $"another people {campaign.FoldedCulturePeople:N0}.");
         }
         return 0;
+    }
+
+    /// <summary>Compares the FINGERPRINT lines of a run with a reference file; prints GOLDEN_OK or every GOLDEN_DIFF.</summary>
+    private static bool GoldenDiffers(string path, List<string> produced)
+    {
+        if (!System.IO.File.Exists(path))
+        {
+            Console.WriteLine($"GOLDEN_MISSING {path}");
+            return true;
+        }
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var raw in System.IO.File.ReadAllLines(path))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("FINGERPRINT day ", StringComparison.Ordinal)) continue;
+            expected[line[..line.IndexOf(':')]] = line;
+        }
+        var diffs = 0;
+        var compared = 0;
+        foreach (var line in produced)
+        {
+            var key = line[..line.IndexOf(':')];
+            if (!expected.TryGetValue(key, out var want)) continue;
+            compared++;
+            if (want == line) continue;
+            diffs++;
+            Console.WriteLine($"GOLDEN_DIFF {key}: expected '{want[(key.Length + 2)..]}', got '{line[(key.Length + 2)..]}'");
+        }
+        if (compared == 0) { Console.WriteLine($"GOLDEN_EMPTY nothing in {path} matches the days of this run"); return true; }
+        Console.WriteLine(diffs == 0 ? $"GOLDEN_OK {compared} fingerprint(s) equal {System.IO.Path.GetFileName(path)}"
+                                     : $"GOLDEN_FAIL {diffs} of {compared} fingerprint(s) differ from {System.IO.Path.GetFileName(path)}");
+        return diffs > 0;
     }
 
     [SimBenchReport("--separate-peace", SimBenchPhase.PostOpening, Order = 431,

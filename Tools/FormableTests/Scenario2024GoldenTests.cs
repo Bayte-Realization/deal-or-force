@@ -1,0 +1,90 @@
+using System;
+using DealOrForce.Simulation;
+
+/// <summary>
+/// The 2024 reference of step E0 (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md §8.1, §10.1, §11): the base
+/// scenario's fingerprint on days 0, 30 and 365 for two seeds, so every later step of the eras and
+/// characters plan proves that 2024 has not moved by a bit. The numbers and how they were taken are
+/// in docs/ERAS_BASELINES_RU.md.
+///
+/// The world is the one the game builds: the bootstrap, then the province map with its rivers
+/// (as FingerprintPartsTests' 30-day check and SimBench's AttachMap do; SimBench `--fingerprint`
+/// gives the same numbers). Days 0 and 30 run in the default stand; day 365 is the slower opt-in
+/// `--scenario-2024-golden-365-only`, and the same day is checked in Release by
+/// `SimBench 365 &lt;seed&gt; --fingerprint 365 --expect Tools/SimBench/reference/2024-seed&lt;seed&gt;-365.txt`.
+///
+/// A value here moves only by the owner's word (the one exception the design names: characters
+/// switched on in new 2024 campaigns after C2a-C3). To read new values, run the suite with
+/// DOF_GOLDEN_PRINT=1: every number is printed as an FPVAL line instead of being checked. Prove an
+/// intended move by reverting its cause and getting the old number back.
+/// </summary>
+public static class Scenario2024GoldenTests
+{
+    private static void Check(bool ok, string label)
+    {
+        if (!ok) throw new Exception("2024 golden: " + label);
+        Console.WriteLine("PASS 2024 golden: " + label);
+    }
+
+    /// <summary>Seed, then the expected fingerprints on day 0, day 30 and day 365.</summary>
+    private static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
+    {
+        // Measured on 7 December 2026 at work/cores 7446b0ec, in Debug here and in Release by SimBench;
+        // the same on 8 December at d071262f (the Antigravity merge).
+        (1, 14309765154605359053UL, 15383027920163059497UL, 10309335726405336161UL),
+        (42, 6206975937939779497UL, 12685313480477621334UL, 2285300294342350932UL),
+    };
+
+    [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,
+        Description = "E0: the 2024 scenario's fingerprints on days 0 and 30 for seeds 1 and 42 are the reference values")]
+    public static void Run() => RunTo(30);
+
+    [TestSuite("--scenario-2024-golden-365-only", Order = 3101, IncludeInDefaultRun = false,
+        Description = "E0: the 2024 scenario's fingerprints on days 0, 30 and 365 for seeds 1 and 42 (slow, about 730 Debug days)")]
+    public static void RunYear() => RunTo(365);
+
+    private static void RunTo(int lastDay)
+    {
+        var print = Environment.GetEnvironmentVariable("DOF_GOLDEN_PRINT") == "1";
+        foreach (var (seed, day0, day30, day365) in Expected)
+        {
+            var c = MappedBootstrap(seed);
+            Day(c, seed, 0, day0, print);
+            c.IsPaused = false;
+            for (var day = 1; day <= lastDay; day++)
+            {
+                c.TickDay();
+                if (c.SimulationFault.Length > 0) throw new Exception($"2024 golden: seed {seed} day {day} simulation fault: {c.SimulationFault}");
+                if (day == 30) Day(c, seed, 30, day30, print);
+                if (day == 365) Day(c, seed, 365, day365, print);
+            }
+        }
+    }
+
+    private static void Day(Campaign c, int seed, int day, ulong expected, bool print)
+    {
+        var actual = CampaignFingerprint.Of(c);
+        if (print)
+        {
+            Console.WriteLine($"FPVAL seed {seed} day {day}: {actual}");
+            return;
+        }
+        Check(c.ElapsedDays == day, $"seed {seed} is on day {day} ({c.ElapsedDays})");
+        Check(actual == expected, $"seed {seed} day {day} fingerprint is the reference {expected} ({actual})");
+    }
+
+    /// <summary>The base scenario on its map, as the game and SimBench build it.</summary>
+    internal static Campaign MappedBootstrap(int seed)
+    {
+        var c = Campaign.CreateBootstrap(seed);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var map, out var message), $"seed {seed}: the province map builds ({message})");
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var hydrology, out _))
+            map.AttachHydrology(hydrology);
+        c.AttachProvinceTopology(map);
+        return c;
+    }
+}

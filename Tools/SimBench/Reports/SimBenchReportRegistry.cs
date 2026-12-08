@@ -90,7 +90,8 @@ internal static class SimBenchReportRegistry
         "--fold-first",
         "--group-census",
         "--frames",
-        "--frame-days"
+        "--frame-days",
+        "--expect"
     };
 
     private static readonly Lazy<IReadOnlyList<RegisteredSimBenchReport>> CachedReports =
@@ -326,8 +327,16 @@ internal static class SimBenchReportRegistry
         Add("--nan-trap", SimBenchPhase.AfterMap, 374, "Run NaN/Inf arithmetic trap",
             ctx => ctx.Has("--nan-trap") ? NanTrapReport.Run(ctx.Campaign, ctx.Days) : null);
 
-        Add("--aging", SimBenchPhase.AfterMap, 375, "Demography aging curve probe",
-            ctx => ctx.Has("--aging") ? (ctx.Mapped ? AgingReport.Run(ctx.Campaign, ctx.Days) : 2) : null);
+        Add("--aging", SimBenchPhase.AfterMap, 375, "Cost of a day, memory, ledger and save size year by year; with --coups-commanders also the C0 baselines",
+            ctx => ctx.Has("--aging")
+                ? (ctx.Mapped
+                    ? AgingReport.Run(ctx.Campaign, ctx.Days,
+                        ctx.Has("--coups-commanders") ? new CoupsAndCommandersWatch(ctx.Campaign, ctx.Seed) : null)
+                    : 2)
+                : null);
+
+        Add("--coups-commanders", SimBenchPhase.AfterMap, 376, "C0 baselines: coups per decade and the mean skill of serving commanders",
+            ctx => ctx.Has("--coups-commanders") ? (ctx.Mapped ? CoupsAndCommandersWatch.Run(ctx.Campaign, ctx.Days, ctx.Seed) : 2) : null);
 
         Add("--opinion", SimBenchPhase.AfterMap, 377, "Bilateral opinion drift probe",
             ctx => ctx.Has("--opinion") ? OpinionReport.Run(ctx.Campaign, ctx.Days, ctx.Arg("--provoke") ?? "") : null);

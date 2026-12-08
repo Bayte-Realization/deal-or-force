@@ -1,0 +1,20 @@
+# Step E0 reference (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md §11, docs/ERAS_BASELINES_RU.md): the 2024 scenario, seed 1, measured on 7 December 2026 at work/cores 7446b0ec.
+# Rechecked on 8 December 2026 at d071262f (the Antigravity merge): GOLDEN_OK, 14 of 14.
+# Check:  dotnet run -c Release --project Tools/SimBench -- 365 1 --fingerprint 365 --expect Tools/SimBench/reference/2024-seed1-365.txt
+# It prints GOLDEN_OK when every FINGERPRINT line below is reproduced bit for bit; any other line here is information only.
+FINGERPRINT day 0: 14309765154605359053 (without the retirement clock 14309765154605359053)
+FINGERPRINT day 30: 15383027920163059497 (without the retirement clock 15383027920163059497)
+FINGERPRINT day 60: 7322336585777037586 (without the retirement clock 122747992918659387)
+FINGERPRINT day 90: 2807292303891795184 (without the retirement clock 9169691370321781553)
+FINGERPRINT day 120: 12802612668354750893 (without the retirement clock 17492478128705360400)
+FINGERPRINT day 150: 3920220124893770042 (without the retirement clock 12061775080281474191)
+FINGERPRINT day 180: 5777019163708421559 (without the retirement clock 5923117461631824461)
+FINGERPRINT day 210: 2658970816801879758 (without the retirement clock 16989207375330434186)
+FINGERPRINT day 240: 3251621968862161409 (without the retirement clock 12901834921242252945)
+FINGERPRINT day 270: 7620118504690221534 (without the retirement clock 1135629537262635994)
+FINGERPRINT day 300: 4997182211747214207 (without the retirement clock 5524485760163938887)
+FINGERPRINT day 330: 16287299284814115454 (without the retirement clock 16463702085250339650)
+FINGERPRINT day 360: 8663531913655158923 (without the retirement clock 955605218866767267)
+FINGERPRINT day 365: 10309335726405336161 (without the retirement clock 13597806049881394144)
+# WORLD after 365 day(s): people 7,685,446,014, GDP 122,590.7, treasuries 4,299.85, public debt 1,099.2, wars open 17, divisions 2,578, hulls 2,102.
+# GROUPS after 365 day(s): 82,841 of 7,685,446,014 people; folded 20,062 group(s), counted under another trade 72,198,721, another faith 1,534,735, another people 34,398.

@@ -22,9 +22,10 @@ internal static class AgingReport
 {
     private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    public static int Run(Campaign c, int days)
+    public static int Run(Campaign c, int days, CoupsAndCommandersWatch watch = null)
     {
         c.IsPaused = false;
+        PrintMemory(c, 0, saveSize: true);
         Dictionary<string, (double Ms, long Bytes)> firstYear = null;
         var firstSizes = Sizes(c);
         Console.WriteLine($"Aging: {days} day(s), step {c.TickHours}h.");
@@ -42,6 +43,7 @@ internal static class AgingReport
             if (!SimulationReportProgress.TickDay(c, out var failure))
             { Console.WriteLine("AGING_FAIL " + failure); return 1; }
             worst = Math.Max(worst, Stopwatch.GetElapsedTime(dayClock).TotalMilliseconds);
+            watch?.Day(c);
             var day = c.ElapsedDays - startedDay;
             if (day < nextYear && day < days) continue;
 
@@ -92,6 +94,10 @@ internal static class AgingReport
                 System.IO.Directory.CreateDirectory(folder);
                 SaveSystem.Save(folder, $"aged_{day / 365}y", c, "bench");
             }
+            // After the year's figures are taken and before the next year's clock starts: a full
+            // collection and a save cost time that belongs to no simulated day.
+            var year = day / 365;
+            PrintMemory(c, day, saveSize: year is 1 or 10 or 20 or 30 || day >= days);
             SimProfiler.Reset();
             yearStart = day;
             nextYear = (day / 365 + 1) * 365;
@@ -100,7 +106,44 @@ internal static class AgingReport
             allocated = GC.GetTotalAllocatedBytes(true);
             clock.Restart();
         }
+        watch?.Finish(c);
+        Console.WriteLine("AGING_FINGERPRINT " + CampaignFingerprint.Of(c));
         return 0;
+    }
+
+    /// <summary>
+    /// `AGING_MEMORY`: what the run holds rather than what it churns (step E0 of
+    /// docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, measured in docs/ERAS_BASELINES_RU.md): the managed heap
+    /// after a full collection, the process's resident memory, the history ledger (the journal the
+    /// diet of step D1 thins), the chronicle, and on the named years the size of a save.
+    /// </summary>
+    private static void PrintMemory(Campaign c, int day, bool saveSize)
+    {
+        var heap = GC.GetTotalMemory(forceFullCollection: true);
+        var (series, samples) = c.History.Size();
+        var saveKb = -1L;
+        if (saveSize)
+        {
+            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dof-aging-" + Environment.ProcessId);
+            try
+            {
+                System.IO.Directory.CreateDirectory(folder);
+                SaveSystem.Save(folder, "aging_probe", c, "bench");
+                var file = System.IO.Path.Combine(folder, "aging_probe" + SaveSystem.Extension);
+                if (System.IO.File.Exists(file)) saveKb = new System.IO.FileInfo(file).Length / 1024;
+            }
+            catch (Exception error) { Console.WriteLine("AGING_SAVE_FAIL " + error.Message); }
+            finally
+            {
+                try { System.IO.Directory.Delete(folder, true); } catch { /* scratch only */ }
+            }
+        }
+        Console.WriteLine(
+            FormattableString.Invariant($"AGING_MEMORY day={day} year={day / 365.0:0.0} heap_mb={heap / 1048576.0:0.0} ") +
+            FormattableString.Invariant($"working_set_mb={Environment.WorkingSet / 1048576.0:0.0} ledger_series={series} ledger_samples={samples} ") +
+            FormattableString.Invariant($"chronicle={c.Chronicle.Entries.Count} nations={c.Nations.Count} retired={c.RetiredNations} ") +
+            FormattableString.Invariant($"relations={c.Relations.Count + c.DormantRelations.Count} wars={c.Wars.Count} battles={c.Battles.Count} ") +
+            FormattableString.Invariant($"save_kb={saveKb}"));
     }
 
     /// <summary>Every collection on the campaign, and summed over every country and relation, by field name.</summary>
