@@ -7,12 +7,14 @@ using DealOrForce.Simulation;
 namespace DealOrForce.Tools;
 
 /// <summary>
-/// Foreign sway over a run, step 9 of docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md (II.3.2, II.9, II.10):
-/// the passive base alone, before any programme. Every 90 days: how many countries have stakes and
-/// presence, how the points spread between powers, which sources make them, how the largest holder
-/// changes, the pair terms of opinion; at the end the passive bands and what the ForeignSway line of
-/// the day's profile costs. Distributions, not means: a mechanic with one outcome looks exactly like
-/// a working mechanic in a log.
+/// Foreign sway over a run, steps 9 and 10 of docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md (II.3, II.5,
+/// II.9, II.10): the passive base and the programmes. Every 90 days: how many countries have stakes,
+/// presence, weight and spheres, how the points and spheres spread between powers, which sources
+/// make the passive base, the programmes running by kind and who runs them, how the largest holder
+/// and the spheres' holders change, the pair terms of opinion; at the end the bands (the snowball's
+/// ceiling, the kinds' spread, the small countries at work) and what the ForeignSway line of the
+/// day's profile costs. Distributions, not means: a mechanic with one outcome looks exactly like a
+/// working mechanic in a log.
 /// </summary>
 internal static class SwayReport
 {
@@ -20,7 +22,7 @@ internal static class SwayReport
         { "trade", "mission", "organisations", "overlord", "aid", "proxy", "identity", "esteem" };
 
     [SimBenchReport("--sway", SimBenchPhase.PostOpening, Order = 399,
-        Description = "Tick N days (default 3650); every 90 days print the spread of foreign sway's stakes, sources, thresholds and opinion terms; at the end the passive bands and the cost of the ForeignSway pass")]
+        Description = "Tick N days (default 3650); every 90 days print the spread of foreign sway's stakes, sources, thresholds, spheres, programmes by kind and opinion terms; at the end the bands of steps 9 and 10 (snowball, kinds, small countries) and the cost of the ForeignSway pass")]
     public static int Run(SimBenchContext ctx)
     {
         var c = ctx.Campaign;
@@ -48,6 +50,9 @@ internal static class SwayReport
         double lastMs = 0;
         long lastBytes = 0;
         var previousHolders = start;
+        // Every holder each country's sphere has had over the run, by country (II.10: spheres that changed holder).
+        var sphereHolders = new Dictionary<int, HashSet<int>>();
+        NoteSpheres(c, sphereHolders);
         for (var day = 1; day <= days; day++)
         {
             c.TickDay();
@@ -59,6 +64,7 @@ internal static class SwayReport
                 lastMs = today.TotalMilliseconds;
                 lastBytes = today.AllocatedBytes;
             }
+            if (day % 7 == 0) NoteSpheres(c, sphereHolders);
             if (day % every != 0 && day != days) continue;
             var holders = Holders(c);
             var stakes = Pairs(c);
@@ -71,14 +77,31 @@ internal static class SwayReport
         Console.WriteLine($"SWAY_COST days={days} ms={sample?.TotalMilliseconds ?? 0:0.0} mean_ms_per_day={(sample?.TotalMilliseconds ?? 0) / Math.Max(1, days):0.0000} " +
                           $"alloc_bytes={sample?.AllocatedBytes ?? 0:N0} mean_bytes_per_day={(sample?.AllocatedBytes ?? 0) / (double)Math.Max(1, days):0}");
         Console.WriteLine($"SWAY_COST per day: ms {Bands(dayMs, digits: 4)}; bytes {Bands(dayBytes, digits: 0)}");
+        foreach (var part in SimProfiler.All.Where(s => s.Name.Trim().StartsWith("sway:", StringComparison.Ordinal)))
+            Console.WriteLine($"SWAY_COST part {part.Name.Trim()}: mean {part.TotalMilliseconds / Math.Max(1, days):0.0000} ms, {part.AllocatedBytes / (double)Math.Max(1, days):0} bytes a day");
         var median = dayMs.Count == 0 ? 0f : dayMs.OrderBy(v => v).ElementAt(dayMs.Count / 2);
         var steadyBytes = dayBytes.Count == 0 ? 0f : dayBytes.OrderBy(v => v).ElementAt(dayBytes.Count / 2);
 
-        // The passive bands of step 9 (the design's II.10 bands with programmes come with step 10):
-        // spread between powers and countries, the sources each doing something, turnover, the
-        // invariants of a base without programmes, and the cost.
+        // The bands of step 9 (the passive base: spread, sources, turnover) and of step 10 (II.10: the
+        // snowball's ceiling, the kinds of programme, the small countries at work), and the cost.
         var last = snapshots[^1];
+        var counters = c.SwayCounters;
+        var kinds = ForeignSwayCatalog.Programmes;
+        var started = kinds.Select(k => counters.StartedByComputer[k.Index]).ToArray();
+        var startedAll = Math.Max(1, started.Sum());
+        var startShares = started.Select(v => v / (float)startedAll).ToArray();
+        var runningAll = Math.Max(1, last.RunningByKind.Sum());
+        var runningShares = last.RunningByKind.Select(v => v / (float)runningAll).ToArray();
+        var everSphere = sphereHolders.Count(h => h.Value.Count > 0);
+        var changedSphere = sphereHolders.Count(h => h.Value.Count > 1);
+        var sphereTurnover = everSphere == 0 ? 0f : changedSphere / (float)everSphere;
+        Console.WriteLine($"SWAY_PROGRAMMES_RUN days={days}: started by the computer {string.Join(" ", kinds.Select(k => $"{k.Id} {counters.StartedByComputer[k.Index]}"))}; " +
+                          $"by the player {string.Join(" ", kinds.Select(k => $"{k.Id} {counters.StartedByKind[k.Index] - counters.StartedByComputer[k.Index]}"))}; " +
+                          $"stopped {counters.Stopped} (computer {counters.StoppedByComputer}); ended unpaid {counters.EndedUnpaid}, at war {counters.EndedAtWar}; " +
+                          $"public campaigns by the computer {counters.OutreachByComputer}; weeks paid {counters.WeeksPaid}, unpaid {counters.WeeksUnpaid}; money {counters.MoneyPaid:0.0}");
+        Console.WriteLine($"SWAY_SPHERES_RUN: {everSphere} countries had a sphere at some week, {changedSphere} of them under more than one holder ({Pc(sphereTurnover)})");
         var all = snapshots.Skip(1).ToList();
+        var late = all.Skip(all.Count / 4).ToList();
         var creating = new[] { (int)SwaySource.TradeAgreement, (int)SwaySource.Mission, (int)SwaySource.Overlord, (int)SwaySource.Aid, (int)SwaySource.ProxySponsor };
         var endHolders = Holders(c);
         var both = endHolders.Keys.Where(start.ContainsKey).ToList();
@@ -100,10 +123,23 @@ internal static class SwayReport
             ("stakes entering and leaving each 90 days (median >= 1)",
                 $"in {Median(all.Select(s => (float)s.Entered))} out {Median(all.Select(s => (float)s.Left))}",
                 Median(all.Select(s => (float)s.Entered)) >= 1 && Median(all.Select(s => (float)s.Left)) >= 1),
-            ("no weight or sphere from the passive base alone", $"weight {all.Max(s => s.Tiers[2])} sphere {all.Max(s => s.Tiers[3])}",
-                all.All(s => s.Tiers[2] == 0 && s.Tiers[3] == 0)),
             ("at most 6 stakes and passive <= 25 everywhere", $"stakes {all.Max(s => s.MostStakes)} passive {all.Max(s => s.MostPassive):0.00}",
                 all.All(s => s.MostStakes <= 6 && s.MostPassive <= 25.0001f)),
+            // Step 10 (II.10): the snowball's ceiling.
+            ("one power holds <= 25% of all spheres (every snapshot from the third year with >= 4 spheres)",
+                Pc(late.Where(s => s.Tiers[3] >= 4).Select(s => s.TopSphereShare).DefaultIfEmpty(0f).Max()),
+                late.Where(s => s.Tiers[3] >= 4).All(s => s.TopSphereShare <= .25f)),
+            ("powers with at least one sphere 6-15", last.PowersWithSphere.ToString(CultureInfo.InvariantCulture), last.PowersWithSphere is >= 6 and <= 15),
+            ("countries with two powers or more above presence >= 25%", Pc(last.MultiPresence), last.MultiPresence >= .25f),
+            ("countries without anyone's weight 30-60%", Pc(last.WithoutWeight), last.WithoutWeight is >= .3f and <= .6f),
+            ("spheres that changed holder over the run >= 10%", $"{Pc(sphereTurnover)} of {everSphere}", sphereTurnover >= .1f),
+            ("computer countries below the median GDP running a programme >= 30%", Pc(last.SmallRunning), last.SmallRunning >= .3f),
+            ("each kind >= 5% of the computer's starts, the most frequent < 45%",
+                string.Join(" ", kinds.Select((k, i) => $"{k.Id} {Pc(startShares[i])}")),
+                startShares.All(v => v >= .05f) && startShares.Max() < .45f),
+            ("each kind >= 5% of the programmes running at the end, the most frequent < 45%",
+                string.Join(" ", kinds.Select((k, i) => $"{k.Id} {Pc(runningShares[i])}")),
+                runningShares.All(v => v >= .05f) && runningShares.Max() < .45f),
             ("ForeignSway line: median <= 0.15 ms a day", $"{median:0.0000} ms", median <= .15f),
             ("no steady garbage: median day <= 1 KB", $"{steadyBytes:0} bytes", steadyBytes <= 1024f)
         };
@@ -116,7 +152,9 @@ internal static class SwayReport
     private sealed class Shot
     {
         public float WithStake, WithPresence, MultiPresence, TopTwoShare, TopHolderShare, HolderChangedSinceStart;
-        public int PowersWithPresence, Entered, Left, MostStakes, HolderChanged;
+        public float TopSphereShare, WithoutWeight, SmallRunning;
+        public int PowersWithPresence, Entered, Left, MostStakes, HolderChanged, PowersWithSphere;
+        public int[] RunningByKind = new int[ForeignSwayCatalog.Programmes.Count];
         public float MostPassive;
         public int[] Tiers = new int[4];
         public float[] SourceShare = new float[ForeignSway.SourceCount];
@@ -133,9 +171,12 @@ internal static class SwayReport
         var weekly = new List<float>();
         var points = new Dictionary<int, float>();
         var presence = new HashSet<int>();
-        int withStake = 0, withPresence = 0, multi = 0;
+        var spheres = new Dictionary<int, int>();
+        var runners = new Dictionary<int, int>();
+        int withStake = 0, withPresence = 0, multi = 0, withoutWeight = 0;
         foreach (var n in countries)
         {
+            if (n.SwayStakes is not { } any || !any.Any(s => s.Tier >= 2)) withoutWeight++;
             var list = n.SwayStakes;
             var count = list?.Count ?? 0;
             perCountry.Add(count);
@@ -150,6 +191,13 @@ internal static class SwayReport
                 passive.Add(s.Passive);
                 weekly.Add(s.WeeklyDelta);
                 shot.MostPassive = MathF.Max(shot.MostPassive, s.Passive);
+                if (s.Tier == 3) spheres[s.Actor] = spheres.GetValueOrDefault(s.Actor) + 1;
+                if (s.Programmes != 0)
+                {
+                    runners[s.Actor] = runners.GetValueOrDefault(s.Actor) + System.Numerics.BitOperations.PopCount((uint)s.Programmes);
+                    for (var k = 0; k < shot.RunningByKind.Length; k++)
+                        if ((s.Programmes & (1 << k)) != 0) shot.RunningByKind[k]++;
+                }
                 if (s.Tier < 1) continue;
                 present++;
                 presence.Add(s.Actor);
@@ -165,6 +213,20 @@ internal static class SwayReport
         shot.MultiPresence = countries.Count == 0 ? 0 : multi / (float)countries.Count;
         shot.TopTwoShare = total <= 0 ? 0 : topTwo / total;
         shot.PowersWithPresence = presence.Count;
+        shot.WithoutWeight = countries.Count == 0 ? 0 : withoutWeight / (float)countries.Count;
+        shot.PowersWithSphere = spheres.Count;
+        var sphereCount = spheres.Values.Sum();
+        shot.TopSphereShare = sphereCount == 0 ? 0f : spheres.Values.Max() / (float)sphereCount;
+        // The computer's countries below the median GDP, and how many of them run a programme somewhere.
+        var computer = countries.Where(n => !c.IsHumanControlled(n)).ToList();
+        var medianGdp = computer.Count == 0 ? 0f : computer.Select(n => n.Gdp).OrderBy(g => g).ElementAt(computer.Count / 2);
+        var small = computer.Where(n => n.Gdp < medianGdp).ToList();
+        shot.SmallRunning = small.Count == 0 ? 0f : small.Count(n => runners.ContainsKey(n.Id)) / (float)small.Count;
+        var places = countries.Sum(n => ForeignSway.Places(n));
+        var used = runners.Values.Sum();
+        var perRunner = runners.Values.Select(v => (float)v).ToList();
+        var sphereLeaders = spheres.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(5)
+            .Select(p => $"{c.NationById(p.Key)?.Tag ?? "?"} {p.Value}");
         var census = ForeignSway.SourceCensus(c, out var counted);
         for (var i = 0; i < census.Length; i++) shot.SourceShare[i] = counted == 0 ? 0 : census[i] / (float)counted;
         var holders = Holders(c);
@@ -192,7 +254,23 @@ internal static class SwayReport
         Console.WriteLine($"SWAY_TURNOVER day +{day}: largest holder changed since the last snapshot in {sinceLast}, since the start in {changed} of {start.Count}; " +
                           $"stakes entered {shot.Entered}, left {shot.Left}");
         Console.WriteLine($"SWAY_OPINION day +{day}: {terms.Count} pairs with a term, {Bands(terms, digits: 2)}");
+        Console.WriteLine($"SWAY_PROGRAMMES day +{day}: {used} running ({string.Join(" ", ForeignSwayCatalog.Programmes.Select(k => $"{k.Id} {shot.RunningByKind[k.Index]}"))}) " +
+                          $"of {places} places; {runners.Count} powers run one, per power {Bands(perRunner, digits: 0)}; " +
+                          $"computer countries below the median GDP running one {Pc(shot.SmallRunning)} of {small.Count}");
+        Console.WriteLine($"SWAY_SPHERES day +{day}: {sphereCount} spheres held by {shot.PowersWithSphere} powers ({string.Join(", ", sphereLeaders)}); " +
+                          $"largest holder's share {Pc(shot.TopSphereShare)}; countries without anyone's weight {Pc(shot.WithoutWeight)}");
         return shot;
+    }
+
+    /// <summary>Each sphere's holder this week, added to the holders that country's sphere has had.</summary>
+    private static void NoteSpheres(Campaign c, Dictionary<int, HashSet<int>> holders)
+    {
+        foreach (var n in c.Nations)
+            if (ForeignSway.IsCountry(c, n) && ForeignSway.Largest(n) is { Tier: 3 } sphere)
+            {
+                if (!holders.TryGetValue(n.Id, out var set)) holders[n.Id] = set = new HashSet<int>();
+                set.Add(sphere.Actor);
+            }
     }
 
     /// <summary>For each country with a stake, the power holding its largest.</summary>

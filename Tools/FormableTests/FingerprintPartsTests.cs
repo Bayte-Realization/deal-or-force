@@ -224,6 +224,19 @@ public static class FingerprintPartsTests
         s1NoSway.Defines.ForeignSwayEnabled = false;
         s1NoSway.IsPaused = false;
         for (var d = 0; d < 30; d++) s1NoSway.TickDay();
+        // The same world as step 9 left it: foreign sway without programmes (step 10 of the influence design).
+        var s1NoProgrammes = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoProgrammesMap, out var s1NoProgrammesMsg), s1NoProgrammesMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noProgrammesHydrology, out _))
+            s1NoProgrammesMap.AttachHydrology(noProgrammesHydrology);
+        s1NoProgrammes.AttachProvinceTopology(s1NoProgrammesMap);
+        s1NoProgrammes.Defines.SwayProgrammesEnabled = false;
+        s1NoProgrammes.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoProgrammes.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
@@ -294,8 +307,20 @@ public static class FingerprintPartsTests
         // with Defines.ForeignSwayEnabled false this test gives the step-8 values 2688928515768307357 /
         // 7564504596371179796 bit for bit (s1NoSway above); s1Off and s1Five turn it off too, so their
         // older proofs hold unchanged. The values below were read on this branch (FPVAL).
-        Check(s1Day30Before == 3893216703140192250UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 14428214732943893347UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(CampaignFingerprint.Of(s1NoProgrammes) == 14428214732943893347UL && WithoutDoctrineCancelHash(s1NoProgrammes) == 3893216703140192250UL,
+            $"seed 1 day 30 without the programmes of foreign sway restores the step-9 baselines exactly ({CampaignFingerprint.Of(s1NoProgrammes)} / {WithoutDoctrineCancelHash(s1NoProgrammes)})");
+        // Moved on 8 December 2026 by step 10 of the influence design (the programmes of foreign sway,
+        // work/influence-0103), by one switch and nothing else. The computer starts programmes once a
+        // month on its own day through SwayCommand and pays for them each week (treasury, political
+        // credit, the investment's half in the target's treasury), they grow the stakes and take from
+        // the others' (CampaignFingerprint.MixNationSway, "sway_programmes"), presence lifts the
+        // target's image of the power and advisers its army's experience, and with no place left the
+        // computer runs public campaigns, which now give their sponsor a stake. Proof: with
+        // Defines.SwayProgrammesEnabled false this test gives the step-9 values 14428214732943893347 /
+        // 3893216703140192250 bit for bit (s1NoProgrammes above). The values below were read on this
+        // branch (FPVAL).
+        Check(s1Day30Before == 1968838742367447159UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 10712198905655696086UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

@@ -484,6 +484,9 @@ public static class ForeignSwayTests
         for (var d = 0; d < 30; d++) { SetDay(run, d0 + d); ForeignSway.Tick(run); }
         var snapshot = SaveSystem.ExportNetworkSnapshot(run, "sway9");
         var back = SaveSystem.ImportNetworkSnapshot(snapshot, "sway9").Campaign;
+        // The map goes back under a loaded world as the game puts it there: from step 10 the computer's
+        // month in this pass weighs its land neighbours, which the map gives.
+        back.AttachProvinceTopology(MapOnly());
         var same = run.Nations.All(n =>
         {
             var x = n.SwayStakes; var y = back.NationById(n.Id).SwayStakes;
@@ -496,6 +499,7 @@ public static class ForeignSwayTests
         Check(same && back.SwayVersion == 1 && CampaignFingerprint.Of(back) == CampaignFingerprint.Of(run),
             "a world that has run comes back with every stake bit for bit and the same fingerprint");
         var again = SaveSystem.ImportNetworkSnapshot(snapshot, "sway9").Campaign;
+        again.AttachProvinceTopology(MapOnly());
         for (var d = 30; d < 60; d++)
         {
             SetDay(run, d0 + d); ForeignSway.Tick(run);
@@ -528,6 +532,9 @@ public static class ForeignSwayTests
         perDay.Sort();
         Console.WriteLine($"INFO foreign sway: the ForeignSway line over 14 days of a mapped world: median {perDay[7]:0.0000} ms, most {perDay[^1]:0.0000} ms (budget 0.15 ms on a PC core in Release; SimBench --sway measures it)");
         var d1 = c.ElapsedDays;
+        // The passive pass of step 9 alone: the programmes' commands allocate what they make, and
+        // --sway-ai-only measures their week and the computer's month apart (zero bytes without a command).
+        c.Defines.SwayProgrammesEnabled = false;
         for (var d = 1; d <= 28; d++) { SetDay(c, d1 + d); ForeignSway.Tick(c); }
         long bytes = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -552,18 +559,23 @@ public static class ForeignSwayTests
         var root = FindScriptsRoot();
         var view = File.ReadAllText(Path.Combine(root, "ui", "Shell", "ShellCountrySwayView.cs"));
         var diplomacy = File.ReadAllText(Path.Combine(root, "ui", "Shell", "ShellCountryDiplomacyView.cs"));
-        Check(diplomacy.Contains("ShellCountrySwayView.Populate(ctx, root, world, world.Player, nation, isOwn)") &&
+        Check(diplomacy.Contains("ShellCountrySwayView.Populate(ctx, root, world, world.Player, nation, isOwn, observing, onMutated)") &&
               diplomacy.Contains("ShellCountrySwayView.AddBadges(world, player, nation, list)"),
             "the Diplomacy tab of the dossier draws the Influence block and the Sphere and Weight badges beside the envoy's");
         var code = StripComments(view);
-        Check(!code.Contains("Button", StringComparison.Ordinal) && !code.Contains("new Color(", StringComparison.Ordinal) &&
-              !Regex.IsMatch(code, @"\.(Apply|Enqueue)\("),
-            "read only: no button, no raw colour, no command");
+        // Step 10 gives the block its one button at rest, "Start a programme" (II.7), and the programmes'
+        // own Start and Stop inside the list it opens; every change goes through SwayCommand and the queue.
+        Check(!code.Contains("new Color(", StringComparison.Ordinal) &&
+              Regex.Matches(code, @"MakeButton\(ctx, ""ShellSway").Count == 2 &&
+              Regex.Matches(code, @"\.Enqueue\(").Count == 1 && code.Contains("Commands.Enqueue(new SwayCommand") &&
+              !Regex.IsMatch(code, @"\.Apply\(c|\.Apply\(world|ForeignSway\.Carry"),
+            "one button at rest and the programmes' Start/Stop in the list it opens, every change through SwayCommand on the queue; no raw colour");
         Check(code.Contains("ClipContents = true") && code.Contains("clip: true, expand: true") && code.Contains("AutowrapMode.WordSmart"),
             "rows clipped to the card and the reasons wrapped, so a long name cannot widen it past a phone's 600 px");
         Check(code.Contains("CampaignIntel.PlayerCanInspect(world, nation.Id)"),
             "other powers' stakes in a third country show only with a network that opens the dossier (II.1)");
-        var keys = Regex.Matches(code, @"""((?:shell\.sway|opinion\.sway)[a-z_.]*)""").Select(m => m.Groups[1].Value).Distinct().ToList();
+        var keys = Regex.Matches(code, @"""((?:shell\.sway|opinion\.sway)[a-z_.]*)""").Select(m => m.Groups[1].Value)
+            .Where(k => !k.EndsWith("_", StringComparison.Ordinal)).Distinct().ToList();
         keys.Add("opinion.sway_presence");
         var game = Path.Combine(Directory.GetParent(root)!.FullName, "game", "localization");
         foreach (var language in new[] { "english", "russian" })
@@ -571,6 +583,9 @@ public static class ForeignSwayTests
             var text = File.ReadAllText(Path.Combine(game, language, "zz_491_foreign_sway.json"));
             var missing = keys.Where(k => !text.Contains($"\"{k}\"")).ToList();
             Check(keys.Count >= 20 && missing.Count == 0, $"{language}: every line of the block is translated ({keys.Count} keys; missing {string.Join(", ", missing)})");
+            var programmes = ForeignSwayCatalog.Programmes.SelectMany(p => new[] { "shell.sway.programme_" + p.Id, "shell.sway.programme_hint_" + p.Id })
+                .Where(k => !text.Contains($"\"{k}\"")).ToList();
+            Check(programmes.Count == 0, $"{language}: every kind of programme has its name and its hint ({string.Join(", ", programmes)})");
         }
         var russian = File.ReadAllText(Path.Combine(game, "russian", "zz_491_foreign_sway.json"));
         Check(!Regex.IsMatch(russian, @"\b(Вы|Вас|Вам|Ваш\w*|вы|вас|вам|ваш\w*)\b") && russian.Contains("Твоё влияние"),
@@ -579,6 +594,18 @@ public static class ForeignSwayTests
     }
 
     // ---- helpers ------------------------------------------------------------------------------------------
+
+    private static ProvinceTopology MapOnly()
+    {
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        if (!MapRasterCatalog.TryBuildProvinceTopology(WorldMapSource.States, WorldMapSource.Control,
+                WorldMapSource.Width, WorldMapSource.Height, out var map, out var message))
+            throw new Exception(message);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var hydrology, out _))
+            map.AttachHydrology(hydrology);
+        return map;
+    }
 
     private static Campaign Mapped(int seed)
     {
