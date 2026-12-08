@@ -30,6 +30,7 @@ static class WarfareFrontAndPocketFixTests
         ThreeWayWarAdjacentAdvanceCapturesEnemyOccupiedThirdPartyProvince();
         AlliedLiberationReturnsControlToFriendlyOwner();
         AlliedFrontLinesSpanOwnAndAlliedGroundOnly();
+        WholeFrontSkipsPassageAndOverlordLand();
     }
 
     static Campaign MakeLineCampaign(int seed, ushort[] owners, string[] tags, int[][] links)
@@ -348,5 +349,40 @@ static class WarfareFrontAndPocketFixTests
         var coversAlliedPost = c.Armies.Any(a => a.NationId == ukr.Id && (a.OrderProvinceId == 2 || a.ProvinceId == 2));
         Check(coversAlliedPost,
             "FrontManager routes a division from own ground onto the empty allied border post");
+    }
+
+    /// <summary>
+    /// Bug hunt 8 December, list item 5: "Whole front" took posts on the land of every country the army
+    /// may enter (a country that only granted passage, an overlord that is not in the war). Only the
+    /// country's own land and its side of the war are a front.
+    /// </summary>
+    static void WholeFrontSkipsPassageAndOverlordLand()
+    {
+        // 1 (UKR) - 2 (PAS, grants UKR passage, at peace) - 3 (RUS, enemy); 1 also touches 3; 4 (OVR, UKR's overlord) touches 3.
+        var c = MakeLineCampaign(20261208,
+            new ushort[] { 501, 502, 503, 504 },
+            new[] { "UKR", "PAS", "RUS", "OVR" },
+            new[] { new[] { 2, 3 }, new[] { 1, 3 }, new[] { 1, 2, 4 }, new[] { 3 } });
+        var ukr = c.Nations[0];
+        var pas = c.Nations[1];
+        var rus = c.Nations[2];
+        var ovr = c.Nations[3];
+        var war = new StrategicWar { Id = 21, AttackerId = rus.Id, DefenderId = ukr.Id, StartedDay = 0, FrontDirty = true };
+        c.Wars.Add(war);
+        CampaignDiplomacy.Get(c, ukr.Id, rus.Id).Stance = DiplomaticStance.AtWar;
+        var grant = CampaignDiplomacy.Get(c, ukr.Id, pas.Id);
+        if (grant.A == pas.Id) grant.MilitaryAccessByA = true; else grant.MilitaryAccessByB = true;
+        ukr.SubjectType = "puppet";
+        ukr.OverlordId = ovr.Id;
+        Warfare.RebuildFronts(c);
+
+        Check(MilitaryAccess.Controllers(c, ukr.Id).Contains((ushort)pas.MapIndex) &&
+              MilitaryAccess.Controllers(c, ukr.Id).Contains((ushort)ovr.MapIndex),
+            "premise: Ukraine may enter the passage-granting country and its overlord");
+        var whole = BorderFronts.WholeFront(c, ukr.Id);
+        Check(whole.Contains(1) && !whole.Contains(2) && !whole.Contains(4),
+            "WholeFront posts only own land: not the passage-granting country's province, not the overlord's");
+        Check(BorderFronts.Unplanned(c, ukr.Id) == whole.Count(p => c.ProvinceController[p] == ukr.MapIndex),
+            "and agrees with Unplanned, which counts own provinces only");
     }
 }

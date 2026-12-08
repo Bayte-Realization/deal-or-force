@@ -103,12 +103,39 @@ public static class BorderFronts
         var control = campaign.ProvinceController ?? map.ProvinceToNation;
         FillEnemies(campaign, nationId, WholeFrontEnemies);
         if (WholeFrontEnemies.Count == 0) return result;
-        var friendly = MilitaryAccess.Controllers(campaign, nationId);
         var hostile = FillHostileFlags(campaign, own.MapIndex);
+        var friendly = FillSideFlags(campaign, nationId, own.MapIndex, hostile);
         for (var p = 1; p <= map.ProvinceCount; p++)
-            if (!map.IsWater(p) && friendly.Contains(control[p]) && TouchesHostile(map, control, hostile, p))
+        {
+            var holder = control[p];
+            if (!map.IsWater(p) && holder > 0 && holder < friendly.Length && friendly[holder] && TouchesHostile(map, control, hostile, p))
                 result.Add(p);
+        }
         return result;
+    }
+
+    private static bool[] WholeFrontSide = Array.Empty<bool>();
+
+    /// <summary>
+    /// The map codes whose land a whole front may post troops on: the country's own and that of the
+    /// nations fighting on its side of a live war. A country that only granted passage, or an
+    /// overlord that is not in the war, is not on the list: their land is a place to stand in, not a front.
+    /// </summary>
+    private static bool[] FillSideFlags(Campaign campaign, int nationId, int ownMapIndex, bool[] hostile)
+    {
+        if (WholeFrontSide.Length < WholeFrontHostile.Length) WholeFrontSide = new bool[WholeFrontHostile.Length];
+        Array.Clear(WholeFrontSide);
+        if (ownMapIndex > 0 && ownMapIndex < WholeFrontSide.Length) WholeFrontSide[ownMapIndex] = true;
+        var live = Warfare.LiveWars(campaign);
+        for (var index = 0; index < live.Count; index++)
+        {
+            var war = live[index];
+            if (war.Ended || !war.Involves(nationId)) continue;
+            foreach (var id in war.Side(war.IsAttacking(nationId)))
+                if (campaign.NationById(id) is { MapIndex: > 0 } mate && mate.MapIndex < WholeFrontSide.Length && !hostile[mate.MapIndex])
+                    WholeFrontSide[mate.MapIndex] = true;
+        }
+        return WholeFrontSide;
     }
 
     private static bool[] FillHostileFlags(Campaign campaign, int ownMapIndex)
