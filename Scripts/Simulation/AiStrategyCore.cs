@@ -139,11 +139,21 @@ public static class AiStrategyCatalog
         if (campaign is null || nation is null) return default;
         var cache = campaign.Caches.AiStrategyPosture;
         Posture summed;
+        var hour = campaign.ElapsedHours;
+        // The hour's table is published by the write of Hour, last; a reader that sees the hour
+        // reads a finished table without the gate, and one that does not waits for the builder.
+        if (System.Threading.Volatile.Read(ref cache.Hour) == hour)
+        {
+            var table = cache.Postures;
+            summed = (uint)nation.Id < (uint)table.Length ? table[nation.Id] : default;
+            return summed.Formations == 0
+                ? summed
+                : new Posture(summed.Formations, summed.Organisation / summed.Formations, summed.Supply / summed.Formations);
+        }
         lock (cache.Gate)
         {
-            if (cache.Hour != campaign.ElapsedHours)
+            if (cache.Hour != hour)
             {
-                cache.Hour = campaign.ElapsedHours;
                 Array.Clear(cache.Postures);
                 foreach (var army in campaign.Armies)
                 {
@@ -156,6 +166,7 @@ public static class AiStrategyCatalog
                     running = new Posture(running.Formations + 1,
                         running.Organisation + army.Organisation, running.Supply + army.SupplyLevel);
                 }
+                System.Threading.Volatile.Write(ref cache.Hour, hour);
             }
             // Totals go in, averages come out - dividing here rather than in a second pass over
             // the table, so the day's work is one walk of the order of battle and nothing else.

@@ -116,29 +116,36 @@ internal sealed partial class CampaignCaches
 
     internal sealed class AiTemperamentCache
     {
+        // One generation per day; readers take the current one without a lock, because the
+        // workers of a parallel pass all ask for the same few thousand rows at once.
+        private sealed class Generation
+        {
+            public readonly int Day;
+            public readonly System.Collections.Concurrent.ConcurrentDictionary<int, DealOrForce.Simulation.AiTemperament.Character> Characters = new();
+            public Generation(int day) { Day = day; }
+        }
+
         private readonly object _gate = new();
-        private int _day = int.MinValue;
-        private readonly Dictionary<int, DealOrForce.Simulation.AiTemperament.Character> _characters = new();
+        private volatile Generation _generation = new(int.MinValue);
 
         public bool TryGet(int day, int nationId, out DealOrForce.Simulation.AiTemperament.Character character)
         {
-            lock (_gate)
+            var generation = _generation;
+            if (generation.Day != day)
             {
-                if (_day != day)
+                lock (_gate)
                 {
-                    _day = day;
-                    _characters.Clear();
+                    generation = _generation;
+                    if (generation.Day != day) _generation = generation = new Generation(day);
                 }
-                return _characters.TryGetValue(nationId, out character);
             }
+            return generation.Characters.TryGetValue(nationId, out character);
         }
 
         public void Store(int day, int nationId, DealOrForce.Simulation.AiTemperament.Character character)
         {
-            lock (_gate)
-            {
-                if (_day == day) _characters[nationId] = character;
-            }
+            var generation = _generation;
+            if (generation.Day == day) generation.Characters[nationId] = character;
         }
     }
 
@@ -239,44 +246,54 @@ internal sealed partial class CampaignCaches
         public readonly Dictionary<string, int[]> Regions = new();
     }
 
+    internal sealed record SecularFrontierDay(int Day, double Value);
+
     internal sealed class SecularFrontierCache
     {
         public readonly object Gate = new();
         public int Day = -1;
         public double Value;
         public readonly List<double> PerHeadScratch = new();
+        /// <summary>The day's answer, published whole: <c>Day</c> and <c>Value</c> read together without the gate.</summary>
+        public volatile SecularFrontierDay Published;
     }
 
     internal sealed class ExclaveSurveyCache
     {
+        // One generation per (map, revisions); readers take the current one without a lock.
+        private sealed class Generation
+        {
+            public readonly ProvinceTopology Map;
+            public readonly int MapRevision, CapitalRevision;
+            public readonly System.Collections.Concurrent.ConcurrentDictionary<int, StrategicExclaves.Survey> Surveys = new();
+            public Generation(ProvinceTopology map, int mapRevision, int capitalRevision)
+            { Map = map; MapRevision = mapRevision; CapitalRevision = capitalRevision; }
+            public bool Matches(ProvinceTopology map, int mapRevision, int capitalRevision) =>
+                ReferenceEquals(Map, map) && MapRevision == mapRevision && CapitalRevision == capitalRevision;
+        }
+
         private readonly object _gate = new();
-        private ProvinceTopology _map;
-        private int _mapRevision = -1;
-        private int _capitalRevision = -1;
-        private readonly Dictionary<int, StrategicExclaves.Survey> _surveys = new();
+        private volatile Generation _generation = new(null, -1, -1);
 
         public bool TryGet(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, out StrategicExclaves.Survey survey)
         {
-            lock (_gate)
+            var generation = _generation;
+            if (!generation.Matches(map, mapRevision, capitalRevision))
             {
-                if (!ReferenceEquals(_map, map) || _mapRevision != mapRevision || _capitalRevision != capitalRevision)
+                lock (_gate)
                 {
-                    _surveys.Clear();
-                    _map = map;
-                    _mapRevision = mapRevision;
-                    _capitalRevision = capitalRevision;
+                    generation = _generation;
+                    if (!generation.Matches(map, mapRevision, capitalRevision))
+                        _generation = generation = new Generation(map, mapRevision, capitalRevision);
                 }
-                return _surveys.TryGetValue(nationMapIndex, out survey);
             }
+            return generation.Surveys.TryGetValue(nationMapIndex, out survey);
         }
 
         public void Store(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, StrategicExclaves.Survey survey)
         {
-            lock (_gate)
-            {
-                if (ReferenceEquals(_map, map) && _mapRevision == mapRevision && _capitalRevision == capitalRevision)
-                    _surveys[nationMapIndex] = survey;
-            }
+            var generation = _generation;
+            if (generation.Matches(map, mapRevision, capitalRevision)) generation.Surveys[nationMapIndex] = survey;
         }
     }
 

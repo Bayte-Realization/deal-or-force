@@ -85,6 +85,8 @@ public static class SecularCycle
     {
         if (campaign is null) return 0;
         var cache = campaign.Caches.SecularFrontier;
+        var published = cache.Published;
+        if (published is not null && published.Day == campaign.ElapsedDays) return published.Value;
         lock (cache.Gate)
         {
             if (cache.Day == campaign.ElapsedDays) return cache.Value;
@@ -96,6 +98,7 @@ public static class SecularCycle
             cache.Value = cache.PerHeadScratch.Count == 0 ? 0 :
                 cache.PerHeadScratch[Math.Min(cache.PerHeadScratch.Count - 1, (int)(cache.PerHeadScratch.Count * 0.9))];
             cache.Day = campaign.ElapsedDays;
+            cache.Published = new CampaignCaches.SecularFrontierDay(cache.Day, cache.Value);
             return cache.Value;
         }
     }
