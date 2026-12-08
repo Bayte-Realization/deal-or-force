@@ -1426,8 +1426,14 @@ public static class SecessionEvents
     /// Three letters nothing else is using. The people's own first, because TAT reads as
     /// something; a numbered fallback after, because a tag that collides is a far worse
     /// thing than a tag that is ugly.
+    ///
+    /// The numbered fallback held ninety-nine tags an initial, and a world split into every
+    /// region ran out of them: 125 of 1,510 regions refused with "could not allocate a new
+    /// country tag" (docs/STRESS_1000_COUNTRIES_RU.md). After the ninety-nine,
+    /// the initial with a letter and a digit, then every other initial numbered. A world that
+    /// never used the ninety-ninth tag never reaches these lines, so nothing earlier changes.
     /// </summary>
-    private static string FreeTag(Campaign campaign, string culture, string avoid)
+    internal static string FreeTag(Campaign campaign, string culture, string avoid)
     {
         var letters = new string((culture ?? "").Where(char.IsLetter).ToArray()).ToUpperInvariant();
         if (letters.Length < 2) letters = (avoid ?? "XX").ToUpperInvariant();
@@ -1451,6 +1457,18 @@ public static class SecessionEvents
             var candidate = $"{prefix}{suffix:00}";
             if (Available(candidate)) return candidate;
         }
+        for (var second = 'A'; second <= 'Z'; second++)
+            for (var digit = 0; digit <= 9; digit++)
+            {
+                var candidate = $"{prefix}{second}{digit}";
+                if (Available(candidate)) return candidate;
+            }
+        for (var initial = 'A'; initial <= 'Z'; initial++)
+            for (var suffix = 1; suffix <= 99; suffix++)
+            {
+                var candidate = $"{initial}{suffix:00}";
+                if (Available(candidate)) return candidate;
+            }
         return "";
     }
 

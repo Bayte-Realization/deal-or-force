@@ -12,9 +12,46 @@ public sealed record ChronicleEntry(long Sequence, int Day, GameDate Date, strin
 public sealed partial class WorldChronicle
 {
     public const int Capacity = 2048;
-    private readonly List<ChronicleEntry> _entries = new();
+    // A ring over the newest Capacity entries: a new entry on a full chronicle overwrites the
+    // oldest in place, where a list had to shift all 2,048 to drop one.
+    private readonly ChronicleEntry[] _ring = new ChronicleEntry[Capacity];
+    private int _head, _count;
     private long _next = 1;
-    public IReadOnlyList<ChronicleEntry> Entries => _entries;
+    private RingView _view;
+    public IReadOnlyList<ChronicleEntry> Entries => _view ??= new RingView(this);
+
+    private void Push(ChronicleEntry entry)
+    {
+        if (_count < Capacity) _ring[(_head + _count++) % Capacity] = entry;
+        else { _ring[_head] = entry; _head = (_head + 1) % Capacity; }
+    }
+
+    private void ClearRing()
+    {
+        Array.Clear(_ring);
+        _head = _count = 0;
+    }
+
+    /// <summary>The ring read oldest first, as the list it replaced was.</summary>
+    private sealed class RingView : IReadOnlyList<ChronicleEntry>
+    {
+        private readonly WorldChronicle _owner;
+        public RingView(WorldChronicle owner) { _owner = owner; }
+        public int Count => _owner._count;
+        public ChronicleEntry this[int index]
+        {
+            get
+            {
+                if ((uint)index >= (uint)_owner._count) throw new ArgumentOutOfRangeException(nameof(index));
+                return _owner._ring[(_owner._head + index) % Capacity];
+            }
+        }
+        public IEnumerator<ChronicleEntry> GetEnumerator()
+        {
+            for (var i = 0; i < _owner._count; i++) yield return this[i];
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     public void Record(Campaign campaign, string kind, int actorId, int targetId = -1,
         string subject = "", string place = "", bool isPublic = true)
@@ -22,9 +59,8 @@ public sealed partial class WorldChronicle
         var actor = campaign.NationById(actorId);
         if (actor is null) return;
         var target = campaign.NationById(targetId);
-        _entries.Add(new(_next++, campaign.ElapsedDays, campaign.Date, kind, actorId, targetId,
+        Push(new(_next++, campaign.ElapsedDays, campaign.Date, kind, actorId, targetId,
             actor.Name, target?.Name ?? "", subject, place, isPublic));
-        if (_entries.Count > Capacity) _entries.RemoveRange(0, _entries.Count - Capacity);
         if (!isPublic) return;
         SocialMemory.Witness(campaign, kind, actorId, targetId);
         NationalCourses.Witness(campaign, kind, actor, target);
@@ -32,17 +68,17 @@ public sealed partial class WorldChronicle
         PartyPolitics.Witness(campaign, kind, actor, target);
     }
 
-    public ChronicleEntry[] Read(int viewerId, int countryId, bool world) => _entries
+    public ChronicleEntry[] Read(int viewerId, int countryId, bool world) => Entries
         .Where(e => (e.Public || e.ActorId == viewerId) &&
             (world ? e.Public : e.ActorId == countryId || e.TargetId == countryId))
         .OrderByDescending(e => e.Sequence).ToArray();
 
     internal void Restore(IEnumerable<ChronicleEntry> entries)
     {
-        _entries.Clear();
-        if (entries is not null) _entries.AddRange(entries.Where(e => e is not null)
-            .OrderBy(e => e.Sequence).TakeLast(Capacity));
-        _next = _entries.Count == 0 ? 1 : _entries.Max(e => e.Sequence) + 1;
+        ClearRing();
+        if (entries is not null)
+            foreach (var entry in entries.Where(e => e is not null).OrderBy(e => e.Sequence).TakeLast(Capacity)) Push(entry);
+        _next = _count == 0 ? 1 : Entries.Max(e => e.Sequence) + 1;
     }
 }
 

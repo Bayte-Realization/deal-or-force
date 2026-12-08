@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading;
 
 namespace DealOrForce.Simulation;
 
@@ -235,8 +236,92 @@ public static class SeaLanes
 
     public static int BasinCount { get { lock (Gate) return _basins; } }
 
+    /// <summary>
+    /// The harbours of the sea that is loaded, as one immutable set of tables, published by one
+    /// reference write at the end of <see cref="Prepare"/> whenever the tables are new.
+    ///
+    /// The questions every country's supply trace asks about every coast it holds (which water
+    /// a harbour opens on, which provinces have one) took the sea's lock each - thousands of
+    /// times a day from the workers of the logistics pass at once. They are answered from this
+    /// without the lock when it is for the map asked about and today's passages: exactly what
+    /// the locked path would have read, since the tables only change inside Prepare, and Prepare
+    /// publishes a new set when they do.
+    /// </summary>
+    private sealed class HarbourSnapshot
+    {
+        public ProvinceTopology Map;
+        public int PassageRevision, RasterWidth, RasterHeight;
+        public int[] Coastal, HarbourPixel, HarbourNode, NodeBasin, Holders;
+        /// <summary>The water each province of <see cref="Coastal"/> opens on, by its place there (HarbourBasin).</summary>
+        public int[] CoastalBasin;
+
+        public bool Holds(int[] coastal, int[] harbourPixel, int[] harbourNode, int[] nodeBasin, int[] holders) =>
+            ReferenceEquals(Coastal, coastal) && ReferenceEquals(HarbourPixel, harbourPixel) &&
+            ReferenceEquals(HarbourNode, harbourNode) && ReferenceEquals(NodeBasin, nodeBasin) && ReferenceEquals(Holders, holders);
+
+        public int HarbourOf(int province) =>
+            province > 0 && province < HarbourNode.Length ? HarbourNode[province] : -1;
+
+        public int HarbourBasin(int province)
+        {
+            var node = HarbourOf(province);
+            return node < 0 ? -1 : NodeBasin[node];
+        }
+    }
+
+    private static HarbourSnapshot _harbours;
+
+    /// <summary>The published harbour tables if they answer for this map today, else null (ask under the lock).</summary>
+    private static HarbourSnapshot HarboursOf(ProvinceTopology map)
+    {
+        var snapshot = Volatile.Read(ref _harbours);
+        return snapshot is not null && ReferenceEquals(snapshot.Map, map) &&
+               snapshot.PassageRevision == SeaPassageCatalog.Revision ? snapshot : null;
+    }
+
+    /// <summary>Called at the end of Prepare, under the lock: a new set when the tables are new.</summary>
+    private static void PublishHarbours()
+    {
+        var current = _harbours;
+        if (current is not null && ReferenceEquals(current.Map, _map) && current.PassageRevision == _passageRevision &&
+            current.RasterWidth == _rasterWidth && current.RasterHeight == _rasterHeight &&
+            current.Holds(_coastal, _harbourPixel, _harbourNode, _nodeBasin, _holders))
+            return;
+        var snapshot = new HarbourSnapshot
+        {
+            Map = _map, PassageRevision = _passageRevision, RasterWidth = _rasterWidth, RasterHeight = _rasterHeight,
+            Coastal = _coastal, HarbourPixel = _harbourPixel, HarbourNode = _harbourNode, NodeBasin = _nodeBasin,
+            Holders = _holders, CoastalBasin = new int[_coastal.Length]
+        };
+        for (var index = 0; index < _coastal.Length; index++) snapshot.CoastalBasin[index] = snapshot.HarbourBasin(_coastal[index]);
+        Volatile.Write(ref _harbours, snapshot);
+    }
+
     internal static int[] CoastalProvinceArray(ProvinceTopology map) =>
         CoastalProvinces(map) as int[] ?? _coastal;
+
+    /// <summary>
+    /// The coastal provinces (<see cref="CoastalProvinceArray"/>) and, beside each, the water its
+    /// harbour opens on (<see cref="HarbourBasin"/>, -1 for none): one read of the sea for a
+    /// country's whole supply trace instead of two locks per coast.
+    /// </summary>
+    internal static int[] CoastalProvinceArray(ProvinceTopology map, out int[] basins)
+    {
+        var snapshot = HarboursOf(map);
+        if (snapshot is null)
+        {
+            if (map is null) { basins = Array.Empty<int>(); return Array.Empty<int>(); }
+            lock (Gate) Prepare(map, null);
+            snapshot = HarboursOf(map);
+            if (snapshot is null)
+            {
+                // Only when the catalogue's passages moved between the two lines above: ask again.
+                return CoastalProvinceArray(map, out basins);
+            }
+        }
+        basins = snapshot.CoastalBasin;
+        return snapshot.Coastal;
+    }
 
     /// <summary>Forget the sea, so the next question works it out again from the raster.</summary>
     public static void Invalidate()
@@ -245,6 +330,7 @@ public static class SeaLanes
         {
             if (_map is not null) Seas.Remove(_map);
             _map = null;
+            Volatile.Write(ref _harbours, null);
         }
     }
 
@@ -292,6 +378,7 @@ public static class SeaLanes
     public static int HarbourOf(ProvinceTopology map, int province)
     {
         if (map is null) return -1;
+        if (HarboursOf(map) is { } snapshot) return snapshot.HarbourOf(province);
         lock (Gate)
         {
             Prepare(map, null);
@@ -304,6 +391,13 @@ public static class SeaLanes
     {
         latitude = longitude = 0f;
         if (map is null) return false;
+        if (HarboursOf(map) is { } snapshot)
+        {
+            var pixels = snapshot.HarbourPixel;
+            if (province <= 0 || province >= pixels.Length || pixels[province] < 0) return false;
+            (latitude, longitude) = PixelCentre(pixels[province], snapshot.RasterWidth, snapshot.RasterHeight);
+            return true;
+        }
         lock (Gate)
         {
             Prepare(map, null);
@@ -315,6 +409,7 @@ public static class SeaLanes
 
     public static int HarbourBasin(ProvinceTopology map, int province)
     {
+        if (map is not null && HarboursOf(map) is { } snapshot) return snapshot.HarbourBasin(province);
         var node = HarbourOf(map, province);
         if (node < 0) return -1;
         lock (Gate) return _nodeBasin[node];
@@ -344,6 +439,8 @@ public static class SeaLanes
     public static HarbourTable Harbours(ProvinceTopology map)
     {
         if (map is null) return NoHarbours;
+        // Built once a sea; found again without the lock (a weak table's lookup takes none).
+        if (HarboursOf(map) is { } snapshot && HarbourTables.TryGetValue(snapshot.HarbourPixel, out var known)) return known;
         lock (Gate)
         {
             Prepare(map, null);
@@ -376,6 +473,7 @@ public static class SeaLanes
     public static IReadOnlyList<int> CoastalProvinces(ProvinceTopology map)
     {
         if (map is null) return Array.Empty<int>();
+        if (HarboursOf(map) is { } snapshot) return snapshot.Coastal;
         lock (Gate)
         {
             Prepare(map, null);
@@ -387,6 +485,8 @@ public static class SeaLanes
     public static int HolderOf(ProvinceTopology map, int passage)
     {
         if (map is null) return -1;
+        if (HarboursOf(map) is { } snapshot)
+            return passage >= 0 && passage < snapshot.Holders.Length ? snapshot.Holders[passage] : -1;
         lock (Gate)
         {
             Prepare(map, null);
@@ -753,6 +853,12 @@ public static class SeaLanes
     // --- building the sea ----------------------------------------------------------------
 
     private static void Prepare(ProvinceTopology map, Campaign campaign)
+    {
+        PrepareTables(map, campaign);
+        PublishHarbours();
+    }
+
+    private static void PrepareTables(ProvinceTopology map, Campaign campaign)
     {
         var defines = campaign?.Defines;
         var ice = defines?.SeaLaneIceLatitude ?? (_ice < 0f ? 80f : _ice);
@@ -1305,11 +1411,13 @@ public static class SeaLanes
     private static int PixelY(float latitude) =>
         Math.Clamp((int)MathF.Floor((90f - latitude) / 180f * _rasterHeight), 0, _rasterHeight - 1);
 
-    private static (float Latitude, float Longitude) PixelCentre(int pixel)
+    private static (float Latitude, float Longitude) PixelCentre(int pixel) => PixelCentre(pixel, _rasterWidth, _rasterHeight);
+
+    private static (float Latitude, float Longitude) PixelCentre(int pixel, int rasterWidth, int rasterHeight)
     {
-        var x = pixel % _rasterWidth;
-        var y = pixel / _rasterWidth;
-        return (90f - (y + 0.5f) * 180f / _rasterHeight, -180f + (x + 0.5f) * 360f / _rasterWidth);
+        var x = pixel % rasterWidth;
+        var y = pixel / rasterWidth;
+        return (90f - (y + 0.5f) * 180f / rasterHeight, -180f + (x + 0.5f) * 360f / rasterWidth);
     }
 
     private static Dictionary<long, int[]> ComponentsByMask = new();

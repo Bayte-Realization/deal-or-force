@@ -60,6 +60,25 @@ public static class ControlTally
 
         /// <summary>The same as <see cref="HostileTo"/>, by flag: null for a country nobody is fighting.</summary>
         internal HashSet<ushort>[] HostileByFlag = Array.Empty<HashSet<ushort>>();
+
+        /// <summary>
+        /// What the tables above were counted for, published by one reference write once the count
+        /// is done, so a reader that finds its own day and revisions here reads finished tables
+        /// without the lock. Two stamps taken in turn: nothing is allocated per count.
+        ///
+        /// Safe because nothing the stamp is made of moves while a parallel pass runs (no worker
+        /// writes to the world): every thread of a pass asks under the same stamp, the tables are
+        /// counted again at most once per pass, by the first thread to find them stale and under
+        /// the lock, and nobody is still reading the old count when they are.
+        /// </summary>
+        internal sealed class Stamp
+        {
+            internal int Day, Revision, WarRevision;
+        }
+
+        internal readonly Stamp[] Stamps = { new(), new() };
+        internal int StampTurn;
+        internal Stamp Published;
     }
 
     private static long Key(ushort owner, int region) => ((long)owner << 32) | (uint)region;
@@ -85,15 +104,15 @@ public static class ControlTally
             var created = new TallyState();
             tally = System.Threading.Interlocked.CompareExchange(ref campaign.ControlTallyTables, created, null) ?? created;
         }
-        lock (tally)
-        {
-            Refresh(tally, campaign);
-            if (region < 0 || region >= tally.RegionOwner.Length) return default;
-            var owner = (ushort)ownerMapIndex;
-            if (tally.RegionOwner[region] == owner) return tally.ByRegion[region];
-            tally.SplitRegions.TryGetValue(Key(owner, region), out var split);
-            return split;
-        }
+        var published = System.Threading.Volatile.Read(ref tally.Published);
+        if (published is null || published.Day != campaign.ElapsedDays ||
+            published.Revision != campaign.MapRevision || published.WarRevision != campaign.WarRevision)
+            lock (tally) Refresh(tally, campaign);
+        if (region < 0 || region >= tally.RegionOwner.Length) return default;
+        var owner = (ushort)ownerMapIndex;
+        if (tally.RegionOwner[region] == owner) return tally.ByRegion[region];
+        tally.SplitRegions.TryGetValue(Key(owner, region), out var split);
+        return split;
     }
 
     /// <summary>Where this owner's count for this region is kept, made if it is not there yet.</summary>
@@ -221,6 +240,12 @@ public static class ControlTally
                 }
             }
         }
+
+        var stamp = tally.Stamps[tally.StampTurn ^= 1];
+        stamp.Day = tally.Day;
+        stamp.Revision = tally.Revision;
+        stamp.WarRevision = tally.WarRevision;
+        System.Threading.Volatile.Write(ref tally.Published, stamp);
     }
 
     public static void Of(Campaign campaign, Nation owner, HashSet<ushort> enemies,

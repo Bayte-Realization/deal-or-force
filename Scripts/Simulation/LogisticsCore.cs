@@ -953,7 +953,9 @@ public static class LogisticsSystem
             }
         }
 
-        var coasts = SeaLanes.CoastalProvinceArray(topology);
+        // The coasts and the water each opens on, read once for the whole trace without the sea's
+        // lock (two locks per coast before, from every worker of this pass at once).
+        var coasts = SeaLanes.CoastalProvinceArray(topology, out var coastBasins);
         if (coasts.Length == 0) return;
         if (++board.OpenBasinGen == int.MaxValue) { Array.Clear(board.OpenBasinStamp); board.OpenBasinGen = 1; }
         var bGen = board.OpenBasinGen;
@@ -963,7 +965,7 @@ public static class LogisticsSystem
             var coast = coasts[ci];
             if (reach[coast] == generation && controllers[coast] == ownMap)
             {
-                var basin = SeaLanes.HarbourBasin(topology, coast);
+                var basin = coastBasins[ci];
                 if (basin >= 0)
                 {
                     if (basin >= board.OpenBasinStamp.Length)
@@ -982,7 +984,7 @@ public static class LogisticsSystem
             var coast = coasts[ci];
             if (reach[coast] != generation && controllers[coast] == ownMap)
             {
-                var basin = SeaLanes.HarbourBasin(topology, coast);
+                var basin = coastBasins[ci];
                 if (basin >= 0 && basin < basinStamp.Length && basinStamp[basin] == bGen)
                 {
                     reach[coast] = generation;

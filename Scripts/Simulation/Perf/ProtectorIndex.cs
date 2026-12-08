@@ -66,6 +66,74 @@ internal sealed class ProtectorIndex
         }
     }
 
+    /// <summary>The awake relations that are an alliance or carry a guarantee, in the table's own order.</summary>
+    private sealed class EdgeList
+    {
+        public Dictionary<long, DiplomaticRelation> RelationsRef;
+        public int AllianceRevision, StanceVersion, MutationVersion, MoveRevision;
+        public DiplomaticRelation[] Rows;
+        public int Count;
+    }
+
+    // Two buffers taken in turn, so a rebuild writes the one nobody is reading and allocates
+    // nothing once they have grown to the size of the world's alliances.
+    private readonly DiplomaticRelation[][] _edgeBuffers = { Array.Empty<DiplomaticRelation>(), Array.Empty<DiplomaticRelation>() };
+    private readonly int[] _edgeUsed = new int[2];
+    private int _edgeBuffer;
+
+    private volatile EdgeList _edges;
+
+    /// <summary>
+    /// Every awake relation that is allied or guaranteed by either side, in the order a walk of
+    /// <see cref="Campaign.Relations"/> meets them. One walk of the table serves everything that
+    /// reads alliances (this index and the offer scan), where each used to make its own, and it
+    /// is made again only when an alliance or guarantee changes or a row leaves or enters the
+    /// table; a new neutral row cannot change the answer.
+    /// </summary>
+    internal int EdgeRelations(Campaign c, out DiplomaticRelation[] rows)
+    {
+        var current = _edges;
+        if (Fresh(current, c)) { rows = current.Rows; return current.Count; }
+        lock (_gate)
+        {
+            current = _edges;
+            if (Fresh(current, c)) { rows = current.Rows; return current.Count; }
+            var next = new EdgeList
+            {
+                RelationsRef = c.Relations,
+                AllianceRevision = c.AllianceRevision,
+                StanceVersion = DiplomaticRelation.AllianceStanceVersion,
+                MutationVersion = DiplomaticRelation.ProtectorMutationVersion,
+                MoveRevision = c.RelationMoveRevision
+            };
+            _edgeBuffer ^= 1;
+            var buffer = _edgeBuffers[_edgeBuffer];
+            var count = 0;
+            foreach (var rel in c.Relations.Values)
+            {
+                if (rel.Stance != DiplomaticStance.Allied && !rel.GuaranteeByA && !rel.GuaranteeByB) continue;
+                if (count == buffer.Length) Array.Resize(ref buffer, Math.Max(256, buffer.Length * 2));
+                buffer[count++] = rel;
+            }
+            // Rows left over from a longer list are let go, so the buffer holds nothing the table has dropped.
+            if (_edgeUsed[_edgeBuffer] > count) Array.Clear(buffer, count, _edgeUsed[_edgeBuffer] - count);
+            _edgeUsed[_edgeBuffer] = count;
+            _edgeBuffers[_edgeBuffer] = buffer;
+            next.Rows = buffer;
+            next.Count = count;
+            _edges = next;
+            rows = buffer;
+            return count;
+        }
+    }
+
+    private static bool Fresh(EdgeList list, Campaign c) =>
+        list is not null && ReferenceEquals(list.RelationsRef, c.Relations) &&
+        list.AllianceRevision == c.AllianceRevision &&
+        list.StanceVersion == DiplomaticRelation.AllianceStanceVersion &&
+        list.MutationVersion == DiplomaticRelation.ProtectorMutationVersion &&
+        list.MoveRevision == c.RelationMoveRevision;
+
     private readonly object _gate = new();
     private volatile Snapshot _snapshot;
     private List<ProtectorEdge>[] _scratchProtLists = Array.Empty<List<ProtectorEdge>>();
@@ -124,8 +192,10 @@ internal sealed class ProtectorIndex
             _overProt.Clear();
             _overAlly.Clear();
 
-            foreach (var rel in relDict.Values)
+            var edgeCount = EdgeRelations(c, out var edgeRows);
+            for (var edgeIndex = 0; edgeIndex < edgeCount; edgeIndex++)
             {
+                var rel = edgeRows[edgeIndex];
                 var allied = rel.Stance == DiplomaticStance.Allied;
                 var aProtectsB = allied || rel.GuaranteeByA;
                 var bProtectsA = allied || rel.GuaranteeByB;

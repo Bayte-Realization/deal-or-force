@@ -85,18 +85,23 @@ public static class SecularCycle
     {
         if (campaign is null) return 0;
         var cache = campaign.Caches.SecularFrontier;
+        var day = campaign.ElapsedDays;
+        // The value is written before its day: a reader that sees today reads today's value,
+        // without the gate and without a new object a day.
+        if (System.Threading.Volatile.Read(ref cache.Day) == day) return cache.Value;
         lock (cache.Gate)
         {
-            if (cache.Day == campaign.ElapsedDays) return cache.Value;
+            if (cache.Day == day) return cache.Value;
             cache.PerHeadScratch.Clear();
             foreach (var nation in campaign.Nations)
                 if (nation.Population >= 10_000_000 && nation.Gdp > 0f)
                     cache.PerHeadScratch.Add(nation.Gdp * 1e9 / nation.Population);
             cache.PerHeadScratch.Sort();
-            cache.Value = cache.PerHeadScratch.Count == 0 ? 0 :
+            var value = cache.PerHeadScratch.Count == 0 ? 0 :
                 cache.PerHeadScratch[Math.Min(cache.PerHeadScratch.Count - 1, (int)(cache.PerHeadScratch.Count * 0.9))];
-            cache.Day = campaign.ElapsedDays;
-            return cache.Value;
+            cache.Value = value;
+            System.Threading.Volatile.Write(ref cache.Day, day);
+            return value;
         }
     }
 

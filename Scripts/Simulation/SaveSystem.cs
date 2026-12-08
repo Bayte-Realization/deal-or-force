@@ -1756,6 +1756,7 @@ public static partial class SaveSystem
                 campaign.FrontLines.Count == 0 ? 0 : campaign.FrontLines.AsValueEnumerable().Max(static line => line.Id) + 1);
             Replace(campaign.Battles, Battles);
             Replace(campaign.Construction, Construction);
+            campaign.Construction.Touch();
             Replace(campaign.PendingEvents, PendingEvents);
         }
 
@@ -1777,9 +1778,13 @@ public static partial class SaveSystem
             campaign.Chronicle.RestoreChapters(Chapters);
             campaign.MapTimeline.Restore(MapTimeline);
             campaign.Relations.Clear();
+            campaign.RelationTableRevision++;
+            campaign.RelationMoveRevision++;
             campaign.DormantRelations.Clear();
             foreach (var entry in Relations)
                 (entry.Value.Dormant ? campaign.DormantRelations : campaign.Relations)[entry.Key] = entry.Value;
+            campaign.RelationTableRevision++;
+            campaign.RelationMoveRevision++;
             TradeTermsLifecycle.Normalize(campaign);
             campaign.TradeRoutesDay = TradeRoutesDay;
             Replace(campaign.TradeRoutes, TradeRoutes);

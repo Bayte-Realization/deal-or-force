@@ -30,6 +30,9 @@ internal sealed class TerritorialDisputeIndex
     private readonly List<List<int>> _originListsPool = new(256);
     private readonly Dictionary<int, int> _stateHolderByMap = new(2048);
 
+    private string[] _tagSnapshot = Array.Empty<string>();
+    private int[] _tagIds = Array.Empty<int>();
+    private int _tagSnapshotCount = -1;
     private bool _active;
     private int _elapsedDays = int.MinValue;
     private int _ownershipRevision = -1;
@@ -85,26 +88,43 @@ internal sealed class TerritorialDisputeIndex
     private void Rebuild(Campaign campaign)
     {
         _pairs.Clear();
-        foreach (var list in _nationsByTag.Values) list.Clear();
-        _nationsByTag.Clear();
         foreach (var list in _originHolders.Values) list.Clear();
         _originHolders.Clear();
         _stateHolderByMap.Clear();
 
-        var tagPoolIdx = 0;
         var nations = campaign.Nations;
-        for (var i = 0; i < nations.Count; i++)
+        // The tag table is the same as yesterday's while every country still holds the very
+        // string it held then (a tag is set once, at birth or on a rename), so it is built
+        // again only when one differs.
+        var sameTags = _tagSnapshotCount == nations.Count;
+        for (var i = 0; sameTags && i < nations.Count; i++)
+            if (!ReferenceEquals(_tagSnapshot[i], nations[i]?.Tag) || (nations[i] is { } held && _tagIds[i] != held.Id)) sameTags = false;
+        if (!sameTags)
         {
-            var nation = nations[i];
-            if (nation is null || string.IsNullOrEmpty(nation.Tag)) continue;
-            if (!_nationsByTag.TryGetValue(nation.Tag, out var ids))
+            foreach (var list in _nationsByTag.Values) list.Clear();
+            _nationsByTag.Clear();
+            var tagPoolIdx = 0;
+            if (_tagSnapshot.Length < nations.Count)
             {
-                ids = tagPoolIdx < _tagListsPool.Count ? _tagListsPool[tagPoolIdx] : CreatePooled(_tagListsPool);
-                tagPoolIdx++;
-                ids.Clear();
-                _nationsByTag[nation.Tag] = ids;
+                _tagSnapshot = new string[Math.Max(nations.Count, _tagSnapshot.Length * 2)];
+                _tagIds = new int[_tagSnapshot.Length];
             }
-            ids.Add(nation.Id);
+            for (var i = 0; i < nations.Count; i++)
+            {
+                var nation = nations[i];
+                _tagSnapshot[i] = nation?.Tag;
+                _tagIds[i] = nation?.Id ?? -1;
+                if (nation is null || string.IsNullOrEmpty(nation.Tag)) continue;
+                if (!_nationsByTag.TryGetValue(nation.Tag, out var ids))
+                {
+                    ids = tagPoolIdx < _tagListsPool.Count ? _tagListsPool[tagPoolIdx] : CreatePooled(_tagListsPool);
+                    tagPoolIdx++;
+                    ids.Clear();
+                    _nationsByTag[nation.Tag] = ids;
+                }
+                ids.Add(nation.Id);
+            }
+            _tagSnapshotCount = nations.Count;
         }
 
         var originPoolIdx = 0;
