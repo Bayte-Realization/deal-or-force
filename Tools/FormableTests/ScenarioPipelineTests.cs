@@ -29,7 +29,9 @@ public static class ScenarioPipelineTests
     // CreateBootstrap(42) on day 0 without a map, and SimBench 90 <seed> --fingerprint 90 -
     //   seed 1: day 30 17437512791421251909, day 60 14289237189632009803, day 90 9106921324796655149
     //   seed 2: day 30 3632688213220699118, day 60 5033453620600324522, day 90 11234141513024430277
-    private const ulong Base2024Seed42DayZero = 15476982517201904408UL;
+    // Moved on 8 December 2026 (bug hunt, list item 6): Kosovo's politics row is filed under KOS now, not XKX, so it opens with a
+    // government and an ideology; the same value as FingerprintPartsTests names. Reverting 20_politics.json brings 15476982517201904408 back.
+    private const ulong Base2024Seed42DayZero = 8633272503849140357UL;
 
     private static void Check(bool ok, string label)
     {
