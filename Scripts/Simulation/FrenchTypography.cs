@@ -36,8 +36,8 @@ public static class FrenchTypography
         (new Regex(@"(?<=\d) (?=\d{3}(?!\d))", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
         // n° 3, N° 12.
         (new Regex(@"(?<=[nN]°) ", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
-        // 12 %, 3,5 Md$, {0} k$.
-        (new Regex(@"(?<=[\d}]) (?=%|(?:Md|M|k|T)\$)", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
+        // 12 %, 3,5 Md$, {0} k$, {0} $, and a lone unit after a number or placeholder: {0} M.
+        (new Regex(@"(?<=[\d}]) (?=%|\$|(?:Md|M|k|T)(?:\$|(?![\p{L}\d])))", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
     };
 
     private static readonly Regex CrutchRx = new(@"\(s\)", RegexOptions.CultureInvariant | RegexOptions.Compiled);

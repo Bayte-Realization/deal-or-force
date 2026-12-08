@@ -109,6 +109,18 @@ public static class MobileTextAdapter
         (Compile(@"\s*\(WASD par défaut\)"), ""),
         (Compile(@"\s*Appuie sur (?:Ctrl|Maj|Alt)\+[A-Z0-9]+ pour annuler\."), ""),
 
+        // Sentences that lose their object or their sense when a key is cut out: said as a finger says them.
+        (Compile(@"avant d'utiliser (?:Ctrl|Maj|Alt)\s*\+\s*clic droit pour la retracer"), "pour la retracer"),
+        (Compile(@"\bClic droit marche(?:r)?\b"), "Appui long : marcher"),
+        (Compile(@"\s*QE roulis[^\n]*"), ""),
+        (Compile(@"Les touches 1 à [58], ou un clic sur un repère, règlent la vitesse et lancent le temps ; plus et moins l'ajustent d'un cran\."),
+            "Touche un repère pour régler la vitesse et lancer le temps."),
+        (Compile(@"Les touches 1 à [58] et les repères choisissent la vitesse sans (lancer|démarrer) le temps ; plus et moins accélèrent ou ralentissent d'un cran\."),
+            "Touche un repère pour choisir la vitesse sans $1 le temps."),
+        // "Clique sur A, ou sur B" is "Touche A, ou B": toucher takes its object without "sur" both times.
+        (Compile(@"(\bCliqu(?:e|er) sur [^.;·\n]*?\b(?:ou|et)) sur\b"), "$1"),
+        (Compile(@"\ben cliquant sur\b"), "en touchant"), (Compile(@"\bcliqué sur\b"), "touché"),
+
         // Whole sentences. A word-for-word swap of clic, molette or souris leaves "le appui long",
         // "la pincement" and "le bouton gauche de le doigt", so the phrases that need a different
         // sentence are written out whole, before the single words are touched.
@@ -142,7 +154,7 @@ public static class MobileTextAdapter
         (Compile(@"\bGlisse avec le bouton gauche pour\b"), "Glisse avec un doigt pour"),
         (Compile(@"\ble bouton droit les restitue\b"), "un appui long les restitue"),
         // A modifier and a click is a PC gesture: the whole clause goes, up to its separator.
-        (CompileI(@"\s*[,;]?\s*\b(?:Ctrl|Maj|Alt)\s*\+\s*(?:clic droit|clic gauche|clic|glisser|molette)\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
+        (CompileI(@"\s*[,;/]?\s*\b(?:Ctrl|Maj|Alt)\s*\+\s*(?:clic droit|clic gauche|clic|glisser|molette)\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
         (Compile(@"\s*[·•]\s*WASD\s*:\s*[^·.\n]*?(?=\s*[·.]|\n|$)"), ""),
         (CompileI(@"\s*[,;]?\s*\b(?:Ctrl|Maj|Alt)-clic\b[^·;\n]*?(?=\s*[·;]|\.(?:\s|$)|\n|$)"), ""),
         (Compile(@"\bdouble-clique pour\b"), "touche deux fois pour"),
@@ -216,7 +228,7 @@ public static class MobileTextAdapter
         (Compile(@"\s+-\s*\.?\s*$"), ""),
         (Compile(@"(?<=\s)-\s+(?=-\s)"), ""),
         (Compile(@"[ \t]+([.,])(?!\p{L})"), "$1"),
-        (Compile(@"\.(?:\s*\.)+"), "."),
+        (Compile(@"\.(?:\s*\.)+(?!\p{L})"), "."),
         (Compile(@"^[\s,;.]+$"), ""),
         (Compile(@"^[\s.;:/]+(?=\p{L})"), ""),
     };

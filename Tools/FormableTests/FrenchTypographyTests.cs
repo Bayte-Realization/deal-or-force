@@ -123,6 +123,15 @@ public static class FrenchTypographyTests
             ("Appliquer à {0} région(s) : {1} au total. Remboursable via Ctrl+Z jusqu'à ton ordre suivant.", "Appliquer à {0} région(s) : {1} au total. Remboursable jusqu'à ton ordre suivant."),
             ("Sauvegardes compressées par défaut · F5 sauvegarde rapide · F9 chargement rapide", "Sauvegardes compressées par défaut"),
             ("Clic gauche : réduire les dépenses. Clic droit ou Maj+clic : relever les impôts.", "Appui : réduire les dépenses. Appui long : relever les impôts."),
+            ("Front : clic gauche toute la frontière / clic droit un secteur. Attaque : clic droit destination / Alt+clic droit retracer.", "Front : appui toute la frontière / appui long un secteur. Attaque : appui long destination."),
+            ("Sélectionne des divisions d'une même ligne défensive avant d'utiliser Alt+clic droit pour la retracer.", "Sélectionne des divisions d'une même ligne défensive pour la retracer."),
+            ("Clic droit marche · Maj+clic droit étape · G fusionner · Ctrl+6..0 lier groupe.", "Appui long : marcher."),
+            ("Clique sur une région de la carte, ou sur une ligne de ses partisans, pour y diriger son action.", "Touche une région de la carte, ou une ligne de ses partisans, pour y diriger son action."),
+            ("Clique sur la ligne de dette à côté du Trésor ou sur le bouton Dette publique pour ouvrir.", "Touche la ligne de dette à côté du Trésor ou le bouton Dette publique pour ouvrir."),
+            ("Affecte de la capacité en cliquant sur ses cases d'usine.", "Affecte de la capacité en touchant ses cases d'usine."),
+            ("Les touches 1 à 5, ou un clic sur un repère, règlent la vitesse et lancent le temps ; plus et moins l'ajustent d'un cran.", "Touche un repère pour régler la vitesse et lancer le temps."),
+            ("Lecture d'un nom composé. .adj utilise l'adjectif du peuple.", "Lecture d'un nom composé. .adj utilise l'adjectif du peuple."),
+            ("{0} $ · {0} M · 12 M · 5 k", "{0}" + Nbsp + "$ · {0}" + Nbsp + "M · 12" + Nbsp + "M · 5" + Nbsp + "k"),
             ("Alt + molette pour zoomer ; Ctrl + molette pour déplacer la vue, avec Maj de haut en bas.", "Pince pour zoomer, glisse pour déplacer la vue."),
         })
         {
