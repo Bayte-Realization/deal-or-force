@@ -280,6 +280,10 @@ public static class CovertOperations
             return Loc.Format("Their government is too steady: no officer would risk it above {0} stability.", Fmt.Percent(c.Defines.CoupStabilityThreshold * 1.25f));
         if (definition.Effect == "coup" && (target.IsSubject || c.ElapsedDays - target.LastCoupDay < c.Defines.CoupGraceDays))
             return Loc.Get("The army there is in no state to move against anyone now.");
+        // A player's country can be overthrown from abroad unless the campaign keeps its politics the
+        // player's own (PoliticsStrikesPlayers, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md 1.5).
+        if (definition.Effect == "coup" && target.IsHuman && !c.Defines.PoliticsStrikesPlayers)
+            return Loc.Get("Coups against player countries are disabled in campaign settings.");
         if (definition.Effect == "theft" && TheftTarget(owner, target) is null) return Loc.Get("They know nothing we could use.");
         var cost = Cost(c, owner, definition);
         if (owner.Treasury < cost) return Loc.Format("It costs {0}.", Fmt.Money(cost));

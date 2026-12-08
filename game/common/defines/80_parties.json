@@ -123,5 +123,43 @@
   "SeedParties": 5,
   "SeedPartyShare": 0.07,
   "SeedRulingOrganisation": 0.6,
-  "SeedCohesionSpread": 0.6
+  "SeedCohesionSpread": 0.6,
+
+  // ---- elections from parties (step 6) ----
+  // A multi-party country's elections are fought by its parties (I.3.4). false gives the elections
+  // of step 5 - the incumbent's vote, the course turned by ElectoralPolitics.Alternate - and the
+  // parliament read from approval: the control run of the measurements.
+  "PartyElections": true,
+  // A legal party's vote is its support strayed by ± ElectionNoise · √support on its own roll (±3
+  // points at 25%); the ruling party adds the executive's institutional control · 0.15.
+  "ElectionNoise": 0.06,
+  "ElectionControlWeight": 0.15,
+  // Seats by the form's rule (common/governments, "seats"): proportional above the threshold, or
+  // majoritarian, vote^2.2 / Σ vote^2.2.
+  "MajoritarianPower": 2.2,
+  // The largest party governs alone above half the seats; otherwise it adds legal partners nearest
+  // its ideology, no farther than 0.6 (IdeologicalDistance), until it has more than half. With no
+  // such majority it governs alone, a minority government.
+  "CoalitionMaxDistance": 0.6,
+  // The course is the ideology of a party in government nearest the government's seat-weighted
+  // position, and changes only when the nearest stands closer than the course by more than 0.1.
+  "IdeologyHysteresis": 0.1,
+  // A government that loses its majority between elections (a partner leaves over a broken promise,
+  // a split) has 90 days to find a partner; then a snap election is called 45 days ahead.
+  "CoalitionDeadlineDays": 90,
+  "SnapElectionNoticeDays": 45,
+  // The poll is shown in the last 90 days before an election.
+  "PollDays": 90,
+  // A coalition partner shares in the ruling party's power over its attraction (I.3.2, 2): a quarter
+  // of its departure from 1, so with the ruling party at 2.4 a partner stands at 1.35. The design's
+  // half was written for a ruling factor near 1; with the calibrated 2.0 + 0.8 · approval (step 5)
+  // partners outgrew the parties that led them and the ruling party lost 54-56% of the elections
+  // (SimBench --parties 2000, seeds 1 and 2; the band of I.9 is 50-70% won). A quarter: 55% won;
+  // none: 61-63%.
+  "PartnerIncumbencyShare": 0.25,
+  // What a ruling party loses in cohesion when an election puts it out of power.
+  "CohesionLostElection": 0.15,
+  // For a year after a course changed by an election, alliances and organisations read the nearer
+  // of the old and the new course (PoliticsCore.SettledDistance); opinion reads the new one.
+  "IdeologyGraceDays": 365
 }

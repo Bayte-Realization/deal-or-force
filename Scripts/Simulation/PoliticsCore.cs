@@ -918,7 +918,16 @@ public static class PoliticsCore
         if (setsGovernment && !GovernmentCatalog.Knows(government)) return "No such form of government.";
         if (setsIdeology && !IdeologyCatalog.Knows(ideology)) return "No such ideology.";
         if (setsGovernment) n.Government = government;
-        if (setsIdeology) n.Ideology = ideology;
+        if (setsIdeology)
+        {
+            // A course an election or a coalition changed is remembered for SettledDistance (step 6).
+            if (cause is RegimeCause.Election or RegimeCause.Coalition && c is not null)
+            {
+                n.PreviousIdeology = n.Ideology ?? "";
+                n.PreviousIdeologyDay = c.ElapsedDays;
+            }
+            n.Ideology = ideology;
+        }
         System.Threading.Interlocked.Increment(ref RegimesWritten[(int)cause]);
         // The ruling party follows the regime: found or found anew (step 5 of the parties design).
         // A country with no parties yet (founded today, never reviewed) is left to its first review.
@@ -1016,6 +1025,42 @@ public static class PoliticsCore
         foreach (var preferred in ideology.PrefersGovernments)
             if (string.Equals(preferred, nation?.Government, StringComparison.OrdinalIgnoreCase)) return false;
         return true;
+    }
+
+    /// <summary>
+    /// How far apart two countries' politics read to those who would part over them (step 6 of the
+    /// parties design, I.3.5): for IdeologyGraceDays after a course an election or a coalition changed,
+    /// the nearer of the new course and the old one, so a change of government does not tear up
+    /// alliances and memberships at once; otherwise, and with elections from parties off,
+    /// <see cref="IdeologicalDistance(Nation, Nation)"/>. Alliance upkeep and membership read it;
+    /// opinion and Affinity keep the plain distance, so an explanation and the batch agree.
+    /// </summary>
+    public static float SettledDistance(Campaign c, Nation left, Nation right)
+    {
+        var now = IdeologicalDistance(left, right);
+        if (c is null || left is null || right is null || !c.Defines.PartyElections) return now;
+        var grace = Math.Max(0, c.Defines.IdeologyGraceDays);
+        var leftOld = Settling(c, left, grace);
+        var rightOld = Settling(c, right, grace);
+        if (leftOld is null && rightOld is null) return now;
+        var a = IdeologyOf(left);
+        var b = IdeologyOf(right);
+        var best = now;
+        if (leftOld is not null) best = MathF.Min(best, Distance(leftOld, b));
+        if (rightOld is not null) best = MathF.Min(best, Distance(a, rightOld));
+        if (leftOld is not null && rightOld is not null) best = MathF.Min(best, Distance(leftOld, rightOld));
+        return best;
+    }
+
+    private static IdeologyDefinition Settling(Campaign c, Nation n, int grace) =>
+        n.PreviousIdeologyDay >= 0 && c.ElapsedDays - n.PreviousIdeologyDay < grace && !string.IsNullOrEmpty(n.PreviousIdeology) &&
+        IdeologyCatalog.Knows(n.PreviousIdeology) ? IdeologyCatalog.Of(n.PreviousIdeology) : null;
+
+    private static float Distance(IdeologyDefinition first, IdeologyDefinition second)
+    {
+        var economic = first.Economic - second.Economic;
+        var authority = first.Authority - second.Authority;
+        return Math.Clamp(MathF.Sqrt(economic * economic + authority * authority) / 2.8284f, 0f, 1f);
     }
 
     /// <summary>

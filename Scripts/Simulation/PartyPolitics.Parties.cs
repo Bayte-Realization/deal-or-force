@@ -157,8 +157,9 @@ public sealed partial class Defines
 /// on a weekly review) parties are founded where an ideology has nobody to vote for, split when they
 /// lose cohesion, merge when two small ones want the same thing, and dissolve when nobody follows them.
 ///
-/// Elections do not read them yet (step 6): the government still comes from today's rules, and the
-/// ruling party follows it through <see cref="OnRegimeChanged"/>. Same rules for every country,
+/// Elections read them from step 6 (PartyPolitics.Elections.cs): a multi-party country's vote goes to
+/// its parties, the seats put a government together and the course follows; any other writer of the
+/// regime moves the ruling party through <see cref="OnRegimeChanged"/>. Same rules for every country,
 /// played or not; the rolls are Escalation.Roll; strings are made only when a party is founded.
 /// </summary>
 public static partial class PartyPolitics
@@ -168,9 +169,17 @@ public static partial class PartyPolitics
     internal const int FoundingSalt = 0x5A21, SplitSalt = 0x5A22, NameSalt = 0x5A23;
 
     /// <summary>What happens to parties, counted since the process began. Diagnostics for the bench and the tests; never read by the simulation.</summary>
-    public enum PartyEvent { Seeded, Founded, Split, Merged, Dissolved, RulingChanged }
+    public enum PartyEvent
+    {
+        Seeded, Founded, Split, Merged, Dissolved, RulingChanged,
+        // Step 6: elections from parties. An election held from the parties' votes; one the ruling
+        // party lost (the largest party is another); a government put together (by an election, a
+        // hand-over or a broken coalition mended); one with partners; one without a majority; the
+        // course changed by a government; a partner that left; a snap election called.
+        Election, ElectionLost, Government, Coalition, Minority, CourseChanged, PartnerLeft, SnapElection
+    }
 
-    public static readonly long[] Events = new long[6];
+    public static readonly long[] Events = new long[Enum.GetValues<PartyEvent>().Length];
 
     /// <summary>The chronicle kinds of a party's life, public lines with the party's name as subject.</summary>
     public const string FoundedKind = "party_founded", SplitKind = "party_split", MergedKind = "party_merged", DissolvedKind = "party_dissolved";
@@ -342,6 +351,9 @@ public static partial class PartyPolitics
             Life(c, nation, state, plan, form);
             Tally(c, nation, state, plan, form);
         }
+        // The government's seats between elections (step 6): seats for a country that has none yet,
+        // and a majority lost to a split or a partner that left mended, or a snap election called.
+        Maintain(c, nation, state, plan, form);
     }
 
     /// <summary>Σ S and the share of nobody; the regime's support and the pressure against it (I.3.2, 8).</summary>
@@ -427,6 +439,9 @@ public static partial class PartyPolitics
         var near = NearTable(plan, temperature);
         var approval = -1f;
         float lnUnderground = float.NaN, lnBanned = float.NaN;
+        // A coalition partner shares PartnerIncumbencyShare of the ruling party's power over its
+        // attraction (I.3.2, 2); worked out once, from the ruling party, the first time a partner asks.
+        var partnerIncumbency = float.NaN;
         double sum = nobody;
         for (var p = 0; p < parties.Count; p++)
         {
@@ -472,9 +487,19 @@ public static partial class PartyPolitics
             if (party.Role == PartyRole.Ruling)
             {
                 if (approval < 0f) approval = M.Clamp01(ElectoralPolitics.Approval(c, nation));
-                var years = Math.Max(0, c.ElapsedDays - Math.Max(0, party.RulingSinceDay)) / 365f;
-                var fatigue = MathF.Min(MathF.Max(0f, d.PartyFatigueCap), MathF.Max(0f, d.PartyFatigue) * years);
-                incumbency = MathF.Max(1e-4f, (d.IncumbencyBase + d.IncumbencyApproval * approval) * (1f - fatigue));
+                incumbency = RulingIncumbency(c, party, approval);
+                lnInc = MathF.Log(incumbency);
+            }
+            else if (party.Role == PartyRole.Partner)
+            {
+                if (float.IsNaN(partnerIncumbency))
+                {
+                    var ruling = RulingOf(nation);
+                    if (approval < 0f) approval = M.Clamp01(ElectoralPolitics.Approval(c, nation));
+                    var share = MathF.Max(0f, d.PartnerIncumbencyShare);
+                    partnerIncumbency = ruling is null ? 1f : MathF.Max(1e-4f, 1f + share * (RulingIncumbency(c, ruling, approval) - 1f));
+                }
+                incumbency = partnerIncumbency;
                 lnInc = MathF.Log(incumbency);
             }
             var attraction = proximity * platform * organisation * cohesion * status * incumbency;
@@ -487,6 +512,15 @@ public static partial class PartyPolitics
         }
         for (var p = 0; p < parties.Count; p++) _star[p] = sum > 0 ? (float)(_attract[p] / sum) : 0f;
         unrepresented = sum > 0 ? (float)(nobody / sum) : 1f;
+    }
+
+    /// <summary>The ruling party's power over its attraction: (base + approval · weight) · (1 − fatigue of its years in power).</summary>
+    private static float RulingIncumbency(Campaign c, Party party, float approval)
+    {
+        var d = c.Defines;
+        var years = Math.Max(0, c.ElapsedDays - Math.Max(0, party.RulingSinceDay)) / 365f;
+        var fatigue = MathF.Min(MathF.Max(0f, d.PartyFatigueCap), MathF.Max(0f, d.PartyFatigue) * years);
+        return MathF.Max(1e-4f, (d.IncumbencyBase + d.IncumbencyApproval * approval) * (1f - fatigue));
     }
 
     /// <summary>The factors of this review's attraction, kept for the next review's reasons.</summary>
@@ -643,7 +677,9 @@ public static partial class PartyPolitics
         var rulers = 0;
         for (var p = 0; p < parties.Count; p++)
             if (parties[p].Role == PartyRole.Ruling) { rulers++; ruling ??= parties[p]; }
-        if (rulers != 1 || ruling is null || !string.Equals(ruling.Ideology, nation.Ideology, StringComparison.Ordinal) ||
+        // The course is the ideology of a party in government (I.3.4): the ruling party's, or with a
+        // coalition (step 6) a partner's that stands nearer the coalition's seats.
+        if (rulers != 1 || ruling is null || !GovernmentHolds(state, nation.Ideology) ||
             !string.Equals(state.GoverningIdeology, nation.Ideology, StringComparison.Ordinal))
             EnsureRuling(c, nation, state, plan, null, form);
         else
@@ -653,6 +689,16 @@ public static partial class PartyPolitics
                 Dissolve(c, nation, state, plan, parties[p], record: true);
         Standing(c, nation, state, plan, form);
         Trim(c, nation, state, plan, form);
+        if (!Competes(plan, nation, form)) Unseat(state);
+    }
+
+    /// <summary>Whether a party of the ruling party or a coalition partner holds this ideology.</summary>
+    private static bool GovernmentHolds(PartySystemState state, string ideology)
+    {
+        foreach (var party in state.Parties)
+            if (party.Role is PartyRole.Ruling or PartyRole.Partner && string.Equals(party.Ideology, ideology, StringComparison.Ordinal))
+                return true;
+        return false;
     }
 
     /// <summary>
@@ -672,9 +718,19 @@ public static partial class PartyPolitics
         foreach (var party in state.Parties)
         {
             if (party.Role == PartyRole.Ruling) { party.Status = PartyStatus.Legal; continue; }
-            if (party.Status == PartyStatus.Banned) continue;
-            party.Status = LegalUnder(plan, nation, form, party) ? PartyStatus.Legal : PartyStatus.Underground;
+            if (party.Status != PartyStatus.Banned)
+                party.Status = LegalUnder(plan, nation, form, party) ? PartyStatus.Legal : PartyStatus.Underground;
+            // A partner the form no longer admits is out of the government (step 6).
+            if (party.Role == PartyRole.Partner && party.Status != PartyStatus.Legal) LeaveGovernment(c, party);
         }
+    }
+
+    /// <summary>A partner out of the government: in opposition, its condition dropped, its cohesion paying for the exit.</summary>
+    private static void LeaveGovernment(Campaign c, Party party)
+    {
+        party.Role = PartyRole.Opposition;
+        party.PromiseId = "";
+        party.Cohesion = M.Clamp01(party.Cohesion - c.Defines.CohesionLeaveGovernment);
     }
 
     /// <summary>No more parties than the form holds: the weakest out of power dissolve.</summary>
@@ -683,7 +739,12 @@ public static partial class PartyPolitics
         var cap = Cap(c, nation, plan, form);
         while (state.Parties.Count > cap)
         {
+            // The opposition first; a cap lower than the government itself cuts its weakest partner
+            // too (step 6), and the government then mends its majority or seeks one (Maintain).
             var weakest = Weakest(state, exclude: null);
+            if (weakest is null)
+                foreach (var party in state.Parties)
+                    if (party.Role == PartyRole.Partner && (weakest is null || party.Support < weakest.Support)) weakest = party;
             if (weakest is null) break;
             Dissolve(c, nation, state, plan, weakest, record: true);
         }
@@ -692,8 +753,9 @@ public static partial class PartyPolitics
     private static Party Weakest(PartySystemState state, Party exclude)
     {
         Party weakest = null;
+        // Only a party in opposition: the government's partners are not made room with (step 6).
         foreach (var party in state.Parties)
-            if (party.Role != PartyRole.Ruling && party != exclude && (weakest is null || party.Support < weakest.Support)) weakest = party;
+            if (party.Role == PartyRole.Opposition && party != exclude && (weakest is null || party.Support < weakest.Support)) weakest = party;
         return weakest;
     }
 
@@ -709,9 +771,18 @@ public static partial class PartyPolitics
         if (!Enabled(c)) return;
         var plan = CurrentPlan();
         var form = FormAt(plan, nation);
-        EnsureRuling(c, nation, state, plan, partyId, form);
+        // A government an election or a coalition put together (step 6) has its roles already, and
+        // its course is the ideology of one of its parties: nothing to find.
+        if (cause is RegimeCause.Election or RegimeCause.Coalition && RulingOf(nation) is { } formed &&
+            GovernmentHolds(state, nation.Ideology ?? ""))
+        {
+            state.GoverningIdeology = nation.Ideology ?? "";
+            Office(nation, formed);
+        }
+        else EnsureRuling(c, nation, state, plan, partyId, form);
         Standing(c, nation, state, plan, form);
         Trim(c, nation, state, plan, form);
+        if (!Competes(plan, nation, form)) Unseat(state);
         Tally(c, nation, state, plan, form);
     }
 
@@ -757,10 +828,19 @@ public static partial class PartyPolitics
         }
         if (next.Role != PartyRole.Ruling)
         {
+            // Whatever put another party in power by another road than the seats (a coup, a
+            // transition, a course) ends the coalition that was (step 6).
+            foreach (var party in parties)
+                if (party != next && party.Role == PartyRole.Partner) LeaveGovernment(c, party);
             next.Role = PartyRole.Ruling;
             next.RulingSinceDay = c.ElapsedDays;
             next.Status = PartyStatus.Legal;
+            next.PromiseId = "";
             Events[(int)PartyEvent.RulingChanged]++;
+            // It governs on whatever seats it has until the next election: the seats do not undo a
+            // coup by mending a coalition round it.
+            state.CoalitionDeadlineDay = -1;
+            state.Minority = true;
         }
         state.GoverningIdeology = ideology;
         Office(nation, next);
@@ -831,6 +911,9 @@ public static partial class PartyPolitics
         Office(nation, ruling);
         state.LastLifeDay = day;
         Events[(int)PartyEvent.Seeded]++;
+        // Seats from the support, nothing drawn, and a coalition round the ruling party if it has no
+        // majority - its course kept until the next government is put together (I.7, step 6).
+        SeatFromSupport(c, nation, state, plan, form);
     }
 
     private static byte Share250(float share) => (byte)Math.Clamp((int)MathF.Round(share * 250f), 0, 250);
@@ -940,7 +1023,7 @@ public static partial class PartyPolitics
             party.History ??= new byte[12];
             if (party.History.Length > 1) Array.Copy(party.History, 1, party.History, 0, party.History.Length - 1);
             if (party.History.Length > 0) party.History[^1] = Share250(party.Support);
-            party.WeakMonths = party.Role != PartyRole.Ruling && party.Support < d.DissolveSupport ? party.WeakMonths + 1 : 0;
+            party.WeakMonths = party.Role == PartyRole.Opposition && party.Support < d.DissolveSupport ? party.WeakMonths + 1 : 0;
         }
         var count = plan.Count;
         var popularity = state.Popularity;
@@ -952,7 +1035,7 @@ public static partial class PartyPolitics
         // A party nobody follows dissolves: the weakest of those a year under the line.
         Party gone = null;
         foreach (var party in parties)
-            if (party.Role != PartyRole.Ruling && party.WeakMonths >= Math.Max(1, d.DissolveMonths) && (gone is null || party.Support < gone.Support))
+            if (party.Role == PartyRole.Opposition && party.WeakMonths >= Math.Max(1, d.DissolveMonths) && (gone is null || party.Support < gone.Support))
                 gone = party;
         if (gone is not null) Dissolve(c, nation, state, plan, gone, record: true);
 
@@ -994,6 +1077,8 @@ public static partial class PartyPolitics
         if (a is null) return;
         var (big, small) = b.Support > a.Support ? (b, a) : (a, b);
         big.Support += small.Support;
+        big.Votes += small.Votes;
+        big.Seats += small.Seats;
         big.Organisation = M.Clamp01(big.Organisation + M.Clamp01(d.MergeOrganisationKeep) * small.Organisation);
         parties.Remove(small);
         Events[(int)PartyEvent.Merged]++;
@@ -1001,7 +1086,7 @@ public static partial class PartyPolitics
     }
 
     private static bool Mergeable(Party party, Defines d) =>
-        party.Role != PartyRole.Ruling && party.Status == PartyStatus.Legal && party.Support < d.MergeSupport;
+        party.Role == PartyRole.Opposition && party.Status == PartyStatus.Legal && party.Support < d.MergeSupport;
 
     /// <summary>
     /// A party that has lost its cohesion may split: a share (1 − Coh) · SplitShare of its support and
@@ -1053,6 +1138,12 @@ public static partial class PartyPolitics
         splinter.Organisation = Math.Max(M.Clamp01(d.OrganisationFloor), splitting.Organisation * share);
         Array.Fill(splinter.History, Share250(splinter.Support));
         splitting.Support -= splinter.Support;
+        // The splinter takes its share of the seats into opposition (step 6); a government it leaves
+        // short of a majority looks for a partner (Maintain).
+        splinter.Seats = splitting.Seats * share;
+        splitting.Seats -= splinter.Seats;
+        splinter.Votes = splitting.Votes * share;
+        splitting.Votes -= splinter.Votes;
         splitting.Organisation = Math.Max(M.Clamp01(d.OrganisationFloor), splitting.Organisation * (1f - share));
         splitting.Cohesion = M.Clamp01(d.SplitCohesionAfter);
         Events[(int)PartyEvent.Split]++;
@@ -1121,6 +1212,8 @@ public static partial class PartyPolitics
         {
             nearest.Support += gone.Support;
             nearest.Organisation = M.Clamp01(nearest.Organisation + gone.Organisation);
+            nearest.Votes += gone.Votes;
+            nearest.Seats += gone.Seats;
         }
         if (!record) return;
         Events[(int)PartyEvent.Dissolved]++;

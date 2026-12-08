@@ -42,6 +42,12 @@
     "description": "Permit the same weekly instability-driven civil-war outbreaks in your country as in other states. The Laws and agendas crisis workspace shows the exact current risk and recovery protection. This is not a guaranteed countdown.",
     "default": true
   },
+  "politics_players": {
+    "category": "game", "scope": "campaign", "order": 105, "kind": "toggle",
+    "name": "Same politics for player countries",
+    "description": "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.",
+    "default": true
+  },
   "real_party_names": {
     "category": "game", "scope": "campaign", "order": 106, "kind": "toggle",
     "name": "Real party names",

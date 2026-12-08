@@ -41,6 +41,7 @@ internal static class PartiesReport
         long lastBytes = 0;
         var bad = new List<string>();
         var startCountries = Counted(c).Select(n => n.Id).ToHashSet();
+        var elections = new ElectionWatch(c);
         var namesSeen = new HashSet<string>(StringComparer.Ordinal);
         var templatesSeen = new HashSet<string>(StringComparer.Ordinal);
         for (var day = 1; day <= days; day++)
@@ -55,6 +56,7 @@ internal static class PartiesReport
                 lastBytes = today.AllocatedBytes;
             }
             if (day % 30 == 0) Invariants(c, day, bad);
+            elections.Observe(c, day, bad);
             foreach (var n in Counted(c))
                 foreach (var p in n.Parties.Parties)
                 {
@@ -70,6 +72,7 @@ internal static class PartiesReport
                 var span = day % 365 == 0 ? 365 : day % 365;
                 Console.WriteLine($"PARTIES year {perYear.Count} ({span} days): " +
                                   string.Join(", ", kinds.Select(k => $"{k} {delta[(int)k]}")) + "; " + LifeShares(delta));
+                elections.Year(perYear.Count, delta);
                 yearStart = now;
             }
         }
@@ -87,6 +90,7 @@ internal static class PartiesReport
         var yearsOut = perYear.Select((delta, index) => (delta, index)).Where(y => !LifeInBand(y.delta)).Select(y => y.index + 1).ToList();
         Console.WriteLine($"PARTIES_LIFE years in band: {perYear.Count - yearsOut.Count} of {perYear.Count}" +
                           (yearsOut.Count == 0 ? "" : " (out: year " + string.Join(", ", yearsOut) + ")"));
+        elections.Print(c, total, years);
         Console.WriteLine($"PARTIES names: {namesSeen.Count} distinct names borne, {templatesSeen.Count} templates used ({string.Join(" ", templatesSeen.OrderBy(t => t))})");
         Console.WriteLine($"PARTIES invariants every 30 days: {(bad.Count == 0 ? "all held" : bad.Count + " broken: " + string.Join(" | ", bad.Take(6)))}");
         var sample = SimProfiler.All.FirstOrDefault(s => s.Name == "parties");
@@ -94,6 +98,94 @@ internal static class PartiesReport
                           $"per day: ms {Bands(dayMs, 4)}; bytes {Bands(dayBytes, 0)}");
         SaveSize(c);
         return bad.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Elections from parties (step 6, I.3.4 and I.9.6): how many a year, how often the ruling party
+    /// lost, how big the governments were, how often a multi-party country's course and its ruling
+    /// party changed, and every day the government's own invariants - seats that sum to one, a course
+    /// a party in government holds, a majority or a minority it knows about.
+    /// </summary>
+    private sealed class ElectionWatch
+    {
+        private readonly long[] sizes = (long[])PartyPolitics.GovernmentSizes.Clone();
+        private readonly Dictionary<int, string> course = new();
+        private readonly Dictionary<int, string> ruling = new();
+        private readonly Dictionary<int, int> courseChanges = new();
+        private readonly Dictionary<int, int> rulingChanges = new();
+        private static readonly PartyPolitics.PartyEvent[] Kinds =
+        {
+            PartyPolitics.PartyEvent.Election, PartyPolitics.PartyEvent.ElectionLost, PartyPolitics.PartyEvent.Government,
+            PartyPolitics.PartyEvent.Coalition, PartyPolitics.PartyEvent.Minority, PartyPolitics.PartyEvent.CourseChanged,
+            PartyPolitics.PartyEvent.PartnerLeft, PartyPolitics.PartyEvent.SnapElection
+        };
+
+        public ElectionWatch(Campaign c)
+        {
+            foreach (var n in Multi(c))
+            {
+                course[n.Id] = n.Ideology;
+                ruling[n.Id] = PartyPolitics.RulingOf(n)?.Id ?? "";
+                courseChanges[n.Id] = 0;
+                rulingChanges[n.Id] = 0;
+            }
+        }
+
+        private static IEnumerable<Nation> Multi(Campaign c) =>
+            Counted(c).Where(n => PoliticsCore.GovernmentOf(n).PartySystem == PartySystemKind.Multi);
+
+        public void Observe(Campaign c, int day, List<string> bad)
+        {
+            foreach (var n in Multi(c))
+            {
+                var now = PartyPolitics.RulingOf(n)?.Id ?? "";
+                if (course.TryGetValue(n.Id, out var was) && was != n.Ideology) courseChanges[n.Id] = courseChanges.GetValueOrDefault(n.Id) + 1;
+                if (ruling.TryGetValue(n.Id, out var before) && before != now) rulingChanges[n.Id] = rulingChanges.GetValueOrDefault(n.Id) + 1;
+                course[n.Id] = n.Ideology;
+                ruling[n.Id] = now;
+                if (day % 30 != 0 || !c.Defines.PartyElections) continue;
+                var s = n.Parties;
+                var parties = s.Parties;
+                var seats = parties.Sum(p => (double)p.Seats);
+                if (seats > 0 && Math.Abs(seats - 1) > 1e-3) bad.Add($"day {day} {n.Tag}: seats sum {seats:0.0000}");
+                var government = parties.Where(p => p.Role is PartyRole.Ruling or PartyRole.Partner).Sum(p => (double)p.Seats);
+                if (seats > 0 && government <= 0.5 && !s.Minority && s.CoalitionDeadlineDay < 0) bad.Add($"day {day} {n.Tag}: government {government:0.00} of the seats, no minority, no deadline");
+                if (!parties.Any(p => p.Role is PartyRole.Ruling or PartyRole.Partner && p.Ideology == n.Ideology)) bad.Add($"day {day} {n.Tag}: course {n.Ideology} held by no party in government");
+                if (parties.Any(p => p.Role == PartyRole.Partner && p.Status != PartyStatus.Legal)) bad.Add($"day {day} {n.Tag}: a partner that is not legal");
+            }
+        }
+
+        public void Year(int year, long[] delta) =>
+            Console.WriteLine($"ELECTIONS year {year}: " + string.Join(", ", Kinds.Select(k => $"{k} {delta[(int)k]}")) +
+                              $"; ruling party lost {Share(delta[(int)PartyPolitics.PartyEvent.ElectionLost], delta[(int)PartyPolitics.PartyEvent.Election])}");
+
+        public void Print(Campaign c, long[] total, double years)
+        {
+            long T(PartyPolitics.PartyEvent k) => total[(int)k];
+            Console.WriteLine($"ELECTIONS_SUMMARY years={years:0.00} " + string.Join(" ", Kinds.Select(k =>
+                $"{k.ToString().ToLowerInvariant()}={T(k)} ({T(k) / Math.Max(1e-9, years):0.0}/yr)")));
+            Console.WriteLine($"ELECTIONS_SUMMARY ruling party lost {Share(T(PartyPolitics.PartyEvent.ElectionLost), T(PartyPolitics.PartyEvent.Election))} of elections " +
+                              $"(won {Share(T(PartyPolitics.PartyEvent.Election) - T(PartyPolitics.PartyEvent.ElectionLost), T(PartyPolitics.PartyEvent.Election))}); " +
+                              $"governments with partners {Share(T(PartyPolitics.PartyEvent.Coalition), T(PartyPolitics.PartyEvent.Government))}, " +
+                              $"minority {Share(T(PartyPolitics.PartyEvent.Minority), T(PartyPolitics.PartyEvent.Government))}");
+            var now = PartyPolitics.GovernmentSizes;
+            Console.WriteLine("ELECTIONS_SUMMARY parties in a government put together: " +
+                              string.Join(" ", Enumerable.Range(1, now.Length - 1).Select(k => $"{k}:{now[k] - sizes[k]}")));
+            var counts = courseChanges.Values.Select(v => (float)v).ToList();
+            var rulers = rulingChanges.Values.Select(v => (float)v).ToList();
+            Console.WriteLine($"ELECTIONS_SUMMARY multi-party countries {counts.Count}: course changes per country {Bands(counts, 0)}, " +
+                              $"none {counts.Count(v => v == 0)} ({Share(counts.Count(v => v == 0), counts.Count)}); " +
+                              $"ruling party changes per country {Bands(rulers, 0)}, none {rulers.Count(v => v == 0)}");
+            var seated = Multi(c).Where(n => n.Parties.Parties.Any(p => p.Seats > 0)).ToList();
+            var share = seated.Select(n => (float)n.Parties.Parties.Where(p => p.Role is PartyRole.Ruling or PartyRole.Partner).Sum(p => p.Seats)).ToList();
+            Console.WriteLine($"ELECTIONS_SUMMARY at the end: {seated.Count} seated countries, government seats {Bands(share, 2)}, " +
+                              $"minority {seated.Count(n => n.Parties.Minority)}, seeking a partner {seated.Count(n => n.Parties.CoalitionDeadlineDay >= 0)}, " +
+                              $"partners {seated.Sum(n => n.Parties.Parties.Count(p => p.Role == PartyRole.Partner))} " +
+                              $"({seated.Sum(n => n.Parties.Parties.Count(p => p.Role == PartyRole.Partner && p.PromiseId.Length > 0))} on a promise); " +
+                              $"courses not the ruling party's {seated.Count(n => PartyPolitics.RulingOf(n)?.Ideology != n.Ideology)}");
+        }
+
+        private static string Share(long part, long whole) => whole > 0 ? (part / (double)whole).ToString("0.00", CultureInfo.InvariantCulture) : "-";
     }
 
     private static readonly PartyPolitics.PartyEvent[] Lives =

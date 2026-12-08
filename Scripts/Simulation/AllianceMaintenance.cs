@@ -37,7 +37,8 @@ public static class AllianceMaintenance
         var declaredPolicy = PoliticalPolicies.ForeignTrust(c, a, b) + PoliticalPolicies.ForeignTrust(c, b, a);
         if (declaredPolicy != 0) Term("Declared foreign policy", declaredPolicy);
         Term("Mutual opinion", M.Clamp(r.Opinion, -100f, 100f) * 0.004f);
-        var ideologicalGap = PoliticsCore.IdeologicalDistance(a, b);
+        // The nearer of the old and the new course for a year after an election changed one (step 6).
+        var ideologicalGap = PoliticsCore.SettledDistance(c, a, b);
         Term("Political differences", -ideologicalGap * 0.26f - (ideologicalGap >= 0.55f ? 0.12f : 0f));
         Term("Reputation risk", -M.Clamp(MathF.Max(a.Notoriety, b.Notoriety) / 100f, 0f, 1f) * 0.25f);
         var overstretch = MathF.Max(a.ImperialOverstretch, b.ImperialOverstretch);

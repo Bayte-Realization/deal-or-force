@@ -39,6 +39,8 @@ public sealed class ElectionState
     public int WinnerBirthYear;
     public int DisputedUntilDay = -1;
     public int LastControlReviewDay = -1;
+    /// <summary>The party that won the election and takes office at the hand-over (step 6 of the parties design); "" otherwise.</summary>
+    public string WinnerPartyId = "";
 }
 
 public sealed partial class Nation { public ElectionState Elections; }
@@ -132,7 +134,7 @@ public static partial class ElectoralPolitics
                 if (n.Elections is { } former && former.Government != n.Government)
                 {
                     former.Government = n.Government; former.TransferOnDay = -1;
-                    former.Winner = ""; former.Suspended = true; n.NextElectionDay = -1;
+                    former.Winner = ""; former.WinnerPartyId = ""; former.Suspended = true; n.NextElectionDay = -1;
                     c.MarkStrategicChange();
                 }
                 continue;
@@ -148,7 +150,7 @@ public static partial class ElectoralPolitics
             if (e.Government != n.Government)
             {
                 e.Government = n.Government; e.Control = InstitutionalBase(n); e.Suspended = false;
-                e.TransferOnDay = -1; e.Winner = ""; e.IncumbentTerms = 0;
+                e.TransferOnDay = -1; e.Winner = ""; e.WinnerPartyId = ""; e.IncumbentTerms = 0;
                 n.NextElectionDay = c.ElapsedDays + Math.Max(1, office.TermDays);
             }
             if (c.ElapsedDays % 30 == 17 && e.LastControlReviewDay != c.ElapsedDays)
@@ -173,6 +175,10 @@ public static partial class ElectoralPolitics
 
     private static void Hold(Campaign c, Nation n)
     {
+        // A multi-party country votes for parties (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.4):
+        // the same calendar, the same hand-over, the government and course from the seats. The
+        // player's country too, unless the campaign keeps its politics its own (PoliticsStrikesPlayers).
+        if (PartyPolitics.ElectsParties(c, n) && PartyPolitics.ElectionsGovern(c, n)) { HoldParties(c, n); return; }
         var e = n.Elections; var executive = Executive(c, n);
         if (e.IncumbentName != executive.Name) e.IncumbentTerms = 0;
         e.IncumbentName = executive.Name;
@@ -193,6 +199,54 @@ public static partial class ElectoralPolitics
             e.Winner = candidate.Name ?? Rulers.GenerateName(n, e.Round + 3000, false, c.Seed, c);
             e.WinnerTrait = candidate.TraitId ?? "reformer";
             e.WinnerBirthYear = candidate.BirthYear != 0 ? candidate.BirthYear : c.Date.Year - 45;
+            e.TransferOnDay = c.ElapsedDays + Math.Clamp(c.Defines.ElectionHandoverDays, 1, 365);
+            e.Result = "Opposition victory; handover pending";
+            c.Chronicle.Record(c, "election_lost", n.Id, place: e.Winner);
+            if (!n.IsHuman)
+            {
+                var defy = e.Control > .60f && Escalation.Roll(c.Seed, n.Id, 0xDEFA, e.Round, c.ElapsedDays) <
+                    e.Control * (executive.TraitId is "iron_hand" or "hawk" or "ideologue" ? .8f : .4f);
+                new ElectionCommand { IssuerId = n.Id, Action = defy ? ElectionAction.RefuseResult : ElectionAction.AcceptResult }.Apply(c);
+            }
+        }
+        // The player's country that keeps its politics its own still elects a chamber: the seats
+        // follow the vote, its government stays (the person changes as before).
+        PartyPolitics.Vote(c, n, e.Control, out _);
+        c.MarkStrategicChange();
+    }
+
+    /// <summary>
+    /// An election from parties (I.3.4): the parties' votes and seats (PartyPolitics.Vote). If the
+    /// ruling party still holds the most seats it governs on - the executive stays, the coalition and
+    /// the course are put together again from the new seats; otherwise the winning party's candidate
+    /// is named and takes office at the hand-over with its party (Transfer), unless the incumbent
+    /// refuses the result. The incumbent's vote is the ruling party's share of the votes.
+    /// </summary>
+    private static void HoldParties(Campaign c, Nation n)
+    {
+        var e = n.Elections; var executive = Executive(c, n);
+        if (e.IncumbentName != executive.Name) e.IncumbentTerms = 0;
+        e.IncumbentName = executive.Name;
+        var ruling = PartyPolitics.RulingOf(n);
+        var senior = PartyPolitics.Vote(c, n, e.Control, out var rulingVote);
+        e.IncumbentVote = rulingVote;
+        e.Round++; e.LastDay = c.ElapsedDays;
+        n.NextElectionDay = c.ElapsedDays + Math.Max(1, Rulers.OfficeOf(n).TermDays);
+        if (n.Parties is { } parties) parties.SnapElectionDay = -1;
+        if (senior is null || senior == ruling)
+        {
+            e.IncumbentTerms++; e.Result = "Incumbent re-elected"; e.WinnerPartyId = "";
+            PartyPolitics.FormGovernment(c, n, ruling?.Id ?? "");
+            c.Chronicle.Record(c, "election_renewed", n.Id, place: executive.Name);
+        }
+        else
+        {
+            PartyPolitics.Events[(int)PartyPolitics.PartyEvent.ElectionLost]++;
+            var candidate = Rulers.CandidatePool(c, n, 4).FirstOrDefault(p => p.Name != executive.Name);
+            e.Winner = candidate.Name ?? Rulers.GenerateName(n, e.Round + 3000, false, c.Seed, c);
+            e.WinnerTrait = candidate.TraitId ?? "reformer";
+            e.WinnerBirthYear = candidate.BirthYear != 0 ? candidate.BirthYear : c.Date.Year - 45;
+            e.WinnerPartyId = senior.Id;
             e.TransferOnDay = c.ElapsedDays + Math.Clamp(c.Defines.ElectionHandoverDays, 1, 365);
             e.Result = "Opposition victory; handover pending";
             c.Chronicle.Record(c, "election_lost", n.Id, place: e.Winner);
@@ -241,7 +295,7 @@ public static partial class ElectoralPolitics
         {
             case ElectionAction.AcceptResult: Transfer(c, n); return;
             case ElectionAction.RefuseResult:
-                e.TransferOnDay = -1; e.Result = "Incumbent refused to leave";
+                e.TransferOnDay = -1; e.Result = "Incumbent refused to leave"; e.WinnerPartyId = "";
                 e.DisputedUntilDay = c.ElapsedDays + 730; e.Control = Math.Min(1, e.Control + .08f);
                 Discontent(c, n, 1f); c.Chronicle.Record(c, "election_refused", n.Id, place: e.Winner); break;
             case ElectionAction.Postpone:
@@ -285,7 +339,14 @@ public static partial class ElectoralPolitics
         e.TransferOnDay = -1; e.IncumbentTerms = 0; e.IncumbentName = e.Winner;
         e.Result = "Peaceful transfer of power"; e.DisputedUntilDay = -1; e.Control = Math.Max(0, e.Control - .05f);
         n.RulerGeneration++;
-        Alternate(c, n);
+        // The winner governs with its party (I.3.4): the government and course from the seats. With
+        // the parties off, or no party named, the course turns as before the parties (Alternate).
+        if (PartyPolitics.ElectsParties(c, n))
+        {
+            if (!string.IsNullOrEmpty(e.WinnerPartyId) && PartyPolitics.ElectionsGovern(c, n)) PartyPolitics.FormGovernment(c, n, e.WinnerPartyId);
+        }
+        else Alternate(c, n);
+        e.WinnerPartyId = "";
         NationalModifiers.Invalidate(n);
         c.Chronicle.Record(c, "election_transfer", n.Id, place: e.Winner); c.MarkStrategicChange();
     }
@@ -299,7 +360,9 @@ public static partial class ElectoralPolitics
     /// and the only drift was the one-way slide of coups and crises. The incoming government takes
     /// the creed most of the electorate now holds, other than the outgoing one's - and the mood
     /// leans away from whoever wrote the laws, so the pendulum swings back in its turn. No price in
-    /// stability: this is what a democracy is for. The player's own country is left to the player.
+    /// stability: this is what a democracy is for. The player's own country is left to the player
+    /// only when the campaign option PoliticsStrikesPlayers is off. With elections from parties
+    /// (step 6) this is not called: the course comes from the coalition's seats.
     /// A democracy is a form whose data says <c>"party_system": "multi"</c> (common/governments);
     /// the set of five it was until step 3 of the parties design is now that field's value.
     /// </summary>
@@ -314,7 +377,7 @@ public static partial class ElectoralPolitics
 
     private static void Alternate(Campaign c, Nation n)
     {
-        if (n.IsHuman || PoliticsCore.GovernmentOf(n).PartySystem != PartySystemKind.Multi) return;
+        if (n.IsHuman && !c.Defines.PoliticsStrikesPlayers || PoliticsCore.GovernmentOf(n).PartySystem != PartySystemKind.Multi) return;
         foreach (var share in PoliticalMood.Shares(c, n))
         {
             if (share.Governing || string.Equals(share.Ideology, n.Ideology, StringComparison.OrdinalIgnoreCase)) continue;

@@ -113,6 +113,13 @@ public partial class DealOrForceGame
                     _campaign.Defines.CivilWarStrikesPlayers = SettingsCatalog.Flag("civil_wars_players");
                 break;
 
+            case "politics_players":
+                // The same politics for a player's country as for the computer's (the parties design,
+                // 1.5): elections' governments, GovernanceEvents, a successor's drift, a coup from abroad.
+                if (_campaign is not null)
+                    _campaign.Defines.PoliticsStrikesPlayers = SettingsCatalog.Flag("politics_players");
+                break;
+
             case "real_party_names":
                 // Templates of real parties (common/parties, "real": true) name parties only when on.
                 if (_campaign is not null)

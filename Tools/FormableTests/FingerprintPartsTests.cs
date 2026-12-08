@@ -183,8 +183,25 @@ public static class FingerprintPartsTests
             s1OffMap.AttachHydrology(offHydrology);
         s1Off.AttachProvinceTopology(s1OffMap);
         s1Off.Defines.MandateFromPopularity = false;
+        s1Off.Defines.PartyElections = false;
+        s1Off.Defines.PoliticsStrikesPlayers = false;
         s1Off.IsPaused = false;
         for (var d = 0; d < 30; d++) s1Off.TickDay();
+        // The same world as step 5 left it: elections from parties off, the player's country (Serbia)
+        // spared the computer's politics as before step 6.
+        var s1Five = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1FiveMap, out var s1FiveMsg), s1FiveMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var fiveHydrology, out _))
+            s1FiveMap.AttachHydrology(fiveHydrology);
+        s1Five.AttachProvinceTopology(s1FiveMap);
+        s1Five.Defines.PartyElections = false;
+        s1Five.Defines.PoliticsStrikesPlayers = false;
+        s1Five.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1Five.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
@@ -210,15 +227,27 @@ public static class FingerprintPartsTests
         //    MandateFromPopularity, on by default, moves the world. Proof: with the switch off and the
         //    parties left out the step-3 values come back bit for bit (the first check), and with it on
         //    the world outside the parties is no longer the step-3 world (the second).
+        //    Moved again on 8 December 2026 by step 6 of the parties design (elections from parties), by
+        //    two switches and nothing else. Elections from parties (Defines.PartyElections) seat every
+        //    multi-party country from its support on its first review and put a coalition round its ruling
+        //    party; the chamber reads the seats (ParliamentaryPolitics) and the fingerprint mixes them
+        //    (CampaignFingerprint.MixNationParties, "party_seats"). The same politics for the player's
+        //    country (Defines.PoliticsStrikesPlayers, on by default) lets GovernanceEvents and a successor's
+        //    drift reach Serbia, the seat of this world. Proof: with both switches off this test gives the
+        //    step-5 values 8580423870838423300 / 13597406334046197089 bit for bit (s1Five below), and with
+        //    the mandate off too the step-3 values (s1Off). The step-6 values: 8880382549695960005 /
+        //    12841277968399112140 (PartnerIncumbencyShare 0.25 included).
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
         Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 6482109321895862427UL &&
               CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 2714336462383325198UL,
-            "seed 1 day 30 with the mandate read as before and without the popularity of ideologies restores the step-3 baselines exactly");
+            "seed 1 day 30 with the mandate read as before, without elections from parties and without the popularity of ideologies restores the step-3 baselines exactly");
         Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 2714336462383325198UL,
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
-        Check(s1Day30Before == 13597406334046197089UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 8580423870838423300UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(CampaignFingerprint.Of(s1Five) == 8580423870838423300UL && WithoutDoctrineCancelHash(s1Five) == 13597406334046197089UL,
+            $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
+        Check(s1Day30Before == 12841277968399112140UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 8880382549695960005UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

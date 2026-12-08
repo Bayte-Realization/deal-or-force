@@ -852,7 +852,9 @@ public static class Rulers
         var band = OfficeOf(nation).HereditaryState ? AgeBand.Hereditary : AgeBand.HeadOfState;
         nation.HeadOfStateBirthYear = year - AgeAtOffice(nation, band, StableHash(nation.Tag, nation.RulerGeneration * 13 + 7));
         nation.HeadOfStateSinceDay = campaign.ElapsedDays;
-        if (!nation.IsHuman && nation.Movement is null && campaign.ElapsedDays >= 730 &&
+        // The successor's ideology drifts in the player's country too unless the campaign keeps its
+        // politics the player's own (PoliticsStrikesPlayers, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md 1.5).
+        if ((!nation.IsHuman || campaign.Defines.PoliticsStrikesPlayers) && nation.Movement is null && campaign.ElapsedDays >= 730 &&
             !ElectoralPolitics.Eligible(nation) &&
             campaign.ElapsedDays - nation.PoliticsChangedDay >= PoliticsCore.ChangeCooldownDays)
         {

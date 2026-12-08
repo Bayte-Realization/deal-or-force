@@ -1,0 +1,15 @@
+// Deal or Force - elections from parties: the seats, the government and the poll in the elections
+// section, the chronicle of coalitions and the campaign option of the same politics for player
+// countries (PartyPolitics.Elections.cs, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, step 6).
+{
+  "Seats: {0}": "Seats: {0}",
+  "Governing parties: {0}": "Governing parties: {0}",
+  "Minority government: {0}": "Minority government: {0}",
+  "Poll, {0} day(s) to the election: {1}": "Poll, {0} day(s) to the election: {1}",
+  "chronicle.coalition_formed": "{0}: {2} forms a government with {3}.",
+  "chronicle.coalition_left": "{0}: {2} leaves the government - the promise \"{3}\" was broken.",
+  "chronicle.snap_election": "{0}: the government found no majority; a snap election is called.",
+  "Same politics for player countries": "Same politics for player countries",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.",
+  "Coups against player countries are disabled in campaign settings.": "Coups against player countries are disabled in campaign settings."
+}

@@ -53,6 +53,27 @@ public static partial class CampaignFingerprint
             Mix(ref hash, party.WeakMonths);
             Mix(ref hash, party.RulingSinceDay);
         }
+        // Elections from parties (step 6): seats, votes, the partners' conditions and the
+        // government's days, once the country has had a government put together from seats. With
+        // elections from parties off no country has, and the number is step 5's.
+        var seated = parties.GovernmentFormedDay >= 0;
+        foreach (var party in list) seated |= party.Seats != 0f || party.Votes != 0f;
+        if (!seated) return;
+        MixText(ref hash, "party_seats");
+        Mix(ref hash, parties.GovernmentFormedDay);
+        Mix(ref hash, parties.CoalitionDeadlineDay);
+        Mix(ref hash, parties.SnapElectionDay);
+        Mix(ref hash, parties.Minority ? 1 : 0);
+        MixText(ref hash, nation.Elections?.WinnerPartyId ?? "");
+        MixText(ref hash, nation.PreviousIdeology ?? "");
+        Mix(ref hash, nation.PreviousIdeologyDay);
+        foreach (var party in list)
+        {
+            MixThousandth(ref hash, party.Seats);
+            MixThousandth(ref hash, party.Votes);
+            MixText(ref hash, party.PromiseId ?? "");
+            Mix(ref hash, party.LeftGovernmentDay);
+        }
     }
 
     private static void MixThousandth(ref ulong hash, float value) =>

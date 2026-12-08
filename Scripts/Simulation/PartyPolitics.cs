@@ -75,6 +75,27 @@ public sealed class PartySystemState
 
     /// <summary>The day the parties last lived a month (founding, splitting, merging, dissolving, history); -1 before.</summary>
     public int LastLifeDay = -1;
+
+    // ---- the government (step 6: elections from parties, I.3.4) ----
+
+    /// <summary>The day the government (the ruling party and its partners) was last put together; -1 before the first seats.</summary>
+    public int GovernmentFormedDay = -1;
+
+    /// <summary>
+    /// A government that lost its majority between elections (a partner left, a split) has until this
+    /// day to find a partner; -1 when none is being sought. Past it a snap election is called.
+    /// </summary>
+    public int CoalitionDeadlineDay = -1;
+
+    /// <summary>The day of the snap election called when a broken coalition found no partner; -1 when none is due.</summary>
+    public int SnapElectionDay = -1;
+
+    /// <summary>
+    /// The government governs without a majority it was meant to have: an election, a seeding or a
+    /// lapsed deadline gave it fewer than half the seats. Such a government seeks no partner until the
+    /// next election; one that loses a majority it had looks for one (<see cref="CoalitionDeadlineDay"/>).
+    /// </summary>
+    public bool Minority;
 }
 
 public enum PartyStatus : byte { Legal, Underground, Banned }
@@ -127,6 +148,19 @@ public sealed class Party
     public float LastPlatform, LastOrganisation, LastCohesion, LastStatus, LastIncumbency;
     public int AppealDay = -1;
 
+    /// <summary>
+    /// The party's share of the votes and of the seats at the last election (step 6, I.3.4); seats
+    /// pass on with a split, a merger or a dissolution between elections. 0 for a party founded since,
+    /// and for every party under a form without competing parties.
+    /// </summary>
+    public float Votes, Seats;
+
+    /// <summary>A coalition partner's condition: the government promise (common/promises) it joined on; "" for none.</summary>
+    public string PromiseId = "";
+
+    /// <summary>The day the party walked out of a government over a broken promise; it is not asked back before the next election. -1 otherwise.</summary>
+    public int LeftGovernmentDay = -1;
+
     // Where the party stands in the parties' tables (its ideology and platform as indexes), worked
     // out once per plan instead of two dictionary lookups per review. Internal: not saved, not in
     // the fingerprint. Ideology and Platform are written only when a party is founded.
@@ -145,6 +179,14 @@ public sealed partial class Nation
     /// </summary>
     public string HeadOfGovernmentPartyId = "";
     public string HeadOfStatePartyId = "";
+
+    /// <summary>
+    /// The course before the last one an election or a coalition set, and the day it changed
+    /// (PoliticsCore.SetRegime, step 6): alliances and organisations read the nearer of the two for
+    /// IdeologyGraceDays (PoliticsCore.SettledDistance). "" and -1 before any such change.
+    /// </summary>
+    public string PreviousIdeology = "";
+    public int PreviousIdeologyDay = -1;
 }
 
 public sealed partial class Campaign

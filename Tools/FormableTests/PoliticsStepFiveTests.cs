@@ -696,6 +696,16 @@ public static class PoliticsStepFiveTests
         var life = Mapped(1);
         var still = Mapped(1);
         still.Defines.PartyLifeDays = 1_000_000;
+        // From step 6 party life reaches the world on purpose, through the seats: a split carries
+        // seats out of the government, the chamber reads them, a coalition is mended on a promise.
+        // What this holds is step 5's own claim - founding, splitting, merging and dissolving touch
+        // nothing else - so both worlds run with elections from parties and the player's politics
+        // as before step 6.
+        foreach (var w in new[] { life, still })
+        {
+            w.Defines.PartyElections = false;
+            w.Defines.PoliticsStrikesPlayers = false;
+        }
         life.IsPaused = still.IsPaused = false;
         var bad = new List<string>();
         for (var day = 1; day <= 150; day++)
@@ -718,6 +728,8 @@ public static class PoliticsStepFiveTests
         var step4 = new Dictionary<int, ulong> { [30] = 2714336462383325198UL, [60] = 6443308960507690422UL, [90] = 6323204705972347656UL };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
+        before.Defines.PartyElections = false;
+        before.Defines.PoliticsStrikesPlayers = false;
         before.IsPaused = false;
         var off = new List<string>();
         for (var day = 1; day <= 90; day++)
@@ -726,7 +738,7 @@ public static class PoliticsStepFiveTests
             if (step4.TryGetValue(day, out var expected) && CampaignFingerprint.Of(before, longCampaignClock: true, parties: false) is var got && got != expected)
                 off.Add($"day {day}: {got} against {expected}");
         }
-        Check(off.Count == 0, $"with MandateFromPopularity off, the world outside the parties is step 4's at days 30, 60 and 90 ({string.Join(" | ", off)})");
+        Check(off.Count == 0, $"with MandateFromPopularity, elections from parties and the player's same politics off, the world outside the parties is step 4's at days 30, 60 and 90 ({string.Join(" | ", off)})");
     }
 
     /// <summary>A host, a movement following in two of its regions, and nothing else (as MovementVoiceTests builds it).</summary>

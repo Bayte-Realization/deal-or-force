@@ -47,6 +47,12 @@ internal static class WarStuckReport
         private readonly HashSet<int> initial = new();
         private ushort[] control;
         private long changes;
+        // The peace caucus (ParliamentaryPolitics; step 6 of the parties design reads it from the
+        // seats): parliament-days at war, of them with a peace mandate and with the budget cut,
+        // mandates begun, the countries that ever had one, and the dovish share at war.
+        private long warDays, mandateDays, cutDays, mandatesBegun;
+        private double dovishAtWar;
+        private readonly HashSet<int> mandated = new();
 
         public Tally(Campaign c)
         {
@@ -65,6 +71,18 @@ internal static class WarStuckReport
             }
             foreach (var id in started.Keys)
                 if (!live.Contains(id) && !ended.ContainsKey(id)) ended[id] = c.ElapsedDays;
+            foreach (var n in c.Nations)
+            {
+                if (n.Parliament is not { } p || !ParliamentaryPolitics.Eligible(n) || c.Fallen.Contains(n.Id)) continue;
+                if (p.PeaceMandateActive && p.PeaceMandateDay == c.ElapsedDays) { mandatesBegun++; mandated.Add(n.Id); }
+                var atWar = false;
+                foreach (var war in c.Wars) if (!war.Ended && war.Involves(n.Id)) { atWar = true; break; }
+                if (!atWar) continue;
+                warDays++;
+                dovishAtWar += p.DovishShare;
+                if (p.PeaceMandateActive) mandateDays++;
+                if (p.MilitaryBudgetCutActive) cutDays++;
+            }
             var now = c.ProvinceController;
             if (now is null || control is null || now.Length != control.Length) { control = (ushort[])now?.Clone(); return; }
             for (var p = 1; p < now.Length; p++)
@@ -79,6 +97,10 @@ internal static class WarStuckReport
                 $"ended={lengths.Length} median_days={(lengths.Length > 0 ? lengths[lengths.Length / 2] : 0)} " +
                 $"ended_within_30={lengths.Count(x => x <= 30)} ended_within_90={lengths.Count(x => x <= 90)} " +
                 $"open={open.Length} open_over_year={open.Count(x => x >= 365)} control_changes={changes}");
+            Console.WriteLine($"WARS_PARLIAMENT party_elections={c.Defines.PartyElections} parliament_days_at_war={warDays} " +
+                $"mandate_days={mandateDays} ({(warDays > 0 ? mandateDays / (double)warDays : 0):0.000}) budget_cut_days={cutDays} " +
+                $"({(warDays > 0 ? cutDays / (double)warDays : 0):0.000}) mandates_begun={mandatesBegun} countries_mandated={mandated.Count} " +
+                $"mean_dovish_at_war={(warDays > 0 ? dovishAtWar / warDays : 0):0.000}");
         }
     }
 

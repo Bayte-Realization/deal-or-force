@@ -1,0 +1,15 @@
+// Deal or Force - выборы из партий: места, правительство и опрос в разделе выборов, хроника
+// коалиций и настройка кампании «Одна политика и для стран игроков» (PartyPolitics.Elections.cs,
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, шаг 6).
+{
+  "Seats: {0}": "Места: {0}",
+  "Governing parties: {0}": "Правительство: {0}",
+  "Minority government: {0}": "Правительство меньшинства: {0}",
+  "Poll, {0} day(s) to the election: {1}": "Опрос, до выборов {0} дн.: {1}",
+  "chronicle.coalition_formed": "{0}: «{2}» собирает правительство с «{3}».",
+  "chronicle.coalition_left": "{0}: «{2}» выходит из правительства — нарушено обещание «{3}».",
+  "chronicle.snap_election": "{0}: правительство не нашло большинства, назначены досрочные выборы.",
+  "Same politics for player countries": "Одна политика и для стран игроков",
+  "On: your country lives by the same politics as every other - an election can bring in another government and course, transitions and a successor's leanings can change its ideology, and a coup can be paid for from abroad. Off: only you change your country's ideology and form of government; elections still fill the parliament.": "Вкл.: твоя страна живёт по той же политике, что и остальные: выборы могут привести другое правительство и курс, переходы и взгляды преемника меняют её идеологию, а переворот можно оплатить из-за рубежа. Выкл.: идеологию и форму правления твоей страны меняешь только ты; выборы по-прежнему заполняют парламент.",
+  "Coups against player countries are disabled in campaign settings.": "Перевороты в странах игроков отключены в настройках кампании."
+}

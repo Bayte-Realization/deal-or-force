@@ -72,12 +72,26 @@ public static class ParliamentaryPolitics
         var p = nation.Parliament ??= new ParliamentState();
         var approval = ElectoralPolitics.Approval(campaign, nation);
         var atWar = InLiveWar(campaign, nation.Id);
+        // With elections from parties (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.4; step 6) the
+        // chamber is the seats: the government's bloc is the ruling party's and its partners' share,
+        // the rest is the opposition, and the peace caucus - members of both - never falls below the
+        // seats' own doves, Σ seats · dovish of their ideologies. Fatigue, debt and shortages still
+        // move it every review between elections, so the mandate of peace works as it did.
+        var seated = PartyPolitics.Seated(campaign, nation, out var government, out var seatDovish);
 
         if (!atWar)
         {
-            p.RulingBlocShare = Math.Clamp(0.25f + approval * 0.55f, 0.20f, 0.85f);
-            var remaining = 1.0f - p.RulingBlocShare;
-            p.DovishShare = Math.Clamp(remaining * 0.20f, 0.05f, 0.30f);
+            if (seated)
+            {
+                p.DovishShare = Math.Clamp(Math.Max(Math.Clamp((1f - government) * 0.20f, 0.05f, 0.30f), seatDovish), 0.05f, 0.88f);
+                p.RulingBlocShare = government * (1f - p.DovishShare);
+            }
+            else
+            {
+                p.RulingBlocShare = Math.Clamp(0.25f + approval * 0.55f, 0.20f, 0.85f);
+                var remaining = 1.0f - p.RulingBlocShare;
+                p.DovishShare = Math.Clamp(remaining * 0.20f, 0.05f, 0.30f);
+            }
             p.OppositionShare = Math.Max(0.05f, 1.0f - p.RulingBlocShare - p.DovishShare);
             p.PeaceMandateActive = false;
             p.PeaceMandateDay = -1;
@@ -90,6 +104,7 @@ public static class ParliamentaryPolitics
             var shortageStress = nation.ShortageIndex > 0.20f ? 0.15f : 0f;
 
             var targetDovish = Math.Clamp(0.12f + fatigue * 0.75f + debtStress + shortageStress, 0.05f, 0.88f);
+            if (seated) targetDovish = Math.Clamp(Math.Max(targetDovish, seatDovish), 0.05f, 0.88f);
             p.DovishShare = Math.Clamp(p.DovishShare + (targetDovish - p.DovishShare) * 0.65f, 0.05f, 0.88f);
             var rem = 1.0f - p.DovishShare;
             // A caucus above 85% leaves less than the usual 10% ruling floor plus
@@ -98,7 +113,7 @@ public static class ParliamentaryPolitics
             var rulingCeiling = rem - 0.05f;
             var rulingFloor = Math.Min(0.10f, rulingCeiling);
             var safeCeiling = Math.Max(rulingFloor, rulingCeiling);
-            p.RulingBlocShare = Math.Clamp(rem * approval, rulingFloor, safeCeiling);
+            p.RulingBlocShare = Math.Clamp(rem * (seated ? government : approval), rulingFloor, safeCeiling);
             p.OppositionShare = Math.Max(0.05f, 1.0f - p.RulingBlocShare - p.DovishShare);
 
             p.MilitaryBudgetCutActive = p.DovishShare >= campaign.Defines.ParliamentAntiWarThreshold;

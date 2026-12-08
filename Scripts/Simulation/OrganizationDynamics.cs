@@ -372,7 +372,7 @@ public static class OrganizationDynamics
             var rel = CampaignDiplomacy.Peek(c, member.Id, o.Id);
             var relOp = rel?.Opinion ?? 0f;
             opinionSum += relOp;
-            distanceSum += PoliticsCore.IdeologicalDistance(member, o);
+            distanceSum += PoliticsCore.SettledDistance(c, member, o);
             realignmentSum += GeopoliticalCycle.BilateralRealignmentBias(c, member, o);
             var embargo = rel is not null && (rel.EmbargoByA || rel.EmbargoByB);
             if (rel?.Stance == DiplomaticStance.Rival || embargo || relOp < -20f ||

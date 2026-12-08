@@ -249,10 +249,10 @@ public static class GovernanceEvents
         foreach (var nation in campaign.Nations)
         {
             if (++scanned % 16 == 0 || Campaign.StageOverdue()) yield return 0;
-            // The player's country is theirs to arrange. A cabinet that rearranged the
-            // state out from under the person playing it would be the single most annoying
-            // thing this game could do.
-            if (nation.IsHuman || nation.Population <= 0) continue;
+            // The player's country lives by the same politics as the computer's (the owner's
+            // decision of 7 December 2026, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md 1.5); the
+            // campaign option PoliticsStrikesPlayers keeps it the player's alone to arrange.
+            if (nation.IsHuman && !campaign.Defines.PoliticsStrikesPlayers || nation.Population <= 0) continue;
             if (campaign.ElapsedDays - nation.PoliticsChangedDay < PoliticsCore.ChangeCooldownDays) continue;
 
             var atWar = false;
