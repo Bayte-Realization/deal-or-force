@@ -167,8 +167,11 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6041990355024039324UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 15383027920163059497UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        // Moved on 7 December 2026 by the outlet rule (ProductionOutlet: national stocks, plants held at
+        // their rating for export). With "OutletEnabled": false in common/defines/04_country.json both
+        // day-30 values return exactly to 6041990355024039324 and 15383027920163059497; day 0 is unchanged.
+        Check(s1Day30Before == 7912506999805217415UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 4034144059831872506UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)

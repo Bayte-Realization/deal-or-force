@@ -411,7 +411,7 @@ public static class CommodityCatalog
 }
 
 [System.Text.Json.Serialization.JsonConverter(typeof(MarketQuoteConverter))]
-public sealed class MarketQuote
+public sealed partial class MarketQuote
 {
     public Commodity Commodity;
     public float Production;
@@ -704,6 +704,9 @@ public static class MarketSystem
         var activeCount = active.Count;
         var tallies = CollectTallies(campaign);
         var catalogSnap = CommodityCatalog.Snapshot;
+        // What the world's importers paid last week, read before any country's quotes are cleared
+        // (ProductionOutlet). Only a market week moves stocks; priming a new campaign does not.
+        if (adjustPrice) ProductionOutlet.PrepareWeek(campaign, active);
         var batchBuffers = KernelBuffers.GetOrCreateValue(campaign);
         batchBuffers.PrepareQuoteTable(campaign.Nations, catalogSnap);
         if (activeCount > 0 && Campaign.StageOverdue()) yield return 0;
@@ -719,7 +722,7 @@ public static class MarketSystem
             using (SimProfiler.Measure("    mkt:balance"))
             {
                 DeterministicParallel.For(campaign, start, end, index =>
-                    CalculateNationalBalance(campaign, active[index], tallies.Get(active[index].Id), administrations, batchBuffers), minItems: 8);
+                    CalculateNationalBalance(campaign, active[index], tallies.Get(active[index].Id), administrations, batchBuffers, adjustPrice), minItems: 8);
             }
             if (end < activeCount && Campaign.StageOverdue()) yield return 0;
         }
@@ -729,6 +732,11 @@ public static class MarketSystem
         // partner was worth one opinion modifier. Every import and export below is now a
         // named route to a named country - see TradeNetwork.
         foreach (var _ in TradeNetwork.RouteStages(campaign)) yield return 0;
+
+        // The national stocks cover what the plants and the imports left short (ProductionOutlet):
+        // a reserve, drawn after the week's trade so it neither buys less abroad nor sells less.
+        if (adjustPrice)
+            for (var i = 0; i < activeCount; i++) ProductionOutlet.DrawStock(campaign, active[i]);
 
         // Prices, a few goods a stage. Each good's world totals read every country and its
         // price writes to every country, but no good reads another, so a stage can end
@@ -915,7 +923,8 @@ public static class MarketSystem
                     break;
                 }
                 var idx = row + g;
-                buf.Production[idx] = quote.Production;
+                // What its plants made: a stock drawn this week was made, and counted, before.
+                buf.Production[idx] = quote.Production - quote.Drawn;
                 buf.Demand[idx] = quote.Demand;
                 buf.Imports[idx] = quote.Imports;
                 buf.Exports[idx] = quote.Exports;
@@ -966,7 +975,9 @@ public static class MarketSystem
             {
                 var nation = buf.ClearNations[ni];
                 buf.ClearNations[ni] = null;
-                nation.GrossOutput = buf.GrossOutput[ni];
+                // What was sold out of the stock this week is sold output too: it was not counted
+                // when it was made and went unsold (ProductionOutlet), so it is counted now, once.
+                nation.GrossOutput = buf.GrossOutput[ni] + ProductionOutlet.StockSales(campaign, nation);
                 MeasureIncome(campaign, nation, buf.RealOutput[ni]);
                 nation.ShortageIndex = buf.ShortageIndex[ni];
                 nation.MarketAccess = buf.MarketAccess[ni];
@@ -1028,11 +1039,11 @@ public static class MarketSystem
             // it sent abroad. A mine working a deposit nobody wants piles up ore, not income -
             // the United States mined rare earths it had no buyer for, at the world's floor
             // price, until they were half its economy.
-            var sold = MathF.Min(quote.Production, MathF.Max(0f, quote.Demand - quote.Imports) + quote.Exports);
+            var sold = MathF.Min(quote.Made, MathF.Max(0f, quote.Demand - quote.Imports) + quote.Exports);
             grossOutput += sold * (basePrice + priceShare * (price - basePrice));
-            real += quote.Production * basePrice;
+            real += quote.Made * basePrice;
         }
-        nation.GrossOutput = grossOutput;
+        nation.GrossOutput = grossOutput + ProductionOutlet.StockSales(campaign, nation);
         MeasureIncome(campaign, nation, real);
 
         nation.ShortageIndex = weight <= 0f ? 0f : M.Clamp01(shortages / weight);
@@ -1256,8 +1267,11 @@ public static class MarketSystem
     }
 
     private static void CalculateNationalBalance(Campaign campaign, Nation nation, NationTally tallies,
-        IReadOnlyDictionary<int, List<ScenarioState>> administrations, KernelBatchBuffers batchBuffers = null)
+        IReadOnlyDictionary<int, List<ScenarioState>> administrations, KernelBatchBuffers batchBuffers = null, bool week = false)
     {
+        // Last week's leftovers into the stock and this week's output factors, while the quotes
+        // still hold last week (ProductionOutlet). Nothing but this country's own quotes.
+        if (week) ProductionOutlet.CloseWeek(campaign, nation);
         // Every good the catalog knows, not only when the market is empty.
         //
         // This used to seed only a market with nothing in it, which was right while the

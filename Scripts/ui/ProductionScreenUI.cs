@@ -16,7 +16,7 @@ public partial class DealOrForceGame
     private readonly Dictionary<ProductionPool, ProductionPoolCard> _productionPoolCards = new();
     private readonly Dictionary<string, StyleBoxFlat> _productionStyles = new();
     private readonly Dictionary<string, Texture2D> _productionFactoryIcons = new();
-    private VBoxContainer _productionLineRows, _productionShortageRows;
+    private VBoxContainer _productionLineRows, _productionShortageRows, _productionOutletRows;
     private OptionButton _productionLinePicker;
     private Button _productionAddLineButton;
     private readonly Dictionary<int, Button> _productionConversionButtons = new();
@@ -169,6 +169,9 @@ public partial class DealOrForceGame
         body.AddChild(marketNote);
         _productionShortageRows = new VBoxContainer();
         body.AddChild(_productionShortageRows);
+        // What the plants do once the home market is covered, good by good (ProductionOutlet).
+        _productionOutletRows = new VBoxContainer { Name = "ProductionOutlets" };
+        body.AddChild(_productionOutletRows);
 
         // The production methods, where a player looks for how the works work: they lived only at
         // the bottom of the Economy budget, and the owner never found them (5 December 2026).
@@ -297,7 +300,7 @@ public partial class DealOrForceGame
         _productionDelegated.Disabled = observing || !ReferenceEquals(player, _campaign.Player);
         _productionDelegated.SetPressedNoSignal(held);
         _productionDelegated.Text = Tr(held ? ministry.On : ministry.Off);
-        _productionMinistryNote.Text = MinistryReports.Industry(player);
+        _productionMinistryNote.Text = MinistryReports.Industry(player, _campaign.Defines.OutletEnabled);
         _productionMinistryNote.Visible = _productionMinistryNote.Text.Length > 0;
         foreach (var (pool, card) in _productionPoolCards)
         {
@@ -316,6 +319,7 @@ public partial class DealOrForceGame
         RefreshProductionLines();
         RefreshProductionLinePicker();
         RefreshProductionShortages();
+        RefreshProductionOutlets();
         ShellEconomyProductionMethods.Refresh(ChromeKit, _productionMethodsRows, _campaign, player, RefreshProductionScreen);
     }
 
@@ -483,7 +487,7 @@ public partial class DealOrForceGame
             var colour = pool == ProductionPool.Civilian ? "production.civilian" : "production.military";
             row.Pool.Text = Tr(pool == ProductionPool.Civilian ? "CIVILIAN" : "MILITARY");
             row.Pool.AddThemeColorOverride("font_color", Ui.Colour(colour));
-            row.Reading.Text = Tr("National output / tick");
+            row.Reading.Text = OutletReading(player, entry.Good) is { Length: > 0 } why ? why : Tr("National output / tick");
             if (entry.Units > assigned) row.Reading.Text = Simulation.Loc.Format("{0} units suspended", entry.Units - assigned);
             row.Icon.Texture = Art("icon_" + GoodIcon(entry.Good), $"res://game/gfx/interface/icons/icon_{GoodIcon(entry.Good)}.png");
             row.Icon.Modulate = ArtColour("icon_" + GoodIcon(entry.Good), "icon.commodity");
@@ -654,6 +658,74 @@ public partial class DealOrForceGame
         }
     }
 
+
+    /// <summary>
+    /// Why the plants of the goods the country makes most of run as they do this week: for home
+    /// demand, for export, into the stock, or slowed because the price no longer covers the inputs
+    /// or the stock is full (ProductionOutlet). One clipped row each, so the block fits a phone.
+    /// </summary>
+    private void RefreshProductionOutlets()
+    {
+        if (_productionOutletRows is null || InspectedProductionNation() is not { } nation) return;
+        foreach (var child in _productionOutletRows.GetChildren())
+        {
+            _productionOutletRows.RemoveChild(child);
+            child.QueueFree();
+        }
+        var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays;
+        if (!settled || !_campaign.Defines.OutletEnabled) return;
+
+        var goods = ProductionProgramme.Lineable
+            .Where(good => nation.Market.TryGetValue(good, out var q) && q.Made > 0.001f)
+            .OrderByDescending(good => nation.Market[good].Made * CommodityCatalog.Get(good).BasePrice)
+            .Take((int)Math.Clamp(InterfaceSkin.Metric("production.outlet_rows", 4), 1, 8))
+            .ToArray();
+        if (goods.Length == 0) return;
+        var heading = Title(Simulation.Loc.Get("What your plants do once the home market is covered"), 13, Ui.Colour("text.caption"));
+        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        heading.TooltipText = Ui.Tip(Simulation.Loc.Format(
+            "Your plants work at full rating while it pays and the world wants more: the surplus goes abroad. What the home market leaves goes into the stock, up to {0:0} weeks of home use. They slow down only when the price does not cover the inputs, or when the stock is full and nobody abroad wants more.",
+            _campaign.Defines.OutletStockWeeks));
+        _productionOutletRows.AddChild(heading);
+        foreach (var good in goods)
+        {
+            var quote = nation.Market[good];
+            var reason = ProductionOutlet.Why(_campaign, nation, good);
+            var name = Simulation.Loc.Get(CommodityCatalog.Get(good).Name);
+            var rating = ProductionChains.SupplyResponse(nation, quote, _campaign.Defines);
+            var text = reason switch
+            {
+                OutletReason.Export => Simulation.Loc.Format("{0}: for export · {1:P0} of rating", name, rating),
+                OutletReason.Stock => Simulation.Loc.Format("{0}: into stock, {2:0.0} weeks held · {1:P0} of rating", name, rating,
+                    ProductionOutlet.StockWeeks(nation, good)),
+                OutletReason.NoMargin => Simulation.Loc.Format("{0}: slowed, the price does not cover the inputs · {1:P0} of rating", name, rating),
+                OutletReason.StockFull => Simulation.Loc.Format("{0}: slowed, the stock is full · {1:P0} of rating", name, rating),
+                _ => Simulation.Loc.Format("{0}: for home demand · {1:P0} of rating", name, rating)
+            };
+            var slowed = reason is OutletReason.NoMargin or OutletReason.StockFull;
+            var row = Title(text, 13, slowed ? Ui.Colour("state.warning") : Ui.Colour("text.primary"));
+            // Wrapped, not clipped: on a phone a clipped row loses its reason, and the body scrolls.
+            row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            row.TooltipText = Ui.Tip(text + "\n" + Simulation.Loc.Format("Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.",
+                quote.Made, quote.Demand, quote.Exports, quote.Stock));
+            _productionOutletRows.AddChild(row);
+        }
+    }
+
+    /// <summary>The short reason for a line row, or empty while the outlet rule is off or unsettled.</summary>
+    private string OutletReading(Nation nation, Commodity good)
+    {
+        if (_campaign.ElapsedDays < _campaign.Defines.EconomyTickDays) return "";
+        return ProductionOutlet.Why(_campaign, nation, good) switch
+        {
+            OutletReason.Home => Simulation.Loc.Get("Runs for home demand"),
+            OutletReason.Export => Simulation.Loc.Get("Runs for export"),
+            OutletReason.Stock => Simulation.Loc.Get("Runs into stock"),
+            OutletReason.NoMargin => Simulation.Loc.Get("Slowed: no margin"),
+            OutletReason.StockFull => Simulation.Loc.Get("Slowed: stock full"),
+            _ => ""
+        };
+    }
 
     private void CommitProductionProgramme(int converted, List<ProductionLine> lines)
     {

@@ -448,6 +448,11 @@ public sealed class MarketQuoteConverter : JsonConverter<MarketQuote>
                     case 6: quote.Satisfaction = reader.GetSingle(); break;
                     // Optional: a save from before trade terms has seven columns and loads 0.
                     case 7: quote.Relieved = reader.GetSingle(); break;
+                    // Optional: a save from before stocks (ProductionOutlet) has eight columns or fewer.
+                    case 8: quote.Stock = reader.GetSingle(); break;
+                    case 9: quote.Stocked = reader.GetSingle(); break;
+                    case 10: quote.Drawn = reader.GetSingle(); break;
+                    case 11: quote.Outlet = reader.GetSingle(); break;
                     default: reader.Skip(); break;
                 }
             }
@@ -473,6 +478,10 @@ public sealed class MarketQuoteConverter : JsonConverter<MarketQuote>
                 case "price": quote.Price = reader.GetSingle(); break;
                 case "satisfaction": quote.Satisfaction = reader.GetSingle(); break;
                 case "relieved": quote.Relieved = reader.GetSingle(); break;
+                case "stock": quote.Stock = reader.GetSingle(); break;
+                case "stocked": quote.Stocked = reader.GetSingle(); break;
+                case "drawn": quote.Drawn = reader.GetSingle(); break;
+                case "outlet": quote.Outlet = reader.GetSingle(); break;
                 default: reader.Skip(); break;
             }
         }
@@ -490,7 +499,17 @@ public sealed class MarketQuoteConverter : JsonConverter<MarketQuote>
         SaveNumbers.Write(writer, quote.Price, options);
         SaveNumbers.Write(writer, quote.Satisfaction, options);
         // Written only when something was relieved, so a world without trade cuts saves as it did.
-        if (quote.Relieved != 0f) SaveNumbers.Write(writer, quote.Relieved, options);
+        // The stock and the week's output factor, only where the outlet rule has run - and then
+        // the relieved column too, whatever it holds, so the columns keep their places.
+        var outlet = quote.Stock != 0f || quote.Stocked != 0f || quote.Drawn != 0f || quote.Outlet != 0f;
+        if (quote.Relieved != 0f || outlet) SaveNumbers.Write(writer, quote.Relieved, options);
+        if (outlet)
+        {
+            SaveNumbers.Write(writer, quote.Stock, options);
+            SaveNumbers.Write(writer, quote.Stocked, options);
+            SaveNumbers.Write(writer, quote.Drawn, options);
+            SaveNumbers.Write(writer, quote.Outlet, options);
+        }
         writer.WriteEndArray();
     }
 }
