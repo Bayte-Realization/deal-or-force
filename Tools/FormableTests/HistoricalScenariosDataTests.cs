@@ -353,7 +353,9 @@ public static class HistoricalScenariosDataTests
     {
         var factionsPath = Path.Combine(historyRoot, "factions", year, "00_factions.json");
         var rfPath = Path.Combine(historyRoot, "countries", year, "26_rulers_factions.json");
-        var mvtPath = Path.Combine(GameDataLoader.DataFolder("common")!, "movements", $"50_movements_{year}.json");
+        var mvtCommon = Path.Combine(GameDataLoader.DataFolder("common")!, "movements", $"50_movements_{year}.json");
+        var mvtStaged = Path.Combine(GameDataLoader.DataFolder("scenarios")!, "_eras", "modern_history", "content", "common", "movements", $"50_movements_{year}.json");
+        var mvtPath = File.Exists(mvtStaged) ? mvtStaged : mvtCommon;
         Check(File.Exists(factionsPath) && File.Exists(rfPath) && File.Exists(mvtPath),
             $"{year} factions, 26_rulers_factions and 50_movements_{year}.json exist");
 
@@ -392,7 +394,7 @@ public static class HistoricalScenariosDataTests
             mCount++;
             var m = prop.Value;
             var tag = m.GetProperty("tag").GetString() ?? "";
-            if (!NewCountries.IsTag(tag) || rosterTags.Contains(tag)) mIssues.Add("mvtTag:" + tag);
+            if (tag.Length != 3 || !NewCountries.IsTag(tag) || rosterTags.Contains(tag)) mIssues.Add("mvtTag:" + tag);
             var worlds = m.GetProperty("worlds").EnumerateArray().Select(w => w.GetString()).ToList();
             if (!worlds.Contains(year)) mIssues.Add($"mvtWorld:{prop.Name}");
             var hq = m.GetProperty("headquarters").GetString() ?? "";
