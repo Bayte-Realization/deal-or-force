@@ -528,7 +528,7 @@ public static class ForeignSway
         for (var i = 0; i < entering.Count; i++)
         {
             var (actorId, level) = entering[i];
-            var stake = Admit(c, target, actorId);
+            var stake = Admit(c, target, actorId, level);
             if (stake is null) break;
             stake.Passive = level;
             if (fill) stake.Stake = level;
@@ -539,10 +539,12 @@ public static class ForeignSway
 
     /// <summary>
     /// A new stake of a power in a country, in its place by the actor's id: while there is room, or in
-    /// place of the smallest stake under <see cref="Defines.SwayEvictionFloor"/> (II.3.7). Null when
-    /// six powers there all hold more than that. The evicted actor is noted for its pair's term.
+    /// place of the smallest stake under <see cref="Defines.SwayEvictionFloor"/> (II.3.7) whose passive
+    /// level is below the newcomer's <paramref name="claim"/> - so two powers with the same ties do not
+    /// take each other's place month after month while each is still small. Null when there is no such
+    /// stake. The evicted actor is noted for its pair's term.
     /// </summary>
-    private static SwayStake Admit(Campaign c, Nation target, int actorId)
+    private static SwayStake Admit(Campaign c, Nation target, int actorId, float claim)
     {
         var d = c.Defines;
         var max = Math.Clamp(d.SwayMaxStakes, 1, 16);
@@ -551,7 +553,7 @@ public static class ForeignSway
         {
             var weakest = -1;
             for (var i = 0; i < stakes.Count; i++)
-                if (stakes[i].Programmes == 0 && stakes[i].Stake < d.SwayEvictionFloor &&
+                if (stakes[i].Programmes == 0 && stakes[i].Stake < d.SwayEvictionFloor && stakes[i].Passive < claim &&
                     (weakest < 0 || stakes[i].Stake < stakes[weakest].Stake)) weakest = i;
             if (weakest < 0) return null;
             Scratch.Removed.Add(stakes[weakest].Actor);
@@ -761,10 +763,13 @@ public static class ForeignSway
             !(receiver.Gdp > 0f) || !IsCountry(c, giver) || !IsCountry(c, receiver)) return;
         var scratch = Scratch;
         var removedBefore = scratch.Removed.Count;
-        var stake = StakeOf(receiver, giver.Id) ?? Admit(c, receiver, giver.Id);
+        var share = (float)(amount / receiver.Gdp);
+        // A newcomer's claim to a place is what this aid alone would give it.
+        var claim = ForeignSwayCatalog.AidFull * MathF.Min(1f, share / MathF.Max(1e-6f, c.Defines.AidFullShare));
+        var stake = StakeOf(receiver, giver.Id) ?? Admit(c, receiver, giver.Id, claim);
         if (stake is not null)
         {
-            stake.AidRecent += (float)(amount / receiver.Gdp);
+            stake.AidRecent += share;
             var organisations = new List<InternationalOrganization>(4);
             var sponsors = new List<int>(2);
             var backing = _aidBacking ??= new List<(int Target, int Sponsor)>(32);
