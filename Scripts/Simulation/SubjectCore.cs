@@ -608,14 +608,26 @@ public static class SubjectSystem
         return Math.Max(0f, want);
     }
 
-    /// <summary>The weekly pass: tribute, manpower, and the slow drift towards leaving.</summary>
+    /// <summary>The weekday (`ElapsedDays % 7`) tribute, the levy and integration are settled on.</summary>
+    public const int WeeklySlot = 2;
+
+    /// <summary>The whole pass with the week's accounts settled now, whatever day it is.</summary>
     public static void Tick(Campaign campaign)
     {
-        foreach (var _ in TickStages(campaign)) { }
+        foreach (var _ in TickStages(campaign, weekNow: true)) { }
     }
 
-    /// <summary>The same weekly pass, yielded between subjects.</summary>
-    public static IEnumerable<int> TickStages(Campaign campaign)
+    /// <summary>
+    /// The day's call, yielded between subjects.
+    ///
+    /// The accounts - tribute, the levy of men, integration's progress and its price - are written as a
+    /// week's figures and settled on <see cref="WeeklySlot"/> only; until December 2026 they ran every
+    /// day, seven times over, and a computer overlord swallowed a client in five weeks. The temper of a
+    /// subject (the drift towards leaving, conspiracy, sabotage, rising) still moves daily on purpose:
+    /// it was balanced that way, and slowed to a week it lets a rival's monthly money outlast it -
+    /// measured, the United States lost Puerto Rico and the Virgin Islands inside a year.
+    /// </summary>
+    public static IEnumerable<int> TickStages(Campaign campaign, bool weekNow = false)
     {
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(SubjectSystem))) yield break;
         if (campaign is null) yield break;
@@ -625,11 +637,14 @@ public static class SubjectSystem
         var leaving = new List<Nation>();
         var absorbing = new List<Nation>();
 
-        foreach (var nation in campaign.Nations)
-        {
-            nation.TributePaidWeekly = 0f;
-            nation.TributeTakenWeekly = 0f;
-        }
+        var week = weekNow || campaign.ElapsedDays % 7 == WeeklySlot;
+        // The figures shown are the last week's, so they stand until the next.
+        if (week)
+            foreach (var nation in campaign.Nations)
+            {
+                nation.TributePaidWeekly = 0f;
+                nation.TributeTakenWeekly = 0f;
+            }
         yield return 0;
 
         var tick = 0;
@@ -652,7 +667,7 @@ public static class SubjectSystem
             // Tribute is taken from what the subject actually raised, not from what it has.
             // A dependency that is not earning does not pay, which is what makes holding a
             // ruined country a cost rather than a windfall.
-            var tribute = subject.SubjectTributeHolidayUntilDay > campaign.ElapsedDays
+            var tribute = !week || subject.SubjectTributeHolidayUntilDay > campaign.ElapsedDays
                 ? 0f
                 : Math.Max(0f, subject.WeeklyTaxIncome) * type.Tribute;
             if (tribute > 0f)
@@ -671,7 +686,7 @@ public static class SubjectSystem
                 subject.PoliticsChangedDay = campaign.ElapsedDays;
             }
 
-            var levy = Math.Max(0f, subject.ManpowerReserve) * type.Manpower * 0.01f;
+            var levy = week ? Math.Max(0f, subject.ManpowerReserve) * type.Manpower * 0.01f : 0f;
             if (levy > 0f)
             {
                 subject.ManpowerReserve -= levy;
@@ -680,7 +695,7 @@ public static class SubjectSystem
 
             // And what it thinks about all that.
             using (SimProfiler.Measure("  sub:week"))
-                SubjectInteractions.TickSubjectWeek(campaign, overlord, subject);
+                SubjectInteractions.TickSubjectWeek(campaign, overlord, subject, week);
             if (!subject.IsSubject) continue;
             // In its grace period a subject does not start wanting out - and what agitation
             // stirred up settles back towards the kind's own level rather than staying for

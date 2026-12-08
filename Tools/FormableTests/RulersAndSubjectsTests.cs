@@ -5,6 +5,36 @@ using DealOrForce.Simulation;
 
 static class RulersAndSubjectsTests
 {
+    // Tribute is a share of a week's revenue and integration adds a week's progress, and both sat in the
+    // day's loop with no week of their own. The subject's temper stays daily (SubjectSystem.TickStages).
+    private static void TheSubjectPassIsWeekly()
+    {
+        var c = new Campaign(7);
+        var overlord = new Nation { Id = 0, MapIndex = 2, Tag = "OVR", Name = "Overlord", Population = 50_000_000, Gdp = 900, Treasury = 100, IsHuman = true };
+        var subject = new Nation { Id = 1, MapIndex = 3, Tag = "SUB", Name = "Subject", Population = 2_000_000, Gdp = 40, Treasury = 100,
+            SubjectType = "puppet", OverlordId = 0, SubjectIntegrating = true, WeeklyTaxIncome = 10f };
+        c.Nations.Add(overlord);
+        c.Nations.Add(subject);
+        var clock = typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!;
+        var share = SubjectCatalog.Of("puppet").Tribute;
+        var progressed = 0;
+        subject.SubjectLibertyModifier = 0.5f;
+        var before = subject.SubjectIntegrationProgress;
+        for (var day = 100; day < 114; day++)
+        {
+            clock.SetValue(c, day * 24L);
+            var was = subject.SubjectIntegrationProgress;
+            foreach (var _ in SubjectSystem.TickStages(c)) { }
+            if (subject.SubjectIntegrationProgress > was) progressed++;
+        }
+        Check(subject.IsSubject && progressed == 2 && subject.SubjectIntegrationProgress > before,
+            $"a fortnight of days integrates a subject twice, not fourteen times ({progressed})");
+        Check(System.Math.Abs(100f - subject.Treasury - 2f * 10f * share) < 0.001f,
+            $"and takes two weeks' tribute ({100f - subject.Treasury:0.00} of {2f * 10f * share:0.00})");
+        Check(System.Math.Abs(subject.SubjectLibertyModifier - (0.5f - 14f * 0.005f)) < 0.001f,
+            $"while its temper still moves every day ({subject.SubjectLibertyModifier:0.000})");
+    }
+
     private static void Check(bool ok, string label)
     {
         if (!ok) throw new Exception("rulers/subjects: " + label);
@@ -13,6 +43,7 @@ static class RulersAndSubjectsTests
 
     public static void Run()
     {
+        TheSubjectPassIsWeekly();
         Rulers.ResetCatalog();
         SubjectCatalog.ResetCatalog();
         DemographyCatalog.ResetCatalog();
