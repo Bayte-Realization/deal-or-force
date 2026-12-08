@@ -161,6 +161,16 @@ public sealed class Party
     /// <summary>The day the party walked out of a government over a broken promise; it is not asked back before the next election. -1 otherwise.</summary>
     public int LeftGovernmentDay = -1;
 
+    /// <summary>
+    /// The part of <see cref="Support"/> made from abroad at the last review (step 11, II.4):
+    /// S · (m − 1) / m for the attraction's factor m = 1 + BackingAppeal · b (ForeignSway.PartyBacking),
+    /// at most min(ForeignSupportCap, ForeignSupportPartyShare · S). 0 for a party nobody backs.
+    /// </summary>
+    public float ForeignSupport;
+
+    /// <summary>ln m of the last review, for the next review's reasons (<see cref="PartyCause.Foreign"/>).</summary>
+    public float LastForeign;
+
     // Where the party stands in the parties' tables (its ideology and platform as indexes), worked
     // out once per plan instead of two dictionary lookups per review. Internal: not saved, not in
     // the fingerprint. Ideology and Platform are written only when a party is founded.
@@ -834,6 +844,9 @@ public static partial class PartyPolitics
         var days = Math.Max(1, c.ElapsedDays - Math.Max(0, state.LastReviewDay));
         var rate = (float)Math.Min(1.0, days / Math.Max(1.0, c.Defines.PopularityResponseDays));
         var keep = M.Clamp01(c.Defines.ShockKeep);
+        // The outside push F_i (I.3.1, 4; step 11): foreign sway's pull on the ideologies, capped at
+        // ForeignPullWeeklyCap each way. Without one the arithmetic is step 4's to the bit.
+        var foreign = ForeignPull(c, nation, plan, count);
         for (var i = 0; i < count; i++)
         {
             var aim = (float)(target[i] / sum);
@@ -841,11 +854,25 @@ public static partial class PartyPolitics
             _dDrv[i] = (aim - undriven[i]) * rate;
             _dShock[i] = shock[i];
             popularity[i] += (aim - popularity[i]) * rate + shock[i];
+            if (foreign) popularity[i] += _dForeign[i];
             shock[i] *= keep;
         }
         ApplyFloor(popularity, c.Defines.PopularityFloor);
         state.LastReviewDay = c.ElapsedDays;
         ReviewParties(c, nation, state, plan, rate, reasons: true);
+    }
+
+    /// <summary>
+    /// The outside push of the week (I.3.1, 4; step 11): foreign sway's pull on each ideology
+    /// (ForeignSway.IdeologyPull), capped at ForeignPullWeeklyCap each way, into <see cref="_dForeign"/>.
+    /// False, with it cleared, when nothing pulls here.
+    /// </summary>
+    private static bool ForeignPull(Campaign c, Nation nation, Plan plan, int count)
+    {
+        if (!ForeignSway.IdeologyPull(c, nation, plan.Ids, plan.Economic, plan.Authority, count, _dForeign)) return false;
+        var cap = MathF.Max(0f, c.Defines.ForeignPullWeeklyCap);
+        for (var i = 0; i < count; i++) _dForeign[i] = Math.Clamp(_dForeign[i], -cap, cap);
+        return true;
     }
 
     private static void ReadValues(Campaign c, Nation nation, Plan plan, in Totals totals, float[] values)

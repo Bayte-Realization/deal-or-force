@@ -190,6 +190,10 @@ public static partial class PartyPolitics
     [ThreadStatic] private static double[] _attract;
     [ThreadStatic] private static float[] _proximity, _other, _lnPlatform, _lnOrg, _lnCoh, _lnStatus, _lnInc, _star;
     [ThreadStatic] private static int[] _otherIdeology;
+    // Step 11, the seam with foreign sway: the week's capped outside push by ideology, and each party's
+    // backing b, its attraction's factor m and ln m.
+    [ThreadStatic] private static float[] _dForeign, _backing, _foreignM, _lnForeign;
+    [ThreadStatic] private static bool _backed;
 
     private static void PartyScratch(int count, int values, int forms)
     {
@@ -197,6 +201,7 @@ public static partial class PartyPolitics
         {
             var size = Math.Max(16, count);
             _undriven = new float[size]; _dCond = new float[size]; _dDrv = new float[size]; _dShock = new float[size];
+            _dForeign = new float[size];
         }
         if (_drive is null || _drive.Length < values * count) _drive = new float[Math.Max(64, values * count)];
         if (_driveMean is null || _driveMean.Length < values) _driveMean = new float[Math.Max(16, values)];
@@ -212,6 +217,7 @@ public static partial class PartyPolitics
             _attract = new double[most]; _proximity = new float[most]; _other = new float[most]; _otherIdeology = new int[most];
             _lnPlatform = new float[most]; _lnOrg = new float[most]; _lnCoh = new float[most]; _lnStatus = new float[most];
             _lnInc = new float[most]; _star = new float[most];
+            _backing = new float[most]; _foreignM = new float[most]; _lnForeign = new float[most];
         }
     }
 
@@ -327,6 +333,7 @@ public static partial class PartyPolitics
         // What the people want of the forms is read once a review: the attraction, the month's
         // splits and foundings all take it from here.
         Wants(c, nation, state, plan, _want);
+        Backing(c, nation, state);
         Attract(c, nation, state, plan, out _);
         var parties = state.Parties;
         var d = c.Defines;
@@ -344,6 +351,9 @@ public static partial class PartyPolitics
         }
         if (total > 1.0)
             for (var p = 0; p < parties.Count; p++) parties[p].Support = (float)(parties[p].Support / total);
+        // The part of each party made from abroad, within its cap (II.4); 0 where nobody backs it.
+        for (var p = 0; p < parties.Count; p++)
+            parties[p].ForeignSupport = _backed ? ForeignSway.ForeignShare(d, parties[p].Support, _foreignM[p]) : 0f;
         Tally(c, nation, state, plan, form);
         Grow(c, nation, state, plan);
         if (c.ElapsedDays - state.LastLifeDay >= Math.Max(1, d.PartyLifeDays))
@@ -506,6 +516,8 @@ public static partial class PartyPolitics
                 lnInc = MathF.Log(incumbency);
             }
             var attraction = proximity * platform * organisation * cohesion * status * incumbency;
+            // Foreign backing (I.3.2, 2; step 11): × (1 + BackingAppeal · b), held to the cap of II.4.
+            if (_backed && _foreignM[p] > 1f) attraction *= _foreignM[p];
             _attract[p] = float.IsFinite(attraction) ? attraction : 0f;
             _proximity[p] = proximity;
             _other[p] = other;
@@ -515,6 +527,28 @@ public static partial class PartyPolitics
         }
         for (var p = 0; p < parties.Count; p++) _star[p] = sum > 0 ? (float)(_attract[p] / sum) : 0f;
         unrepresented = sum > 0 ? (float)(nobody / sum) : 1f;
+    }
+
+    /// <summary>
+    /// Each party's foreign backing b (ForeignSway.PartyBacking, II.4) and its attraction's factor
+    /// m = 1 + BackingAppeal · b held to the cap of II.4 at the party's support now (step 11), into
+    /// the scratch. <see cref="_backed"/> is false when no power backs a party here, and then nothing
+    /// of the review reads them: its arithmetic is the one before the seam.
+    /// </summary>
+    private static void Backing(Campaign c, Nation nation, PartySystemState state)
+    {
+        _backed = ForeignSway.AnyBacking(c, nation);
+        if (!_backed) return;
+        var parties = state.Parties;
+        var d = c.Defines;
+        for (var p = 0; p < parties.Count && p < _backing.Length; p++)
+        {
+            var b = ForeignSway.PartyBacking(c, nation, parties[p], out _);
+            var m = ForeignSway.BackingFactor(d, b, parties[p].Support);
+            _backing[p] = b;
+            _foreignM[p] = m;
+            _lnForeign[p] = m > 1f ? MathF.Log(m) : 0f;
+        }
     }
 
     /// <summary>
@@ -539,6 +573,7 @@ public static partial class PartyPolitics
         party.LastCohesion = _lnCoh[p];
         party.LastStatus = _lnStatus[p];
         party.LastIncumbency = _lnInc[p];
+        party.LastForeign = _backed ? _lnForeign[p] : 0f;
         party.AppealDay = c.ElapsedDays;
     }
 
@@ -556,7 +591,7 @@ public static partial class PartyPolitics
         if (party.AppealDay < 0) return;
         var count = plan.Count;
         var temperature = PartyTemperatureOf(c.Defines);
-        float conditions = 0f, drivers = 0f, shock = 0f;
+        float conditions = 0f, drivers = 0f, shock = 0f, outside = 0f;
         var proximity = _proximity[p];
         var j = IdeologyAt(plan, party);
         var known = j >= 0;
@@ -569,14 +604,16 @@ public static partial class PartyPolitics
                 conditions += _dCond[i] * near;
                 drivers += _dDrv[i] * near;
                 shock += _dShock[i] * near;
+                outside += _dForeign[i] * near;
             }
-            conditions /= proximity; drivers /= proximity; shock /= proximity;
+            conditions /= proximity; drivers /= proximity; shock /= proximity; outside /= proximity;
         }
         Span<float> value = stackalloc float[9];
         value[(int)PartyCause.Conditions - 1] = conditions;
         value[(int)PartyCause.Drivers - 1] = drivers;
         value[(int)PartyCause.Shock - 1] = shock;
-        value[(int)PartyCause.Foreign - 1] = 0f;
+        // Foreign: the outside push on its people and the change of its backing's factor (step 11).
+        value[(int)PartyCause.Foreign - 1] = outside + ((_backed ? _lnForeign[p] : 0f) - party.LastForeign);
         value[(int)PartyCause.Incumbency - 1] = _lnInc[p] - party.LastIncumbency;
         value[(int)PartyCause.Status - 1] = _lnStatus[p] - party.LastStatus;
         value[(int)PartyCause.Organisation - 1] = _lnOrg[p] - party.LastOrganisation;
@@ -658,7 +695,11 @@ public static partial class PartyPolitics
             var party = parties[p];
             var ruling = party.Role == PartyRole.Ruling;
             var org = party.Organisation;
-            org += d.OrganisationRate * (MathF.Sqrt(MathF.Max(0f, party.Support)) + (ruling ? d.OrganisationRulingBonus : 0f) - org);
+            var backing = _backed && _backing[p] > 0f ? MathF.Max(0f, d.OrganisationBacking) * _backing[p] : 0f;
+            if (backing > 0f)
+                org += d.OrganisationRate * (MathF.Sqrt(MathF.Max(0f, party.Support)) + backing + (ruling ? d.OrganisationRulingBonus : 0f) - org);
+            else
+                org += d.OrganisationRate * (MathF.Sqrt(MathF.Max(0f, party.Support)) + (ruling ? d.OrganisationRulingBonus : 0f) - org);
             if (party.Status == PartyStatus.Banned) org -= d.OrganisationBanned;
             else if (party.Status == PartyStatus.Underground) org -= d.OrganisationUnderground;
             party.Organisation = Math.Clamp(org, floor, 1f);
@@ -896,6 +937,8 @@ public static partial class PartyPolitics
             Found(c, nation, state, plan, plan.Ids[best], BestPlatform(plan, best, _want, c.Defines.PlatformOutsideWeight, null), record: false);
         }
         Standing(c, nation, state, plan, form);
+        // Parties just seeded have no backer yet (step 11).
+        _backed = false;
         // Cohesion from how mixed each party's people are (nothing drawn): the share of its
         // attraction other ideologies' people give, read once with every party at rest.
         Attract(c, nation, state, plan, out _);
@@ -1089,6 +1132,8 @@ public static partial class PartyPolitics
         big.Seats += small.Seats;
         big.Organisation = M.Clamp01(big.Organisation + M.Clamp01(d.MergeOrganisationKeep) * small.Organisation);
         parties.Remove(small);
+        // Whoever backed the smaller party backs the party that took it in (II.3.7).
+        ForeignSway.PartyMerged(nation, small.Id, big.Id);
         Events[(int)PartyEvent.Merged]++;
         c.Chronicle.Record(c, MergedKind, nation.Id, -1, small.NameKey, big.NameKey);
     }
@@ -1305,6 +1350,25 @@ public static partial class PartyPolitics
         Tally(c, nation, state, plan, form);
     }
 
+    /// <summary>One weekly review of one country now, as the pass would make it on the country's day. For the tests.</summary>
+    internal static void ReviewOnce(Campaign c, Nation nation)
+    {
+        if (c is null || nation?.Parties is not { Initialized: true } state) return;
+        var plan = CurrentPlan();
+        Align(c, plan);
+        Review(c, nation, state, plan);
+    }
+
+    /// <summary>The outside push the next review would add to each ideology (capped, in the plan's order) and the ids. For the tests; allocates its answer.</summary>
+    internal static (string[] Ids, float[] Pull) ForeignPullOf(Campaign c, Nation nation)
+    {
+        var plan = CurrentPlan();
+        PartyScratch(plan.Count, plan.Values.Length, plan.Governments.Length);
+        var pull = new float[plan.Count];
+        if (ForeignPull(c, nation, plan, plan.Count)) Array.Copy(_dForeign, pull, plan.Count);
+        return ((string[])plan.Ids.Clone(), pull);
+    }
+
     /// <summary>The target share of each party today (in list order), as the next review would aim at it. For the tests; allocates its answer.</summary>
     internal static float[] TargetsOf(Campaign c, Nation nation)
     {
@@ -1312,6 +1376,7 @@ public static partial class PartyPolitics
         var plan = CurrentPlan();
         PartyScratch(plan.Count, plan.Values.Length, plan.Governments.Length);
         Wants(c, nation, state, plan, _want);
+        Backing(c, nation, state);
         Attract(c, nation, state, plan, out _);
         var targets = new float[state.Parties.Count];
         Array.Copy(_star, targets, targets.Length);

@@ -121,6 +121,27 @@ public sealed class SwayProgramme
     public float AiTradeAgreement = 1f;
     public float AiAlly = 1f;
 
+    // ---- step 11, the seam with the parties (II.3.3, II.3.6, II.4) ----
+
+    /// <summary>The programme works through one party of the target (<see cref="SwayStake.BackedPartyId"/>): support of a party, covert funding.</summary>
+    public bool BacksParty;
+    /// <summary>A secret programme: found out, the stake keeps SwayExposedCovertKeep and the network riding it is cut down (II.3.6).</summary>
+    public bool Covert;
+    /// <summary>While it runs, the target's ideologies are pulled towards the power's (II.4): culture and media.</summary>
+    public bool IdeologyPull;
+    /// <summary>The power's stake in the target it needs to start (support of a party: presence, 15).</summary>
+    public float MinStake;
+    /// <summary>Only a legal party may be backed; one banned or driven underground loses this programme (II.3.7).</summary>
+    public bool LegalPartyOnly;
+    /// <summary>The covert operation (common/covert_operations) whose network the programme rides: it needs the operation's strength of network and a network not lying low.</summary>
+    public string CovertOperation = "";
+    /// <summary>The weekly chance of being found out besides <see cref="Exposure"/>: this · counter-intelligence · (1 − the power's network there).</summary>
+    public float ExposureWatch;
+    /// <summary>The reason (common/opinion_modifiers) the target's government holds against the power while it backs a party in opposition; "" none.</summary>
+    public string OppositionOpinion = "";
+    /// <summary>The reason the target holds against the power when the programme is found out; "" none.</summary>
+    public string ExposedOpinion = "";
+
     public int Bit => 1 << Index;
     public bool Timed => Weeks > 0;
 }
@@ -131,7 +152,9 @@ public enum SwayAction : byte { Start, Stop }
 /// <summary>Why a <see cref="SwayCommand"/> cannot be carried out; one list for the player and the computer.</summary>
 public enum SwayRefusal : byte
 {
-    None, Off, NoCountry, UnknownProgramme, Running, NotRunning, AtWar, Barred, Opinion, Places, NoRoom, Treasury, PoliticalCredit
+    None, Off, NoCountry, UnknownProgramme, Running, NotRunning, AtWar, Barred, Opinion, Places, NoRoom, Treasury, PoliticalCredit,
+    // Step 11, the programmes through a party (II.3.3).
+    NoParty, PartyNotLegal, OtherParty, Stake, Network, NetworkQuiet
 }
 
 /// <summary>
@@ -144,17 +167,19 @@ public sealed class SwayCommand : ICampaignCommand
     public int TargetId { get; init; }
     public SwayAction Action { get; init; }
     public string Programme { get; init; } = "";
+    /// <summary>The party of the target a party programme backs (its id, "SRB.p7"); "" for the other kinds and for a stop.</summary>
+    public string Party { get; init; } = "";
     public bool Done { get; private set; }
     public SwayRefusal Refused { get; private set; }
 
     public void Apply(Campaign c)
     {
-        Refused = ForeignSway.Check(c, IssuerId, TargetId, Action, Programme);
-        Done = Refused == SwayRefusal.None && ForeignSway.Carry(c, IssuerId, TargetId, Action, Programme);
+        Refused = ForeignSway.Check(c, IssuerId, TargetId, Action, Programme, partyId: Party);
+        Done = Refused == SwayRefusal.None && ForeignSway.Carry(c, IssuerId, TargetId, Action, Programme, Party);
     }
 
     /// <summary>Why it cannot be done now, in words; empty when it can.</summary>
-    public string Refusal(Campaign c) => ForeignSway.Refusal(c, IssuerId, TargetId, Action, Programme);
+    public string Refusal(Campaign c) => ForeignSway.Refusal(c, IssuerId, TargetId, Action, Programme, Party);
 }
 
 public sealed partial class Campaign
@@ -198,6 +223,9 @@ public static partial class ForeignSway
         public readonly int[] StartedByComputer = new int[ForeignSwayCatalog.MaxProgrammes];
         public int Stopped, StoppedByComputer, EndedUnpaid, EndedAtWar, OutreachByComputer, WeeksPaid, WeeksUnpaid;
         public double MoneyPaid;
+        /// <summary>Step 11: programmes found out (in all and by kind), party programmes ended by their party gone or banned.</summary>
+        public int Exposed, PartyGone, PartyBanned;
+        public readonly int[] ExposedByKind = new int[ForeignSwayCatalog.MaxProgrammes];
     }
 
     // ---- the index of held stakes ------------------------------------------------------------------
@@ -358,6 +386,8 @@ public static partial class ForeignSway
         for (var i = 0; i < count; i++)
             if (stakes[i].Programmes != 0) { running = true; break; }
         if (!running) return false;
+        // Step 11: parties checked and programmes found out before anything is counted or grows.
+        if (SeamOn(c)) SeamWeek(c, target, stakes, count);
 
         var d = c.Defines;
         var day = c.ElapsedDays;
@@ -498,6 +528,7 @@ public static partial class ForeignSway
         if (ending == 0) return;
         stake.Programmes &= ~mask;
         if ((stake.Programmes & TimedMask()) == 0) stake.InvestmentWeeksLeft = 0;
+        if (stake.BackedPartyId.Length > 0 && (stake.Programmes & PartyMask()) == 0) stake.BackedPartyId = "";
         if (stake.Programmes == 0)
         {
             stake.ProgrammesSinceDay = -1;
@@ -523,7 +554,8 @@ public static partial class ForeignSway
     /// The one check of <see cref="SwayCommand"/> for the player and the computer. <paramref name="run"/>
     /// is the power's programmes already running when the caller has counted them (-1: counted here).
     /// </summary>
-    public static SwayRefusal Check(Campaign c, int issuer, int target, SwayAction action, string programmeId, int run = -1)
+    public static SwayRefusal Check(Campaign c, int issuer, int target, SwayAction action, string programmeId, int run = -1,
+        string partyId = "")
     {
         if (!ProgrammesOn(c)) return SwayRefusal.Off;
         var actor = c.NationById(issuer);
@@ -532,7 +564,8 @@ public static partial class ForeignSway
             return SwayRefusal.NoCountry;
         var p = ForeignSwayCatalog.Programme(programmeId);
         if (p is null) return SwayRefusal.UnknownProgramme;
-        return Check(c, actor, host, p, action, run, CampaignDiplomacy.AtWar(c, actor.Id, host.Id), DistanceFactor(c.Defines, actor, host));
+        return Check(c, actor, host, p, action, run, CampaignDiplomacy.AtWar(c, actor.Id, host.Id), DistanceFactor(c.Defines, actor, host),
+            partyId);
     }
 
     /// <summary>
@@ -541,7 +574,7 @@ public static partial class ForeignSway
     /// it for every kind in a country without working those out again. The same rules either way.
     /// </summary>
     private static SwayRefusal Check(Campaign c, Nation actor, Nation host, SwayProgramme p, SwayAction action, int run,
-        bool atWar, float distance)
+        bool atWar, float distance, string partyId = "")
     {
         var stake = StakeOf(host, actor.Id);
         if (action == SwayAction.Stop)
@@ -551,6 +584,8 @@ public static partial class ForeignSway
         if (p.NotAtWar && atWar) return SwayRefusal.AtWar;
         if (stake is not null && stake.BlockedUntilDay > c.ElapsedDays) return SwayRefusal.Barred;
         if (!Holds(p, CampaignDiplomacy.Peek(c, host.Id, actor.Id))) return SwayRefusal.Opinion;
+        if ((p.BacksParty || p.MinStake > 0f || p.CovertOperation.Length > 0) &&
+            PartyCheck(c, actor, host, p, stake, partyId) is var party and not SwayRefusal.None) return party;
         if ((run >= 0 ? run : ProgrammesRun(c, actor.Id)) >= Places(actor)) return SwayRefusal.Places;
         if (stake is null && !HasRoom(c, host)) return SwayRefusal.NoRoom;
         var d = c.Defines;
@@ -571,8 +606,8 @@ public static partial class ForeignSway
         (p.Timed ? p.OneOffGdpShare : p.GdpCostShare) * MathF.Max(0f, host.Gdp) * distance;
 
     /// <summary>Why the command cannot be carried out now, in the player's words; empty when it can.</summary>
-    public static string Refusal(Campaign c, int issuer, int target, SwayAction action, string programmeId) =>
-        RefusalText(c, Check(c, issuer, target, action, programmeId), issuer, target, programmeId);
+    public static string Refusal(Campaign c, int issuer, int target, SwayAction action, string programmeId, string partyId = "") =>
+        RefusalText(c, Check(c, issuer, target, action, programmeId, partyId: partyId), issuer, target, programmeId);
 
     public static string RefusalText(Campaign c, SwayRefusal why, int issuer, int target, string programmeId)
     {
@@ -598,6 +633,16 @@ public static partial class ForeignSway
                 p.Timed ? OneOffMoney(c.Defines, p, actor, host) : WeeklyMoney(c.Defines, p, actor, host))),
             SwayRefusal.PoliticalCredit => Loc.Format("sway.refuse.credit_fmt", Fmt.Number(WeeklyCredit(c, p, issuer), "0.##"),
                 Fmt.Number(actor?.PoliticalPoints ?? 0f, "0.##")),
+            SwayRefusal.NoParty => Loc.Get("sway.refuse.no_party"),
+            SwayRefusal.PartyNotLegal => Loc.Get("sway.refuse.party_not_legal"),
+            SwayRefusal.OtherParty => Loc.Get("sway.refuse.other_party"),
+            SwayRefusal.Stake => Loc.Format("sway.refuse.stake_fmt", Fmt.Number(p?.MinStake ?? 0f, "0"),
+                Fmt.Number(Stake(host, issuer), "0")),
+            SwayRefusal.Network => Loc.Format("sway.refuse.network_fmt",
+                Fmt.Percent(CovertOperations.Find(p?.CovertOperation ?? "")?.MinimumStrength ?? 0f),
+                Fmt.Percent(IntelNetworks.Strength(c, issuer, target))),
+            SwayRefusal.NetworkQuiet => Loc.Format("sway.refuse.network_quiet_fmt",
+                Math.Max(0, (actor?.CovertQuietUntil.GetValueOrDefault(target) ?? 0) - c.ElapsedDays)),
             _ => Loc.Get("sway.refuse.unknown")
         };
     }
@@ -608,7 +653,7 @@ public static partial class ForeignSway
     /// (part of it into the target's treasury) and its weeks counted. The weekly ones pay on the
     /// country's day. Stop: the bit cleared; nothing is refunded.
     /// </summary>
-    internal static bool Carry(Campaign c, int issuer, int target, SwayAction action, string programmeId)
+    internal static bool Carry(Campaign c, int issuer, int target, SwayAction action, string programmeId, string partyId = "")
     {
         var actor = c.NationById(issuer);
         var host = c.NationById(target);
@@ -634,6 +679,15 @@ public static partial class ForeignSway
             stake.UnpaidWeeks = 0;
         }
         stake.Programmes |= p.Bit;
+        if (p.BacksParty)
+        {
+            // Step 11: the party it works through; an open backing of the opposition is held against
+            // the power by the government at once, and each week it lasts (SeamWeek).
+            stake.BackedPartyId = partyId ?? "";
+            if (p.OppositionOpinion.Length > 0 && FindParty(host, partyId) is { Role: PartyRole.Opposition } &&
+                CampaignDiplomacy.Get(c, host.Id, issuer) is { } grudge)
+                OpinionSystem.Remember(c, grudge, p.OppositionOpinion);
+        }
         if (p.Timed)
         {
             var price = OneOffMoney(c.Defines, p, actor, host);
@@ -753,6 +807,11 @@ public static partial class ForeignSway
         var bestScore = float.NegativeInfinity;
         SwayProgramme best = null;
         var bestTarget = -1;
+        var bestParty = "";
+        // Step 11: the kinds through a party only with the seam on; off, they are left out of every
+        // bound and score, so the choice is step 10's.
+        var seam = SeamOn(c);
+        var partyWeight = Math.Clamp(d.SwayAiPartyCloseness, 0f, 1f);
         if (free > 0)
         {
             var programmes = ForeignSwayCatalog.Programmes;
@@ -765,6 +824,7 @@ public static partial class ForeignSway
             for (var k = 0; k < programmes.Count; k++)
             {
                 var p = programmes[k];
+                if (p.BacksParty && !seam) continue;
                 anyKind = MathF.Max(anyKind, MathF.Max(0f, p.AiWeight) * MathF.Max(1f, p.AiTradeAgreement) * MathF.Max(1f, p.AiAlly) *
                                              profile.SwayPreference(p.Id) / (1f + spread * byKind[p.Index]));
             }
@@ -788,6 +848,7 @@ public static partial class ForeignSway
                 for (var k = 0; k < programmes.Count; k++)
                 {
                     var p = programmes[k];
+                    if (p.BacksParty && !seam) { kinds[k] = 0f; continue; }
                     var fit = MathF.Max(0f, p.AiWeight) *
                               (relation is { TradeAgreement: true } ? MathF.Max(0f, p.AiTradeAgreement) : 1f) *
                               (close ? MathF.Max(0f, p.AiAlly) : 1f) / (1f + spread * byKind[p.Index]);
@@ -798,17 +859,50 @@ public static partial class ForeignSway
                 var atWar = CampaignDiplomacy.AtWar(c, actor.Id, host.Id);
                 var distance = DistanceFactor(d, actor, host);
                 var watch = -1f;
+                // The party it would back here (II.5): the one it backs already, else the nearest to its
+                // creed by support; worked out once per country and kind of party (legal only or any).
+                Party legalParty = null, anyParty = null;
+                float legalNear = -1f, anyNear = -1f;
                 for (var k = 0; k < programmes.Count; k++)
                 {
                     var p = programmes[k];
                     if (kinds[k] <= d.SwayAiStartScore || kinds[k] < bestScore) continue;
-                    if (Check(c, actor, host, p, SwayAction.Start, run, atWar, distance) != SwayRefusal.None) continue;
+                    Party party = null;
+                    var near = 1f;
+                    if (p.BacksParty)
+                    {
+                        if (p.LegalPartyOnly)
+                        {
+                            if (legalNear < 0f) legalParty = ChooseParty(c, actor, host, p, out legalNear);
+                            (party, near) = (legalParty, legalNear);
+                        }
+                        else
+                        {
+                            if (anyNear < 0f) anyParty = ChooseParty(c, actor, host, p, out anyNear);
+                            (party, near) = (anyParty, anyNear);
+                        }
+                        if (party is null) continue;
+                    }
+                    if (Check(c, actor, host, p, SwayAction.Start, run, atWar, distance, party?.Id ?? "") != SwayRefusal.None) continue;
                     var weekly = Price(p, host, distance) / (p.Timed ? Math.Max(1, p.Weeks) : 1);
                     var afford = Afford(weekly, budget);
                     if (afford <= 0f) continue;
                     var score = kinds[k] * afford;
+                    if (party is not null)
+                    {
+                        score *= 1f - partyWeight + partyWeight * near;
+                        // Backing the opposition of a government far from its creed is worth more to it.
+                        if (party.Role == PartyRole.Opposition) score *= OppositionLean(d, host, actor);
+                    }
                     if (score <= d.SwayAiStartScore || score < bestScore) continue;
-                    if (p.Exposure > 0f && caution > 0f)
+                    if (p.ExposureWatch > 0f && caution > 0f)
+                    {
+                        // A secret programme's chance already holds the country's watch and the network's cover.
+                        var seen = watch;
+                        score -= MathF.Min(1f, ExposureRate(c, p, actor, host, ref seen) * 52f) * caution;
+                        watch = seen;
+                    }
+                    else if (p.Exposure > 0f && caution > 0f)
                     {
                         if (watch < 0f) watch = IntelNetworks.CounterIntelligence(c, host);
                         score -= MathF.Min(1f, p.Exposure * 52f) * watch * caution;
@@ -818,13 +912,14 @@ public static partial class ForeignSway
                         bestScore = score;
                         best = p;
                         bestTarget = host.Id;
+                        bestParty = party?.Id ?? "";
                     }
                 }
             }
         }
         if (best is not null && bestScore > d.SwayAiStartScore)
         {
-            new SwayCommand { IssuerId = actor.Id, TargetId = bestTarget, Action = SwayAction.Start, Programme = best.Id }.Apply(c);
+            new SwayCommand { IssuerId = actor.Id, TargetId = bestTarget, Action = SwayAction.Start, Programme = best.Id, Party = bestParty }.Apply(c);
             return;
         }
 
@@ -863,6 +958,11 @@ public static partial class ForeignSway
         if (t1 >= 0) into.Add((t1, 0f));
         if (t2 >= 0) into.Add((t2, 0f));
         if (t3 >= 0) into.Add((t3, 0f));
+        // Step 11: the countries where it keeps an intelligence network, which covert funding rides (the
+        // list is sorted by id below, so the table's order is never read).
+        if (SeamOn(c) && actor.IntelNetworks.Count > 0)
+            foreach (var (networked, strength) in actor.IntelNetworks)
+                if (strength > 0f) into.Add((networked, 0f));
 
         // In the order of ids, each once, the ones that are no country dropped; then each its value.
         into.Sort(static (x, y) => x.Id.CompareTo(y.Id));

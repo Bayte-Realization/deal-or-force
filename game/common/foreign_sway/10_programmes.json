@@ -19,7 +19,15 @@
 //   one_off_gdp_share       paid once at the start, the same way as gdp_cost_share
 //   one_off_to_target       the share of that payment that goes into the target's treasury
 //   trade_agreement_growth  growth multiplied by this while the two hold a trade agreement
-//   exposure                the weekly chance of being found out (read from step 11; the computer weighs it now)
+//   exposure                the weekly chance of being found out (II.3.6): ended, the stake x0.85 (x0.6 when covert),
+//                           the target remembers exposed_opinion, a public line of the chronicle, half a year of backlash
+//   exposure_watch          besides: this * the target's counter-intelligence * (1 - the power's network there)
+//   covert                  a secret programme (found out: the stake keeps 0.6, the network riding it is cut down)
+//   backs_party             works through one party of the target (the command names it); the party gets b = S/100 * 0.8
+//                           of foreign backing (common/defines/81_foreign_sway.json, II.4)
+//   ideology_pull           while it runs the target's ideologies are pulled towards the power's (II.4)
+//   opposition_opinion      the reason the target's government holds against the power while it backs its opposition
+//   exposed_opinion         the reason the target holds against the power once the programme is found out
 //   public_image_weekly     each paid week the country's people think this much better of the power
 //   army_experience_weekly  each paid week the target's army gains this much experience
 //   ai_weight               how the computer weighs the kind (1 leaves the design's score), times ai_trade_agreement
@@ -29,7 +37,10 @@
 //                           advisers 41-44%); at 1.0 and 0.7 culture and media took 49-51% of it
 //   requires                not_at_war (a war ends every programme between the two), min_opinion of the
 //                           target's government towards the power, or_alliance (an alliance will do instead);
-//                           a week without the opinion it needs is neither paid nor grown
+//                           a week without the opinion it needs is neither paid nor grown; min_stake (the power's
+//                           stake there), legal_party (a banned or underground party loses it), covert_operation
+//                           (the operation of common/covert_operations whose network it rides: at least that
+//                           operation's strength, not lying low)
 {
   "programmes": {
     "presence": {
@@ -41,6 +52,9 @@
       "exposure": 0.001,
       // About the design's 0.05 a month.
       "public_image_weekly": 0.012,
+      // Step 11: pulls the target's ideologies towards the power's, by its stake (II.4).
+      "ideology_pull": true,
+      "exposed_opinion": "sway_exposed",
       "ai_weight": 0.75,
       "requires": { "not_at_war": true }
     },
@@ -67,10 +81,41 @@
       "exposure": 0.001,
       // A quarter of what a week of peace teaches an army by itself.
       "army_experience_weekly": 0.05,
+      "exposed_opinion": "sway_exposed",
       // The computer trains the armies of its allies and subjects first.
       "ai_weight": 1.0,
       "ai_ally": 1.3,
       "requires": { "not_at_war": true, "min_opinion": 10, "or_alliance": true }
+    },
+    // Step 11, the seam with the parties (II.3.3, II.4): two programmes through one party of the target.
+    "party_support": {
+      "name": "Support of a party",
+      "reach": "party",
+      "backs_party": true,
+      "growth": 0.5,
+      "gdp_cost_share": 0.00005,
+      "political_points": 0.1,
+      "exposure": 0.0005,
+      // A government whose opposition a power backs in the open holds it against the power while it lasts.
+      "opposition_opinion": "backed_our_opposition",
+      "exposed_opinion": "sway_exposed",
+      "ai_weight": 0.8,
+      "requires": { "not_at_war": true, "min_stake": 15, "legal_party": true }
+    },
+    // The covert operation "opposition" aimed at a party, underground ones too: it rides that operation's network,
+    // and the stronger the network and the laxer the target's watch, the less it is found out.
+    "covert_funding": {
+      "name": "Covert funding",
+      "reach": "party",
+      "backs_party": true,
+      "covert": true,
+      "growth": 0.9,
+      "gdp_cost_share": 0.00005,
+      "political_points": 0.1,
+      "exposure_watch": 0.006,
+      "exposed_opinion": "meddled_in_our_politics",
+      "ai_weight": 0.9,
+      "requires": { "not_at_war": true, "covert_operation": "opposition" }
     }
   }
 }

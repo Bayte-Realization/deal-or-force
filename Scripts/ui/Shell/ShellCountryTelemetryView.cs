@@ -521,6 +521,8 @@ internal static class ShellCountryTelemetryView
             "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
         if (LeaderOf(world, nation, party) is { Length: > 0 } leader)
             details.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx, leader, "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
+        if (ForeignLine(world, nation, party, known) is { Length: > 0 } foreign)
+            details.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx, foreign, "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
         box.AddChild(details);
         box.GuiInput += input =>
         {
@@ -546,6 +548,28 @@ internal static class ShellCountryTelemetryView
         else if (nation.HeadOfGovernmentPartyId == party.Id) ruler = Rulers.HeadOfGovernment(world, nation);
         else return "";
         return string.IsNullOrWhiteSpace(ruler.Name) || ruler.Name == "—" ? "" : Loc.Format("shell.party_leader", Loc.Get(ruler.Title), ruler.Name);
+    }
+
+    /// <summary>
+    /// The part of the party made from abroad (step 11, II.1 and II.7): exact, with its main backer, to
+    /// a player with a network there that opens the dossier, in their own country, or backing it
+    /// themselves; otherwise a range of five points. "" for a party nobody backs.
+    /// </summary>
+    private static string ForeignLine(Campaign world, Nation nation, Party party, bool known)
+    {
+        if (world is null || party is null || !(party.ForeignSupport >= 0.0005f)) return "";
+        ForeignSway.PartyBacking(world, nation, party, out var lead);
+        var backer = world.NationById(lead);
+        var player = world.Player;
+        var own = player is not null && ForeignSway.StakeOf(nation, player.Id) is { } mine &&
+                  (mine.Programmes & ForeignSway.PartyMask()) != 0 && mine.BackedPartyId == party.Id;
+        if (known || own)
+            return backer is null
+                ? Loc.Format("shell.party_foreign_fmt", Fmt.Percent(party.ForeignSupport))
+                : Loc.Format("shell.party_foreign_by_fmt", Fmt.Percent(party.ForeignSupport), backer.DisplayName);
+        var low = MathF.Floor(Math.Clamp(party.ForeignSupport, 0f, 0.999f) * 20f) / 20f;
+        return Loc.Format("shell.party_foreign_range_fmt", (low * 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture),
+            ((low + 0.05f) * 100f).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static Label Quiet(Label label)

@@ -226,10 +226,17 @@ public static class ForeignSwayCatalog
                     case "ai_weight": programme.AiWeight = Number(field.Value, where, 0f, 10f, programme.AiWeight, errors); break;
                     case "ai_trade_agreement": programme.AiTradeAgreement = Number(field.Value, where, 0f, 10f, programme.AiTradeAgreement, errors); break;
                     case "ai_ally": programme.AiAlly = Number(field.Value, where, 0f, 10f, programme.AiAlly, errors); break;
+                    // Step 11, the seam with the parties (II.3.3, II.3.6, II.4).
+                    case "backs_party": programme.BacksParty = Flag(field.Value, where, programme.BacksParty, errors); break;
+                    case "covert": programme.Covert = Flag(field.Value, where, programme.Covert, errors); break;
+                    case "ideology_pull": programme.IdeologyPull = Flag(field.Value, where, programme.IdeologyPull, errors); break;
+                    case "exposure_watch": programme.ExposureWatch = Number(field.Value, where, 0f, 1f, programme.ExposureWatch, errors); break;
+                    case "opposition_opinion": programme.OppositionOpinion = Text(field.Value, where, programme.OppositionOpinion, errors); break;
+                    case "exposed_opinion": programme.ExposedOpinion = Text(field.Value, where, programme.ExposedOpinion, errors); break;
                     case "requires":
                         if (field.Value.ValueKind != JsonValueKind.Object)
                         {
-                            errors?.Add(where + " is an object (not_at_war, min_opinion, or_alliance).");
+                            errors?.Add(where + " is an object (not_at_war, min_opinion, or_alliance, min_stake, legal_party, covert_operation).");
                             break;
                         }
                         foreach (var need in field.Value.EnumerateObject())
@@ -250,8 +257,11 @@ public static class ForeignSwayCatalog
                                     if (need.Value.ValueKind is JsonValueKind.True or JsonValueKind.False) programme.OrAlliance = need.Value.GetBoolean();
                                     else errors?.Add(at + " is true or false.");
                                     break;
+                                case "min_stake": programme.MinStake = Number(need.Value, at, 0f, 100f, programme.MinStake, errors); break;
+                                case "legal_party": programme.LegalPartyOnly = Flag(need.Value, at, programme.LegalPartyOnly, errors); break;
+                                case "covert_operation": programme.CovertOperation = Text(need.Value, at, programme.CovertOperation, errors); break;
                                 default:
-                                    errors?.Add(at + " is not a requirement this game reads (not_at_war, min_opinion, or_alliance).");
+                                    errors?.Add(at + " is not a requirement this game reads (not_at_war, min_opinion, or_alliance, min_stake, legal_party, covert_operation).");
                                     break;
                             }
                         }
@@ -262,6 +272,20 @@ public static class ForeignSwayCatalog
                 }
             }
         }
+    }
+
+    private static bool Flag(JsonElement value, string where, bool current, List<string> errors)
+    {
+        if (value.ValueKind is JsonValueKind.True or JsonValueKind.False) return value.GetBoolean();
+        errors?.Add(where + " is true or false.");
+        return current;
+    }
+
+    private static string Text(JsonElement value, string where, string current, List<string> errors)
+    {
+        if (value.ValueKind == JsonValueKind.String) return value.GetString() ?? "";
+        errors?.Add(where + " is text.");
+        return current;
     }
 
     private static float Number(JsonElement value, string where, float min, float max, float current, List<string> errors)

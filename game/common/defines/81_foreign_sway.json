@@ -1,6 +1,6 @@
 // Deal or Force - foreign sway, the presence one country keeps in another (Scripts/Simulation/ForeignSway.cs;
 // docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, Part II, II.6). Step 9 of the design: the stakes, their passive
-// base, the thresholds and the opinion term; step 10 the programmes. The seam with the parties, what the
+// base, the thresholds and the opinion term; step 10 the programmes; step 11 the seam with the parties. What the
 // thresholds do and the countermeasures add their numbers here in the next steps.
 //
 // Each country keeps the stakes of up to six powers. About once a month, on its own week, each stake's
@@ -97,5 +97,34 @@
   // With no place or no money left the computer runs a public campaign instead (common/public_outreach, sway_stake),
   // one at a time and no sooner than 180 days after it began the last one.
   "SwayAiOutreach": true,
-  "SwayAiOutreachDays": 180
+  "SwayAiOutreachDays": 180,
+
+  // ---- step 11: the seam with the parties (II.3.3, II.3.6, II.4) -------------------------------------------------
+  // false: no party is backed, no ideology pulled, no programme found out; the world is the one of step 10, bit for bit.
+  "SwayPartiesEnabled": true,
+  // Culture and media pull the target's ideologies a week by (S / 100) * 0.004 * max(0, 1 - distance / 0.5) towards the
+  // power's; the parties take at most 0.015 a week on one ideology from abroad, each way.
+  "SwayIdeologyPull": 0.004,
+  "SwayIdeologyPullReach": 0.5,
+  "ForeignPullWeeklyCap": 0.015,
+  // A backed party's backing b = S / 100 * 0.8; its attraction x (1 + 0.3 * b), its organisation towards sqrt(S) + 0.3 * b.
+  "SwayPartyBacking": 0.8,
+  "BackingAppeal": 0.3,
+  "OrganisationBacking": 0.3,
+  // From abroad no more than 15 points of the people and no more than half of the party.
+  "ForeignSupportCap": 0.15,
+  "ForeignSupportPartyShare": 0.5,
+  // Found out: the stake keeps 0.6 (covert) or 0.85 (open), a backed party loses a fifth of its support, and for 26 weeks
+  // the power's ideology is pushed down there by 0.003 a week and the ideologies of backlash_target up by as much.
+  "SwayExposedCovertKeep": 0.6,
+  "SwayExposedOpenKeep": 0.85,
+  "SwayExposedPartyLoss": 0.2,
+  "SwayBacklashWeeks": 26,
+  "SwayBacklashPull": 0.003,
+  // The computer backs the party nearest its creed by support, one in opposition x (1 + SwayAiOpposition * the distance of
+  // its government's ideology from the computer's): it backs governments of its own kind and the opposition of the other.
+  // A party programme's score x (1 - w + w * closeness), x the same lean for the opposition. The countries where it keeps
+  // an intelligence network join its candidates: covert funding rides the network.
+  "SwayAiPartyCloseness": 1.0,
+  "SwayAiOpposition": 1.0
 }

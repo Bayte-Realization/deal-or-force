@@ -8,11 +8,12 @@ namespace DealOrForce;
 
 /// <summary>
 /// The "Influence" block of the dossier's Diplomacy tab (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
-/// II.1 and II.7, steps 9 and 10). In another country's dossier the three largest stakes as bars
+/// II.1 and II.7, steps 9-11). In another country's dossier the three largest stakes as bars
 /// marked at the three thresholds (the powers other than you only with a network there that opens
 /// the dossier), your own stake, its weekly change and the sources of its passive base, and one
 /// button, "Start a programme", that opens the programmes there: each with its price, a running one
-/// with "Stop", the others with "Start" or why not (II.7: +1 button at rest). Both go through
+/// with "Stop", the others with "Start" or why not (II.7: +1 button at rest); a programme through a
+/// party names the party and turns to the next with one more button inside the open list. Both go through
 /// <see cref="SwayCommand"/>, the computer's own command. In your own dossier the powers present in
 /// your country. Every row is clipped to the card, so the block keeps to a phone's 600 px at any
 /// interface size. No raw colour.
@@ -21,6 +22,9 @@ internal static class ShellCountrySwayView
 {
     /// <summary>The country whose programmes list is open (-1: none), kept while the dossier is drawn again.</summary>
     private static int _programmesOpenFor = -1;
+
+    /// <summary>The party the player has turned to for a party programme, by country and kind; kept while the dossier is drawn again.</summary>
+    private static readonly Dictionary<(int Target, int Kind), string> PartyChoice = new();
 
     private static readonly string[] SourceKeys =
     {
@@ -136,8 +140,46 @@ internal static class ShellCountrySwayView
             text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, PriceLine(world, d, p, player, nation, mine, on),
                 "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
 
+            // A programme through a party (step 11): the party it backs, or would - the one you turned
+            // to, else the one the computer would choose in your place - and a turn to the next one.
+            var partyId = "";
+            Button next = null;
+            if (p.BacksParty)
+            {
+                var party = on && mine is not null ? ForeignSway.FindParty(nation, mine.BackedPartyId) : null;
+                var eligible = new List<Party>();
+                if (party is null)
+                {
+                    ForeignSway.PartiesFor(world, player, nation, p, eligible);
+                    if (PartyChoice.TryGetValue((target, p.Index), out var chosen))
+                        party = eligible.Find(x => x.Id == chosen);
+                    party ??= ForeignSway.ChooseParty(world, player, nation, p, out _) ?? (eligible.Count > 0 ? eligible[0] : null);
+                }
+                partyId = party?.Id ?? "";
+                text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
+                    party is null ? Loc.Get("shell.sway.party_none") : Loc.Format("shell.sway.party_fmt", Loc.Get(party.NameKey), Fmt.Percent(party.Support)),
+                    "shell.sans", 10, "shell.paper_muted", clip: true, expand: true));
+                if (!on && eligible.Count > 1)
+                {
+                    next = MakeButton(ctx, "ShellSwayParty_" + p.Id, Loc.Get("shell.sway.party_next"), disabled: false,
+                        Loc.Get("shell.sway.party_next_hint"));
+                    next.CustomMinimumSize = new Vector2(28, 26);
+                    next.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+                    var at = party is null ? -1 : eligible.IndexOf(party);
+                    var following = eligible[(at + 1) % eligible.Count].Id;
+                    var key = (target, p.Index);
+                    next.Pressed += () =>
+                    {
+                        ctx.PlayCue?.Invoke("ui_select");
+                        _programmesOpenFor = target;
+                        PartyChoice[key] = following;
+                        onMutated?.Invoke();
+                    };
+                }
+            }
+
             var action = on ? SwayAction.Stop : SwayAction.Start;
-            var refusal = ForeignSway.Refusal(world, player.Id, target, action, p.Id);
+            var refusal = ForeignSway.Refusal(world, player.Id, target, action, p.Id, partyId);
             var button = MakeButton(ctx, "ShellSwayProgramme_" + p.Id,
                 Loc.Get(on ? "shell.sway.stop" : "shell.sway.start"), refusal.Length > 0,
                 refusal.Length > 0 ? refusal : ProgrammeHint(p));
@@ -148,10 +190,11 @@ internal static class ShellCountrySwayView
             {
                 ctx.PlayCue?.Invoke("ui_select");
                 _programmesOpenFor = target;
-                world.Commands.Enqueue(new SwayCommand { IssuerId = player.Id, TargetId = target, Action = action, Programme = id });
+                world.Commands.Enqueue(new SwayCommand { IssuerId = player.Id, TargetId = target, Action = action, Programme = id, Party = partyId });
                 world.Commands.ApplyAll(world);
                 onMutated?.Invoke();
             };
+            if (next is not null) row.AddChild(next);
             row.AddChild(button);
         }
     }

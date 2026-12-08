@@ -1074,8 +1074,17 @@ public static class PoliticsCore
     public static float IdeologicalDistance(Nation left, Nation right)
     {
         if (left is null || right is null) return 0f;
-        var first = IdeologyOf(left);
-        var second = IdeologyOf(right);
+        return IdeologicalDistance(IdeologyOf(left), IdeologyOf(right));
+    }
+
+    /// <summary>
+    /// How far apart two ideologies stand, 0 for the same position to 1 for opposite: the measure
+    /// countries are compared by (above), for two definitions - the pull of foreign sway on a country's
+    /// ideologies and a power's closeness to a party read it (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, II.4).
+    /// </summary>
+    public static float IdeologicalDistance(IdeologyDefinition first, IdeologyDefinition second)
+    {
+        if (first is null || second is null) return 0f;
         var economic = first.Economic - second.Economic;
         var authority = first.Authority - second.Authority;
         // The furthest apart two positions can be is the diagonal of a 2x2 square.

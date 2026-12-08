@@ -174,6 +174,8 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, stake.UnpaidWeeks);
                 Mix(ref hash, stake.InvestmentWeeksLeft);
             }
+            // The day a programme found out stops pushing back (step 11), once one has been: a world without it mixes as before.
+            if (stake.BacklashUntilDay != -1) { MixText(ref hash, "sway_backlash"); Mix(ref hash, stake.BacklashUntilDay); }
         }
     }
 
