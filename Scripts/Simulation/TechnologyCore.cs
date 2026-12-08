@@ -231,7 +231,8 @@ public static class TechnologyCatalog
 public sealed partial class Nation
 {
     /// <summary>The technologies this country has, by id, in the order it got them.</summary>
-    public readonly List<string> Technologies = new();
+    [System.Text.Json.Serialization.JsonConverter(typeof(TechnologyListConverter))]
+    public List<string> Technologies = new();
 
     /// <summary>What it is researching now; empty for nothing chosen.</summary>
     public string CurrentResearch = "";

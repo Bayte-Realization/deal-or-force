@@ -123,7 +123,7 @@ static class LongCampaignTests
         // A landless country's: no weekly stretch at all.
         var coarse = new List<NationHistorySample>();
         for (var day = 0; day <= today; day += 7) coarse.Add(Sample(day));
-        CampaignHistory.Thin(coarse, today - 200, CampaignHistory.Bands.Shipped.Coarse());
+        CampaignHistory.Thin(coarse, today - 200, CampaignHistory.Bands.Shipped.Coarse() with { Strip = 0 });
         var lately = coarse.Where(s => s.Day > today - 5 * 364).ToList();
         Check(lately.Count > 60 && lately.Zip(lately.Skip(1)).All(pair => pair.Second.Day - pair.First.Day == 28 || pair.Second.Day == today),
             "no stretch of a landless country's ledger is weekly, this year's included");
@@ -133,20 +133,20 @@ static class LongCampaignTests
         // The rule is the campaign's own (95_long_campaign.json). As shipped it is the rule above.
         var shipped = new List<NationHistorySample>();
         for (var day = 0; day <= today; day += 7) shipped.Add(Sample(day));
-        CampaignHistory.Thin(shipped, today, CampaignHistory.Bands.Of(new Defines()));
+        CampaignHistory.Thin(shipped, today, CampaignHistory.Bands.Of(new Defines { HistoryStripDays = 0 }));
         Check(shipped.Select(s => s.Day).SequenceEqual(weekly.Select(s => s.Day)) &&
               CampaignHistory.Bands.Of(null) == CampaignHistory.Bands.Shipped,
             "the ledger's rule read from the defines is, as shipped, the rule it always was");
 
-        // One year of weeks, four-weekly to ten, a point a year to forty.
+        // One year of weeks, four-weekly to ten, a point a year to fifty.
         var yearly = new List<NationHistorySample>();
         for (var day = 0; day <= today; day += 7) yearly.Add(Sample(day));
-        var lean = CampaignHistory.Bands.Of(new Defines { HistoryWeeklyDays = 364, HistoryOldSampleDays = 364 });
+        var lean = CampaignHistory.Bands.Of(new Defines { HistoryWeeklyDays = 364, HistoryOldSampleDays = 364, HistoryStripDays = 0 });
         CampaignHistory.Thin(yearly, today, lean);
         var old = yearly.Where(s => today - s.Day > CampaignHistory.MonthlyDays).Select(s => s.Day).ToArray();
         Check(yearly[^1].Day == today && yearly[0].Day >= today - CampaignHistory.KeptDays &&
               yearly[0].Day < today - CampaignHistory.KeptDays + 364 && yearly.Count < weekly.Count * 2 / 3 &&
-              old.Length is >= 29 and <= 31 && old.Zip(old.Skip(1)).All(pair => pair.Second - pair.First == 364),
+              old.Length is >= 39 and <= 41 && old.Zip(old.Skip(1)).All(pair => pair.Second - pair.First == 364),
             $"with a year of weeks and a point a year beyond ten it is {yearly.Count} points, {old.Length} of them a year apart, and ends today");
         var leanOnce = yearly.Select(s => s.Day).ToArray();
         CampaignHistory.Thin(yearly, today, lean);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -170,9 +171,18 @@ public static class SaveStringTable
         return System.Linq.Enumerable.ToArray(set);
     }
 
-    public static string[] BuildForStates(System.Collections.Generic.IReadOnlyList<ScenarioState> states)
+    public static string[] BuildForStates(System.Collections.Generic.IReadOnlyList<ScenarioState> states,
+        System.Collections.Generic.IReadOnlyList<Nation> nations = null)
     {
         var set = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal) { "" };
+        // The technologies of every country (TechnologyListConverter): a few hundred ids at most.
+        if (nations is not null)
+            for (var n = 0; n < nations.Count; n++)
+            {
+                var techs = nations[n].Technologies;
+                for (var t = 0; t < techs.Count; t++)
+                    if (!string.IsNullOrEmpty(techs[t])) set.Add(techs[t]);
+            }
         var lastCulture = "";
         var lastReligion = "";
         var lastProfession = "";
@@ -331,6 +341,57 @@ public sealed class PopulationGroupConverter : JsonConverter<PopulationGroup>
         var index = SaveStringTable.IndexOf(value);
         if (index >= 0) writer.WriteNumberValue(index);
         else writer.WriteStringValue(value ?? "");
+    }
+}
+
+/// <summary>
+/// A country's technologies as a row of numbers into the save's id table (step D1 of
+/// docs/ERAS_AND_CHARACTERS_DESIGN_RU.md): in the order the country got them, each as its place
+/// in <see cref="SaveStringTable"/> instead of its name. A hundred technologies were two thousand
+/// characters of names a country, five hundred countries over; a row is a tenth of that, and what
+/// is read back is the very same list of the very same (shared) strings.
+///
+/// Compatible both ways inside one file: an id the table does not hold is written as its name,
+/// and a name is read as a name, so every save written before this loads, and a writer with no
+/// table (a text save, a snapshot) writes the plain list as it always did.
+/// </summary>
+public sealed class TechnologyListConverter : JsonConverter<List<string>>
+{
+    private const int InternedCap = 16_384;
+    private static readonly ConcurrentDictionary<string, string> Interned = new(StringComparer.Ordinal);
+
+    public override List<string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var list = new List<string>();
+        if (reader.TokenType == JsonTokenType.Null) return list;
+        if (reader.TokenType != JsonTokenType.StartArray) throw new JsonException("Technologies are a list.");
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType == JsonTokenType.Number) list.Add(SaveStringTable.At(reader.GetInt32()));
+            else if (reader.TokenType == JsonTokenType.String) list.Add(Intern(reader.GetString() ?? ""));
+            else throw new JsonException("A technology is its place in the id table or its name.");
+        }
+        return list;
+    }
+
+    public override void Write(Utf8JsonWriter writer, List<string> value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        if (value is not null)
+            for (var i = 0; i < value.Count; i++)
+            {
+                var index = SaveStringTable.IndexOf(value[i]);
+                if (index >= 0) writer.WriteNumberValue(index);
+                else writer.WriteStringValue(value[i] ?? "");
+            }
+        writer.WriteEndArray();
+    }
+
+    private static string Intern(string text)
+    {
+        if (text.Length == 0 || text.Length > 64) return text;
+        if (Interned.TryGetValue(text, out var existing)) return existing;
+        return Interned.Count >= InternedCap ? text : Interned.GetOrAdd(text, text);
     }
 }
 

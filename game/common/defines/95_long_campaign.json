@@ -51,8 +51,13 @@
   // (docs/PERFORMANCE_LONG_CAMPAIGN_2026_11_16_RU.md).
   "HistoryWeeklyDays": 1092,
   "HistoryMonthlyDays": 3640,
-  "HistoryKeptDays": 14560,
+  // Step D1 of docs/ERAS_AND_CHARACTERS_DESIGN_RU.md: the quarterly stretch now runs fifty years
+  // (18200 days) and what is older is not dropped but thinned to the century strip, one sample of
+  // each HistoryStripDays (3640, ten years), for good: four hundred years of charts at thirty-odd
+  // points a country more, and no growth by the week. 0: nothing older than HistoryKeptDays.
+  "HistoryKeptDays": 18200,
   "HistoryOldSampleDays": 91,
+  "HistoryStripDays": 3640,
 
   // ---- Slivers folded (Scripts/Simulation/PopulationFolding.cs) -------------------------
   //
