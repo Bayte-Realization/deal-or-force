@@ -284,7 +284,7 @@ public static class CovertOperations
         // player's own (PoliticsStrikesPlayers, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md 1.5).
         if (definition.Effect == "coup" && target.IsHuman && !c.Defines.PoliticsStrikesPlayers)
             return Loc.Get("Coups against player countries are disabled in campaign settings.");
-        if (definition.Effect == "theft" && TheftTarget(owner, target) is null) return Loc.Get("They know nothing we could use.");
+        if (definition.Effect == "theft" && TheftTarget(c, owner, target) is null) return Loc.Get("They know nothing we could use.");
         var cost = Cost(c, owner, definition);
         if (owner.Treasury < cost) return Loc.Format("It costs {0}.", Fmt.Money(cost));
         return "";
@@ -294,15 +294,18 @@ public static class CovertOperations
     /// What stolen research would be: what we are researching now, if they have it; else the
     /// costliest of what they have and we could start.
     /// </summary>
-    public static TechnologyDefinition TheftTarget(Nation owner, Nation target)
+    public static TechnologyDefinition TheftTarget(Nation owner, Nation target) => TheftTarget(null, owner, target);
+
+    /// <summary>As above, in a world: what the world's era and the tables forbid the thief is not stolen either.</summary>
+    public static TechnologyDefinition TheftTarget(Campaign campaign, Nation owner, Nation target)
     {
         if (owner is null || target is null || target.Technologies.Count == 0) return null;
         var current = TechnologyCatalog.Of(owner.CurrentResearch);
-        if (current is not null && target.HasTechnology(current.Id) && ResearchSystem.Available(owner, current)) return current;
+        if (current is not null && target.HasTechnology(current.Id) && ResearchSystem.Available(campaign, owner, current)) return current;
         TechnologyDefinition best = null;
         foreach (var technology in TechnologyCatalog.All)
         {
-            if (!target.HasTechnology(technology.Id) || !ResearchSystem.Available(owner, technology)) continue;
+            if (!target.HasTechnology(technology.Id) || !ResearchSystem.Available(campaign, owner, technology)) continue;
             if (best is null || technology.Cost > best.Cost ||
                 technology.Cost == best.Cost && string.CompareOrdinal(technology.Id, best.Id) < 0)
                 best = technology;
@@ -500,7 +503,7 @@ public static class CovertOperations
             }
             case "theft":
             {
-                var technology = TheftTarget(owner, target);
+                var technology = TheftTarget(c, owner, target);
                 if (technology is null) return null;
                 var cost = ResearchSystem.CostFor(c, owner, technology);
                 var gain = cost * power * (d.CovertTheftShare + d.CovertTheftSharePerStrength * strength);

@@ -193,7 +193,7 @@ public static partial class SaveSystem
         payload.ScenarioId = scenarioId;
         // A scenario names the country it opens on; one exported from a world nobody is looking at opens on the first.
         if (payload.PlayerId < 0) payload.PlayerId = 0;
-        payload.ScenarioRules = campaign.Defines;
+        payload.ScenarioRules = DefinesLayers.ForSave(campaign);
         payload.IsPaused = true;
         payload.History.Clear();
         payload.Chronicle.Clear();
@@ -1430,8 +1430,8 @@ public static partial class SaveSystem
             NextGrandProjectId = campaign.GrandProjects.Count > 0 || campaign.NextGrandProjectId > 1 ? campaign.NextGrandProjectId : 0,
             WorldSituations = campaign.WorldSituations.Count > 0 ? global::DealOrForce.Simulation.WorldSituations.CaptureSave(campaign) : null,
             NextSituationId = campaign.WorldSituations.Count > 0 || campaign.NextSituationId > 1 ? campaign.NextSituationId : 0,
-            StringTable = SaveStringTable.BuildForStates(campaign.States),
-            ScenarioRules = campaign.ScenarioId != "2024" ? campaign.Defines : null,
+            StringTable = SaveStringTable.BuildForStates(campaign.States, campaign.Nations),
+            ScenarioRules = campaign.ScenarioId != "2024" ? DefinesLayers.ForSave(campaign) : null,
             ScenarioTerritories = new Dictionary<string, int[]>(campaign.ScenarioTerritories),
             Date = campaign.Date,
             ElapsedDays = campaign.ElapsedDays,
@@ -1672,6 +1672,8 @@ public static partial class SaveSystem
             RestoreEntityCollections(campaign);
             RestoreDiplomacyAndHistory(campaign);
             NormalizeAfterRestore(campaign);
+            // The era layer of the defines is not in the save: it is worked out again from the restored era state.
+            DefinesLayers.AfterLoad(campaign);
             return campaign;
         }
 

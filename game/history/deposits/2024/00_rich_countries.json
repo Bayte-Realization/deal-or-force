@@ -1,0 +1,20 @@
+// Deal or Force - the countries of 2024 whose ground is rich in a deposit (EconomyCore.SeedResources).
+//
+// When a world is built, every region gets a potential for each deposit. A region of a country
+// listed here for that deposit draws it from the rich band; every other region from an ordinary
+// one. The list is a fact of 2024's countries, not of the ground: it was a table in code until step
+// E2b of the eras design moved what only 2024 knows into history/<category>/2024. A scenario with a
+// history of its own writes its own list in history/deposits/<folder>, inherits this one
+// ("history_inherits": {"deposits": "2024"}), or writes none; the regions' own deposits in
+// history/states (zz_world_resources.json) are laid over what this seeds either way.
+//
+// Each key is a deposit; later files add countries to a list.
+{
+  "coal":        ["CHN", "USA", "IND", "RUS", "AUS", "DEU", "POL", "IDN", "ZAF", "UKR"],
+  "oil":         ["SAU", "RUS", "USA", "CAN", "IRN", "IRQ", "ARE", "VEN", "KWT", "QAT", "NOR", "KAZ", "AZE", "NGA", "BRA"],
+  "iron_ore":    ["AUS", "BRA", "CHN", "IND", "RUS", "UKR", "CAN", "SWE", "ZAF", "KAZ"],
+  "rare_earths": ["CHN", "USA", "AUS", "MMR", "VNM", "BRA", "IND", "RUS"],
+  "natural_gas": ["RUS", "USA", "QAT", "IRN", "TKM", "SAU", "AUS", "NOR", "DZA", "CAN", "CHN", "NGA", "EGY"],
+  "bauxite":     ["AUS", "GIN", "BRA", "CHN", "IND", "IDN", "JAM", "RUS", "KAZ", "VNM"],
+  "uranium":     ["KAZ", "CAN", "AUS", "NAM", "NER", "RUS", "UZB", "USA", "ZAF", "UKR"]
+}

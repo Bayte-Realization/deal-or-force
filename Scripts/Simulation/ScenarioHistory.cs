@@ -70,7 +70,11 @@ public static class ScenarioHistory
     public static bool ReadsBaseFolder => string.Equals(_active.Folder, BaseFolder, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Read the base world's history: the 2024 folder and nothing else.</summary>
-    public static void UseBase() => _active = BaseContext;
+    public static void UseBase()
+    {
+        _active = BaseContext;
+        ScenarioContent.Clear();
+    }
 
     /// <summary>Read the history of one world from now on.</summary>
     public static void Use(string folder, string root = "", IReadOnlyDictionary<string, string> inherits = null)
@@ -95,10 +99,11 @@ public static class ScenarioHistory
         if (campaign is null || !campaign.OwnWorld)
         {
             Use(campaign?.HistoryFolder ?? BaseFolder);
+            ScenarioContent.Clear();
             return;
         }
         var world = ScenarioWorld.Locate(campaign.ScenarioId);
-        if (world is not null) Use(world.HistoryFolder, world.Root, world.Inherits);
+        if (world is not null) { Use(world.HistoryFolder, world.Root, world.Inherits); ScenarioContent.Use(world.ContentFolders()); }
         else Use(campaign.HistoryFolder);
     }
 

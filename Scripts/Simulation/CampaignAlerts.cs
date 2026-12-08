@@ -53,7 +53,7 @@ public static class CampaignAlerts
                 result.Add(new("election_calendar", CampaignAlertGroup.Important, Loc.Get("Election approaching"),
                     Loc.Format("Next election in {0} day(s)", n.NextElectionDay - c.ElapsedDays), CampaignAlertRoute.Elections));
         }
-        if (c.FeatureEnabled("research") && string.IsNullOrEmpty(n.CurrentResearch) && ResearchSystem.AvailableTo(n).Any())
+        if (c.FeatureEnabled("research") && string.IsNullOrEmpty(n.CurrentResearch) && ResearchSystem.AvailableTo(c, n).Any())
             result.Add(new("research_idle", Delegation.Holds(n, Delegation.Research) ? CampaignAlertGroup.Important : CampaignAlertGroup.Should,
                 Loc.Get("No current research"), Loc.Get(Delegation.Holds(n, Delegation.Research)
                     ? "The research ministry will select a project on its next weekly review. You may choose one now."

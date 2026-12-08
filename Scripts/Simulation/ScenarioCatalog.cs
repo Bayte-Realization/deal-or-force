@@ -160,6 +160,10 @@ public static class ScenarioCatalog
         if (world is null) ScenarioHistory.UseBase();
         else ScenarioHistory.Use(world.HistoryFolder, world.Root, world.Inherits);
         LastWorldErrors = new List<string>();
+        // Its content folders (the era add-on, its own) lie over the base game's data from here; none for 2024.
+        var missingContent = new List<string>();
+        if (world is not null) ScenarioContent.Use(world.ContentFolders(missingContent)); else ScenarioContent.Clear();
+        foreach (var missing in missingContent) LastWorldErrors.Add($"content folder '{missing}' was not found");
         // And the scenario's own replace_paths and exclude_paths, while it is the world; none for 2024.
         LastWorldErrors.AddRange(ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(described?.Manifest)));
 
@@ -217,8 +221,13 @@ public static class ScenarioCatalog
         campaign.OwnWorld = true;
         campaign.ScenarioFlags = new HashSet<string>(world.Flags, StringComparer.OrdinalIgnoreCase);
         if (world.Manifest is null) return;
-        if (world.Manifest.DefinesJson.Length > 0)
-            GameDataLoader.ApplyDefinesPatch(campaign.Defines, world.Manifest.DefinesJson, errors);
+        if (world.Manifest.EraSet.Length > 0 || world.Manifest.Era.Length > 0)
+        {
+            campaign.ScenarioMeta ??= new ScenarioMetadata();
+            campaign.ScenarioMeta.EraSet = world.Manifest.EraSet;
+            campaign.ScenarioMeta.Era = world.Manifest.Era;
+        }
+        DefinesLayers.SetScenarioPatches(campaign, world.DefinesPatches(errors), errors);
         if (world.Manifest.TryResolveStartDate(out var start, out _))
         {
             campaign.Defines.StartYear = start.Year;

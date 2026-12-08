@@ -1,0 +1,18 @@
+{
+  // What the era and the technologies open, for content that already exists (step R1, design 3.3). The tables merge by
+  // key, layer on layer, so a scenario or a mod patches one entry and leaves the rest. A rule that is absent asks nothing.
+  // Technologies are not gated by era here: an anachronism costs more (design 3.4), it is not forbidden.
+  // Each catalogue starts to read its table in its own step (R6). The research already asks the same function, but this
+  // table has no "technologies" entry yet and no technology carries an "available" block, so today it gates no research:
+  // the shipped data only exercises units, buildings and governments, and research gating is proven by test fixtures.
+  "units": {
+    "armored_corps": { "from_era": "total_war", "requires_technologies": ["tracked_armour"] }
+  },
+  "buildings": {
+    "RailNetwork": { "requires_technologies": ["railways"] },
+    "ElectronicsPlant": { "requires_technologies": ["transistor"] }
+  },
+  "governments": {
+    "technocracy": { "from_era": "cold_war" }
+  }
+}

@@ -237,7 +237,7 @@ public static class ShellAlerts
 
     private static ShellAlertEntry BuildEarlyGameNextHint(Campaign campaign, Nation nation, bool touchMode)
     {
-        if (campaign.FeatureEnabled("research") && string.IsNullOrEmpty(nation.CurrentResearch) && ResearchSystem.AvailableTo(nation).Any())
+        if (campaign.FeatureEnabled("research") && string.IsNullOrEmpty(nation.CurrentResearch) && ResearchSystem.AvailableTo(campaign, nation).Any())
             return new("next:research", "next_hint", Loc.Get("Next: Choose research"),
                 Loc.Get("Pick an opening research priority for your state."), ShellAlertSeverity.NextHint,
                 CampaignAlertRoute.Research, -1, -1, "", false, false, true);

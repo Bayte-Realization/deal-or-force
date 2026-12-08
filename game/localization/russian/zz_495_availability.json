@@ -1,0 +1,8 @@
+{
+  "This is disabled by the scenario.": "Это отключено сценарием.",
+  "Opens in the era: {0}.": "Откроется в эпоху: {0}.",
+  "Closed from the era: {0}.": "Закрыто с эпохи: {0}.",
+  "The conditions for this are not met.": "Условия для этого не выполнены.",
+  "Unknown technology.": "Такой технологии нет.",
+  "Already researched.": "Уже изучено."
+}

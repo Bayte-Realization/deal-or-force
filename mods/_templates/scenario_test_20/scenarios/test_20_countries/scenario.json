@@ -1,0 +1,28 @@
+// A test world of twenty countries on 2024's map, built by the generator from a roster and a
+// country_merges table (eras step E9a, docs/ERAS_AND_CHARACTERS_DESIGN_RU.md 11). It is what the
+// eras' core steps and each new scenario are first built on ("every scenario is first built as a
+// test of 10-20 countries"); it is not a scenario anyone plays.
+//
+//   history           history/<category>/test_20_countries/ in this package: the roster, the
+//                     merges table and the countries' politics
+//   history_inherits  the regions' geography (people, peoples, deposits), the capitals, the royal
+//                     houses and the deposit-rich countries are 2024's
+//   roster            the twenty countries: nineteen of the map and the Western European Union
+//   country_merges    every other country of the map to one of the twenty, by UN subregion; the
+//                     eastern Lander by region, West Berlin by province, one ground under occupation
+//   flags             no factions: 2024's armed movements are not this world's
+//   listed            false: tools find it by id; the scenario list does not show it
+{
+  "id": "test_20_countries",
+  "name": "Twenty countries (test)",
+  "description": "A test world: 2024's map shared out among twenty countries. For the tools and the tests, not for play.",
+  "listed": false,
+  "generated_world": true,
+  "history": "test_20_countries",
+  "history_inherits": { "states": "2024", "capitals": "2024", "dynasties": "2024", "deposits": "2024" },
+  "start": "2000-01-01",
+  "player_country": "WEU",
+  "roster": "history/countries/test_20_countries/00_roster.csv",
+  "country_merges": "history/countries/test_20_countries/01_country_merges.csv",
+  "flags": { "seeds_factions": false }
+}

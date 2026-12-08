@@ -61,13 +61,20 @@ public sealed class CampaignHistory
     // 95_long_campaign.json), which start at the same values.
     public const int WeeklyDays = 3 * 364;
     public const int MonthlyDays = 10 * 364;
-    public const int KeptDays = 40 * 364;
+    public const int KeptDays = 50 * 364;
     public const int OldSampleDays = 91;
 
+    /// <summary>
+    /// Beyond KeptDays (step D1, the century strip): one sample of each StripDays instead of none,
+    /// so a four-hundred-year campaign keeps the whole of its charts at thirty-odd points more a
+    /// country and not a point more per week. Zero or less: nothing older than KeptDays, as before.
+    /// </summary>
+    public const int StripDays = 10 * 364;
+
     /// <summary>The ledger's resolution by age, as one campaign has it set.</summary>
-    internal readonly record struct Bands(int Weekly, int Monthly, int Kept, int OldSpan)
+    internal readonly record struct Bands(int Weekly, int Monthly, int Kept, int OldSpan, int Strip = 0)
     {
-        public static readonly Bands Shipped = new(WeeklyDays, MonthlyDays, KeptDays, OldSampleDays);
+        public static readonly Bands Shipped = new(WeeklyDays, MonthlyDays, KeptDays, OldSampleDays, StripDays);
 
         /// <summary>
         /// Read from the defines and put in order: the stretches cannot overlap backwards, and the
@@ -80,7 +87,9 @@ public sealed class CampaignHistory
             var monthly = Math.Max(weekly, rules.HistoryMonthlyDays);
             var kept = Math.Max(monthly, rules.HistoryKeptDays);
             var span = Math.Max(28, rules.HistoryOldSampleDays / 7 * 7);
-            return new Bands(weekly, monthly, kept, span);
+            // Whole weeks like the old stretch, and no finer than it: a strip of a quarter is no strip.
+            var strip = rules.HistoryStripDays <= 0 ? 0 : Math.Max(span, rules.HistoryStripDays / 7 * 7);
+            return new Bands(weekly, monthly, kept, span, strip);
         }
 
         /// <summary>
@@ -301,7 +310,9 @@ public sealed class CampaignHistory
     /// were; only the second list is gone.
     /// </summary>
     internal static void Thin(List<NationHistorySample> values, int today, int weeklyDays = WeeklyDays) =>
-        Thin(values, today, Bands.Shipped with { Weekly = weeklyDays });
+        Thin(values, today, Bands.Shipped with { Weekly = weeklyDays, Strip = 0 });
+
+    private const int StripBucketBase = int.MinValue / 2;
 
     internal static void Thin(List<NationHistorySample> values, int today, Bands bands)
     {
@@ -313,7 +324,7 @@ public sealed class CampaignHistory
         {
             var sample = values[read];
             var age = today - sample.Day;
-            if (age > bands.Kept) continue;
+            if (age > bands.Kept && bands.Strip <= 0) continue;
             if (age <= weeklyDays)
             {
                 values[kept++] = sample;
@@ -321,8 +332,10 @@ public sealed class CampaignHistory
                 continue;
             }
             // The old spans (quarters as shipped) are numbered below zero so they never meet a
-            // four-week span's number.
-            var bucket = age <= bands.Monthly ? sample.Day / 28 : -1 - sample.Day / bands.OldSpan;
+            // four-week span's number; the strip beyond them is numbered below those.
+            var bucket = age <= bands.Monthly ? sample.Day / 28
+                : age <= bands.Kept ? -1 - sample.Day / bands.OldSpan
+                : StripBucketBase - sample.Day / bands.Strip;
             if (bucket == lastBucket) continue;
             lastBucket = bucket;
             values[kept++] = sample;
@@ -335,7 +348,7 @@ public sealed class CampaignHistory
         // week of a four-week span would otherwise have its chart end three weeks early once
         // those weeks aged out of the weekly stretch. The ledger of a country still being
         // sampled ends inside the weekly stretch, so this never adds a point to it.
-        else if (values[kept - 1].Day != values[^1].Day && today - values[^1].Day <= bands.Kept)
+        else if (values[kept - 1].Day != values[^1].Day && (today - values[^1].Day <= bands.Kept || bands.Strip > 0))
             values[kept++] = values[^1];
         if (kept < values.Count)
         {

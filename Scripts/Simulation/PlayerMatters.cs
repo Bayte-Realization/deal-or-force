@@ -91,7 +91,7 @@ public static class PlayerMatters
             case "research_idle":
                 if (Delegation.Holds(n, Delegation.Research)) { key = "research_idle.delegated"; severity = 0.2f; }
                 else severity = 0.6f;
-                why = Loc.Format("matter.why.research_idle", ResearchSystem.AvailableTo(n).Count());
+                why = Loc.Format("matter.why.research_idle", ResearchSystem.AvailableTo(c, n).Count());
                 break;
             case "cabinet_vacancies":
             {

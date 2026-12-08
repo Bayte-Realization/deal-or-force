@@ -344,7 +344,7 @@ public partial class DealOrForceGame
         _researchSummary.Text = (current is null ? Tr("Choose a research project") :
             Loc.Format("Current project: {0} · {1} / {2} points", Tr(current.Name), points.ToString("0.0"), cost.ToString("0.0")))
             + "\n" + Loc.Format("{0} points/week · {1}/{2} technologies", pace.ToString("0.0"), nation.Technologies.Count(id => TechnologyCatalog.Of(id) is not null), TechnologyCatalog.All.Count);
-        var found = ResearchWorkspace.Browse(TechnologyCatalog.All, nation, _researchCategory, _researchFilter, _researchSearch.Text, text => Tr(text));
+        var found = ResearchWorkspace.Browse(TechnologyCatalog.All, nation, _researchCategory, _researchFilter, _researchSearch.Text, text => Tr(text), _campaign);
         if (_researchPathOnly)
         {
             var path = ResearchWorkspace.DependencyPath(TechnologyCatalog.All, _researchSelected);
@@ -378,7 +378,7 @@ public partial class DealOrForceGame
         }
         foreach (var technology in shown)
         {
-            var state = ResearchWorkspace.Status(nation, technology);
+            var state = ResearchWorkspace.Status(nation, technology, _campaign);
             var known = state == ResearchWorkspace.State.Known;
             var invested = nation.ResearchProgress.GetValueOrDefault(technology.Id);
             var total = known ? 0 : Cost(technology).EffectiveCost;
@@ -536,12 +536,13 @@ public partial class DealOrForceGame
     {
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation) return;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-        var state = ResearchWorkspace.Status(nation, technology);
+        var state = ResearchWorkspace.Status(nation, technology, _campaign);
         var known = state == ResearchWorkspace.State.Known;
         var enabled = _campaign.FeatureEnabled("research") &&
             (!_campaign.Defines.FeatureCommands.TryGetValue(nameof(SetResearchCommand), out var feature) ||
                 string.IsNullOrWhiteSpace(feature) || _campaign.FeatureEnabled(feature));
-        _researchDetailStatus.Text = Tr(ResearchWorkspace.Caption(state));
+        var researchWhy = state == ResearchWorkspace.State.Blocked ? ResearchSystem.Refusal(_campaign, nation, technology) : "";
+        _researchDetailStatus.Text = researchWhy.Length > 0 ? researchWhy : Tr(ResearchWorkspace.Caption(state));
         _researchDetailStatus.AddThemeColorOverride("font_color", Ui.Colour(known ? "state.positive" : state == ResearchWorkspace.State.Blocked ? "state.warning" : "text.body"));
         var points = nation.ResearchProgress.GetValueOrDefault(technology.Id);
         _researchDetailCost.Text = Loc.Format("Invested: {0} / {1} points", points.ToString("0.0"), diffusion.EffectiveCost.ToString("0.0"));

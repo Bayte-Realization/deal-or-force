@@ -44,7 +44,7 @@ public partial class DealOrForceGame
             var aimed = kind.Regional ? region : null;
             var refusal = CovertOperations.Refusal(_campaign, player, foreign, kind, aimed);
             // What would be stolen is named on the button: the player pays to learn something in particular.
-            var stolen = kind.Effect == "theft" ? CovertOperations.TheftTarget(player, foreign) : null;
+            var stolen = kind.Effect == "theft" ? CovertOperations.TheftTarget(_campaign, player, foreign) : null;
             var label = kind.Regional && region is not null ? Simulation.Loc.Format("{0}: {1}", Tr(kind.Name), region.DisplayName)
                 : stolen is not null ? Simulation.Loc.Format("{0}: {1}", Tr(kind.Name), Tr(stolen.Name))
                 : Tr(kind.Name);

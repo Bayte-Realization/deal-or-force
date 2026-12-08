@@ -14,14 +14,14 @@ public static class ResearchWorkspace
         campaign is not null && nation is not null && technology is not null && campaign.FeatureEnabled("research") &&
         (!campaign.Defines.FeatureCommands.TryGetValue(nameof(SetResearchCommand), out var feature) ||
             string.IsNullOrWhiteSpace(feature) || campaign.FeatureEnabled(feature)) &&
-        ResearchSystem.Available(nation, technology) &&
+        ResearchSystem.Available(campaign, nation, technology) &&
         !string.Equals(nation.CurrentResearch, technology.Id, StringComparison.OrdinalIgnoreCase);
 
-    public static State Status(Nation nation, TechnologyDefinition technology)
+    public static State Status(Nation nation, TechnologyDefinition technology, Campaign campaign = null)
     {
         if (nation.HasTechnology(technology.Id)) return State.Known;
         if (string.Equals(nation.CurrentResearch, technology.Id, StringComparison.OrdinalIgnoreCase)) return State.Active;
-        return ResearchSystem.Available(nation, technology) ? State.Available : State.Blocked;
+        return ResearchSystem.Available(campaign, nation, technology) ? State.Available : State.Blocked;
     }
 
     public static string Caption(State state) => state switch
@@ -31,13 +31,13 @@ public static class ResearchWorkspace
     };
 
     public static TechnologyDefinition[] Browse(IEnumerable<TechnologyDefinition> definitions, Nation nation,
-        string category, Filter filter, string query, Func<string, string> translate)
+        string category, Filter filter, string query, Func<string, string> translate, Campaign campaign = null)
     {
         query = query?.Trim() ?? "";
         return definitions.Where(technology =>
         {
             if (!string.IsNullOrEmpty(category) && !string.Equals(category, technology.Category, StringComparison.OrdinalIgnoreCase)) return false;
-            var state = Status(nation, technology);
+            var state = Status(nation, technology, campaign);
             if (filter == Filter.Available && state is not (State.Available or State.Active)
                 || filter == Filter.Blocked && state != State.Blocked
                 || filter == Filter.Known && state != State.Known

@@ -1,304 +1,95 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text.Json;
 
 namespace DealOrForce.Simulation;
 
 /// <summary>
-/// Historical capital locations for the base 2024 scenario.  The lookup is deliberately
-/// keyed by ISO-3166 alpha-3 so country boundaries, display names, and mod translations
-/// cannot move a capital accidentally.  Mods override the three Capital* fields on a
-/// NationDef instead of editing this catalogue, and common/countries may set them too:
-/// `"capital_name": "Kyiv"` renames one, `"capital_latitude"` and `"capital_longitude"` move
-/// it, which is the way to change the shipped world. This table is what a country the
-/// definitions say nothing about gets, and where the coordinates come from when a mod gives
-/// a capital a name and no point.
-/// Source: World Bank country metadata, frozen for this scenario - except where its point was
-/// not the capital: for CAF, VEN, PAK, BOL, MDG, HND, MLI, LAO, GNB and CRI it was the middle of
-/// the country, for MMR Mandalay, and TUR, SWZ, LSO and PRI were off by 30-50 km. The starting
-/// capital region is the one nearest this point (Campaign.LocateCapitals), so Pakistan was
-/// governed from central Punjab. Those rows now carry the Natural Earth point the map's
-/// cities use (game/map_data/cities).
+/// Where each country is governed from on the first morning of its world, by tag: a name and a point.
+///
+/// The lookup is keyed by the three-letter tag so that country boundaries, display names and mod
+/// translations cannot move a capital by accident. It is history, read per world: the base world's
+/// table is <c>history/capitals/2024</c> (it was a table in this file until step E2b of
+/// docs/ERAS_AND_CHARACTERS_DESIGN_RU.md moved what only 2024 knows into history/&lt;category&gt;/2024),
+/// a scenario with a history of its own writes <c>history/capitals/&lt;folder&gt;</c> or inherits 2024's
+/// (<c>"history_inherits": {"capitals": "2024"}</c>), and a roster's capital column names a city over it.
+///
+/// This table is what a country the definitions say nothing about gets. Mods and the shipped world
+/// change a capital in <c>common/countries</c>: <c>"capital_name": "Kyiv"</c> renames one,
+/// <c>"capital_latitude"</c> and <c>"capital_longitude"</c> move it, and the coordinates come from here
+/// when a mod gives a capital a name and no point.
 /// </summary>
 public static class CapitalCatalog
 {
-	public readonly record struct Location( string Name, float Latitude, float Longitude );
+    public readonly record struct Location(string Name, float Latitude, float Longitude);
 
-	static readonly Dictionary<string, Location> Locations = new()
-	{
-		// Breakaway regions use the three-letter tag the external country table falls back to
-		// when a row has no real ISO code (see BaseContent.RegisterNations), not an actual
-		// ISO-3166 assignment - they get a seat here the same as any other capital.
-		[ "ABK" ] = new( "Sukhumi", 43.0033f, 41.0164f ),
-		[ "ABW" ] = new( "Oranjestad", 12.5167f, -70.0167f ),
-		[ "AFG" ] = new( "Kabul", 34.5228f, 69.1761f ),
-		[ "AGO" ] = new( "Luanda", -8.81155f, 13.242f ),
-		[ "ALB" ] = new( "Tirane", 41.3317f, 19.8172f ),
-		[ "AND" ] = new( "Andorra la Vella", 42.5075f, 1.5218f ),
-		[ "ARE" ] = new( "Abu Dhabi", 24.4764f, 54.3705f ),
-		[ "ARG" ] = new( "Buenos Aires", -34.6118f, -58.4173f ),
-		[ "ARM" ] = new( "Yerevan", 40.1596f, 44.509f ),
-		[ "ASM" ] = new( "Pago Pago", -14.2846f, -170.691f ),
-		[ "ATG" ] = new( "Saint John's", 17.1175f, -61.8456f ),
-		[ "AUS" ] = new( "Canberra", -35.282f, 149.129f ),
-		[ "AUT" ] = new( "Vienna", 48.2201f, 16.3798f ),
-		[ "AZE" ] = new( "Baku", 40.3834f, 49.8932f ),
-		[ "BDI" ] = new( "Bujumbura", -3.3784f, 29.3639f ),
-		[ "BEL" ] = new( "Brussels", 50.8371f, 4.36761f ),
-		[ "BEN" ] = new( "Porto-Novo", 6.4779f, 2.6323f ),
-		[ "BFA" ] = new( "Ouagadougou", 12.3605f, -1.53395f ),
-		[ "BGD" ] = new( "Dhaka", 23.7055f, 90.4113f ),
-		[ "BGR" ] = new( "Sofia", 42.7105f, 23.3238f ),
-		[ "BHR" ] = new( "Manama", 26.1921f, 50.5354f ),
-		[ "BHS" ] = new( "Nassau", 25.0661f, -77.339f ),
-		[ "BIH" ] = new( "Sarajevo", 43.8607f, 18.4214f ),
-		[ "BLR" ] = new( "Minsk", 53.9678f, 27.5766f ),
-		[ "BLZ" ] = new( "Belmopan", 17.2534f, -88.7713f ),
-		[ "BMU" ] = new( "Hamilton", 32.3293f, -64.706f ),
-		[ "BOL" ] = new( "La Paz", -16.496f, -68.1519f ),
-		[ "BRA" ] = new( "Brasilia", -15.7801f, -47.9292f ),
-		[ "BRB" ] = new( "Bridgetown", 13.0935f, -59.6105f ),
-		[ "BRN" ] = new( "Bandar Seri Begawan", 4.94199f, 114.946f ),
-		[ "BTN" ] = new( "Thimphu", 27.5768f, 89.6177f ),
-		[ "BWA" ] = new( "Gaborone", -24.6544f, 25.9201f ),
-		[ "CAF" ] = new( "Bangui", 4.3666f, 18.5583f ),
-		[ "CAN" ] = new( "Ottawa", 45.4215f, -75.6919f ),
-		[ "CHE" ] = new( "Bern", 46.948f, 7.44821f ),
-		[ "CHL" ] = new( "Santiago", -33.475f, -70.6475f ),
-		[ "CHN" ] = new( "Beijing", 40.0495f, 116.286f ),
-		[ "CIV" ] = new( "Yamoussoukro", 5.332f, -4.0305f ),
-		[ "CMR" ] = new( "Yaounde", 3.8721f, 11.5174f ),
-		[ "COD" ] = new( "Kinshasa", -4.325f, 15.3222f ),
-		[ "COG" ] = new( "Brazzaville", -4.2767f, 15.2662f ),
-		[ "COL" ] = new( "Bogota", 4.60987f, -74.082f ),
-		[ "COM" ] = new( "Moroni", -11.6986f, 43.2418f ),
-		[ "CPV" ] = new( "Praia", 14.9218f, -23.5087f ),
-		[ "CRI" ] = new( "San Jose", 9.937f, -84.086f ),
-		[ "CUB" ] = new( "Havana", 23.1333f, -82.3667f ),
-		[ "CYM" ] = new( "George Town", 19.3022f, -81.3857f ),
-		[ "CYP" ] = new( "Nicosia", 35.1676f, 33.3736f ),
-		[ "CZE" ] = new( "Prague", 50.0878f, 14.4205f ),
-		[ "DEU" ] = new( "Berlin", 52.5235f, 13.4115f ),
-		[ "DJI" ] = new( "Djibouti", 11.5806f, 43.1425f ),
-		[ "DMA" ] = new( "Roseau", 15.2976f, -61.39f ),
-		[ "DNK" ] = new( "Copenhagen", 55.6763f, 12.5681f ),
-		[ "DOM" ] = new( "Santo Domingo", 18.479f, -69.8908f ),
-		[ "DZA" ] = new( "Algiers", 36.7397f, 3.05097f ),
-		[ "ECU" ] = new( "Quito", -0.229498f, -78.5243f ),
-		[ "EGY" ] = new( "Cairo", 30.0982f, 31.2461f ),
-		[ "ERI" ] = new( "Asmara", 15.3315f, 38.9183f ),
-		[ "ESP" ] = new( "Madrid", 40.4167f, -3.70327f ),
-		[ "EST" ] = new( "Tallinn", 59.4392f, 24.7586f ),
-		[ "ETH" ] = new( "Addis Ababa", 9.02274f, 38.7468f ),
-		[ "FIN" ] = new( "Helsinki", 60.1608f, 24.9525f ),
-		[ "FJI" ] = new( "Suva", -18.1149f, 178.399f ),
-		[ "FRA" ] = new( "Paris", 48.8566f, 2.35097f ),
-		[ "FRO" ] = new( "Torshavn", 61.8926f, -6.91181f ),
-		[ "FSM" ] = new( "Palikir", 6.91771f, 158.185f ),
-		[ "GAB" ] = new( "Libreville", 0.38832f, 9.45162f ),
-		[ "GBR" ] = new( "London", 51.5002f, -0.126236f ),
-		[ "GEO" ] = new( "Tbilisi", 41.71f, 44.793f ),
-		[ "GHA" ] = new( "Accra", 5.57045f, -0.20795f ),
-		[ "GIN" ] = new( "Conakry", 9.51667f, -13.7f ),
-		[ "GMB" ] = new( "Banjul", 13.4495f, -16.5885f ),
-		[ "GNB" ] = new( "Bissau", 11.865f, -15.5984f ),
-		[ "GNQ" ] = new( "Malabo", 3.7523f, 8.7741f ),
-		[ "GRC" ] = new( "Athens", 37.9792f, 23.7166f ),
-		[ "GRD" ] = new( "Saint George's", 12.0653f, -61.7449f ),
-		[ "GRL" ] = new( "Nuuk", 64.1836f, -51.7214f ),
-		[ "GTM" ] = new( "Guatemala City", 14.6248f, -90.5328f ),
-		[ "GUM" ] = new( "Agana", 13.4443f, 144.794f ),
-		[ "GUY" ] = new( "Georgetown", 6.80461f, -58.1548f ),
-		[ "HND" ] = new( "Tegucigalpa", 14.104f, -87.2195f ),
-		[ "HRV" ] = new( "Zagreb", 45.8069f, 15.9614f ),
-		[ "HTI" ] = new( "Port-au-Prince", 18.5392f, -72.3288f ),
-		[ "HUN" ] = new( "Budapest", 47.4984f, 19.0408f ),
-		[ "IDN" ] = new( "Jakarta", -6.19752f, 106.83f ),
-		[ "IMN" ] = new( "Douglas", 54.1509f, -4.47928f ),
-		[ "IND" ] = new( "New Delhi", 28.6353f, 77.225f ),
-		[ "IRL" ] = new( "Dublin", 53.3441f, -6.26749f ),
-		[ "IRN" ] = new( "Tehran", 35.6878f, 51.4447f ),
-		[ "IRQ" ] = new( "Baghdad", 33.3302f, 44.394f ),
-		[ "ISL" ] = new( "Reykjavik", 64.1353f, -21.8952f ),
-		[ "ITA" ] = new( "Rome", 41.8955f, 12.4823f ),
-		[ "VAT" ] = new( "Vatican City", 41.9029f, 12.4534f ),
-		[ "CYN" ] = new( "North Nicosia", 35.1856f, 33.3823f ),
-		[ "GIB" ] = new( "Gibraltar", 36.1408f, -5.3536f ),
-		[ "JAM" ] = new( "Kingston", 17.9927f, -76.792f ),
-		[ "JOR" ] = new( "Amman", 31.9497f, 35.9263f ),
-		[ "JPN" ] = new( "Tokyo", 35.67f, 139.77f ),
-		[ "KAZ" ] = new( "Astana", 51.1879f, 71.4382f ),
-		[ "KEN" ] = new( "Nairobi", -1.27975f, 36.8126f ),
-		[ "KGZ" ] = new( "Bishkek", 42.8851f, 74.6057f ),
-		[ "KHM" ] = new( "Phnom Penh", 11.5556f, 104.874f ),
-		[ "KIR" ] = new( "Tarawa", 1.32905f, 172.979f ),
-		[ "KNA" ] = new( "Basseterre", 17.3f, -62.7309f ),
-		[ "KOR" ] = new( "Seoul", 37.5323f, 126.957f ),
-		[ "KWT" ] = new( "Kuwait City", 29.3721f, 47.9824f ),
-		[ "LAO" ] = new( "Vientiane", 17.9667f, 102.6f ),
-		[ "LBN" ] = new( "Beirut", 33.8872f, 35.5134f ),
-		[ "LBR" ] = new( "Monrovia", 6.30039f, -10.7957f ),
-		[ "LBY" ] = new( "Tripoli", 32.8578f, 13.1072f ),
-		[ "LCA" ] = new( "Castries", 14f, -60.9832f ),
-		[ "LIE" ] = new( "Vaduz", 47.1411f, 9.52148f ),
-		[ "LKA" ] = new( "Colombo", 6.92148f, 79.8528f ),
-		[ "LSO" ] = new( "Maseru", -29.3167f, 27.4833f ),
-		[ "LTU" ] = new( "Vilnius", 54.6896f, 25.2799f ),
-		[ "LUX" ] = new( "Luxembourg", 49.61f, 6.1296f ),
-		[ "LVA" ] = new( "Riga", 56.9465f, 24.1048f ),
-		[ "MAR" ] = new( "Rabat", 33.9905f, -6.8704f ),
-		[ "MCO" ] = new( "Monaco", 43.7325f, 7.41891f ),
-		[ "MDA" ] = new( "Chisinau", 47.0167f, 28.8497f ),
-		[ "PMR" ] = new( "Tiraspol", 46.8403f, 29.6433f ),
-		[ "MDG" ] = new( "Antananarivo", -18.9147f, 47.5147f ),
-		[ "MDV" ] = new( "Male", 4.1742f, 73.5109f ),
-		[ "MEX" ] = new( "Mexico City", 19.427f, -99.1276f ),
-		[ "MHL" ] = new( "Majuro", 7.11046f, 171.135f ),
-		[ "MKD" ] = new( "Skopje", 42.0024f, 21.4361f ),
-		[ "MLI" ] = new( "Bamako", 12.652f, -8.002f ),
-		[ "MLT" ] = new( "Valletta", 35.9042f, 14.5189f ),
-		[ "MMR" ] = new( "Naypyidaw", 19.7685f, 96.1167f ),
-		[ "MNE" ] = new( "Podgorica", 42.4602f, 19.2595f ),
-		[ "MNG" ] = new( "Ulaanbaatar", 47.9129f, 106.937f ),
-		[ "MNP" ] = new( "Saipan", 15.1935f, 145.765f ),
-		[ "MOZ" ] = new( "Maputo", -25.9664f, 32.5713f ),
-		[ "MRT" ] = new( "Nouakchott", 18.2367f, -15.9824f ),
-		[ "MUS" ] = new( "Port Louis", -20.1605f, 57.4977f ),
-		[ "MWI" ] = new( "Lilongwe", -13.9899f, 33.7703f ),
-		[ "MYS" ] = new( "Kuala Lumpur", 3.12433f, 101.684f ),
-		[ "NAM" ] = new( "Windhoek", -22.5648f, 17.0931f ),
-		[ "NCL" ] = new( "Noum'ea", -22.2677f, 166.464f ),
-		[ "NER" ] = new( "Niamey", 13.514f, 2.1073f ),
-		[ "NGA" ] = new( "Abuja", 9.05804f, 7.48906f ),
-		[ "NIC" ] = new( "Managua", 12.1475f, -86.2734f ),
-		[ "NLD" ] = new( "Amsterdam", 52.3738f, 4.89095f ),
-		[ "NOR" ] = new( "Oslo", 59.9138f, 10.7387f ),
-		[ "NPL" ] = new( "Kathmandu", 27.6939f, 85.3157f ),
-		[ "NRU" ] = new( "Yaren District", -0.5477f, 166.920867f ),
-		[ "NZL" ] = new( "Wellington", -41.2865f, 174.776f ),
-		[ "OMN" ] = new( "Muscat", 23.6105f, 58.5874f ),
-		[ "OST" ] = new( "Tskhinvali", 42.2214f, 43.9661f ),
-		[ "PAK" ] = new( "Islamabad", 33.7019f, 73.1647f ),
-		[ "PAN" ] = new( "Panama City", 8.99427f, -79.5188f ),
-		[ "PER" ] = new( "Lima", -12.0931f, -77.0465f ),
-		[ "PHL" ] = new( "Manila", 14.5515f, 121.035f ),
-		[ "PLW" ] = new( "Koror", 7.34194f, 134.479f ),
-		[ "PNG" ] = new( "Port Moresby", -9.47357f, 147.194f ),
-		[ "POL" ] = new( "Warsaw", 52.26f, 21.02f ),
-		[ "PRI" ] = new( "San Juan", 18.44f, -66.13f ),
-		[ "PRK" ] = new( "Pyongyang", 39.0319f, 125.754f ),
-		[ "PRT" ] = new( "Lisbon", 38.7072f, -9.13552f ),
-		[ "PRY" ] = new( "Asuncion", -25.3005f, -57.6362f ),
-		[ "PYF" ] = new( "Papeete", -17.535f, -149.57f ),
-		[ "QAT" ] = new( "Doha", 25.2948f, 51.5082f ),
-		[ "ROU" ] = new( "Bucharest", 44.4479f, 26.0979f ),
-		[ "RUS" ] = new( "Moscow", 55.7558f, 37.6176f ),
-		[ "RWA" ] = new( "Kigali", -1.95325f, 30.0587f ),
-		[ "SAU" ] = new( "Riyadh", 24.6748f, 46.6977f ),
-		[ "SDN" ] = new( "Khartoum", 15.5932f, 32.5363f ),
-		[ "SEN" ] = new( "Dakar", 14.7247f, -17.4734f ),
-		[ "SGP" ] = new( "Singapore", 1.28941f, 103.85f ),
-		[ "SLB" ] = new( "Honiara", -9.42676f, 159.949f ),
-		[ "SLE" ] = new( "Freetown", 8.4821f, -13.2134f ),
-		[ "SLV" ] = new( "San Salvador", 13.7034f, -89.2073f ),
-		[ "SMR" ] = new( "San Marino", 43.9322f, 12.4486f ),
-		[ "SOM" ] = new( "Mogadishu", 2.07515f, 45.3254f ),
-		[ "SRB" ] = new( "Belgrade", 44.8024f, 20.4656f ),
-		[ "SSD" ] = new( "Juba", 4.85f, 31.6f ),
-		[ "STP" ] = new( "Sao Tome", 0.20618f, 6.6071f ),
-		[ "SUR" ] = new( "Paramaribo", 5.8232f, -55.1679f ),
-		[ "SVK" ] = new( "Bratislava", 48.1484f, 17.1073f ),
-		[ "SVN" ] = new( "Ljubljana", 46.0546f, 14.5044f ),
-		[ "SWE" ] = new( "Stockholm", 59.3327f, 18.0645f ),
-		[ "SWZ" ] = new( "Mbabane", -26.3167f, 31.1333f ),
-		[ "SYC" ] = new( "Victoria", -4.6309f, 55.4466f ),
-		[ "SYR" ] = new( "Damascus", 33.5146f, 36.3119f ),
-		[ "TCA" ] = new( "Grand Turk", 21.4602778f, -71.141389f ),
-		[ "TCD" ] = new( "N'Djamena", 12.1048f, 15.0445f ),
-		[ "TGO" ] = new( "Lome", 6.1228f, 1.2255f ),
-		[ "THA" ] = new( "Bangkok", 13.7308f, 100.521f ),
-		[ "TJK" ] = new( "Dushanbe", 38.5878f, 68.7864f ),
-		[ "TKM" ] = new( "Ashgabat", 37.9509f, 58.3794f ),
-		[ "TLS" ] = new( "Dili", -8.56667f, 125.567f ),
-		[ "TON" ] = new( "Nuku'alofa", -21.136f, -175.216f ),
-		[ "TTO" ] = new( "Port-of-Spain", 10.6596f, -61.4789f ),
-		[ "TUN" ] = new( "Tunis", 36.7899f, 10.21f ),
-		[ "TUR" ] = new( "Ankara", 39.9292f, 32.8624f ),
-		[ "TUV" ] = new( "Funafuti", -8.6314877f, 179.089567f ),
-		[ "TZA" ] = new( "Dodoma", -6.17486f, 35.7382f ),
-		[ "UGA" ] = new( "Kampala", 0.314269f, 32.5729f ),
-		[ "UKR" ] = new( "Kyiv", 50.4536f, 30.5038f ),
-		[ "URY" ] = new( "Montevideo", -34.8941f, -56.0675f ),
-		[ "USA" ] = new( "Washington D.C.", 38.8895f, -77.032f ),
-		[ "UZB" ] = new( "Tashkent", 41.3052f, 69.269f ),
-		[ "VCT" ] = new( "Kingstown", 13.2035f, -61.2653f ),
-		[ "VEN" ] = new( "Caracas", 10.5029f, -66.919f ),
-		[ "VGB" ] = new( "Road Town", 18.431389f, -64.623056f ),
-		[ "VIR" ] = new( "Charlotte Amalie", 18.3358f, -64.8963f ),
-		[ "VNM" ] = new( "Hanoi", 21.0069f, 105.825f ),
-		[ "VUT" ] = new( "Port-Vila", -17.7404f, 168.321f ),
-		[ "WSM" ] = new( "Apia", -13.8314f, -171.752f ),
-		[ "YEM" ] = new( "Sana'a", 15.352f, 44.2075f ),
-		[ "ZAF" ] = new( "Pretoria", -25.746f, 28.1871f ),
-		[ "ZMB" ] = new( "Lusaka", -15.3982f, 28.2937f ),
-		[ "ZWE" ] = new( "Harare", -17.8312f, 31.0672f ),
-		[ "TWN" ] = new( "Taipei", 25.0330f, 121.5654f ),
-		[ "ISR" ] = new( "Jerusalem", 31.7683f, 35.2137f ),
-		[ "HKG" ] = new( "Hong Kong", 22.2793f, 114.1628f ),
-		[ "SOL" ] = new( "Hargeisa", 9.5600f, 44.0650f ),
-		[ "PSE" ] = new( "Ramallah", 31.9038f, 35.2034f ),
-		[ "KOS" ] = new( "Pristina", 42.6629f, 21.1655f ),
-		[ "MAC" ] = new( "Macau", 22.1987f, 113.5439f ),
-		[ "ESH" ] = new( "Laayoune", 27.1536f, -13.2033f ),
-		[ "CUW" ] = new( "Willemstad", 12.1091f, -68.9316f ),
-		[ "JEY" ] = new( "Saint Helier", 49.1869f, -2.1069f ),
-		[ "GGY" ] = new( "Saint Peter Port", 49.4555f, -2.5368f ),
-		[ "SXM" ] = new( "Philipsburg", 18.0255f, -63.0450f ),
-		[ "MAF" ] = new( "Marigot", 18.0706f, -63.0847f ),
-		[ "KAB" ] = new( "Baikonur", 45.6150f, 63.3150f ),
-		[ "ALA" ] = new( "Mariehamn", 60.0971f, 19.9349f ),
-		[ "COK" ] = new( "Avarua", -21.2075f, -159.7710f ),
-		[ "AIA" ] = new( "The Valley", 18.2170f, -63.0578f ),
-		[ "WLF" ] = new( "Mata-Utu", -13.2825f, -176.1745f ),
-		[ "CNM" ] = new( "Nicosia", 35.1700f, 33.3650f ),
-		[ "BLM" ] = new( "Gustavia", 17.8962f, -62.8498f ),
-		[ "ESB" ] = new( "Dhekelia", 34.9860f, 33.7460f ),
-		[ "WSB" ] = new( "Akrotiri", 34.5900f, 32.9880f ),
-		[ "USG" ] = new( "Guantanamo Bay", 19.9060f, -75.2090f ),
-		[ "KAS" ] = new( "Siachen", 35.4210f, 77.1090f ),
-		[ "SPM" ] = new( "Saint-Pierre", 46.7784f, -56.1773f ),
-		[ "MSR" ] = new( "Brades", 16.7928f, -62.2106f ),
-		[ "SHN" ] = new( "Jamestown", -15.9251f, -5.7180f ),
-		[ "ATA" ] = new( "McMurdo", -77.8419f, 166.6863f ),
-		[ "FLK" ] = new( "Stanley", -51.6938f, -57.8569f ),
-		[ "IOT" ] = new( "Diego Garcia", -7.3133f, 72.4111f ),
-		[ "IOA" ] = new( "West Island", -12.1880f, 96.8290f ),
-		[ "NFK" ] = new( "Kingston", -29.0545f, 167.9619f ),
-		[ "NIU" ] = new( "Alofi", -19.0554f, -169.9187f ),
-		[ "UMI" ] = new( "Wake Island", 19.2823f, 166.6470f ),
-		[ "ATF" ] = new( "Port-aux-Francais", -49.3500f, 70.2167f ),
-		[ "PGA" ] = new( "Itu Aba", 10.3767f, 114.3650f ),
-		[ "PCN" ] = new( "Adamstown", -25.0662f, -130.1027f ),
-		[ "SGS" ] = new( "King Edward Point", -54.2830f, -36.4930f ),
-		[ "CSI" ] = new( "Willis Island", -16.2870f, 149.9650f ),
-		[ "BRI" ] = new( "Ilha Brasileira", -33.1300f, -53.3700f ),
-		[ "SPI" ] = new( "Campo de Hielo Sur", -49.3000f, -73.3000f ),
-		[ "BRT" ] = new( "Bir Tawil", 21.8700f, 33.7300f ),
-		[ "HMD" ] = new( "Atlas Cove", -53.0200f, 73.3900f ),
-		[ "CLP" ] = new( "Clipperton", 10.2833f, -109.2167f ),
-		[ "ATC" ] = new( "Ashmore Reef", -12.2500f, 123.0500f ),
-		[ "BJN" ] = new( "Bajo Nuevo", 15.8500f, -78.6300f ),
-		[ "SER" ] = new( "Serranilla", 15.8000f, -79.8400f ),
-		[ "SCR" ] = new( "Scarborough Reef", 15.1540f, 117.7620f ),
-	};
+    /// <summary>One world's table and the history it was read for, swapped whole so a reader never sees half of one.</summary>
+    private sealed record Table(string Key, Dictionary<string, Location> Locations);
 
-	public static bool TryGet( string iso, out Location location )
-	{
-		if ( string.IsNullOrWhiteSpace( iso ) )
-		{
-			location = default;
-			return false;
-		}
+    private static Table _table;
 
-		return Locations.TryGetValue( iso.ToUpperInvariant(), out location );
-	}
+    public static void ResetCatalog() => _table = null;
+
+    public static bool TryGet(string iso, out Location location)
+    {
+        if (string.IsNullOrWhiteSpace(iso))
+        {
+            location = default;
+            return false;
+        }
+        return Current().Locations.TryGetValue(iso, out location);
+    }
+
+    /// <summary>Every capital the active world's history writes, by tag.</summary>
+    public static IReadOnlyDictionary<string, Location> All => Current().Locations;
+
+    private static Table Current()
+    {
+        var table = _table;
+        var key = ScenarioHistory.Key;
+        if (table is not null && (ReferenceEquals(table.Key, key) || table.Key == key)) return table;
+        var locations = new Dictionary<string, Location>(StringComparer.OrdinalIgnoreCase);
+        foreach (var document in ScenarioHistory.Documents("capitals"))
+            using (document)
+                Merge(document.RootElement, locations, null);
+        table = new Table(key, locations);
+        _table = table;
+        return table;
+    }
+
+    /// <summary>
+    /// Lay one document over a table: <c>"TAG": {"name": "...", "latitude": 0.0, "longitude": 0.0}</c>, a row
+    /// <c>{"remove": true}</c> taking a capital off. The numbers are read from their text as a float literal
+    /// is, so the table gives exactly the points it gave as code.
+    /// </summary>
+    public static void Merge(JsonElement root, Dictionary<string, Location> locations, List<string> errors)
+    {
+        if (root.ValueKind != JsonValueKind.Object) return;
+        foreach (var row in root.EnumerateObject())
+        {
+            if (row.Name.StartsWith("//", StringComparison.Ordinal)) continue;
+            if (GameDataLoader.IsRemoved(row.Value, $"history/capitals:{row.Name}"))
+            {
+                locations.Remove(row.Name);
+                continue;
+            }
+            if (row.Value.ValueKind != JsonValueKind.Object ||
+                !row.Value.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String ||
+                !Number(row.Value, "latitude", out var latitude) || !Number(row.Value, "longitude", out var longitude))
+            {
+                errors?.Add($"history/capitals: {row.Name} needs a name, a latitude and a longitude");
+                continue;
+            }
+            locations[row.Name] = new Location(name.GetString() ?? "", latitude, longitude);
+        }
+    }
+
+    private static bool Number(JsonElement row, string field, out float value)
+    {
+        value = 0f;
+        return row.TryGetProperty(field, out var element) && element.ValueKind == JsonValueKind.Number &&
+               float.TryParse(element.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+               float.IsFinite(value);
+    }
 }
-

@@ -36,6 +36,19 @@ public static class GameDataLoader
     /// </summary>
     public static IReadOnlyList<string> DataFiles(params string[] relativeFolder)
     {
+        var baseFiles = BaseDataFiles(relativeFolder);
+        if (!ScenarioContent.IsActive) return baseFiles;
+        // The world's content folders (era add-on, scenario) come after the base game's files, before any mod's.
+        var layered = ScenarioContent.Files(relativeFolder).ToList();
+        if (layered.Count == 0) return baseFiles;
+        var all = new List<string>(baseFiles.Count + layered.Count);
+        all.AddRange(baseFiles);
+        all.AddRange(layered);
+        return all;
+    }
+
+    private static IReadOnlyList<string> BaseDataFiles(string[] relativeFolder)
+    {
         // Порядок только внутри одной категории. Номер 90_... не позволяет файлу
         // раннего пакета обойти более поздний мод: порядок пакетов задаёт ModLoader.
         if (ModOverlayPolicy.IsActive && ModOverlayPolicy.IsBasePathReplaced(relativeFolder))
@@ -264,7 +277,7 @@ public static class GameDataLoader
     /// <summary>The shipped data documents itself with comments, so every reader allows them.</summary>
     public static readonly JsonDocumentOptions ForgivingJson = DataDocumentParser.ForgivingJson;
 
-    private static readonly Dictionary<string, PropertyInfo> DefinesProperties =
+    internal static readonly Dictionary<string, PropertyInfo> DefinesProperties =
         typeof(Defines).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.CanWrite)
             .ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);

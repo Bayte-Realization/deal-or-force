@@ -165,7 +165,7 @@ public static class Rulers
         {
             // The people of another world: a scenario's rulers are its own, and a country it does not
             // write gets a generated one - never the one 2024 had under the same tag.
-            if (!ReferenceEquals(_authoredKey, ScenarioHistory.Key) && _authoredKey != ScenarioHistory.Key) LoadAuthored();
+            if (!string.Equals(_authoredKey, ScenarioHistory.Key, StringComparison.Ordinal)) LoadAuthored();
             return;
         }
         _loaded = true;

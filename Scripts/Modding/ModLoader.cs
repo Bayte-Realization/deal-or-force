@@ -401,6 +401,8 @@ public sealed class ModLoader
         // History last, and after the reseed: `history/states` corrects particular regions,
         // and a correction applied before the deal is a correction dealt away.
         foreach (var package in _packages) ApplyHistory(package, campaign);
+        // The scenario's patch stands above the mods' defines (layer 3 over layer 2).
+        DefinesLayers.AfterMods(campaign);
         foreach (var warning in GameDataLoader.DrainWarnings()) Write(warning);
     }
 
@@ -552,6 +554,9 @@ public sealed class ModLoader
         // After both catalogues it names: a pattern or template is checked against them.
         ("parties", () => PartyCatalog.ResetCatalog(), PartyCatalog.Merge),
         ("technologies", () => TechnologyCatalog.ResetCatalog(), TechnologyCatalog.Merge),
+        // What the world's eras and the tables allow (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 3.3): the ladders, then the rules.
+        ("eras", () => EraSets.ResetCatalog(), EraSets.Merge),
+        ("availability", () => Availability.ResetCatalog(), Availability.Merge),
         ("tactical_doctrines", () => TacticalDoctrineCatalog.ResetCatalog(), TacticalDoctrineCatalog.Merge),
         ("strategic_doctrines", () => StrategicDoctrineCatalog.ResetCatalog(), StrategicDoctrineCatalog.Merge),
         ("support", () => SupportTypeCatalog.ResetCatalog(), SupportTypeCatalog.Merge),
@@ -1401,8 +1406,8 @@ public sealed class ModLoader
     private static IEnumerable<string> BookmarkDataFiles(ModPackage package, string folder, Campaign campaign)
     {
         var directory = Path.Combine(package.PhysicalRoot, "history", folder);
-        var scenarioId = string.IsNullOrWhiteSpace(campaign?.ScenarioId) ? "2024" : campaign.ScenarioId;
-        var yearFolder = campaign is not null ? campaign.Date.Year.ToString(CultureInfo.InvariantCulture) : "2024";
+        var scenarioId = string.IsNullOrWhiteSpace(campaign?.ScenarioId) ? ScenarioHistory.BaseScenarioId : campaign.ScenarioId;
+        var yearFolder = campaign is not null ? campaign.Date.Year.ToString(CultureInfo.InvariantCulture) : ScenarioHistory.BaseFolder;
         if (campaign is { OwnWorld: true })
         {
             // A scenario that brought its own world read its own package's history as it was built.
@@ -1412,8 +1417,8 @@ public sealed class ModLoader
             return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors,
                 new[] { campaign.HistoryFolder, scenarioId, yearFolder }.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
         }
-        if (string.Equals(scenarioId, "2024", StringComparison.OrdinalIgnoreCase))
-            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, "2024");
+        if (string.Equals(scenarioId, ScenarioHistory.BaseScenarioId, StringComparison.OrdinalIgnoreCase))
+            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, ScenarioHistory.BaseFolder);
         return string.Equals(scenarioId, yearFolder, StringComparison.OrdinalIgnoreCase)
             ? GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, scenarioId)
             : GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, scenarioId, yearFolder);

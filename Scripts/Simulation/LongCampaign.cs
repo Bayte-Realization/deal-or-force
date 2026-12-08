@@ -37,6 +37,9 @@ public sealed partial class Defines
 
     /// <summary>The spacing of the oldest stretch, in days: 91 is a quarter, 364 a year. Whole weeks, never under 28.</summary>
     public int HistoryOldSampleDays { get; set; } = CampaignHistory.OldSampleDays;
+
+    /// <summary>Beyond HistoryKeptDays: one sample of each this many days, for good (the century strip). Zero or less: nothing older is kept.</summary>
+    public int HistoryStripDays { get; set; } = CampaignHistory.StripDays;
 }
 
 public sealed partial class Nation

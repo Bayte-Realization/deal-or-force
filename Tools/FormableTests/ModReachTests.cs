@@ -121,6 +121,8 @@ static class ModReachTests
         LandCrossingCatalog.ResetCatalog();
         _ = LandCrossingCatalog.All.Count;
         BuildingRules.ResetCatalog();
+        EraSets.ResetCatalog();
+        Availability.ResetCatalog();
         PoliticalPolicyCatalog.ResetCatalog();
         NationalCourseCatalog.ResetCatalog();
         RegionalDemography.ResetCatalog();
@@ -213,11 +215,17 @@ static class ModReachTests
             //    folder of that category and reached by a mod's history/<category>/<folder> (BookmarkDataFiles);
             //    a scenario's nuclear club, history/deterrence/<folder>, by a mod's common/deterrence, laid over it
             //    as over the game's list. ScenarioPipelineTests proves both on the 1986 skeleton.
+            //  - what only 2024 knew in common/ and in code is history/<category>/<folder> since eras step E2b:
+            //    the royal houses (history/dynasties) are reached by a mod's common/dynasties laid over them, the
+            //    capitals (history/capitals) by a mod's common/countries capital fields, and the deposit-rich
+            //    countries (history/deposits) by a mod's history/states deposits laid over what they seed.
+            //    History2024Tests proves each.
             bool ScenarioFolder(string key)
             {
                 var parts = key.Split('/');
                 return parts.Length == 3 && parts[0] == "history" &&
-                       (parts[1] == "deterrence" || tested.Contains($"history/{parts[1]}/{ScenarioHistory.BaseFolder}"));
+                       (parts[1] is "deterrence" or "dynasties" or "capitals" or "deposits" ||
+                        tested.Contains($"history/{parts[1]}/{ScenarioHistory.BaseFolder}"));
             }
             var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k) && !ScenarioFolder(k))
                 .OrderBy(k => k, StringComparer.Ordinal).ToList();
@@ -363,6 +371,10 @@ static class ModReachTests
             (_, _, _) => PartyCatalog.Templates.Any(t => t.Id == "reach_party") && PartyCatalog.Pattern("liberalism").Contains("party_name.reach")),
         new("common/technologies", "common/technologies/90_reach.json", "{\"reach_tech\":{\"name\":\"Reach Tech\",\"category\":\"industry\",\"cost\":10}}",
             (_, _, _) => TechnologyCatalog.Of("reach_tech") is not null),
+        new("common/eras", "common/eras/90_reach.json", "{\"sets\":{\"reach_set\":[\"first\",\"second\"]}}",
+            (_, _, _) => EraSets.LadderOf("reach_set") is { Count: 2 }),
+        new("common/availability", "common/availability/90_reach.json", "{\"units\":{\"reach_unit\":{\"enabled\":false}}}",
+            (_, _, _) => Availability.RuleOf("units", "reach_unit") is { Enabled: false }),
         new("common/tactical_doctrines", "common/tactical_doctrines/90_reach.json", "{\"reach_tac\":{\"name\":\"Reach Tac\",\"experience\":\"army\",\"nodes\":[{\"id\":\"reach_tac_1\",\"name\":\"One\",\"days\":30,\"cost\":10}]}}",
             (_, _, _) => TacticalDoctrineCatalog.Find("reach_tac") is not null),
         new("common/strategic_doctrines", "common/strategic_doctrines/90_reach.json", "{\"reach_strat\":{\"name\":\"Reach Strat\"}}",

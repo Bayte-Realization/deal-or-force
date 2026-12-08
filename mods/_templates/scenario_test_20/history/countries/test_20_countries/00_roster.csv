@@ -1,0 +1,25 @@
+# The twenty countries of the test world: every one it has, one per line (the roster format of the
+# eras design, docs/ERAS_AND_CHARACTERS_DESIGN_RU.md 6: tag,source,name_key,color,capital,culture,religion
+# and the optional name,merges,regions,flag). source 2024 - a country of the map, as 2024 has it;
+# new - a country this world adds. Who takes the rest of the map is 01_country_merges.csv.
+tag,source,name_key,color,capital,culture,religion,name,merges,regions,flag
+USA,2024
+MEX,2024
+CUB,2024
+BRA,2024
+GBR,2024
+WEU,new,country.WEU,#3A5BA0,brussels_bel,french,catholic,Western European Union,,,
+ITA,2024
+RUS,2024
+KAZ,2024
+EGY,2024
+NGA,2024
+COD,2024
+ETH,2024
+ZAF,2024
+TUR,2024
+IND,2024
+CHN,2024
+JPN,2024
+IDN,2024
+AUS,2024
