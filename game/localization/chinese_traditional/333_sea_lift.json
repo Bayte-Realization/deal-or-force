@@ -1,0 +1,10 @@
+{
+  "No formation free to go by sea.": "目前沒有可經海路自由調遣的部隊。",
+  "No coast near there that our formations may land on.": "附近沒有我軍得以登陸的海岸。",
+  "No port of ours on that sea that these formations can march to.": "該海域上沒有這些部隊能行軍抵達的我方港口。",
+  "No free fleet of ours on that sea.": "該海域上沒有閒置中的我方艦隊。",
+  "No free fleet can carry {0:0.#} divisions; the largest carries {1:0.#}. Send fewer, or merge fleets.": "沒有任何閒置艦隊可容納 {0:0.#} 個師；最大艦隊僅可運載 {1:0.#} 個師。請減少派遣數量，或先整併艦隊。",
+  "The fleet cannot reach that port by sea.": "艦隊無法經海路抵達該港口。",
+  "By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.": "海運：共 {0:N0} 支部隊行軍至{1}，由{2}接運上船並於{3}登陸。",
+  "Not by sea either:": "海路同樣受阻："
+}

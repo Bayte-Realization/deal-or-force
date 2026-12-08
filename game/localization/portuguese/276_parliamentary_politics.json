@@ -1,0 +1,15 @@
+{
+  "PARLIAMENT & CAUCUSES": "PARLAMENTO E BANCADAS",
+  "Ruling Majority": "Maioria governista",
+  "Opposition Coalition": "Coalizão de oposição",
+  "Anti-War Caucus": "Bancada antiguerra",
+  "Peace Mandate Active": "Mandato de paz ativo",
+  "Military Budget Restraint": "Contenção do orçamento militar",
+  "Parliamentary Discontent": "Descontentamento parlamentar",
+  "Priority Demand: {0}": "Exigência prioritária: {0}",
+  "chronicle.parliament_peace_mandate": "{0}: o Parlamento aprova uma resolução antiguerra exigindo negociações imediatas de paz.",
+  "chronicle.parliament_minister_supported": "{0}: o Parlamento confirma a nomeação para {3} com apoio suprapartidário.",
+  "chronicle.parliament_law_supported": "{0}: o Parlamento promulga {3} após consenso entre as bancadas legislativas.",
+  "modifier.parliament_anti_war_budget": "Contenção parlamentar do orçamento militar",
+  "modifier.parliament_peace_mandate": "Mandato parlamentar de paz"
+}

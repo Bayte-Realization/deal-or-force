@@ -1,0 +1,12 @@
+{
+  "Select a file.": "請選擇一個檔案。",
+  "Content changed outside this editor, or the document already exists. Nothing was overwritten. Reopen it from the file list.": "內容已在編輯器外部變更，或檔案已存在。未進行覆寫。請由檔案清單重新開啟。",
+  "Content source": "原始碼",
+  "Property and layout edits reformat the document and remove comments. Edit Source to preserve them.": "修改屬性或版面配置會重新格式化檔案並移除註解。若需保留註解，請編輯原始碼。",
+  "This removes the selected property and its children. Undo is available in the Source tab.": "這會移除所選屬性及其所有子項目。可在「原始碼」分頁復原。",
+  "Relative path inside the mod, ending in .json, .yaml or .yml": "模組內的相對路徑，須以 .json、.yaml 或 .yml 結尾",
+  "Use JSON or YAML in a declared content folder. Scenario documents remain JSON.": "請在已宣告的內容資料夾內使用 JSON 或 YAML。劇本檔案仍使用 JSON。",
+  "Property preview: first 100 array entries, 6 levels. The Source tab exposes the complete document.": "屬性預覽：前 100 個陣列項目，最多 6 層。完整檔案請看「原始碼」分頁。",
+  "YAML valid. Domain rules are also checked when the game loads this content.": "YAML 格式有效。遊戲載入此內容時亦會檢查領域規則。",
+  "JSON valid. Domain rules are also checked when the game loads this content.": "JSON 格式有效。遊戲載入此內容時亦會檢查領域規則。"
+}

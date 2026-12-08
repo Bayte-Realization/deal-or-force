@@ -1,0 +1,9 @@
+{
+  "Printing money": "印制钞票",
+  "Have the bank print money and hand it to the treasury, as a share of a year's output. The money is real and arrives at once. What it costs is that nobody believes there is a limit any more - and that belief does not come back when the press stops.": "下令中央银行按年产出的一定比例印钞并直接交予国库。拿到手的是实打实的真金白银且即刻到账；付出的代价则是世人再也不相信币值存在上限——而一旦关掉印钞机，这份信任并不会随印钞停机而归来。",
+  "The bank is independent. It will not print for a government that does not own it.": "中央银行保持独立，不会替并不拥有它的政府印钞。",
+  "Nothing is being printed.": "当前未在印钞。",
+  "The press has stopped. It is still costing {0} on prices, because stopping is not the same as never having started.": "印钞机已停转，但仍在物价上带来 {0} 的代价——因为中途停手并不等于从未开印。",
+  "{0} a week into the treasury, and {1} on prices - {2} of that is what people remember rather than what you are doing now.": "每周向国库注入 {0}，同时推高物价 {1}——其中 {2} 源于民众对往昔印钞的记忆，而非你眼下的作为。",
+  "Money printed to order": "按指令增印钞票"
+}

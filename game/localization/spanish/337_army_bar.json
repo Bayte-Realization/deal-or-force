@@ -1,0 +1,14 @@
+{
+  "Reserve": "Reserva",
+  "At sea": "En el mar",
+  "In battle": "En batalla",
+  "Attacking": "Atacando",
+  "Holding the front": "Sosteniendo el frente",
+  "On the march": "En marcha",
+  "Idle": "Inactivo",
+  "{0:N0} divisions · {1:N0} men": "{0:N0} divisiones · {1:N0} hombres",
+  "Click: command this army · double-click: go to it · Ctrl+click: move the selected divisions into it": "Clic: mandar este ejército · doble clic: ir hasta él · Ctrl+clic: trasladar allí las divisiones seleccionadas",
+  "+ New army": "+ Nuevo ejército",
+  "Select divisions first: a new army is raised from the selection.": "Selecciona divisiones primero: el nuevo ejército se crea a partir de la selección.",
+  "New army\nRaise a new army headquarters from the selected divisions.": "Nuevo ejército\nCrea un nuevo cuartel general de ejército a partir de las divisiones seleccionadas."
+}

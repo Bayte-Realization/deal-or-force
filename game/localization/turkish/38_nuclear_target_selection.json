@@ -1,0 +1,21 @@
+{
+  "Plan strike on armed forces": "Silahlı kuvvetlere saldırı planla",
+  "Plan strike on cities": "Şehirlere saldırı planla",
+  "Nuclear strike planning": "Nükleer saldırı planlaması",
+  "Choose the country explicitly. No order is sent while you are choosing or reviewing.": "Ülkeyi açıkça seç. Sen seçerken veya incelerken hiçbir emir gönderilmez.",
+  "Nuclear target country": "Hedef ülke",
+  "Choose a target country…": "Bir hedef ülke seç…",
+  "Only opponents in active interstate wars are listed. Selecting a country does not start a war or bypass readiness, cost or cooldown.": "Yalnızca aktif devletler arası savaşlardaki rakipler listelenir. Bir ülke seçmek savaş başlatmaz; hazırlık, bedel veya bekleme süresini aşmaz.",
+  "Type of strike": "Saldırı türü",
+  "Enemy armed forces": "Düşman silahlı kuvvetleri",
+  "Enemy cities": "Düşman şehirleri",
+  "Review nuclear strike": "Nükleer saldırıyı gözden geçir",
+  "Choose a target country before reviewing the order.": "Emri gözden geçirmeden önce bir hedef ülke seç.",
+  "Target country: {0}\nTarget region: {1}\nOrder cost: {2:0} political credit": "Hedef ülke: {0}\nHedef bölge: {1}\nEmir bedeli: {2:0} siyasi kredi",
+  "No eligible target": "Uygun hedef yok",
+  "Give the order against {0}": "{0} aleyhine emri ver",
+  "Check the named country and strike type. Confirming gives the order; Escape cancels.": "Belirtilen ülkeyi ve saldırı türünü kontrol et. Onaylamak emri verir; Escape iptal eder.",
+  "Order sent to the host. Awaiting confirmation.": "Emir sunucu oyuncuya gönderildi. Onay bekleniyor.",
+  "The selected country is not an opponent in an active interstate war.": "Seçilen ülke aktif bir devletler arası savaşta rakip değil.",
+  "No eligible city target exists in the selected country.": "Seçilen ülkede uygun bir şehir hedefi bulunmuyor."
+}

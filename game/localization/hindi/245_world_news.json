@@ -1,0 +1,23 @@
+{
+  "chronicle.secession": "{0}, {3} में {1} से अलग हो जाता है, और {1} उसे जाने देता है.",
+  "chronicle.secession_contested": "{0}, {3} में {1} से अलग हो जाता है. {1} उसे रखने के लिए युद्ध छेड़ देता है.",
+  "chronicle.civil_war": "{1} में गृहयुद्ध: {0} ने हथियार उठा लिए हैं और {3} तथा उसके आसपास के क्षेत्रों पर कब्ज़ा कर लिया है.",
+  "rising.salvation_front": "राष्ट्रीय मुक्ति मोर्चा ({0})",
+  "rising.transitional_council": "अंतरिम परिषद ({0})",
+  "rising.revolutionary_front": "क्रांतिकारी मोर्चा ({0})",
+  "{0} War of Independence": "स्वतंत्रता संग्राम ({0})",
+  "{0} Civil War": "गृहयुद्ध ({0})",
+  "The movement has not taken up arms.": "आंदोलन ने हथियार नहीं उठाए हैं.",
+  "Peaceful campaign": "शांतिपूर्ण अभियान",
+  "Militant activism": "उग्र सक्रियता",
+  "Armed struggle": "सशस्त्र संघर्ष",
+  "Terror": "आतंक",
+  "It has turned to {0}.": "यह {0} की ओर मुड़ गया है.",
+  "It has turned back to {0}.": "यह वापस {0} की ओर लौट आया है.",
+  "Methods · {0}{1}": "तरीक़े · {0}{1}",
+  " · hardening": " · कठोर हो रहा है",
+  " · softening": " · नरम पड़ रहा है",
+  "How far the movement will go: a peaceful campaign, militant activism, armed struggle or terror. Its followers' radicalism, crackdowns and backers' weapons push it towards violence; standing in the world and ground it governs pull it back. Past the mark it can rise in arms.": "आंदोलन किस हद तक जाएगा: शांतिपूर्ण अभियान, उग्र सक्रियता, सशस्त्र संघर्ष या आतंक. इसके समर्थकों की कट्टरता, दमन और संरक्षकों के हथियार इसे हिंसा की ओर धकेलते हैं; दुनिया में साख और इसके शासन वाली ज़मीन इसे पीछे खींचती है. सीमा पार होने पर यह हथियार उठा सकता है.",
+  "chronicle.movement_radicalised": "{0} ने अपने तौर-तरीक़े सख़्त कर लिए हैं: {2}.",
+  "chronicle.movement_moderated": "{0} ने अपने तौर-तरीक़े नरम किए हैं: {2}."
+}

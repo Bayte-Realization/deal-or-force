@@ -1,0 +1,19 @@
+{
+  "chronicle.alliance_strained": "{0} 與 {1} 之間的同盟正面臨考驗。",
+  "chronicle.alliance_ended": "{0} 退出了與 {1} 的同盟。",
+  "Alliance cohesion": "同盟凝聚力",
+  "At risk": "岌岌可危",
+  "Holding together": "尚能維繫",
+  "Reaffirm alliance": "重申同盟",
+  "Existing commitment": "既有承諾",
+  "Mutual opinion": "相互好感",
+  "Political differences": "政治分歧",
+  "Reputation risk": "聲譽風險",
+  "Shared trade": "共同貿易",
+  "Mutual assurances": "互保承諾",
+  "Sanctions against an ally": "對盟友實施制裁",
+  "Fighting together": "並肩作戰",
+  "Conflicting commitments": "承諾衝突",
+  "Bounded trust": "有限互信",
+  "Restore trust by {0:P0}. Available every {1} days; unresolved conflicts can weaken it again.": "恢復 {0:P0} 互信。每 {1} 天可使用一次；未解決的衝突仍可能再次削弱同盟。"
+}

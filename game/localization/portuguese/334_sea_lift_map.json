@@ -1,0 +1,8 @@
+{
+  "⚓ waiting for ships at {0}": "⚓ aguardando navios em {0}",
+  "⚓ to the ships at {0}": "⚓ rumo aos navios em {0}",
+  "⚓ {0:N0} aboard, landing at {1}": "⚓ {0:N0} a bordo, desembarcando em {1}",
+  "⚓ aboard {0}, landing at {1}": "⚓ a bordo de {0}, desembarcando em {1}",
+  "⚓ waiting at {0} for {1}": "⚓ aguardando em {0} por {1}",
+  "⚓ marching to {0} to board {1}": "⚓ marchando para {0} para embarcar em {1}"
+}

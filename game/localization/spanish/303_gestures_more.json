@@ -1,0 +1,12 @@
+{
+  "chronicle.diplomats_expelled": "{0} expulsa a los diplomáticos de {1}.",
+  "chronicle.joint_exercises": "{0} y {1} realizan maniobras militares conjuntas: un mensaje para {2}.",
+  "Joint exercises": "Maniobras conjuntas",
+  "Expel their diplomats": "Expulsar a sus diplomáticos",
+  "Only with an ally or a friend who thinks well of us.": "Solo con un aliado o un amigo que tenga buena opinión de nosotros.",
+  "Exercises with them: {0:0.##} political credit and {1}. Opinion between us +15; every rival we share hears the message - tension with both of us rises.": "Maniobras con ellos: {0:0.##} de crédito político y {1}. Opinión mutua +15; todo rival común capta el mensaje: la tensión con ambos aumenta.",
+  "Expel their diplomats: free, and loud. Their opinion -25 and a grievance, tension between us up; the hawks at home applaud.": "Expulsar a sus diplomáticos: gratis y ruidoso. Su opinión -25 y un agravio, sube la tensión entre nosotros; los halcones en casa aplauden.",
+  "Expelled our diplomats": "Expulsaron a nuestros diplomáticos",
+  "Held exercises with us": "Realizó maniobras con nosotros",
+  "Rehearsed a war against us with others": "Ensayó una guerra contra nosotros con otros"
+}

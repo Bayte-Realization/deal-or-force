@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0}向{2}索要更优条件，否则可能退出。",
+  "chronicle.organization_concession": "{0}作出让步，以保住{1}留在{2}之中。",
+  "chronicle.organization_exit_vote": "{0}投票决定退出{2}。",
+  "chronicle.organization_crisis_passed": "{0}与{2}之间的风波平息，该国决定留下。",
+  "Membership crises are disabled.": "成员国退出危机功能已关闭。",
+  "Your country is already bargaining with this organization.": "我国已在与该组织讨价还价中。",
+  "Another member's crisis is under way; one at a time.": "另一成员国的危机正在进行中；每次只能处理一起。",
+  "Too few members to bargain with; leaving is the only lever.": "成员数量太少，无从讨价还价；退群是唯一筹码。",
+  "Better terms can be demanded again in {0} days.": "须再等 {0} 天方能再次要求更优条件。",
+  "No member is bargaining for better terms.": "当前没有成员国正在讨价还价。",
+  "A country cannot buy itself back.": "国家不能花钱把自己买回来。",
+  "A concession costs {0}; the treasury holds {1}.": "作出此项让步需花费 {0}；国库现有 {1}。",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "成员危机：{0}要求改善待遇；退出表决将于 {1} 天后举行。",
+  "Demand better terms": "要求更优条件",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "发起成员危机：在半年内，其他成员国可通过向你方国库支付让步款项来挽留你方。若无人让步，也没有谁能强行把你踢出去——去留仍由你自行决定。",
+  "Make a concession ({0})": "作出让步（{0}）",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "向提出议价的成员国出钱挽留：其在未来数年内的归属感会提高，对我国观感亦会好转。危机随之结束。",
+  "Paid to keep us in the organization": "曾出钱挽留我国留在组织内"
+}

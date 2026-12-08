@@ -1,0 +1,21 @@
+{
+  "Plan strike on armed forces": "सशस्त्र बलों पर हमले की योजना बनाएँ",
+  "Plan strike on cities": "शहरों पर हमले की योजना बनाएँ",
+  "Nuclear strike planning": "परमाणु हमले की योजना",
+  "Choose the country explicitly. No order is sent while you are choosing or reviewing.": "स्पष्ट रूप से देश चुनें. आपके चुनने या समीक्षा करने के दौरान कोई आदेश नहीं भेजा जाता.",
+  "Nuclear target country": "लक्ष्य देश",
+  "Choose a target country…": "कोई लक्ष्य देश चुनें…",
+  "Only opponents in active interstate wars are listed. Selecting a country does not start a war or bypass readiness, cost or cooldown.": "केवल सक्रिय अंतरराज्यीय युद्धों में शामिल विरोधी ही सूचीबद्ध हैं. किसी देश को चुनने से युद्ध शुरू नहीं होता और न ही तैयारी, लागत या प्रतीक्षा अवधि बाईपास होती है.",
+  "Type of strike": "हमले का प्रकार",
+  "Enemy armed forces": "दुश्मन की सशस्त्र सेनाएँ",
+  "Enemy cities": "दुश्मन के शहर",
+  "Review nuclear strike": "परमाणु हमले की समीक्षा करें",
+  "Choose a target country before reviewing the order.": "आदेश की समीक्षा करने से पहले एक लक्ष्य देश चुनें.",
+  "Target country: {0}\nTarget region: {1}\nOrder cost: {2:0} political credit": "लक्ष्य देश: {0}\nलक्ष्य क्षेत्र: {1}\nआदेश लागत: {2:0} राजनीतिक साख",
+  "No eligible target": "कोई उपयुक्त लक्ष्य नहीं",
+  "Give the order against {0}": "{0} के विरुद्ध आदेश दें",
+  "Check the named country and strike type. Confirming gives the order; Escape cancels.": "निर्दिष्ट देश और हमले के प्रकार की जाँच करें. पुष्टि करने से आदेश जारी होता है; Escape से रद्द होता है.",
+  "Order sent to the host. Awaiting confirmation.": "आदेश होस्ट को भेजा गया. पुष्टि की प्रतीक्षा है.",
+  "The selected country is not an opponent in an active interstate war.": "चुना गया देश किसी सक्रिय अंतरराज्यीय युद्ध में विरोधी नहीं है.",
+  "No eligible city target exists in the selected country.": "चुने गए देश में कोई उपयुक्त शहरी लक्ष्य मौजूद नहीं है."
+}

@@ -1,0 +1,8 @@
+{
+  "Show calculation": "顯示計算明細",
+  "Hide calculation": "隱藏計算明細",
+  "How the target is calculated": "目標水準的計算依據",
+  "Target under current conditions: {0}": "現行條件下的目標水準：{0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} 個百分點",
+  "Read the stability calculation without hovering. This does not change policy.": "不必將滑鼠懸停即可直接檢視穩定度計算公式。此動作不會更改任何政策。"
+}

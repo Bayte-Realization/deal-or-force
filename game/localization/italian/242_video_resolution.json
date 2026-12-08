@@ -1,0 +1,7 @@
+{
+  "Window size": "Dimensioni finestra",
+  "The size of the window in Windowed mode. Fullscreen and Borderless always use the monitor's own resolution.": "Le dimensioni della finestra in modalità Finestra. Schermo intero e Senza bordi usano sempre la risoluzione nativa del monitor.",
+  "Map render resolution": "Risoluzione di rendering della mappa",
+  "How many of the screen's pixels the map is drawn with. Native is the sharpest. Lower values are scaled up and help a weak graphics card.": "Con quanti pixel dello schermo viene disegnata la mappa. Nativa è la più nitida. I valori inferiori vengono scalati e aiutano una scheda grafica debole.",
+  "Native": "Nativa"
+}

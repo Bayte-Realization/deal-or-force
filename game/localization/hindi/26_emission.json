@@ -1,0 +1,9 @@
+{
+  "Printing money": "मुद्रा छापना",
+  "Have the bank print money and hand it to the treasury, as a share of a year's output. The money is real and arrives at once. What it costs is that nobody believes there is a limit any more - and that belief does not come back when the press stops.": "बैंक से वार्षिक उत्पादन के एक हिस्से के बराबर मुद्रा छपवाकर राजकोष को सौंपें. पैसा असली होता है और तुरंत आ जाता है. इसकी क़ीमत यह है कि फिर कोई नहीं मानता कि कोई सीमा बची है — और मशीन रुकने पर वह भरोसा वापस नहीं आता.",
+  "The bank is independent. It will not print for a government that does not own it.": "बैंक स्वतंत्र है. वह ऐसी सरकार के लिए मुद्रा नहीं छापेगा जिसका उस पर स्वामित्व नहीं है.",
+  "Nothing is being printed.": "कुछ भी नहीं छापा जा रहा है.",
+  "The press has stopped. It is still costing {0} on prices, because stopping is not the same as never having started.": "छपाई रुक गई है. फिर भी यह क़ीमतों पर {0} का असर डाल रही है, क्योंकि रुक जाना कभी शुरू न करने जैसा नहीं होता.",
+  "{0} a week into the treasury, and {1} on prices - {2} of that is what people remember rather than what you are doing now.": "राजकोष में प्रति सप्ताह {0}, और क़ीमतों पर {1} — उसमें से {2} इस बात का असर है जो लोगों को याद है, न कि जो आप अभी कर रहे हैं.",
+  "Money printed to order": "आदेश पर छापी गई मुद्रा"
+}

@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "{0} ordusu bölündü: darbeye uymayan subaylar ülkenin bir kısmını tutuyor ve {1} kendi hükûmetiyle savaş hâlinde.",
+  "chronicle.mass_desertion": "{0}: askerler binler hâlinde firar ediyor — bir haftada {2}.",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0} ({1}, maharet %{2:0}, {3} galibiyet / {4} yenilgi)",
+  "chronicle.great_battle": "{3} Muharebesi: {2} komutasındaki {0}, {1} güçlerini yendi.",
+  "chronicle.general_fallen": "{0} komutanlarından {2}, {3} bozgununun ardından öldürüldü, esir düştü veya görevden alındı.",
+  "Steady": "İstikrarlı",
+  "Thruster": "Yarma Ustası",
+  "Stonewall": "Taş Duvar",
+  "Reckless": "Gözü Kara",
+  "general.trait.cautious": "Temkinli",
+  "Inspiring": "İlham Verici",
+  "Political appointee": "Siyasi Atama",
+  "Master of manoeuvre": "Manevra Ustası",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "Doktrin ne diyorsa onu yapar ve ustalıkla yapar. Orduların çoğu böyle biri tarafından yönetilir.",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "Yarmayı zorlar ve bastırmaya devam eder: toprak kazanan ve bunun uğruna asker harcayan bir komutan.",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "Mevzi kazar ve yerinden kıpırdamaz. Taarruzda yavaş, yerinden sökmesi çok zordur.",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "Cesur, sabırsız ve kanatlara karşı umursamaz: tuttuğunda parlak, tutmadığında bozgun.",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "Asla ordu kaybetmez ve nadiren savaş kazanır. Şansların kesinleşmesini bekler.",
+  "The troops would follow this commander anywhere, and in the end they do.": "Birlikler bu komutanı her yere kadar takip eder ve sonunda ederler de.",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "Komutanlığı harp akademisine değil saraya borçludur ve ordu da bunu bilir.",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "Kuşakta bir gelir: araziyi okur, dikiş yerini bulur ve darbe indiğinde çoktan başka bir yerdedir."
+}

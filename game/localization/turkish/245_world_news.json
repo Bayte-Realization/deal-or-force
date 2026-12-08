@@ -1,0 +1,23 @@
+{
+  "chronicle.secession": "{0}, {3} bölgesinde {1} ülkesinden ayrılıyor ve {1} buna göz yumuyor.",
+  "chronicle.secession_contested": "{0}, {3} bölgesinde {1} ülkesinden ayrılıyor. {1}, toprağı tutmak için savaşa giriyor.",
+  "chronicle.civil_war": "{1} ülkesinde iç savaş: {0} silaha sarılıyor ve {3} ile çevresindeki bölgeleri elinde tutuyor.",
+  "rising.salvation_front": "Ulusal Kurtuluş Cephesi ({0})",
+  "rising.transitional_council": "Geçiş Konseyi ({0})",
+  "rising.revolutionary_front": "Devrimci Cephe ({0})",
+  "{0} War of Independence": "Bağımsızlık Savaşı ({0})",
+  "{0} Civil War": "İç Savaş ({0})",
+  "The movement has not taken up arms.": "Hareket silaha sarılmadı.",
+  "Peaceful campaign": "Barışçıl kampanya",
+  "Militant activism": "Militan aktivizm",
+  "Armed struggle": "Silahlı mücadele",
+  "Terror": "Terör",
+  "It has turned to {0}.": "Şu yönteme yöneldi: {0}.",
+  "It has turned back to {0}.": "Şu yönteme geri döndü: {0}.",
+  "Methods · {0}{1}": "Yöntemler · {0}{1}",
+  " · hardening": " · sertleşiyor",
+  " · softening": " · yumuşuyor",
+  "How far the movement will go: a peaceful campaign, militant activism, armed struggle or terror. Its followers' radicalism, crackdowns and backers' weapons push it towards violence; standing in the world and ground it governs pull it back. Past the mark it can rise in arms.": "Hareketin ne kadar ileri gideceği: barışçıl kampanya, militan aktivizm, silahlı mücadele ya da terör. Taraftarlarının radikalliği, baskılar ve destekçilerin silahları hareketi şiddete iter; dünyadaki itibarı ve yönettiği topraklar ise geri çeker. Eşiği geçerse silahlanabilir.",
+  "chronicle.movement_radicalised": "{0} yöntemlerini sertleştiriyor: {2}.",
+  "chronicle.movement_moderated": "{0} yöntemlerini yumuşatıyor: {2}."
+}

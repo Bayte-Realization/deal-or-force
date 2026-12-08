@@ -20,11 +20,11 @@
         "cz_st",
         "cz_jc"
       ],
-      "note": "Estates of Bohemia in arms since Defenestration of Prague; TRA enters Aug 1619, Catholic League BAV Treaty of Munich Oct 1619."
+      "note": "Bohemian Estates in arms since May 1618."
     },
     {
       "id": "ming_later_jin_war",
-      "name": "Ming-Later Jin War (Sarhu Campaign Ahead)",
+      "name": "Ming-Later Jin War",
       "start_date": "1618-04-13",
       "attackers": [
         "LJN"
@@ -33,7 +33,11 @@
         "MIG"
       ],
       "region": "cn_ln",
-      "note": "Nurhaci Seven Grievances; Battle of Sarhu Apr 1619."
+      "theater_regions": [
+        "cn_ln",
+        "cn_jl"
+      ],
+      "note": "Nurhaci Seven Grievances; Sarhu campaign ahead."
     },
     {
       "id": "mughal_ahmadnagar_war",
@@ -46,7 +50,7 @@
         "AHM"
       ],
       "region": "in_mh",
-      "note": "Malik Ambar guerrilla defense of Ahmadnagar against Prince Khurram (Shah Jahan) / Jahangir."
+      "note": "Malik Ambar guerrilla defense of Ahmadnagar."
     },
     {
       "id": "portuguese_ndongo_war",
@@ -59,11 +63,11 @@
         "NDO"
       ],
       "region": "ao_bgo",
-      "note": "Angolan campaigns under Luis Mendes de Vasconcelos prior to Queen Njinga embassy."
+      "note": "Angolan campaigns prior to Queen Njinga embassy."
     },
     {
-      "id": "mataram_surabaya_war",
-      "name": "Mataram Campaigns in East Java",
+      "id": "mataram_java_war",
+      "name": "Mataram Java Campaigns",
       "start_date": "1614-01-01",
       "attackers": [
         "MTR"
@@ -71,8 +75,8 @@
       "defenders": [
         "BAN"
       ],
-      "region": "id_ja",
-      "note": "Sultan Agung expansion across central/eastern Java."
+      "region": "id_ji",
+      "note": "Sultan Agung campaigns across Java."
     },
     {
       "id": "arauco_war",
@@ -84,21 +88,20 @@
       "defenders": [
         "MAP"
       ],
-      "region": "cl_ai",
+      "region": "cl_ar",
       "note": "Defensive War period south of Biobio River."
     }
   ],
   "truces": [
     {
       "id": "twelve_years_truce",
-      "name": "Twelve Years Truce (Dutch-Spanish)",
+      "name": "Twelve Years Truce",
       "parties": [
         "ESP",
         "NLD"
       ],
       "start_date": "1609-04-09",
-      "end_date": "1621-04-09",
-      "note": "Expiration on 9 Apr 1621 resumes Eighty Years War in Flanders and globally against Iberian Union."
+      "end_date": "1621-04-09"
     },
     {
       "id": "truce_of_deulino",
@@ -108,30 +111,27 @@
         "RUS"
       ],
       "start_date": "1618-12-11",
-      "end_date": "1633-07-11",
-      "note": "Ends Polish-Muscovite War; PLC holds Smolensk and Chernihiv."
+      "end_date": "1633-07-11"
     },
     {
       "id": "treaty_of_serav",
-      "name": "Treaty of Serav (Ottoman-Safavid Peace)",
+      "name": "Treaty of Serav",
       "parties": [
         "OTT",
         "IRN"
       ],
       "start_date": "1618-09-26",
-      "end_date": "1623-01-01",
-      "note": "Confirms 1612 Nasuh Pasha frontiers until Abaza/Baghdad war of 1623."
+      "end_date": "1623-01-01"
     },
     {
       "id": "treaty_of_madrid_uskok",
-      "name": "Treaty of Madrid (Uskok War Settlement)",
+      "name": "Treaty of Madrid (Uskok Settlement)",
       "parties": [
         "HAB",
-        "VEN"
+        "VNC"
       ],
       "start_date": "1617-09-26",
-      "end_date": "1622-09-26",
-      "note": "Pacifies Adriatic front allowing Ferdinand II to pivot toward Bohemia."
+      "end_date": "1622-09-26"
     }
   ],
   "horizon_events": [
@@ -154,8 +154,8 @@
         "BOH",
         "PAL"
       ],
-      "title": "Election of Emperor Ferdinand II & Bohemian Deposition",
-      "summary": "Bohemian Estates elect Frederick V of Palatinate (26 Aug) two days before Ferdinand II is elected Holy Roman Emperor (28 Aug)."
+      "title": "Election of Ferdinand II & Bohemian Deposition",
+      "summary": "Bohemian Estates elect Frederick V two days before Ferdinand II is elected Emperor."
     },
     {
       "id": "transylvania_joins_bohemia",
@@ -165,8 +165,8 @@
         "HAB",
         "BOH"
       ],
-      "title": "Bethlen Gabor Marches on Upper Hungary & Vienna",
-      "summary": "Principality of Transylvania enters war against HAB."
+      "title": "Bethlen Gabor Marches on Upper Hungary",
+      "summary": "Transylvania enters the war against HAB."
     },
     {
       "id": "treaty_of_munich_1619",
@@ -193,14 +193,12 @@
     {
       "overlord": "ESP",
       "subject": "PRT",
-      "type": "personal_union",
-      "note": "Iberian Union (1580-1640)"
+      "type": "personal_union"
     },
     {
       "overlord": "ENG",
       "subject": "SCO",
-      "type": "personal_union",
-      "note": "Union of the Crowns under James VI & I"
+      "type": "personal_union"
     },
     {
       "overlord": "ENG",
@@ -208,8 +206,18 @@
       "type": "personal_union"
     },
     {
+      "overlord": "DNK",
+      "subject": "HOL",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "PLC",
+      "subject": "KUR",
+      "type": "client"
+    },
+    {
       "overlord": "OTT",
-      "subject": "CRI",
+      "subject": "CRK",
       "type": "client"
     },
     {
@@ -229,6 +237,11 @@
     },
     {
       "overlord": "OTT",
+      "subject": "EGY",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
       "subject": "TUN",
       "type": "client"
     },
@@ -236,12 +249,6 @@
       "overlord": "OTT",
       "subject": "DZA",
       "type": "client"
-    },
-    {
-      "overlord": "MIG",
-      "subject": "KOR",
-      "type": "client",
-      "note": "Ming-Joseon tributary defense"
     }
   ]
 }

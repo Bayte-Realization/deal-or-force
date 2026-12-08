@@ -1,0 +1,7 @@
+{
+  "chronicle.border_swap": "{0}與{1}交換領土以拉直邊界：{2}。",
+  "chronicle.border_purchase": "{0}向{1}購買領土以拉直邊界：{2}。",
+  "chronicle.border_sale": "{0}將一塊無力守住的土地售予{1}：{2}。",
+  "chronicle.border_dispute": "{0}向{1}提出邊界爭議：現行邊界線令雙方皆難以為繼。",
+  "Refused to settle our border": "拒絕解決我國邊界問題"
+}

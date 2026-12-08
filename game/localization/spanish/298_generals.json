@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "El ejército de {0} se ha dividido: los oficiales que no acataron el golpe retienen parte del país, y {1} está en guerra contra su propio gobierno.",
+  "chronicle.mass_desertion": "{0}: los soldados desertan por millares: {2} en una semana.",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0} ({1}, pericia {2:0}%, {3} victorias / {4} derrotas)",
+  "chronicle.great_battle": "Batalla de {3}: {0} derrota a {1}, con {2} al mando.",
+  "chronicle.general_fallen": "{2}, comandante de {0}, muere, cae prisionero o es relevado tras la derrota en {3}.",
+  "Steady": "Firme",
+  "Thruster": "Impetuoso",
+  "Stonewall": "Muralla de piedra",
+  "Reckless": "Temerario",
+  "general.trait.cautious": "Cauto",
+  "Inspiring": "Inspirador",
+  "Political appointee": "Designado político",
+  "Master of manoeuvre": "Maestro de la maniobra",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "Cumple lo que dicta la doctrina y lo hace con solvencia. La mayoría de los ejércitos están dirigidos por uno así.",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "Empuja en pos de la ruptura y sigue presionando: un comandante que gana terreno y gasta hombres para lograrlo.",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "Se atrinchera y no retrocede. Lento al atacar, muy difícil de desalojar.",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "Valiente, impaciente y descuidado con los flancos: brillante cuando funciona, una desbandada cuando falla.",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "Nunca pierde un ejército y rara vez gana una guerra. Espera a que las probabilidades sean seguras.",
+  "The troops would follow this commander anywhere, and in the end they do.": "Las tropas seguirían a este comandante a cualquier parte, y al final lo hacen.",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "Debe el mando al palacio más que a la academia de estado mayor, y el ejército lo sabe.",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "Uno en una generación: lee el terreno, encuentra la costura y ya está en otro sitio cuando cae el golpe."
+}

@@ -1,0 +1,7 @@
+{
+  "chronicle.border_swap": "{0} und {1} tauschen Gebiete, um ihre Grenze zu begradigen: {2}.",
+  "chronicle.border_purchase": "{0} kauft von {1} Gebiet, um die gemeinsame Grenze zu begradigen: {2}.",
+  "chronicle.border_sale": "{0} verkauft {1} ein Stück Land, das es nicht halten konnte: {2}.",
+  "chronicle.border_dispute": "{0} meldet einen Grenzstreit mit {1} an: Mit der Linie zwischen ihnen kann keine der beiden Seiten leben.",
+  "Refused to settle our border": "Haben eine Einigung über unsere Grenze abgelehnt"
+}

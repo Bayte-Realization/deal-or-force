@@ -1,0 +1,17 @@
+{
+  "PEOPLES": "HALKLAR",
+  "FAITHS": "İNANÇLAR",
+  "TRADES": "MESLEKLER",
+  "POLITICS": "SİYASET",
+  "SOCIAL CLASSES": "TOPLUMSAL SINIFLAR",
+  "SECTORS": "SEKTÖRLER",
+  "Lower class": "Alt sınıf",
+  "Middle class": "Orta sınıf",
+  "Upper class": "Üst sınıf",
+  "Services": "Hizmetler",
+  "Ownership": "Mülkiyet",
+  "{0} people lean this way": "{0} kişi bu yöne eğilim gösteriyor",
+  "The position the government itself holds. What it holds here is the mandate it governs this region with.": "Hükûmetin bizzat savunduğu konum. Buradaki payı, bu bölgeyi yönettiği yetkiyi oluşturur.",
+  "An opposition position. A region whose largest leaning is not the government's is a region nobody in the capital is speaking for.": "Muhalefet konumu. En güçlü eğilimi hükûmetinkiyle örtüşmeyen bir bölge, başkentte kimsenin sözcülüğünü yapmadığı bir bölgedir.",
+  "Everyone the country has, by how well off they are": "Refah düzeylerine göre ülkedeki herkes"
+}

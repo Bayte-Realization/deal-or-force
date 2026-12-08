@@ -1,0 +1,21 @@
+{
+  "Plan strike on armed forces": "策划打击敌军部队",
+  "Plan strike on cities": "策划打击敌国城市",
+  "Nuclear strike planning": "核打击行动规划",
+  "Choose the country explicitly. No order is sent while you are choosing or reviewing.": "请明确选定目标国家。在挑选目标或核对方案期间，不会真正发出任何打击命令。",
+  "Nuclear target country": "目标国家",
+  "Choose a target country…": "选择一个目标国家…",
+  "Only opponents in active interstate wars are listed. Selecting a country does not start a war or bypass readiness, cost or cooldown.": "此处仅列出正在进行的国家间战争中的敌方交战国。选定国家不会直接开战，也无法绕过战备要求、消耗代价或冷却限制。",
+  "Type of strike": "打击类型",
+  "Enemy armed forces": "敌方武装部队",
+  "Enemy cities": "敌方城市",
+  "Review nuclear strike": "核对核打击方案",
+  "Choose a target country before reviewing the order.": "请先选定目标国家，再核对打击命令。",
+  "Target country: {0}\nTarget region: {1}\nOrder cost: {2:0} political credit": "目标国家：{0}\n目标地区：{1}\n下令代价：{2:0} 点政治点数",
+  "No eligible target": "没有符合条件的目标",
+  "Give the order against {0}": "下达对 {0} 的打击命令",
+  "Check the named country and strike type. Confirming gives the order; Escape cancels.": "请再次核对上述国家名称与打击方式。点击确认即正式发令；按 Escape 键可取消。",
+  "Order sent to the host. Awaiting confirmation.": "指令已发送至主机。正在等待确认。",
+  "The selected country is not an opponent in an active interstate war.": "所选国家并非当前进行中的国家间战争敌方交战国。",
+  "No eligible city target exists in the selected country.": "所选国家境内没有符合城市打击条件的目标。"
+}

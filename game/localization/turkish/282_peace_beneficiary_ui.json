@@ -1,0 +1,9 @@
+{
+  "Peace beneficiary": "Barış lehdarı",
+  "Unavailable recipient: {0}": "Uygun olmayan alıcı: {0}",
+  "One recipient per proposal. Territory, reparations, trade and subject terms go to the selected country.": "Teklif başına tek alıcı. Toprak, tazminat, ticaret ve tabi devlet şartları seçili ülkeye gider.",
+  "Independent release is not an award to an ally; choose your own country for this term.": "Bağımsız bırakma bir müttefike verilen ödül değildir; bu şart için kendi ülkeni seç.",
+  "The whole package goes to {0}.": "Paketin tamamı {0} ülkesine gider.",
+  "Striped ground is occupation, not ownership. The solid preview uses the beneficiary's colour; nothing changes until acceptance.": "Çizgili toprak işgaldir, mülkiyet değil. Düz önizleme lehdarın rengini kullanır; kabul edilene kadar hiçbir şey değişmez.",
+  "These terms can be offered; a human player must confirm.": "Bu şartlar teklif edilebilir; insan bir oyuncunun onaylaması gerekir."
+}

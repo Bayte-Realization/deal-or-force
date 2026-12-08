@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "Ekrana kimse dokunmadığında kare hızı",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "Son dokunuştan iki saniye sonra görüntü bu hızla çizilir. Dokunulmayan harita daha hızlı değişmez; bu sayede daha az kare yeniden çizilir, telefon daha serin kalır ve daha serin bir telefon dünyayı daha uzun süre hızlı çalıştırır. Bir dokunuş tam hızı hemen geri getirir.",
+  "Same as with touches": "Dokunurkenkiyle aynı"
+}

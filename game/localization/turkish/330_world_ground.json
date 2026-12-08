@@ -1,0 +1,15 @@
+{
+  "Night lights": "Gece ışıkları",
+  "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.": "Dünyanın zenginliği ve savaşları, geceleyin yeryüzünden okunur: Her eyalet bölgesinin zenginliği ölçüsünde parlar, şehirleri en parlaktır ve savaşın yıktığı yerler karanlığa gömülür. Gece tarafı, oyun sürerken gecenin dünyayı yavaşça dolaşmasını sağlar. Tüm harita, her yeri gece tutar. Kapalı, haritayı gece olmadan çizer. Kâğıt görünümlerinde ve renkli harita modlarında gece yer almaz. Oynanışı değiştirmeden anında uygulanır.",
+  "map.night_lights.night": "Gece tarafı",
+  "map.night_lights.always": "Tüm harita",
+  "map.night_lights.off": "Kapalı",
+  "Seasons on the ground": "Yeryüzünde mevsimler",
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "Kış, kar erimesi ve bahar taşkınları simülasyonda oldukları yerde araziye çizilir: mevsimin yolları kapattığı yerlerde kar, erime sırasında çamur, taşan nehirler ve buz tutmuş göller. Yollar ve nehir geçişleri gibi takvimi ve enlemi izler. Kapalı tüm yıl aynı zemini çizer. Kâğıt görünümlerinde ve renkli harita modlarında gösterilmez. Oynanışı değiştirmeden anında uygulanır.",
+  "Night lights brightness": "Gece ışıkları parlaklığı",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "Haritanın gece tarafında kasaba ve şehirlerin ne kadar parlak yanacağı. %100 tasarlanan görünümdür, %0 ışıksız bir gece bırakır. Anında uygulanır.",
+  "LIGHTS": "IŞIKLAR",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "Haritadaki şehir ışıkları ve gece. Gizlemek veya göstermek için bas — ayarlardaki aynı seçenek.",
+  "shell.night_lights": "Gece ışıkları",
+  "shell.night_lights_tip": "Geceyi ve şehirlerin ışıklarını haritadan kaldır veya geri getir."
+}

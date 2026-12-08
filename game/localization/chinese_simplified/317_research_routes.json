@@ -1,0 +1,12 @@
+{
+  "Search discoveries, effects or IDs…": "搜索科研发现、效果或 ID…",
+  "ROUTE TO DISCOVERY": "前置解锁路线",
+  "Route estimate unavailable.": "无法估算路线。",
+  "Dependencies · Alt+wheel: zoom": "依赖关系 · Alt+滚轮：缩放",
+  "Inspect next prerequisite": "查看下一项前置条件",
+  "This route contains missing or cyclic prerequisites. Check the content package.": "该路线包含缺失或循环的前置条件，请检查数据包内容。",
+  "{0} discoveries remaining · {1} points in total": "还需 {0} 项发现 · 总计 {1} 点科研点",
+  "About {0} week(s) for the route at today's pace.": "按当前科研速度，整条路线约需 {0} 周。",
+  "Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.": "并非自动研究队列。此处已扣除已掌握科研与已投入点数；沿途研究开销与速率仍可能变动。",
+  "… and {0} more discoveries": "… 另有 {0} 项发现"
+}

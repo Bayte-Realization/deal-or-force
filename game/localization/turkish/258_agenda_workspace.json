@@ -1,0 +1,20 @@
+{
+  "Review initiatives without changing the world. Only the action button issues an order.": "Dünyayı değiştirmeden girişimleri incele. Yalnızca eylem düğmesi emir verir.",
+  "Agenda section": "Gündem bölümü",
+  "Agenda status filter": "Gündem durum filtresi",
+  "Agenda search": "Gündem araması",
+  "Find an initiative or ID...": "Bir girişim veya kimlik ara...",
+  "National agenda · treasury {0}": "Ulusal gündem · hazine {0}",
+  "{0} entries · page {1}/{2}": "{0} kayıt · sayfa {1}/{2}",
+  "Nothing matches these filters.": "Bu filtrelere uyan hiçbir şey yok.",
+  "No initiative selected": "Seçili girişim yok",
+  "Change the search or status filter to see other initiatives.": "Diğer girişimleri görmek için aramayı veya durum filtresini değiştir.",
+  "Active promise": "Etkin vaat",
+  "All statuses": "Tüm durumlar",
+  "Promises": "Vaatler",
+  "Goals": "Hedefler",
+  "Agenda status: Ready": "Hazır",
+  "Agenda status: Blocked": "Engelli",
+  "Agenda status: Active": "Etkin",
+  "Agenda status: Completed": "Tamamlandı"
+}

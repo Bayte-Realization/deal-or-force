@@ -1,0 +1,8 @@
+{
+  "⚓ waiting for ships at {0}": "⚓ 於{0}候船中",
+  "⚓ to the ships at {0}": "⚓ 正前往{0}登船",
+  "⚓ {0:N0} aboard, landing at {1}": "⚓ 已上船 {0:N0}，正前往{1}登陸",
+  "⚓ aboard {0}, landing at {1}": "⚓ 已登上{0}，正前往{1}登陸",
+  "⚓ waiting at {0} for {1}": "⚓ 於{0}等待{1}",
+  "⚓ marching to {0} to board {1}": "⚓ 正行軍至{0}搭乘{1}"
+}

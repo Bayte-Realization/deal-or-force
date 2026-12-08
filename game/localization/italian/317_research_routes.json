@@ -1,0 +1,12 @@
+{
+  "Search discoveries, effects or IDs…": "Cerca scoperte, effetti o ID…",
+  "ROUTE TO DISCOVERY": "PERCORSO VERSO LA SCOPERTA",
+  "Route estimate unavailable.": "Stima del percorso non disponibile.",
+  "Dependencies · Alt+wheel: zoom": "Dipendenze · Alt+rotella: zoom",
+  "Inspect next prerequisite": "Esamina il prossimo prerequisito",
+  "This route contains missing or cyclic prerequisites. Check the content package.": "Questo percorso contiene prerequisiti mancanti o ciclici. Controlla il pacchetto contenuti.",
+  "{0} discoveries remaining · {1} points in total": "Rimangono {0} scoperte · {1} punti in totale",
+  "About {0} week(s) for the route at today's pace.": "Circa {0} settimana/e per il percorso al ritmo attuale.",
+  "Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.": "Non è una coda automatica. Le scoperte note e i punti investiti vengono scalati. Costi e ritmo della ricerca possono cambiare lungo il percorso.",
+  "… and {0} more discoveries": "… e altre {0} scoperte"
+}

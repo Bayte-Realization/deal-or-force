@@ -1,0 +1,23 @@
+{
+  "chronicle.secession": "{0} 喺 {3} 脫離 {1} 獨立，而 {1} 決定放手唔打。",
+  "chronicle.secession_contested": "{0} 喺 {3} 脫離 {1} 獨立。{1} 即刻開戰想搶返塊地。",
+  "chronicle.civil_war": "{1} 爆發內戰：{0} 拿起武器起義，佔住 {3} 同周邊地區。",
+  "rising.salvation_front": "{0}救國陣線",
+  "rising.transitional_council": "{0}過渡委員會",
+  "rising.revolutionary_front": "{0}革命陣線",
+  "{0} War of Independence": "{0}獨立戰爭",
+  "{0} Civil War": "{0}內戰",
+  "The movement has not taken up arms.": "呢場運動仲未拿起武器。",
+  "Peaceful campaign": "和平抗爭",
+  "Militant activism": "激進抗爭",
+  "Armed struggle": "武裝鬥爭",
+  "Terror": "恐怖襲擊",
+  "It has turned to {0}.": "佢已經轉向採取：{0}。",
+  "It has turned back to {0}.": "佢已經退返轉頭採取：{0}。",
+  "Methods · {0}{1}": "手段 · {0}{1}",
+  " · hardening": " · 越趨激進",
+  " · softening": " · 趨向緩和",
+  "How far the movement will go: a peaceful campaign, militant activism, armed struggle or terror. Its followers' radicalism, crackdowns and backers' weapons push it towards violence; standing in the world and ground it governs pull it back. Past the mark it can rise in arms.": "呢場運動肯去到幾盡：和平抗爭、激進抗爭、武裝鬥爭定恐怖襲擊。支持者嘅激進程度、鎮壓行動同埋背後金主運嚟嘅武器會推佢走向暴力；國際認受性同自己管治嘅地盤就會拉返佢轉頭。過咗條界線就隨時會武装起義。",
+  "chronicle.movement_radicalised": "{0} 轉用更強硬嘅手段：{2}。",
+  "chronicle.movement_moderated": "{0} 放軟咗手腳：{2}。"
+}

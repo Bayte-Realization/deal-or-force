@@ -1,0 +1,408 @@
+{
+  "_meta": {
+    "scenario_date": "1854-01-01",
+    "scenario_name": "Concert of Europe and the Eastern Question",
+    "source": "Section 5.3 design; Wikidata CC0; uncopyrightable historical dates & treaty facts"
+  },
+  "opening_wars": [
+    {
+      "name": "Crimean War",
+      "attacker": "OTT",
+      "defender": "RUS",
+      "justification": "irredentism",
+      "claim": [
+        "Crimea"
+      ],
+      "memories": [
+        "declared_war_on_us",
+        "fought_a_war"
+      ],
+      "front_share": 0.85
+    },
+    {
+      "name": "Taiping Civil War",
+      "attacker": "TPG",
+      "defender": "QIN",
+      "justification": "scenario",
+      "claim": [
+        "Jiangsu|Anhui"
+      ],
+      "memories": [
+        "declared_war_on_us",
+        "fought_a_war"
+      ],
+      "front_share": 0.9
+    },
+    {
+      "name": "Caucasian War",
+      "attacker": "RUS",
+      "defender": "IMA",
+      "justification": "scenario",
+      "claim": [
+        "Chechnya|Dagestan"
+      ],
+      "memories": [
+        "fought_a_war"
+      ],
+      "front_share": 0.65
+    },
+    {
+      "name": "Circassian War",
+      "attacker": "RUS",
+      "defender": "CIR",
+      "justification": "scenario",
+      "claim": [
+        "Krasnodar"
+      ],
+      "memories": [
+        "fought_a_war"
+      ],
+      "front_share": 0.55
+    }
+  ],
+  "wars": [
+    {
+      "id": "crimean_russo_turkish_war",
+      "name": "Crimean War (Russo-Turkish Theater)",
+      "start_date": "1853-10-16",
+      "attackers": [
+        "OTT"
+      ],
+      "defenders": [
+        "RUS"
+      ],
+      "region": "ua_43",
+      "theater_regions": [
+        "ua_43",
+        "tr_08",
+        "ro_is"
+      ],
+      "note": "OTT declared war Oct 1853; GBR & FRA enter 1854-03-27/28."
+    },
+    {
+      "id": "taiping_civil_war",
+      "name": "Taiping Civil War",
+      "start_date": "1850-12-01",
+      "attackers": [
+        "TPG"
+      ],
+      "defenders": [
+        "QIN"
+      ],
+      "region": "cn_js",
+      "theater_regions": [
+        "cn_js",
+        "cn_ah",
+        "cn_hb",
+        "cn_gx"
+      ],
+      "note": "Taiping Heavenly Kingdom holds Nanjing and middle Yangtze."
+    },
+    {
+      "id": "nian_rebellion",
+      "name": "Nian Rebellion",
+      "start_date": "1851-01-01",
+      "attackers": [],
+      "defenders": [
+        "QIN"
+      ],
+      "insurgent_factions": [
+        "qin_nian"
+      ],
+      "region": "cn_ah",
+      "note": "Northern Anhui/Henan agrarian insurrection against Qing rule."
+    },
+    {
+      "id": "caucasian_war",
+      "name": "Caucasian War",
+      "start_date": "1817-01-01",
+      "attackers": [
+        "RUS"
+      ],
+      "defenders": [
+        "IMA",
+        "CIR"
+      ],
+      "region": "ru_ce",
+      "theater_regions": [
+        "ru_ce",
+        "ru_da",
+        "ru_kda"
+      ],
+      "note": "Imam Shamil & Circassian resistance against Russian Empire."
+    },
+    {
+      "id": "toucouleur_jihad",
+      "name": "Toucouleur Campaigns",
+      "start_date": "1852-09-01",
+      "attackers": [
+        "TOK"
+      ],
+      "defenders": [
+        "SOK"
+      ],
+      "region": "ml_1",
+      "theater_regions": [
+        "ml_1",
+        "ml_2"
+      ],
+      "note": "Umar Tall expansion across Upper Niger and Senegal valleys."
+    }
+  ],
+  "movements": [
+    {
+      "id": "qin_nian",
+      "movement_code": "NIAN",
+      "name": "Nian Rebellion",
+      "parent": "QIN",
+      "peoples": [
+        "han"
+      ],
+      "faiths": [
+        "folk"
+      ],
+      "headquarters": "cn_ah",
+      "homeland": [
+        "cn_ah",
+        "cn_ha",
+        "cn_sd"
+      ],
+      "sponsors": [],
+      "cadres": 45000,
+      "government": "provisional_government",
+      "ideology": "agrarianism",
+      "war_with_parent": true
+    },
+    {
+      "id": "aut_hungary_1854",
+      "movement_code": "HNGA",
+      "name": "Hungarian Constitutional Opposition",
+      "parent": "AUT",
+      "peoples": [
+        "hungarian"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "hu_bu",
+      "homeland": [
+        "hu_bu"
+      ],
+      "sponsors": [],
+      "cadres": 0,
+      "government": "parliamentary_republic",
+      "ideology": "liberalism",
+      "war_with_parent": false
+    },
+    {
+      "id": "rus_poland_1854",
+      "movement_code": "POLN",
+      "name": "Polish National Underground",
+      "parent": "RUS",
+      "peoples": [
+        "polish"
+      ],
+      "faiths": [
+        "catholic"
+      ],
+      "headquarters": "pl_mz",
+      "homeland": [
+        "pl_mz",
+        "pl_ld",
+        "pl_lu"
+      ],
+      "sponsors": [],
+      "cadres": 0,
+      "government": "provisional_government",
+      "ideology": "nationalism",
+      "war_with_parent": false
+    }
+  ],
+  "tensions": [
+    {
+      "between": [
+        "OTT",
+        "RUS"
+      ],
+      "structural": 85,
+      "tension": 95,
+      "grievance": [
+        85,
+        85
+      ]
+    },
+    {
+      "between": [
+        "GBR",
+        "RUS"
+      ],
+      "structural": 65,
+      "tension": 75,
+      "grievance": [
+        55,
+        60
+      ]
+    },
+    {
+      "between": [
+        "FRA",
+        "RUS"
+      ],
+      "structural": 60,
+      "tension": 72,
+      "grievance": [
+        50,
+        55
+      ]
+    },
+    {
+      "between": [
+        "QIN",
+        "TPG"
+      ],
+      "structural": 95,
+      "tension": 100,
+      "grievance": [
+        95,
+        95
+      ]
+    },
+    {
+      "between": [
+        "AUT",
+        "SAR"
+      ],
+      "structural": 70,
+      "tension": 65,
+      "grievance": [
+        60,
+        75
+      ]
+    },
+    {
+      "between": [
+        "AUT",
+        "PRU"
+      ],
+      "structural": 45,
+      "tension": 40,
+      "grievance": [
+        35,
+        40
+      ]
+    },
+    {
+      "between": [
+        "ARG",
+        "BUE"
+      ],
+      "structural": 65,
+      "tension": 60,
+      "grievance": [
+        55,
+        60
+      ]
+    }
+  ],
+  "horizon_events": [
+    {
+      "id": "orange_river_convention",
+      "date": "1854-02-23",
+      "nations": [
+        "GBR",
+        "OFS"
+      ],
+      "title": "Bloemfontein (Orange River) Convention",
+      "summary": "GBR recognizes independence of Orange Free State (OFS)."
+    },
+    {
+      "id": "plan_of_ayutla",
+      "date": "1854-03-01",
+      "nations": [
+        "MEX"
+      ],
+      "title": "Plan of Ayutla",
+      "summary": "Liberal rebellion triggers overthrow of Santa Anna and La Reforma."
+    },
+    {
+      "id": "crimean_anglo_french_entry",
+      "date": "1854-03-27",
+      "nations": [
+        "GBR",
+        "FRA",
+        "RUS",
+        "OTT"
+      ],
+      "title": "Britain & France Declare War on Russia",
+      "summary": "Western powers join OTT in the Crimean War (SAR joins Jan 1855)."
+    },
+    {
+      "id": "convention_of_kanagawa",
+      "date": "1854-03-31",
+      "nations": [
+        "USA",
+        "JPN"
+      ],
+      "title": "Convention of Kanagawa",
+      "summary": "Perry expedition opens Shimoda and Hakodate ports, ending Sakoku isolation."
+    }
+  ],
+  "key_dependencies_seed": [
+    {
+      "overlord": "GBR",
+      "subject": "EIC",
+      "type": "dominion",
+      "note": "East India Company Charter Act 1853"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "HYD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "OUD",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "EIC",
+      "subject": "GWA",
+      "type": "protectorate"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "MOL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "WAL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "SRB",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "EGY",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TUN",
+      "type": "client"
+    },
+    {
+      "overlord": "SWE",
+      "subject": "NOR",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "NLD",
+      "subject": "LUX",
+      "type": "personal_union"
+    }
+  ]
+}

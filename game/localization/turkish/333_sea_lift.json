@@ -1,0 +1,10 @@
+{
+  "No formation free to go by sea.": "Deniz yoluyla gidebilecek boşta birlik yok.",
+  "No coast near there that our formations may land on.": "Orada birliklerimizin çıkarma yapabileceği yakın bir kıyı yok.",
+  "No port of ours on that sea that these formations can march to.": "O denizde bu birliklerin yürüyebileceği bize ait bir liman yok.",
+  "No free fleet of ours on that sea.": "O denizde boşta kendi filomuz yok.",
+  "No free fleet can carry {0:0.#} divisions; the largest carries {1:0.#}. Send fewer, or merge fleets.": "Hiçbir boşta filo {0:0.#} tümen taşıyamaz; en büyüğü {1:0.#} taşır. Daha az gönder veya filoları birleştir.",
+  "The fleet cannot reach that port by sea.": "Filo o limana deniz yoluyla ulaşamaz.",
+  "By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.": "Denizden: {0:N0} birlik {1} konumuna yürür; {2} onları gemiye alır ve {3} kıyısına çıkarır.",
+  "Not by sea either:": "Deniz yoluyla da değil:"
+}

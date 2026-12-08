@@ -1,0 +1,11 @@
+{
+  "This exercise needs funding and an operational air formation at a controlled base": "此項演習需要經費，並須於受控基地駐有具備戰力的航空編隊",
+  "This exercise needs funding and serviceable ships not in combat or carrying troops": "此項演習需要經費，並須有非交戰亦非運兵中的可用艦艇",
+  "Select a valid country.": "請選擇一個有效的國家。",
+  "Insufficient army experience: need 25, available {0:0.#}.": "陸軍經驗不足：需要 25 點，目前可用 {0:0.#} 點。",
+  "Insufficient treasury to organize field maneuvers.": "國庫資金不足，無法籌辦野外演習。",
+  "Select a friendly army.": "請選擇一支友方陸軍部隊。",
+  "Formations in battle cannot be retrained.": "正在交戰的編隊無法接受整訓。",
+  "Insufficient army experience: need {0:0}, available {1:0.#}.": "陸軍經驗不足：需要 {0:0} 點，目前可用 {1:0.#} 點。",
+  "chronicle.military_exercises_conducted": "{0} 舉行了大規模陸軍野外演習。"
+}

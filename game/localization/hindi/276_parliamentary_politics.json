@@ -1,0 +1,15 @@
+{
+  "PARLIAMENT & CAUCUSES": "संसद और संसदीय दल",
+  "Ruling Majority": "सत्तारूढ़ बहुमत",
+  "Opposition Coalition": "विपक्षी गठबंधन",
+  "Anti-War Caucus": "युद्ध-विरोधी गुट",
+  "Peace Mandate Active": "शांति जनादेश सक्रिय",
+  "Military Budget Restraint": "सैन्य बजट संयम",
+  "Parliamentary Discontent": "संसदीय असंतोष",
+  "Priority Demand: {0}": "प्राथमिकता माँग: {0}",
+  "chronicle.parliament_peace_mandate": "{0}: संसद ने तत्काल शांति वार्ता की माँग करते हुए युद्ध-विरोधी प्रस्ताव पारित किया.",
+  "chronicle.parliament_minister_supported": "{0}: संसद ने सर्वदलीय समर्थन से {3} में नियुक्ति की पुष्टि की.",
+  "chronicle.parliament_law_supported": "{0}: संसद ने विधायी गुटों के साथ आम सहमति के बाद {3} पारित किया.",
+  "modifier.parliament_anti_war_budget": "संसदीय सैन्य बजट संयम",
+  "modifier.parliament_peace_mandate": "संसदीय शांति जनादेश"
+}

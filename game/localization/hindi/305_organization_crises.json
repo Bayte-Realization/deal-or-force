@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0} ने {2} से बेहतर शर्तों की माँग की है, अन्यथा वह बाहर निकल सकता है.",
+  "chronicle.organization_concession": "{0} ने रियायत देकर {1} को {2} में बनाए रखा.",
+  "chronicle.organization_exit_vote": "{0} ने {2} से बाहर निकलने के पक्ष में मतदान किया.",
+  "chronicle.organization_crisis_passed": "{2} के साथ {0} का संकट टल गया; वह संगठन में बना रहेगा.",
+  "Membership crises are disabled.": "सदस्यता संकट बंद हैं.",
+  "Your country is already bargaining with this organization.": "आपका देश पहले से ही इस संगठन के साथ मोलभाव कर रहा है.",
+  "Another member's crisis is under way; one at a time.": "किसी अन्य सदस्य का संकट पहले से जारी है; एक समय में एक ही.",
+  "Too few members to bargain with; leaving is the only lever.": "मोलभाव करने के लिए सदस्य बहुत कम हैं; बाहर निकलना ही एकमात्र उपाय है.",
+  "Better terms can be demanded again in {0} days.": "{0} दिनों में फिर से बेहतर शर्तों की माँग की जा सकती है.",
+  "No member is bargaining for better terms.": "कोई भी सदस्य बेहतर शर्तों के लिए मोलभाव नहीं कर रहा है.",
+  "A country cannot buy itself back.": "कोई देश स्वयं को वापस नहीं खरीद सकता.",
+  "A concession costs {0}; the treasury holds {1}.": "एक रियायत की लागत {0} है; राजकोष में {1} हैं.",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "सदस्यता संकट: {0} बेहतर शर्तों की माँग कर रहा है; बाहर निकलने पर मतदान {1} दिनों में होगा.",
+  "Demand better terms": "बेहतर शर्तों की माँग करें",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "सदस्यता संकट शुरू करें: आधे वर्ष तक अन्य सदस्य आपके राजकोष में रियायत देकर आपके देश को मना सकते हैं. यदि कोई ऐसा नहीं करता, तो कुछ भी आपको बाहर जाने के लिए बाध्य नहीं करता - बाहर निकलना आपका अपना निर्णय बना रहता है.",
+  "Make a concession ({0})": "रियायत दें ({0})",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "मोलभाव कर रहे सदस्य को बने रहने के लिए भुगतान करें: वर्षों तक उसकी अपनापन की भावना बढ़ती है और वह आपके देश के बारे में बेहतर सोचता है. संकट समाप्त हो जाता है.",
+  "Paid to keep us in the organization": "हमें संगठन में बनाए रखने के लिए भुगतान किया"
+}

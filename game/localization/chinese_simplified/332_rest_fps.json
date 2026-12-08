@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "无触控操作时帧率",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "最后一次触碰屏幕两秒后，画面将按此帧率绘制。没人操作时地图变化并不更快，少绘冗余帧能让手机保持凉爽，而凉爽的机身就能更久、更快地演算世界。一旦触碰立即恢复全帧率。",
+  "Same as with touches": "与触控时保持一致"
+}

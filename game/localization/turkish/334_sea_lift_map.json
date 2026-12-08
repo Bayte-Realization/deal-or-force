@@ -1,0 +1,8 @@
+{
+  "⚓ waiting for ships at {0}": "⚓ {0} konumunda gemileri bekliyor",
+  "⚓ to the ships at {0}": "⚓ {0} konumundaki gemilere",
+  "⚓ {0:N0} aboard, landing at {1}": "⚓ {0:N0} gemide, {1} kıyısına çıkarma",
+  "⚓ aboard {0}, landing at {1}": "⚓ {0} gemisinde, {1} kıyısına çıkarma",
+  "⚓ waiting at {0} for {1}": "⚓ {0} konumunda {1} bekliyor",
+  "⚓ marching to {0} to board {1}": "⚓ {0} konumuna gidiyor, biniş: {1}"
+}

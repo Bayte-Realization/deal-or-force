@@ -1,0 +1,375 @@
+{
+  "_meta": {
+    "scenario_date": "1619-01-01",
+    "notes": [
+      "Bohemian Revolt underway since May 1618; Ferdinand II elected Emperor Aug 1619.",
+      "Twelve Years Truce ESP-NLD expires 1621-04-09.",
+      "Truce of Deulino PLC-RUS signed Dec 1618; Treaty of Serav OTT-IRN Sep 1618."
+    ]
+  },
+  "alliances": [
+    {
+      "name": "Protestant Union (Evangelical Union)",
+      "members": [
+        "PAL",
+        "HES",
+        "WUR",
+        "BAD",
+        "BRG",
+        "STR",
+        "ULC",
+        "NUR"
+      ]
+    },
+    {
+      "name": "Catholic League (Reichstag Defense)",
+      "members": [
+        "BAV",
+        "MAI",
+        "KOL",
+        "TRI",
+        "WBG",
+        "MNS",
+        "SLZ",
+        "AUG",
+        "PAS"
+      ]
+    },
+    {
+      "name": "Habsburg Dynastic Pact",
+      "members": [
+        "HAB",
+        "ESP"
+      ]
+    },
+    {
+      "name": "Franco-Dutch Alignment",
+      "members": [
+        "FRA",
+        "NLD"
+      ]
+    }
+  ],
+  "organizations": [
+    {
+      "name": "Holy Roman Empire (Reichsverband)",
+      "charter": "cooperation",
+      "doctrine": "sovereign_equality",
+      "members": [
+        "HAB",
+        "BOH",
+        "BAV",
+        "PAL",
+        "SAX",
+        "BRG",
+        "HES",
+        "WUR",
+        "BAD",
+        "BRU",
+        "MEK",
+        "POM",
+        "MAI",
+        "KOL",
+        "TRI",
+        "MNS",
+        "WBG",
+        "SLZ",
+        "HAM",
+        "BRE",
+        "AUG",
+        "HOL",
+        "MAG",
+        "REG",
+        "ULC",
+        "STR",
+        "LOR",
+        "FRK",
+        "NUR",
+        "SXW",
+        "OSN",
+        "PAS"
+      ]
+    }
+  ],
+  "subjects": [
+    {
+      "overlord": "ESP",
+      "subject": "PRT",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "ENG",
+      "subject": "SCO",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "ENG",
+      "subject": "IRL",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "DNK",
+      "subject": "HOL",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "PLC",
+      "subject": "KUR",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "CRK",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TRA",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "MOL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "WAL",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "EGY",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TUN",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "DZA",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "TRP",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "HDJ",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "RAG",
+      "type": "client"
+    },
+    {
+      "overlord": "MIG",
+      "subject": "KOR",
+      "type": "client"
+    },
+    {
+      "overlord": "MIG",
+      "subject": "RYU",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "MEW",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "AMB",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "MRW",
+      "type": "client"
+    }
+  ],
+  "guarantees": [
+    {
+      "by": "NLD",
+      "to": [
+        "BRE",
+        "HAM"
+      ]
+    },
+    {
+      "by": "ESP",
+      "to": [
+        "GEN",
+        "MCO"
+      ]
+    },
+    {
+      "by": "FRA",
+      "to": [
+        "CHE",
+        "AND"
+      ]
+    },
+    {
+      "by": "PAP",
+      "to": [
+        "SMR"
+      ]
+    }
+  ],
+  "pacts": [
+    [
+      "ESP",
+      "NLD"
+    ],
+    [
+      "PLC",
+      "RUS"
+    ],
+    [
+      "OTT",
+      "IRN"
+    ],
+    [
+      "HAB",
+      "VNC"
+    ]
+  ],
+  "rivalries": [
+    {
+      "between": [
+        "BOH",
+        "HAB"
+      ],
+      "opinion": -95,
+      "why": "Active Bohemian Revolt (since May 1618)"
+    },
+    {
+      "between": [
+        "PAL",
+        "BAV"
+      ],
+      "opinion": -75,
+      "why": "Protestant Union vs Catholic League leadership rivalry"
+    },
+    {
+      "between": [
+        "LJN",
+        "MIG"
+      ],
+      "opinion": -95,
+      "why": "Nurhaci Seven Grievances & Liaodong War"
+    },
+    {
+      "between": [
+        "MUG",
+        "AHM"
+      ],
+      "opinion": -85,
+      "why": "Mughal-Ahmadnagar Deccan War (Malik Ambar)"
+    },
+    {
+      "between": [
+        "PRT",
+        "NLD"
+      ],
+      "opinion": -85,
+      "why": "Dutch-Portuguese Spice Wars in East Indies & Brazil"
+    },
+    {
+      "between": [
+        "OTT",
+        "PLC"
+      ],
+      "opinion": -65,
+      "why": "Moldavian Magnate Wars & Cossack-Tatar raids"
+    },
+    {
+      "between": [
+        "SWE",
+        "PLC"
+      ],
+      "opinion": -70,
+      "why": "Vasa dynastic claim & Livonian struggle"
+    },
+    {
+      "between": [
+        "OTT",
+        "IRN"
+      ],
+      "opinion": -60,
+      "why": "Post-Treaty of Serav geopolitical rivalry"
+    },
+    {
+      "between": [
+        "ESP",
+        "FRA"
+      ],
+      "opinion": -55,
+      "why": "Habsburg-Bourbon strategic encirclement"
+    },
+    {
+      "between": [
+        "ESP",
+        "MAP"
+      ],
+      "opinion": -90,
+      "why": "Arauco War in southern Chile"
+    },
+    {
+      "between": [
+        "MTR",
+        "BAN"
+      ],
+      "opinion": -75,
+      "why": "Mataram hegemonic campaigns across Java"
+    },
+    {
+      "between": [
+        "ATJ",
+        "JOH"
+      ],
+      "opinion": -75,
+      "why": "Strait of Malacca supremacy campaigns"
+    }
+  ],
+  "friendships": [
+    {
+      "between": [
+        "HAB",
+        "ESP"
+      ],
+      "opinion": 85,
+      "why": "Austrian and Spanish Habsburg branches"
+    },
+    {
+      "between": [
+        "BOH",
+        "TRA"
+      ],
+      "opinion": 65,
+      "why": "Anti-Habsburg Protestant solidarity"
+    },
+    {
+      "between": [
+        "MIG",
+        "KOR"
+      ],
+      "opinion": 75,
+      "why": "Imjin alliance and joint anti-Later Jin defense"
+    },
+    {
+      "between": [
+        "PRT",
+        "KOC"
+      ],
+      "opinion": 55,
+      "why": "Portuguese Cochin Malabar alliance"
+    }
+  ]
+}

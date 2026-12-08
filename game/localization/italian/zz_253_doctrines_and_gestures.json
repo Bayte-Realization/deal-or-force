@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "dottrina terrestre",
+  "air doctrine": "dottrina aerea",
+  "naval doctrine": "dottrina navale",
+  "general doctrine": "dottrina generale",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "Quattro scaffali di manuali di guerra — terra, aria, mare e stato maggiore — e ogni scaffale ospita un libro alla volta. Gli scaffali si studiano in parallelo: una marina non dimentica il proprio libro perché l'esercito ha riscritto il suo. Gli articoli si pagano con l'esperienza della rispettiva forza armata; il libro dello stato maggiore si paga in credito politico. Un corso accelerato costa di più e ha effetto immediato. {0}, e quell'arma reimpara ciò che credeva di sapere, finché i nuovi articoli non sono assimilati.",
+  "Abandoning a book on a shelf costs {0} political points": "Abbandonare un libro su uno scaffale costa {0} punti politici",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "Scaffale vuoto. Il primo articolo di qualsiasi libro non costa punti politici; abbandonarlo in seguito, sì.",
+  "{0}/week · next staff article {1}": "{0}/sett. · prossimo articolo di stato maggiore {1}",
+  "This service is already learning an article.": "Quest'arma sta già apprendendo un articolo.",
+  "Doctrine of the shock": "Dottrina dell'urto",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "La guerra come un solo colpo in un punto: corazzati, concentrazione e inseguimento, senza trattenere nulla per il secondo giorno.",
+  "Doctrine of infiltration": "Dottrina dell'infiltrazione",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "La guerra dall'interno della posizione nemica: pattuglie, squadre d'assalto e piccole unità padrone del terreno su cui stanno.",
+  "Doctrine of the long reach": "Dottrina del lungo raggio",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "Guerra contro il paese del nemico anziché contro il suo esercito: autonomia, basi e una campagna volata per mesi.",
+  "Doctrine of the undersea": "Dottrina della guerra sottomarina",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "Guerra al naviglio nemico: sommergibili, branchi e un blocco che non richiede una linea di battaglia.",
+  "Doctrine of the general staff": "Dottrina dello stato maggiore generale",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "La guerra come organizzazione: piani che reggono al contatto, intelligence che arriva in tempo e uno stato maggiore capace di cambiare idea.",
+  "Doctrine of national mobilisation": "Dottrina della mobilitazione nazionale",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "La guerra come l'intero peso di un paese: registri, fabbriche, trasporti e la volontà politica di tenerli in moto."
+}

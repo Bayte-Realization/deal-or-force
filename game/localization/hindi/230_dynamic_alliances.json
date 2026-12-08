@@ -1,0 +1,19 @@
+{
+  "chronicle.alliance_strained": "{0} और {1} के बीच का गठबंधन तनाव में है.",
+  "chronicle.alliance_ended": "{0} ने {1} के साथ अपना गठबंधन समाप्त कर दिया.",
+  "Alliance cohesion": "गठबंधन की एकजुटता",
+  "At risk": "ख़तरे में",
+  "Holding together": "एकजुट बना हुआ",
+  "Reaffirm alliance": "गठबंधन की पुनः पुष्टि करें",
+  "Existing commitment": "मौजूदा प्रतिबद्धता",
+  "Mutual opinion": "परस्पर धारणा",
+  "Political differences": "राजनीतिक मतभेद",
+  "Reputation risk": "प्रतिष्ठा जोखिम",
+  "Shared trade": "साझा व्यापार",
+  "Mutual assurances": "परस्पर आश्वासन",
+  "Sanctions against an ally": "सहयोगी के विरुद्ध प्रतिबंध",
+  "Fighting together": "साथ मिलकर युद्ध",
+  "Conflicting commitments": "परस्पर विरोधी प्रतिबद्धताएँ",
+  "Bounded trust": "सीमित विश्वास",
+  "Restore trust by {0:P0}. Available every {1} days; unresolved conflicts can weaken it again.": "विश्वास को {0:P0} तक बहाल करें. हर {1} दिन में उपलब्ध; अनसुलझे विवाद इसे फिर से कमज़ोर कर सकते हैं."
+}

@@ -1,0 +1,18 @@
+{
+  "Disband": "解散",
+  "Confirm": "確認",
+  "Decommission": "退役報廢",
+  "Disband (Delete)\nSend the selected divisions home: their men go back to the manpower reserve. Not in battle or aboard a ship. Press twice to confirm.": "解散部隊（Delete）\n放揀中嗰幾個師返屋企：兵源會歸返去人力儲備。打緊仗或者上咗船嗰陣唔解散得。再撳一次確認。",
+  "Disband {0:N0} division(s), {1:N0} men? Press Disband (or Delete) again to confirm.": "確定要解散 {0:N0} 個師（總共 {1:N0} 人）？再撳一次「解散」（或者按 Delete）就作實。",
+  "{0:N0} division(s) sent home.": "已經解散咗 {0:N0} 個師。",
+  "Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm.": "退役報廢\n將呢支艦隊從海軍名單除走：退返一部份船殼造價，船台起緊嗰啲亦會取消。打緊海戰或者載住陸軍嗰陣做唔到。再撳一次確認。",
+  "Decommission {0} ({1:N0} hulls)? Press Decommission again to confirm.": "確定將{0}（{1:N0} 隻船）退役報廢？再撳一次「退役報廢」確認。",
+  "{0} decommissioned; {1} back to the treasury.": "{0} 已經退役；退返 {1} 入國庫。",
+  "That formation is not yours.": "呢支部隊唔係屬於你嘅。",
+  "{0} is in action.": "{0} 仲打緊仗。",
+  "{0} is aboard a ship. Put it ashore first.": "{0} 仲喺船上面，等佢上岸先啦。",
+  "{0} is serving abroad as volunteers.": "{0} 仲喺外國做緊志願軍。",
+  "That fleet is not yours.": "呢支艦隊唔係屬於你嘅。",
+  "Troops are aboard. Put them ashore first.": "船上仲載住陸軍。放佢哋上岸先。",
+  "The fleet is in action.": "支艦隊打緊海戰。"
+}

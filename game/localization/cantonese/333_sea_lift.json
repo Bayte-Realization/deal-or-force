@@ -1,0 +1,10 @@
+{
+  "No formation free to go by sea.": "冇得閒可以坐船調走嘅部隊。",
+  "No coast near there that our formations may land on.": "附近冇我哋登陸到嘅岸邊。",
+  "No port of ours on that sea that these formations can march to.": "嗰個海冇任何我哋自己港口係呢啲部隊行到過去嘅。",
+  "No free fleet of ours on that sea.": "嗰片海面依家冇得閒嘅我方艦隊。",
+  "No free fleet can carry {0:0.#} divisions; the largest carries {1:0.#}. Send fewer, or merge fleets.": "冇一支得閒艦隊裝得落 {0:0.#} 個師；最大嗰支最多只載到 {1:0.#}。派少啲師或者先合併幾支艦隊啦。",
+  "The fleet cannot reach that port by sea.": "支艦隊經海路去唔到嗰個港口。",
+  "By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.": "坐船路線：{0:N0} 支部隊行去{1}，由{2}載佢哋上船再去{3}登陸。",
+  "Not by sea either:": "連坐船都唔得："
+}

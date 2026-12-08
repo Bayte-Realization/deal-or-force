@@ -1,0 +1,18 @@
+{
+  "Disband": "भंग करें",
+  "Confirm": "पुष्टि करें",
+  "Decommission": "सेवामुक्त करें",
+  "Disband (Delete)\nSend the selected divisions home: their men go back to the manpower reserve. Not in battle or aboard a ship. Press twice to confirm.": "भंग करें (Delete)\nचुनी गई डिवीज़नों को घर भेजें: उनके सैनिक जनशक्ति भंडार में लौट जाते हैं. युद्ध में या जहाज़ पर सवार रहते नहीं. पुष्टि के लिए दो बार दबाएँ.",
+  "Disband {0:N0} division(s), {1:N0} men? Press Disband (or Delete) again to confirm.": "{0:N0} डिवीज़न, {1:N0} सैनिक भंग करें? पुष्टि के लिए भंग करें (या Delete) फिर से दबाएँ.",
+  "{0:N0} division(s) sent home.": "{0:N0} डिवीज़न घर भेज दी गईं.",
+  "Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm.": "सेवामुक्त करें\nइस बेड़े को नौसेना से हटाएँ: इसके ढाँचों की लागत का एक हिस्सा वापस आता है और स्लिपवे पर बन रहे ढाँचे रद्द हो जाते हैं. युद्ध में या सैनिकों के सवार रहते नहीं. पुष्टि के लिए दो बार दबाएँ.",
+  "Decommission {0} ({1:N0} hulls)? Press Decommission again to confirm.": "{0} ({1:N0} ढाँचे) को सेवामुक्त करें? पुष्टि के लिए सेवामुक्त करें फिर से दबाएँ.",
+  "{0} decommissioned; {1} back to the treasury.": "{0} सेवामुक्त; {1} राजकोष में वापस.",
+  "That formation is not yours.": "यह दस्ता आपका नहीं है.",
+  "{0} is in action.": "{0} युद्ध में सक्रिय है.",
+  "{0} is aboard a ship. Put it ashore first.": "{0} जहाज़ पर सवार है. पहले उसे किनारे उतारें.",
+  "{0} is serving abroad as volunteers.": "{0} विदेश में स्वयंसेवकों के रूप में सेवा दे रहा है.",
+  "That fleet is not yours.": "यह बेड़ा आपका नहीं है.",
+  "Troops are aboard. Put them ashore first.": "सैनिक सवार हैं. पहले उन्हें किनारे उतारें.",
+  "The fleet is in action.": "बेड़ा युद्ध में है."
+}

@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "Die Armee von {0} hat sich gespalten: Die Offiziere, die dem Putsch nicht folgten, halten einen Teil des Landes, und {1} befindet sich im Krieg mit seiner eigenen Regierung.",
+  "chronicle.mass_desertion": "{0}: Soldaten desertieren zu Tausenden — {2} in einer Woche.",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0} ({1}, Geschick {2:0} %, {3} gewonnen / {4} verloren)",
+  "chronicle.great_battle": "Schlacht bei {3}: {0} besiegt {1} unter dem Kommando von {2}.",
+  "chronicle.general_fallen": "{2}, ein Befehlshaber von {0}, ist nach der Niederlage bei {3} gefallen, gefangen genommen oder abgelöst worden.",
+  "Steady": "Verlässlich",
+  "Thruster": "Stürmer",
+  "Stonewall": "Fels in der Brandung",
+  "Reckless": "Tollkühn",
+  "general.trait.cautious": "Vorsichtig",
+  "Inspiring": "Mitreißend",
+  "Political appointee": "Politischer Günstling",
+  "Master of manoeuvre": "Meister des Manövers",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "Tut, was die Doktrin vorschreibt, und tut es fähig. Die meisten Armeen werden von einem solchen geführt.",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "Drängt auf den Durchbruch und drängt weiter: ein Befehlshaber, der Gelände gewinnt und Männer dafür aufwendet.",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "Gräbt sich ein und weicht keinen Schritt. Langsam im Angriff, sehr schwer zu werfen.",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "Tapfer, ungeduldig und sorglos gegenüber den Flanken: glänzend, wenn es gelingt, ein Zusammenbruch, wenn nicht.",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "Verliert nie eine Armee und gewinnt selten einen Krieg. Wartet, bis die Chancen sicher sind.",
+  "The troops would follow this commander anywhere, and in the end they do.": "Die Truppe würde diesem Befehlshaber überallhin folgen — und am Ende tut sie es auch.",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "Verdankt das Kommando dem Palast statt der Stabsakademie, und die Armee weiß es.",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "Einer in einer Generation: liest das Gelände, findet die Nahtstelle und ist schon anderswo, wenn der Schlag niedergeht."
+}

@@ -1,0 +1,15 @@
+{
+  "chronicle.alliance_rival_guarantee": "Bir güvence ihlal edildiği için {0} artık {1} ülkesini rakip sayıyor.",
+  "chronicle.alliance_rival_friend": "Taraflardan biri diğerinin dostuyla savaşta olduğu için {0} artık {1} ülkesini rakip sayıyor.",
+  "chronicle.alliance_rival_land": "Taraflardan biri diğerinin kaybettiği toprağı elinde tuttuğu için {0} artık {1} ülkesini rakip sayıyor.",
+  "chronicle.alliance_rival_opinion": "Kanaat ortaklık eşiğinin altına düştüğü için {0} artık {1} ülkesini rakip sayıyor.",
+  "paper.ally_rival_guarantee": "Bir güvence ihlal edildiği için {0} seni rakip sayar; sen sonlandırana kadar ortaklık sürer ve toprak el değiştirmez.",
+  "paper.ally_rival_friend": "Sizden biri diğerinin dostuyla savaşta olduğu için {0} seni rakip sayar; sen sonlandırana kadar ortaklık sürer ve toprak el değiştirmez.",
+  "paper.ally_rival_land": "Biriniz diğerinin kaybettiği toprağı elinde tuttuğu için {0} seni rakip sayar; sen sonlandırana kadar ortaklık sürer ve toprak el değiştirmez.",
+  "paper.ally_rival_opinion": "Kanaat ortaklık eşiğinin altına düştüğü için {0} seni rakip sayar; sen sonlandırana kadar ortaklık sürer ve toprak el değiştirmez.",
+  "Broke their guarantee of us": "Bize verdikleri güvenceyi bozdular",
+  "End the partnership": "Ortaklığı sonlandır",
+  "Keep the partnership": "Ortaklığı sürdür",
+  "The partnership is over. No land changed hands.": "Ortaklık sona erdi. Toprak el değiştirmedi.",
+  "The partnership stays. No land changed hands.": "Ortaklık sürüyor. Toprak el değiştirmedi."
+}

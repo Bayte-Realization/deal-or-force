@@ -1,0 +1,17 @@
+{
+  "PEOPLES": "POPOLI",
+  "FAITHS": "FEDI",
+  "TRADES": "MESTIERI",
+  "POLITICS": "POLITICA",
+  "SOCIAL CLASSES": "CLASSI SOCIALI",
+  "SECTORS": "SETTORI",
+  "Lower class": "Classe bassa",
+  "Middle class": "Ceto medio",
+  "Upper class": "Classe alta",
+  "Services": "Servizi",
+  "Ownership": "Proprietà",
+  "{0} people lean this way": "{0} persone tendono a questa posizione",
+  "The position the government itself holds. What it holds here is the mandate it governs this region with.": "La posizione sostenuta dal governo stesso. Il seguito che ha qui è il mandato con cui governa questa regione.",
+  "An opposition position. A region whose largest leaning is not the government's is a region nobody in the capital is speaking for.": "Una posizione d'opposizione. Una regione il cui orientamento principale non è quello del governo è una regione per cui nessuno parla nella capitale.",
+  "Everyone the country has, by how well off they are": "Tutta la popolazione del paese, in base alle condizioni economiche"
+}

@@ -1,0 +1,20 @@
+{
+  "Review initiatives without changing the world. Only the action button issues an order.": "Initiativen prüfen, ohne die Welt zu verändern. Nur die Aktionsschaltfläche erteilt einen Befehl.",
+  "Agenda section": "Agendabereich",
+  "Agenda status filter": "Agendastatus-Filter",
+  "Agenda search": "Agendasuche",
+  "Find an initiative or ID...": "Initiative oder ID suchen...",
+  "National agenda · treasury {0}": "Nationale Agenda · Staatskasse {0}",
+  "{0} entries · page {1}/{2}": "{0} Einträge · Seite {1}/{2}",
+  "Nothing matches these filters.": "Nichts entspricht diesen Filtern.",
+  "No initiative selected": "Keine Initiative ausgewählt",
+  "Change the search or status filter to see other initiatives.": "Ändere die Suche oder den Statusfilter, um andere Initiativen zu sehen.",
+  "Active promise": "Laufendes Versprechen",
+  "All statuses": "Alle Status",
+  "Promises": "Versprechen",
+  "Goals": "Ziele",
+  "Agenda status: Ready": "Bereit",
+  "Agenda status: Blocked": "Blockiert",
+  "Agenda status: Active": "Aktiv",
+  "Agenda status: Completed": "Abgeschlossen"
+}

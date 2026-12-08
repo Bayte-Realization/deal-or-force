@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0} exige melhores condições de {2}, ou pode sair.",
+  "chronicle.organization_concession": "{0} mantém {1} em {2} mediante uma concessão.",
+  "chronicle.organization_exit_vote": "{0} vota para sair de {2}.",
+  "chronicle.organization_crisis_passed": "A crise de {0} com {2} passa; o país permanece.",
+  "Membership crises are disabled.": "As crises de adesão estão desativadas.",
+  "Your country is already bargaining with this organization.": "Seu país já está barganhando com esta organização.",
+  "Another member's crisis is under way; one at a time.": "A crise de outro membro já está em curso; uma de cada vez.",
+  "Too few members to bargain with; leaving is the only lever.": "Há membros de menos para barganhar; sair é a única alavanca.",
+  "Better terms can be demanded again in {0} days.": "Melhores condições poderão ser exigidas novamente em {0} dias.",
+  "No member is bargaining for better terms.": "Nenhum membro está barganhando por melhores condições.",
+  "A country cannot buy itself back.": "Um país não pode comprar a própria permanência.",
+  "A concession costs {0}; the treasury holds {1}.": "Uma concessão custa {0}; o Tesouro tem {1}.",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "Crise de adesão: {0} exige melhores condições; a votação sobre a saída ocorre em {1} dias.",
+  "Demand better terms": "Exigir melhores condições",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "Abra uma crise de adesão: por meio ano, os demais podem manter seu país com uma concessão paga ao seu Tesouro. Se ninguém o fizer, nada o obriga a sair — sair continua sendo escolha sua.",
+  "Make a concession ({0})": "Fazer uma concessão ({0})",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "Pague ao membro em negociação para permanecer: seu senso de pertencimento aumenta por anos e melhora sua opinião sobre seu país. A crise termina.",
+  "Paid to keep us in the organization": "Pagou para nos manter na organização"
+}

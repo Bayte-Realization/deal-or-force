@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "{0}爆出金融危機：銀行執笠、政府要出手救市，經濟陷入衰退（嚴重程度 {2}%）。",
+  "chronicle.crisis_contagion": "場危機跟住貿易線由{1}燒埋去{0}（嚴重程度 {2}%）。",
+  "chronicle.pandemic": "一場大瘟疫席捲全球；當中{0}傷得最重。周圍嘅經濟都縮水。",
+  "chronicle.disaster_earthquake": "{0}嘅{3}發生地震：造成 {2} 損失。",
+  "chronicle.disaster_flood": "洪水浸咗{0}嘅{3}：造成 {2} 損失。",
+  "chronicle.disaster_storm": "颶風吹襲{0}嘅{3}：造成 {2} 損失。",
+  "chronicle.disaster_drought": "旱災困住{0}嘅{3}：損失高達 {2}。",
+  "chronicle.disaster_epidemic": "{0}嘅{3}爆疫症：花費咗 {2}。",
+  "chronicle.disaster_industrial_accident": "{0}嘅{3}發生嚴重工業災難：造成 {2} 損失。",
+  "Recession: output -{0}": "經濟衰退：產出 -{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "金融危機、連鎖衝擊或者瘟疫令經濟一路萎縮到 {0}。",
+  "Treasury overflowing": "國庫滿瀉",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "多過 GDP {0} 嘅儲備每個禮拜都會自動流走——有選票嘅地方變做派錢減稅，冇人問責嘅地方就唔覺唔覺滲走。唔拎去投資，就只可以睇住佢白白流失。",
+  "Earthquake": "地震",
+  "Floods": "水浸",
+  "Hurricane": "颶風",
+  "Drought": "旱災",
+  "Epidemic": "疫症",
+  "Industrial disaster": "工業災難"
+}

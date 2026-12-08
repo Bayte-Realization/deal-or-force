@@ -1,0 +1,8 @@
+{
+  "Text size on a phone": "फ़ोन पर पाठ का आकार",
+  "Phones and tablets only. The interface was drawn for a monitor, and on a phone its small captions come out about a millimetre tall. A larger size lifts the small text and leaves the headings alone; where the bigger words have no room, they are shortened. Takes effect after the game restarts.": "केवल फ़ोन और टैबलेट के लिए. इंटरफ़ेस मॉनिटर के हिसाब से बनाया गया था, और फ़ोन पर इसके छोटे अक्षर लगभग एक मिलीमीटर ऊँचे दिखते हैं. बड़ा आकार छोटे पाठ को बढ़ाता है और शीर्षकों को वैसा ही छोड़ देता है; जहाँ बड़े शब्दों के लिए जगह न हो, उन्हें छोटा कर दिया जाता है. खेल पुनः आरंभ करने के बाद लागू होता है.",
+  "phone_text.pc": "पीसी जैसा",
+  "phone_text.larger": "थोड़ा बड़ा",
+  "phone_text.large": "बड़ा",
+  "phone_text.largest": "सबसे बड़ा"
+}

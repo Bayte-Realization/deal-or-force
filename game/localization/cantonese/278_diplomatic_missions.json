@@ -1,0 +1,18 @@
+{
+  "There is no diplomatic mission to recall.": "嗰度冇我哋嘅外交使團可以召回。",
+  "A diplomatic mission is already working here.": "我哋個外交使團已經喺度做緊嘢。",
+  "End the war before sending a goodwill mission.": "要打完仗停咗火先派得親善使團。",
+  "An active embargo blocks a goodwill mission.": "有禁運頂住，派唔到親善使團。",
+  "Insufficient treasury for a diplomatic mission.": "國庫唔夠錢派外交使團。",
+  "Recall a diplomatic mission before opening another.": "要召回一個現有使團先派得下一個。",
+  "Insufficient political credit: need {0:0.##}, available {1:0.##}.": "政治信用唔夠：要 {0:0.##}，而家得 {1:0.##}。",
+  "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.": "使團做緊嘢：仲有 {0} 日，畀咗 {1} 個禮拜錢。每個禮拜要使：{2:0.##} 政治信用同 {3}。召回就唔使再出錢；儲落嘅好感就會正常慢慢淡化。",
+  "Legacy diplomacy: an immediate treasury-funded overture.": "傳統外交：即刻由國庫出錢示好。",
+  "A {0}-day mission, not an instant opinion boost. Start: {1:0.##} political credit and {2}. Weekly: {3:0.##} political credit and {4}. Goodwill ceiling: +{5:0.#}; tension and political distance slow progress. At most {6} concurrent missions.": "呢個係做足 {0} 日嘅外交任務，唔會一撳即刻加好感。開波使費：{1:0.##} 政治信用同 {2}。每週使費：{3:0.##} 政治信用同 {4}。好感上限：+{5:0.#}；緊張度同政治分歧會拖慢進度。同一時間最多同時派 {6} 個使團。",
+  "Recall diplomatic mission": "召回外交使團",
+  "Diplomatic mission dispatched. Goodwill grows gradually, not immediately.": "外交使團已經出發。好感會慢慢儲返起嚟，唔會一步到位。",
+  "Diplomatic mission recalled. No further weekly payments.": "外交使團已經召回，唔使每個禮拜再俾錢。",
+  "Sustained diplomatic engagement": "持續外交往來",
+  "chronicle.diplomatic_mission_started": "{0} 派咗長期外交使團去 {1}。",
+  "chronicle.diplomatic_mission_ended": "{0} 派去 {1} 嘅外交使團已經完成任務。"
+}

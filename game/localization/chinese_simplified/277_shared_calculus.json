@@ -1,0 +1,16 @@
+{
+  "Brakes: {0}": "掣肘因素：{0}",
+  "Casus belli against us: {0} · war value {1:0.00} vs price {2:0.00}": "针对我方的开战借口：{0} · 战争价值 {1:0.00} 对比代价 {2:0.00}",
+  "Fiscal posture: {0} · discretionary reserve {1}": "财政态势：{0} · 可自由支配储备 {1}",
+  "Motives: {0}": "动机：{0}",
+  "STRATEGIC CALCULUS": "战略核算",
+  "constrained": "受限",
+  "in default / workout": "处于债务违约 / 债务重组",
+  "name.land.urals": "乌拉尔",
+  "name.land.urals.adj": "乌拉尔",
+  "net +{0:0.00} · war calculus positive": "净值 +{0:0.00} · 战争核算呈正收益",
+  "net {0:0.00} · deterred": "净值 {0:0.00} · 已被威慑",
+  "overdue bills": "存在逾期账单",
+  "short cash runway": "可用现金储备偏短",
+  "solvent runway": "偿付空间充裕"
+}

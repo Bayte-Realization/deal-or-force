@@ -1,0 +1,9 @@
+{
+  "chronicle.civil_war_third_front": "{0} ने {1} के विरुद्ध मोर्चा खोल दिया: {2} के भीतर चल रहे युद्ध में एक नया मोर्चा खुल गया.",
+  "A war inside the war: {0} against {1}": "युद्ध के भीतर युद्ध: {0} बनाम {1}",
+  "chronicle.movement_merged": "{1}, {0} में शामिल हो गया है: दो की जगह अब एक ही मोर्चा.",
+  "chronicle.movement_absorbed": "{1}, {0} के पक्ष में चला गया है: इसके लोग और लड़ाके अब उस राज्य की सेवा करते हैं.",
+  "It has joined {0}: one front instead of two.": "यह {0} में शामिल हो गया है: दो की जगह एक मोर्चा.",
+  "{0} has joined us: its people, money and fighters are ours now.": "{0} हमारे साथ जुड़ गया है: इसके लोग, धन और लड़ाके अब हमारे हैं.",
+  "Its people and its fighters have gone over to {0}.": "इसके लोग और लड़ाके {0} के साथ चले गए हैं."
+}

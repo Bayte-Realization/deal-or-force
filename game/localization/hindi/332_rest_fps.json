@@ -1,0 +1,5 @@
+{
+  "Frame rate when nobody touches the screen": "स्क्रीन को न छूने पर फ़्रेम दर",
+  "Two seconds after the last touch the picture is drawn at this rate. The untouched map changes no faster, so less of it is drawn twice, the phone stays cooler, and a cooler phone runs the world faster for longer. A touch brings the full rate back at once.": "अंतिम स्पर्श के दो सेकंड बाद चित्र इस दर पर खींचा जाता है. बिना स्पर्श वाला मानचित्र अधिक तेज़ी से नहीं बदलता, इसलिए कम दोहराव होता है, फ़ोन ठंडा रहता है, और ठंडा फ़ोन दुनिया को अधिक समय तक तेज़ चलाता है. एक स्पर्श तुरंत पूरी दर वापस ले आता है.",
+  "Same as with touches": "स्पर्श के समान"
+}

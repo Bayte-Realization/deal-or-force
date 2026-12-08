@@ -1,0 +1,9 @@
+{
+  "chronicle.civil_war_third_front": "{0} wendet sich gegen {1}: Im Bürgerkrieg innerhalb von {2} öffnet sich eine neue Front.",
+  "A war inside the war: {0} against {1}": "Ein Krieg im Krieg: {0} gegen {1}",
+  "chronicle.movement_merged": "{1} hat sich {0} angeschlossen: eine Front, wo zuvor zwei waren.",
+  "chronicle.movement_absorbed": "{1} ist zu {0} übergetreten: Seine Leute und Kämpfer dienen nun diesem Staat.",
+  "It has joined {0}: one front instead of two.": "Sie hat sich {0} angeschlossen: eine Front statt zweier.",
+  "{0} has joined us: its people, money and fighters are ours now.": "{0} hat sich uns angeschlossen: Seine Leute, sein Geld und seine Kämpfer gehören nun uns.",
+  "Its people and its fighters have gone over to {0}.": "Seine Leute und Kämpfer sind zu {0} übergetreten."
+}
