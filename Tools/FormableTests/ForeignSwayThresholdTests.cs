@@ -61,7 +61,7 @@ public static class ForeignSwayThresholdTests
     // ---- fixtures -----------------------------------------------------------------------------------------
 
     /// <summary>A country and powers to press on it, the powers rich and with all their places.</summary>
-    private static (Campaign C, Nation N, Nation[] Powers) Scene(int seed)
+    internal static (Campaign C, Nation N, Nation[] Powers) Scene(int seed)
     {
         var c = Campaign.CreateBootstrap(seed);
         var d0 = c.ElapsedDays;
@@ -85,7 +85,7 @@ public static class ForeignSwayThresholdTests
         return (c, n, powers);
     }
 
-    private static SwayStake Put(Campaign c, Nation target, Nation actor, float stake, byte tier)
+    internal static SwayStake Put(Campaign c, Nation target, Nation actor, float stake, byte tier)
     {
         target.SwayStakes ??= new List<SwayStake>(6);
         var held = ForeignSway.StakeOf(target, actor.Id);
@@ -103,7 +103,7 @@ public static class ForeignSwayThresholdTests
         return held;
     }
 
-    private static void SetDay(Campaign c, int day) =>
+    internal static void SetDay(Campaign c, int day) =>
         typeof(Campaign).GetProperty("ElapsedHours", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
             .SetValue(c, day * 24L);
 
@@ -367,7 +367,7 @@ public static class ForeignSwayThresholdTests
     }
 
     /// <summary>A country ripe for protection: the asker's sphere, its debt, low stability, a high opinion.</summary>
-    private static SwayStake Ripe(Campaign c, Nation n, Nation asker)
+    internal static SwayStake Ripe(Campaign c, Nation n, Nation asker)
     {
         var stake = Put(c, n, asker, 90f, 3);
         stake.Lent = 50f;
@@ -620,7 +620,7 @@ public static class ForeignSwayThresholdTests
         Console.WriteLine("INFO sway thresholds: no kin region next door in this world; the plebiscite is not exercised");
     }
 
-    private static Campaign Mapped(int seed)
+    internal static Campaign Mapped(int seed)
     {
         var c = Campaign.CreateBootstrap(seed);
         MapRasterCatalog.ResetCatalog();
