@@ -1,0 +1,11 @@
+{
+  // The ladder of the era set the add-on gives its scenarios (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 6): the eras from
+  // the oldest to the newest. A world with no set of its own stands in the last one. The eras' own windows, signs and
+  // effects are added to this file by the era state (step R2); the ladder is all that availability reads.
+  "sets": {
+    "modern_history": [
+      "confessional", "absolutism", "revolutions", "industrial", "imperialism",
+      "total_war", "cold_war", "late_cold_war", "globalisation", "multipolar"
+    ]
+  }
+}

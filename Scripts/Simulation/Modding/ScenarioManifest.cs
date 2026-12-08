@@ -201,6 +201,10 @@ public sealed class ScenarioMetadata
 {
     [JsonPropertyName("scenario_name")] public string ScenarioName { get; set; } = "";
     [JsonPropertyName("era_name")] public string EraName { get; set; } = "";
+    /// <summary>The era set of the world's ladder (the manifest's <c>era_set</c>); empty for a world with none, which is 2024.</summary>
+    [JsonPropertyName("era_set")] public string EraSet { get; set; } = "";
+    /// <summary>The era the world opened in (the manifest's <c>era</c>); the era code (step R2) keeps the era it is in now.</summary>
+    [JsonPropertyName("era")] public string Era { get; set; } = "";
     [JsonPropertyName("theme")] public string Theme { get; set; } = "";
     [JsonPropertyName("music_track")] public string MusicTrack { get; set; } = "";
     [JsonPropertyName("music_playlist")] public string MusicPlaylist { get; set; } = "";
@@ -212,6 +216,8 @@ public sealed class ScenarioMetadata
     public bool IsEmpty =>
         string.IsNullOrWhiteSpace(ScenarioName) &&
         string.IsNullOrWhiteSpace(EraName) &&
+        string.IsNullOrWhiteSpace(EraSet) &&
+        string.IsNullOrWhiteSpace(Era) &&
         string.IsNullOrWhiteSpace(Theme) &&
         string.IsNullOrWhiteSpace(MusicTrack) &&
         string.IsNullOrWhiteSpace(MusicPlaylist) &&
@@ -223,6 +229,8 @@ public sealed class ScenarioMetadata
     {
         ScenarioName = ScenarioName ?? "",
         EraName = EraName ?? "",
+        EraSet = EraSet ?? "",
+        Era = Era ?? "",
         Theme = Theme ?? "",
         MusicTrack = MusicTrack ?? "",
         MusicPlaylist = MusicPlaylist ?? "",

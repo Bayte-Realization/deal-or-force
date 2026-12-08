@@ -85,6 +85,8 @@ public static class ScenarioRulesApplier
             {
                 ScenarioName = manifest.Name ?? "",
                 EraName = manifest.Calendar?.EraName ?? "",
+                EraSet = manifest.EraSet ?? "",
+                Era = manifest.Era ?? "",
                 Theme = manifest.EffectiveSkin ?? "",
                 MusicTrack = manifest.MusicTrack ?? "",
                 MusicPlaylist = manifest.MusicPlaylist ?? "",

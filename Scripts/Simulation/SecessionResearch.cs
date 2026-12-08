@@ -81,7 +81,7 @@ public static class SecessionResearch
         }
 
         var inheritedProject = TechnologyCatalog.Of(parent.CurrentResearch);
-        if (ResearchSystem.Available(born, inheritedProject)) born.CurrentResearch = inheritedProject.Id;
+        if (ResearchSystem.Available(campaign, born, inheritedProject)) born.CurrentResearch = inheritedProject.Id;
     }
 
     private static float Capacity(float common, float millions, IReadOnlyList<ScenarioState> states, string category)

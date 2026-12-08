@@ -552,6 +552,9 @@ public sealed class ModLoader
         ("governments", () => GovernmentCatalog.ResetCatalog(), GovernmentCatalog.Merge),
         ("ideologies", () => IdeologyCatalog.ResetCatalog(), IdeologyCatalog.Merge),
         ("technologies", () => TechnologyCatalog.ResetCatalog(), TechnologyCatalog.Merge),
+        // What the world's eras and the tables allow (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 3.3): the ladders, then the rules.
+        ("eras", () => EraSets.ResetCatalog(), EraSets.Merge),
+        ("availability", () => Availability.ResetCatalog(), Availability.Merge),
         ("tactical_doctrines", () => TacticalDoctrineCatalog.ResetCatalog(), TacticalDoctrineCatalog.Merge),
         ("strategic_doctrines", () => StrategicDoctrineCatalog.ResetCatalog(), StrategicDoctrineCatalog.Merge),
         ("support", () => SupportTypeCatalog.ResetCatalog(), SupportTypeCatalog.Merge),

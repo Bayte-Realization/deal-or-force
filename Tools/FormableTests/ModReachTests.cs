@@ -121,6 +121,8 @@ static class ModReachTests
         LandCrossingCatalog.ResetCatalog();
         _ = LandCrossingCatalog.All.Count;
         BuildingRules.ResetCatalog();
+        EraSets.ResetCatalog();
+        Availability.ResetCatalog();
         PoliticalPolicyCatalog.ResetCatalog();
         NationalCourseCatalog.ResetCatalog();
         RegionalDemography.ResetCatalog();
@@ -365,6 +367,10 @@ static class ModReachTests
             (_, _, _) => IdeologyCatalog.Knows("reach_ideo")),
         new("common/technologies", "common/technologies/90_reach.json", "{\"reach_tech\":{\"name\":\"Reach Tech\",\"category\":\"industry\",\"cost\":10}}",
             (_, _, _) => TechnologyCatalog.Of("reach_tech") is not null),
+        new("common/eras", "common/eras/90_reach.json", "{\"sets\":{\"reach_set\":[\"first\",\"second\"]}}",
+            (_, _, _) => EraSets.LadderOf("reach_set") is { Count: 2 }),
+        new("common/availability", "common/availability/90_reach.json", "{\"units\":{\"reach_unit\":{\"enabled\":false}}}",
+            (_, _, _) => Availability.RuleOf("units", "reach_unit") is { Enabled: false }),
         new("common/tactical_doctrines", "common/tactical_doctrines/90_reach.json", "{\"reach_tac\":{\"name\":\"Reach Tac\",\"experience\":\"army\",\"nodes\":[{\"id\":\"reach_tac_1\",\"name\":\"One\",\"days\":30,\"cost\":10}]}}",
             (_, _, _) => TacticalDoctrineCatalog.Find("reach_tac") is not null),
         new("common/strategic_doctrines", "common/strategic_doctrines/90_reach.json", "{\"reach_strat\":{\"name\":\"Reach Strat\"}}",

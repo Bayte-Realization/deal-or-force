@@ -36,6 +36,19 @@ public static class GameDataLoader
     /// </summary>
     public static IReadOnlyList<string> DataFiles(params string[] relativeFolder)
     {
+        var baseFiles = BaseDataFiles(relativeFolder);
+        if (!ScenarioContent.IsActive) return baseFiles;
+        // The world's content folders (era add-on, scenario) come after the base game's files, before any mod's.
+        var layered = ScenarioContent.Files(relativeFolder).ToList();
+        if (layered.Count == 0) return baseFiles;
+        var all = new List<string>(baseFiles.Count + layered.Count);
+        all.AddRange(baseFiles);
+        all.AddRange(layered);
+        return all;
+    }
+
+    private static IReadOnlyList<string> BaseDataFiles(string[] relativeFolder)
+    {
         // Порядок только внутри одной категории. Номер 90_... не позволяет файлу
         // раннего пакета обойти более поздний мод: порядок пакетов задаёт ModLoader.
         if (ModOverlayPolicy.IsActive && ModOverlayPolicy.IsBasePathReplaced(relativeFolder))

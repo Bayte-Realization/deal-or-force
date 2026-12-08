@@ -74,6 +74,8 @@ public sealed class TechnologyDefinition
     public string Icon { get; set; } = "icon_research";
     public int? TreeColumn { get; set; }
     public int? TreeRow { get; set; }
+    /// <summary>The technology's own <c>"available"</c> block (era window, dates, trigger), read by <see cref="Availability"/>; null for none.</summary>
+    public AvailabilityRule Gate { get; set; }
     public List<string> Requires { get; } = new();
     public Dictionary<string, float> Effects { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
@@ -141,6 +143,18 @@ public static class TechnologyCatalog
                 technology.Icon = icon.GetString() ?? "icon_research";
             technology.TreeColumn = ReadCoordinate(value, "tree_column", technology.TreeColumn, entry.Name, errors);
             technology.TreeRow = ReadCoordinate(value, "tree_row", technology.TreeRow, entry.Name, errors);
+            if (value.TryGetProperty("available", out var gate))
+            {
+                if (gate.ValueKind == JsonValueKind.Null) technology.Gate = null;
+                else
+                {
+                    var rule = technology.Gate?.Clone() ?? new AvailabilityRule();
+                    var gateErrors = new List<string>();
+                    rule.Apply(gate, $"technologies/{entry.Name}/available", gateErrors);
+                    if (gateErrors.Count == 0) technology.Gate = rule.IsEmpty ? null : rule;
+                    else errors?.AddRange(gateErrors);
+                }
+            }
             if (value.TryGetProperty("requires", out var requires) && requires.ValueKind == JsonValueKind.Array)
             {
                 technology.Requires.Clear();
@@ -321,6 +335,26 @@ public static partial class ResearchSystem
         return true;
     }
 
+    /// <summary>
+    /// Whether a country may start this one in this world: its prerequisites are had (<see cref="Available(Nation, TechnologyDefinition)"/>)
+    /// and <see cref="Availability"/> lets it have it. The one question the player's command, the research screen,
+    /// the computer's choice and the alerts all ask. With no campaign the world's era is not known and only the
+    /// prerequisites count.
+    /// </summary>
+    public static bool Available(Campaign campaign, Nation nation, TechnologyDefinition technology) =>
+        Available(nation, technology) && (campaign is null || Availability.Allowed(campaign, nation, technology));
+
+    /// <summary>Why a country may not start this one, in words; "" when it may.</summary>
+    public static string Refusal(Campaign campaign, Nation nation, TechnologyDefinition technology)
+    {
+        if (nation is null || technology is null) return Loc.Get("Unknown technology.");
+        if (nation.HasTechnology(technology.Id)) return Loc.Get("Already researched.");
+        foreach (var needed in technology.Requires)
+            if (!nation.HasTechnology(needed))
+                return Loc.Format("Requires technology: {0}.", Loc.Get(TechnologyCatalog.Of(needed)?.Name ?? needed));
+        return campaign is null ? "" : Availability.Refusal(campaign, nation, technology);
+    }
+
     [ThreadStatic] private static List<TechnologyDefinition> _availableTechScratch;
 
     public static IEnumerable<TechnologyDefinition> AvailableTo(Nation nation)
@@ -332,12 +366,20 @@ public static partial class ResearchSystem
         return list;
     }
 
-    private static void FillAvailableTo(Nation nation, List<TechnologyDefinition> into)
+    /// <summary>What a country may start in this world, <see cref="Availability"/> included.</summary>
+    public static IEnumerable<TechnologyDefinition> AvailableTo(Campaign campaign, Nation nation)
+    {
+        var list = new List<TechnologyDefinition>();
+        FillAvailableTo(campaign, nation, list);
+        return list;
+    }
+
+    private static void FillAvailableTo(Campaign campaign, Nation nation, List<TechnologyDefinition> into)
     {
         into.Clear();
         var all = TechnologyCatalog.All;
         for (var i = 0; i < all.Count; i++)
-            if (Available(nation, all[i])) into.Add(all[i]);
+            if (Available(campaign, nation, all[i])) into.Add(all[i]);
     }
 
     /// <summary>
@@ -654,7 +696,7 @@ public static partial class ResearchSystem
     private static TechnologyDefinition Choose(Campaign campaign, Nation nation, Survey survey)
     {
         var available = _availableTechScratch ??= new List<TechnologyDefinition>(32);
-        FillAvailableTo(nation, available);
+        FillAvailableTo(campaign, nation, available);
         if (available.Count == 0) return null;
 
         if (Deterrence.TierOf(campaign, nation) < 1)
@@ -729,7 +771,7 @@ public static partial class ResearchSystem
             {
             if (nation.Population <= 0) continue;
             var current = TechnologyCatalog.Of(nation.CurrentResearch);
-            if (current is null || !Available(nation, current))
+            if (current is null || !Available(campaign, nation, current))
             {
                 current = nation.IsHuman && !Delegation.Holds(nation, Delegation.Research) ? null : Choose(campaign, nation, survey);
                 nation.CurrentResearch = current?.Id ?? "";
@@ -758,6 +800,10 @@ public sealed class SetResearchCommand : ICampaignCommand
     public int IssuerId { get; init; }
     public string TechnologyId { get; init; } = "";
 
+    /// <summary>Why this country may not start this technology; "" when it may. The button and the command ask the same thing.</summary>
+    public static string Refusal(Campaign campaign, Nation nation, TechnologyDefinition technology) =>
+        ResearchSystem.Refusal(campaign, nation, technology);
+
     public bool Set { get; private set; }
 
     public void Apply(Campaign campaign)
@@ -765,7 +811,7 @@ public sealed class SetResearchCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign.NationById(IssuerId);
         var technology = TechnologyCatalog.Of(TechnologyId);
-        if (nation is null || !ResearchSystem.Available(nation, technology)) return;
+        if (nation is null || !ResearchSystem.Available(campaign, nation, technology)) return;
         nation.CurrentResearch = technology.Id;
         Set = true;
         campaign.MarkStrategicChange();
