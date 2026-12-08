@@ -369,11 +369,23 @@ static class HighPerfLibraryTests
 
     private static void TestFastBootMatchesRawRasterTopology()
     {
-        var w = WorldMapSource.Width;
-        var h = WorldMapSource.Height;
         Check(File.Exists(MapRasterCatalog.SourceControlPath) && File.Exists(MapRasterCatalog.SourceStatesPath),
             "source control/states rasters exist on disk");
 
+        // The boot cache lives in the user's Documents folder and is shared by every checkout on the machine.
+        // Test stands of several worktrees run at once, so this test holds a machine-wide lock while it moves
+        // the shared files aside; without it a parallel stand found the stamp file gone and crashed on File.Move.
+        using var sharedCacheLock = new System.Threading.Mutex(false, "DealOrForce.FormableTests.MapBootCache");
+        try { sharedCacheLock.WaitOne(); }
+        catch (System.Threading.AbandonedMutexException) { }
+        try { TestFastBootMatchesRawRasterTopologyLocked(); }
+        finally { sharedCacheLock.ReleaseMutex(); }
+    }
+
+    private static void TestFastBootMatchesRawRasterTopologyLocked()
+    {
+        var w = WorldMapSource.Width;
+        var h = WorldMapSource.Height;
         var cacheDir = MapBootCache.DefaultWritableCacheDirectory();
         var bootRasterPath = string.IsNullOrWhiteSpace(cacheDir) ? null : Path.Combine(cacheDir, MapBootCache.BootRasterFileName);
         var bootBackup = bootRasterPath is null ? null : bootRasterPath + ".hp_test_bak";
