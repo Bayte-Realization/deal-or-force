@@ -400,8 +400,15 @@ static class HighPerfLibraryTests
             if (hadBoot) File.Move(bootBackup!, bootRasterPath!, overwrite: true);
             if (stampPath is not null && File.Exists(stampPath) && !hadStamp) File.Delete(stampPath);
             if (hadStamp) File.Move(stampBackup!, stampPath!, overwrite: true);
-            if (hadLakes) File.Move(lakesBackup!, lakesPath!, overwrite: true);
-            else if (lakesPath is not null && File.Exists(lakesPath)) File.Delete(lakesPath);
+            // The backup exists only once the test got as far as stepping the lakes file aside; a failure before that
+            // must not hide its own assertion behind a FileNotFoundException, and a backup of nothing is not kept.
+            var movedAside = lakesBackup is not null && File.Exists(lakesBackup);
+            if (movedAside && hadLakes) File.Move(lakesBackup!, lakesPath!, overwrite: true);
+            else if (!hadLakes)
+            {
+                if (lakesPath is not null && File.Exists(lakesPath)) File.Delete(lakesPath);
+                if (movedAside) File.Delete(lakesBackup!);
+            }
         }
     }
 

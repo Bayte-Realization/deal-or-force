@@ -119,7 +119,21 @@ public sealed partial class Nation
 /// </summary>
 public static class Attrition
 {
-    private static readonly List<Army> Broken = new();
+    // The burial and rebuilding passes keep these between frames: they belong to the campaign being stepped,
+    // not to the process, so two campaigns on two threads do not share them.
+    private sealed class Board
+    {
+        public readonly List<Army> Broken = new();
+        public readonly Dictionary<int, float> Standing = new();
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, Board> Boards = new();
+    [ThreadStatic] private static Board Active;
+
+    /// <summary>Points the scratch at this campaign's board; the stage runner calls it before every resume.</summary>
+    internal static void Bind(Campaign campaign) => Active = Boards.GetOrCreateValue(campaign);
+
+    private static List<Army> Broken => Active.Broken;
 
     /// <summary>
     /// The two ends a pocket can come to in the burial pass, as the outcome tally and the
@@ -141,7 +155,7 @@ public static class Attrition
     /// the reason given. Null in the game; it reads and decides nothing (SimBench --pockets).
     /// </summary>
     public static Action<Campaign, Army, string, bool> Witness;
-    private static readonly Dictionary<int, float> Standing = new();
+    private static Dictionary<int, float> Standing => Active.Standing;
 
     public static void Tick(Campaign campaign)
     {
@@ -151,6 +165,7 @@ public static class Attrition
     /// <summary>The same attrition pass, yielded between its phases.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
+        if (campaign is not null) Bind(campaign);
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(Attrition))) yield break;
         if (campaign is null) yield break;
         if (campaign.Armies.Count < 512) StarveThePockets(campaign);

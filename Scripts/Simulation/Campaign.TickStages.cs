@@ -213,6 +213,7 @@ public sealed partial class Campaign
                 var stageStarted = heavyBounded ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
                 _stageStarted = heavyBounded ? stageStarted : System.Diagnostics.Stopwatch.GetTimestamp();
                 _heavyNext = false;
+                Warfare.BindThread(this);
                 if (!stages.MoveNext()) { finished = true; break; }
                 if (bounded && (AccessGate.HasPriorityReaderRequested || AccessGate.IsReaderStarving || AccessGate.HasWriteWaiter)) break;
                 // An unbounded step never takes the heavy break. The ceiling is a second

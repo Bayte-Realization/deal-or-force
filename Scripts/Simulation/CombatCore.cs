@@ -164,6 +164,19 @@ public static partial class Warfare
     [ThreadStatic] private static BattleBuckets ActiveBuckets;
     [ThreadStatic] private static BattleScratch ActiveRows;
 
+    /// <summary>
+    /// A step is resumed chunk by chunk, and a chunk can run on another thread than the one before it
+    /// (a save, a command or the console finishes the step on the main thread). The thread-static
+    /// boards belong to the thread now stepping, so every resume points them at this campaign again.
+    /// </summary>
+    internal static void BindThread(Campaign campaign)
+    {
+        ArmyDisposition.Bind(campaign);
+        Attrition.Bind(campaign);
+        ActiveIndex = campaign is not null && ArmyIndexes.TryGetValue(campaign, out var index) ? index : null;
+        ActiveBuckets = campaign is not null && BattleBoards.TryGetValue(campaign, out var board) ? board : null;
+    }
+
     private static void UseBattleBuckets(Campaign campaign) =>
         ActiveBuckets = BattleBoards.GetOrCreateValue(campaign);
 
@@ -409,7 +422,9 @@ public static partial class Warfare
     }
 
     // Per-campaign occupation census and battle scratch.
-    private static readonly Army[] SingleAdvancing = new Army[1];
+    // Filled and emptied around one synchronous call, so it belongs to the stepping thread.
+    [ThreadStatic] private static Army[] _singleAdvancing;
+    private static Army[] SingleAdvancing => _singleAdvancing ??= new Army[1];
 
     [ThreadStatic] private static int[] _homeCountsScratch;
 

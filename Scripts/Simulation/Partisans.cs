@@ -135,7 +135,8 @@ public static class Partisans
     public const string WentToGround = "went to ground";
 
     /// <summary>What these rules did in this process: a bench counter, not campaign state.</summary>
-    public static readonly Dictionary<string, int> Tally = new(StringComparer.Ordinal);
+    [ThreadStatic] private static Dictionary<string, int> _tally;
+    public static Dictionary<string, int> Tally => _tally ??= new(StringComparer.Ordinal);
 
     private static void Count(string key, int by = 1) => Tally[key] = Tally.GetValueOrDefault(key) + by;
 

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,26 +19,30 @@ public static partial class Warfare
     private readonly record struct HeldAdvanceRoute(int From, int To, int WarId, int[] Path, ushort[] Control);
 
     /// <summary>How many advance corridors were actually searched. A reused corridor does not add one.</summary>
-    internal static int AdvanceRouteSearches { get; private set; }
+    private static int _advanceRouteSearches;
+    internal static int AdvanceRouteSearches => Volatile.Read(ref _advanceRouteSearches);
 
     /// <summary>Times the advance corridor was asked for during resolution.</summary>
-    internal static int AdvanceRouteAsks { get; private set; }
+    private static int _advanceRouteAsks;
+    internal static int AdvanceRouteAsks => Volatile.Read(ref _advanceRouteAsks);
 
     /// <summary>The order's own corridor was still valid, so nothing was searched or copied.</summary>
-    internal static int AdvanceRouteKeeps { get; private set; }
+    private static int _advanceRouteKeeps;
+    internal static int AdvanceRouteKeeps => Volatile.Read(ref _advanceRouteKeeps);
 
     /// <summary>
     /// A remembered corridor was copied onto the order, or a remembered empty search was used again.
     /// Neither is a walk.
     /// </summary>
-    internal static int AdvanceRouteReuses { get; private set; }
+    private static int _advanceRouteReuses;
+    internal static int AdvanceRouteReuses => Volatile.Read(ref _advanceRouteReuses);
 
     internal static void ResetAdvanceRouteSearches()
     {
-        AdvanceRouteSearches = 0;
-        AdvanceRouteAsks = 0;
-        AdvanceRouteKeeps = 0;
-        AdvanceRouteReuses = 0;
+        Volatile.Write(ref _advanceRouteSearches, 0);
+        Volatile.Write(ref _advanceRouteAsks, 0);
+        Volatile.Write(ref _advanceRouteKeeps, 0);
+        Volatile.Write(ref _advanceRouteReuses, 0);
     }
 
     internal static void InvalidateAccessRoutes(Campaign c)
@@ -100,7 +105,7 @@ public static partial class Warfare
             Array.IndexOf(topology.Neighbors[army.ProvinceId], army.PlannedRoute[0]) < 0 ||
             (!sides.BelligerentMaps.Contains(controllers[army.PlannedRoute[0]]) &&
              !MilitaryAccess.CanEnter(campaign, army.NationId, controllers[army.PlannedRoute[0]]));
-        AdvanceRouteAsks++;
+        Interlocked.Increment(ref _advanceRouteAsks);
         // 1: the remembered path is on the order. 0: nothing to copy. -1: a holder on it changed.
         var heldUse = CopyHeldAdvance(campaign, war, army, controllers, topology, corridorBroken);
         if (heldUse < 0 || (heldUse == 0 && corridorBroken))
@@ -114,19 +119,19 @@ public static partial class Warfare
                 failed.To == army.OrderProvinceId && failed.WarId == war.Id && SameBelligerents(sides, failed.Controllers);
             if (!rememberedEmpty)
             {
-                AdvanceRouteSearches++;
+                Interlocked.Increment(ref _advanceRouteSearches);
                 WarCoalition.FillOperationalRoute(campaign, war, army.NationId,
                     army.ProvinceId, army.OrderProvinceId, controllers, army.PlannedRoute);
                 if (army.PlannedRoute.Count == 0) noRoute[army.Id] = new FailedOperationalRoute(army.ProvinceId,
                     army.OrderProvinceId, war.Id, campaign.MapRevision, sides.BelligerentSnapshot ??= sides.BelligerentMaps.ToArray());
                 else noRoute.Remove(army.Id);
             }
-            else AdvanceRouteReuses++;
+            else Interlocked.Increment(ref _advanceRouteReuses);
             RememberAdvanceRoute(campaign, war, army, controllers);
             army.OrderRouteSteps = Math.Max(army.OrderStepsCompleted + army.PlannedRoute.Count,
                 army.OrderRouteSteps);
         }
-        else if (heldUse == 0) AdvanceRouteKeeps++;
+        else if (heldUse == 0) Interlocked.Increment(ref _advanceRouteKeeps);
         if ((army.DirectOrder || boundedPlan) && army.PlannedRoute.Count == 0)
         {
             if (boundedPlan) { army.PlanActive = false; army.Route.Clear(); return true; }
@@ -191,7 +196,7 @@ public static partial class Warfare
             army.OrderRouteSteps = Math.Max(army.OrderStepsCompleted + army.PlannedRoute.Count, army.OrderRouteSteps);
             index.NoRoute.Remove(army.Id);
         }
-        AdvanceRouteReuses++;
+        Interlocked.Increment(ref _advanceRouteReuses);
         return 1;
     }
 

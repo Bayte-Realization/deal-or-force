@@ -40,14 +40,36 @@ public static class ArmyDisposition
 {
     public static int Relieved, Garrisoned, Homeward;
 
-    private static readonly List<Army> Free = new();
-    private static readonly Dictionary<int, float> Load = new();
-    private static readonly Dictionary<int, float> Capacity = new();
+    // Everything a weekly review keeps between its frames belongs to the campaign being stepped, not to the process:
+    // two campaigns on two threads must not share it, and a step resumed on another thread finds its own again.
+    private sealed class Board
+    {
+        public readonly List<Army> Free = new();
+        public readonly Dictionary<int, float> Load = new();
+        public readonly Dictionary<int, float> Capacity = new();
+        public readonly HashSet<int> DisposeHeld = new();
+        public readonly Dictionary<int, List<Army>> DisposeHeapsByProv = new();
+        public readonly List<List<Army>> DisposeHeaps = new();
+        public readonly Stack<List<Army>> DisposeHeapPool = new();
+        public readonly HashSet<int> RelieveSeen = new();
+        public readonly List<int> RelieveRingA = new();
+        public readonly List<int> RelieveRingB = new();
+        public readonly List<ScenarioState> GarrisonScratch = new();
+    }
 
-    private static readonly HashSet<int> _disposeHeld = new();
-    private static readonly Dictionary<int, List<Army>> _disposeHeapsByProv = new();
-    private static readonly List<List<Army>> _disposeHeaps = new();
-    private static readonly Stack<List<Army>> _disposeHeapPool = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, Board> Boards = new();
+    [ThreadStatic] private static Board Active;
+
+    /// <summary>Points the scratch at this campaign's board; the stage runner calls it before every resume.</summary>
+    internal static void Bind(Campaign campaign) => Active = Boards.GetOrCreateValue(campaign);
+
+    private static List<Army> Free => Active.Free;
+    private static Dictionary<int, float> Load => Active.Load;
+    private static Dictionary<int, float> Capacity => Active.Capacity;
+    private static HashSet<int> _disposeHeld => Active.DisposeHeld;
+    private static Dictionary<int, List<Army>> _disposeHeapsByProv => Active.DisposeHeapsByProv;
+    private static List<List<Army>> _disposeHeaps => Active.DisposeHeaps;
+    private static Stack<List<Army>> _disposeHeapPool => Active.DisposeHeapPool;
 
     private static readonly Comparison<List<Army>> HeapInitialOrder = static (left, right) =>
     {
@@ -58,7 +80,7 @@ public static class ArmyDisposition
     private static readonly Comparison<List<Army>> HeapCountOrder =
         static (left, right) => right.Count.CompareTo(left.Count);
 
-    private static int _garrisonSortCapitalStateMapIndex;
+    [ThreadStatic] private static int _garrisonSortCapitalStateMapIndex;
     private static readonly Comparison<ScenarioState> GarrisonOrder = static (left, right) =>
     {
         var leftCap = left.MapIndex == _garrisonSortCapitalStateMapIndex;
@@ -77,6 +99,7 @@ public static class ArmyDisposition
     /// <summary>The same weekly reviews, with a frame boundary between countries.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
+        Bind(campaign);
         if (campaign?.ProvinceMap is null || campaign.ProvinceController is null || !campaign.Defines.ArmyDispositionEnabled) yield break;
         try
         {
@@ -205,10 +228,10 @@ public static class ArmyDisposition
     private static float Demand(Campaign campaign, Army army) =>
         army.Divisions * campaign.Defines.SupplyThroughputPerDivision * UnitTypeCatalog.Get(army.TemplateId).SupplyUse;
 
-    private static readonly HashSet<int> RelieveSeen = new();
-    private static readonly List<int> RelieveRingA = new();
-    private static readonly List<int> RelieveRingB = new();
-    private static readonly List<ScenarioState> GarrisonScratch = new();
+    private static HashSet<int> RelieveSeen => Active.RelieveSeen;
+    private static List<int> RelieveRingA => Active.RelieveRingA;
+    private static List<int> RelieveRingB => Active.RelieveRingB;
+    private static List<ScenarioState> GarrisonScratch => Active.GarrisonScratch;
 
     private static IEnumerable<int> RelieveStages(Campaign campaign, Nation nation, int budget)
     {
