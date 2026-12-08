@@ -139,6 +139,27 @@ public readonly record struct PlatformSnapshot(
     bool IsLowEndGpu = false,
     float ViewportHeightLogical = 1080f);
 
+/// <summary>The S22 as DOF_EMULATE_PHONE lays a PC out: pure, so the tests can run what the bridge runs.</summary>
+public static class PhoneEmulation
+{
+    /// <summary>The S22's memory as the OS reports it, in megabytes.</summary>
+    public const int MemoryMb = 8192;
+
+    public static PlatformSnapshot Apply(PlatformSnapshot snapshot, float canvasHeight) => snapshot with
+    {
+        // The S22 reports 8 GB, which is what makes it take the compact texture budget; a PC reports its own.
+        SystemMemoryMb = snapshot.SystemMemoryMb > 0 ? System.Math.Min(snapshot.SystemMemoryMb, MemoryMb) : MemoryMb,
+        IsLowEndGpu = false,
+        HasMobileFeature = true,
+        HasTouchscreen = true,
+        ScreenWidthPx = 2340,
+        ScreenHeightPx = 1080,
+        ScreenDpi = 425f,
+        SafeAreaRawPx = SafeAreaInsets.FromRects(2340, 1080, 0, 0, 2340, 1080),
+        ViewportHeightLogical = canvasHeight
+    };
+}
+
 /// <summary>
 /// Central platform capability and mobile ergonomics profile for Deal or Force.
 /// Pure C# core with zero Godot dependencies; populated on startup by <c>GodotPlatformBridge</c>.

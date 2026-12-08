@@ -101,7 +101,9 @@ public static class GodotPlatformBridge
     }
 
     /// <summary>The S22's memory as the OS reports it, in megabytes.</summary>
-    public const int EmulatedMemoryMb = 8192;
+    public const int EmulatedMemoryMb = PhoneEmulation.MemoryMb;
+
+    private static bool _rendererWarned;
 
     private static PlatformSnapshot EmulatePhone(PlatformSnapshot snapshot)
     {
@@ -112,22 +114,13 @@ public static class GodotPlatformBridge
         }
         // The map's phone branch (GlobePresentation.PhoneMap: baked phone ground, packed map, half-resolution
         // textures) needs the phone's renderer. The renderer cannot be changed from inside a running game.
-        if (RenderingServer.GetCurrentRenderingMethod() != "gl_compatibility")
+        if (!_rendererWarned && RenderingServer.GetCurrentRenderingMethod() != "gl_compatibility")
+        {
+            _rendererWarned = true;
             GD.PushWarning("DOF_EMULATE_PHONE: the renderer is " + RenderingServer.GetCurrentRenderingMethod() +
                 ", the phone's is gl_compatibility. The map takes the PC branch (no baked phone ground); start with --rendering-method gl_compatibility.");
-        return snapshot with
-        {
-            // The S22 reports 8 GB, which is what makes it take the compact texture budget; a PC reports its own.
-            SystemMemoryMb = snapshot.SystemMemoryMb > 0 ? Math.Min(snapshot.SystemMemoryMb, EmulatedMemoryMb) : EmulatedMemoryMb,
-            IsLowEndGpu = false,
-            HasMobileFeature = true,
-            HasTouchscreen = true,
-            ScreenWidthPx = 2340,
-            ScreenHeightPx = 1080,
-            ScreenDpi = 425f,
-            SafeAreaRawPx = SafeAreaInsets.FromRects(2340, 1080, 0, 0, 2340, 1080),
-            ViewportHeightLogical = EmulatedCanvas.Y
-        };
+        }
+        return PhoneEmulation.Apply(snapshot, EmulatedCanvas.Y);
     }
 
     /// <summary>

@@ -66,8 +66,13 @@ public static class BugHuntBatch3Tests
             $"the row sum ({rows:0.000}) is a different figure from the settled balance ({reading.Balance:0.000}): it leaves out the lines nobody sets");
         var all = BudgetCore.All.Where(l => !BudgetCore.FiscalLines.Contains(l)).Sum(l =>
             l.Side == BudgetSide.Revenue ? BudgetCore.Amount(kor, l, week, false) : -BudgetCore.Amount(kor, l, week, false));
-        Check(MathF.Abs(rows + all - reading.PlannedBalance) < 1e-4f, "set lines plus the lines nobody sets are the planned balance");
+        Check(MathF.Abs(rows + all - BudgetCore.Evaluate(kor, week, false).Balance) < 1e-4f, "set lines plus the lines nobody sets are the planned balance");
         Check(!reading.PlannedDiffers, "at the start the plan and the settled week agree, so no 'at current rates' line is shown");
+        // GDP, market and debt drift between weekly passes: that alone is not a reason to show the line.
+        var gdp = kor.Gdp;
+        kor.Gdp = gdp * 1.02f;
+        Check(!BudgetReading.Of(kor, kor.Gdp / 52f, false).PlannedDiffers, "drift of the economy between weekly passes does not raise the 'at current rates' line");
+        kor.Gdp = gdp;
 
         var tax = BudgetCore.FiscalLines.First(l => l.Side == BudgetSide.Revenue && l.Charge == BudgetBasis.Output);
         BudgetCore.SetRate(kor, tax, BudgetCore.RateOf(kor, tax) + 0.05f);
@@ -129,8 +134,11 @@ public static class BugHuntBatch3Tests
         var prk = c.NationByTag("PRK");
         Check(ScenarioWorldCheck.AttachMap(c, out _), "the map attaches");
         var held = c.StatesOf(kor).Where(s => TerritorialClaims.TitleOf(c, prk, s) == TerritorialTitle.Homeland).ToArray();
-        Check(held.Length == 1 && held[0].Name == "Eastern North Hwanghae" && held[0].NationMapIndex == kor.MapIndex,
-            "the one region North Korea counts as homeland and South Korea holds is the split piece, owned by South Korea on the map");
+        // KNOWN DEFECT (bug hunt item 30): the state raster labels Ganghwa (province 20893) kp_06, so South Korea holds a
+        // piece of "Eastern North Hwanghae". The claim wording is what this test is about; it accepts the defect and
+        // the fixed data (no region held) alike, and nothing else.
+        Check(held.Length <= 1 && held.All(h => h.Name == "Eastern North Hwanghae" && h.NationMapIndex == kor.MapIndex),
+            "what North Korea counts as homeland and South Korea holds is at most the known split piece (item 30), owned by South Korea on the map");
     }
 
     static void HomelandRussian()
@@ -148,11 +156,15 @@ public static class BugHuntBatch3Tests
 
     static void PhoneEmulationProfile()
     {
-        // The snapshot Scripts/Platform/GodotPlatformBridge.EmulatePhone builds on a PC: 2340x1080 at 425 dpi, 8 GB, not low-end.
-        var profile = PlatformProfile.Evaluate(new PlatformSnapshot(
-            OsName: "Windows", HasMobileFeature: true, HasTouchscreen: true, ScreenWidthPx: 2340, ScreenHeightPx: 1080, ScreenDpi: 425f,
-            SafeAreaRawPx: SafeAreaInsets.FromRects(2340, 1080, 0, 0, 2340, 1080), SystemMemoryMb: 8192, IsLowEndGpu: false, ViewportHeightLogical: 720f));
-        Check(profile.IsTouchPrimary && profile.GraphicsQualityTier == PlatformGraphicsTier.MobileMedium,
-            "the emulated phone is touch-first and takes a mobile graphics tier, which is what the map's phone branch asks for");
+        // A 16 GB desktop through the code GodotPlatformBridge.EmulatePhone runs.
+        var pc = new PlatformSnapshot(
+            OsName: "Windows", HasMobileFeature: false, HasTouchscreen: false, ScreenWidthPx: 2560, ScreenHeightPx: 1440, ScreenDpi: 96f,
+            SafeAreaRawPx: SafeAreaInsets.FromRects(2560, 1440, 0, 0, 2560, 1440), SystemMemoryMb: 16384, IsLowEndGpu: false, ViewportHeightLogical: 1080f);
+        var plain = PlatformProfile.Evaluate(pc);
+        var emulated = PlatformProfile.Evaluate(PhoneEmulation.Apply(pc, 720f));
+        Check(!plain.ShouldUseCompactTextureBudget, "a 16 GB desktop keeps the full texture budget");
+        Check(emulated.IsTouchPrimary && emulated.GraphicsQualityTier == PlatformGraphicsTier.MobileMedium,
+            "the emulated phone is touch-first and takes a mobile graphics tier");
+        Check(emulated.ShouldUseCompactTextureBudget, "the emulated phone reports the S22's 8 GB, so it takes the compact texture budget a PC would not");
     }
 }

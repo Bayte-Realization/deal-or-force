@@ -84,7 +84,7 @@ beyond a published build.
   closed, or photograph an exported build.
 - **Does every window fit?** The screens tour's fit pass, on an exported build:
   `DOF_TOUR_SCREENS=1 DOF_TOUR_FIT=1 DOF_TOUR_SCALES=1/1.2 DOF_EMULATE_PHONE=1` with `--rendering-method gl_compatibility`
-  (the phone's renderer: without it the map takes the PC branch, a flat dark land; the game warns) (the S22's 1560x720
+  (the phone's renderer: without it the map takes the PC branch, a flat dark land; the game warns once; the S22's 1560x720
   canvas and touch profile on a PC; `1280x720` for a 16:9 phone) prints `FIT` lines per window: body
   height, squeezed scrolls, controls off the screen (`Tools/ExportVerification/SpaceFitVerification.cs`).
   The release gate checks the same at 175% on a monitor.

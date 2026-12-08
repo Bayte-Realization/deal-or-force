@@ -973,6 +973,9 @@ public static class EconomySystem
             nation.WeeklyTaxIncome = budget.Taxation;
             nation.WeeklyExpenses = budget.Expenses;
             nation.WeeklyBalance = budget.Balance;
+            nation.SettledPlanBalance = budget.Balance;
+            nation.SettledPlanKnown = true;
+            nation.SettledRatesSignature = BudgetCore.RatesSignature(nation);
             BudgetCore.Itemise(nation, weeklyOutput, atWar);
             nation.Budget.Settle(nation.WeeklyBalance, Loc.Get("rounding"));
 
@@ -1239,6 +1242,9 @@ public static class EconomySystem
             fiscalBalance -= contraction;
         }
         nation.WeeklyBalance = fiscalBalance;
+        nation.SettledPlanBalance = budget.Balance;
+        nation.SettledPlanKnown = true;
+        nation.SettledRatesSignature = BudgetCore.RatesSignature(nation);
         nation.WeeklyGrossIncome = budget.GrossRevenue;
         nation.WeeklyIncomePenalty = budget.IncomePenalty;
         MoneyLedger.BookPenalty(nation, budget.IncomePenalty);

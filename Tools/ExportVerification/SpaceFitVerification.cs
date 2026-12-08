@@ -22,8 +22,8 @@ namespace DealOrForce;
 ///   FIT name scale= view= window= body= squeezed= offscreen=
 ///   FIT_SCROLL / FIT_SQUEEZED / FIT_OFFSCREEN lines with the controls behind the numbers.
 /// A scroll is squeezed when it shows less than <see cref="FitSqueezedBody"/> canvas pixels of a
-/// longer content: a list that has room for a line and a half. Run with DOF_EMULATE_PHONE=1 and
-/// --resolution 2340x1080 for the phone's geometry, and with DOF_TOUR_SCALES=1,1.2,1.75 for the
+/// longer content: a list that has room for a line and a half. Run with DOF_EMULATE_PHONE=1,
+/// --rendering-method gl_compatibility and --resolution 2340x1080 for the phone's geometry, and with DOF_TOUR_SCALES=1,1.2,1.75 for the
 /// interface sizes; DOF_TOUR_FIT_STRICT=1 turns squeezed and offscreen into failures.
 /// </summary>
 public partial class ExportVerification

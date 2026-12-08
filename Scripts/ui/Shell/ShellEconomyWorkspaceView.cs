@@ -683,14 +683,17 @@ internal sealed class ShellEconomyWorkspaceView
         }
         _syncingSliders = false;
 
-        _revSumLabel.Text = Fmt.Money(revTotal);
-        _expSumLabel.Text = Fmt.Money(expTotal);
         ShellEconomyCharts.RefreshTaxEfficiencyBanner(_ctx, _taxEfficiencyBanner, n, weeklyOut, atWar);
 
         // One source for the balance: what the weekly pass settled, as the top panel and the treasury follow.
         // The rows above are only the lines the player sets, so their sum is not the balance.
         var reading = BudgetReading.Of(n, weeklyOut, atWar);
         var bal = reading.Balance;
+        // The headers carry the settled totals, so they add up to the balance beside them; the rows are only the lines the player sets.
+        _revSumLabel.Text = Fmt.Money(reading.Revenue);
+        _expSumLabel.Text = Fmt.Money(reading.Expenses);
+        _revSumLabel.TooltipText = _expSumLabel.TooltipText = Ui.Tip(Loc.Get("shell.ws.eco.settled_total_tip"));
+        _revSumLabel.MouseFilter = _expSumLabel.MouseFilter = Control.MouseFilterEnum.Stop;
         var debtPct = (sheet.Principal / MathF.Max(0.01f, n.Gdp)) * 100f;
         var inflPct = n.Inflation * 100f;
 
@@ -707,8 +710,7 @@ internal sealed class ShellEconomyWorkspaceView
         var yrCash = n.Treasury + bal * 52f;
         _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
         if (reading.PlannedDiffers)
-            _forecastNoteLabel.Text += "
-" + Loc.Format("shell.ws.eco.at_current_rates_fmt", Fmt.MoneyDelta(reading.PlannedBalance));
+            _forecastNoteLabel.Text += "\n" + Loc.Format("shell.ws.eco.at_current_rates_fmt", Fmt.MoneyDelta(reading.PlannedBalance));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 
