@@ -34,7 +34,6 @@ internal sealed partial class CampaignCaches
     private SecularFrontierCache _secularFrontier;
     private ExclaveSurveyCache _exclaves;
     private WaterfrontRegionCache _waterfrontRegions;
-    private PeaceShapeNearCache _peaceShapeNear;
     private ArmyDispositionCache _armyDisposition;
     private CorridorPoreCache _corridorPores;
     private CoupNationMapCache _coupNationMap;
@@ -72,36 +71,130 @@ internal sealed partial class CampaignCaches
     public CountryNames.DisplayNameCache SnapshotNames => LazyInitializer.EnsureInitialized(ref _snapshotNames)!;
     public OwnedProvincesBitmapCache OwnedProvinceBitmaps => LazyInitializer.EnsureInitialized(ref _ownedProvinceBitmaps)!;
 
-    internal sealed class OwnedProvincesBitmapCache
+    // ------------------------------------------------------------------ lock-free slots ----
+    //
+    // The caches below are read by the workers of the parallel passes and by the serial stages
+    // alike, tens of thousands of times a day, and used to take a lock on every read. They now
+    // read without one. They all rest on one fact of the tick (DeterministicParallel): nothing
+    // a cache is keyed by - the day, the hour, a map revision, the ownership or capital
+    // revision, the number of groups - changes while a parallel pass runs, because no worker
+    // writes to the world. So within one pass every thread asks under the same key, a table is
+    // switched to a new key at most once per pass (by the first thread that meets the key, under
+    // the gate), and a reader that has seen its key on a published table reads a table nobody is
+    // writing to. Between passes the pool's barrier orders everything.
+    //
+    // What one thread stores in a slot is what any other would have stored there: each value is
+    // a function of the world under that key (a survey, a character, a bitmap), so two workers
+    // racing on the same slot write the same answer and the world comes out the same whoever
+    // wins. Nothing here is walked in hash order: slots are read by index or by key.
+    //
+    // Slots live in segments of 256 that are made once (by compare-and-swap) and never moved,
+    // so a store is never lost to a table being copied while it grows. Two tables are kept per
+    // cache and taken in turn: switching to a new key clears the one that was current two keys
+    // ago, and nothing is allocated once both have the segments the world needs.
+
+    /// <summary>
+    /// A table of slots by country index (a map flag or an id, below 65,536), good for one key.
+    /// <typeparamref name="T"/> is a class: a slot is published by one reference write, so a
+    /// reader sees a whole value or none.
+    /// </summary>
+    internal sealed class KeyedSlots<T> where T : class
+    {
+        internal const int SegmentBits = 8;
+        internal const int SegmentSize = 1 << SegmentBits;
+
+        public ProvinceTopology Map;
+        public int KeyA = int.MinValue, KeyB = int.MinValue;
+        public readonly T[][] Segments = new T[(ushort.MaxValue + 1) >> SegmentBits][];
+
+        public bool Is(ProvinceTopology map, int keyA, int keyB) =>
+            ReferenceEquals(Map, map) && KeyA == keyA && KeyB == keyB;
+
+        public T Get(int index) =>
+            (uint)index <= ushort.MaxValue && Volatile.Read(ref Segments[index >> SegmentBits]) is { } segment
+                ? Volatile.Read(ref segment[index & (SegmentSize - 1)])
+                : null;
+
+        public void Set(int index, T value)
+        {
+            if ((uint)index > ushort.MaxValue) return;
+            ref var slot = ref Segments[index >> SegmentBits];
+            var segment = Volatile.Read(ref slot);
+            if (segment is null)
+            {
+                var made = new T[SegmentSize];
+                segment = Interlocked.CompareExchange(ref slot, made, null) ?? made;
+            }
+            Volatile.Write(ref segment[index & (SegmentSize - 1)], value);
+        }
+
+        public void Reset(ProvinceTopology map, int keyA, int keyB)
+        {
+            foreach (var segment in Segments)
+                if (segment is not null) Array.Clear(segment);
+            Map = map;
+            KeyA = keyA;
+            KeyB = keyB;
+        }
+    }
+
+    /// <summary>Two <see cref="KeyedSlots{T}"/> taken in turn, the current one read and written without a lock.</summary>
+    internal sealed class SlotTables<T> where T : class
     {
         private readonly object _gate = new();
-        private ProvinceTopology _map;
-        private int _ownershipRevision = int.MinValue;
-        private readonly Dictionary<int, RoaringBitmap> _byOwner = new();
+        private readonly KeyedSlots<T>[] _tables = { new(), new() };
+        private int _turn;
+        private volatile KeyedSlots<T> _current;
+
+        public T Get(ProvinceTopology map, int keyA, int keyB, int index)
+        {
+            var table = _current;
+            return table is not null && table.Is(map, keyA, keyB) ? table.Get(index) : null;
+        }
+
+        public void Set(ProvinceTopology map, int keyA, int keyB, int index, T value)
+        {
+            var table = _current;
+            if (table is null || !table.Is(map, keyA, keyB)) table = Switch(map, keyA, keyB);
+            table.Set(index, value);
+        }
+
+        /// <summary>The first thread to meet a new key makes the table of two keys ago its table.</summary>
+        private KeyedSlots<T> Switch(ProvinceTopology map, int keyA, int keyB)
+        {
+            lock (_gate)
+            {
+                var table = _current;
+                if (table is not null && table.Is(map, keyA, keyB)) return table;
+                _turn ^= 1;
+                table = _tables[_turn];
+                table.Reset(map, keyA, keyB);
+                _current = table;
+                return table;
+            }
+        }
+    }
+
+    internal sealed class OwnedProvincesBitmapCache
+    {
+        private readonly SlotTables<RoaringBitmap> _byOwner = new();
 
         public RoaringBitmap ForOwner(Campaign campaign, int nationMapIndex)
         {
             var map = campaign?.ProvinceMap;
             if (map is null || nationMapIndex <= 0) return RoaringBitmap.Create(Array.Empty<int>());
-            lock (_gate)
-            {
-                if (!ReferenceEquals(_map, map) || _ownershipRevision != campaign.OwnershipRevision)
-                {
-                    _map = map;
-                    _ownershipRevision = campaign.OwnershipRevision;
-                    _byOwner.Clear();
-                }
-                if (_byOwner.TryGetValue(nationMapIndex, out var cached)) return cached;
-                using var provinces = new HeapPooledList<int>(64);
-                var ptn = map.ProvinceToNation;
-                for (var p = 1; p <= map.ProvinceCount; p++)
-                    if (ptn[p] == nationMapIndex) provinces.Add(p);
-                var built = provinces.Count == 0
-                    ? RoaringBitmap.Create(Array.Empty<int>())
-                    : RoaringBitmap.Create(provinces.ToArray());
-                _byOwner[nationMapIndex] = built;
-                return built;
-            }
+            var revision = campaign.OwnershipRevision;
+            var cached = _byOwner.Get(map, revision, 0, nationMapIndex);
+            if (cached is not null) return cached;
+            using var provinces = new HeapPooledList<int>(64);
+            var ptn = map.ProvinceToNation;
+            for (var p = 1; p <= map.ProvinceCount; p++)
+                if (ptn[p] == nationMapIndex) provinces.Add(p);
+            var built = provinces.Count == 0
+                ? RoaringBitmap.Create(Array.Empty<int>())
+                : RoaringBitmap.Create(provinces.ToArray());
+            _byOwner.Set(map, revision, 0, nationMapIndex, built);
+            return built;
         }
     }
     public LongRangeMovement.RepositionScratch RepositionScratch { get; } = new();
@@ -116,48 +209,60 @@ internal sealed partial class CampaignCaches
 
     internal sealed class AiTemperamentCache
     {
-        // Sixteen stripes by country: the workers of a parallel pass ask for the same few
-        // thousand rows at once, and one lock for all of them made them queue. A stripe keeps
-        // its own day and clears its own table, so nothing is allocated from one day to the next.
-        private const int Stripes = 16;
+        // A slot per country id, stamped with the day it was drawn for, read and written without
+        // a lock (see "lock-free slots" above). The character is written before its day, so a
+        // reader that sees today's stamp reads today's character; two workers drawing the same
+        // country on the same day write the same four numbers.
+        //
+        // The slots live in segments of 256 that are made once and never moved: a character is
+        // the first one drawn that day and is kept all day even if the country changes before
+        // evening, so a store must never be lost to a table being copied - a second draw later
+        // in the day could differ. Nothing is allocated from one day to the next.
+        private const int SegmentBits = 8;
+        private const int SegmentSize = 1 << SegmentBits;
 
-        private sealed class Stripe
+        private sealed class Segment
         {
-            public readonly object Gate = new();
-            public int Day = int.MinValue;
-            public readonly Dictionary<int, DealOrForce.Simulation.AiTemperament.Character> Characters = new();
+            public readonly int[] Days = CreateDays();
+            public readonly DealOrForce.Simulation.AiTemperament.Character[] Characters =
+                new DealOrForce.Simulation.AiTemperament.Character[SegmentSize];
+
+            private static int[] CreateDays()
+            {
+                var days = new int[SegmentSize];
+                Array.Fill(days, int.MinValue);
+                return days;
+            }
         }
 
-        private readonly Stripe[] _stripes = CreateStripes();
-
-        private static Stripe[] CreateStripes()
-        {
-            var stripes = new Stripe[Stripes];
-            for (var i = 0; i < stripes.Length; i++) stripes[i] = new Stripe();
-            return stripes;
-        }
+        // Country ids to 65,535 (a map flag is a ushort); beyond that a country is drawn each time it is asked.
+        private readonly Segment[] _segments = new Segment[(ushort.MaxValue + 1) >> SegmentBits];
 
         public bool TryGet(int day, int nationId, out DealOrForce.Simulation.AiTemperament.Character character)
         {
-            var stripe = _stripes[nationId & (Stripes - 1)];
-            lock (stripe.Gate)
+            if ((uint)(nationId >> SegmentBits) < (uint)_segments.Length &&
+                Volatile.Read(ref _segments[nationId >> SegmentBits]) is { } segment &&
+                Volatile.Read(ref segment.Days[nationId & (SegmentSize - 1)]) == day)
             {
-                if (stripe.Day != day)
-                {
-                    stripe.Day = day;
-                    stripe.Characters.Clear();
-                }
-                return stripe.Characters.TryGetValue(nationId, out character);
+                character = segment.Characters[nationId & (SegmentSize - 1)];
+                return true;
             }
+            character = default;
+            return false;
         }
 
         public void Store(int day, int nationId, DealOrForce.Simulation.AiTemperament.Character character)
         {
-            var stripe = _stripes[nationId & (Stripes - 1)];
-            lock (stripe.Gate)
+            if ((uint)(nationId >> SegmentBits) >= (uint)_segments.Length) return;
+            ref var slot = ref _segments[nationId >> SegmentBits];
+            var segment = Volatile.Read(ref slot);
+            if (segment is null)
             {
-                if (stripe.Day == day) stripe.Characters[nationId] = character;
+                var made = new Segment();
+                segment = Interlocked.CompareExchange(ref slot, made, null) ?? made;
             }
+            segment.Characters[nationId & (SegmentSize - 1)] = character;
+            Volatile.Write(ref segment.Days[nationId & (SegmentSize - 1)], day);
         }
     }
 
@@ -171,29 +276,39 @@ internal sealed partial class CampaignCaches
 
     internal sealed class FormableFoundationCache
     {
-        private readonly object _gate = new();
-        private int _ownershipRevision = int.MinValue;
-        private readonly Dictionary<string, (HashSet<int> Provinces, Dictionary<int, int> Foundation)> _entries = new();
+        // One revision's entries, read without a lock: a concurrent dictionary answers a lookup
+        // without one, and is only ever looked up by key (never walked). A new ownership revision
+        // gets a new table; the old one is left to whoever still holds it.
+        private sealed class Generation
+        {
+            public readonly int OwnershipRevision;
+            public readonly System.Collections.Concurrent.ConcurrentDictionary<string, (HashSet<int> Provinces, Dictionary<int, int> Foundation)> Entries = new(StringComparer.Ordinal);
+            public Generation(int ownershipRevision) => OwnershipRevision = ownershipRevision;
+        }
+
+        private Generation _current;
 
         public bool TryGet(int ownershipRevision, string definitionId, out (HashSet<int> Provinces, Dictionary<int, int> Foundation) entry)
         {
-            lock (_gate)
-            {
-                if (_ownershipRevision != ownershipRevision)
-                {
-                    _ownershipRevision = ownershipRevision;
-                    _entries.Clear();
-                }
-                return _entries.TryGetValue(definitionId, out entry);
-            }
+            var current = Volatile.Read(ref _current);
+            if (current is not null && current.OwnershipRevision == ownershipRevision)
+                return current.Entries.TryGetValue(definitionId, out entry);
+            entry = default;
+            return false;
         }
 
         public void Store(int ownershipRevision, string definitionId, (HashSet<int> Provinces, Dictionary<int, int> Foundation) entry)
         {
-            lock (_gate)
+            var current = Volatile.Read(ref _current);
+            if (current is null || current.OwnershipRevision != ownershipRevision)
             {
-                if (_ownershipRevision == ownershipRevision) _entries[definitionId] = entry;
+                var made = new Generation(ownershipRevision);
+                // The first thread to meet the revision installs its table; a racer uses that one.
+                var seen = Interlocked.CompareExchange(ref _current, made, current);
+                current = ReferenceEquals(seen, current) ? made : seen;
+                if (current.OwnershipRevision != ownershipRevision) return;
             }
+            current.Entries[definitionId] = entry;
         }
     }
 
@@ -222,14 +337,46 @@ internal sealed partial class CampaignCaches
 
     internal sealed class ArmyGroupIndexCache
     {
-        public readonly object Gate = new();
-        public int GroupCount = -1;
-        public readonly Dictionary<int, ArmyGroup> ById = new();
-
-        public void Invalidate()
+        // The groups by id for one count of groups, built whole by the first thread to meet the
+        // count and then read without a lock (see "lock-free slots" above). Two indexes are taken
+        // in turn, so a rebuild clears the one nobody has read since two counts ago.
+        private sealed class Index
         {
-            lock (Gate) { GroupCount = -1; }
+            public int GroupCount = -1;
+            public readonly Dictionary<int, ArmyGroup> ById = new();
         }
+
+        private readonly object _gate = new();
+        private readonly Index[] _indexes = { new(), new() };
+        private int _turn;
+        private volatile Index _current;
+
+        public ArmyGroup Find(Campaign campaign, int id)
+        {
+            var count = campaign.ArmyGroups.Count;
+            var index = _current;
+            if (index is null || index.GroupCount != count) index = Build(campaign, count);
+            return index.ById.TryGetValue(id, out var found) && found is not null ? found : null;
+        }
+
+        private Index Build(Campaign campaign, int count)
+        {
+            lock (_gate)
+            {
+                var index = _current;
+                if (index is not null && index.GroupCount == count) return index;
+                _turn ^= 1;
+                index = _indexes[_turn];
+                index.ById.Clear();
+                foreach (var group in campaign.ArmyGroups) index.ById.TryAdd(group.Id, group);
+                index.GroupCount = count;
+                _current = index;
+                return index;
+            }
+        }
+
+        /// <summary>Called between passes when a group goes: the next question builds the index again.</summary>
+        public void Invalidate() => _current = null;
     }
 
     internal sealed class MovementStateIndexCache
@@ -258,68 +405,31 @@ internal sealed partial class CampaignCaches
         public readonly Dictionary<string, int[]> Regions = new();
     }
 
-    internal sealed record SecularFrontierDay(int Day, double Value);
-
     internal sealed class SecularFrontierCache
     {
         public readonly object Gate = new();
+        /// <summary>The day <see cref="Value"/> is for, written after it: a reader that sees today reads today's value without the gate.</summary>
         public int Day = -1;
         public double Value;
         public readonly List<double> PerHeadScratch = new();
-        /// <summary>The day's answer, published whole: <c>Day</c> and <c>Value</c> read together without the gate.</summary>
-        public volatile SecularFrontierDay Published;
     }
 
     internal sealed class ExclaveSurveyCache
     {
-        // Sixteen stripes by country, each with its own (map, revisions) key and table: one lock
-        // for every country made the workers of a parallel pass queue, and a table cleared in
-        // place allocates nothing when the key moves.
-        private const int Stripes = 16;
-
-        private sealed class Stripe
-        {
-            public readonly object Gate = new();
-            public ProvinceTopology Map;
-            public int MapRevision = -1;
-            public int CapitalRevision = -1;
-            public readonly Dictionary<int, StrategicExclaves.Survey> Surveys = new();
-        }
-
-        private readonly Stripe[] _stripes = CreateStripes();
-
-        private static Stripe[] CreateStripes()
-        {
-            var stripes = new Stripe[Stripes];
-            for (var i = 0; i < stripes.Length; i++) stripes[i] = new Stripe();
-            return stripes;
-        }
+        // A slot per country flag for one (map, ownership revision, capital revision): read and
+        // written without a lock (see "lock-free slots" above). A survey is a function of the
+        // map, who owns what and where the capitals are, which is the key, so two workers that
+        // survey the same country under one key store the same survey.
+        private readonly SlotTables<StrategicExclaves.Survey> _surveys = new();
 
         public bool TryGet(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, out StrategicExclaves.Survey survey)
         {
-            var stripe = _stripes[nationMapIndex & (Stripes - 1)];
-            lock (stripe.Gate)
-            {
-                if (!ReferenceEquals(stripe.Map, map) || stripe.MapRevision != mapRevision || stripe.CapitalRevision != capitalRevision)
-                {
-                    stripe.Surveys.Clear();
-                    stripe.Map = map;
-                    stripe.MapRevision = mapRevision;
-                    stripe.CapitalRevision = capitalRevision;
-                }
-                return stripe.Surveys.TryGetValue(nationMapIndex, out survey);
-            }
+            survey = _surveys.Get(map, mapRevision, capitalRevision, nationMapIndex);
+            return survey is not null;
         }
 
-        public void Store(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, StrategicExclaves.Survey survey)
-        {
-            var stripe = _stripes[nationMapIndex & (Stripes - 1)];
-            lock (stripe.Gate)
-            {
-                if (ReferenceEquals(stripe.Map, map) && stripe.MapRevision == mapRevision && stripe.CapitalRevision == capitalRevision)
-                    stripe.Surveys[nationMapIndex] = survey;
-            }
-        }
+        public void Store(ProvinceTopology map, int mapRevision, int capitalRevision, int nationMapIndex, StrategicExclaves.Survey survey) =>
+            _surveys.Set(map, mapRevision, capitalRevision, nationMapIndex, survey);
     }
 
     internal sealed class WaterfrontRegionCache
@@ -329,34 +439,6 @@ internal sealed partial class CampaignCaches
         public int StateCount = -1;
         public int MapRevision = -1;
         public readonly Dictionary<int, WaterAccess> ByRegion = new();
-    }
-
-    internal sealed class PeaceShapeNearCache
-    {
-        private readonly object _gate = new();
-        private readonly Dictionary<long, (int Revision, bool Near)> _entries = new();
-
-        public bool TryGet(long key, int mapRevision, out bool near)
-        {
-            lock (_gate)
-            {
-                if (_entries.TryGetValue(key, out var known) && known.Revision == mapRevision)
-                {
-                    near = known.Near;
-                    return true;
-                }
-                near = false;
-                return false;
-            }
-        }
-
-        public void Store(long key, int mapRevision, bool near)
-        {
-            lock (_gate)
-            {
-                _entries[key] = (mapRevision, near);
-            }
-        }
     }
 
     internal sealed class ArmyDispositionCache
@@ -406,24 +488,49 @@ internal sealed partial class CampaignCaches
 
     internal sealed class CoupNationMapCache
     {
+        // The day's countries by map flag, built whole by the first thread to meet the day and
+        // read without a lock (see "lock-free slots" above); two tables taken in turn.
+        private sealed class Index
+        {
+            public int Day = int.MinValue;
+            public int Count = -1;
+            public Nation[] ByMapIndex = Array.Empty<Nation>();
+        }
+
         private readonly object _gate = new();
-        private int _day = int.MinValue;
-        private int _count = -1;
-        private readonly Dictionary<int, Nation> _byMapIndex = new();
+        private readonly Index[] _indexes = { new(), new() };
+        private int _turn;
+        private volatile Index _current;
 
         public Nation NationAt(Campaign campaign, int mapIndex)
         {
+            var day = campaign.ElapsedDays;
+            var count = campaign.Nations.Count;
+            var index = _current;
+            if (index is null || index.Day != day || index.Count != count) index = Build(campaign, day, count);
+            var byMapIndex = index.ByMapIndex;
+            return (uint)mapIndex < (uint)byMapIndex.Length ? byMapIndex[mapIndex] : null;
+        }
+
+        private Index Build(Campaign campaign, int day, int count)
+        {
             lock (_gate)
             {
-                if (_day != campaign.ElapsedDays || _count != campaign.Nations.Count)
-                {
-                    _day = campaign.ElapsedDays;
-                    _count = campaign.Nations.Count;
-                    _byMapIndex.Clear();
-                    foreach (var nation in campaign.Nations)
-                        if (nation.MapIndex >= 0) _byMapIndex[nation.MapIndex] = nation;
-                }
-                return _byMapIndex.GetValueOrDefault(mapIndex);
+                var index = _current;
+                if (index is not null && index.Day == day && index.Count == count) return index;
+                _turn ^= 1;
+                index = _indexes[_turn];
+                var top = -1;
+                foreach (var nation in campaign.Nations) top = Math.Max(top, nation.MapIndex);
+                if (index.ByMapIndex.Length < top + 1) index.ByMapIndex = new Nation[Math.Max(top + 1, index.ByMapIndex.Length * 2)];
+                else Array.Clear(index.ByMapIndex);
+                // In list order, so a flag two countries share answers with the later one, as before.
+                foreach (var nation in campaign.Nations)
+                    if (nation.MapIndex >= 0) index.ByMapIndex[nation.MapIndex] = nation;
+                index.Day = day;
+                index.Count = count;
+                _current = index;
+                return index;
             }
         }
     }

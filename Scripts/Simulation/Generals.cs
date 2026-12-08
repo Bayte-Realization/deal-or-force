@@ -125,17 +125,7 @@ public static class Generals
     public static ArmyGroup Group(Campaign campaign, int id)
     {
         if (campaign is null) return null;
-        var cache = campaign.Caches.ArmyGroupIndex;
-        lock (cache.Gate)
-        {
-            if (cache.GroupCount != campaign.ArmyGroups.Count)
-            {
-                cache.ById.Clear();
-                foreach (var group in campaign.ArmyGroups) cache.ById.TryAdd(group.Id, group);
-                cache.GroupCount = campaign.ArmyGroups.Count;
-            }
-            return cache.ById.TryGetValue(id, out var found) && found is not null ? found : null;
-        }
+        return campaign.Caches.ArmyGroupIndex.Find(campaign, id);
     }
 
     /// <summary>The group a formation answers to - joining the smallest of its country's if it answers to none, and founding one if the country has none.</summary>
