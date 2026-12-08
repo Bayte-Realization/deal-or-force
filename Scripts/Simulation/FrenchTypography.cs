@@ -36,9 +36,38 @@ public static class FrenchTypography
         (new Regex(@"(?<=\d) (?=\d{3}(?!\d))", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
         // n° 3, N° 12.
         (new Regex(@"(?<=[nN]°) ", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
-        // 12 %, 3,5 Md$, {0} k$.
-        (new Regex(@"(?<=[\d}]) (?=%|(?:Md|M|k|T)\$)", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
+        // 12 %, 3,5 Md$, {0} k$, {0} $, and a lone unit after a number or placeholder: {0} M.
+        (new Regex(@"(?<=[\d}]) (?=%|\$|(?:Md|M|k|T)(?:\$|(?![\p{L}\d])))", RegexOptions.CultureInvariant | RegexOptions.Compiled), " "),
     };
+
+    private static readonly Regex CrutchRx = new(@"\(s\)", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private static readonly Regex NumberRx = new(@"\d+(?:[   ]\d{3})*(?:[,.]\d+)?", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>
+    /// "{0} jour(s)" read out as "1 jour" or "5 jours": every "(s)" of a formatted sentence takes
+    /// the plural of the French rule (nought and one are singular, as <see cref="Plural"/> counts
+    /// them) from the nearest number before it, and a "(s)" with no number before it is the plural.
+    /// The tables keep the one row for a sentence in which a count shapes several words, and the
+    /// reader never meets the crutch.
+    /// </summary>
+    public static string ResolvePlurals(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.IndexOf("(s)", StringComparison.Ordinal) < 0) return text;
+        var numbers = NumberRx.Matches(text);
+        return CrutchRx.Replace(text, match =>
+        {
+            Match nearest = null;
+            foreach (Match number in numbers)
+            {
+                if (number.Index + number.Length > match.Index) break;
+                nearest = number;
+            }
+            if (nearest is null) return "s";
+            var digits = nearest.Value.Replace(" ", "").Replace(" ", "").Replace(" ", "").Replace(',', '.');
+            return double.TryParse(digits, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) && value < 2
+                ? "" : "s";
+        });
+    }
 
     private static readonly Regex ElisionRx = new(
         @"(?<![\p{L}\p{M}'’])([Dd]|[Qq]u|[Jj]usqu|[Ll]orsqu|[Pp]uisqu)e (\{(\d+)(?:,[^:}]*)?(?::[^}]*)?\})",

@@ -163,7 +163,7 @@ public partial class DealOrForceGame
             top.AddChild(titleCol);
             var typeDef = SubjectCatalog.Of(subject.SubjectType);
             titleCol.AddChild(Title($"{subject.DisplayName} ({subject.Tag}) · {Tr(typeDef?.Name ?? subject.SubjectType)}", 16, Ui.Colour("text.bright")));
-            titleCol.AddChild(Title($"{Tr(leader.Title)}: {leader.Name} · {Tr(PoliticsCore.GovernmentOf(subject).Name)} · {Tr(PoliticsCore.IdeologyOf(subject).Name)}", 12, Ui.Colour("text.caption")));
+            titleCol.AddChild(Title($"{Tr(leader.Title)}{DealOrForce.Simulation.Loc.Colon}{leader.Name} · {Tr(PoliticsCore.GovernmentOf(subject).Name)} · {Tr(PoliticsCore.IdeologyOf(subject).Name)}", 12, Ui.Colour("text.caption")));
 
             var lib = subject.LibertyDesire;
             var want = SubjectSystem.LibertyDesireOf(_campaign, subject);
@@ -392,7 +392,7 @@ public partial class DealOrForceGame
                 rowCard.AddChild(row);
                 row.AddChild(FlagBadge(foreignSub.Tag, 28));
                 var info = Title(
-                    $"{foreignSub.DisplayName} ({foreignSub.Tag}) · {Tr(SubjectCatalog.Of(foreignSub.SubjectType)?.Name ?? foreignSub.SubjectType)} → {overlord?.DisplayName ?? "?"} · {Tr("Liberty desire")}: {foreignSub.LibertyDesire:P0}",
+                    $"{foreignSub.DisplayName} ({foreignSub.Tag}) · {Tr(SubjectCatalog.Of(foreignSub.SubjectType)?.Name ?? foreignSub.SubjectType)} → {overlord?.DisplayName ?? "?"} · {Tr("Liberty desire")}{DealOrForce.Simulation.Loc.Colon}{foreignSub.LibertyDesire:P0}",
                     13, Ui.Colour("text.bright"));
                 info.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 row.AddChild(info);
@@ -872,7 +872,7 @@ public partial class DealOrForceGame
                 }, 0, 28, isCurrent);
                 btn.Disabled = isCurrent || !can;
                 var modText = string.Join("\n", opt.Modifiers.Select(kv =>
-                    $"{Tr(NationalModifiers.Of(kv.Key)?.Name ?? kv.Key)}: {kv.Value:+0.#%;-0.#%;0%}"));
+                    $"{Tr(NationalModifiers.Of(kv.Key)?.Name ?? kv.Key)}{DealOrForce.Simulation.Loc.Colon}{kv.Value:+0.#%;-0.#%;0%}"));
                 btn.TooltipText = Ui.Tip(Tr(opt.Description) + "\n" + modText + (refusal.Length > 0 ? "\n\n" + refusal : ""));
                 btnFlow.AddChild(btn);
             }
@@ -948,7 +948,7 @@ public partial class DealOrForceGame
             cRow.AddChild(cCol);
 
             cCol.AddChild(Title($"{captured.Name} ({Simulation.Loc.Format("{0} YRS", captured.Age)})", 13, Ui.Colour("text.bright")));
-            cCol.AddChild(Title($"{Tr(captured.TraitName)} · {Tr(captured.PortfolioName)}: {Tr(captured.OptionName)}", 11, Ui.Colour("text.accent_dim")));
+            cCol.AddChild(Title($"{Tr(captured.TraitName)} · {Tr(captured.PortfolioName)}{DealOrForce.Simulation.Loc.Colon}{Tr(captured.OptionName)}", 11, Ui.Colour("text.accent_dim")));
 
             var cBtns = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             cBtns.AddThemeConstantOverride("h_separation", 4);
@@ -1114,10 +1114,10 @@ public partial class DealOrForceGame
         foreach (var gov in GovernmentCatalog.All)
             Offer($"flag_{tag}_{gov.Id}", $"{nation.Tag} · {Tr(gov.Name)}");
         foreach (var ideo in IdeologyCatalog.All)
-            Offer($"flag_ideology_{ideo.Id}", $"{Tr("Ideology banner")}: {Tr(ideo.Name)}");
+            Offer($"flag_ideology_{ideo.Id}", $"{Tr("Ideology banner")}{DealOrForce.Simulation.Loc.Colon}{Tr(ideo.Name)}");
         var primaryCul = DemographyCatalog.PrimaryCulture(nation.Tag);
         if (!string.IsNullOrEmpty(primaryCul))
-            Offer($"flag_culture_{primaryCul}", $"{Tr("Cultural banner")}: {DemographyCatalog.CultureName(primaryCul)}");
+            Offer($"flag_culture_{primaryCul}", $"{Tr("Cultural banner")}{DealOrForce.Simulation.Loc.Colon}{DemographyCatalog.CultureName(primaryCul)}");
         return list;
     }
 }

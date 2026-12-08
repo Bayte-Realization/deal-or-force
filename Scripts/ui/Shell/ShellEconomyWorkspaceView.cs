@@ -80,8 +80,11 @@ internal sealed class ShellEconomyWorkspaceView
         _ctx = ctx;
     }
 
+    private string _builtLanguage = "";
+
     public void Build()
     {
+        _builtLanguage = Loc.Language;
         _layer = new Control { Name = "ShellEconomyWorkspaceLayer", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ZIndex = 25 };
         _layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _ctx.Root.AddChild(_layer);
@@ -299,6 +302,19 @@ internal sealed class ShellEconomyWorkspaceView
         BuildRightSummaryColumn(rightCol);
     }
 
+    private float _budgetNameWidth;
+
+    /// <summary>One width for every row's name, so the sliders start on one line: the widest name, 116 to 172.</summary>
+    private float BudgetNameColumnWidth()
+    {
+        if (_budgetNameWidth > 0f) return _budgetNameWidth;
+        var font = _ctx.Font("shell.sans");
+        var widest = 0f;
+        foreach (var line in BudgetCore.FiscalLines)
+            widest = Mathf.Max(widest, font.GetStringSize("▸ " + Loc.Get(line.Name), HorizontalAlignment.Left, -1, Ui.Text(12)).X);
+        return _budgetNameWidth = Mathf.Clamp(Mathf.Ceil(widest + 14f), 116f, 172f);
+    }
+
     private void BuildBudgetSliderRow(BudgetLine line)
     {
         var parent = line.Side == BudgetSide.Revenue ? _revRows : _expRows;
@@ -330,6 +346,9 @@ internal sealed class ShellEconomyWorkspaceView
         nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
         nameBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        // The column is as wide as the line's name in this language needs, up to a ceiling: "Impôt sur le
+        // revenu" was cut to "Impôt sur le reve…" at the English-sized 116.
+        nameBtn.CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0);
         var lineId = line.Id;
         nameBtn.Pressed += () => { _focusedLineId = _focusedLineId == lineId ? "" : lineId; Refresh(); };
         h.AddChild(nameBtn);
@@ -404,7 +423,7 @@ internal sealed class ShellEconomyWorkspaceView
     {
         rightCol.AddChild(BuildSectionRule(Loc.Get("Balance"), out _));
 
-        _balanceBigLabel = new Label { Text = "$0" };
+        _balanceBigLabel = new Label { Text = Fmt.Money(0f) };
         _balanceBigLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
         _balanceBigLabel.AddThemeFontSizeOverride("font_size", Ui.Text(26));
         rightCol.AddChild(_balanceBigLabel);
@@ -465,7 +484,7 @@ internal sealed class ShellEconomyWorkspaceView
         for (var i = 0; i < 4; i++)
         {
             var idx = i;
-            var qb = new Button { Text = $"{(i + 1) * 25}%", CustomMinimumSize = new Vector2(44, 25), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
+            var qb = new Button { Text = Fmt.Pc($"{(i + 1) * 25}%"), CustomMinimumSize = new Vector2(44, 25), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
             qb.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
             qb.AddThemeFontSizeOverride("font_size", Ui.Text(11));
             qb.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _selectedQuarter = idx; Refresh(); };
@@ -547,6 +566,9 @@ internal sealed class ShellEconomyWorkspaceView
         b.AddThemeFontOverride("font", _ctx.Font(primary ? "shell.serif_semibold" : "shell.sans"));
         b.AddThemeFontSizeOverride("font_size", Ui.Text(primary ? 14 : 12));
         b.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        // The caption is never cut: a longer word than the 126 px asks for its own width (the spacer gives way).
+        var captionWidth = _ctx.Font(primary ? "shell.serif_semibold" : "shell.sans").GetStringSize(text, HorizontalAlignment.Left, -1, Ui.Text(primary ? 14 : 12)).X + 30f;
+        b.CustomMinimumSize = new Vector2(MathF.Max(b.CustomMinimumSize.X, captionWidth), b.CustomMinimumSize.Y);
         b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); onClick(); };
         return b;
     }
@@ -570,8 +592,29 @@ internal sealed class ShellEconomyWorkspaceView
         return h;
     }
 
+    /// <summary>
+    /// The workspace's titles, tabs and buttons are read from the tables once, when it is built.
+    /// A language chosen after that (the settings window, a tour that switches language) left
+    /// them in the old one - "Where spending goes" under a French interface - so the workspace
+    /// is built again, in the language now read, the next time it opens.
+    /// </summary>
+    private void RebuildForLanguage()
+    {
+        if (_layer is null || _builtLanguage == Loc.Language) return;
+        var wasVisible = _layer.Visible;
+        _layer.GetParent()?.RemoveChild(_layer);
+        _layer.QueueFree();
+        _lineNodes.Clear();
+        _budgetNameWidth = 0f;
+        _hasEcoSig = false;
+        Build();
+        if (_profile is not null) Layout(_profile);
+        _layer.Visible = wasVisible;
+    }
+
     public void Open()
     {
+        RebuildForLanguage();
         _ctx.PlayCue?.Invoke("shell_drawer_slide");
         _layer.Visible = true;
         _layer.MoveToFront();
@@ -670,7 +713,7 @@ internal sealed class ShellEconomyWorkspaceView
                 if (child is Button qb) qb.Disabled = isObsNow;
 
             var amt = BudgetCore.Amount(n, node.Line, weeklyOut, atWar);
-            node.RateLabel.Text = $"{(rate * 100f):0.#}%";
+            node.RateLabel.Text = Fmt.Pc($"{(rate * 100f):0.#}%");
             node.MoneyLabel.Text = Fmt.Money(amt);
             var focused = _focusedLineId == id;
             if (node.QuickBar.Visible != focused) node.QuickBar.Visible = focused;
@@ -698,7 +741,7 @@ internal sealed class ShellEconomyWorkspaceView
         _balanceMeter.QueueRedraw();
 
         var yrCash = n.Treasury + bal * 52f;
-        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), $"{debtPct:0.1}%", $"{inflPct:0.1}%");
+        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.Pc($"{debtPct:0.1}%"), Fmt.Pc($"{inflPct:0.1}%"));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 
@@ -709,7 +752,7 @@ internal sealed class ShellEconomyWorkspaceView
         ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox, n, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
         ShellEconomyCharts.PopulateSpendingStack(_ctx, _spendingStackBar, _expSharesScratch, expTotal);
 
-        _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {debtPct:0.1}% {Loc.Get("GDP")}";
+        _debtSummaryLabel.Text = Fmt.Pc($"{Fmt.Money(sheet.Principal)} · {debtPct:0.1}% {Loc.Get("GDP")}");
         var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
         var chosenAmt = maxRepay * ((_selectedQuarter + 1) * 0.25f);
         _repayAllBtn.Text = $"{Loc.Get("Repay all we can")} · {Fmt.Money(chosenAmt)}";
@@ -717,7 +760,7 @@ internal sealed class ShellEconomyWorkspaceView
         _repayAmountField.Text = Fmt.Money(chosenAmt);
         _repayPreviewLabel.Text = Loc.Format("shell.after_repay_fmt",
             Fmt.Money(MathF.Max(0f, sheet.Cash - chosenAmt)),
-            $"{((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f):0.1}%");
+            Fmt.Pc($"{((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f):0.1}%"));
 
         var chipNorm = _ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2);
         var chipOn = _ctx.PressedWellStyle(underlineBottom: true, padX: 5, padY: 2);

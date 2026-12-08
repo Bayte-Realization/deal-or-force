@@ -1,0 +1,14 @@
+{
+  "away.title": "Enquanto você não olhava",
+  "away.close_tip": "Fechar o cartão",
+  "away.war_open": "Está ocorrendo {0}. Baixas neste período: {1}.",
+  "away.war_ended": "Terminou {0}. Baixas neste período: {1}.",
+  "away.own_gone": "Não resta nenhum território.",
+  "away.own_land": "Províncias: {0}, eram {1}.",
+  "away.own_land_same": "Províncias: {0}, como antes.",
+  "away.own_people": "População: {0}, era {1}.",
+  "away.own_output": "Participação na produção mundial: {0}, era {1}.",
+  "away.own_wars": "Guerras: {0}, eram {1}.",
+  "away.setting.name": "Resumo após avanço rápido",
+  "away.setting.desc": "Após um ano ou mais na velocidade 7 ou 8 sem abrir nada, pausar ou reduzir a velocidade exibe um cartão: quem ganhou e perdeu terras, quais países sumiram ou surgiram, as guerras mais custosas e o que mudou no seu país."
+}

@@ -1,0 +1,23 @@
+{
+  "chronicle.secession": "{0} si separa da {1} in {3}, e {1} lo lascia andare.",
+  "chronicle.secession_contested": "{0} si separa da {1} in {3}. {1} entra in guerra per trattenerlo.",
+  "chronicle.civil_war": "Guerra civile in {1}: {0} imbraccia le armi e controlla {3} e le regioni circostanti.",
+  "rising.salvation_front": "Fronte di Salvezza Nazionale di {0}",
+  "rising.transitional_council": "Consiglio di Transizione di {0}",
+  "rising.revolutionary_front": "Fronte Rivoluzionario di {0}",
+  "{0} War of Independence": "Guerra d'Indipendenza di {0}",
+  "{0} Civil War": "Guerra Civile di {0}",
+  "The movement has not taken up arms.": "Il movimento non ha imbracciato le armi.",
+  "Peaceful campaign": "Campagna pacifica",
+  "Militant activism": "Attivismo militante",
+  "Armed struggle": "Lotta armata",
+  "Terror": "Terrore",
+  "It has turned to {0}.": "È passato a: {0}.",
+  "It has turned back to {0}.": "È tornato a: {0}.",
+  "Methods · {0}{1}": "Metodi · {0}{1}",
+  " · hardening": " · si inasprisce",
+  " · softening": " · si attenua",
+  "How far the movement will go: a peaceful campaign, militant activism, armed struggle or terror. Its followers' radicalism, crackdowns and backers' weapons push it towards violence; standing in the world and ground it governs pull it back. Past the mark it can rise in arms.": "Fin dove si spingerà il movimento: campagna pacifica, attivismo militante, lotta armata o terrore. Il radicalismo dei sostenitori, la repressione e le armi dei finanziatori spingono verso la violenza; prestigio internazionale e territorio governato frenano. Oltre la soglia può insorgere in armi.",
+  "chronicle.movement_radicalised": "{0} inasprisce i propri metodi: {2}.",
+  "chronicle.movement_moderated": "{0} modera i propri metodi: {2}."
+}

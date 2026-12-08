@@ -1,0 +1,15 @@
+{
+  "chronicle.alliance_rival_guarantee": "{0} 現將 {1} 視為勁敵，原因是先前的保證遭到違背。",
+  "chronicle.alliance_rival_friend": "{0} 現將 {1} 視為勁敵，原因是其中一方正與另一方的友邦交戰。",
+  "chronicle.alliance_rival_land": "{0} 現將 {1} 視為勁敵，原因是其中一方握有另一方失去的領土。",
+  "chronicle.alliance_rival_opinion": "{0} 現將 {1} 視為勁敵，原因是雙方好感度已跌破夥伴關係底線。",
+  "paper.ally_rival_guarantee": "{0} 本應因保證遭違背而視你為勁敵；在你主動結束之前，夥伴關係仍會維持，且不會發生領土變動。",
+  "paper.ally_rival_friend": "{0} 本應因其中一方與另一方友邦交戰而視你為勁敵；在你主動結束之前，夥伴關係仍會維持，且不會發生領土變動。",
+  "paper.ally_rival_land": "{0} 本應因一方握有另一方失去的土地而視你為勁敵；在你主動結束之前，夥伴關係仍會維持，且不會發生領土變動。",
+  "paper.ally_rival_opinion": "{0} 本應因好感度跌破夥伴關係底線而視你為勁敵；在你主動結束之前，夥伴關係仍會維持，且不會發生領土變動。",
+  "Broke their guarantee of us": "違背了對我們的安全保證",
+  "End the partnership": "終止夥伴關係",
+  "Keep the partnership": "維持夥伴關係",
+  "The partnership is over. No land changed hands.": "夥伴關係已終止。未發生任何領土變更。",
+  "The partnership stays. No land changed hands.": "夥伴關係予以維持。未發生任何領土變更。"
+}

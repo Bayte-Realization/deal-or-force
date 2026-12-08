@@ -1,0 +1,15 @@
+{
+  "PARLIAMENT & CAUCUSES": "PARLAMENT & FRAKTIONEN",
+  "Ruling Majority": "Regierungsmehrheit",
+  "Opposition Coalition": "Oppositionskoalition",
+  "Anti-War Caucus": "Antikriegsfraktion",
+  "Peace Mandate Active": "Friedensmandat aktiv",
+  "Military Budget Restraint": "Begrenzung des Militärbudgets",
+  "Parliamentary Discontent": "Parlamentarische Unzufriedenheit",
+  "Priority Demand: {0}": "Vorrangige Forderung: {0}",
+  "chronicle.parliament_peace_mandate": "{0}: Das Parlament verabschiedet eine Antikriegsresolution und fordert sofortige Friedensverhandlungen.",
+  "chronicle.parliament_minister_supported": "{0}: Das Parlament bestätigt die Ernennung ins Ressort {3} mit fraktionsübergreifender Mehrheit.",
+  "chronicle.parliament_law_supported": "{0}: Das Parlament beschließt {3} im Konsens mit den Fraktionen.",
+  "modifier.parliament_anti_war_budget": "Parlamentarische Begrenzung des Militärbudgets",
+  "modifier.parliament_peace_mandate": "Parlamentarisches Friedensmandat"
+}

@@ -1,0 +1,9 @@
+{
+  "chronicle.civil_war_third_front": "{0}, {1} tarafına silah çevirdi: {2} içindeki savaşta yeni bir cephe açılıyor.",
+  "A war inside the war: {0} against {1}": "Savaş içinde savaş: {0}, {1} karşısında",
+  "chronicle.movement_merged": "{1}, {0} hareketine katıldı: İki cephe yerine tek bir cephe.",
+  "chronicle.movement_absorbed": "{1}, {0} tarafına geçti: Halkı ve savaşçıları artık o devlete hizmet ediyor.",
+  "It has joined {0}: one front instead of two.": "{0} hareketine katıldı: İki yerine tek bir cephe.",
+  "{0} has joined us: its people, money and fighters are ours now.": "{0} bize katıldı: Halkı, parası ve savaşçıları artık bizim.",
+  "Its people and its fighters have gone over to {0}.": "Halkı ve savaşçıları {0} tarafına geçti."
+}

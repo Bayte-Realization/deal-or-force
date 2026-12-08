@@ -1,0 +1,8 @@
+{
+  "Show calculation": "गणना दिखाएँ",
+  "Hide calculation": "गणना छिपाएँ",
+  "How the target is calculated": "लक्ष्य की गणना कैसे की जाती है",
+  "Target under current conditions: {0}": "वर्तमान परिस्थितियों में लक्ष्य: {0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} प्रतिशत अंक",
+  "Read the stability calculation without hovering. This does not change policy.": "बिना माउस ले जाए स्थिरता की गणना पढ़ें. इससे नीति में कोई बदलाव नहीं होता."
+}

@@ -1,0 +1,21 @@
+{
+  "chronicle.financial_crisis": "{0}爆发金融危机：银行接连倒闭，政府出手纾困，经济步入衰退（严重程度 {2}%）。",
+  "chronicle.crisis_contagion": "危机顺着贸易链条从{1}蔓延至{0}（严重程度 {2}%）。",
+  "chronicle.pandemic": "一场大流行病席卷全球；{0}受创最为深重。各地经济普遍收缩。",
+  "chronicle.disaster_earthquake": "{0}的{3}发生地震：造成 {2} 损失。",
+  "chronicle.disaster_flood": "洪水席卷{0}的{3}：造成 {2} 损失。",
+  "chronicle.disaster_storm": "飓风袭击{0}的{3}：造成 {2} 损失。",
+  "chronicle.disaster_drought": "旱灾肆虐{0}的{3}：造成 {2} 损失。",
+  "chronicle.disaster_epidemic": "{0}的{3}爆发疫情：带来 {2} 额外支出。",
+  "chronicle.disaster_industrial_accident": "{0}的{3}发生工业灾难：造成 {2} 损失。",
+  "Recession: output -{0}": "经济衰退：产出 -{0}",
+  "A financial crisis, its contagion or a pandemic has the economy contracting until {0}.": "金融危机、危机传染或全球大流行病导致经济持续收缩，预计持续至 {0}。",
+  "Treasury overflowing": "国库满溢",
+  "Reserves above {0} of GDP are spent down every week - handouts and tax cuts where voters rule, leakage where nobody answers to them. Invest it, or watch it go.": "超出 GDP {0} 的储备每周都会不断流失——在民选政体中化作现金派发与减税，在无人问责的体制里则悄然渗漏。要么拿去投资，要么眼睁睁看着它流走。",
+  "Earthquake": "地震",
+  "Floods": "洪涝",
+  "Hurricane": "飓风",
+  "Drought": "旱灾",
+  "Epidemic": "疫情",
+  "Industrial disaster": "工业灾难"
+}

@@ -92,14 +92,14 @@ internal static class ShellEconomyCharts
         UpdateMiniGauge(r.FlowFill, r.FlowRest, revTotal / MathF.Max(0.001f, revTotal + expTotal),
             Ui.Colour(bal < -0.0005f ? "shell.state.negative" : "shell.state.positive"));
 
-        r.DebtVal.Text = $"{debtPct:0.1}%";
+        r.DebtVal.Text = Fmt.Pc($"{debtPct:0.1}%");
         r.DebtVal.AddThemeColorOverride("font_color",
             Ui.Colour(debtPct > 90f ? "shell.state.negative_text" : debtPct > 55f ? "shell.state.warning_text" : "shell.paper"));
         r.DebtSub.Text = Fmt.Money(sheet.Principal);
         UpdateMiniGauge(r.DebtFill, r.DebtRest, debtPct / 140f,
             Ui.Colour(debtPct > 90f ? "shell.state.negative" : debtPct > 55f ? "shell.state.warning" : "shell.state.info"));
 
-        r.InflVal.Text = $"{inflPct:0.1}%";
+        r.InflVal.Text = Fmt.Pc($"{inflPct:0.1}%");
         r.InflVal.AddThemeColorOverride("font_color",
             Ui.Colour(inflPct > 9f ? "shell.state.negative_text" : inflPct > 4.5f ? "shell.state.warning_text" : "shell.state.positive"));
         r.InflSub.Text = Loc.Get(inflPct > 9f ? "shell.ws.eco.inflation_hot" : inflPct > 4.5f ? "shell.ws.eco.inflation_warm" : "shell.ws.eco.inflation_cool");
@@ -137,15 +137,15 @@ internal static class ShellEconomyCharts
 
         s.GdpVal.Text = Fmt.Money(n.Gdp);
         s.GdpSub.Text = Loc.Format("shell.aaa.eco_base_weekly_fmt", Fmt.Money(n.Gdp / 52f));
-        s.GdpCard.TooltipText = Ui.Tip($"{Loc.Get("GDP")}: {Fmt.MoneyExact(n.Gdp)}\n{Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(n.Gdp / 52f))}");
+        s.GdpCard.TooltipText = Ui.Tip($"{Loc.Get("GDP")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(n.Gdp)}\n{Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(n.Gdp / 52f))}");
 
         s.PopVal.Text = Fmt.People(n.Population);
         s.PopSub.Text = Loc.Format("shell.aaa.regions_count_fmt", states.Length);
-        s.PopCard.TooltipText = Ui.Tip($"{Loc.Get("Population")}: {Fmt.PeopleExact(n.Population)}\n{Loc.Format("shell.aaa.regions_count_fmt", states.Length)}");
+        s.PopCard.TooltipText = Ui.Tip($"{Loc.Get("Population")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(n.Population)}\n{Loc.Format("shell.aaa.regions_count_fmt", states.Length)}");
 
         s.GdpPcVal.Text = gdpPc;
-        s.GdpPcSub.Text = $"{Loc.Get("Standard of living")}: {Fmt.Percent(n.StandardOfLiving)}";
-        s.GdpPcCard.TooltipText = Ui.Tip($"{Loc.Get("GDP per head")}: {gdpPc}\n{Loc.Get("Standard of living")}: {Fmt.Percent(n.StandardOfLiving)}");
+        s.GdpPcSub.Text = $"{Loc.Get("Standard of living")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(n.StandardOfLiving)}";
+        s.GdpPcCard.TooltipText = Ui.Tip($"{Loc.Get("GDP per head")}{DealOrForce.Simulation.Loc.Colon}{gdpPc}\n{Loc.Get("Standard of living")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(n.StandardOfLiving)}");
 
         s.BuildVal.Text = $"{running}/{slots}";
         s.BuildVal.AddThemeColorOverride("font_color", Ui.Colour(running > 0 ? "shell.state.info" : "shell.paper"));
@@ -334,7 +334,7 @@ internal static class ShellEconomyCharts
             }
             if (frac >= 0.06f)
             {
-                var sl2 = new Label { Text = $"{pct}%", ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+                var sl2 = new Label { Text = Fmt.Pc($"{pct}%"), ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
                 sl2.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
                 sl2.AddThemeFontSizeOverride("font_size", Ui.Text(11));
                 sl2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
@@ -417,7 +417,7 @@ internal static class ShellEconomyCharts
         var faint = Ui.Colour("shell.paper_faint");
         var bright = Ui.Colour("shell.paper");
         chart.DrawString(tabFont, new Vector2(2f, padT + 9f), Fmt.Money(hi), HorizontalAlignment.Right, padL - 6f, 10, faint);
-        chart.DrawString(tabFont, new Vector2(2f, Math.Clamp(yZero + 4f, padT + 18f, padT + ch - 2f)), "$0", HorizontalAlignment.Right, padL - 6f, 10, faint);
+        chart.DrawString(tabFont, new Vector2(2f, Math.Clamp(yZero + 4f, padT + 18f, padT + ch - 2f)), Fmt.Money(0f), HorizontalAlignment.Right, padL - 6f, 10, faint);
         chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(poly[6].Y + 4f, padT + 10f, padT + ch)), Fmt.Money(cur), HorizontalAlignment.Left, padR - 8f, 11, bright);
         if (MathF.Abs(yLim - poly[6].Y) > 13f)
             chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(yLim + 4f, padT + 10f, padT + ch)), Loc.Get("shell.ws.eco.chart_credit"), HorizontalAlignment.Left, padR - 8f, 10, Ui.Colour("shell.state.negative_text"));
@@ -425,7 +425,9 @@ internal static class ShellEconomyCharts
         var xY = padT + ch + 13f;
         chart.DrawString(tabFont, new Vector2(padL, xY), Loc.Get("shell.ws.eco.chart_6m"), HorizontalAlignment.Left, 48f, 10, faint);
         chart.DrawString(tabFont, new Vector2(padL + cw * 0.5f - 20f, xY), Loc.Get("shell.ws.eco.chart_3m"), HorizontalAlignment.Center, 40f, 10, faint);
-        chart.DrawString(tabFont, new Vector2(padL + cw - 44f, xY), Loc.Get("shell.ws.eco.chart_now"), HorizontalAlignment.Right, 44f, 10, bright);
+        var nowText = Loc.Get("shell.ws.eco.chart_now");
+        var nowWidth = MathF.Max(44f, tabFont.GetStringSize(nowText, HorizontalAlignment.Left, -1, 10).X + 2f);
+        chart.DrawString(tabFont, new Vector2(padL + cw - nowWidth, xY), nowText, HorizontalAlignment.Right, nowWidth, 10, bright);
     }
 
     public static PanelContainer BuildMiniGauge(ShellContext ctx, float fraction01, Color fillColor, out ColorRect fillRect, out Control restCtrl)

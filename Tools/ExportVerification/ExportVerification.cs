@@ -103,6 +103,14 @@ public partial class ExportVerification : Node
                 ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                 return;
             }
+            // The tour photographs the menu too: its language (DOF_TOUR_LANGUAGE) goes on first, so no picture is in the wrong one.
+            if (args.Contains("--verify-tour-only") && HasIsolatedDocuments &&
+                System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is { Length: > 0 } tourLanguage)
+            {
+                SettingsCatalog.Store("language", tourLanguage);
+                tree.CurrentScene.Call("ApplyMenuSetting", "language");
+                await Wait(.3);
+            }
             await Capture("menu");
             if (developmentProbe && args.Contains("--verify-mod-scalars-only"))
             {

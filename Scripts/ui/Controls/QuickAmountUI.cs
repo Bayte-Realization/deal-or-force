@@ -156,7 +156,7 @@ public sealed partial class QuickAmountWidget : PanelContainer
         for (var i = 0; i < 4; i++)
         {
             var qIdx = i + 1;
-            var btn = CreateStyledButton($"{percents[i]}% ({keys[i]})", () => SelectQuarter(qIdx), 0, 28);
+            var btn = CreateStyledButton(Fmt.Pc($"{percents[i]}% ({keys[i]})"), () => SelectQuarter(qIdx), 0, 28);
             btn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             btn.Name = $"QuickQuarter_{percents[i]}";
             quarters.AddChild(btn);

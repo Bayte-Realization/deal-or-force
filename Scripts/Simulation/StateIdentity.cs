@@ -136,7 +136,7 @@ public static class StateIdentity
         {
             if (string.IsNullOrWhiteSpace(entry.Id)) return Loc.Get("unknown");
             if (religion && IsSecular(entry.Id)) return Name(entry.Id, true);
-            return Loc.Format("{0} {1:0.0%}", Name(entry.Id, religion), entry.Share);
+            return Fmt.Pc(Loc.Format("{0} {1:0.0%}", Name(entry.Id, religion), entry.Share));
         }
     }
 

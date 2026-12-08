@@ -1,0 +1,1044 @@
+{
+  "HAB": {
+    "head_of_state": "Matthias of Austria",
+    "state_age": 62,
+    "state_trait": "diplomat",
+    "head_of_government": "Ferdinand II",
+    "gov_age": 41,
+    "gov_trait": "ideologue",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BOH": {
+    "head_of_state": "Bohemian Estates Directorate",
+    "state_age": 49,
+    "state_trait": "hawk",
+    "head_of_government": "Vaclav Vilim z Roupova",
+    "gov_age": 39,
+    "gov_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "coalition_builder"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "offensive_strategist"
+      },
+      "interior": {
+        "age": 48,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "BAV": {
+    "head_of_state": "Maximilian I of Bavaria",
+    "state_age": 46,
+    "state_trait": "iron_hand",
+    "head_of_government": "Johann Tserclaes von Tilly",
+    "gov_age": 60,
+    "gov_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "coalition_builder"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "deep_battle_marshal"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PAL": {
+    "head_of_state": "Frederick V of the Palatinate",
+    "state_age": 23,
+    "state_trait": "ideologue",
+    "head_of_government": "Christian of Anhalt",
+    "gov_age": 51,
+    "gov_trait": "hawk"
+  },
+  "SAX": {
+    "head_of_state": "John George I of Saxony",
+    "state_age": 34,
+    "state_trait": "diplomat"
+  },
+  "BRG": {
+    "head_of_state": "John Sigismund of Brandenburg",
+    "state_age": 47,
+    "state_trait": "diplomat",
+    "head_of_government": "Adam von Schwarzenberg",
+    "gov_age": 36,
+    "gov_trait": "technocrat"
+  },
+  "HES": {
+    "head_of_state": "Maurice of Hesse-Kassel",
+    "state_age": 47,
+    "state_trait": "reformer"
+  },
+  "WUR": {
+    "head_of_state": "John Frederick of Wurttemberg",
+    "state_age": 37,
+    "state_trait": "diplomat"
+  },
+  "BAD": {
+    "head_of_state": "George Frederick of Baden-Durlach",
+    "state_age": 46,
+    "state_trait": "hawk"
+  },
+  "BRU": {
+    "head_of_state": "Frederick Ulrich of Brunswick",
+    "state_age": 28,
+    "state_trait": "diplomat"
+  },
+  "MEK": {
+    "head_of_state": "Adolf Frederick I of Mecklenburg",
+    "state_age": 31,
+    "state_trait": "diplomat"
+  },
+  "POM": {
+    "head_of_state": "Francis of Pomerania",
+    "state_age": 42,
+    "state_trait": "diplomat"
+  },
+  "MAI": {
+    "head_of_state": "Johann Schweikhard von Kronberg",
+    "state_age": 66,
+    "state_trait": "diplomat"
+  },
+  "KOL": {
+    "head_of_state": "Ferdinand of Bavaria (Cologne)",
+    "state_age": 42,
+    "state_trait": "ideologue"
+  },
+  "TRI": {
+    "head_of_state": "Lothar von Metternich",
+    "state_age": 68,
+    "state_trait": "diplomat"
+  },
+  "MNS": {
+    "head_of_state": "Ferdinand of Bavaria (Munster)",
+    "state_age": 42,
+    "state_trait": "ideologue"
+  },
+  "WBG": {
+    "head_of_state": "Johann Gottfried von Aschhausen",
+    "state_age": 44,
+    "state_trait": "iron_hand"
+  },
+  "SLZ": {
+    "head_of_state": "Markus Sittikus von Hohenems",
+    "state_age": 45,
+    "state_trait": "diplomat"
+  },
+  "HAM": {
+    "head_of_state": "Vincent Moller",
+    "state_age": 59,
+    "state_trait": "technocrat"
+  },
+  "BRE": {
+    "head_of_state": "Daniel von Buren",
+    "state_age": 59,
+    "state_trait": "diplomat"
+  },
+  "AUG": {
+    "head_of_state": "Matthaeus Welser",
+    "state_age": 66,
+    "state_trait": "technocrat"
+  },
+  "HOL": {
+    "head_of_state": "Christian IV (Holstein)",
+    "state_age": 42,
+    "state_trait": "hawk"
+  },
+  "MAG": {
+    "head_of_state": "Christian William of Brandenburg",
+    "state_age": 32,
+    "state_trait": "hawk"
+  },
+  "REG": {
+    "head_of_state": "Regensburg Rat",
+    "state_age": 54,
+    "state_trait": "diplomat"
+  },
+  "ULC": {
+    "head_of_state": "Ulm Council",
+    "state_age": 54,
+    "state_trait": "diplomat"
+  },
+  "STR": {
+    "head_of_state": "Strasbourg Magistrat",
+    "state_age": 54,
+    "state_trait": "diplomat"
+  },
+  "LOR": {
+    "head_of_state": "Henry II of Lorraine",
+    "state_age": 56,
+    "state_trait": "diplomat"
+  },
+  "FRK": {
+    "head_of_state": "Frankfurt Rat",
+    "state_age": 54,
+    "state_trait": "technocrat"
+  },
+  "NUR": {
+    "head_of_state": "Nuremberg Rat",
+    "state_age": 54,
+    "state_trait": "technocrat"
+  },
+  "SXW": {
+    "head_of_state": "John Ernest I of Saxe-Weimar",
+    "state_age": 25,
+    "state_trait": "hawk"
+  },
+  "OSN": {
+    "head_of_state": "Philipp Sigismund",
+    "state_age": 51,
+    "state_trait": "diplomat"
+  },
+  "PAS": {
+    "head_of_state": "Leopold V of Austria",
+    "state_age": 33,
+    "state_trait": "iron_hand"
+  },
+  "CHE": {
+    "head_of_state": "Hans Jakob Holzhalb",
+    "state_age": 57,
+    "state_trait": "diplomat"
+  },
+  "ESP": {
+    "head_of_state": "Philip III of Spain",
+    "state_age": 41,
+    "state_trait": "ideologue",
+    "head_of_government": "Baltasar de Zuniga",
+    "gov_age": 58,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "PRT": {
+    "head_of_state": "Philip III (II of Portugal)",
+    "state_age": 41,
+    "state_trait": "ideologue",
+    "head_of_government": "Diego de Silva y Mendoza",
+    "gov_age": 55,
+    "gov_trait": "diplomat"
+  },
+  "FRA": {
+    "head_of_state": "Louis XIII of France",
+    "state_age": 18,
+    "state_trait": "iron_hand",
+    "head_of_government": "Charles d Albert de Luynes",
+    "gov_age": 41,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "ENG": {
+    "head_of_state": "James I of England",
+    "state_age": 53,
+    "state_trait": "diplomat",
+    "head_of_government": "George Villiers",
+    "gov_age": 27,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "coalition_builder"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 48,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "SCO": {
+    "head_of_state": "James VI of Scotland",
+    "state_age": 53,
+    "state_trait": "diplomat",
+    "head_of_government": "Earl of Dunfermline",
+    "gov_age": 64,
+    "gov_trait": "diplomat"
+  },
+  "IRL": {
+    "head_of_state": "Oliver St John",
+    "state_age": 60,
+    "state_trait": "iron_hand"
+  },
+  "NLD": {
+    "head_of_state": "Maurice of Nassau",
+    "state_age": 52,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "trade_negotiator"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "offensive_strategist"
+      },
+      "interior": {
+        "age": 48,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "VNC": {
+    "head_of_state": "Antonio Priuli",
+    "state_age": 71,
+    "state_trait": "diplomat"
+  },
+  "SAV": {
+    "head_of_state": "Charles Emmanuel I of Savoy",
+    "state_age": 57,
+    "state_trait": "hawk"
+  },
+  "PAP": {
+    "head_of_state": "Pope Paul V",
+    "state_age": 67,
+    "state_trait": "ideologue",
+    "head_of_government": "Scipione Borghese",
+    "gov_age": 42,
+    "gov_trait": "diplomat"
+  },
+  "TUS": {
+    "head_of_state": "Cosimo II de Medici",
+    "state_age": 29,
+    "state_trait": "reformer"
+  },
+  "GEN": {
+    "head_of_state": "Pietro Durazzo",
+    "state_age": 59,
+    "state_trait": "technocrat"
+  },
+  "MOD": {
+    "head_of_state": "Cesare d Este",
+    "state_age": 57,
+    "state_trait": "diplomat"
+  },
+  "PRM": {
+    "head_of_state": "Ranuccio I Farnese",
+    "state_age": 50,
+    "state_trait": "iron_hand"
+  },
+  "MLT": {
+    "head_of_state": "Alof de Wignacourt",
+    "state_age": 72,
+    "state_trait": "veteran_commander"
+  },
+  "SMR": {
+    "head_of_state": "Captains Regent of San Marino",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "MCO": {
+    "head_of_state": "Honore II of Monaco",
+    "state_age": 22,
+    "state_trait": "diplomat"
+  },
+  "AND": {
+    "head_of_state": "Co-Princes of Andorra",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "RAG": {
+    "head_of_state": "Rector of Ragusa",
+    "state_age": 54,
+    "state_trait": "diplomat"
+  },
+  "DNK": {
+    "head_of_state": "Christian IV of Denmark",
+    "state_age": 42,
+    "state_trait": "hawk"
+  },
+  "SWE": {
+    "head_of_state": "Gustavus Adolphus",
+    "state_age": 25,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Axel Oxenstierna",
+    "gov_age": 36,
+    "gov_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "coalition_builder"
+      },
+      "economy": {
+        "age": 48,
+        "option": "industrial_mobiliser"
+      },
+      "defense": {
+        "age": 48,
+        "option": "deep_battle_marshal"
+      },
+      "interior": {
+        "age": 48,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "PLC": {
+    "head_of_state": "Sigismund III Vasa",
+    "state_age": 53,
+    "state_trait": "ideologue",
+    "head_of_government": "Stanislaw Zolkiewski",
+    "gov_age": 72,
+    "gov_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "offensive_strategist"
+      },
+      "interior": {
+        "age": 48,
+        "option": "constitutional_jurist"
+      }
+    }
+  },
+  "KUR": {
+    "head_of_state": "Friedrich Kettler",
+    "state_age": 50,
+    "state_trait": "diplomat"
+  },
+  "RUS": {
+    "head_of_state": "Michael I Romanov",
+    "state_age": 23,
+    "state_trait": "diplomat",
+    "head_of_government": "Patriarch Filaret",
+    "gov_age": 66,
+    "gov_trait": "iron_hand"
+  },
+  "CRK": {
+    "head_of_state": "Canibek Giray",
+    "state_age": 51,
+    "state_trait": "hawk"
+  },
+  "NOG": {
+    "head_of_state": "Isterek Bey",
+    "state_age": 49,
+    "state_trait": "hawk"
+  },
+  "KTL": {
+    "head_of_state": "Bagrat VII of Kartli",
+    "state_age": 50,
+    "state_trait": "diplomat"
+  },
+  "IME": {
+    "head_of_state": "George III of Imereti",
+    "state_age": 39,
+    "state_trait": "hawk"
+  },
+  "TRA": {
+    "head_of_state": "Gabriel Bethlen",
+    "state_age": 39,
+    "state_trait": "veteran_commander"
+  },
+  "MOL": {
+    "head_of_state": "Radu Mihnea",
+    "state_age": 33,
+    "state_trait": "diplomat"
+  },
+  "WAL": {
+    "head_of_state": "Gavril Movila",
+    "state_age": 34,
+    "state_trait": "diplomat"
+  },
+  "OTT": {
+    "head_of_state": "Osman II",
+    "state_age": 15,
+    "state_trait": "hawk",
+    "head_of_government": "Kara Mehmed Pasha",
+    "gov_age": 51,
+    "gov_trait": "iron_hand",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "deep_battle_marshal"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "IRN": {
+    "head_of_state": "Abbas I of Persia",
+    "state_age": 48,
+    "state_trait": "reformer",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "industrial_mobiliser"
+      },
+      "defense": {
+        "age": 48,
+        "option": "offensive_strategist"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "EGY": {
+    "head_of_state": "Mustafa Pasha (Egypt)",
+    "state_age": 49,
+    "state_trait": "iron_hand"
+  },
+  "TUN": {
+    "head_of_state": "Yusuf Dey",
+    "state_age": 54,
+    "state_trait": "iron_hand"
+  },
+  "DZA": {
+    "head_of_state": "Suleiman Pasha (Algiers)",
+    "state_age": 49,
+    "state_trait": "hawk"
+  },
+  "TRP": {
+    "head_of_state": "Sharif Pasha (Tripoli)",
+    "state_age": 49,
+    "state_trait": "iron_hand"
+  },
+  "MAR": {
+    "head_of_state": "Zaydan al-Nasir",
+    "state_age": 49,
+    "state_trait": "iron_hand"
+  },
+  "OMN": {
+    "head_of_state": "Nabhani Council",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "ZAY": {
+    "head_of_state": "Al-Mansur al-Qasim",
+    "state_age": 60,
+    "state_trait": "ideologue"
+  },
+  "HDJ": {
+    "head_of_state": "Idris II ibn Hasan",
+    "state_age": 54,
+    "state_trait": "diplomat"
+  },
+  "BUK": {
+    "head_of_state": "Imam Quli Khan of Bukhara",
+    "state_age": 37,
+    "state_trait": "diplomat"
+  },
+  "KHI": {
+    "head_of_state": "Arab Muhammad Khan",
+    "state_age": 49,
+    "state_trait": "hawk"
+  },
+  "KZH": {
+    "head_of_state": "Esim Khan",
+    "state_age": 54,
+    "state_trait": "veteran_commander"
+  },
+  "YAR": {
+    "head_of_state": "Abd al-Latif Afak Khan",
+    "state_age": 34,
+    "state_trait": "diplomat"
+  },
+  "ZUN": {
+    "head_of_state": "Kharkhul",
+    "state_age": 44,
+    "state_trait": "hawk"
+  },
+  "CHA": {
+    "head_of_state": "Ligdan Khan",
+    "state_age": 31,
+    "state_trait": "hawk"
+  },
+  "KHA": {
+    "head_of_state": "Abadai Sain Khan",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "MIG": {
+    "head_of_state": "Wanli Emperor",
+    "state_age": 56,
+    "state_trait": "ideologue",
+    "head_of_government": "Fang Congzhe",
+    "gov_age": 59,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "trade_negotiator"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "LJN": {
+    "head_of_state": "Nurhaci",
+    "state_age": 60,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Daišan",
+    "gov_age": 36,
+    "gov_trait": "hawk",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "industrial_mobiliser"
+      },
+      "defense": {
+        "age": 48,
+        "option": "deep_battle_marshal"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "TIB": {
+    "head_of_state": "Karma Phuntsok Namgyal",
+    "state_age": 33,
+    "state_trait": "iron_hand"
+  },
+  "KOR": {
+    "head_of_state": "Gwanghaegun of Joseon",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "RYU": {
+    "head_of_state": "Sho Nei",
+    "state_age": 55,
+    "state_trait": "diplomat"
+  },
+  "JPN": {
+    "head_of_state": "Go-Mizunoo",
+    "state_age": 23,
+    "state_trait": "diplomat",
+    "head_of_government": "Tokugawa Hidetada",
+    "gov_age": 40,
+    "gov_trait": "iron_hand"
+  },
+  "MUG": {
+    "head_of_state": "Jahangir",
+    "state_age": 50,
+    "state_trait": "iron_hand",
+    "head_of_government": "Nur Jahan",
+    "gov_age": 42,
+    "gov_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 48,
+        "option": "trade_negotiator"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 48,
+        "option": "offensive_strategist"
+      },
+      "interior": {
+        "age": 48,
+        "option": "security_chief"
+      }
+    }
+  },
+  "AHM": {
+    "head_of_state": "Murtaza Nizam Shah II",
+    "state_age": 39,
+    "state_trait": "diplomat",
+    "head_of_government": "Malik Ambar",
+    "gov_age": 71,
+    "gov_trait": "veteran_commander"
+  },
+  "BIJ": {
+    "head_of_state": "Ibrahim Adil Shah II",
+    "state_age": 48,
+    "state_trait": "reformer"
+  },
+  "GOL": {
+    "head_of_state": "Muhammad Qutb Shah",
+    "state_age": 26,
+    "state_trait": "diplomat"
+  },
+  "VIJ": {
+    "head_of_state": "Rama Deva Raya",
+    "state_age": 19,
+    "state_trait": "diplomat"
+  },
+  "MYR": {
+    "head_of_state": "Chamaraja Wadiyar V",
+    "state_age": 16,
+    "state_trait": "hawk"
+  },
+  "MAD": {
+    "head_of_state": "Muttu Virappa Nayaka",
+    "state_age": 34,
+    "state_trait": "diplomat"
+  },
+  "TNJ": {
+    "head_of_state": "Raghunatha Nayaka",
+    "state_age": 39,
+    "state_trait": "reformer"
+  },
+  "MEW": {
+    "head_of_state": "Amar Singh I of Mewar",
+    "state_age": 60,
+    "state_trait": "veteran_commander"
+  },
+  "MRW": {
+    "head_of_state": "Gaj Singh of Marwar",
+    "state_age": 24,
+    "state_trait": "hawk"
+  },
+  "AMB": {
+    "head_of_state": "Bhau Singh of Amber",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "TVN": {
+    "head_of_state": "Ravi Varma of Venad",
+    "state_age": 39,
+    "state_trait": "diplomat"
+  },
+  "KOC": {
+    "head_of_state": "Vira Kerala Varma",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "ASU": {
+    "head_of_state": "Pratap Singha",
+    "state_age": 59,
+    "state_trait": "iron_hand"
+  },
+  "KND": {
+    "head_of_state": "Senarat of Kandy",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "NPL": {
+    "head_of_state": "Rama Shah of Gorkha",
+    "state_age": 39,
+    "state_trait": "reformer"
+  },
+  "ARK": {
+    "head_of_state": "Min Khamaung",
+    "state_age": 42,
+    "state_trait": "hawk"
+  },
+  "TAU": {
+    "head_of_state": "Anaukpetlun",
+    "state_age": 41,
+    "state_trait": "veteran_commander"
+  },
+  "THA": {
+    "head_of_state": "Songtham of Ayutthaya",
+    "state_age": 29,
+    "state_trait": "diplomat"
+  },
+  "LAN": {
+    "head_of_state": "Upanyuvarat",
+    "state_age": 22,
+    "state_trait": "diplomat"
+  },
+  "KHM": {
+    "head_of_state": "Chey Chettha II",
+    "state_age": 43,
+    "state_trait": "diplomat"
+  },
+  "DAI": {
+    "head_of_state": "Trinh Tung",
+    "state_age": 69,
+    "state_trait": "iron_hand"
+  },
+  "ATJ": {
+    "head_of_state": "Iskandar Muda",
+    "state_age": 36,
+    "state_trait": "veteran_commander"
+  },
+  "JOH": {
+    "head_of_state": "Abdullah Ma ayat Shah",
+    "state_age": 48,
+    "state_trait": "diplomat"
+  },
+  "PTN": {
+    "head_of_state": "Raja Biru of Patani",
+    "state_age": 53,
+    "state_trait": "diplomat"
+  },
+  "MTR": {
+    "head_of_state": "Sultan Agung of Mataram",
+    "state_age": 26,
+    "state_trait": "veteran_commander"
+  },
+  "BAN": {
+    "head_of_state": "Pangeran Ranamanggala",
+    "state_age": 44,
+    "state_trait": "iron_hand"
+  },
+  "MAK": {
+    "head_of_state": "Sultan Alauddin of Gowa",
+    "state_age": 33,
+    "state_trait": "reformer"
+  },
+  "TER": {
+    "head_of_state": "Mudafar Syah I",
+    "state_age": 24,
+    "state_trait": "diplomat"
+  },
+  "BRN": {
+    "head_of_state": "Abdul Jailul Akbar",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "SUL": {
+    "head_of_state": "Muwallil Wasit",
+    "state_age": 34,
+    "state_trait": "hawk"
+  },
+  "MGU": {
+    "head_of_state": "Kachil Kudarat",
+    "state_age": 38,
+    "state_trait": "veteran_commander"
+  },
+  "ETH": {
+    "head_of_state": "Susenyos I",
+    "state_age": 47,
+    "state_trait": "iron_hand"
+  },
+  "FUN": {
+    "head_of_state": "Badi I of Sennar",
+    "state_age": 39,
+    "state_trait": "diplomat"
+  },
+  "AJU": {
+    "head_of_state": "Ajuran Imamate",
+    "state_age": 44,
+    "state_trait": "iron_hand"
+  },
+  "SWA": {
+    "head_of_state": "Hassan ibn Ahmad",
+    "state_age": 39,
+    "state_trait": "diplomat"
+  },
+  "BOR": {
+    "head_of_state": "Ibrahim III of Bornu",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "WAD": {
+    "head_of_state": "Tunjur Sovereign",
+    "state_age": 44,
+    "state_trait": "hawk"
+  },
+  "HAU": {
+    "head_of_state": "Muhammad Nazaki of Kano",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "JOL": {
+    "head_of_state": "Bourba Jolof",
+    "state_age": 44,
+    "state_trait": "hawk"
+  },
+  "DND": {
+    "head_of_state": "Askia al-Amin",
+    "state_age": 44,
+    "state_trait": "veteran_commander"
+  },
+  "DAH": {
+    "head_of_state": "Kopon of Allada",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "BNI": {
+    "head_of_state": "Ohuan of Benin",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "OYO": {
+    "head_of_state": "Abipa / Obalokun",
+    "state_age": 44,
+    "state_trait": "hawk"
+  },
+  "KON": {
+    "head_of_state": "Alvaro III of Kongo",
+    "state_age": 24,
+    "state_trait": "diplomat"
+  },
+  "LOA": {
+    "head_of_state": "Maloango Council",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "NDO": {
+    "head_of_state": "Ngola Mbandi",
+    "state_age": 37,
+    "state_trait": "iron_hand"
+  },
+  "LBA": {
+    "head_of_state": "Ilunga Sungu",
+    "state_age": 44,
+    "state_trait": "hawk"
+  },
+  "LUN": {
+    "head_of_state": "Lueji / Chibinda",
+    "state_age": 44,
+    "state_trait": "diplomat"
+  },
+  "MUT": {
+    "head_of_state": "Gatsi Rusere",
+    "state_age": 59,
+    "state_trait": "diplomat"
+  },
+  "IMR": {
+    "head_of_state": "Andrianjaka",
+    "state_age": 44,
+    "state_trait": "iron_hand"
+  },
+  "IRO": {
+    "head_of_state": "Haudenosaunee Grand Council",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "HUR": {
+    "head_of_state": "Wendat Confederacy",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "POW": {
+    "head_of_state": "Opchanacanough",
+    "state_age": 65,
+    "state_trait": "hawk"
+  },
+  "CRE": {
+    "head_of_state": "Muscogee Council",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "CHR": {
+    "head_of_state": "Cherokee Council",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "PUE": {
+    "head_of_state": "Pueblo Elders",
+    "state_age": 49,
+    "state_trait": "diplomat"
+  },
+  "ITZ": {
+    "head_of_state": "Ahaw Can Ek",
+    "state_age": 44,
+    "state_trait": "ideologue"
+  },
+  "MAP": {
+    "head_of_state": "Lientur",
+    "state_age": 39,
+    "state_trait": "veteran_commander"
+  }
+}

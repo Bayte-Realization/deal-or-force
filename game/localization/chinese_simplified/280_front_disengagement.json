@@ -1,0 +1,7 @@
+{
+  "Withdraw half": "撤出一半兵力",
+  "Split off half the divisions to friendly ground; the rest keep fighting. No healing or free equipment.": "将一半师团分出撤往友方领土；其余部队继续战斗。不会回血或赠送免费装备。",
+  "Order sent to the host. Awaiting confirmation.": "指令已发送至主机。正在等待确认。",
+  "Invalid withdrawal share": "撤出比例无效",
+  "Too small to split": "师团数量过少，无法拆分"
+}

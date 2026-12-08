@@ -13,7 +13,7 @@
 //   hidden       true for a section that is never listed
 {
   "game": {
-    "order": 100, "name": "Campaign",
+    "order": 100, "name": "settings.section.game",
     "description": "The rules a campaign is played by: the world it starts from, how borders change hands, and when the game stops to ask you."
   },
   "ai": {

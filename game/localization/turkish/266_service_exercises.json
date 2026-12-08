@@ -1,0 +1,11 @@
+{
+  "This exercise needs funding and an operational air formation at a controlled base": "Bu tatbikat için finansman ve kontrol altındaki bir üste görev yapabilir bir hava birliği gerekir",
+  "This exercise needs funding and serviceable ships not in combat or carrying troops": "Bu tatbikat için finansman ve muharebede olmayan ya da birlik taşımayan hizmete hazır gemiler gerekir",
+  "Select a valid country.": "Geçerli bir ülke seç.",
+  "Insufficient army experience: need 25, available {0:0.#}.": "Yetersiz kara ordusu tecrübesi: 25 gerekli, mevcut {0:0.#}.",
+  "Insufficient treasury to organize field maneuvers.": "Saha manevraları düzenlemek için hazine yetersiz.",
+  "Select a friendly army.": "Dost bir ordu seç.",
+  "Formations in battle cannot be retrained.": "Muharebedeki birlikler yeniden eğitilemez.",
+  "Insufficient army experience: need {0:0}, available {1:0.#}.": "Yetersiz kara ordusu tecrübesi: {0:0} gerekli, mevcut {1:0.#}.",
+  "chronicle.military_exercises_conducted": "{0}, kapsamlı kara ordusu saha manevraları düzenliyor."
+}

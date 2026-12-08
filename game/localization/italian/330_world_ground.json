@@ -1,0 +1,15 @@
+{
+  "Night lights": "Luci notturne",
+  "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.": "La ricchezza del mondo e le sue guerre, leggibili di notte sul terreno: ogni provincia risplende quanto è ricca la sua regione, le città brillano di più e tutto si spegne dove una guerra ha devastato la terra. Lato notturno fa ruotare lentamente la notte attorno al mondo mentre il gioco scorre. Tutta la mappa la tiene sempre di notte. Disattivato disegna la mappa senza notte. Gli aspetti cartacei e le modalità mappa colorate non la mostrano mai. Cambia subito, senza alterare il gameplay.",
+  "map.night_lights.night": "Lato notturno",
+  "map.night_lights.always": "Tutta la mappa",
+  "map.night_lights.off": "Disattivato",
+  "Seasons on the ground": "Stagioni sul terreno",
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "L'inverno, il disgelo e le piene primaverili disegnati sul terreno dove la simulazione li calcola: neve dove la stagione blocca le strade, fango durante il disgelo, fiumi straripati e laghi sotto il ghiaccio. Segue il calendario e la latitudine, come le strade e gli attraversamenti fluviali. Disattivato disegna lo stesso terreno tutto l'anno. Gli aspetti cartacei e le modalità mappa colorate non li mostrano mai. Cambia subito, senza alterare il gameplay.",
+  "Night lights brightness": "Luminosità delle luci notturne",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "Quanto intensamente brillano paesi e città sul lato notturno della mappa. 100% è l'aspetto previsto; 0% lascia una notte senza luci. Cambia subito.",
+  "LIGHTS": "LUCI",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "Le luci delle città e la notte sulla mappa. Premi per nasconderle o mostrarle: la stessa opzione delle impostazioni.",
+  "shell.night_lights": "Luci notturne",
+  "shell.night_lights_tip": "Togli la notte e le luci delle città dalla mappa, oppure riportale indietro."
+}

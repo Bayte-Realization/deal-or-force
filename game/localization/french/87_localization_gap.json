@@ -8,7 +8,7 @@
   "Awaiting calculation": "En attente de calcul",
   "Cancel only this project. Spent: {0} (not refunded). Remaining: {1} (will not be charged).": "Annuler uniquement ce chantier. Dépensé : {0} (non remboursé). Restant : {1} (non débité).",
   "Close this production line.": "Fermer cette chaîne de production.",
-  "Conversion: {0} civilian → {1} military units · efficiency {2:P0}": "Reconversion : {0} unités civiles → {1} militaires · rendement {2:P0}",
+  "Conversion: {0} civilian → {1} military units · efficiency {2:P0}": "Reconversion : {0} unité(s) civile(s) → {1} militaire(s) · rendement {2:P0}",
   "Convert civilian units into military capacity. Conversion rounds down; existing line assignments may be reduced.": "Convertit des unités civiles en capacité militaire. L'arrondi se fait à l'inférieur ; les chaînes déjà affectées peuvent être réduites.",
   "Could not save scenario": "Impossible d'enregistrer le scénario",
   "Defence: select divisions → Defend → right-drag on controlled land and release. Divisions occupy and hold the line immediately.\nOffensive: Front → Attack → Execute. Prepare pauses. Shift + right-drag adds a phase; Alt + right-drag redraws the active phase; Esc cancels drawing.": "Défense : sélectionne des divisions → Défendre → glisser droit sur terrain contrôlé puis relâcher. Les divisions occupent et tiennent aussitôt la ligne.\nOffensive : Front → Attaque → Exécuter. Préparer met en pause. Maj + glisser droit ajoute une phase ; Alt + glisser droit retrace la phase active ; Échap annule.",

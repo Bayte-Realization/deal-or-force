@@ -1,0 +1,8 @@
+{
+  "Show calculation": "顯示點計數",
+  "Hide calculation": "收埋計算明細",
+  "How the target is calculated": "目標水平點計出嚟",
+  "Target under current conditions: {0}": "依家條件下嘅目標水平：{0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} 個百分點",
+  "Read the stability calculation without hovering. This does not change policy.": "唔使指住滑鼠都可以直接睇穩定度點計。撳呢度唔會改到任何政策。"
+}

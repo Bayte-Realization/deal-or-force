@@ -1,0 +1,12 @@
+{
+  "Search discoveries, effects or IDs…": "搜尋科技項目、效果或者 ID…",
+  "ROUTE TO DISCOVERY": "通往該科技嘅路線",
+  "Route estimate unavailable.": "計唔到路線預估。",
+  "Dependencies · Alt+wheel: zoom": "前置關係 · Alt+滾輪：縮放",
+  "Inspect next prerequisite": "睇下一個前置條件",
+  "This route contains missing or cyclic prerequisites. Check the content package.": "呢條路線有甩漏或者打轉嘅前置條件。檢查吓個內容包啦。",
+  "{0} discoveries remaining · {1} points in total": "仲差 {0} 項科技 · 總共要 {1} 點",
+  "About {0} week(s) for the route at today's pace.": "照依家進度計，成條線大概需要 {0} 個禮拜。",
+  "Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.": "呢個唔係自動排隊。學咗嘅科技同俾咗嘅點數已經扣減；中途價錢同進度隨時會變。",
+  "… and {0} more discoveries": "… 仲有 {0} 項科技"
+}

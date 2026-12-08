@@ -1,0 +1,7 @@
+{
+  "Whole front": "全線部署",
+  "One front along every land border with every country at war with you: all wars, their allies and occupied ground. It grows and shrinks by itself as the line moves and as enemies join the war or make peace, and the selection spreads along all of it. Pressing it for another army group adds that group to the same front.": "沿所有與我國交戰國家的陸上邊界建立一條統合戰線：涵蓋所有戰事、敵對盟友及佔領地。它會隨著戰線推移及敵軍參戰或媾和而自動伸縮，選取部隊亦會均勻鋪開至整條戰線。為另一支集團軍群點擊此鈕，將使其加入同一條戰線。",
+  "Select the divisions or the army group to put on the front first.": "請先選取要派往戰線的師或集團軍群。",
+  "No country at war with you shares a land border with you. Existing orders were kept.": "目前沒有任何交戰國與我國陸上接壤。已保留既有命令。",
+  "Whole front: {0:N0} divisions on {1:N0} provinces facing {2:N0} enemy countries.": "全線戰線：{0:N0} 個師配置於 {1:N0} 個省份，面對 {2:N0} 個敵國。"
+}

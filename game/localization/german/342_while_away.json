@@ -1,0 +1,14 @@
+{
+  "away.title": "Während du nicht zugeschaut hast",
+  "away.close_tip": "Karte ausblenden",
+  "away.war_open": "{0} wird ausgefochten. Verluste in dieser Zeit: {1}.",
+  "away.war_ended": "{0} ist beendet. Verluste in dieser Zeit: {1}.",
+  "away.own_gone": "Es ist kein Land mehr übrig.",
+  "away.own_land": "Provinzen: {0}, vorher {1}.",
+  "away.own_land_same": "Provinzen: {0}, wie zuvor.",
+  "away.own_people": "Bevölkerung: {0}, vorher {1}.",
+  "away.own_output": "Anteil an der Weltwirtschaft: {0}, vorher {1}.",
+  "away.own_wars": "Kriege: {0}, vorher {1}.",
+  "away.setting.name": "Bericht nach schnellem Vorlauf",
+  "away.setting.desc": "Nach mindestens einem Jahr bei Tempo 7 oder 8 ohne etwas zu öffnen erscheint bei Pause oder geringerem Tempo eine Karte: wer Land gewonnen und verloren hat, welche Länder verschwunden oder neu sind, die verlustreichsten Kriege und was sich für dein Land geändert hat."
+}

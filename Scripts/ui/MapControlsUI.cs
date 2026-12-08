@@ -149,7 +149,9 @@ public partial class DealOrForceGame
         scroll.AddChild(_mapModeDrawerGrid);
         foreach (StrategicMapMode mode in System.Enum.GetValues<StrategicMapMode>()) AddMode(_mapModeDrawerGrid, mode);
         BuildMapLayerGuide(rows);
-        var hint = Title("Enter applies the focused layer. Esc returns to the map.", 11, Ui.Colour("text.muted")); rows.AddChild(hint);
+        // A key hint: a phone has no Enter and no Esc to name.
+        if (!Platform.PlatformProfile.Current.IsTouchPrimary)
+        { var hint = Title("Enter applies the focused layer. Esc returns to the map.", 11, Ui.Colour("text.muted")); rows.AddChild(hint); }
     }
 
     private void ToggleMapLayerDrawer()

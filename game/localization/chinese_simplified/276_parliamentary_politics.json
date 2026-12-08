@@ -1,0 +1,15 @@
+{
+  "PARLIAMENT & CAUCUSES": "议会与党团",
+  "Ruling Majority": "执政多数派",
+  "Opposition Coalition": "反对派联盟",
+  "Anti-War Caucus": "反战党团",
+  "Peace Mandate Active": "和平授权生效中",
+  "Military Budget Restraint": "军费预算受限",
+  "Parliamentary Discontent": "议会不满情绪",
+  "Priority Demand: {0}": "优先诉求：{0}",
+  "chronicle.parliament_peace_mandate": "{0}：议会通过反战决议，要求立即展开和平谈判。",
+  "chronicle.parliament_minister_supported": "{0}：议会获跨党派支持，批准了对 {3} 职位的任命。",
+  "chronicle.parliament_law_supported": "{0}：议会在与各立法党团达成共识后，颁布了「{3}」。",
+  "modifier.parliament_anti_war_budget": "议会限制军费预算",
+  "modifier.parliament_peace_mandate": "议会和平授权"
+}

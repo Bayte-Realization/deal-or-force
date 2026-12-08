@@ -1,0 +1,15 @@
+{
+  "chronicle.alliance_rival_guarantee": "{0} betrachtet {1} nun als Rivalen, weil eine Garantie gebrochen wurde.",
+  "chronicle.alliance_rival_friend": "{0} betrachtet {1} nun als Rivalen, weil eine Seite sich mit dem Freund der anderen im Krieg befindet.",
+  "chronicle.alliance_rival_land": "{0} betrachtet {1} nun als Rivalen, weil eine Seite Gebiet hält, das die andere verloren hat.",
+  "chronicle.alliance_rival_opinion": "{0} betrachtet {1} nun als Rivalen, weil das Ansehen unter die Partnerschaftsschwelle gefallen ist.",
+  "paper.ally_rival_guarantee": "{0} würde dich als Rivalen betrachten, weil eine Garantie gebrochen wurde; die Partnerschaft besteht fort, bis du sie beendest, und kein Gebiet wechselt den Besitzer.",
+  "paper.ally_rival_friend": "{0} würde dich als Rivalen betrachten, weil eine Seite von euch mit dem Freund der anderen im Krieg ist; die Partnerschaft besteht fort, bis du sie beendest, und kein Gebiet wechselt den Besitzer.",
+  "paper.ally_rival_land": "{0} würde dich als Rivalen betrachten, weil eine Seite Gebiet hält, das die andere verloren hat; die Partnerschaft besteht fort, bis du sie beendest, und kein Gebiet wechselt den Besitzer.",
+  "paper.ally_rival_opinion": "{0} würde dich als Rivalen betrachten, weil das Ansehen unter die Partnerschaftsschwelle gefallen ist; die Partnerschaft besteht fort, bis du sie beendest, und kein Gebiet wechselt den Besitzer.",
+  "Broke their guarantee of us": "Haben ihre Garantie uns gegenüber gebrochen",
+  "End the partnership": "Partnerschaft beenden",
+  "Keep the partnership": "Partnerschaft fortführen",
+  "The partnership is over. No land changed hands.": "Die Partnerschaft ist beendet. Kein Gebiet hat den Besitzer gewechselt.",
+  "The partnership stays. No land changed hands.": "Die Partnerschaft bleibt bestehen. Kein Gebiet hat den Besitzer gewechselt."
+}

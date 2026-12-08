@@ -213,8 +213,13 @@ public partial class DealOrForceGame
         _diplomacySearch.TextSubmitted += _ => OpenFirstDiplomacySearchResult();
         list.AddChild(_diplomacySearch);
 
-        var filters = new HBoxContainer();
-        filters.AddThemeConstantOverride("separation", 4);
+        // A flow, not a row: five equal columns cut "Neighbours" to "Neighbo" at every size where the
+        // list is narrower than five captions (the pill's clip cut it with no ellipsis; trimming it
+        // would only have written "Neigh…"). The buttons keep their own width, take what the column
+        // holds and the rest goes to a second line, so no caption is ever shortened or pushes the window.
+        var filters = new HFlowContainer();
+        filters.AddThemeConstantOverride("h_separation", 4);
+        filters.AddThemeConstantOverride("v_separation", 4);
         list.AddChild(filters);
         AddDiplomacyFilter(filters, "All", DiplomacyFilter.All);
         AddDiplomacyFilter(filters, "Allies", DiplomacyFilter.Allies);
@@ -440,15 +445,10 @@ public partial class DealOrForceGame
         return button;
     }
 
-    private void AddDiplomacyFilter(HBoxContainer parent, string caption, DiplomacyFilter filter)
+    private void AddDiplomacyFilter(Container parent, string caption, DiplomacyFilter filter)
     {
         var button = ActionButton(caption, () => SetDiplomacyFilter(filter), 0, 28, filter == _diplomacyFilter);
         button.SetMeta("atlas_tab_button", true);
-        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        // Five filters share the list's width: in a phone's larger type their words asked for more
-        // than the column and pushed the whole window past the screen's edge, its cross with it.
-        button.ClipText = true;
-        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         StyleButton(button, filter == _diplomacyFilter);
         parent.AddChild(button);
         _diplomacyFilterButtons[filter] = button;
@@ -969,7 +969,7 @@ public partial class DealOrForceGame
         {
             var era = GeopoliticalCycle.CurrentEraRegime(_campaign);
             var eraName = Simulation.Loc.Get(EraDisplayKey(era));
-            _diplomacyEraLabel.Text = $"{Simulation.Loc.Get("dyn.ui.global_era_label")}: {eraName}";
+            _diplomacyEraLabel.Text = $"{Simulation.Loc.Get("dyn.ui.global_era_label")}{DealOrForce.Simulation.Loc.Colon}{eraName}";
             _diplomacyEraLabel.AddThemeColorOverride("font_color", Ui.Colour(EraModalColorToken(era)));
             _diplomacyEraBadge.TooltipText = Ui.Tip(Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
         }
@@ -1453,7 +1453,7 @@ public partial class DealOrForceGame
             meter.AddThemeStyleboxOverride("fill", new StyleBoxFlat
                 { BgColor = Ui.Colour(strained ? "state.warning" : "state.positive") });
             meter.TooltipText = Ui.Tip(string.Join("\n", why.Entries.Select(e =>
-                $"{Tr(e.Source)}: {e.Value:+0%;-0%;0%}")));
+                $"{Tr(e.Source)}{DealOrForce.Simulation.Loc.Colon}{e.Value:+0%;-0%;0%}")));
             _diplomacyPactRows.AddChild(meter);
             var council = new PanelContainer { Name = "AllianceCouncil" };
             council.AddThemeStyleboxOverride("panel", new StyleBoxFlat {
@@ -1818,7 +1818,7 @@ public partial class DealOrForceGame
             pill.TooltipText = Ui.Tip(tip);
             flow.AddChild(pill);
         }
-        AddPill($"{Simulation.Loc.Get("dyn.ui.global_era_label")}: {eraName}", EraShellColorToken(era),
+        AddPill($"{Simulation.Loc.Get("dyn.ui.global_era_label")}{DealOrForce.Simulation.Loc.Colon}{eraName}", EraShellColorToken(era),
             Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
         if (isOwn || world.Player is not { } player || player.Id == nation.Id) return;
 
@@ -1864,7 +1864,7 @@ public partial class DealOrForceGame
         if (rel is not null && rel.TruceUntil > world.ElapsedDays)
         {
             var rem = rel.TruceUntil - world.ElapsedDays;
-            AddNote($"{Simulation.Loc.Get("dyn.ui.truce_row_label")}: {Simulation.Loc.Format("dyn.ui.truce_days_remaining_fmt", rem)}",
+            AddNote($"{Simulation.Loc.Get("dyn.ui.truce_row_label")}{DealOrForce.Simulation.Loc.Colon}{Simulation.Loc.Format("dyn.ui.truce_days_remaining_fmt", rem)}",
                 "shell.state.info", Simulation.Loc.Format("dyn.ui.truce_tip_fmt", rem, rel.TruceUntil));
         }
         var ourLost = CountLostHomeland(world, player, nation, out var ourNames);

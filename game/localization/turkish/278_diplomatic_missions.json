@@ -1,0 +1,18 @@
+{
+  "There is no diplomatic mission to recall.": "Geri çağrılacak bir diplomatik misyon yok.",
+  "A diplomatic mission is already working here.": "Burada zaten bir diplomatik misyon çalışıyor.",
+  "End the war before sending a goodwill mission.": "İyi niyet misyonu göndermeden önce savaşı bitir.",
+  "An active embargo blocks a goodwill mission.": "Yürürlükteki bir ambargo iyi niyet misyonunu engeller.",
+  "Insufficient treasury for a diplomatic mission.": "Diplomatik misyon için hazinede yeterli para yok.",
+  "Recall a diplomatic mission before opening another.": "Yeni bir tane açmadan önce mevcut bir diplomatik misyonu geri çağır.",
+  "Insufficient political credit: need {0:0.##}, available {1:0.##}.": "Yetersiz siyasi kredi: {0:0.##} gerekli, mevcut {1:0.##}.",
+  "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.": "Misyon sürüyor: {0} gün kaldı, {1} hafta ödendi. Haftalık: {2:0.##} siyasi kredi ve {3}. Geri çağırmak gelecek ödemeleri durdurur; kazanılan iyi niyet normal şekilde solar.",
+  "Legacy diplomacy: an immediate treasury-funded overture.": "Eski diplomasi: hazine kaynaklı anlık yakınlaşma girişimi.",
+  "A {0}-day mission, not an instant opinion boost. Start: {1:0.##} political credit and {2}. Weekly: {3:0.##} political credit and {4}. Goodwill ceiling: +{5:0.#}; tension and political distance slow progress. At most {6} concurrent missions.": "Anlık bir kanaat artışı değil, {0} günlük bir misyon. Başlangıç: {1:0.##} siyasi kredi ve {2}. Haftalık: {3:0.##} siyasi kredi ve {4}. İyi niyet tavanı: +{5:0.#}; gerilim ve siyasi mesafe ilerlemeyi yavaşlatır. En fazla {6} eşzamanlı misyon.",
+  "Recall diplomatic mission": "Diplomatik heyeti geri çağır",
+  "Diplomatic mission dispatched. Goodwill grows gradually, not immediately.": "Diplomatik misyon gönderildi. İyi niyet anında değil, kademeli olarak artar.",
+  "Diplomatic mission recalled. No further weekly payments.": "Diplomatik misyon geri çağrıldı. Artık haftalık ödeme yapılmayacak.",
+  "Sustained diplomatic engagement": "Sürekli diplomatik temas",
+  "chronicle.diplomatic_mission_started": "{0}, {1} ülkesine sürekli bir diplomatik misyon gönderiyor.",
+  "chronicle.diplomatic_mission_ended": "{0} ülkesinin {1} ülkesindeki diplomatik misyonu sona eriyor."
+}

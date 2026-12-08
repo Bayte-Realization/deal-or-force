@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "थल सिद्धांत",
+  "air doctrine": "वायु सिद्धांत",
+  "naval doctrine": "नौसैनिक सिद्धांत",
+  "general doctrine": "सामान्य सिद्धांत",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "युद्ध पुस्तकों की चार अलमारियाँ — थल, वायु, नौसेना और जनरल स्टाफ़ — और प्रत्येक अलमारी में एक समय में एक ही पुस्तक रहती है. सभी अलमारियाँ साथ-साथ सीखी जाती हैं: थल सेना द्वारा अपनी पुस्तक फिर से लिखने पर नौसेना अपनी पुस्तक नहीं भूलती. अनुच्छेद अपनी ही सेना के अनुभव से चुकता किए जाते हैं; जनरल स्टाफ़ की पुस्तक राजनीतिक साख से चुकता होती है. त्वरित पाठ्यक्रम अधिक महँगा होता है और तुरंत लागू होता है. {0} और वह सेना नए अनुच्छेदों के अभ्यास तक जो जानती थी उसे फिर से सीखती है.",
+  "Abandoning a book on a shelf costs {0} political points": "किसी अलमारी की पुस्तक त्यागने में {0} राजनीतिक अंक लगते हैं",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "अलमारी खाली है. किसी भी पुस्तक का पहला अनुच्छेद राजनीतिक रूप से निःशुल्क है; बाद में किसी को छोड़ने पर कीमत चुकानी पड़ती है.",
+  "{0}/week · next staff article {1}": "{0}/सप्ताह · अगला स्टाफ़ अनुच्छेद {1}",
+  "This service is already learning an article.": "यह सेना-अंग पहले से ही एक अनुच्छेद सीख रहा है.",
+  "Doctrine of the shock": "आघात का सिद्धांत",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "एक स्थान पर एक ही प्रहार के रूप में युद्ध: बख़्तरबंद बल, संकेंद्रण और पीछा, दूसरे दिन के लिए कुछ भी बचाए बिना.",
+  "Doctrine of infiltration": "घुसपैठ का सिद्धांत",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "शत्रु की स्थिति के भीतर से युद्ध: गश्ती दल, आक्रमण टोलियाँ और वे छोटी इकाइयाँ जो अपनी ज़मीन पर कब्ज़ा रखती हैं.",
+  "Doctrine of the long reach": "दीर्घ पहुँच का सिद्धांत",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "शत्रु की सेना के बजाय उसके देश के विरुद्ध युद्ध: मारक दूरी, अड्डे और महीनों तक चलने वाला हवाई अभियान.",
+  "Doctrine of the undersea": "पनडुब्बी युद्ध का सिद्धांत",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "शत्रु के जहाज़रानी व्यापार पर युद्ध: पनडुब्बियाँ, झुंड और ऐसी नाकाबंदी जिसमें जंगी बेड़े की लागत नहीं आती.",
+  "Doctrine of the general staff": "जनरल स्टाफ़ का सिद्धांत",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "संगठन के रूप में युद्ध: ऐसी योजनाएँ जो मुठभेड़ झेल सकें, समय पर पहुँचने वाली खुफ़िया सूचना और ऐसा स्टाफ़ जो अपना निर्णय बदल सके.",
+  "Doctrine of national mobilisation": "राष्ट्रीय लामबंदी का सिद्धांत",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "देश के संपूर्ण भार के रूप में युद्ध: पंजिकाएँ, कारखाने, परिवहन और उन्हें चलाते रहने की राजनीतिक इच्छाशक्ति."
+}

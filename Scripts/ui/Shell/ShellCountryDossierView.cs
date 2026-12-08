@@ -86,7 +86,7 @@ internal static class ShellCountryDossierView
         if (!string.IsNullOrWhiteSpace(gov.Name) &&
             !string.Equals(gov.Name, ruler.Name, StringComparison.OrdinalIgnoreCase))
         {
-            var govLine = $"{Loc.Get("Head of government")}: {gov.Name}";
+            var govLine = $"{Loc.Get("Head of government")}{DealOrForce.Simulation.Loc.Colon}{gov.Name}";
             col.AddChild(MakeLabel(ctx, govLine, "shell.sans", 11, "shell.paper_faint", clip: true));
         }
     }
@@ -122,7 +122,7 @@ internal static class ShellCountryDossierView
                 var progress = tech is not null ? nation.ResearchProgress.GetValueOrDefault(tech.Id) : 0f;
                 var frac = tech is not null ? Math.Clamp(progress / MathF.Max(1f, tech.Cost), 0f, 1f) : 0f;
                 AddKvRow(ctx, stateCard, Loc.Get("shell.clarity.active_research"),
-                    tech is not null ? $"{techName} ({(int)MathF.Round(frac * 100f)}%)" : techName,
+                    tech is not null ? Fmt.Pc($"{techName} ({(int)MathF.Round(frac * 100f)}%)") : techName,
                     tech is not null ? "shell.state.info" : "shell.state.warning_text");
                 if (tech is not null)
                     AddProgressBar(stateCard, frac, "shell.state.info");

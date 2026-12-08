@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "Heeresdoktrin",
+  "air doctrine": "Luftwaffendoktrin",
+  "naval doctrine": "Marinedoktrin",
+  "general doctrine": "Allgemeine Doktrin",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "Vier Regale mit Kriegsbüchern – Heer, Luftwaffe, Marine und Generalstab – und jedes Regal fasst jeweils ein Buch. Die Regale werden nebeneinander erlernt: Eine Marine vergisst ihr Buch nicht, nur weil das Heer seines neu geschrieben hat. Artikel werden mit der Erfahrung ihrer eigenen Teilstreitkraft bezahlt; das Buch des Generalstabs kostet politischen Kredit. Ein Schnellkurs kostet mehr und greift sofort. {0} und diese Teilstreitkraft lernt neu, was sie zu wissen glaubte, bis die neuen Artikel eingeübt sind.",
+  "Abandoning a book on a shelf costs {0} political points": "Ein Buch aus einem Regal aufzugeben kostet {0} Politikpunkte",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "Regal leer. Der erste Artikel jedes Buches kostet politisch nichts; einen später aufzugeben schon.",
+  "{0}/week · next staff article {1}": "{0}/Woche · nächster Stabsartikel {1}",
+  "This service is already learning an article.": "Diese Teilstreitkraft studiert bereits einen Artikel.",
+  "Doctrine of the shock": "Doktrin des Stoßes",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "Krieg als ein Schlag an einer Stelle: Panzer, Konzentration und Verfolgung, ohne etwas für den zweiten Tag zurückzuhalten.",
+  "Doctrine of infiltration": "Doktrin der Infiltration",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "Krieg aus dem Inneren der feindlichen Stellung: Spähtrupps, Stoßtrupps und kleine Einheiten, denen der Boden gehört, auf dem sie stehen.",
+  "Doctrine of the long reach": "Doktrin des langen Arms",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "Krieg gegen das Land des Gegners statt gegen seine Armee: Reichweite, Stützpunkte und ein monatelang geflogener Feldzug.",
+  "Doctrine of the undersea": "Doktrin des Unterseekriegs",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "Krieg gegen die gegnerische Schifffahrt: Boote, Rudel und eine Blockade, die keine Schlachtflotte kostet.",
+  "Doctrine of the general staff": "Doktrin des Generalstabs",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "Krieg als Organisation: Pläne, die den Feindkontakt überstehen, Aufklärung, die rechtzeitig eintrifft, und ein Stab, der umdenken kann.",
+  "Doctrine of national mobilisation": "Doktrin der nationalen Mobilmachung",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "Krieg als das ganze Gewicht eines Landes: Register, Fabriken, Transport und der politische Wille, sie am Laufen zu halten."
+}

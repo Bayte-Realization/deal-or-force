@@ -1,0 +1,12 @@
+{
+  "chronicle.diplomats_expelled": "{0} ने {1} के राजनयिकों को निष्कासित कर दिया.",
+  "chronicle.joint_exercises": "{0} और {1} संयुक्त सैन्य अभ्यास कर रहे हैं - {2} को एक संदेश.",
+  "Joint exercises": "संयुक्त अभ्यास",
+  "Expel their diplomats": "उनके राजनयिकों को निष्कासित करें",
+  "Only with an ally or a friend who thinks well of us.": "केवल किसी सहयोगी या ऐसे मित्र के साथ जो हमारे प्रति सद्भाव रखता हो.",
+  "Exercises with them: {0:0.##} political credit and {1}. Opinion between us +15; every rival we share hears the message - tension with both of us rises.": "उनके साथ अभ्यास: {0:0.##} राजनीतिक साख और {1}. हमारे बीच मत +15; हमारा हर साझा प्रतिद्वंद्वी यह संदेश सुनता है - हम दोनों के साथ तनाव बढ़ता है.",
+  "Expel their diplomats: free, and loud. Their opinion -25 and a grievance, tension between us up; the hawks at home applaud.": "उनके राजनयिकों को निष्कासित करें: मुफ़्त और ज़ोरदार संदेश. उनका मत -25 और शिकायत, हमारे बीच तनाव बढ़ता है; देश के आक्रामक नेता ताली बजाते हैं.",
+  "Expelled our diplomats": "हमारे राजनयिकों को निष्कासित किया",
+  "Held exercises with us": "हमारे साथ सैन्य अभ्यास किया",
+  "Rehearsed a war against us with others": "दूसरों के साथ मिलकर हमारे विरुद्ध युद्ध का पूर्वाभ्यास किया"
+}

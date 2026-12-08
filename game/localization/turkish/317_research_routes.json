@@ -1,0 +1,12 @@
+{
+  "Search discoveries, effects or IDs…": "Keşifleri, etkileri veya kimlikleri ara…",
+  "ROUTE TO DISCOVERY": "KEŞFE GİDEN YOL",
+  "Route estimate unavailable.": "Rota tahmini kullanılamıyor.",
+  "Dependencies · Alt+wheel: zoom": "Bağlantılar · Alt+tekerlek: yakınlaştır",
+  "Inspect next prerequisite": "Sonraki ön koşulu incele",
+  "This route contains missing or cyclic prerequisites. Check the content package.": "Bu rota eksik veya döngüsel ön koşullar içeriyor. İçerik paketini kontrol et.",
+  "{0} discoveries remaining · {1} points in total": "{0} keşif kaldı · toplam {1} puan",
+  "About {0} week(s) for the route at today's pace.": "Mevcut hızla bu rota yaklaşık {0} hafta sürer.",
+  "Not an automatic queue. Known discoveries and invested points are deducted. Prices and research pace may change along the way.": "Otomatik bir kuyruk değildir. Bilinen keşifler ve yatırılan puanlar düşülmüştür. Yol boyunca maliyetler ve araştırma hızı değişebilir.",
+  "… and {0} more discoveries": "… ve {0} keşif daha"
+}

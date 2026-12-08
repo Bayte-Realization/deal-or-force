@@ -1,0 +1,16 @@
+{
+  "Brakes: {0}": "Freios: {0}",
+  "Casus belli against us: {0} · war value {1:0.00} vs price {2:0.00}": "Casus belli contra nós: {0} · valor da guerra {1:0.00} contra preço {2:0.00}",
+  "Fiscal posture: {0} · discretionary reserve {1}": "Postura fiscal: {0} · reserva discricionária {1}",
+  "Motives: {0}": "Motivos: {0}",
+  "STRATEGIC CALCULUS": "CÁLCULO ESTRATÉGICO",
+  "constrained": "restrito",
+  "in default / workout": "em inadimplência / reestruturação",
+  "name.land.urals": "Urais",
+  "name.land.urals.adj": "uraliana",
+  "net +{0:0.00} · war calculus positive": "saldo +{0:0.00} · cálculo favorável à guerra",
+  "net {0:0.00} · deterred": "saldo {0:0.00} · dissuadido",
+  "overdue bills": "contas em atraso",
+  "short cash runway": "reserva de caixa curta",
+  "solvent runway": "margem solvente"
+}

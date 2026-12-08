@@ -1,0 +1,7 @@
+{
+  "Window size": "Pencere boyutu",
+  "The size of the window in Windowed mode. Fullscreen and Borderless always use the monitor's own resolution.": "Pencere modundaki pencere boyutu. Tam ekran ve Çerçevesiz modlar her zaman monitörün kendi çözünürlüğünü kullanır.",
+  "Map render resolution": "Harita işleme çözünürlüğü",
+  "How many of the screen's pixels the map is drawn with. Native is the sharpest. Lower values are scaled up and help a weak graphics card.": "Haritanın ekranın kaç pikseliyle çizileceği. Doğal ayar en keskin olanıdır. Daha düşük değerler ölçeklenerek büyütülür ve zayıf ekran kartlarını rahatlatır.",
+  "Native": "Doğal"
+}

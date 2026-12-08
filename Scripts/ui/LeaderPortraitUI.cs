@@ -199,14 +199,14 @@ public partial class DealOrForceGame
         var portrait = BuildLeaderPortraitBadge(stateLeader, nation.Color, compact ? 52 : 64, compact ? 64 : 78);
         var tipLines = new List<string>
         {
-            $"{Tr(stateLeader.Title)}: {stateLeader.Name} ({Simulation.Loc.Format("{0} yrs", stateLeader.Age)})",
-            $"{Tr("Trait")}: {Tr(stateLeader.TraitName)}"
+            $"{Tr(stateLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{stateLeader.Name} ({Simulation.Loc.Format("{0} yrs", stateLeader.Age)})",
+            $"{Tr("Trait")}{DealOrForce.Simulation.Loc.Colon}{Tr(stateLeader.TraitName)}"
         };
         if (stateTrait is not null)
         {
             if (!string.IsNullOrEmpty(stateTrait.Description)) tipLines.Add(Tr(stateTrait.Description));
             foreach (var (modKey, modVal) in stateTrait.Modifiers)
-                tipLines.Add($"  {Tr(NationalModifiers.Of(modKey)?.Name ?? modKey)}: {modVal:+0.#%;-0.#%;0%}");
+                tipLines.Add($"  {Tr(NationalModifiers.Of(modKey)?.Name ?? modKey)}{DealOrForce.Simulation.Loc.Colon}{modVal:+0.#%;-0.#%;0%}");
         }
         portrait.TooltipText = Ui.Tip(string.Join("\n", tipLines));
         row.AddChild(portrait);
@@ -238,7 +238,7 @@ public partial class DealOrForceGame
 
         if (dual && !string.Equals(govLeader.Name, stateLeader.Name, StringComparison.OrdinalIgnoreCase))
         {
-            var hogLine = Title($"{Tr(govLeader.Title)}: {govLeader.Name} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
+            var hogLine = Title($"{Tr(govLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{govLeader.Name} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
             hogLine.ClipText = true;
             hogLine.AutowrapMode = TextServer.AutowrapMode.Off;
             hogLine.TooltipText = hogLine.Text;

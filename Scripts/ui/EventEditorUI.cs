@@ -461,13 +461,13 @@ public partial class DealOrForceGame
         var baseFolder = GameDataLoader.DataFolder("events");
         if (baseFolder is not null && Directory.Exists(baseFolder))
             foreach (var path in Directory.EnumerateFiles(baseFolder, "*.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-                yield return (path, Tr("Game") + ": " + Path.GetFileName(path));
+                yield return (path, Tr("Game") + DealOrForce.Simulation.Loc.Colon + Path.GetFileName(path));
         foreach (var package in _modLoader.Packages)
         {
             var folder = Path.Combine(package.PhysicalRoot, "events");
             if (!Directory.Exists(folder) || string.Equals(Path.GetFullPath(package.PhysicalRoot), Path.GetFullPath(AuthorRoot), StringComparison.OrdinalIgnoreCase)) continue;
             foreach (var path in Directory.EnumerateFiles(folder, "*.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-                yield return (path, (package.Manifest?.Id ?? Path.GetFileName(package.PhysicalRoot)) + ": " + Path.GetFileName(path));
+                yield return (path, (package.Manifest?.Id ?? Path.GetFileName(package.PhysicalRoot)) + DealOrForce.Simulation.Loc.Colon + Path.GetFileName(path));
         }
     }
 

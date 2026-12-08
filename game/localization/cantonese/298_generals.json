@@ -1,0 +1,23 @@
+{
+  "chronicle.coup_civil_war": "{0} 支軍隊分裂咗：唔肯跟從政變嘅軍官霸住一部分地，{1} 而家同自己政府打緊仗。",
+  "chronicle.mass_desertion": "{0}：啲兵成千上萬咁走佬——一個禮拜走咗 {2} 人。",
+  "{0} ({1}, skill {2:0}%, {3} won / {4} lost)": "{0}（{1}，能力 {2:0}%，{3} 勝 / {4} 負）",
+  "chronicle.great_battle": "{3}戰役：{0}由{2}領軍擊敗{1}。",
+  "chronicle.general_fallen": "{0}嘅指揮官{2}喺{3}潰敗之後陣亡、被俘或者被撤職。",
+  "Steady": "穩健",
+  "Thruster": "強攻型",
+  "Stonewall": "死守型",
+  "Reckless": "魯莽",
+  "general.trait.cautious": "審慎",
+  "Inspiring": "激勵士氣",
+  "Political appointee": "政治委任",
+  "Master of manoeuvre": "機動大師",
+  "Does what the doctrine says and does it competently. Most armies are led by one.": "跟足條令做事而且稱職穩妥。大部分軍隊都係由呢類將領指揮。",
+  "Pushes for the breakthrough and keeps pushing: a commander who wins ground and spends men for it.": "一味搵位突破同持續施壓：肯用人命換取推進戰果嘅指揮官。",
+  "Digs in and will not be moved. Slow to attack, very hard to dislodge.": "就地掘壕死守、寸步唔讓。進攻慢，但極難將佢逼退。",
+  "Brave, impatient and careless of the flanks: brilliant when it works, a rout when it does not.": "勇猛又心急，經常唔理兩翼：打得順就勢如破竹，失手就一敗塗地。",
+  "Never loses an army and seldom wins a war. Waits for the odds to be certain.": "從來唔會白白輸掉成支軍隊，但好少真正打贏一場仗，次次等到穩贏先郁手。",
+  "The troops would follow this commander anywhere, and in the end they do.": "啲士兵肯跟呢位指揮官出生入死，最後亦真係跟住佢行到盡頭。",
+  "Owes the command to the palace rather than the staff college, and the army knows it.": "個兵權係靠宮廷關係攞返嚟而唔係靠參謀學院，成支軍隊上下都心知肚明。",
+  "One in a generation: reads the ground, finds the seam, and is somewhere else when the blow lands.": "一代奇才：識得睇地形搵戰線空隙，次次喺敵軍重拳打落嚟之前已經調走咗部隊。"
+}

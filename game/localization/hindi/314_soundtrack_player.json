@@ -1,0 +1,23 @@
+{
+  "Choose music for the campaign or audition individual materials. Volume follows your audio settings.": "अभियान के लिए संगीत चुनें या अलग-अलग ट्रैक सुनकर परखें. ध्वनि स्तर आपकी ऑडियो सेटिंग्स के अनुसार रहता है.",
+  "Choose any declared soundtrack recording, including mod tracks.": "मॉड ट्रैक सहित किसी भी घोषित साउंडट्रैक रिकॉर्डिंग को चुनें.",
+  "Choose soundtrack recording": "साउंडट्रैक रिकॉर्डिंग चुनें",
+  "Prev.": "पिछला",
+  "Hold track": "रोकें",
+  "Next.": "अगला",
+  "Auto track": "स्वतः",
+  "Previous track": "पिछला ट्रैक",
+  "Next track": "अगला ट्रैक",
+  "Pause soundtrack": "साउंडट्रैक रोकें",
+  "Resume soundtrack": "साउंडट्रैक फिर से चलाएँ",
+  "Automatic soundtrack": "स्वचालित साउंडट्रैक",
+  "Use as soundtrack": "साउंडट्रैक के रूप में उपयोग करें",
+  "Now playing: {0}": "अभी चल रहा है: {0}",
+  "No recording": "कोई रिकॉर्डिंग नहीं",
+  "Soundtrack paused. The campaign clock is unchanged.": "साउंडट्रैक रोका गया है. अभियान की घड़ी में कोई बदलाव नहीं हुआ.",
+  "Manual playlist. Keeps playing when this window closes.": "मैनुअल प्लेलिस्ट. यह विंडो बंद होने पर भी बजती रहती है.",
+  "Automatic soundtrack follows the campaign.": "स्वचालित साउंडट्रैक अभियान की स्थिति का अनुसरण करता है.",
+  "This recording cannot be used as the soundtrack right now.": "इस रिकॉर्डिंग का अभी साउंडट्रैक के रूप में उपयोग नहीं किया जा सकता.",
+  "Declare this recording in music/tracks to make it available in the soundtrack.": "इसे साउंडट्रैक में उपलब्ध कराने के लिए इस रिकॉर्डिंग को music/tracks में घोषित करें.",
+  "Play during the campaign. Unlike preview, this continues after closing the library.": "अभियान के दौरान चलाएँ. पूर्वावलोकन के विपरीत, लाइब्रेरी बंद करने के बाद भी यह बजता रहता है."
+}

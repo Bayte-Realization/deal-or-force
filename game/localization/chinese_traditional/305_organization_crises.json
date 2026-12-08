@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0}向{2}要求更優惠條件，否則可能退出。",
+  "chronicle.organization_concession": "{0}做出讓步，將{1}留在{2}之內。",
+  "chronicle.organization_exit_vote": "{0}投票決定退出{2}。",
+  "chronicle.organization_crisis_passed": "{0}與{2}的危機落幕，該國選擇留下。",
+  "Membership crises are disabled.": "成員國危機功能已停用。",
+  "Your country is already bargaining with this organization.": "我國已在與該組織進行條件交涉。",
+  "Another member's crisis is under way; one at a time.": "另一成員國的危機正在進行中；同時僅限處理一案。",
+  "Too few members to bargain with; leaving is the only lever.": "成員太少而無從議價；退出已是唯一籌碼。",
+  "Better terms can be demanded again in {0} days.": "尚須 {0} 天方能再次要求更優惠條件。",
+  "No member is bargaining for better terms.": "目前沒有任何成員正進行條件議價。",
+  "A country cannot buy itself back.": "國家無法花錢留住自己。",
+  "A concession costs {0}; the treasury holds {1}.": "此項讓步須耗費 {0}；國庫現有 {1}。",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "成員危機：{0}要求更優條件；退會表決將於 {1} 天後進行。",
+  "Demand better terms": "要求更優條件",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "發起成員危機：在半年之內，其他成員國可藉向我國國庫支付讓步款項以挽留我國。若無人出面安撫，也無人能強行逼退我國——去留全憑我方自決。",
+  "Make a concession ({0})": "做出讓步（{0}）",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "出資留住正在議價的成員國：其對組織的歸屬感與對我國的好感將在未來數年內提升。危機隨即落幕。",
+  "Paid to keep us in the organization": "曾出資留住我國續留組織"
+}

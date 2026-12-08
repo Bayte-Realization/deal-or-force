@@ -177,7 +177,7 @@ internal sealed class CountryPickerDossier
                 chip.Caption.Text = caption.ToUpperInvariant();
                 chip.Value.Text = value;
                 var customTip = tooltips is not null && i < tooltips.Count ? tooltips[i] : "";
-                var tip = string.IsNullOrWhiteSpace(customTip) ? $"{caption}: {value}" : customTip;
+                var tip = string.IsNullOrWhiteSpace(customTip) ? $"{caption}{DealOrForce.Simulation.Loc.Colon}{value}" : customTip;
                 chip.Frame.TooltipText = Ui.Tip(tip);
                 chip.Caption.TooltipText = chip.Frame.TooltipText;
                 chip.Value.TooltipText = chip.Frame.TooltipText;

@@ -1,0 +1,17 @@
+{
+  "PEOPLES": "民族",
+  "FAITHS": "宗教信仰",
+  "TRADES": "職業工種",
+  "POLITICS": "政治",
+  "SOCIAL CLASSES": "社會階層",
+  "SECTORS": "行業部門",
+  "Lower class": "基層市民",
+  "Middle class": "中產階級",
+  "Upper class": "上流階層",
+  "Services": "服務業",
+  "Ownership": "擁有權",
+  "{0} people lean this way": "有 {0} 人偏向呢個立場",
+  "The position the government itself holds. What it holds here is the mandate it governs this region with.": "政府自己企嘅立場。喺呢度佔幾多份額，就代表管治呢個區有幾多民意授權。",
+  "An opposition position. A region whose largest leaning is not the government's is a region nobody in the capital is speaking for.": "反對派立場。如果某個區最多人撐嘅唔係政府立場，就即係首都入面根本冇人幫呢個區發聲。",
+  "Everyone the country has, by how well off they are": "按身家富裕程度分開全國所有人"
+}

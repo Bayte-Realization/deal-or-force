@@ -1,0 +1,202 @@
+{
+  "fleets": {
+    "GBR": [
+      {
+        "name": "Channel Fleet",
+        "hulls": 95,
+        "latitude": 50.2,
+        "longitude": -3.2
+      },
+      {
+        "name": "Mediterranean Fleet",
+        "hulls": 64,
+        "latitude": 36,
+        "longitude": 14.8
+      },
+      {
+        "name": "East Indies & China Station",
+        "hulls": 36,
+        "latitude": 1.2,
+        "longitude": 103.9
+      }
+    ],
+    "FRA": [
+      {
+        "name": "Escadre de Toulon",
+        "hulls": 58,
+        "latitude": 42.8,
+        "longitude": 5.9
+      },
+      {
+        "name": "Escadre de Brest",
+        "hulls": 44,
+        "latitude": 48.2,
+        "longitude": -4.8
+      }
+    ],
+    "RUS": [
+      {
+        "name": "Baltic Fleet",
+        "hulls": 62,
+        "latitude": 59.9,
+        "longitude": 28.5
+      },
+      {
+        "name": "Black Sea Fleet",
+        "hulls": 48,
+        "latitude": 44.5,
+        "longitude": 33.2
+      }
+    ],
+    "OTT": [
+      {
+        "name": "Ottoman Imperial Fleet",
+        "hulls": 34,
+        "latitude": 40.9,
+        "longitude": 28.6
+      }
+    ],
+    "USA": [
+      {
+        "name": "Home Squadron",
+        "hulls": 28,
+        "latitude": 36.8,
+        "longitude": -75.5
+      },
+      {
+        "name": "East India Squadron",
+        "hulls": 12,
+        "latitude": 34.9,
+        "longitude": 139.9
+      }
+    ],
+    "ESP": [
+      {
+        "name": "Real Armada",
+        "hulls": 30,
+        "latitude": 36.3,
+        "longitude": -6.5
+      }
+    ],
+    "NLD": [
+      {
+        "name": "Koninklijke Marine",
+        "hulls": 28,
+        "latitude": 52.9,
+        "longitude": 4.5
+      }
+    ],
+    "PRT": [
+      {
+        "name": "Armada Real",
+        "hulls": 18,
+        "latitude": 38.6,
+        "longitude": -9.4
+      }
+    ],
+    "SWE": [
+      {
+        "name": "Royal Swedish Fleet",
+        "hulls": 22,
+        "latitude": 56.1,
+        "longitude": 15.6
+      }
+    ],
+    "DNK": [
+      {
+        "name": "Royal Danish Navy",
+        "hulls": 20,
+        "latitude": 55.6,
+        "longitude": 12.7
+      }
+    ],
+    "AUT": [
+      {
+        "name": "Austrian Adriatic Squadron",
+        "hulls": 16,
+        "latitude": 45.5,
+        "longitude": 13.5
+      }
+    ],
+    "SAR": [
+      {
+        "name": "Regia Marina Sarda",
+        "hulls": 16,
+        "latitude": 44.3,
+        "longitude": 8.9
+      }
+    ],
+    "TSI": [
+      {
+        "name": "Real Marina",
+        "hulls": 22,
+        "latitude": 40.7,
+        "longitude": 14.1
+      }
+    ],
+    "PRU": [
+      {
+        "name": "Preussische Marine",
+        "hulls": 8,
+        "latitude": 54,
+        "longitude": 14.2
+      }
+    ],
+    "BRA": [
+      {
+        "name": "Armada Imperial",
+        "hulls": 26,
+        "latitude": -23.1,
+        "longitude": -42.9
+      }
+    ],
+    "CHL": [
+      {
+        "name": "Escuadra Nacional",
+        "hulls": 10,
+        "latitude": -33,
+        "longitude": -71.7
+      }
+    ],
+    "PER": [
+      {
+        "name": "Marina del Peru",
+        "hulls": 10,
+        "latitude": -12.1,
+        "longitude": -77.2
+      }
+    ],
+    "EGY": [
+      {
+        "name": "Alexandria Squadron",
+        "hulls": 14,
+        "latitude": 31.3,
+        "longitude": 29.8
+      }
+    ],
+    "OMN": [
+      {
+        "name": "Omani Muscat & Zanzibar Fleet",
+        "hulls": 18,
+        "latitude": 23.7,
+        "longitude": 58.7
+      }
+    ],
+    "QIN": [
+      {
+        "name": "Qing Coastal Water Forces",
+        "hulls": 24,
+        "latitude": 22.8,
+        "longitude": 114.2
+      }
+    ],
+    "JPN": [
+      {
+        "name": "Shogunal Coastal Guard",
+        "hulls": 12,
+        "latitude": 35.1,
+        "longitude": 139.7
+      }
+    ]
+  }
+}

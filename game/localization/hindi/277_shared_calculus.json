@@ -1,0 +1,16 @@
+{
+  "Brakes: {0}": "अवरोधक: {0}",
+  "Casus belli against us: {0} · war value {1:0.00} vs price {2:0.00}": "हमारे विरुद्ध युद्ध का कारण: {0} · युद्ध मूल्य {1:0.00} बनाम कीमत {2:0.00}",
+  "Fiscal posture: {0} · discretionary reserve {1}": "राजकोषीय स्थिति: {0} · विवेकाधीन आरक्षित निधि {1}",
+  "Motives: {0}": "उद्देश्य: {0}",
+  "STRATEGIC CALCULUS": "रणनीतिक गणना",
+  "constrained": "सीमित",
+  "in default / workout": "ऋण चूक / ऋण निपटान में",
+  "name.land.urals": "यूराल",
+  "name.land.urals.adj": "यूराल",
+  "net +{0:0.00} · war calculus positive": "शुद्ध +{0:0.00} · युद्ध गणना सकारात्मक",
+  "net {0:0.00} · deterred": "शुद्ध {0:0.00} · निवारित",
+  "overdue bills": "बकाया बिल",
+  "short cash runway": "कम नकदी अवधि",
+  "solvent runway": "पर्याप्त भुगतान अवधि"
+}

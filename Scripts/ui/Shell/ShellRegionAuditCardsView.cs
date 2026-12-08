@@ -287,12 +287,12 @@ internal static class ShellRegionAuditCardsView
         {
             var accTxt = a.ConquestStallReason.Length > 0
                 ? $"{Fmt.Percent(a.ConquestAcceptanceShare)} · {Loc.Get("shell.audit.stalled_short")}"
-                : $"{Fmt.Percent(a.ConquestAcceptanceShare)} (+{(a.ConquestWeeklyGain * 100f):0.00}%/{Loc.Get("week")})";
+                : Fmt.Pc($"{Fmt.Percent(a.ConquestAcceptanceShare)} (+{(a.ConquestWeeklyGain * 100f):0.00}%/{Loc.Get("week")})");
             ShellRegionVisualsView.AddMeterRow(ctx, card, "icon_stability",
                 Loc.Get("shell.audit.conquest_acceptance"), a.ConquestAcceptanceShare, accTxt,
                 a.ConquestStallReason.Length > 0 ? Ui.Colour("shell.state.warning") : Ui.Colour("shell.state.info"),
                 a.ConquestStallReason.Length > 0
-                    ? $"{Loc.Get("shell.audit.conquest_acceptance")}: {Fmt.Percent(a.ConquestAcceptanceShare)}\n{Loc.Get(a.ConquestStallReason)}"
+                    ? $"{Loc.Get("shell.audit.conquest_acceptance")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(a.ConquestAcceptanceShare)}\n{Loc.Get(a.ConquestStallReason)}"
                     : Loc.Get("shell.audit.conquest_acceptance_tip"));
         }
 
@@ -390,7 +390,7 @@ internal static class ShellRegionAuditCardsView
             var c = a.ActiveCrises[i];
             ShellCountryAuditCardsView.AddSafeKvRow(ctx, card,
                 Loc.Get(c.IsDisease ? "shell.audit.disease_label" : "shell.audit.disaster_label"),
-                $"{Loc.Get(c.NameKey)} ({(int)MathF.Round(c.Severity)}%)", "shell.state.negative_text");
+                Fmt.Pc($"{Loc.Get(c.NameKey)} ({(int)MathF.Round(c.Severity)}%)"), "shell.state.negative_text");
         }
     }
 

@@ -1,0 +1,8 @@
+{
+  "Show calculation": "Hesaplamayı göster",
+  "Hide calculation": "Hesaplamayı gizle",
+  "How the target is calculated": "Hedef düzeyin nasıl hesaplandığı",
+  "Target under current conditions: {0}": "Mevcut koşullarda hedef: {0}",
+  "{0:+0.0;-0.0;0.0} pp": "{0:+0.0;-0.0;0.0} yüzde puan",
+  "Read the stability calculation without hovering. This does not change policy.": "Üzerine imleç getirmeden istikrar hesaplamasını oku. Bu, politikayı değiştirmez."
+}

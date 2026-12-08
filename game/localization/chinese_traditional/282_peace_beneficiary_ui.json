@@ -1,0 +1,9 @@
+{
+  "Peace beneficiary": "和約受益國",
+  "Unavailable recipient: {0}": "無法選用的接收國：{0}",
+  "One recipient per proposal. Territory, reparations, trade and subject terms go to the selected country.": "每項提案限設單一接收國。領土、賠款、貿易與附庸條款皆歸該國所有。",
+  "Independent release is not an award to an ally; choose your own country for this term.": "釋放獨立非屬授予盟友之賞賜；採此條款時請選取己方國家。",
+  "The whole package goes to {0}.": "整套條款成果悉數歸於 {0}。",
+  "Striped ground is occupation, not ownership. The solid preview uses the beneficiary's colour; nothing changes until acceptance.": "斜線區域僅屬軍事佔領，並非所有權。實色預覽採用受益國代表色；在對方簽字接受前一切維持不變。",
+  "These terms can be offered; a human player must confirm.": "這些條件可提出議和；須由人類玩家親自確認。"
+}

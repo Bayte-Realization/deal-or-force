@@ -1,0 +1,14 @@
+{
+  "Reserve": "預備隊",
+  "At sea": "海上航行",
+  "In battle": "戰鬥中",
+  "Attacking": "進攻中",
+  "Holding the front": "駐守戰線",
+  "On the march": "行軍中",
+  "Idle": "閒置",
+  "{0:N0} divisions · {1:N0} men": "{0:N0} 個師 · {1:N0} 人",
+  "Click: command this army · double-click: go to it · Ctrl+click: move the selected divisions into it": "點擊：指揮此軍團 · 連按兩下：前往該軍 · Ctrl+點擊：將選取師編入此軍團",
+  "+ New army": "+ 新建軍團",
+  "Select divisions first: a new army is raised from the selection.": "請先選取各師：新軍團將由選取部隊編組而成。",
+  "New army\nRaise a new army headquarters from the selected divisions.": "新建軍團\n由選取的師成立一座新的軍團司令部。"
+}

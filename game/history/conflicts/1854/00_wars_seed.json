@@ -7,7 +7,7 @@
   "wars": [
     {
       "id": "crimean_russo_turkish_war",
-      "name": "Crimean War (Russo-Turkish Theater Active Oct 1853)",
+      "name": "Crimean War (Russo-Turkish Theater)",
       "start_date": "1853-10-16",
       "attackers": [
         "OTT"
@@ -18,9 +18,10 @@
       "region": "ua_43",
       "theater_regions": [
         "ua_43",
-        "tr_08"
+        "tr_08",
+        "ro_is"
       ],
-      "note": "Ottoman Empire already at war with Russia; GBR and FRA enter 1854-03-27/28."
+      "note": "OTT declared war Oct 1853; GBR & FRA enter 1854-03-27/28."
     },
     {
       "id": "taiping_civil_war",
@@ -39,7 +40,7 @@
         "cn_hb",
         "cn_gx"
       ],
-      "note": "Taiping Heavenly Kingdom controls Nanjing (Tianjing) and Yangtze Valley."
+      "note": "Taiping Heavenly Kingdom holds Nanjing and middle Yangtze."
     },
     {
       "id": "nian_rebellion",
@@ -49,7 +50,9 @@
       "defenders": [
         "QIN"
       ],
-      "insurgent_tag": "NIAN",
+      "insurgent_factions": [
+        "qin_nian"
+      ],
       "region": "cn_ah",
       "note": "Northern Anhui/Henan agrarian insurrection against Qing rule."
     },
@@ -70,11 +73,11 @@
         "ru_da",
         "ru_kda"
       ],
-      "note": "Imam Shamil Caucasian Imamate & Circassia fighting Russian Imperial conquest."
+      "note": "Imam Shamil & Circassian resistance against Russian Empire."
     },
     {
       "id": "toucouleur_jihad",
-      "name": "Toucouleur Campaigns of Umar Tall",
+      "name": "Toucouleur Campaigns",
       "start_date": "1852-09-01",
       "attackers": [
         "TOK"
@@ -83,6 +86,10 @@
         "SOK"
       ],
       "region": "ml_1",
+      "theater_regions": [
+        "ml_1",
+        "ml_2"
+      ],
       "note": "Umar Tall expansion across Upper Niger and Senegal valleys."
     }
   ],
@@ -144,8 +151,7 @@
     {
       "overlord": "EIC",
       "subject": "OUD",
-      "type": "protectorate",
-      "note": "Annexed by EIC Feb 1856 prior to 1857 uprising"
+      "type": "protectorate"
     },
     {
       "overlord": "EIC",

@@ -23,8 +23,22 @@ internal static class ShellCornerTelemetry
         HashCode.Combine(player.Tag, player.FormedNationId, player.Ideology, player.Government, player.CustomFlag,
             player.CustomFlagDesignJson?.Length ?? 0, player.IsSubject ? player.OverlordId : -1, player.GovernmentFocus);
 
+    /// <summary>The balance shown beside the treasury: the figure, with its unit where the language writes one with it.</summary>
+    public static string MoneyDelta(float billions)
+    {
+        var (fig, unit) = SplitMoney(billions);
+        return Fmt.MoneyIsLocalised ? fig + " " + unit : fig;
+    }
+
     public static (string Fig, string Unit) SplitMoney(float billions)
     {
+        if (Fmt.MoneyIsLocalised)
+        {
+            // The language's own units ("184,8 Md$"): the figure and the unit are the two halves of Fmt.Money.
+            var whole = Fmt.Money(billions);
+            var cut = whole.LastIndexOfAny(new[] { ' ', ' ', ' ' });
+            return cut > 0 ? (whole.Substring(0, cut), whole.Substring(cut + 1)) : (whole, "");
+        }
         var culture = Loc.Culture;
         var abs = MathF.Abs(billions);
         var sign = billions < -0.0001f ? "−" : "";
@@ -48,7 +62,7 @@ internal static class ShellCornerTelemetry
 
     public static string FormatGdpPerCapita(float gdpBillions, long population)
     {
-        if (gdpBillions <= 0f || population <= 0) return "$0";
+        if (gdpBillions <= 0f || population <= 0) return Fmt.Money(0f);
         var usd = (gdpBillions * 1_000_000_000.0) / population;
         if (usd >= 1000.0) return Fmt.Money(gdpBillions / population);
         return $"${Math.Round(usd).ToString("N0", Loc.Culture)}";
@@ -111,7 +125,7 @@ internal static class ShellCornerTelemetry
         {
             var e = entries[topIdx[i]];
             var valStr = asPercent
-                ? $"{(e.Value * 100f):+0.0;-0.0;0.0}%"
+                ? Fmt.Pc($"{(e.Value * 100f):+0.0;-0.0;0.0}%")
                 : e.Value.ToString("+0.0;-0.0;0.0", Loc.Culture);
             sb.Append("\n  ").Append(valStr).Append("  ").Append(Loc.Get(e.Source));
         }
@@ -158,7 +172,7 @@ internal static class ShellCornerTelemetry
         sb.Append('\n').Append(Loc.Get("GDP per head")).Append(": ").Append(perCapita);
         sb.Append('\n').Append(Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(player.Gdp / 52f)));
         if (MathF.Abs(growthPct) >= 0.05f)
-            sb.Append('\n').Append(Loc.Format("shell.aaa.tip_gdp_growth_fmt", $"{growthPct:+0.0;-0.0;0.0}%"));
+            sb.Append('\n').Append(Loc.Format("shell.aaa.tip_gdp_growth_fmt", Fmt.Pc($"{growthPct:+0.0;-0.0;0.0}%")));
         return sb.ToString();
     }
 
@@ -272,11 +286,11 @@ internal static class ShellCornerTelemetry
         return id switch
         {
             "Treasury" => ("Countries", summary.CountryCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "shell.paper", Loc.Get("Countries"), openScreen == "Economy"),
-            "GDP" => ("World GDP", gdpFig, gdpUnit, "shell.paper", $"{Loc.Get("World GDP")}: {Fmt.MoneyExact((float)summary.WorldGdp)}", openScreen == "Ledger"),
-            "Population" => ("World population", popFig, popUnit, "shell.paper", $"{Loc.Get("World population")}: {Fmt.PeopleExact(summary.WorldPopulation)}", openScreen == "Nation"),
+            "GDP" => ("World GDP", gdpFig, gdpUnit, "shell.paper", $"{Loc.Get("World GDP")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact((float)summary.WorldGdp)}", openScreen == "Ledger"),
+            "Population" => ("World population", popFig, popUnit, "shell.paper", $"{Loc.Get("World population")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(summary.WorldPopulation)}", openScreen == "Nation"),
             "Debt" => ("obs.ui.movements.cap", summary.LandlessMovementCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "shell.state.info", Loc.Get("obs.ui.movements.short_heading"), false),
             "Inflation" => ("Wars", summary.OpenWarCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", summary.OpenWarCount > 0 ? "shell.state.warning_text" : "shell.paper", Loc.Get("Wars"), openScreen == "Wars"),
-            "Stability" => ("Average stability", $"{(int)MathF.Round(summary.AverageStability * 100f)}%", "", summary.AverageStability < 0.45f ? "shell.state.warning_text" : "shell.paper", Loc.Get("Average stability"), false),
+            "Stability" => ("Average stability", Fmt.Pc($"{(int)MathF.Round(summary.AverageStability * 100f)}%"), "", summary.AverageStability < 0.45f ? "shell.state.warning_text" : "shell.paper", Loc.Get("Average stability"), false),
             "Manpower" => ("Divisions", $"{(int)MathF.Round(summary.TotalDivisions)}", "", "shell.paper", Loc.Get("Divisions"), false),
             "Capital" => ("obs.ui.outliner.standoffs", summary.FlashpointCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", summary.FlashpointCount > 0 ? "shell.state.warning_text" : "shell.paper", Loc.Get("obs.ui.outliner.standoffs"), openScreen == "Conflicts"),
             _ => ("shell.cap_war", summary.OpenWarCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "shell.paper", Loc.Get("Wars"), openScreen == "Wars")

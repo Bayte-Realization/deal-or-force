@@ -329,7 +329,7 @@ public partial class DealOrForceGame
         var why = new Simulation.Breakdown();
         why.Begin("", "");
         TradeTermsValue.Value(view, draft, why);
-        _dealTradeNote.Text = Tr("How we count it") + ": " + string.Join(" · ", why.Entries
+        _dealTradeNote.Text = Tr("How we count it") + DealOrForce.Simulation.Loc.Colon + string.Join(" · ", why.Entries
             .Where(e => MathF.Abs(e.Value) >= 0.05f).OrderByDescending(e => MathF.Abs(e.Value)).Take(5)
             .Select(e => $"{Tr(e.Source)} {e.Value:+0.0;-0.0}"));
     }

@@ -58,7 +58,7 @@ public partial class DealOrForceGame
         // 1. Terrain chip
         if (!string.IsNullOrWhiteSpace(telemetry.TerrainName))
             AddChip(Tr(telemetry.TerrainName), "button.primary_border",
-                Tr("Terrain") + ": " + Tr(telemetry.TerrainName));
+                Tr("Terrain") + DealOrForce.Simulation.Loc.Colon + Tr(telemetry.TerrainName));
 
         // 2. Multi-direction flanking chip
         if (telemetry.AttackDirections > 1)
@@ -78,7 +78,7 @@ public partial class DealOrForceGame
             AddChip(
                 Loc.Format("shell.ws.battle.river_chip_fmt", retained),
                 riverTone,
-                Tr("River crossing") + ": " + Loc.Format("{0:P0}", retained));
+                Tr("River crossing") + DealOrForce.Simulation.Loc.Colon + Loc.Format("{0:P0}", retained));
         }
 
         // 4. Pocket collapse / Encirclement chip

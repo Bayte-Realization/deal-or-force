@@ -349,7 +349,7 @@ public static class StrategicStockpiles
                 : 0.06f;
             // Emergency off-market procurement is expensive
             surcharge += missing * price * 2.2f;
-            shortages.Add($"{Loc.Get(goodId)}: {have:0.#}/{needed:0.#}");
+            shortages.Add($"{Loc.Get(goodId)}{DealOrForce.Simulation.Loc.Colon}{have:0.#}/{needed:0.#}");
         }
         return StableMath.Round(surcharge, 3);
     }

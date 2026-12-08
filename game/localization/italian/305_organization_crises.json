@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0} chiede condizioni migliori a {2}, altrimenti potrebbe uscire.",
+  "chronicle.organization_concession": "{0} trattiene {1} in {2} con una concessione.",
+  "chronicle.organization_exit_vote": "{0} vota per lasciare {2}.",
+  "chronicle.organization_crisis_passed": "La crisi di {0} con {2} passa; resta dentro.",
+  "Membership crises are disabled.": "Le crisi di appartenenza sono disattivate.",
+  "Your country is already bargaining with this organization.": "Il tuo paese sta già negoziando con questa organizzazione.",
+  "Another member's crisis is under way; one at a time.": "È già in corso la crisi di un altro membro; una alla volta.",
+  "Too few members to bargain with; leaving is the only lever.": "Troppo pochi membri con cui trattare; uscire è l'unica leva.",
+  "Better terms can be demanded again in {0} days.": "Condizioni migliori potranno essere richieste di nuovo tra {0} giorni.",
+  "No member is bargaining for better terms.": "Nessun membro sta trattando per ottenere condizioni migliori.",
+  "A country cannot buy itself back.": "Un paese non può ricomprarsi da solo.",
+  "A concession costs {0}; the treasury holds {1}.": "Una concessione costa {0}; l'Erario dispone di {1}.",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "Crisi di appartenenza: {0} chiede condizioni migliori; il voto sull'uscita è tra {1} giorni.",
+  "Demand better terms": "Chiedere condizioni migliori",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "Apri una crisi di appartenenza: per sei mesi gli altri possono trattenere il tuo paese con una concessione versata al tuo Erario. Se nessuno lo fa, nulla ti obbliga a uscire: lasciare resta una tua scelta.",
+  "Make a concession ({0})": "Fare una concessione ({0})",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "Paga il membro che tratta affinché resti: il suo senso di appartenenza cresce per anni e migliora la sua opinione sul tuo paese. La crisi termina.",
+  "Paid to keep us in the organization": "Ha pagato per mantenerci nell'organizzazione"
+}

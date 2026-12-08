@@ -50,7 +50,7 @@ public static class CasePathTests
         Console.WriteLine("case paths: " + _passed + " checks");
     }
 
-    static string? ProjectRoot()
+    static string ProjectRoot()
     {
         var root = AppContext.BaseDirectory;
         while (root is not null && !File.Exists(Path.Combine(root, "project.godot"))) root = Path.GetDirectoryName(root);
@@ -149,7 +149,7 @@ public static class CasePathTests
     {
         const string home = "/home/player";
         var none = new Dictionary<string, string>();
-        Func<string, string?> Files(Dictionary<string, string> files) => path => files.TryGetValue(path, out var text) ? text : null;
+        Func<string, string> Files(Dictionary<string, string> files) => path => files.TryGetValue(path, out var text) ? text : null;
         Func<string, bool> Dirs(params string[] dirs) => path => dirs.Contains(path);
 
         var configured = new Dictionary<string, string>
@@ -414,7 +414,7 @@ public static class CasePathAudit
     public static Resolution Resolve(Index tree, string path, IEnumerable<string> bases)
     {
         var starts = bases as string[] ?? bases.ToArray();
-        string? folded = null;
+        string folded = null;
         foreach (var start in starts)
         {
             var candidate = Normalize(start.Length == 0 ? path : start + "/" + path);
@@ -435,7 +435,7 @@ public static class CasePathAudit
         return new Resolution(Kind.Unresolved, "");
     }
 
-    static string? Normalize(string path)
+    static string Normalize(string path)
     {
         var parts = new List<string>();
         foreach (var part in path.Replace('\\', '/').Split('/'))

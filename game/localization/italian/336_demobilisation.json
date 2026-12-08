@@ -1,0 +1,18 @@
+{
+  "Disband": "Sciogli",
+  "Confirm": "Conferma",
+  "Decommission": "Disarma",
+  "Disband (Delete)\nSend the selected divisions home: their men go back to the manpower reserve. Not in battle or aboard a ship. Press twice to confirm.": "Sciogli (Delete)\nRimanda a casa le divisioni selezionate: i loro uomini tornano nella riserva degli effettivi. Non in battaglia né a bordo di una nave. Premi due volte per confermare.",
+  "Disband {0:N0} division(s), {1:N0} men? Press Disband (or Delete) again to confirm.": "Sciogliere {0:N0} divisione/i, {1:N0} uomini? Premi di nuovo Sciogli (o Delete) per confermare.",
+  "{0:N0} division(s) sent home.": "{0:N0} divisione/i rimandate a casa.",
+  "Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm.": "Disarma\nTogli questa flotta dalla marina: torna una quota del costo dei suoi scafi e vengono annullati gli scafi sugli scali. Non in combattimento né con truppe a bordo. Premi due volte per confermare.",
+  "Decommission {0} ({1:N0} hulls)? Press Decommission again to confirm.": "Disarmare {0} ({1:N0} scafi)? Premi di nuovo Disarma per confermare.",
+  "{0} decommissioned; {1} back to the treasury.": "{0} disarmata; {1} rientrano nell'Erario.",
+  "That formation is not yours.": "Questa formazione non è tua.",
+  "{0} is in action.": "{0} è in combattimento.",
+  "{0} is aboard a ship. Put it ashore first.": "{0} è a bordo di una nave. Sbarcala prima.",
+  "{0} is serving abroad as volunteers.": "{0} sta prestando servizio all'estero come volontari.",
+  "That fleet is not yours.": "Questa flotta non è tua.",
+  "Troops are aboard. Put them ashore first.": "Ci sono truppe a bordo. Sbarcale prima.",
+  "The fleet is in action.": "La flotta è in combattimento."
+}

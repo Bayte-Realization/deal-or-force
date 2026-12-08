@@ -27,7 +27,7 @@ internal static class ShellCountryAuditCardsView
         {
             CustomMinimumSize = new Vector2(0, 20),
             ClipContents = true,
-            TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? $"{safeKey}: {safeVal}" : tooltip)
+            TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? $"{safeKey}{DealOrForce.Simulation.Loc.Colon}{safeVal}" : tooltip)
         };
         row.AddThemeConstantOverride("separation", 6);
 
@@ -174,7 +174,7 @@ internal static class ShellCountryAuditCardsView
             var c = a.ActiveCrises[i];
             AddSafeKvRow(ctx, card,
                 Loc.Get(c.IsDisease ? "shell.audit.disease_label" : "shell.audit.disaster_label"),
-                $"{Loc.Get(c.NameKey)} ({(int)MathF.Round(c.Severity)}%)", "shell.state.negative_text");
+                Fmt.Pc($"{Loc.Get(c.NameKey)} ({(int)MathF.Round(c.Severity)}%)"), "shell.state.negative_text");
         }
     }
 
@@ -309,9 +309,9 @@ internal static class ShellCountryAuditCardsView
         var draining = a.BrainDrainRate < -0.005f;
         var gaining = a.BrainDrainRate > 0.005f;
         var badge = draining
-            ? Loc.Format("shell.audit.drain_rate_fmt", $"{(a.BrainDrainRate * 100f):+0.0;-0.0;0.0}%")
+            ? Loc.Format("shell.audit.drain_rate_fmt", Fmt.Pc($"{(a.BrainDrainRate * 100f):+0.0;-0.0;0.0}%"))
             : gaining
-                ? Loc.Format("shell.audit.gain_rate_fmt", $"{(a.BrainDrainRate * 100f):+0.0;-0.0;0.0}%")
+                ? Loc.Format("shell.audit.gain_rate_fmt", Fmt.Pc($"{(a.BrainDrainRate * 100f):+0.0;-0.0;0.0}%"))
                 : Fmt.PeopleDelta(a.WeeklyNetMigration);
         var tok = draining ? "shell.state.warning_text" : gaining ? "shell.state.positive" : "shell.paper_muted";
 

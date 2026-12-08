@@ -1,0 +1,23 @@
+{
+  "Choose music for the campaign or audition individual materials. Volume follows your audio settings.": "揀戰役背景音樂或者試聽個別錄音。大細聲跟返你嘅音效設定。",
+  "Choose any declared soundtrack recording, including mod tracks.": "揀任何登記咗嘅原聲帶錄音，包埋模組加落去嗰啲。",
+  "Choose soundtrack recording": "揀原聲帶曲目",
+  "Prev.": "上一首",
+  "Hold track": "暫停",
+  "Next.": "下一首",
+  "Auto track": "自動",
+  "Previous track": "上一首歌",
+  "Next track": "下一首歌",
+  "Pause soundtrack": "暫停播歌",
+  "Resume soundtrack": "繼續播歌",
+  "Automatic soundtrack": "自動配樂",
+  "Use as soundtrack": "當作戰役配樂播",
+  "Now playing: {0}": "播緊：{0}",
+  "No recording": "冇錄音檔",
+  "Soundtrack paused. The campaign clock is unchanged.": "音樂停咗。隻遊戲時間照常行唔受影響。",
+  "Manual playlist. Keeps playing when this window closes.": "手動播放清單。閂咗呢個視窗一樣繼續播。",
+  "Automatic soundtrack follows the campaign.": "自動配樂會跟住戰役形勢自己轉歌。",
+  "This recording cannot be used as the soundtrack right now.": "依家暫時用唔到呢段錄音做戰役配樂。",
+  "Declare this recording in music/tracks to make it available in the soundtrack.": "將呢段錄音擺入 music/tracks 登記咗，先可以喺配樂入面揀嚟播。",
+  "Play during the campaign. Unlike preview, this continues after closing the library.": "打緊戰役一路播住去。同試聽唔同，閂咗個歌庫視窗都唔會停。"
+}

@@ -1,0 +1,15 @@
+{
+  "chronicle.alliance_rival_guarantee": "{0} agora considera {1} um rival porque uma garantia foi quebrada.",
+  "chronicle.alliance_rival_friend": "{0} agora considera {1} um rival porque um está em guerra com o amigo do outro.",
+  "chronicle.alliance_rival_land": "{0} agora considera {1} um rival porque um detém terras que o outro perdeu.",
+  "chronicle.alliance_rival_opinion": "{0} agora considera {1} um rival porque a opinião caiu abaixo do piso da parceria.",
+  "paper.ally_rival_guarantee": "{0} consideraria você um rival porque uma garantia foi quebrada; a parceria continua até você encerrá-la, e nenhuma terra muda de mãos.",
+  "paper.ally_rival_friend": "{0} consideraria você um rival porque um de vocês está em guerra com o amigo do outro; a parceria continua até você encerrá-la, e nenhuma terra muda de mãos.",
+  "paper.ally_rival_land": "{0} consideraria você um rival porque um de vocês detém terras que o outro perdeu; a parceria continua até você encerrá-la, e nenhuma terra muda de mãos.",
+  "paper.ally_rival_opinion": "{0} consideraria você um rival porque a opinião caiu abaixo do piso da parceria; a parceria continua até você encerrá-la, e nenhuma terra muda de mãos.",
+  "Broke their guarantee of us": "Quebraram a garantia que nos deram",
+  "End the partnership": "Encerrar a parceria",
+  "Keep the partnership": "Manter a parceria",
+  "The partnership is over. No land changed hands.": "A parceria acabou. Nenhuma terra mudou de mãos.",
+  "The partnership stays. No land changed hands.": "A parceria permanece. Nenhuma terra mudou de mãos."
+}

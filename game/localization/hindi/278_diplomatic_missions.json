@@ -1,0 +1,18 @@
+{
+  "There is no diplomatic mission to recall.": "वापस बुलाने के लिए कोई कूटनीतिक मिशन नहीं है.",
+  "A diplomatic mission is already working here.": "यहाँ पहले से ही एक कूटनीतिक मिशन कार्यरत है.",
+  "End the war before sending a goodwill mission.": "सद्भावना मिशन भेजने से पहले युद्ध समाप्त करें.",
+  "An active embargo blocks a goodwill mission.": "सक्रिय व्यापार प्रतिबंध सद्भावना मिशन को रोकता है.",
+  "Insufficient treasury for a diplomatic mission.": "कूटनीतिक मिशन के लिए राजकोष में पर्याप्त धन नहीं है.",
+  "Recall a diplomatic mission before opening another.": "दूसरा मिशन शुरू करने से पहले एक कूटनीतिक मिशन वापस बुलाएँ.",
+  "Insufficient political credit: need {0:0.##}, available {1:0.##}.": "अपर्याप्त राजनीतिक साख: {0:0.##} आवश्यक, उपलब्ध {1:0.##}.",
+  "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.": "मिशन प्रगति पर है: {0} दिन शेष, {1} भुगतान किए गए सप्ताह. साप्ताहिक: {2:0.##} राजनीतिक साख और {3}. वापस बुलाने से आगामी भुगतान रुक जाते हैं; अर्जित सद्भावना सामान्य गति से कम होती है.",
+  "Legacy diplomacy: an immediate treasury-funded overture.": "पारंपरिक कूटनीति: राजकोष से वित्तपोषित तत्काल पहल.",
+  "A {0}-day mission, not an instant opinion boost. Start: {1:0.##} political credit and {2}. Weekly: {3:0.##} political credit and {4}. Goodwill ceiling: +{5:0.#}; tension and political distance slow progress. At most {6} concurrent missions.": "{0}-दिवसीय मिशन, तुरंत धारणा बढ़ाने वाला नहीं. प्रारंभ: {1:0.##} राजनीतिक साख और {2}. साप्ताहिक: {3:0.##} राजनीतिक साख और {4}. सद्भावना सीमा: +{5:0.#}; तनाव और राजनीतिक दूरी प्रगति धीमी करते हैं. अधिकतम {6} समवर्ती मिशन.",
+  "Recall diplomatic mission": "कूटनीतिक मिशन वापस बुलाएँ",
+  "Diplomatic mission dispatched. Goodwill grows gradually, not immediately.": "कूटनीतिक मिशन भेजा गया. सद्भावना धीरे-धीरे बढ़ती है, तुरंत नहीं.",
+  "Diplomatic mission recalled. No further weekly payments.": "कूटनीतिक मिशन वापस बुलाया गया. आगे कोई साप्ताहिक भुगतान नहीं.",
+  "Sustained diplomatic engagement": "निरंतर कूटनीतिक जुड़ाव",
+  "chronicle.diplomatic_mission_started": "{0} ने {1} में एक निरंतर कूटनीतिक मिशन भेजा है.",
+  "chronicle.diplomatic_mission_ended": "{0} का {1} में कूटनीतिक मिशन समाप्त हुआ."
+}

@@ -1,0 +1,18 @@
+{
+  "Disband": "Terhis et",
+  "Confirm": "Onayla",
+  "Decommission": "Hizmet dışı bırak",
+  "Disband (Delete)\nSend the selected divisions home: their men go back to the manpower reserve. Not in battle or aboard a ship. Press twice to confirm.": "Terhis et (Delete)\nSeçili tümenleri evine gönderir: askerleri insan gücü rezervine geri döner. Çatışmada veya gemideyken yapılamaz. Onaylamak için iki kez bas.",
+  "Disband {0:N0} division(s), {1:N0} men? Press Disband (or Delete) again to confirm.": "{0:N0} tümen ({1:N0} asker) terhis edilsin mi? Onaylamak için tekrar Terhis et'e (veya Delete'e) bas.",
+  "{0:N0} division(s) sent home.": "{0:N0} tümen evine gönderildi.",
+  "Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm.": "Hizmet dışı bırak\nBu filoyu donanmadan çıkar: gövde maliyetinin bir kısmı geri döner ve kızaklardaki gövdeler iptal edilir. Çatışmada veya gemide birlik varken yapılamaz. Onaylamak için iki kez bas.",
+  "Decommission {0} ({1:N0} hulls)? Press Decommission again to confirm.": "{0} ({1:N0} gövde) hizmet dışı bırakılsın mı? Onaylamak için tekrar Hizmet dışı bırak'a bas.",
+  "{0} decommissioned; {1} back to the treasury.": "{0} hizmet dışı bırakıldı; {1} hazineye geri döndü.",
+  "That formation is not yours.": "Bu birlik sana ait değil.",
+  "{0} is in action.": "{0} muharebede.",
+  "{0} is aboard a ship. Put it ashore first.": "{0} bir gemide. Önce karaya çıkar.",
+  "{0} is serving abroad as volunteers.": "{0} yurt dışında gönüllü olarak görev yapıyor.",
+  "That fleet is not yours.": "Bu filo sana ait değil.",
+  "Troops are aboard. Put them ashore first.": "Gemide birlikler var. Önce onları karaya çıkar.",
+  "The fleet is in action.": "Filo çatışmada."
+}

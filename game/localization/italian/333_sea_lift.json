@@ -1,0 +1,10 @@
+{
+  "No formation free to go by sea.": "Nessuna formazione libera per andare via mare.",
+  "No coast near there that our formations may land on.": "Nessuna costa vicina su cui le nostre formazioni possano sbarcare.",
+  "No port of ours on that sea that these formations can march to.": "Nessun nostro porto su quel mare verso cui queste formazioni possano marciare.",
+  "No free fleet of ours on that sea.": "Nessuna nostra flotta libera su quel mare.",
+  "No free fleet can carry {0:0.#} divisions; the largest carries {1:0.#}. Send fewer, or merge fleets.": "Nessuna flotta libera può trasportare {0:0.#} divisioni; la più grande ne porta {1:0.#}. Inviane meno o unisci le flotte.",
+  "The fleet cannot reach that port by sea.": "La flotta non può raggiungere quel porto via mare.",
+  "By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.": "Via mare: {0:N0} formazione/i marciano fino a {1}, dove {2} le imbarca e le sbarca a {3}.",
+  "Not by sea either:": "Nemmeno via mare:"
+}

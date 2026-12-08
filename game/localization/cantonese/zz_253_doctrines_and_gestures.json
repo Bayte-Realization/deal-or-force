@@ -1,0 +1,23 @@
+{
+  "ground doctrine": "陸軍條令",
+  "air doctrine": "空軍條令",
+  "naval doctrine": "海軍條令",
+  "general doctrine": "總體條令",
+  "Four shelves of books of war - ground, air, sea and the general staff - and each shelf holds one book at a time. The shelves are learned side by side: a navy does not forget its book because the army rewrote its own. Articles are paid for in the experience of their own service; the staff's book is paid for in political credit. A crash course costs more and lands at once. {0} and that service relearns what it thought it knew, until the new articles are drilled in.": "條令架分四層——陸軍、空軍、海軍同總參——每層同一時間只可以擺一本條令。四層係各自並行咁讀：海軍唔會因為陸軍改寫咗自己本條令就唔記得自己嗰本。各軍種條文用返各自軍種經驗去換，總參條令就用政治信用支付。速成課程貴啲，但一學即識。{0}，然後嗰個軍種會重新操熟啲新條文，直到全部操練到家為止。",
+  "Abandoning a book on a shelf costs {0} political points": "掉走架上嘅條令要消耗 {0} 政治信用",
+  "Shelf empty. The first article of any book costs nothing political; abandoning one later does.": "條令架仲吉。任何條令嘅第一條都唔使扣政治信用；日後中途改換先至要俾。",
+  "{0}/week · next staff article {1}": "{0}/週 · 下一條總參條文：{1}",
+  "This service is already learning an article.": "呢個軍種已經研習緊一條條文。",
+  "Doctrine of the shock": "突擊條令",
+  "War as one blow in one place: armour, concentration and pursuit, with nothing held back for the second day.": "集中一點一錘定音：裝甲、集中兵力同追擊，一啲都唔會留返聽日先打。",
+  "Doctrine of infiltration": "滲透條令",
+  "War from inside the enemy's position: patrols, storm parties and small units that own the ground they stand on.": "從敵陣裡面打起：巡邏隊、突擊小隊同埋真正掌控腳下土地嘅細股部隊。",
+  "Doctrine of the long reach": "遠程打擊條令",
+  "War against the enemy's country rather than its army: range, bases and a campaign flown for months.": "針對敵國本身而唔係淨係打佢支軍隊：航程、基地同埋打足幾個月嘅空襲戰役。",
+  "Doctrine of the undersea": "潛艇破交條令",
+  "War on the enemy's shipping: boats, packs and a blockade that costs no battle line.": "打擊敵人海上航運：潛艇、狼群戰術同埋唔使動用主力艦隊就維持到嘅海上封鎖。",
+  "Doctrine of the general staff": "總參謀部條令",
+  "War as an organisation: plans that survive contact, intelligence that arrives in time, and a staff that can change its mind.": "將戰爭當作組織管理：受得住實戰考驗嘅計劃、趕得切送到嘅情報，仲有識得隨時轉彎變陣嘅參謀班底。",
+  "Doctrine of national mobilisation": "全國總動員條令",
+  "War as a country's whole weight: registers, factories, transport and the political will to keep them turning.": "押上成個國家全部份量去打：名冊、工廠、運輸系統，同埋撐住佢哋繼續轉落去嘅政治意志。"
+}

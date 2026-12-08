@@ -1,0 +1,7 @@
+{
+  "chronicle.border_swap": "{0} ve {1}, sınırlarını düzeltmek için toprak değiş tokuşu yaptı: {2}.",
+  "chronicle.border_purchase": "{0}, sınırını düzeltmek için {1} ülkesinden toprak satın aldı: {2}.",
+  "chronicle.border_sale": "{0}, elinde tutamadığı bir toprak parçasını {1} ülkesine sattı: {2}.",
+  "chronicle.border_dispute": "{0}, {1} ile sınır anlaşmazlığı başlattı: Aralarındaki hat iki tarafın da kabullenemeyeceği bir durumda.",
+  "Refused to settle our border": "Sınır sorunumuzu çözmeyi reddetti"
+}

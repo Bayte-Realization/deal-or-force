@@ -49,7 +49,7 @@ internal static class ShellRegionKpiCardsView
         }
         AddKpiCard(ctx, grid, "icon_population", Loc.Get("shell.ws.reg.kpi_pop"),
             Fmt.People(state.Population), "shell.paper", growthText, growthTok,
-            $"{Loc.Get("Population")}: {Fmt.PeopleExact(state.Population)}\n{growthText}");
+            $"{Loc.Get("Population")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(state.Population)}\n{growthText}");
 
         // 2. Economy / Regional GDP (+ War Damage alert if present)
         var estGdp = RegionalStatistics.EstimatedGdp(world, state);
@@ -60,10 +60,10 @@ internal static class ShellRegionKpiCardsView
             : Loc.Format("shell.ws.reg.gdp_share_fmt", gdpShare);
         AddKpiCard(ctx, grid, "icon_economy", Loc.Get("shell.ws.reg.kpi_gdp"),
             Fmt.Money(estGdp), "shell.brass_hi", ecoSub, hasDamage ? "shell.state.negative_text" : "shell.paper_faint",
-            $"{Loc.Get("shell.ws.reg.kpi_gdp")}: {Fmt.Money(estGdp)} ({gdpShare}%)\n{Loc.Get(RegionalStatistics.GdpExplanation)}");
+            Fmt.Pc($"{Loc.Get("shell.ws.reg.kpi_gdp")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Money(estGdp)} ({gdpShare}%)") + $"\n{Loc.Get(RegionalStatistics.GdpExplanation)}");
 
         // 3. Stability & Unrest Bar
-        var stabCard = CreateKpiPlate(ctx, $"{Loc.Get("Stability")}: {Fmt.Percent(state.Stability)} · {Loc.Get("Radicalism")}: {Fmt.Percent(state.Radicalism)}");
+        var stabCard = CreateKpiPlate(ctx, $"{Loc.Get("Stability")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(state.Stability)} · {Loc.Get("Radicalism")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(state.Radicalism)}");
         grid.AddChild(stabCard);
         var stabCol = new VBoxContainer { ClipContents = true };
         stabCol.AddThemeConstantOverride("separation", 3);

@@ -421,7 +421,7 @@ internal sealed class ShellWorkPanelView
         SetFigures(
             (Fmt.People(nation.Population), Loc.Get("Population"), "shell.paper"),
             (Fmt.Money(nation.Gdp), Loc.Get("GDP"), "shell.brass_hi"),
-            ($"{stabPct}% · {armyDivs} {Loc.Get("shell.div_short")}", $"{Loc.Get("Stability")} · {Loc.Get("Army")}", stabTok));
+            (Fmt.Pc($"{stabPct}% · {armyDivs} {Loc.Get("shell.div_short")}"), $"{Loc.Get("Stability")} · {Loc.Get("Army")}", stabTok));
 
         SetFolderTabs(isOwn
             ? new[] { "Overview", "Society", "shell.tab_staff", "Diplomacy" }
@@ -472,8 +472,8 @@ internal sealed class ShellWorkPanelView
         var gdpShare = owner is not null && owner.Gdp > 0.01f ? estGdp / owner.Gdp : 0f;
         SetFigures(
             (Fmt.People(state.Population), Loc.Get("Population"), "shell.paper"),
-            (Fmt.Money(estGdp), $"{(int)MathF.Round(gdpShare * 100f)}% {Loc.Get("GDP")}", "shell.brass_hi"),
-            ($"{(int)MathF.Round(state.Stability * 100f)}%", Loc.Get("Stability"),
+            (Fmt.Money(estGdp), Fmt.Pc($"{(int)MathF.Round(gdpShare * 100f)}% {Loc.Get("GDP")}"), "shell.brass_hi"),
+            (Fmt.Pc($"{(int)MathF.Round(state.Stability * 100f)}%"), Loc.Get("Stability"),
                 state.Stability < 0.35f ? "shell.state.negative_text" : state.Stability < 0.55f ? "shell.state.warning_text" : "shell.state.positive"));
 
         SetFolderTabs(new[] { "Overview", "Population", "shell.tab_build", "shell.tab_recruit" });

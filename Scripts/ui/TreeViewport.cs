@@ -178,7 +178,7 @@ public static class TreeViewport
     }
 
     /// <summary>The one place the number beside a tree's zoom buttons is written.</summary>
-    public static string PercentLabel(float zoom) => Loc.Format("{0}%", Math.Round(zoom * 100));
+    public static string PercentLabel(float zoom) => Fmt.Pc(Loc.Format("{0}%", Math.Round(zoom * 100)));
 
     /// <summary>One notch closer or further, holding whatever the pointer is over under the pointer.</summary>
     private static void Zoom(ScrollContainer scroll, Control viewport, Control canvas, Vector2 extent,

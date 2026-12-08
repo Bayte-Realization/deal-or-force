@@ -1,0 +1,7 @@
+{
+  "Frame rate when paused in the background": "擺喺背景暫停時幀率",
+  "While the game is paused and another window is in front, the map is drawn at this rate instead of the full one - a cool graphics card for a game left open behind your other work. A running game is never slowed.": "隻遊戲暫停緊而且你開咗第個視窗遮住佢嗰陣，張地圖就會用呢個幀率嚟畫而唔會全速跑——你做緊其他嘢掛住隻遊戲喺後面，張顯示卡就唔會咁熱。隻遊戲行緊時間嗰陣絕不會減速。",
+  "Same as in front": "同前景一樣",
+  "BUILDINGS": "建築圖標",
+  "Building icons on the map, on or off (key B). Zoomed in to regions, each region shows what it is known for - the industry it has more of than an ordinary region, with how many - and signs for building under way, unrest and shortages. In the resources map mode, its richest deposit.": "開關地圖上面嘅建築圖標（快捷鍵 B）。拉近去睇地區嗰陣，每個地區都會顯示自己最出名嘅產業——多過普通地區嗰行同有幾多間——仲有起緊嘢、動盪同缺貨標誌；轉去資源模式就會顯示最豐富嗰隻礦藏。"
+}

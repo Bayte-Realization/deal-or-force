@@ -1,0 +1,18 @@
+{
+  "Disband": "Auflösen",
+  "Confirm": "Bestätigen",
+  "Decommission": "Ausmustern",
+  "Disband (Delete)\nSend the selected divisions home: their men go back to the manpower reserve. Not in battle or aboard a ship. Press twice to confirm.": "Auflösen (Entf)\nSchickt die ausgewählten Divisionen nach Hause: Ihre Männer kehren in die Mannschaftsreserve zurück. Nicht im Gefecht oder an Bord eines Schiffs. Zur Bestätigung zweimal drücken.",
+  "Disband {0:N0} division(s), {1:N0} men? Press Disband (or Delete) again to confirm.": "{0:N0} Division(en), {1:N0} Mann auflösen? Zur Bestätigung erneut auf Auflösen (oder Entf) drücken.",
+  "{0:N0} division(s) sent home.": "{0:N0} Division(en) nach Hause geschickt.",
+  "Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm.": "Ausmustern\nNimmt diese Flotte aus der Marine: Ein Teil der Rumpfkosten fließt zurück und im Bau befindliche Rümpfe auf den Hellingen werden gestrichen. Nicht im Gefecht oder mit Truppen an Bord. Zur Bestätigung zweimal drücken.",
+  "Decommission {0} ({1:N0} hulls)? Press Decommission again to confirm.": "{0} ({1:N0} Rümpfe) ausmustern? Zur Bestätigung erneut auf Ausmustern drücken.",
+  "{0} decommissioned; {1} back to the treasury.": "{0} ausgemustert; {1} zurück in die Staatskasse.",
+  "That formation is not yours.": "Dieser Verband gehört dir nicht.",
+  "{0} is in action.": "{0} ist im Gefecht.",
+  "{0} is aboard a ship. Put it ashore first.": "{0} ist an Bord eines Schiffs. Setze ihn zuerst an Land.",
+  "{0} is serving abroad as volunteers.": "{0} dient im Ausland als Freiwilligenverband.",
+  "That fleet is not yours.": "Diese Flotte gehört dir nicht.",
+  "Troops are aboard. Put them ashore first.": "Es sind Truppen an Bord. Setze sie zuerst an Land.",
+  "The fleet is in action.": "Die Flotte befindet sich im Gefecht."
+}

@@ -1,0 +1,20 @@
+{
+  "Review initiatives without changing the world. Only the action button issues an order.": "浏览各项倡议不会改变世界。唯有按下执行按钮才会下达命令。",
+  "Agenda section": "议程栏目",
+  "Agenda status filter": "议程状态筛选",
+  "Agenda search": "议程搜索",
+  "Find an initiative or ID...": "搜索倡议或 ID…",
+  "National agenda · treasury {0}": "国家议程 · 国库 {0}",
+  "{0} entries · page {1}/{2}": "共 {0} 项 · 第 {1}/{2} 页",
+  "Nothing matches these filters.": "没有符合这些筛选条件的项目。",
+  "No initiative selected": "未选中任何倡议",
+  "Change the search or status filter to see other initiatives.": "调整搜索词或状态筛选以查看其他倡议。",
+  "Active promise": "正在履行的承诺",
+  "All statuses": "全部状态",
+  "Promises": "承诺",
+  "Goals": "目标",
+  "Agenda status: Ready": "就绪",
+  "Agenda status: Blocked": "受阻",
+  "Agenda status: Active": "生效中",
+  "Agenda status: Completed": "已完成"
+}

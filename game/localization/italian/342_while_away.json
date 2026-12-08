@@ -1,0 +1,14 @@
+{
+  "away.title": "Mentre non guardavi",
+  "away.close_tip": "Chiudi la scheda",
+  "away.war_open": "È in corso {0}. Perdite in questo periodo: {1}.",
+  "away.war_ended": "Si è conclusa {0}. Perdite in questo periodo: {1}.",
+  "away.own_gone": "Non resta alcun territorio.",
+  "away.own_land": "Province: {0}, erano {1}.",
+  "away.own_land_same": "Province: {0}, come prima.",
+  "away.own_people": "Popolazione: {0}, era {1}.",
+  "away.own_output": "Quota della produzione mondiale: {0}, era {1}.",
+  "away.own_wars": "Guerre: {0}, erano {1}.",
+  "away.setting.name": "Rapporto dopo avanzamento veloce",
+  "away.setting.desc": "Dopo un anno o più a velocità 7 o 8 senza aprire nulla, mettere in pausa o rallentare mostra una scheda: chi ha guadagnato e perso territori, quali paesi sono scomparsi o nati, le guerre più costose e cos'è cambiato per il tuo paese."
+}

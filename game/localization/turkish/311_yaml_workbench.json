@@ -1,0 +1,12 @@
+{
+  "Select a file.": "Bir dosya seç.",
+  "Content changed outside this editor, or the document already exists. Nothing was overwritten. Reopen it from the file list.": "İçerik bu düzenleyicinin dışında değiştirildi ya da belge zaten mevcut. Hiçbir şeyin üzerine yazılmadı. Dosya listesinden yeniden aç.",
+  "Content source": "Kaynak",
+  "Property and layout edits reformat the document and remove comments. Edit Source to preserve them.": "Özellik ve yerleşim düzenlemeleri belgeyi yeniden biçimlendirir ve yorumları kaldırır. Bunları korumak için Kaynak sekmesini düzenle.",
+  "This removes the selected property and its children. Undo is available in the Source tab.": "Bu işlem seçili özelliği ve alt öğelerini kaldırır. Geri alma işlemi Kaynak sekmesinde kullanılabilir.",
+  "Relative path inside the mod, ending in .json, .yaml or .yml": "Mod içinde .json, .yaml veya .yml ile biten göreli yol",
+  "Use JSON or YAML in a declared content folder. Scenario documents remain JSON.": "Bildirilmiş bir içerik klasöründe JSON veya YAML kullan. Senaryo belgeleri JSON olarak kalır.",
+  "Property preview: first 100 array entries, 6 levels. The Source tab exposes the complete document.": "Özellik önizlemesi: ilk 100 dizi öğesi, 6 düzey. Kaynak sekmesi belgenin tamamını gösterir.",
+  "YAML valid. Domain rules are also checked when the game loads this content.": "YAML geçerli. Oyun bu içeriği yüklediğinde alan kuralları da denetlenir.",
+  "JSON valid. Domain rules are also checked when the game loads this content.": "JSON geçerli. Oyun bu içeriği yüklediğinde alan kuralları da denetlenir."
+}

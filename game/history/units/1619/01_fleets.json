@@ -1,0 +1,150 @@
+{
+  "fleets": {
+    "ESP": [
+      {
+        "name": "Armada del Mar Oceano",
+        "hulls": 56,
+        "latitude": 36.4,
+        "longitude": -6.5
+      },
+      {
+        "name": "Armada de la Guardia de Indias",
+        "hulls": 28,
+        "latitude": 23.2,
+        "longitude": -82.4
+      },
+      {
+        "name": "Escuadra de Napoles y Sicilia",
+        "hulls": 32,
+        "latitude": 40.6,
+        "longitude": 14.1
+      }
+    ],
+    "PRT": [
+      {
+        "name": "Armada da India",
+        "hulls": 24,
+        "latitude": 38.6,
+        "longitude": -9.4
+      }
+    ],
+    "ENG": [
+      {
+        "name": "Royal Navy Narrow Seas",
+        "hulls": 42,
+        "latitude": 51.4,
+        "longitude": 1.5
+      }
+    ],
+    "NLD": [
+      {
+        "name": "Staatse Vloot",
+        "hulls": 58,
+        "latitude": 53,
+        "longitude": 4.5
+      },
+      {
+        "name": "VOC East Indies Squadron",
+        "hulls": 28,
+        "latitude": -5.9,
+        "longitude": 106.8
+      }
+    ],
+    "FRA": [
+      {
+        "name": "Marine Royale Ponant & Levant",
+        "hulls": 28,
+        "latitude": 42.8,
+        "longitude": 5.9
+      }
+    ],
+    "OTT": [
+      {
+        "name": "Ottoman Imperial Fleet",
+        "hulls": 72,
+        "latitude": 40.9,
+        "longitude": 28.6
+      }
+    ],
+    "VNC": [
+      {
+        "name": "Armada del Golfo",
+        "hulls": 46,
+        "latitude": 45.2,
+        "longitude": 12.6
+      }
+    ],
+    "MLT": [
+      {
+        "name": "Galley Squadron of Saint John",
+        "hulls": 10,
+        "latitude": 35.9,
+        "longitude": 14.6
+      }
+    ],
+    "DZA": [
+      {
+        "name": "Algiers Corsair Fleet",
+        "hulls": 26,
+        "latitude": 36.8,
+        "longitude": 3.1
+      }
+    ],
+    "TUN": [
+      {
+        "name": "Tunis Corsair Squadron",
+        "hulls": 14,
+        "latitude": 36.9,
+        "longitude": 10.4
+      }
+    ],
+    "DNK": [
+      {
+        "name": "Royal Danish-Norwegian Navy",
+        "hulls": 34,
+        "latitude": 55.7,
+        "longitude": 12.7
+      }
+    ],
+    "SWE": [
+      {
+        "name": "Royal Swedish Navy",
+        "hulls": 28,
+        "latitude": 59.3,
+        "longitude": 18.6
+      }
+    ],
+    "ATJ": [
+      {
+        "name": "Aceh Royal Armada",
+        "hulls": 24,
+        "latitude": 5.7,
+        "longitude": 95.3
+      }
+    ],
+    "MAK": [
+      {
+        "name": "Gowa Bajau Sea Fleet",
+        "hulls": 14,
+        "latitude": -5.2,
+        "longitude": 119.3
+      }
+    ],
+    "MIG": [
+      {
+        "name": "Ming Coastal Guard",
+        "hulls": 40,
+        "latitude": 24.4,
+        "longitude": 118.2
+      }
+    ],
+    "KOR": [
+      {
+        "name": "Joseon Samdo Sugun",
+        "hulls": 36,
+        "latitude": 34.7,
+        "longitude": 128.4
+      }
+    ]
+  }
+}

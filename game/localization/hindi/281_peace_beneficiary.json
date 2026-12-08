@@ -1,0 +1,12 @@
+{
+  "Choose an existing country to receive the peace terms.": "शांति शर्तें प्राप्त करने के लिए कोई मौजूदा देश चुनें.",
+  "The beneficiary must be a belligerent on your side of this war.": "लाभार्थी को इस युद्ध में आपके पक्ष से युद्धरत होना चाहिए.",
+  "The beneficiary must be a surviving country with territory of its own.": "लाभार्थी को अपने स्वयं के क्षेत्र वाला एक जीवित देश होना चाहिए.",
+  "Awarding peace terms to an ally is disabled in this campaign.": "इस अभियान में किसी सहयोगी को शांति शर्तें सौंपना अक्षम है.",
+  "An independent country cannot be awarded to a peace beneficiary.": "किसी स्वतंत्र देश को शांति लाभार्थी को नहीं सौंपा जा सकता.",
+  "{0} already answers to {1}": "{0} पहले से ही {1} के अधीन है",
+  "{0} received {1} in reparations": "{0} को हर्जाने में {1} प्राप्त हुआ",
+  "a trade agreement was imposed between {0} and {1}": "{0} और {1} के बीच एक व्यापार समझौता थोपा गया",
+  "Peace beneficiary: {0}.": "शांति लाभार्थी: {0}.",
+  "your country to answer to {0} as a {1}": "आपका देश {0} के अधीन {1} के रूप में रहे"
+}

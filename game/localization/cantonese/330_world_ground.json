@@ -1,0 +1,15 @@
+{
+  "Night lights": "城市夜景燈光",
+  "The world's wealth and its wars, read off the ground at night: every province burns as bright as its region is rich, its cities brightest, and goes dark where a war has wrecked it. Night side lets a night go slowly round the world while the game runs. Whole map keeps all of it at night. Off draws the map without a night. The paper looks and the coloured map modes never have one. Changes immediately, without changing gameplay.": "入夜之後由地面燈火睇晒全世界邊度富貴邊度打仗：每個省份按地區有幾富裕着燈，大城市最光，俾戰火打爛嘅地方就黑晒。「夜半球」會等黑夜一路圍住地球轉；「成張地圖夜晚」會將全世界長期變做夜晚；「熄滅」就完全唔顯示夜晚。紙本地圖同著色地圖模式永遠唔會有夜燈。改完即刻生效，完全唔影響規則。",
+  "map.night_lights.night": "夜半球模式",
+  "map.night_lights.always": "成張地圖夜晚",
+  "map.night_lights.off": "熄滅",
+  "Seasons on the ground": "地面四季變化",
+  "Winter, the thaw and the spring floods drawn on the ground where the simulation has them: snow where the season takes the roads, mud while it thaws, rivers out of their banks and lakes under ice. It follows the calendar and the latitude, as the roads and river crossings do. Off draws the same ground all year. The paper looks and the coloured map modes never show it. Changes immediately, without changing gameplay.": "模擬系統入面有落雪、融泥同春汛嘅地方，張地圖都會實時畫晒出嚟：冬天凍到行唔到嘅路會積雪、融雪嗰陣變泥地、水漲就河流滿瀉同湖泊結冰。全部跟足日曆同緯度走，同道路通行同過河規則一模一樣。「熄滅」就一年到晚都係同一個地貌。紙本地圖同著色地圖模式唔會顯示季節。改完即刻見效，唔改玩法。",
+  "Night lights brightness": "夜燈光度",
+  "How brightly towns and cities burn on the map's night side. 100% is the designed look, 0% leaves a night with no lamps. Changes immediately.": "較地球夜晚嗰邊啲市鎮同大城市有幾光。100% 係原本設計效果，0% 就變全黑冇燈。改完即刻見效。",
+  "LIGHTS": "夜燈",
+  "Cities' lights and the night on the map. Press to hide or show them - the same option as in the settings.": "地圖上面嘅城市燈火同夜晚效果。撳一撳就可以收埋或者開返——同設定入面嗰粒制一樣。",
+  "shell.night_lights": "城市夜景燈光",
+  "shell.night_lights_tip": "收埋或者開返地圖上面嘅夜晚同城市燈火。"
+}

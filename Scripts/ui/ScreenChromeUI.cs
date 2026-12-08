@@ -353,6 +353,15 @@ public partial class DealOrForceGame
         StyleFolderTab(button, selected);
         button.AddThemeFontSizeOverride("font_size",
             Ui.Text(touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : (int)Ui.Metric("ui.font.tab", 13)));
+        // A label longer than its tab (French "Nations formables", "Opportunités", "Voisins" on a phone's
+        // narrow strip) used to be cut in the middle of a letter. It ends with an ellipsis now, and the
+        // tooltip holds the whole word.
+        if (touch)
+        {
+            button.ClipText = true;
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            if (string.IsNullOrEmpty(button.TooltipText)) button.TooltipText = Ui.Tip(button.Text);
+        }
         strip.AddChild(button);
         return button;
     }

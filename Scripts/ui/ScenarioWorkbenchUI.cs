@@ -276,9 +276,9 @@ public partial class DealOrForceGame
             hero.Visible = chosen is not null;
             detailsFacts.Text = ScenarioFacts(chosen);
             detailsFacts.Visible = detailsFacts.Text.Length > 0;
-            detailsId.Text = chosen is null ? "" : Tr("Identifier") + ": " + chosen.Id;
+            detailsId.Text = chosen is null ? "" : Tr("Identifier") + DealOrForce.Simulation.Loc.Colon + chosen.Id;
             detailsDescription.Text = chosen is null ? "" : Tr(chosen.Description);
-            detailsSource.Text = chosen is null ? "" : Tr("Source") + ": " +
+            detailsSource.Text = chosen is null ? "" : Tr("Source") + DealOrForce.Simulation.Loc.Colon +
                 (string.IsNullOrEmpty(chosen.WorldFile) ? Tr("Built into the game") : Tr("An authored world file"));
             detailsEdit.Text = chosen is null ? "" : detailsId.Text + " · " + detailsSource.Text + "\n" + (
                 generated ? Tr("Map editing: this scenario has no world file of its own. Use \"Edit current world on map\" to make a copy.")

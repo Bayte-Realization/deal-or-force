@@ -1,0 +1,12 @@
+{
+  "Choose an existing country to receive the peace terms.": "請選擇一個現存國家來接收和平條款成果。",
+  "The beneficiary must be a belligerent on your side of this war.": "受益國必須是這場戰爭中與你同陣營的交戰國。",
+  "The beneficiary must be a surviving country with territory of its own.": "受益國必須是擁有自身領土的現存國家。",
+  "Awarding peace terms to an ally is disabled in this campaign.": "本戰役已停用將和約成果授予盟友之設定。",
+  "An independent country cannot be awarded to a peace beneficiary.": "獨立國家不得作為戰利品授予和約受益國。",
+  "{0} already answers to {1}": "{0} 已隸屬於 {1} 轄下",
+  "{0} received {1} in reparations": "{0} 獲賠款 {1}",
+  "a trade agreement was imposed between {0} and {1}": "{0} 與 {1} 之間已強制締結貿易協定",
+  "Peace beneficiary: {0}.": "和約受益國：{0}。",
+  "your country to answer to {0} as a {1}": "貴國將以{1}身分歸附於 {0}"
+}

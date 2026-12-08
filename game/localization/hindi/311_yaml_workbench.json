@@ -1,0 +1,12 @@
+{
+  "Select a file.": "कोई फ़ाइल चुनें.",
+  "Content changed outside this editor, or the document already exists. Nothing was overwritten. Reopen it from the file list.": "सामग्री इस संपादक के बाहर बदली गई है, या दस्तावेज़ पहले से मौजूद है. किसी चीज़ को ओवरराइट नहीं किया गया. इसे फ़ाइल सूची से फिर से खोलें.",
+  "Content source": "स्रोत",
+  "Property and layout edits reformat the document and remove comments. Edit Source to preserve them.": "गुण और लेआउट संपादन दस्तावेज़ को पुनः फ़ॉर्मेट करते हैं और टिप्पणियाँ हटा देते हैं. उन्हें सुरक्षित रखने के लिए स्रोत संपादित करें.",
+  "This removes the selected property and its children. Undo is available in the Source tab.": "यह चयनित गुण और उसकी उप-प्रविष्टियों को हटा देता है. स्रोत टैब में पूर्ववत करने का विकल्प उपलब्ध है.",
+  "Relative path inside the mod, ending in .json, .yaml or .yml": "मॉड के भीतर सापेक्ष पथ, जो .json, .yaml या .yml में समाप्त हो",
+  "Use JSON or YAML in a declared content folder. Scenario documents remain JSON.": "घोषित सामग्री फ़ोल्डर में JSON या YAML का उपयोग करें. परिदृश्य दस्तावेज़ JSON में ही रहते हैं.",
+  "Property preview: first 100 array entries, 6 levels. The Source tab exposes the complete document.": "गुण पूर्वावलोकन: पहले 100 सरणी तत्व, 6 स्तर. स्रोत टैब पूरा दस्तावेज़ दिखाता है.",
+  "YAML valid. Domain rules are also checked when the game loads this content.": "YAML मान्य है. जब खेल इस सामग्री को लोड करता है तो डोमेन नियमों की भी जाँच की जाती है.",
+  "JSON valid. Domain rules are also checked when the game loads this content.": "JSON मान्य है. जब खेल इस सामग्री को लोड करता है तो डोमेन नियमों की भी जाँच की जाती है."
+}

@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0} fordert von {2} bessere Bedingungen oder könnte austreten.",
+  "chronicle.organization_concession": "{0} hält {1} durch ein Zugeständnis in {2}.",
+  "chronicle.organization_exit_vote": "{0} stimmt für den Austritt aus {2}.",
+  "chronicle.organization_crisis_passed": "Die Krise zwischen {0} und {2} ist vorüber; das Land bleibt.",
+  "Membership crises are disabled.": "Mitgliedschaftskrisen sind deaktiviert.",
+  "Your country is already bargaining with this organization.": "Dein Land verhandelt bereits mit dieser Organisation.",
+  "Another member's crisis is under way; one at a time.": "Die Krise eines anderen Mitglieds läuft bereits; immer eine nach der anderen.",
+  "Too few members to bargain with; leaving is the only lever.": "Zu wenige Mitglieder zum Verhandeln; der Austritt ist das einzige Druckmittel.",
+  "Better terms can be demanded again in {0} days.": "Bessere Bedingungen können in {0} Tagen erneut gefordert werden.",
+  "No member is bargaining for better terms.": "Kein Mitglied verhandelt über bessere Bedingungen.",
+  "A country cannot buy itself back.": "Ein Land kann sich nicht selbst zurückkaufen.",
+  "A concession costs {0}; the treasury holds {1}.": "Ein Zugeständnis kostet {0}; in der Staatskasse liegen {1}.",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "Mitgliedschaftskrise: {0} fordert bessere Bedingungen; die Abstimmung über den Austritt findet in {1} Tagen statt.",
+  "Demand better terms": "Bessere Bedingungen fordern",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "Eine Mitgliedschaftskrise auslösen: Ein halbes Jahr lang können die anderen dein Land mit einem Zugeständnis an deine Staatskasse zum Bleiben bewegen. Tut dies niemand, zwingt dich nichts zum Austritt — zu gehen bleibt deine Entscheidung.",
+  "Make a concession ({0})": "Zugeständnis machen ({0})",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "Bezahle das verhandelnde Mitglied für seinen Verbleib: Sein Zugehörigkeitsgefühl steigt jahrelang, und es denkt besser über dein Land. Die Krise endet.",
+  "Paid to keep us in the organization": "Hat gezahlt, um uns in der Organisation zu halten"
+}

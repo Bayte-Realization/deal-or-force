@@ -183,12 +183,12 @@ public partial class DealOrForceGame
         variant.SetItemMetadata(0, "");
         foreach (var ideology in IdeologyCatalog.All)
         {
-            variant.AddItem(Tr("Ideology") + ": " + Tr(ideology.Name.Length > 0 ? ideology.Name : ideology.Id));
+            variant.AddItem(Tr("Ideology") + DealOrForce.Simulation.Loc.Colon + Tr(ideology.Name.Length > 0 ? ideology.Name : ideology.Id));
             variant.SetItemMetadata(variant.ItemCount - 1, ideology.Id);
         }
         foreach (var government in GovernmentCatalog.All)
         {
-            variant.AddItem(Tr("Government") + ": " + Tr(government.Name.Length > 0 ? government.Name : government.Id));
+            variant.AddItem(Tr("Government") + DealOrForce.Simulation.Loc.Colon + Tr(government.Name.Length > 0 ? government.Name : government.Id));
             variant.SetItemMetadata(variant.ItemCount - 1, government.Id);
         }
         variantRow.AddChild(variant);

@@ -136,7 +136,7 @@
   "Execute plan": "Exécuter le plan",
   "Execute ▶": "Exécuter ▶",
   "FIRE": "FEU",
-  "Factories: {0} civilian / {1} military · each provides {2} units. Earlier lines have priority when capacity is lost.": "Usines : {0} civiles / {1} militaires · chacune fournit {2} unités. Les premières lignes sont prioritaires en cas de perte de capacité.",
+  "Factories: {0} civilian / {1} military · each provides {2} units. Earlier lines have priority when capacity is lost.": "Usines : {0} civile(s) / {1} militaire(s) · chacune fournit {2} unités. Les premières lignes sont prioritaires en cas de perte de capacité.",
   "Filter by the state's name or a member's country tag.": "Filtrer par nom d'État ou par code pays d'un membre.",
   "Fire support": "Appui-feu",
   "Fit world": "Vue globale",

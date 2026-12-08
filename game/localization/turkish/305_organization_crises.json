@@ -1,0 +1,20 @@
+{
+  "chronicle.organization_crisis": "{0}, {2} örgütünden daha iyi şartlar talep ediyor; aksi hâlde ayrılabilir.",
+  "chronicle.organization_concession": "{0}, verdiği bir tavizle {1} ülkesini {2} içinde tutuyor.",
+  "chronicle.organization_exit_vote": "{0}, {2} örgütünden ayrılma yönünde oy kullandı.",
+  "chronicle.organization_crisis_passed": "{0} ile {2} arasındaki kriz aşıldı; ülke örgütte kalıyor.",
+  "Membership crises are disabled.": "Üyelik krizleri devre dışı.",
+  "Your country is already bargaining with this organization.": "Ülken bu örgütle zaten pazarlık yürütüyor.",
+  "Another member's crisis is under way; one at a time.": "Başka bir üyenin krizi sürüyor; her seferinde bir tane.",
+  "Too few members to bargain with; leaving is the only lever.": "Pazarlık yapacak üye sayısı çok az; tek koz ayrılmak.",
+  "Better terms can be demanded again in {0} days.": "{0} gün sonra yeniden daha iyi şartlar talep edilebilir.",
+  "No member is bargaining for better terms.": "Daha iyi şartlar için pazarlık yapan hiçbir üye yok.",
+  "A country cannot buy itself back.": "Bir ülke kendini geri satın alamaz.",
+  "A concession costs {0}; the treasury holds {1}.": "Bir tavizin maliyeti {0}; hazinede {1} var.",
+  "Membership crisis: {0} demands better terms; the vote on leaving is in {1} days.": "Üyelik krizi: {0} daha iyi şartlar talep ediyor; ayrılma oylaması {1} gün sonra.",
+  "Demand better terms": "Daha iyi şartlar talep et",
+  "Open a membership crisis: for half a year the others may buy your country back with a concession paid to your treasury. If nobody does, nothing forces you out - leaving stays your choice.": "Bir üyelik krizi başlat: Yarım yıl boyunca diğerleri hazinene ödenecek bir tavizle ülkeni örgütte tutabilir. Kimse bunu yapmazsa seni kimse dışarı atmaz — ayrılmak senin seçimin olarak kalır.",
+  "Make a concession ({0})": "Taviz ver ({0})",
+  "Pay the bargaining member to stay: its sense of belonging rises for years and it thinks better of your country. The crisis ends.": "Pazarlık yapan üyeye kalması için ödeme yap: Yıllar boyunca aidiyet duygusu artar ve ülken hakkındaki görüşü iyileşir. Kriz sona erer.",
+  "Paid to keep us in the organization": "Örgütte kalmamız için ödeme yaptı"
+}

@@ -1,0 +1,12 @@
+{
+  "Select a file.": "请选择一个文件。",
+  "Content changed outside this editor, or the document already exists. Nothing was overwritten. Reopen it from the file list.": "内容已在当前编辑器外被修改，或该文档已存在。未执行覆盖操作。请从文件列表重新打开。",
+  "Content source": "源码",
+  "Property and layout edits reformat the document and remove comments. Edit Source to preserve them.": "在属性视图或布局视图中编辑会重新格式化文档并移除注释。如需保留注释，请直接编辑源码。",
+  "This removes the selected property and its children. Undo is available in the Source tab.": "此操作将删除所选属性及其所有子节点。可在源码选项卡中撤销。",
+  "Relative path inside the mod, ending in .json, .yaml or .yml": "模组内的相对路径，需以 .json、.yaml 或 .yml 结尾",
+  "Use JSON or YAML in a declared content folder. Scenario documents remain JSON.": "在已声明的内容文件夹中使用 JSON 或 YAML 格式。剧本文件目前仍采用 JSON。",
+  "Property preview: first 100 array entries, 6 levels. The Source tab exposes the complete document.": "属性预览：最多显示前 100 个数组条目、6 层嵌套。完整文档请在源码选项卡中查看。",
+  "YAML valid. Domain rules are also checked when the game loads this content.": "YAML 语法有效。游戏加载该内容时还将进一步校验业务规则。",
+  "JSON valid. Domain rules are also checked when the game loads this content.": "JSON 语法有效。游戏加载该内容时还将进一步校验业务规则。"
+}

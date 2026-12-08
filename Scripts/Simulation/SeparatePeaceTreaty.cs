@@ -1058,7 +1058,7 @@ public static partial class SeparatePeace
     }
 
     private static string Sentence(string head, List<string> parts) =>
-        parts.Count == 0 ? Loc.Format("{0} on the old lines.", head) : head + ": " + string.Join("; ", parts) + ".";
+        parts.Count == 0 ? Loc.Format("{0} on the old lines.", head) : head + DealOrForce.Simulation.Loc.Colon + string.Join("; ", parts) + ".";
 
     // ------------------------------------------------------------------ words
 

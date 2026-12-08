@@ -344,7 +344,7 @@ public static class SituationDesk
             {
                 if (fact.Label != wanted) continue;
                 if (fact.Value.Length > 0 && fact.Value != "—" && fact.Value != "0")
-                    return Loc.Get(lineLabel) + ": " + fact.Value;
+                    return Loc.Get(lineLabel) + DealOrForce.Simulation.Loc.Colon + fact.Value;
                 break;
             }
         }
@@ -359,7 +359,7 @@ public static class SituationDesk
         if (movement?.Movement is null) return "";
         var chip = MovementRules.PatienceChip(campaign, movement);
         if (chip.Length == 0 || movement.DisplayName.Length == 0) return "";
-        return Loc.Get(chip) + ": " + movement.DisplayName;
+        return Loc.Get(chip) + DealOrForce.Simulation.Loc.Colon + movement.DisplayName;
     }
 
     /// <summary>

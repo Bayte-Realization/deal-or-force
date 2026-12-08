@@ -1,0 +1,14 @@
+{
+  "away.title": "Sen bakmazken",
+  "away.close_tip": "Kartı kapat",
+  "away.war_open": "{0} sürüyor. Bu süredeki kayıplar: {1}.",
+  "away.war_ended": "{0} sona erdi. Bu süredeki kayıplar: {1}.",
+  "away.own_gone": "Hiç toprak kalmadı.",
+  "away.own_land": "Eyaletler: {0}, önceden {1}.",
+  "away.own_land_same": "Eyaletler: {0}, eskisi gibi.",
+  "away.own_people": "Nüfus: {0}, önceden {1}.",
+  "away.own_output": "Dünya üretimindeki pay: {0}, önceden {1}.",
+  "away.own_wars": "Savaşlar: {0}, önceden {1}.",
+  "away.setting.name": "Hızlı akış sonrası özet",
+  "away.setting.desc": "Hiçbir şey açmadan 7 veya 8 hızında bir yıl ya da daha uzun süre geçtikten sonra duraklatma veya daha düşük bir hız tek bir kart getirir: kim toprak kazandı veya kaybetti, hangi ülkeler silindi ya da yeni kuruldu, en ağır savaşlar ve ülken için nelerin değiştiği."
+}

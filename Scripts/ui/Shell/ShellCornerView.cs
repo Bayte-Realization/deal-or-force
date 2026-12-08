@@ -586,11 +586,11 @@ internal sealed class ShellCornerView
         if (CellDirty("Treasury", HashCode.Combine(trVal, balVal, openScreen == "Economy", lang)))
         {
             var (trFig, trUnit) = ShellCornerTelemetry.SplitMoney(trVal);
-            var (balDelta, _) = ShellCornerTelemetry.SplitMoney(MathF.Abs(balVal));
+            var balDelta = ShellCornerTelemetry.MoneyDelta(MathF.Abs(balVal));
             var trDeltaTxt = MathF.Abs(balVal) >= 0.0005f ? (balVal >= 0 ? "▲ " : "▼ ") + balDelta : "";
             UpdateCell("Treasury", trFig, trUnit, trVal < 0.05f ? "shell.state.negative_text" : "shell.paper",
                 trDeltaTxt, balVal >= 0 ? "shell.state.positive" : "shell.state.negative",
-                $"{Loc.Get("Treasury")}: {Fmt.MoneyExact(trVal)}\n{Loc.Get("Balance")}: {Fmt.MoneyDelta(balVal)}/{Loc.Get("week")}", openScreen == "Economy");
+                $"{Loc.Get("Treasury")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(trVal)}\n{Loc.Get("Balance")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyDelta(balVal)}/{Loc.Get("week")}", openScreen == "Economy");
         }
         if (CellDirty("Manpower", HashCode.Combine(manVal, hs?.ReinforcementCapacity ?? player.ReinforcementCapacity, armyCnt, dayVal, openScreen == "Military", lang)))
         {
@@ -614,7 +614,7 @@ internal sealed class ShellCornerView
         if (CellDirty("GDP", HashCode.Combine(gdp, player.Population, growthPct, touch, openScreen == "Ledger", lang)))
         {
             var (gdpFig, gdpUnit) = ShellCornerTelemetry.SplitMoney(gdp);
-            var gdpDelta = MathF.Abs(growthPct) >= 0.05f ? $"{(growthPct >= 0 ? "▲" : "▼")} {MathF.Abs(growthPct):0.0}%" : "";
+            var gdpDelta = MathF.Abs(growthPct) >= 0.05f ? Fmt.Pc($"{(growthPct >= 0 ? "▲" : "▼")} {MathF.Abs(growthPct):0.0}%") : "";
             UpdateCell("GDP", gdpFig, gdpUnit, "shell.paper", gdpDelta, growthPct >= 0 ? "shell.state.positive" : "shell.state.negative",
                 touch ? "" : ShellCornerTelemetry.BuildGdpTooltip(player, growthPct), openScreen == "Ledger");
         }
@@ -631,27 +631,27 @@ internal sealed class ShellCornerView
         }
 
         if (CellDirty("Debt", HashCode.Combine((int)MathF.Round(debtRatio * 1000f), overdue > 0.0001f, (int)MathF.Round(debt * 10f), lang)))
-            UpdateCell("Debt", $"{(debtRatio * 100f):0.0}%", "",
+            UpdateCell("Debt", Fmt.Pc($"{(debtRatio * 100f):0.0}%"), "",
                 overdue > 0.0001f ? "shell.state.negative_text" : (debtRatio > 0.85f ? "shell.state.warning_text" : "shell.paper"),
                 overdue > 0.0001f ? "●" : "", "shell.state.negative",
-                $"{Loc.Get("Public debt")}: {Fmt.MoneyExact(debt)} ({Fmt.Percent(debtRatio)} {Loc.Get("of GDP")})", false);
+                $"{Loc.Get("Public debt")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(debt)} ({Fmt.Percent(debtRatio)} {Loc.Get("of GDP")})", false);
 
         var inf = hs?.Inflation ?? player.Inflation;
         if (CellDirty("Inflation", HashCode.Combine((int)MathF.Round(inf * 1000f), touch ? 0 : ShellCornerTelemetry.BreakdownHash(player.InflationDrivers), touch, lang)))
         {
             var infDrivers = touch ? "" : ShellCornerTelemetry.FormatTopDrivers(player.InflationDrivers, asPercent: true);
-            UpdateCell("Inflation", $"{(inf * 100f):0.0}%", "",
+            UpdateCell("Inflation", Fmt.Pc($"{(inf * 100f):0.0}%"), "",
                 inf > 0.12f ? "shell.state.negative_text" : (inf > 0.06f ? "shell.state.warning_text" : "shell.paper"),
-                inf > 0.05f ? "▲" : "", "shell.state.warning", touch ? "" : $"{Loc.Get("Inflation")}: {Fmt.Percent(inf)}{infDrivers}", false);
+                inf > 0.05f ? "▲" : "", "shell.state.warning", touch ? "" : $"{Loc.Get("Inflation")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(inf)}{infDrivers}", false);
         }
 
         var stab = hs?.Stability ?? player.Stability;
         if (CellDirty("Stability", HashCode.Combine((int)MathF.Round(stab * 1000f), touch ? 0 : ShellCornerTelemetry.BreakdownHash(player.StabilityDrivers), touch, openScreen == "Laws", lang)))
         {
             var stabDrivers = touch ? "" : ShellCornerTelemetry.FormatTopDrivers(player.StabilityDrivers, asPercent: true);
-            UpdateCell("Stability", $"{(int)MathF.Round(stab * 100f)}%", "",
+            UpdateCell("Stability", Fmt.Pc($"{(int)MathF.Round(stab * 100f)}%"), "",
                 stab < 0.35f ? "shell.state.negative_text" : (stab < 0.50f ? "shell.state.warning_text" : "shell.paper"),
-                stab < 0.50f ? "▼" : "", "shell.state.negative", touch ? "" : $"{Loc.Get("Stability")}: {Fmt.Percent(stab)}{stabDrivers}", openScreen == "Laws");
+                stab < 0.50f ? "▼" : "", "shell.state.negative", touch ? "" : $"{Loc.Get("Stability")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(stab)}{stabDrivers}", openScreen == "Laws");
         }
 
         var pp = hs?.PoliticalPoints ?? player.PoliticalPoints;
@@ -660,7 +660,7 @@ internal sealed class ShellCornerView
         {
             var ppDeltaTxt = ppWeekly >= 0.05f ? $"+{ppWeekly.ToString("0.0", CultureInfo.InvariantCulture)}" : "";
             UpdateCell("Capital", ((int)MathF.Round(pp)).ToString(CultureInfo.InvariantCulture), "", "shell.paper", ppDeltaTxt, "shell.state.positive",
-                $"{Loc.Get("Political capital")}: {pp:0.0}\n{Loc.Format("shell.xp.pol_rate_fmt", ppWeekly.ToString("0.0", CultureInfo.InvariantCulture))}\n{Loc.Get("shell.xp.pol_unlocks")}",
+                $"{Loc.Get("Political capital")}{DealOrForce.Simulation.Loc.Colon}{pp:0.0}\n{Loc.Format("shell.xp.pol_rate_fmt", ppWeekly.ToString("0.0", CultureInfo.InvariantCulture))}\n{Loc.Get("shell.xp.pol_unlocks")}",
                 openScreen == "State Affairs");
         }
 
@@ -676,9 +676,9 @@ internal sealed class ShellCornerView
                     var capTxt = Loc.Format("shell.cap_wars_count", openWars.Count);
                     if (warCell.Caption.Text != capTxt) warCell.Caption.Text = capTxt;
                 }
-                UpdateCell("War", $"{wsPct}%", "", wsPct < 40 ? "shell.state.negative_text" : "shell.state.warning_text",
-                    $"{score:+#;-#;0}%", score >= 0 ? "shell.state.positive" : "shell.state.negative",
-                    $"{Loc.Get("Wars")}: {openWars.Count} · {Loc.Get("War score")}: {score:+#;-#;0}% · {Loc.Get("War support")}: {wsPct}%", openScreen == "Wars");
+                UpdateCell("War", Fmt.Pc($"{wsPct}%"), "", wsPct < 40 ? "shell.state.negative_text" : "shell.state.warning_text",
+                    Fmt.Pc($"{score:+#;-#;0}%"), score >= 0 ? "shell.state.positive" : "shell.state.negative",
+                    Fmt.Pc($"{Loc.Get("Wars")}{DealOrForce.Simulation.Loc.Colon}{openWars.Count} · {Loc.Get("War score")}{DealOrForce.Simulation.Loc.Colon}{score:+#;-#;0}% · {Loc.Get("War support")}{DealOrForce.Simulation.Loc.Colon}{wsPct}%"), openScreen == "Wars");
             }
         }
     }

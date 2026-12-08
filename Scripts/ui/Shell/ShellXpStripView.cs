@@ -470,7 +470,7 @@ internal sealed class ShellXpStripView
             var rateFull = Loc.Format("shell.xp.daily_fmt",
                 dailyGain.ToString("0.00", CultureInfo.InvariantCulture),
                 (dailyGain * 7f).ToString("0.0", CultureInfo.InvariantCulture));
-            var tip = $"{title}: {current.ToString("0.0", CultureInfo.InvariantCulture)}\n{rateFull}\n{sourcesLine}\n{nextLine}\n{unlocksLine}\n{Loc.Get("shell.xp.click_doctrines")}";
+            var tip = $"{title}{DealOrForce.Simulation.Loc.Colon}{current.ToString("0.0", CultureInfo.InvariantCulture)}\n{rateFull}\n{sourcesLine}\n{nextLine}\n{unlocksLine}\n{Loc.Get("shell.xp.click_doctrines")}";
             cell.Box.TooltipText = Ui.Tip(tip);
         }
     }
