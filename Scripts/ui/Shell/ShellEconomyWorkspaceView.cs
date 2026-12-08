@@ -698,7 +698,7 @@ internal sealed class ShellEconomyWorkspaceView
         _balanceMeter.QueueRedraw();
 
         var yrCash = n.Treasury + bal * 52f;
-        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), $"{debtPct:0.1}%", $"{inflPct:0.1}%");
+        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
 
@@ -709,7 +709,7 @@ internal sealed class ShellEconomyWorkspaceView
         ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox, n, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
         ShellEconomyCharts.PopulateSpendingStack(_ctx, _spendingStackBar, _expSharesScratch, expTotal);
 
-        _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {debtPct:0.1}% {Loc.Get("GDP")}";
+        _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {Fmt.PercentPoints(debtPct)} {Loc.Get("GDP")}";
         var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
         var chosenAmt = maxRepay * ((_selectedQuarter + 1) * 0.25f);
         _repayAllBtn.Text = $"{Loc.Get("Repay all we can")} · {Fmt.Money(chosenAmt)}";
@@ -717,7 +717,7 @@ internal sealed class ShellEconomyWorkspaceView
         _repayAmountField.Text = Fmt.Money(chosenAmt);
         _repayPreviewLabel.Text = Loc.Format("shell.after_repay_fmt",
             Fmt.Money(MathF.Max(0f, sheet.Cash - chosenAmt)),
-            $"{((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f):0.1}%");
+            Fmt.PercentPoints((MathF.Max(0f, sheet.Principal - chosenAmt) / MathF.Max(0.01f, n.Gdp)) * 100f));
 
         var chipNorm = _ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2);
         var chipOn = _ctx.PressedWellStyle(underlineBottom: true, padX: 5, padY: 2);

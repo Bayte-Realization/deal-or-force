@@ -273,7 +273,7 @@ public static class PeacefulFormation
         if (!definition.PeacefulAccession) return "This proclamation has no peaceful accession route.";
         if (!FormableNations.Eligible(campaign, founder, definition) || founder.Id == partner.Id || founder.IsSubject ||
             !FormableNations.CompatibleProclamation(founder, definition)) return "This country cannot lead the foundation.";
-        if (campaign.ProvinceMap is null || campaign.ProvinceController is null) return "Territorial map ready";
+        if (campaign.ProvinceMap is null || campaign.ProvinceController is null) return "The territorial map is not ready yet.";
         if (!AtPeace(campaign, founder) || !AtPeace(campaign, partner)) return "Both countries must be at peace.";
         if (!FormableProclamationAi.EstablishedCountry(partner) || partner.Landless || (partner.IsSubject && !partner.AnswersTo(founder.Id)))
             return "The partner must control its own foreign policy.";

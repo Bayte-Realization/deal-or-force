@@ -36,7 +36,8 @@ public static partial class Warfare
     /// saved - it exists so the bench and the console can answer "is the defence holding?"
     /// with a number instead of an impression.
     /// </summary>
-    public static readonly Dictionary<string, int> OutcomeTally = new(StringComparer.Ordinal);
+    [ThreadStatic] private static Dictionary<string, int> _outcomeTally;
+    public static Dictionary<string, int> OutcomeTally => _outcomeTally ??= new(StringComparer.Ordinal);
 
     /// <summary>
     /// The same tally split by war. The worldwide one turned out to be no use for judging
@@ -44,7 +45,8 @@ public static partial class Warfare
     /// states with no divisions at all, it says far more about how the rest of the world
     /// fights than about the front anybody is looking at.
     /// </summary>
-    public static readonly Dictionary<int, Dictionary<string, int>> OutcomeTallyByWar = new();
+    [ThreadStatic] private static Dictionary<int, Dictionary<string, int>> _outcomeTallyByWar;
+    public static Dictionary<int, Dictionary<string, int>> OutcomeTallyByWar => _outcomeTallyByWar ??= new();
 
     private static void Tally(int warId, string outcome)
     {
@@ -103,7 +105,9 @@ public static partial class Warfare
     }
 
     private static readonly ConditionalWeakTable<Campaign, ArmyIndex> ArmyIndexes = new();
-    private static ArmyIndex ActiveIndex;
+    // Set at the start of a step and read later in the same step, so it belongs to the stepping thread:
+    // two campaigns stepping on two threads must not overwrite each other's index.
+    [ThreadStatic] private static ArmyIndex ActiveIndex;
     private static readonly Dictionary<int, Army> NoArmyById = new();
 
     private static ArmyIndex UseArmyIndex(Campaign campaign) =>
@@ -157,8 +161,8 @@ public static partial class Warfare
     }
 
     private static readonly ConditionalWeakTable<Campaign, BattleBuckets> BattleBoards = new();
-    private static BattleBuckets ActiveBuckets;
-    private static BattleScratch ActiveRows;
+    [ThreadStatic] private static BattleBuckets ActiveBuckets;
+    [ThreadStatic] private static BattleScratch ActiveRows;
 
     private static void UseBattleBuckets(Campaign campaign) =>
         ActiveBuckets = BattleBoards.GetOrCreateValue(campaign);
