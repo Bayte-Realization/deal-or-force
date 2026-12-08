@@ -396,6 +396,14 @@ public static class AllianceSystem
             why?.Add(politics >= 0f ? "Governments alike" : "Governments opposed", politics);
         }
 
+        // Foreign sway (II.3.4): the asking power's weight here, and a sphere that will not ally with its holder's rival.
+        var sway = ForeignSway.AllianceTerm(campaign, asked, asking);
+        if (sway != 0f)
+        {
+            willingness += sway;
+            why?.Add(sway >= 0f ? "Their influence with us" : "We are in their rival's sphere", sway);
+        }
+
         // Which camp they are in. An alliance with a friend of our rival is an alliance with
         // their wars against us, and an ally of ours who cannot stand them will say so.
         var askedAllies = scan?.Allies(campaign, asked) ?? AlliesOf(campaign, asked);

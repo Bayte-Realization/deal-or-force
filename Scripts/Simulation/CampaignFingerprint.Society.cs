@@ -53,6 +53,15 @@ public static partial class CampaignFingerprint
             Mix(ref hash, party.WeakMonths);
             Mix(ref hash, party.RulingSinceDay);
         }
+        // Support from abroad (step 11 of the influence design, II.4), once some party has it: a world
+        // without a backed party mixes as before.
+        var backed = false;
+        foreach (var party in list) backed |= party.ForeignSupport != 0f;
+        if (backed)
+        {
+            MixText(ref hash, "party_foreign");
+            foreach (var party in list) MixThousandth(ref hash, party.ForeignSupport);
+        }
         // Elections from parties (step 6): seats, votes, the partners' conditions and the
         // government's days, once the country has had a government put together from seats. With
         // elections from parties off no country has, and the number is step 5's.

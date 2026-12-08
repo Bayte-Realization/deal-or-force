@@ -1398,6 +1398,10 @@ public static partial class SaveSystem
         public ushort[] ProvinceState = Array.Empty<ushort>();
         /// <summary>The ideology ids every country's popularity is written in (PartyPolitics). Absent in a save from before the parties.</summary>
         public string[] PartyIdeologyOrder;
+        /// <summary>The version of the sway data (ForeignSway); 0 in a save from before step 9 of the influence design, which the load fills.</summary>
+        public int SwayVersion;
+        /// <summary>The ids of the kinds of sway programme in the order of their bits (ForeignSway, step 10); absent in a save from before.</summary>
+        public string[] SwayProgrammeOrder;
 
         public static CampaignSave Capture(Campaign campaign, string modFingerprint) =>
             Capture(campaign, modFingerprint, includeRelations: true);
@@ -1462,7 +1466,9 @@ public static partial class SaveSystem
             MapRevision = campaign.MapRevision,
             InitialDeploymentCompleted = campaign.InitialDeploymentCompleted,
             HumanSeats = new List<int>(campaign.HumanSeats),
-            PartyIdeologyOrder = campaign.PartyIdeologyOrder is { } partyOrder ? (string[])partyOrder.Clone() : null
+            PartyIdeologyOrder = campaign.PartyIdeologyOrder is { } partyOrder ? (string[])partyOrder.Clone() : null,
+            SwayVersion = campaign.SwayVersion,
+            SwayProgrammeOrder = ForeignSway.ProgrammeOrder()
         };
 
         private static void PopulateCapturedCollections(CampaignSave save, Campaign campaign, bool includeRelations)
@@ -1755,6 +1761,7 @@ public static partial class SaveSystem
                 campaign.Organizations.Count == 0 ? 1 : campaign.Organizations.AsValueEnumerable().Max(static o => o.Id) + 1);
             campaign.NextSponsorshipId = Math.Max(NextSponsorshipId,
                 campaign.Sponsorships.Count == 0 ? 1 : campaign.Sponsorships.AsValueEnumerable().Max(static s => s.Id) + 1);
+            campaign.SwayVersion = SwayVersion;
             Replace(campaign.Coalitions, Coalitions);
             Replace(campaign.FrontLines, FrontLines);
             campaign.NextFrontLineId = Math.Max(NextFrontLineId,
@@ -1848,6 +1855,9 @@ public static partial class SaveSystem
             global::DealOrForce.Simulation.PrestigeSystem.NormalizeAfterLoad(campaign, seedLegacy: !PrestigeSaved);
             // The popularity arrays put in the catalogue's order by id; a save from before has none.
             PartyPolitics.AfterLoad(campaign, PartyIdeologyOrder);
+            // The index of ties built again from the loaded relations. A save from before step 9 of the
+            // influence design loads as it was written; its first day fills the passive stakes (II.8).
+            ForeignSway.AfterLoad(campaign, SwayProgrammeOrder);
         }
 
         private static Dictionary<string, int> CommodityIdTable()

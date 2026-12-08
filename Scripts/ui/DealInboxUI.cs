@@ -366,6 +366,7 @@ public partial class DealOrForceGame
             : Loc.Format("Closed on campaign day {0}", selected.ClosedDay), 13));
         _dealInboxDetail.AddChild(WrappedUltimatumText("Offered money is not reserved. Funds, territorial control and treaties are checked again when signing.", 13));
         _dealInboxDetail.AddChild(new HSeparator());
+        if (selected.SwayAsk.Length > 0) { ShowInfluenceAsk(selected, from, to, player, remaining); return; }
         _dealInboxDetail.AddChild(WrappedUltimatumText(Ultimatum.DealSummary(_campaign, from, to, selected.Terms), 16));
         var preview = new DealTerritoryPreview(); _dealInboxDetail.AddChild(preview);
         var ours = selected.FromId == player.Id ? selected.From : selected.To;
@@ -406,6 +407,53 @@ public partial class DealOrForceGame
             counter.Name = "CounterDiplomaticOffer"; counter.Disabled = remaining == 0 || !_campaign.FeatureEnabled("deals");
             counter.TooltipText = Ui.Tip(Tr("Swap the sides into an editable draft. A refused counterproposal leaves the original offer available."));
             actions.AddChild(counter);
+        }
+        else if (selected.Pending && selected.FromId == player.Id)
+            actions.AddChild(ActionButton("Withdraw offer", () => ReplyToDeal(selected.Id, DealReply.Withdraw), 170, DealAnswerTouch));
+        if (_dealInboxMessage.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
+    }
+
+    /// <summary>
+    /// A paper of an influence ask (II.12): what the power asks, the region it names, and the price of
+    /// refusing known beforehand; Accept and Decline only - an ultimatum has no counterproposal. A lapse
+    /// is a refusal.
+    /// </summary>
+    private void ShowInfluenceAsk(DealOffer selected, Nation from, Nation to, Nation player, int remaining)
+    {
+        var ask = InfluenceAsks.Find(selected.SwayAsk);
+        var name = ask is null ? selected.SwayAsk : ShellCountrySwayView.AskName(ask);
+        _dealInboxDetail.AddChild(WrappedUltimatumText(Loc.Format("influence.paper.title_fmt", from?.DisplayName ?? "?", name), 16));
+        if (selected.SwayRegion >= 0 && _campaign.StateByMapIndex(selected.SwayRegion) is { } region)
+            _dealInboxDetail.AddChild(WrappedUltimatumText(Loc.Format("influence.paper.region_fmt", region.DisplayName), 14));
+        _dealInboxDetail.AddChild(WrappedUltimatumText(Loc.Get("influence.paper.body"), 13));
+        if (ask is not null)
+        {
+            var parts = new System.Collections.Generic.List<string>(4);
+            if (ask.CallDebt) parts.Add(Loc.Get("influence.paper.yours_call_debt"));
+            if (ask.SponsoredCoup) parts.Add(Loc.Get("influence.paper.yours_coup"));
+            if (ask.DiscountCb) parts.Add(Loc.Get("influence.paper.yours_cb"));
+            if (ask.RefusalStakeLoss > 0f) parts.Add(Loc.Format("influence.paper.yours_stake_fmt", Fmt.Number(ask.RefusalStakeLoss, "0")));
+            _dealInboxDetail.AddChild(WrappedUltimatumText(parts.Count == 0 ? Loc.Get("influence.paper.price_none")
+                : Loc.Format("influence.paper.price_fmt", string.Join("; ", parts)), 14));
+        }
+        if (!selected.Pending && selected.Reason.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(Tr(selected.Reason), 14));
+        var actions = _dealInboxActions;
+        actions.Visible = selected.Pending;
+        if (selected.Pending && selected.ToId == player.Id)
+        {
+            var accept = ActionButton(_dealInboxConfirm == selected.Id ? "CONFIRM SIGNATURE" : "Review and accept", () =>
+            {
+                if (_dealInboxConfirm != selected.Id || _dealInboxConfirmKey != DealInboxKey())
+                {
+                    _dealInboxConfirm = selected.Id; _dealInboxConfirmKey = DealInboxKey();
+                    RefreshDealInbox(force: true); return;
+                }
+                ReplyToDeal(selected.Id, DealReply.Accept);
+            }, 180, DealAnswerTouch, true);
+            accept.Name = "AcceptDiplomaticOffer"; accept.Disabled = remaining == 0;
+            accept.TooltipText = Ui.Tip(Tr("Press twice to sign."));
+            actions.AddChild(accept);
+            actions.AddChild(ActionButton("Decline", () => ReplyToDeal(selected.Id, DealReply.Decline), 120, DealAnswerTouch));
         }
         else if (selected.Pending && selected.FromId == player.Id)
             actions.AddChild(ActionButton("Withdraw offer", () => ReplyToDeal(selected.Id, DealReply.Withdraw), 170, DealAnswerTouch));

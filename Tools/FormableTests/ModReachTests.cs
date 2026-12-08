@@ -369,6 +369,13 @@ static class ModReachTests
         new("common/parties", "common/parties/90_reach.json",
             "{\"patterns\":{\"liberalism\":[\"party_name.reach\"]},\"reach_party\":{\"ideology\":\"liberalism\",\"names\":[\"party_name.reach\"]}}",
             (_, _, _) => PartyCatalog.Templates.Any(t => t.Id == "reach_party") && PartyCatalog.Pattern("liberalism").Contains("party_name.reach")),
+        // The passive base of foreign sway (ForeignSwayCatalog): a mod changes one source's points.
+        new("common/foreign_sway", "common/foreign_sway/90_reach.json", "{\"passive\":{\"mission\":7}}",
+            (_, _, _) => ForeignSwayCatalog.Mission == 7f),
+        // The influence asks of foreign sway's thresholds (InfluenceAsks): a mod changes one ask's bar and adds one.
+        new("common/influence_asks", "common/influence_asks/90_reach.json",
+            "{\"asks\":{\"protectorate\":{\"min_readiness\":1.1},\"reach_ask\":{\"result\":\"lease_region\",\"min_stake\":40}}}",
+            (_, _, _) => InfluenceAsks.Find("protectorate")?.MinReadiness == 1.1f && InfluenceAsks.Find("reach_ask") is { Result: "lease_region", MinStake: 40f }),
         new("common/technologies", "common/technologies/90_reach.json", "{\"reach_tech\":{\"name\":\"Reach Tech\",\"category\":\"industry\",\"cost\":10}}",
             (_, _, _) => TechnologyCatalog.Of("reach_tech") is not null),
         new("common/eras", "common/eras/90_reach.json", "{\"sets\":{\"reach_set\":[\"first\",\"second\"]}}",

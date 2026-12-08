@@ -57,6 +57,10 @@ internal static class ShellCountryDiplomacyView
             PopulateOwnSummary(ctx, root, world, nation, observing);
         else if (!observing && world.Player is { } player)
             PopulateBilateralCard(ctx, root, world, player, nation);
+        // Foreign sway (steps 9 and 10): in your own dossier the powers present in your country, in
+        // another's the largest stakes there, your own, and your programmes there (ShellCountrySwayView).
+        if (isOwn || (!observing && world.Player is not null))
+            ShellCountrySwayView.Populate(ctx, root, world, world.Player, nation, isOwn, observing, onMutated);
 
         PopulateWars(ctx, root, world, nation);
         ShellCountryDiplomacyStanding.PopulateStandoffs(ctx, root, world, nation, openCountry);
@@ -512,6 +516,7 @@ internal static class ShellCountryDiplomacyView
         if (rel.EmbargoBy(player.Id)) list.Add((Loc.Get("shell.dip.badge_embargo_us"), "shell.state.warning_text"));
         if (rel.EmbargoBy(nation.Id)) list.Add((Loc.Get("shell.dip.badge_embargo_them"), "shell.state.negative_text"));
         if (DiplomaticOutreach.Of(rel, player.Id) is not null) list.Add((Loc.Get("shell.dip.badge_envoy"), "shell.state.positive"));
+        ShellCountrySwayView.AddBadges(world, player, nation, list);
         return list;
     }
 

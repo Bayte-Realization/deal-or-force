@@ -545,6 +545,13 @@ public static partial class AiStatecraft
             }
         }
 
+        // Foreign sway (II.3.4): a power with weight in the country it weighs a war on would spend it,
+        // and a sphere binds both ways - the holder and the country in it. Named parts; nothing with
+        // the thresholds of sway off.
+        ForeignSway.WarCaution(campaign, nation, other, out var swayWeight, out var swaySphere);
+        if (swayWeight > 0f) price += Part(parts, "sway_weight", swayWeight);
+        if (swaySphere > 0f) price += Part(parts, "sphere", swaySphere);
+
         // And turning on a country we are actually allied to, which is a different thing from
         // overcoming a fondness for one. Not a dislike defeated but a promise broken in public,
         // with everybody watching to see what this country's signature turns out to be worth.

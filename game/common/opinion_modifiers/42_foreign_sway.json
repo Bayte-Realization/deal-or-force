@@ -3,5 +3,9 @@
 // foreign power put in office. A paid coup (CovertOperations, "coup") leaves it scaled by the
 // operation's power; the influence steps add their own reasons to this file.
 {
-  "helped_us_to_power": { "name": "Helped us to power", "opinion": 20, "days": 1825, "decays": true, "max_stacks": 1 }
+  "helped_us_to_power": { "name": "Helped us to power", "opinion": 20, "days": 1825, "decays": true, "max_stacks": 1 },
+  // Step 11 (II.3.3, II.3.6): an open programme found out, and an open backing of the government's opposition, renewed
+  // each week it runs and gone three months after it stops. A covert one found out leaves meddled_in_our_politics.
+  "sway_exposed": { "name": "Caught meddling in our affairs", "opinion": -15, "days": 1825, "decays": true, "max_stacks": 2 },
+  "backed_our_opposition": { "name": "Backs our opposition", "opinion": -10, "days": 90, "decays": false, "max_stacks": 1 }
 }

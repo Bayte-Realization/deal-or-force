@@ -33,6 +33,13 @@ public sealed class DealOffer
     public TradeTerms Trade;
     public bool ChokepointTransit;
     public bool CeasefireMediation;
+    /// <summary>
+    /// An influence ask (InfluenceAsks, II.12) on this paper: the id of its row of common/influence_asks,
+    /// "" for an ordinary deal. Its sides are empty; declining or letting it lapse pays the ask's refusal price.
+    /// </summary>
+    public string SwayAsk = "";
+    /// <summary>The region a land ask names (-1: none).</summary>
+    public int SwayRegion = -1;
     [JsonIgnore] public Ultimatum.Deal Terms => new(From, To) { Trade = Trade, ChokepointTransit = ChokepointTransit, CeasefireMediation = CeasefireMediation };
     [JsonIgnore] public bool Pending => State == DealOfferState.Pending;
 }
@@ -94,7 +101,8 @@ public static class DealNegotiations
         ChokepointTransit = offer.ChokepointTransit,
         CeasefireMediation = offer.CeasefireMediation,
         FromProvinces = offer.FromProvinces is { Length: > 0 } fromProvinces ? fromProvinces.ToArray() : Array.Empty<int>(),
-        ToProvinces = offer.ToProvinces is { Length: > 0 } toProvinces ? toProvinces.ToArray() : Array.Empty<int>()
+        ToProvinces = offer.ToProvinces is { Length: > 0 } toProvinces ? toProvinces.ToArray() : Array.Empty<int>(),
+        SwayAsk = offer.SwayAsk ?? "", SwayRegion = offer.SwayRegion
     };
 
     public static Ultimatum.DealOutcome Submit(Campaign c, Nation from, Nation to,
@@ -181,8 +189,16 @@ public static class DealNegotiations
         if (!authorised) return new(false, Loc.Get("Only the addressed country may answer; only the proposer may withdraw."));
         if (paper.ExpiresDay <= c.ElapsedDays)
         {
-            Close(c, paper, DealOfferState.Expired, "The offer has expired.");
+            if (paper.SwayAsk.Length == 0 || !InfluenceAsks.Lapse(c, paper))
+                Close(c, paper, DealOfferState.Expired, "The offer has expired.");
             return new(false, Loc.Get(paper.Reason));
+        }
+        // An influence ask (II.12) is answered by its own rules: a no pays its refusal's price.
+        if (paper.SwayAsk.Length > 0)
+        {
+            if (reply == DealReply.Accept && c.NationById(paper.ToId)?.IsHuman != true)
+                return new(false, Loc.Get("The addressed country is no longer controlled by a player."));
+            return InfluenceAsks.Answer(c, paper, reply);
         }
         if (reply != DealReply.Accept)
         {
@@ -227,7 +243,14 @@ public static class DealNegotiations
         foreach (var paper in c.DealOffers.Where(o => o.Pending).ToArray())
         {
             if (++ticked % 32 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (paper.ExpiresDay <= c.ElapsedDays) Close(c, paper, DealOfferState.Expired, "The offer has expired.");
+            // An influence ask whose asker (or addressee) is no longer a country is void, with no price (II.12).
+            if (paper.SwayAsk.Length > 0 && InfluenceAsks.CloseIfGone(c, paper)) continue;
+            if (paper.ExpiresDay <= c.ElapsedDays)
+            {
+                // A lapsed influence ask is a refusal, with its price (II.12).
+                if (paper.SwayAsk.Length == 0 || !InfluenceAsks.Lapse(c, paper))
+                    Close(c, paper, DealOfferState.Expired, "The offer has expired.");
+            }
             else if (!c.FeatureEnabled("deals")) Close(c, paper, DealOfferState.Invalidated, "Deals are disabled in this campaign.");
             else if (c.NationById(paper.ToId)?.IsHuman != true)
                 Close(c, paper, DealOfferState.Invalidated, "The addressed country is no longer controlled by a player.");
@@ -263,6 +286,8 @@ public static class DealNegotiations
     internal static Ultimatum.DealOutcome AnswerByRule(Campaign c, DealOffer paper, Ultimatum.DealAssessment known = null)
     {
         if (c is null || paper is null || !paper.Pending || paper.ExpiresDay <= c.ElapsedDays) return null;
+        // An influence ask (II.12) is an ultimatum the player answers by hand; no standing rule signs or refuses it.
+        if (paper.SwayAsk.Length > 0) return null;
         var from = c.NationById(paper.FromId);
         var to = c.NationById(paper.ToId);
         if (from is null || to?.IsHuman != true) return null;
@@ -335,7 +360,7 @@ public static class DealNegotiations
         CampaignDiplomacy.Get(c, from.Id, to.Id).AgreementRefusedDay = c.ElapsedDays;
     }
 
-    private static void Close(Campaign c, DealOffer paper, DealOfferState state, string reason)
+    internal static void Close(Campaign c, DealOffer paper, DealOfferState state, string reason)
     {
         paper.State = state; paper.ClosedDay = c.ElapsedDays; paper.Reason = reason;
         c.DealInboxRevision++;

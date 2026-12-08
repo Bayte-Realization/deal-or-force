@@ -92,6 +92,8 @@ public static partial class CampaignFingerprint
                 // Reason is presentation text; locale must not diverge authoritative state.
                 Mix(ref hash, paper.ClosedDay); Mix(ref hash, paper.ParentOfferId); Mix(ref hash, paper.CounterDepth); Mix(ref hash, (int)paper.State);
                 if (paper.ByRule) Mix(ref hash, -104);
+                // An influence ask (II.12), only on its own papers: a world without them keeps its baselines.
+                if (paper.SwayAsk is { Length: > 0 }) { MixText(ref hash, "sway_ask"); MixText(ref hash, paper.SwayAsk); Mix(ref hash, paper.SwayRegion); }
                 foreach (var province in paper.FromProvinces ?? Array.Empty<int>()) Mix(ref hash, province);
                 Mix(ref hash, -102);
                 foreach (var province in paper.ToProvinces ?? Array.Empty<int>()) Mix(ref hash, province);

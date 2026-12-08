@@ -1,0 +1,30 @@
+// Deal or Force - the passive base of foreign sway (Scripts/Simulation/ForeignSwayCatalog.cs;
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, II.3.2). Points of passive presence a power has in a country.
+//
+// A trade agreement, a mission of the power in the country, being its overlord, aid of the last year and
+// backing a side of a proxy war in the country create a stake. Shared organisations, a shared declared
+// faith or people and the country's good esteem of the power only add to a stake that exists. The sum stops
+// at SwayPassiveCap (common/defines/81_foreign_sway.json): beyond it only programmes raise a stake.
+{
+  "passive": {
+    "trade_agreement": 6,
+    "mission": 5,
+    // 2 for each organisation both belong to, 6 at most.
+    "organisation_each": 2,
+    "organisation_cap": 6,
+    "overlord": 15,
+    // Aid worth AidFullShare of the receiver's GDP in about a year gives all 8; less gives its share.
+    "aid_full": 8,
+    "proxy_sponsor": 6,
+    // The same declared faith gives two thirds, the same declared people one third.
+    "identity_max": 5,
+    // The country's esteem of the power, its good part only (0 to 1).
+    "esteem_max": 5
+  },
+  // How many programmes (10_programmes.json) a power runs in all countries together, by its GDP in the
+  // game's billions: [from GDP, programmes], the last row reached counts (II.3.3). A mod's table replaces
+  // this one whole.
+  "slots": {
+    "by_gdp": [ [0, 1], [50, 2], [200, 3], [800, 4], [2000, 5], [8000, 6] ]
+  }
+}

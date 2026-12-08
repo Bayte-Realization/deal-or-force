@@ -40,8 +40,11 @@ public static class Scenario2024GoldenTests
         // Bug hunt batches 1-3 merged on 8 December 2026 (Kosovo's politics row as KOS moves day 0; the priced cheque to a human seat moves day 30 on):
         // seed 1 were 3150097567898930351 / 1222823905567967662 / 10191575770513506390, seed 42 were 45990602334619442 /
         // 5982270296631178929 / 513539059970287738 (reverting 20_politics.json, 25_rulers.json, Deals.cs and AiDealTerms.cs gives them back at day 0 and 30).
-        (1, 16561362617829302110UL, 11252956574531188775UL, 13942555697623945525UL),
-        (42, 2172464687444251871UL, 17075830387349139837UL, 13879007855336587806UL),
+        // Influence steps 9-12 (work/influence-0103) merged on 8 December 2026: day 0 is unchanged, day 30 and 365 moved (foreign sway
+        // is a pass of the simulation now). Before: seed 1 day 30 11252956574531188775, day 365 13942555697623945525; seed 42 day 30
+        // 17075830387349139837, day 365 13879007855336587806. With ForeignSwayEnabled false the day-30 values come back (FingerprintPartsTests).
+        (1, 16561362617829302110UL, 9309849019984112901UL, 14480203676239042892UL),
+        (42, 2172464687444251871UL, 16934128720877748386UL, 9489945285918556826UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

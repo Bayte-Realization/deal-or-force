@@ -206,6 +206,7 @@ public static class FingerprintPartsTests
         s1Off.Defines.MandateFromPopularity = false;
         s1Off.Defines.PartyElections = false;
         s1Off.Defines.PoliticsStrikesPlayers = false;
+        s1Off.Defines.ForeignSwayEnabled = false;
         s1Off.IsPaused = false;
         for (var d = 0; d < 30; d++) s1Off.TickDay();
         // The same world as step 5 left it: elections from parties off, the player's country (Serbia)
@@ -221,8 +222,63 @@ public static class FingerprintPartsTests
         s1Five.AttachProvinceTopology(s1FiveMap);
         s1Five.Defines.PartyElections = false;
         s1Five.Defines.PoliticsStrikesPlayers = false;
+        s1Five.Defines.ForeignSwayEnabled = false;
         s1Five.IsPaused = false;
         for (var d = 0; d < 30; d++) s1Five.TickDay();
+        // The same world as step 8 left it: no foreign sway (step 9 of the influence design).
+        var s1NoSway = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoSwayMap, out var s1NoSwayMsg), s1NoSwayMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noSwayHydrology, out _))
+            s1NoSwayMap.AttachHydrology(noSwayHydrology);
+        s1NoSway.AttachProvinceTopology(s1NoSwayMap);
+        s1NoSway.Defines.ForeignSwayEnabled = false;
+        s1NoSway.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoSway.TickDay();
+        // The same world as step 9 left it: foreign sway without programmes (step 10 of the influence design).
+        var s1NoProgrammes = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoProgrammesMap, out var s1NoProgrammesMsg), s1NoProgrammesMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noProgrammesHydrology, out _))
+            s1NoProgrammesMap.AttachHydrology(noProgrammesHydrology);
+        s1NoProgrammes.AttachProvinceTopology(s1NoProgrammesMap);
+        s1NoProgrammes.Defines.SwayProgrammesEnabled = false;
+        s1NoProgrammes.Defines.SwayThresholdsEnabled = false;
+        s1NoProgrammes.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoProgrammes.TickDay();
+        // The same world as step 10 left it: programmes without the seam with the parties (step 11 of the influence design).
+        var s1NoSeam = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoSeamMap, out var s1NoSeamMsg), s1NoSeamMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noSeamHydrology, out _))
+            s1NoSeamMap.AttachHydrology(noSeamHydrology);
+        s1NoSeam.AttachProvinceTopology(s1NoSeamMap);
+        s1NoSeam.Defines.SwayPartiesEnabled = false;
+        s1NoSeam.Defines.SwayThresholdsEnabled = false;
+        s1NoSeam.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoSeam.TickDay();
+        // The same world as step 11 left it: the seam without what the thresholds do (step 12 of the influence design).
+        var s1NoThresholds = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoThresholdsMap, out var s1NoThresholdsMsg), s1NoThresholdsMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noThresholdsHydrology, out _))
+            s1NoThresholdsMap.AttachHydrology(noThresholdsHydrology);
+        s1NoThresholds.AttachProvinceTopology(s1NoThresholdsMap);
+        s1NoThresholds.Defines.SwayThresholdsEnabled = false;
+        s1NoThresholds.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoThresholds.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
@@ -283,8 +339,62 @@ public static class FingerprintPartsTests
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
         Check(CampaignFingerprint.Of(s1Five) == 18341070857954523478UL && WithoutDoctrineCancelHash(s1Five) == 16283808066165241003UL,
             $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
-        Check(s1Day30Before == 721445433103878362UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 11252956574531188775UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        // Merged into work/cores on 8 December 2026 (eb218548 of work/influence-0103 into the world with the scale
+        // wave, eras E0-R1, Berlin, the 1854/1619 data): every value of this chain was read again on the merged world.
+        // The first proof holds exactly: with ForeignSwayEnabled false the merged world gives the pre-merge values
+        // 11252956574531188775 / 721445433103878362. The chain moved because the world under it moved:
+        // step-9 6371780695636100241 / 1102110041187080692 (was 14428214732943893347 / 3893216703140192250 on the branch),
+        // step-10 9084769383446072386 / 9209760609774939463 (was 13655618110515678287 / 17276233856359077418),
+        // step-11 646271301358556852 / 3186997850833069449 (was 9071570803258426946 / 12604606913112316455),
+        // the full world 12430191692511361224 / 9309849019984112901 (was 6024404283920315441 / 14774262215280604396 on the branch).
+        Check(CampaignFingerprint.Of(s1NoSway) == 11252956574531188775UL && WithoutDoctrineCancelHash(s1NoSway) == 721445433103878362UL,
+            $"seed 1 day 30 without foreign sway restores the step-8 baselines exactly ({CampaignFingerprint.Of(s1NoSway)} / {WithoutDoctrineCancelHash(s1NoSway)})");
+        // Moved on 8 December 2026 by step 9 of the influence design (foreign sway, work/influence-0103),
+        // by one switch and nothing else. Every country keeps the stakes of foreign powers with their
+        // passive base, filled on the first day (CampaignFingerprint.MixNationSway, "sway_version"), and
+        // the pair's term of opinion enters the batch settle and Explain (ForeignSway.OpinionTerm; the
+        // relation mixes it as "sway_opinion"), which moves the opinions and the world with them. Proof:
+        // with Defines.ForeignSwayEnabled false this test gives the step-8 values 2688928515768307357 /
+        // 7564504596371179796 bit for bit (s1NoSway above); s1Off and s1Five turn it off too, so their
+        // older proofs hold unchanged. The values below were read on this branch (FPVAL).
+        Check(CampaignFingerprint.Of(s1NoProgrammes) == 6371780695636100241UL && WithoutDoctrineCancelHash(s1NoProgrammes) == 1102110041187080692UL,
+            $"seed 1 day 30 without the programmes of foreign sway restores the step-9 baselines exactly ({CampaignFingerprint.Of(s1NoProgrammes)} / {WithoutDoctrineCancelHash(s1NoProgrammes)})");
+        // Moved on 8 December 2026 by step 10 of the influence design (the programmes of foreign sway,
+        // work/influence-0103), by one switch and nothing else. The computer starts programmes once a
+        // month on its own day through SwayCommand and pays for them each week (treasury, political
+        // credit, the investment's half in the target's treasury), they grow the stakes and take from
+        // the others' (CampaignFingerprint.MixNationSway, "sway_programmes"), presence lifts the
+        // target's image of the power and advisers its army's experience, and with no place left the
+        // computer runs public campaigns, which now give their sponsor a stake. Proof: with
+        // Defines.SwayProgrammesEnabled false this test gives the step-9 values 14428214732943893347 /
+        // 3893216703140192250 bit for bit (s1NoProgrammes above). The values below were read on this
+        // branch (FPVAL), again after the computer's weights for the kinds were set to the kinds' band
+        // (presence 0.75, investment 0.85, the irredentist's taste for presence 1.85): the switch's proof
+        // is the same.
+        Check(CampaignFingerprint.Of(s1NoSeam) == 9084769383446072386UL && WithoutDoctrineCancelHash(s1NoSeam) == 9209760609774939463UL,
+            $"seed 1 day 30 without the seam of foreign sway with the parties restores the step-10 baselines exactly ({CampaignFingerprint.Of(s1NoSeam)} / {WithoutDoctrineCancelHash(s1NoSeam)})");
+        // Moved on 8 December 2026 by step 11 of the influence design (the seam of foreign sway with the
+        // parties, work/influence-0103), by one switch and nothing else. Every programme is found out with
+        // its weekly chance (a die of the pair, the day and the kind: the stake cut, a reason remembered,
+        // a public line, half a year of backlash, mixed as "sway_backlash"), culture and media pull the
+        // target's ideologies through the parties' review, the computer backs parties (support of a party,
+        // covert funding) with the countries of its networks among its candidates, and a backed party's
+        // attraction, organisation and share from abroad move ("party_foreign"). Proof: with
+        // Defines.SwayPartiesEnabled false this test gives the step-10 values 13655618110515678287 /
+        // 17276233856359077418 bit for bit (s1NoSeam above). The values below were read on this branch (FPVAL).
+        Check(CampaignFingerprint.Of(s1NoThresholds) == 646271301358556852UL && WithoutDoctrineCancelHash(s1NoThresholds) == 3186997850833069449UL,
+            $"seed 1 day 30 without what the thresholds of foreign sway do restores the step-11 baselines exactly ({CampaignFingerprint.Of(s1NoThresholds)} / {WithoutDoctrineCancelHash(s1NoThresholds)})");
+        // Moved on 8 December 2026 by step 12 of the influence design (what the thresholds of foreign sway do,
+        // work/influence-0103), by one switch and nothing else. Inside 30 days: the investment's half paid into
+        // a treasury is now a debt, repaid a share a week and read with the arms leverage (advisers, a leased
+        // base) on the month's passive review, which raises the stake's level (mixed as "sway_thresholds");
+        // subjects' wish to be free, the price of war ("sway_weight", "sphere"), the willingness to ally and the
+        // political branch of submission read the stakes; the officers read a backed party. Proof: with
+        // Defines.SwayThresholdsEnabled false this test gives the step-11 values 9071570803258426946 /
+        // 12604606913112316455 bit for bit (s1NoThresholds above); the older proofs turn it off too (s1NoSeam,
+        // s1NoProgrammes). The values below were read on this branch (FPVAL).
+        Check(s1Day30Before == 12430191692511361224UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 9309849019984112901UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

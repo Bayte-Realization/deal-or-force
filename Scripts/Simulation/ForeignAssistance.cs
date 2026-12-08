@@ -537,6 +537,7 @@ public static partial class ForeignAssistance
         relationship.AidSentDay = c.ElapsedDays;
         var full = Math.Max(.0001, (double)requester.Gdp * c.Defines.AidShareOfRecipientGdp);
         OpinionSystem.Remember(c, relationship, "economic_aid", (float)Math.Min(1, assessment.PayableAmount / full));
+        ForeignSway.NoteAid(c, donor, requester, assessment.PayableAmount);
         c.Chronicle.Record(c, "aid_sent", donor.Id, requester.Id);
         request.GrantedAmount = assessment.PayableAmount;
         return Close(c, request, ForeignAssistanceState.Granted, "The financial assistance was granted.");

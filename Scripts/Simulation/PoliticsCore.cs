@@ -931,7 +931,10 @@ public static class PoliticsCore
         System.Threading.Interlocked.Increment(ref RegimesWritten[(int)cause]);
         // The ruling party follows the regime: found or found anew (step 5 of the parties design).
         // A country with no parties yet (founded today, never reviewed) is left to its first review.
+        var rulingBefore = ForeignSway.ThresholdsOn(c) ? PartyPolitics.RulingOf(n)?.Id : null;
         PartyPolitics.OnRegimeChanged(c, n, cause, partyId);
+        // Foreign sway (II.3.6): the backers of the new ruling party gain, those of the old one lose.
+        if (ForeignSway.ThresholdsOn(c)) ForeignSway.OnRegimeChanged(c, n, rulingBefore, cause);
         return "";
     }
 
@@ -1074,8 +1077,17 @@ public static class PoliticsCore
     public static float IdeologicalDistance(Nation left, Nation right)
     {
         if (left is null || right is null) return 0f;
-        var first = IdeologyOf(left);
-        var second = IdeologyOf(right);
+        return IdeologicalDistance(IdeologyOf(left), IdeologyOf(right));
+    }
+
+    /// <summary>
+    /// How far apart two ideologies stand, 0 for the same position to 1 for opposite: the measure
+    /// countries are compared by (above), for two definitions - the pull of foreign sway on a country's
+    /// ideologies and a power's closeness to a party read it (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, II.4).
+    /// </summary>
+    public static float IdeologicalDistance(IdeologyDefinition first, IdeologyDefinition second)
+    {
+        if (first is null || second is null) return 0f;
         var economic = first.Economic - second.Economic;
         var authority = first.Authority - second.Authority;
         // The furthest apart two positions can be is the diagonal of a 2x2 square.

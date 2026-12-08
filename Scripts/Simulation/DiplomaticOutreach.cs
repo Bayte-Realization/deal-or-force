@@ -231,6 +231,7 @@ public static class DiplomaticOutreach
             WeeklyOpinion = d.DiplomaticMissionWeeklyOpinion, OpinionCap = Math.Clamp(d.DiplomaticMissionOpinionCap, 0, 50) };
         if (issuer == r.A) r.MissionByA = mission; else r.MissionByB = mission;
         NoteIssuer(c, issuer, 1);
+        ForeignSway.NoteTie(c, issuer, target);
         r.LastActionDay = c.ElapsedDays;
         c.Chronicle.Record(c, "diplomatic_mission_started", issuer, target,isPublic:false); c.MarkStrategicChange(); return true;
     }

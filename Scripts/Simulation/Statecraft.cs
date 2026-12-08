@@ -365,6 +365,8 @@ public static class Statecraft
     {
         if (campaign is null || attacker is null || defender is null) return "";
         if (TerritorialClaims.HoldsOurHomeland(campaign, attacker, defender)) return "reconquest";
+        // A country that refused this power's influence ask (II.12): two years of a reason.
+        if (InfluenceAsks.RefusalCasusBelli(campaign, attacker, defender)) return "influence_refusal";
         var relation = CampaignDiplomacy.Peek(campaign, attacker.Id, defender.Id);
 
         // They took something of ours, and we have not forgotten. The opinion system has
@@ -532,6 +534,8 @@ public static class Statecraft
     public static void RecordDeclaration(Campaign campaign, Nation attacker, Nation defender, string justification)
     {
         if (attacker is null || defender is null) return;
+        // Foreign sway (II.3.1, II.3.4): the stake of each side in the other is cut once.
+        ForeignSway.OnWarDeclared(campaign, attacker, defender);
         attacker.LastWarJustification = justification ?? "";
         if (!string.IsNullOrEmpty(justification)) return;
 
@@ -902,6 +906,7 @@ public static class CasusBelliNames
     {
         ["reconquest"] = "Took our land",
         ["ultimatum_refusal"] = "Refused our ultimatum",
+        ["influence_refusal"] = "Refused what our influence asked of them",
         ["irredentism"] = "Our people live there",
         ["defence_of_an_ally"] = "Attacked a country we are bound to",
         ["border_clashes"] = "Months of shooting across the border",

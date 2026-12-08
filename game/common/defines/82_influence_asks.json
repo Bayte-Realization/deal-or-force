@@ -1,0 +1,95 @@
+// Deal or Force - what the thresholds of foreign sway do (Scripts/Simulation/ForeignSway.Thresholds.cs and
+// Scripts/Simulation/InfluenceAsks.cs; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, II.3.4-II.3.6 and II.12). Step 12
+// of the design. The asks themselves are rows of common/influence_asks.
+{
+  // false: none of what follows - no political term, no ask, no leverage, no part of the price of war, nothing on a
+  // subject, a coup or a change of power; the world is the one step 11 left, bit for bit.
+  "SwayThresholdsEnabled": true,
+
+  // ---- the political branch of submission (II.12 corrects II.3.4) ----------------------------------------------
+  // min(0.50, (S - 35) / 130): 0 at weight, about 0.19 at sphere, 0.5 at 100.
+  "SwaySubmissionFrom": 35,
+  "SwaySubmissionSpan": 130,
+  "SwaySubmissionMax": 0.5,
+  // The holder of the sphere pays this share of the usual price for backing a government.
+  "SwaySpherePoliticalCost": 0.5,
+
+  // ---- the leverages (II.12): inputs, not states ---------------------------------------------------------------
+  // DebtLeverage = lent / max(a year's income, all debt); the investment's money paid into the treasury is lent.
+  // Above 0.25 it adds up to +15 to the level the stake goes to and +0.25 to the political branch, full at 0.75.
+  "DebtLeverageFrom": 0.25,
+  "DebtLeverageFull": 0.75,
+  "DebtLeverageStake": 15,
+  "DebtLeverageReadiness": 0.25,
+  // What is lent is paid back at this share a week from a treasury in the black.
+  "SwayDebtRepayWeekly": 0.004,
+  // A base the power leases there, or its advisers: +10 to the stake's level and +0.15 to the political branch.
+  "MilLeverageStake": 10,
+  "MilLeverageReadiness": 0.15,
+  // The sphere and the holder's party in power: +0.25 to the readiness for the holder's asks.
+  "ClientGovernmentReadiness": 0.25,
+
+  // ---- weight and sphere elsewhere (II.3.4) --------------------------------------------------------------------
+  // The asking power's stake times this joins the willingness to ally (S / 500); a country in a sphere loses this
+  // much willingness to ally with the holder's rival.
+  "SwayAllianceWeight": 0.002,
+  "SwaySphereRivalAlliance": 1.0,
+  // The price of war: "sway_weight" S / 100 * 0.8 / 2, "sphere" S / 100 * 0.8 (both ways for a sphere).
+  "AiSwayWarCaution": 0.8,
+  // A war declared between a power and a country halves the stake of each in the other, once.
+  "SwayWarKeep": 0.5,
+  // A subject's wish to be free: -0.15 * the overlord's stake / 100 + 0.10 * the others' stakes / 100.
+  "SwayLibertyOverlord": 0.15,
+  "SwayLibertyRival": 0.10,
+
+  // ---- the backing of a coup and the change of power (II.3.6) --------------------------------------------------
+  // A power with weight backing a party of 25% or more in a country under stability 0.35 adds 0.3 * S / 100 to the
+  // officers' readiness; the coup puts that party's platform and creed in.
+  "CoupForeignBacking": 0.3,
+  "CoupBackerStability": 0.35,
+  "CoupBackerPartySupport": 0.25,
+  // The backers of the new ruling party x1.25 (and "helped_us_to_power"), those of the old one x0.7.
+  "SwayRegimeWinnerMult": 1.25,
+  "SwayRegimeLoserMult": 0.7,
+
+  // ---- capacity and alarm (II.12) ------------------------------------------------------------------------------
+  // A power carries this much per place of its programmes (1 to 6 by GDP); a sphere costs sqrt(GDP / median GDP),
+  // a subject that times its kind's capacity_upkeep_mult (common/subjects). Over it, its programmes grow at 0.25.
+  "InfluenceCapacityPerPlace": 1.0,
+  "InfluenceOverCapacityGrowth": 0.25,
+  // A country brought under a power without a war: its region is 0.35 less ready for that power for ten years, and
+  // the power's rivals' programmes there grow 30% faster.
+  "InfluenceAlarmDays": 3650,
+  "InfluenceAlarmReadiness": 0.35,
+  "InfluenceAlarmRivalGrowth": 0.3,
+  // A country born of a rising a power backed starts with this stake of the power.
+  "SponsoredSplinterStake": 80,
+
+  // ---- the asks (common/influence_asks) ------------------------------------------------------------------------
+  // The same power asks the same country again after 90 days; a refusal's casus belli runs 24 months.
+  "InfluenceAskCooldownDays": 90,
+  "InfluenceRefusalCbDays": 730,
+  // Freedom of choice: owing no power 0.3 of its means, steadier than 0.5 and in no civil war, a country refuses all.
+  "InfluenceFreeDebtBelow": 0.3,
+  "InfluenceFreeStabilityAbove": 0.5,
+  // What the price of refusing weighs in the readiness: the debts called, the coup backed, the war justified.
+  "InfluencePainDebt": 0.4,
+  "InfluencePainCoup": 0.5,
+  "InfluencePainWar": 0.3,
+  // The computer asks once the readiness is within 0.15 of the bar, and weighs the ask's notoriety at 0.05 a point.
+  "InfluenceAiBluff": 0.15,
+  "InfluenceAiInfamyWeight": 0.05,
+  // A country invites a counterweight when a neighbour holds 45 there and its readiness for that neighbour's
+  // protection is above 0.6.
+  "InfluenceAiCounterweightStake": 45,
+  "InfluenceAiCounterweightReadiness": 0.6,
+  // A country whose invitation of a counterweight was turned down does not invite again for a year.
+  "InfluenceCounterweightWaitDays": 365,
+
+  // ---- the era's norms (docs/PLAN_0_10_3_0_RU.md) --------------------------------------------------------------
+  // Held here until the eras line brings them; 1 is the world of 2024. annex_infamy_mult also prices land asks.
+  "AnnexInfamyMult": 1.0,
+  "SubjectCreationInfamy": 1.0,
+  "NationalismBacklash": 1.0,
+  "UnrecognizedTransferSanction": 1.0
+}

@@ -553,6 +553,10 @@ public sealed class ModLoader
         ("ideologies", () => IdeologyCatalog.ResetCatalog(), IdeologyCatalog.Merge),
         // After both catalogues it names: a pattern or template is checked against them.
         ("parties", () => PartyCatalog.ResetCatalog(), PartyCatalog.Merge),
+        // The passive base of foreign sway (ForeignSway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md II.3.2).
+        ("foreign_sway", () => ForeignSwayCatalog.ResetCatalog(), ForeignSwayCatalog.Merge),
+        // The influence asks of foreign sway's thresholds (InfluenceAsks, II.12); the kinds they name are read when asked.
+        ("influence_asks", () => InfluenceAsks.ResetCatalog(), InfluenceAsks.Merge),
         ("technologies", () => TechnologyCatalog.ResetCatalog(), TechnologyCatalog.Merge),
         // What the world's eras and the tables allow (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 3.3): the ladders, then the rules.
         ("eras", () => EraSets.ResetCatalog(), EraSets.Merge),

@@ -32,7 +32,9 @@ public enum SimulationPass
     /// <summary>Whether each country still agrees with its government (PoliticalMood). Per day.</summary>
     PoliticalMood,
     /// <summary>The popularity of ideologies with its memory, and from step 5 of the parties design the parties (PartyPolitics). Per day, right after PoliticalMood.</summary>
-    Parties
+    Parties,
+    /// <summary>Foreign sway (ForeignSway): each country's stakes of other powers, their passive base and thresholds. Per day, right after the covert operations.</summary>
+    ForeignSway
 }
 
 /// <summary>Replace one existing pass, or decorate it by calling original once, synchronously.

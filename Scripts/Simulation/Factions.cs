@@ -701,6 +701,9 @@ public static class Factions
                 }, null, RegimeCause.CivilWar);
             }
         }
+        // Who stands is settled: a rising a power armed to the end and that stands as its own country has
+        // seceded with that power's backing (II.12, the second path to land).
+        ForeignSway.SecessionStands(campaign, war);
     }
 
     [ThreadStatic] private static List<Nation> _rebelCandidatesScratch;

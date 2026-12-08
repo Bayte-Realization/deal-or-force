@@ -19,6 +19,8 @@ public sealed class OutreachDefinition
     public float GdpCostShare = .00002f;
     public float NationImpulse = .18f;
     public float CultureImpulse;
+    /// <summary>Points of foreign sway the campaign gives its sponsor in the audience's country, once, when it starts (II.3.3).</summary>
+    public float SwayStake;
 }
 
 public sealed class PublicOutreach
@@ -47,11 +49,15 @@ public sealed partial class Nation
 public static class OutreachCatalog
 {
     private static readonly Dictionary<string, OutreachDefinition> Entries = new(StringComparer.Ordinal);
+    private static OutreachDefinition[] _ordered;
     public static IEnumerable<OutreachDefinition> All => Entries.Values.OrderBy(d => d.Id, StringComparer.Ordinal);
+    /// <summary>The same kinds by id, kept as an array: what the computer reads without making garbage.</summary>
+    public static OutreachDefinition[] Ordered => _ordered ??= All.ToArray();
     static OutreachCatalog() => ResetCatalog();
     public static void ResetCatalog()
     {
         Entries.Clear();
+        _ordered = null;
         foreach (var doc in GameDataLoader.DataDocuments("common", "public_outreach"))
             using (doc) Merge(doc.RootElement);
     }
@@ -76,9 +82,11 @@ public static class OutreachCatalog
             action.GdpCostShare = Number("gdp_cost_share", action.GdpCostShare, .000001f, .01f);
             action.NationImpulse = Number("nation_impulse", action.NationImpulse, 0, .4f);
             action.CultureImpulse = Number("culture_impulse", action.CultureImpulse, 0, .4f);
+            action.SwayStake = Number("sway_stake", action.SwayStake, 0, 50f);
             if (entry.Value.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
                 action.Name = name.GetString();
             Entries[action.Id] = action;
+            _ordered = null;
         }
     }
 }
@@ -139,6 +147,12 @@ public static class PublicOutreachActions
                 }
                 programme.ProgressDays += days; programme.LastReviewDay = c.ElapsedDays;
             }
+            // Looked for first without making garbage: since the computer runs public campaigns too
+            // (foreign sway, step 10), most countries keep an entry here every day of the year.
+            var expired = false;
+            foreach (var programme in actor.Outreach.Values)
+                if (!programme.Active && c.ElapsedDays >= programme.CooldownUntilDay) { expired = true; break; }
+            if (!expired) continue;
             foreach (var key in actor.Outreach.Where(p => !p.Value.Active && c.ElapsedDays >= p.Value.CooldownUntilDay)
                          .Select(p => p.Key).ToArray()) actor.Outreach.Remove(key);
         }
@@ -182,7 +196,9 @@ public static class PublicOutreachActions
             CooldownUntilDay = c.ElapsedDays + action.DurationDays + action.CooldownDays,
             PaidCost = cost, NationImpulse = action.NationImpulse, CultureImpulse = action.CultureImpulse
         };
-        // No opinion, esteem, status or instant bonus here. The paid work must actually run.
+        // No opinion, esteem, status or instant bonus here. The paid work must actually run - except the
+        // one-off presence it buys its sponsor there (foreign sway, II.3.3), the same for every sponsor.
+        ForeignSway.NoteOutreach(c, actor, target, action.SwayStake);
         c.MarkStrategicChange();
         return true;
     }

@@ -463,7 +463,8 @@ public static class LandArrangementSystem
         var opinion = relation.Opinion;
         // A poor owner is readier to rent: the money matters more to it.
         var need = owner.Gdp <= 0f ? 0f : M.Clamp01(rent / MathF.Max(0.01f, owner.Gdp) * 200f) * 15f;
-        return opinion + need >= c.Defines.LeaseOpinionNeeded || owner.AnswersTo(holder.Id);
+        // II.12: the sphere, or a subject of a kind that opens its land, waives the opinion a lease needs.
+        return opinion + need >= c.Defines.LeaseOpinionNeeded || owner.AnswersTo(holder.Id) || ForeignSway.WaivesLeaseOpinion(c, owner, holder);
     }
 
     internal static LandArrangement Grant(Campaign c, Nation owner, Nation holder, IEnumerable<int> regions, int years, float rent, string purpose, string origin)

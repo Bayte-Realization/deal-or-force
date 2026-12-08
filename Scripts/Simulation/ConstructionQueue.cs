@@ -177,8 +177,11 @@ public static class ConstructionQueue
             foreach (var amount in closed) if (amount > 0f && float.IsFinite(amount)) income += amount;
             return income;
         }
-        foreach (var line in lines)
+        // By index: a foreach over the interface boxed its enumerator on every call (the debt leverage of
+        // foreign sway reads this monthly for every stake owed money).
+        for (var i = 0; i < lines.Count; i++)
         {
+            var line = lines[i];
             if (line.Side != BudgetSide.Revenue) continue;
             var amount = BudgetCore.Amount(nation, line, nation.Gdp / 52f, false);
             if (amount > 0f && float.IsFinite(amount)) income += amount;

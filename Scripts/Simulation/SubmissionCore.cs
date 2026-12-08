@@ -112,11 +112,15 @@ public static class SubmissionSystem
         _ => campaign.Defines.SubmissionPoliticalKind
     };
 
-    /// <summary>What the asker pays: on acceptance for money, up front for politics, nothing for protection.</summary>
-    public static float Cost(Campaign campaign, Nation target, SubmissionRoute route) => route switch
+    /// <summary>
+    /// What the asker pays: on acceptance for money, up front for politics, nothing for protection.
+    /// Politics costs the holder of the country's sphere half (II.3.4, with the thresholds of foreign sway on).
+    /// </summary>
+    public static float Cost(Campaign campaign, Nation target, SubmissionRoute route, Nation asker = null) => route switch
     {
         SubmissionRoute.Economic => MathF.Max(0f, target.Gdp) * campaign.Defines.SubmissionEconomicPayment,
-        SubmissionRoute.Political => MathF.Max(0f, target.Gdp) * campaign.Defines.SubmissionPoliticalCost,
+        SubmissionRoute.Political => MathF.Max(0f, target.Gdp) * campaign.Defines.SubmissionPoliticalCost *
+                                     ForeignSway.PoliticalCostMult(campaign, target, asker),
         _ => 0f
     };
 
@@ -149,7 +153,7 @@ public static class SubmissionSystem
         if (StrengthRatio(campaign, asker, target, refreshAssessment) < campaign.Defines.SubmissionMinimumStrengthRatio)
             return Loc.Format("{0} is not so much weaker that answering to us is worth discussing.", target.DisplayName);
 
-        var cost = Cost(campaign, target, route);
+        var cost = Cost(campaign, target, route, asker);
         if (asker.Treasury < cost)
             return Loc.Format("This costs {0:0.00}; the treasury holds {1:0.00}.", cost, asker.Treasury);
         return "";
@@ -232,8 +236,10 @@ public static class SubmissionSystem
         return frame.ByNation;
     }
 
+    /// <param name="kindOverride">The kind of dependency weighed instead of the route's (an influence ask's own); null or empty: the route's.</param>
+    /// <param name="reluctanceOverride">The reluctance weighed instead of a kind's (an influence ask for land); NaN: the kind's.</param>
     public static float Willingness(Campaign campaign, Nation target, Nation asker, SubmissionRoute route,
-        Breakdown why = null, bool refreshAssessment = true)
+        Breakdown why = null, bool refreshAssessment = true, string kindOverride = null, float reluctanceOverride = float.NaN)
     {
         why?.Begin("Whether they would accept", "share");
         if (campaign is null || target is null || asker is null) return 0f;
@@ -254,10 +260,14 @@ public static class SubmissionSystem
         why?.Add("How much stronger we are", weight);
 
         // And what the arrangement itself asks of them.
-        var kind = SubjectCatalog.Of(KindOf(campaign, route));
-        var reluctance = (kind?.LibertyDesire ?? 0.3f) * defines.SubmissionReluctanceScale;
+        var kind = SubjectCatalog.Of(string.IsNullOrEmpty(kindOverride) ? KindOf(campaign, route) : kindOverride);
+        var reluctance = float.IsNaN(reluctanceOverride)
+            ? (kind?.LibertyDesire ?? 0.3f) * defines.SubmissionReluctanceScale
+            : MathF.Max(0f, reluctanceOverride);
         willingness -= reluctance;
-        why?.Add(Loc.Format("What becoming a {0} costs them", Loc.Get(kind?.Name ?? "subject").ToLowerInvariant()), -reluctance);
+        if (float.IsNaN(reluctanceOverride))
+            why?.Add(Loc.Format("What becoming a {0} costs them", Loc.Get(kind?.Name ?? "subject").ToLowerInvariant()), -reluctance);
+        else why?.Add("What giving up the land costs them", -reluctance);
 
         // And a protector has to be able to protect. A power across an ocean with no border, no
         // shared people and no old bond is not where a small country goes for safety: Jersey
@@ -327,6 +337,9 @@ public static class SubmissionSystem
                 var unrest = M.Clamp(0.55f - target.Stability, -0.3f, 0.4f);
                 willingness += unrest;
                 why?.Add("How secure their government is", unrest);
+                // Foreign sway (II.12): the stake from weight up, the debt and arms leverages, a client
+                // government, the regional alarm - each named; nothing with the thresholds off.
+                willingness += ForeignSway.PoliticalTerms(campaign, target, asker, why);
                 break;
             }
         }
@@ -370,7 +383,7 @@ public static class SubmissionSystem
         var defines = campaign.Defines;
         var relation = CampaignDiplomacy.Get(campaign, asker.Id, target.Id);
         relation.LastActionDay = campaign.ElapsedDays;
-        var cost = Cost(campaign, target, route);
+        var cost = Cost(campaign, target, route, asker);
 
         // Backing a government is paid for up front, and noticed whatever comes of it.
         if (route == SubmissionRoute.Political)
@@ -485,7 +498,7 @@ public static class SubmissionSystem
 
     /// <summary>The computer does not spend more than a quarter of its treasury on one.</summary>
     private static bool AiAffords(Campaign campaign, Nation asker, Nation target, SubmissionRoute route) =>
-        !(Cost(campaign, target, route) > asker.Treasury * 0.25f);
+        !(Cost(campaign, target, route, asker) > asker.Treasury * 0.25f);
 
     /// <summary>
     /// Whether a government nobody plays takes this country under its wing by this route: the overlord's

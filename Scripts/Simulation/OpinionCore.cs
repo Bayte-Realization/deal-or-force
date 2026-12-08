@@ -362,6 +362,16 @@ public static class OpinionSystem
             }
         }
 
+        // The presence each keeps in the other's country (ForeignSway, II.3.4): one number per pair,
+        // written by the sway pass. Added where the batch adds it, to the sum of the reasons before
+        // the bystanders' ceiling, so the two come to the same opinion.
+        var sway = ForeignSway.OpinionTerm(relation);
+        if (sway != 0f)
+        {
+            total += sway;
+            if (explain && MathF.Abs(sway) >= 0.05f) relation.OpinionDrivers.Add(Loc.Get("opinion.sway_presence"), sway);
+        }
+
         // What the two of them hold against each other as bystanders - a test, a coup, a bad
         // name, an attack on somebody else (modifiers declared `third_party`, OpinionWitnesses) -
         // adds up to so much and no further, either way. Each is already weighed by how much it
@@ -626,6 +636,9 @@ public static class OpinionSystem
                 if (write < reasonCount) reasons.RemoveRange(write, reasonCount - write);
             }
 
+            // The pair's sway term (ForeignSway.OpinionTerm) joins the reasons' sum here, as Explain adds it.
+            var sway = ForeignSway.OpinionTerm(relation);
+            if (sway != 0f) baseSum += sway;
             scratch.BaseReasonSum[i] = baseSum;
             scratch.WitnessAgainst[i] = wAgainst;
             scratch.WitnessFor[i] = wFor;
@@ -778,6 +791,33 @@ public static class OpinionSystem
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, SettleQueue> SettleQueues = new();
+
+    /// <summary>
+    /// The batch settle of the weekly pass, on the relations given, on this thread: the same chunked
+    /// kernel the pass uses for two computer countries. For the tests that hold Explain to it.
+    /// </summary>
+    internal static void SettleInBatch(Campaign campaign, IReadOnlyList<DiplomaticRelation> relations)
+    {
+        if (campaign is null || relations is null) return;
+        var scratch = _workerScratch ??= new WorkerBatchScratch();
+        scratch.Pairs.Clear();
+        var imagesOn = SocialMemory.ImagesEnabled(campaign);
+        var greatPowers = AllianceSystem.GreatPowers(campaign);
+        var disputes = campaign.Caches.TerritorialDisputes;
+        disputes.WarmForTick(campaign);
+        var useDisputes = disputes.IsActiveFor(campaign);
+        for (var i = 0; i < relations.Count; i++)
+        {
+            var relation = relations[i];
+            var left = campaign.NationById(relation.A);
+            var right = campaign.NationById(relation.B);
+            if (left is null || right is null) continue;
+            scratch.Pairs.Add((relation, left, right));
+            if (scratch.Pairs.Count >= KernelChunkSize) FlushSettleChunk(campaign, scratch, imagesOn, greatPowers, disputes, useDisputes);
+        }
+        if (scratch.Pairs.Count > 0) FlushSettleChunk(campaign, scratch, imagesOn, greatPowers, disputes, useDisputes);
+        disputes.EndTick();
+    }
 
     /// <summary>
     /// Settle everything waiting, a relation a worker.

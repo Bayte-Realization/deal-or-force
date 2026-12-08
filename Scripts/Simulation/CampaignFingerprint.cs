@@ -67,10 +67,13 @@ public static partial class CampaignFingerprint
         MixDormantRelationsOrder(campaign, ref hash);
 
         if (parties) MixPartyIdeologyOrder(campaign, ref hash);
+        // The version of the sway data once a world has been filled (ForeignSway): 0 mixes nothing.
+        if (campaign.SwayVersion != 0) { MixText(ref hash, "sway_version"); Mix(ref hash, campaign.SwayVersion); }
         foreach (var nation in Ordered(campaign.Nations, nation => nation.Id))
         {
             MixNation(nation, longCampaignClock, ref hash);
             if (parties) MixNationParties(nation, ref hash);
+            MixNationSway(nation, ref hash);
         }
 
         foreach (var state in Ordered(campaign.States, state => state.MapIndex))

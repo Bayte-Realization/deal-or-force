@@ -276,6 +276,10 @@ static class LateGameForensicsTests
         a.PublicImages["nation:DED"] = new PublicImage { Esteem = 0.1f, Status = 0, LastReviewDay = 1 };
         a.PublicImages["nation:BBB"] = new PublicImage { Esteem = 0.005f, Incident = 0f, Status = 0, LastReviewDay = 0, LastIncidentDay = -1 };
         a.PublicImages["nation:ALY"] = new PublicImage { Esteem = 0.70f, Status = 1, LastReviewDay = 28 };
+        // Since foreign sway step 10 a computer with no programme worth starting runs a public campaign in a
+        // country it trades with: BBB campaigning among AAA's people is no longer an uninvolved nation, so
+        // the computer's campaigns are left out here (what is pruned is an image nobody works on).
+        c.Defines.SwayAiOutreach = false;
         for (var day = 0; day < 200; day++) c.TickDay();
         SocialMemory.Tick(c);
         Check(!a.PublicImages.ContainsKey("nation:DED"), "SocialMemory drops PublicImage of retired nation");
