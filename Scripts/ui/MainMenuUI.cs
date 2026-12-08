@@ -203,7 +203,7 @@ public partial class DealOrForceGame
     /// own name, which every table gives in that language ("Русский", not "Russian").
     /// </summary>
     private static string LanguageButtonLabel() =>
-        $"{Tr("Language")}: {Simulation.Loc.DisplayName(Simulation.Loc.Language)}";
+        $"{Tr("Language")}{DealOrForce.Simulation.Loc.Colon}{Simulation.Loc.DisplayName(Simulation.Loc.Language)}";
 
     private string SmoothingButtonLabel() =>
         Tr(_globe is null || _globe.MapSmoothing ? "Map smoothing: on" : "Map smoothing: off");

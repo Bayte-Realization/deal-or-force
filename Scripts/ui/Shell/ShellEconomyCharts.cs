@@ -137,15 +137,15 @@ internal static class ShellEconomyCharts
 
         s.GdpVal.Text = Fmt.Money(n.Gdp);
         s.GdpSub.Text = Loc.Format("shell.aaa.eco_base_weekly_fmt", Fmt.Money(n.Gdp / 52f));
-        s.GdpCard.TooltipText = Ui.Tip($"{Loc.Get("GDP")}: {Fmt.MoneyExact(n.Gdp)}\n{Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(n.Gdp / 52f))}");
+        s.GdpCard.TooltipText = Ui.Tip($"{Loc.Get("GDP")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(n.Gdp)}\n{Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(n.Gdp / 52f))}");
 
         s.PopVal.Text = Fmt.People(n.Population);
         s.PopSub.Text = Loc.Format("shell.aaa.regions_count_fmt", states.Length);
-        s.PopCard.TooltipText = Ui.Tip($"{Loc.Get("Population")}: {Fmt.PeopleExact(n.Population)}\n{Loc.Format("shell.aaa.regions_count_fmt", states.Length)}");
+        s.PopCard.TooltipText = Ui.Tip($"{Loc.Get("Population")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(n.Population)}\n{Loc.Format("shell.aaa.regions_count_fmt", states.Length)}");
 
         s.GdpPcVal.Text = gdpPc;
-        s.GdpPcSub.Text = $"{Loc.Get("Standard of living")}: {Fmt.Percent(n.StandardOfLiving)}";
-        s.GdpPcCard.TooltipText = Ui.Tip($"{Loc.Get("GDP per head")}: {gdpPc}\n{Loc.Get("Standard of living")}: {Fmt.Percent(n.StandardOfLiving)}");
+        s.GdpPcSub.Text = $"{Loc.Get("Standard of living")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(n.StandardOfLiving)}";
+        s.GdpPcCard.TooltipText = Ui.Tip($"{Loc.Get("GDP per head")}{DealOrForce.Simulation.Loc.Colon}{gdpPc}\n{Loc.Get("Standard of living")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(n.StandardOfLiving)}");
 
         s.BuildVal.Text = $"{running}/{slots}";
         s.BuildVal.AddThemeColorOverride("font_color", Ui.Colour(running > 0 ? "shell.state.info" : "shell.paper"));
@@ -417,7 +417,7 @@ internal static class ShellEconomyCharts
         var faint = Ui.Colour("shell.paper_faint");
         var bright = Ui.Colour("shell.paper");
         chart.DrawString(tabFont, new Vector2(2f, padT + 9f), Fmt.Money(hi), HorizontalAlignment.Right, padL - 6f, 10, faint);
-        chart.DrawString(tabFont, new Vector2(2f, Math.Clamp(yZero + 4f, padT + 18f, padT + ch - 2f)), "$0", HorizontalAlignment.Right, padL - 6f, 10, faint);
+        chart.DrawString(tabFont, new Vector2(2f, Math.Clamp(yZero + 4f, padT + 18f, padT + ch - 2f)), Fmt.Money(0f), HorizontalAlignment.Right, padL - 6f, 10, faint);
         chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(poly[6].Y + 4f, padT + 10f, padT + ch)), Fmt.Money(cur), HorizontalAlignment.Left, padR - 8f, 11, bright);
         if (MathF.Abs(yLim - poly[6].Y) > 13f)
             chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(yLim + 4f, padT + 10f, padT + ch)), Loc.Get("shell.ws.eco.chart_credit"), HorizontalAlignment.Left, padR - 8f, 10, Ui.Colour("shell.state.negative_text"));

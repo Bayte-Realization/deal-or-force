@@ -66,7 +66,7 @@
   "Study · {0}": "Étudier · {0}",
   "At once · {0}": "Aussitôt · {0}",
   "{0} {1} · {2} days · or {3} at once": "{0} {1} · {2} jours · ou {3} aussitôt",
-  "Alt with the wheel zooms; Ctrl with the wheel moves the view, and Shift makes it up and down.": "Alt + molette zoome ; Ctrl + molette décale la vue, et Maj l'oriente de haut en bas.",
+  "Alt with the wheel zooms; Ctrl with the wheel moves the view, and Shift makes it up and down.": "Alt + molette pour zoomer ; Ctrl + molette pour déplacer la vue, avec Maj pour la déplacer de haut en bas.",
   "Political credit": "Crédit politique",
   "Intensive field course": "Stage intensif en campagne",
   "Put the army's experience back into the army: a course under canvas that drills what it learned into the men who will use it.": "Réinvestir l'expérience de l'armée dans l'armée : un stage sous la tente qui inculque ses leçons à ceux qui s'en serviront.",
@@ -92,5 +92,5 @@
   "Closer": "Plus près",
   "{0}\n{1} of {2} · paid for in {3}": "{0}\n{1} sur {2} · payé en {3}",
   "{0} · army experience {1}, air {2}, sea {3} · political credit {4} ({5} a week) · {6}": "{0} · expérience terrestre {1}, air {2}, mer {3} · crédit politique {4} ({5}/sem.) · {6}",
-  "Alt with the wheel zooms; Ctrl with the wheel moves the view, the middle button drags it, and Shift makes Ctrl up and down.": "Alt + molette zoome ; Ctrl + molette décale la vue, le bouton central fait glisser le plan, et Maj oriente Ctrl verticalement."
+  "Alt with the wheel zooms; Ctrl with the wheel moves the view, the middle button drags it, and Shift makes Ctrl up and down.": "Alt + molette pour zoomer ; Ctrl + molette pour déplacer la vue, avec Maj pour la déplacer de haut en bas ; le bouton central fait glisser le plan."
 }

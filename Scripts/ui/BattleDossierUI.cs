@@ -305,7 +305,7 @@ public partial class DealOrForceGame
             Name = "BattlePhaseBadge",
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
             ClipContents = true,
-            TooltipText = Ui.Tip(Tr("shell.ws.battle.phase_header") + ": " + Tr(telemetry.PhaseLabel) + "\n" + Tr(telemetry.PhaseDescription)),
+            TooltipText = Ui.Tip(Tr("shell.ws.battle.phase_header") + DealOrForce.Simulation.Loc.Colon + Tr(telemetry.PhaseLabel) + "\n" + Tr(telemetry.PhaseDescription)),
             MouseFilter = MouseFilterEnum.Stop
         };
         var pbStyle = new StyleBoxFlat

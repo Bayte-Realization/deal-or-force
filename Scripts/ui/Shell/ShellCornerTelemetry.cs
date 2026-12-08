@@ -48,7 +48,7 @@ internal static class ShellCornerTelemetry
 
     public static string FormatGdpPerCapita(float gdpBillions, long population)
     {
-        if (gdpBillions <= 0f || population <= 0) return "$0";
+        if (gdpBillions <= 0f || population <= 0) return Fmt.Money(0f);
         var usd = (gdpBillions * 1_000_000_000.0) / population;
         if (usd >= 1000.0) return Fmt.Money(gdpBillions / population);
         return $"${Math.Round(usd).ToString("N0", Loc.Culture)}";
@@ -272,8 +272,8 @@ internal static class ShellCornerTelemetry
         return id switch
         {
             "Treasury" => ("Countries", summary.CountryCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "shell.paper", Loc.Get("Countries"), openScreen == "Economy"),
-            "GDP" => ("World GDP", gdpFig, gdpUnit, "shell.paper", $"{Loc.Get("World GDP")}: {Fmt.MoneyExact((float)summary.WorldGdp)}", openScreen == "Ledger"),
-            "Population" => ("World population", popFig, popUnit, "shell.paper", $"{Loc.Get("World population")}: {Fmt.PeopleExact(summary.WorldPopulation)}", openScreen == "Nation"),
+            "GDP" => ("World GDP", gdpFig, gdpUnit, "shell.paper", $"{Loc.Get("World GDP")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact((float)summary.WorldGdp)}", openScreen == "Ledger"),
+            "Population" => ("World population", popFig, popUnit, "shell.paper", $"{Loc.Get("World population")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(summary.WorldPopulation)}", openScreen == "Nation"),
             "Debt" => ("obs.ui.movements.cap", summary.LandlessMovementCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "shell.state.info", Loc.Get("obs.ui.movements.short_heading"), false),
             "Inflation" => ("Wars", summary.OpenWarCount.ToString(System.Globalization.CultureInfo.InvariantCulture), "", summary.OpenWarCount > 0 ? "shell.state.warning_text" : "shell.paper", Loc.Get("Wars"), openScreen == "Wars"),
             "Stability" => ("Average stability", $"{(int)MathF.Round(summary.AverageStability * 100f)}%", "", summary.AverageStability < 0.45f ? "shell.state.warning_text" : "shell.paper", Loc.Get("Average stability"), false),

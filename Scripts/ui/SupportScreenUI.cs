@@ -1085,7 +1085,7 @@ public partial class DealOrForceGame
         {
             var formation = _campaign.SupportFormations.Find(f => f.Id == refused.FormationId);
             var name = formation is not null ? Loc.Get(SupportTypeCatalog.Get(formation.TypeId)?.Name ?? formation.TypeId) : "#" + refused.FormationId;
-            lines.Add(name + ": " + (refused.RefusalArgs.Length == 0 ? Tr(refused.Refusal) : Loc.Format(refused.Refusal, refused.RefusalArgs)));
+            lines.Add(name + DealOrForce.Simulation.Loc.Colon + (refused.RefusalArgs.Length == 0 ? Tr(refused.Refusal) : Loc.Format(refused.Refusal, refused.RefusalArgs)));
         }
         var text = string.Join("\n", lines);
         var ok = command.Moved > 0 || previews.All(p => p.Accepted);

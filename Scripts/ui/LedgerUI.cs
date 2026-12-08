@@ -21,6 +21,7 @@ public partial class DealOrForceGame
     private StrategicBarChart _ledgerBarsB = null!;
     private string _ledgerTab = "Overview";
     private int _ledgerViewedNationId = -1;
+    private string _ledgerTabsLanguage = "";
     private readonly Dictionary<string, Button> _ledgerTabButtons = new(StringComparer.Ordinal);
 
     // Properties rather than fields: a mod's skin is layered in after this class is first
@@ -249,6 +250,13 @@ public partial class DealOrForceGame
     private void RefreshLedger()
     {
         if (_campaign is null || _ledgerLayer is null || !_ledgerLayer.Visible) return;
+        // The tabs are made once; a language chosen since then gets its words on them here.
+        if (_ledgerTabsLanguage != Simulation.Loc.Language)
+        {
+            _ledgerTabsLanguage = Simulation.Loc.Language;
+            foreach (var definition in CampaignUiCatalog.For("Ledger").Tabs)
+                if (_ledgerTabButtons.TryGetValue(definition.Id, out var tabButton)) tabButton.Text = Tr(definition.Label);
+        }
         if (!_ledgerTabButtons.ContainsKey(_ledgerTab))
             _ledgerTab = _ledgerTabButtons.Keys.FirstOrDefault() ?? "";
         if (_ledgerTab.Length == 0)
@@ -297,7 +305,7 @@ public partial class DealOrForceGame
         _ledgerSummary.Text = Simulation.Loc.Format(
             "{0}  ·  GDP {1}  ·  population {2}  ·  market access {3:P0}  ·  " +
             "treasury {4}  ·  {5} weekly observation(s)",
-            _ledgerTab.ToUpperInvariant(), SignedPercent(gdpTrend), SignedPercent(populationTrend),
+            Simulation.Loc.Get(CampaignUiCatalog.For("Ledger").Tabs.FirstOrDefault(t => t.Id == _ledgerTab)?.Label ?? _ledgerTab).ToUpper(Simulation.Loc.Culture), SignedPercent(gdpTrend), SignedPercent(populationTrend),
             nation.MarketAccess, Fmt.Money(nation.Treasury), samples.Count);
 
         // Named conditions belong where the player already reads the country's state -

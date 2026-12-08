@@ -460,6 +460,10 @@ public static class Loc
     private static int _readingFrenchRevision = -1;
     private static bool _readingFrench;
 
+    /// <summary>The colon between a label and its value, as code writes it: ": ", and in French the no-break
+    /// space before it ("Pétrole : États-Unis"), the way the tables set theirs.</summary>
+    public static string Colon => ReadingFrench ? FrenchTypography.NoBreakSpace + ": " : ": ";
+
     /// <summary>Whether the language being read is set the French way; kept until the catalogue changes.</summary>
     private static bool ReadingFrench
     {
@@ -831,7 +835,11 @@ public static class Loc
         var text = Get(key);
         if (arguments is null || arguments.Length == 0) return text;
         if (ReadingFrench) text = FrenchTypography.Elide(text, arguments);
-        try { return string.Format(CultureInfo.CurrentCulture, text, arguments); }
+        try
+        {
+            var formatted = string.Format(CultureInfo.CurrentCulture, text, arguments);
+            return ReadingFrench ? FrenchTypography.ResolvePlurals(formatted) : formatted;
+        }
         catch (FormatException) { return text; }
     }
 

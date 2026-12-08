@@ -149,7 +149,7 @@ internal static class ShellEconomyProductionMethods
                 var method = methods[i];
                 var isCurrent = string.Equals(active.Id, method.Id, StringComparison.OrdinalIgnoreCase);
                 var canUse = ProductionMethods.CanUse(world, nation, method, out var refusal);
-                if (!canUse && refusal.Length > 0) locked.Add(Loc.Get(method.Name) + ": " + refusal);
+                if (!canUse && refusal.Length > 0) locked.Add(Loc.Get(method.Name) + DealOrForce.Simulation.Loc.Colon + refusal);
                 var tip = Loc.Get(method.Name) + "\n" +
                           (string.IsNullOrEmpty(method.Description) ? "" : Loc.Get(method.Description) + "\n") +
                           FormatMethodDeltas(method) + Goods(method);

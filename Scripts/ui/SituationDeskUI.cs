@@ -118,7 +118,7 @@ public partial class DealOrForceGame
             chip.SetMeta("atlas_tab_button", true);
             chip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             chip.ClipText = false;
-            chip.TooltipText = Ui.Tip(Tr(DeskLensName(lens)) + ": " + Tr(DeskLensPurpose(lens)));
+            chip.TooltipText = Ui.Tip(Tr(DeskLensName(lens)) + DealOrForce.Simulation.Loc.Colon + Tr(DeskLensPurpose(lens)));
             chip.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.micro", 10)));
             StyleButton(chip, lens == _deskLens);
             lenses.AddChild(chip);
@@ -314,7 +314,7 @@ public partial class DealOrForceGame
             if (!GodotObject.IsInstanceValid(chip)) continue;
             var count = SituationDesk.Count(_campaign, player, lensId);
             chip.Text = Tr(DeskLensName(lensId)) + (count > 0 ? " " + count : "");
-            chip.TooltipText = Ui.Tip(Tr(DeskLensName(lensId)) + ": " + Tr(DeskLensPurpose(lensId)));
+            chip.TooltipText = Ui.Tip(Tr(DeskLensName(lensId)) + DealOrForce.Simulation.Loc.Colon + Tr(DeskLensPurpose(lensId)));
             StyleButton(chip, lensId == _deskLens);
         }
     }

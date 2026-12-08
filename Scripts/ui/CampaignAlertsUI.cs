@@ -290,7 +290,7 @@ public partial class DealOrForceGame
                          .OrderBy(a => AlertListRules.Urgency(a)))
             {
                 var explanation = alert.Situation is { } situation
-                    ? "\n\n" + string.Join("\n", situation.Facts.Take(3).Select(f => f.Label + ": " + f.Value)) +
+                    ? "\n\n" + string.Join("\n", situation.Facts.Take(3).Select(f => f.Label + DealOrForce.Simulation.Loc.Colon + f.Value)) +
                       "\n\n" + string.Join("\n", situation.Consequences.Take(1))
                     : "";
                 lines.Add(new AlertLine

@@ -672,12 +672,12 @@ public partial class DealOrForceGame
                 };
                 var chipTips = new[]
                 {
-                    $"{Tr("Capital")}: {CapitalName(nation)}",
+                    $"{Tr("Capital")}{DealOrForce.Simulation.Loc.Colon}{CapitalName(nation)}",
                     Simulation.Loc.Format("aaa.ui.picker_pop_tip_fmt", Fmt.PeopleExact(nation.Population), states),
                     Simulation.Loc.Format("aaa.ui.picker_gdp_tip_fmt", Fmt.MoneyExact(nation.Gdp), rank, gdpPc),
-                    $"{Tr("Treasury")}: {Fmt.MoneyExact(nation.Treasury)}",
-                    $"{Tr("Regions")}: {states.ToString("N0", Simulation.Loc.Culture)}",
-                    $"{Tr("Divisions")}: {divisions.ToString("0.#", Simulation.Loc.Culture)}"
+                    $"{Tr("Treasury")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(nation.Treasury)}",
+                    $"{Tr("Regions")}{DealOrForce.Simulation.Loc.Colon}{states.ToString("N0", Simulation.Loc.Culture)}",
+                    $"{Tr("Divisions")}{DealOrForce.Simulation.Loc.Colon}{divisions.ToString("0.#", Simulation.Loc.Culture)}"
                 };
                 var identityBrief = _campaign.FeatureEnabled("state_identity")
                     ? Simulation.StateIdentity.Brief(_campaign, nation)

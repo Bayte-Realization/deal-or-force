@@ -23,13 +23,13 @@ internal static class ShellCountryTelemetryView
 
         var states = world.StatesOf(nation);
         var regSub = Loc.Format("shell.aaa.regions_count_fmt", states.Length);
-        var popTip = $"{Loc.Get("Population")}: {Fmt.PeopleExact(nation.Population)}\n{regSub}";
+        var popTip = $"{Loc.Get("Population")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(nation.Population)}\n{regSub}";
         AddPillCard(ctx, grid, "icon_population", Loc.Get("Population"), Fmt.People(nation.Population),
             "shell.paper", regSub, "shell.paper_faint", popTip);
 
         var gdpPc = ShellCornerTelemetry.FormatGdpPerCapita(nation.Gdp, nation.Population);
         var gdpSub = Loc.Format("shell.aaa.per_capita_short_fmt", gdpPc);
-        var gdpTip = $"{Loc.Get("GDP")}: {Fmt.MoneyExact(nation.Gdp)}\n{Loc.Get("GDP per head")}: {gdpPc}";
+        var gdpTip = $"{Loc.Get("GDP")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(nation.Gdp)}\n{Loc.Get("GDP per head")}{DealOrForce.Simulation.Loc.Colon}{gdpPc}";
         AddPillCard(ctx, grid, "icon_gdp", Loc.Get("GDP"), Fmt.Money(nation.Gdp),
             "shell.brass_hi", gdpSub, "shell.paper_faint", gdpTip);
 
@@ -42,7 +42,7 @@ internal static class ShellCountryTelemetryView
             ? (nation.WeeklyBalance < -0.0005f ? "shell.state.negative_text" : "shell.state.positive")
             : "shell.paper_faint";
         var trTip = showTreasury
-            ? $"{Loc.Get("Treasury")}: {Fmt.MoneyExact(nation.Treasury)}\n{Loc.Get("Balance")}: {Fmt.MoneyDelta(nation.WeeklyBalance)}/{Loc.Get("week")}"
+            ? $"{Loc.Get("Treasury")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(nation.Treasury)}\n{Loc.Get("Balance")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyDelta(nation.WeeklyBalance)}/{Loc.Get("week")}"
             : Loc.Get("shell.aaa.intel_hidden");
         AddPillCard(ctx, grid, "icon_treasury", Loc.Get("Treasury"), trVal, trTok, balSub, balTok, trTip);
 
@@ -57,14 +57,14 @@ internal static class ShellCountryTelemetryView
                 : "shell.paper";
         var debtInflTip = showTreasury
             ? Loc.Format("shell.aaa.debt_ratio_tip_fmt", Fmt.MoneyExact(debt), $"{debtPct:0.1}%", Fmt.Percent(nation.Inflation))
-            : $"{Loc.Get("Inflation")}: {Fmt.Percent(nation.Inflation)}";
+            : $"{Loc.Get("Inflation")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(nation.Inflation)}";
         AddPillCard(ctx, grid, "icon_inflation", Loc.Get("shell.aaa.debt_and_inflation"),
             debtInflVal, debtInflTok, tooltip: debtInflTip);
 
         var reinfSub = nation.ReinforcementCapacity > 0
             ? Loc.Format("shell.aaa.reinf_short_fmt", Fmt.People(nation.ReinforcementCapacity))
             : "";
-        var manTip = $"{Loc.Get("Manpower")}: {Fmt.PeopleExact(nation.ManpowerReserve)}" +
+        var manTip = $"{Loc.Get("Manpower")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(nation.ManpowerReserve)}" +
             (nation.ReinforcementCapacity > 0
                 ? $"\n{Loc.Format("shell.clarity.reinf_rate_fmt", Fmt.People(nation.ReinforcementCapacity))}"
                 : "");

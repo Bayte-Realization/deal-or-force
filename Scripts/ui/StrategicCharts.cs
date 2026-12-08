@@ -44,13 +44,13 @@ public sealed partial class StrategicLineChart : Control
     public void SetData(string title, string subtitle, IReadOnlyList<int> days,
         IReadOnlyList<StrategicChartSeries> series, StrategicChartFormat format)
     {
-        _title = title;
-        _subtitle = subtitle;
+        _title = DealOrForce.Simulation.Loc.Get(title);
+        _subtitle = DealOrForce.Simulation.Loc.Get(subtitle);
         _days = days ?? Array.Empty<int>();
         _series = series ?? Array.Empty<StrategicChartSeries>();
         _format = format;
         _hoverIndex = -1;
-        TooltipText = Ui.Tip(subtitle);
+        TooltipText = Ui.Tip(_subtitle);
         QueueRedraw();
     }
 
@@ -324,11 +324,11 @@ public sealed partial class StrategicBarChart : Control
     public void SetData(string title, string subtitle, IReadOnlyList<StrategicBarEntry> entries,
         StrategicChartFormat format)
     {
-        _title = title;
-        _subtitle = subtitle;
+        _title = DealOrForce.Simulation.Loc.Get(title);
+        _subtitle = DealOrForce.Simulation.Loc.Get(subtitle);
         _entries = entries ?? Array.Empty<StrategicBarEntry>();
         _format = format;
-        TooltipText = Ui.Tip(subtitle);
+        TooltipText = Ui.Tip(_subtitle);
         _hover = -1;
         _scroll = 0f;
         QueueRedraw();

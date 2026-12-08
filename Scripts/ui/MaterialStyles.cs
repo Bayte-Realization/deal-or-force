@@ -106,7 +106,7 @@ internal static class MaterialStyles
         var style = new StyleBoxFlat
         {
             BgColor = new Color(InterfaceMaterials.ColourOf(material.Bottom, "#1B1C21")),
-            BorderColor = new Color(InterfaceMaterials.ColourOf(material.Border, "#0e0c0a")),
+            BorderColor = new Color(InterfaceMaterials.ColourOf(material.Border, "#0C0D10")),
             ContentMarginLeft = content[0], ContentMarginTop = content[1],
             ContentMarginRight = content[2], ContentMarginBottom = content[3]
         };

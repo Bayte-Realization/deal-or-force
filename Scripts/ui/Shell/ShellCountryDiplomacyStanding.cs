@@ -226,7 +226,7 @@ internal static class ShellCountryDiplomacyStanding
         var op = (int)MathF.Round(CampaignDiplomacy.ReadOrNeutral(world, subject.Id, target.Id).Opinion);
         var tip = $"{target.DisplayName} ({target.Tag})\n" +
                   (string.IsNullOrEmpty(spec.Detail) ? "" : $"{spec.Detail} · ") +
-                  $"{Loc.Get("Opinion")}: {op:+0;-0;0}\n{Loc.Get("shell.dip.flag_tile_tip")}";
+                  $"{Loc.Get("Opinion")}{DealOrForce.Simulation.Loc.Colon}{op:+0;-0;0}\n{Loc.Get("shell.dip.flag_tile_tip")}";
 
         var tile = new Button
         {

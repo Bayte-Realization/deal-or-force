@@ -11,5 +11,5 @@
   "plural": "single",
   "fonts": ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Zen Hei", "WenQuanYi Micro Hei", "PingFang SC"],
   "direction": "ltr",
-  "coverage": 44
+  "coverage": 100
 }

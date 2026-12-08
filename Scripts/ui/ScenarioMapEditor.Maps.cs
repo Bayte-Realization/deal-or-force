@@ -139,7 +139,7 @@ public partial class ScenarioMapEditor
         _switchShade = null;
         SelectMapFormat(Draft.MapId);
         _mapFormat.Disabled = false;
-        _status.Text = Loc.Get("Could not open the scenario on that map") + ": " + message;
+        _status.Text = Loc.Get("Could not open the scenario on that map") + DealOrForce.Simulation.Loc.Colon + message;
     }
 
     private void SelectMapFormat(string mapId)

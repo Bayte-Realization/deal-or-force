@@ -77,11 +77,11 @@ internal static class ShellRegionVisualsView
         var ageSegments = new List<StackSegment>(3)
         {
             new(Loc.Get("shell.reg_age_young"), Math.Max(0f, state.YoungShare), Ui.Colour("shell.state.positive"),
-                $"{Loc.Get("shell.reg_age_young")}: {Fmt.Percent(state.YoungShare)}"),
+                $"{Loc.Get("shell.reg_age_young")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(state.YoungShare)}"),
             new(Loc.Get("shell.reg_age_work"), Math.Max(0f, working), Ui.Colour("shell.state.info"),
-                $"{Loc.Get("shell.reg_age_work")}: {Fmt.Percent(working)}"),
+                $"{Loc.Get("shell.reg_age_work")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(working)}"),
             new(Loc.Get("shell.reg_age_old"), Math.Max(0f, state.OldShare), Ui.Colour("shell.state.warning"),
-                $"{Loc.Get("shell.reg_age_old")}: {Fmt.Percent(state.OldShare)}")
+                $"{Loc.Get("shell.reg_age_old")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(state.OldShare)}")
         };
         AddStackedBar(ctx, bodyRows, ageSegments, height: 11f, maxChips: 3, showLegend: true);
 
@@ -256,7 +256,7 @@ internal static class ShellRegionVisualsView
                 var nm = DemographyCatalog.CultureName(c.Culture);
                 var sw = ParseSwatch(def?.Colour, FallbackSwatch(i));
                 var share = c.Size / (double)Math.Max(1L, state.Population);
-                segs.Add(new StackSegment($"{nm} {share:P0}", c.Size, sw, $"{nm}: {Fmt.PeopleExact(c.Size)} ({share:P1})"));
+                segs.Add(new StackSegment($"{nm} {share:P0}", c.Size, sw, $"{nm}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(c.Size)} ({share:P1})"));
             }
             AddStackedBar(ctx, bodyRows, segs, height: 10f, maxChips: maxChips, showLegend: !includeItemRows);
             if (includeItemRows)
@@ -283,7 +283,7 @@ internal static class ShellRegionVisualsView
                 var nm = DemographyCatalog.ReligionName(f.Denomination);
                 var sw = ParseSwatch(def?.Colour, FallbackSwatch(i + 2));
                 var share = f.Size / (double)Math.Max(1L, state.Population);
-                fSegs.Add(new StackSegment($"{nm} {share:P0}", f.Size, sw, $"{nm}: {Fmt.PeopleExact(f.Size)} ({share:P1})"));
+                fSegs.Add(new StackSegment($"{nm} {share:P0}", f.Size, sw, $"{nm}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(f.Size)} ({share:P1})"));
             }
             AddStackedBar(ctx, bodyRows, fSegs, height: 10f, maxChips: maxChips, showLegend: !includeItemRows);
             if (includeItemRows)
@@ -313,11 +313,11 @@ internal static class ShellRegionVisualsView
             var cSegs = new List<StackSegment>(3)
             {
                 new($"{Loc.Get("shell.ws.reg.class_lower")} {lower / (double)classTotal:P0}", lower, Ui.Colour("shell.paper_faint"),
-                    $"{Loc.Get("shell.ws.reg.class_lower")}: {Fmt.PeopleExact(lower)} ({lower / (double)classTotal:P1})"),
+                    $"{Loc.Get("shell.ws.reg.class_lower")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(lower)} ({lower / (double)classTotal:P1})"),
                 new($"{Loc.Get("shell.ws.reg.class_middle")} {middle / (double)classTotal:P0}", middle, Ui.Colour("shell.state.info"),
-                    $"{Loc.Get("shell.ws.reg.class_middle")}: {Fmt.PeopleExact(middle)} ({middle / (double)classTotal:P1})"),
+                    $"{Loc.Get("shell.ws.reg.class_middle")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(middle)} ({middle / (double)classTotal:P1})"),
                 new($"{Loc.Get("shell.ws.reg.class_upper")} {upper / (double)classTotal:P0}", upper, Ui.Colour("shell.brass_hi"),
-                    $"{Loc.Get("shell.ws.reg.class_upper")}: {Fmt.PeopleExact(upper)} ({upper / (double)classTotal:P1})")
+                    $"{Loc.Get("shell.ws.reg.class_upper")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(upper)} ({upper / (double)classTotal:P1})")
             };
             AddStackedBar(ctx, bodyRows, cSegs, height: 9f, maxChips: 3, showLegend: true);
         }

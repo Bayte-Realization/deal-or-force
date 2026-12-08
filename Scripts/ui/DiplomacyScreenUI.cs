@@ -969,7 +969,7 @@ public partial class DealOrForceGame
         {
             var era = GeopoliticalCycle.CurrentEraRegime(_campaign);
             var eraName = Simulation.Loc.Get(EraDisplayKey(era));
-            _diplomacyEraLabel.Text = $"{Simulation.Loc.Get("dyn.ui.global_era_label")}: {eraName}";
+            _diplomacyEraLabel.Text = $"{Simulation.Loc.Get("dyn.ui.global_era_label")}{DealOrForce.Simulation.Loc.Colon}{eraName}";
             _diplomacyEraLabel.AddThemeColorOverride("font_color", Ui.Colour(EraModalColorToken(era)));
             _diplomacyEraBadge.TooltipText = Ui.Tip(Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
         }
@@ -1453,7 +1453,7 @@ public partial class DealOrForceGame
             meter.AddThemeStyleboxOverride("fill", new StyleBoxFlat
                 { BgColor = Ui.Colour(strained ? "state.warning" : "state.positive") });
             meter.TooltipText = Ui.Tip(string.Join("\n", why.Entries.Select(e =>
-                $"{Tr(e.Source)}: {e.Value:+0%;-0%;0%}")));
+                $"{Tr(e.Source)}{DealOrForce.Simulation.Loc.Colon}{e.Value:+0%;-0%;0%}")));
             _diplomacyPactRows.AddChild(meter);
             var council = new PanelContainer { Name = "AllianceCouncil" };
             council.AddThemeStyleboxOverride("panel", new StyleBoxFlat {
@@ -1818,7 +1818,7 @@ public partial class DealOrForceGame
             pill.TooltipText = Ui.Tip(tip);
             flow.AddChild(pill);
         }
-        AddPill($"{Simulation.Loc.Get("dyn.ui.global_era_label")}: {eraName}", EraShellColorToken(era),
+        AddPill($"{Simulation.Loc.Get("dyn.ui.global_era_label")}{DealOrForce.Simulation.Loc.Colon}{eraName}", EraShellColorToken(era),
             Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
         if (isOwn || world.Player is not { } player || player.Id == nation.Id) return;
 
@@ -1864,7 +1864,7 @@ public partial class DealOrForceGame
         if (rel is not null && rel.TruceUntil > world.ElapsedDays)
         {
             var rem = rel.TruceUntil - world.ElapsedDays;
-            AddNote($"{Simulation.Loc.Get("dyn.ui.truce_row_label")}: {Simulation.Loc.Format("dyn.ui.truce_days_remaining_fmt", rem)}",
+            AddNote($"{Simulation.Loc.Get("dyn.ui.truce_row_label")}{DealOrForce.Simulation.Loc.Colon}{Simulation.Loc.Format("dyn.ui.truce_days_remaining_fmt", rem)}",
                 "shell.state.info", Simulation.Loc.Format("dyn.ui.truce_tip_fmt", rem, rel.TruceUntil));
         }
         var ourLost = CountLostHomeland(world, player, nation, out var ourNames);

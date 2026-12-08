@@ -67,7 +67,7 @@ public partial class DealOrForceGame
             : TextServer.OverrunBehavior.NoTrimming;
         item.Value.HorizontalAlignment = clipValue ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         item.Value.AddThemeColorOverride("font_color", Ui.Colour(token));
-        item.Row.TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? Tr(caption) + ": " + value : tooltip);
+        item.Row.TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? Tr(caption) + DealOrForce.Simulation.Loc.Colon + value : tooltip);
         _countryCardRows.MoveChild(item.Row, _countryCardRows.GetChildCount() - 1);
     }
 

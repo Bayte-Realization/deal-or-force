@@ -34,7 +34,7 @@ internal static class ShellCountryOutlookView
                 ClipContents = true,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,
                 FocusMode = Control.FocusModeEnum.None,
-                TooltipText = Ui.Tip($"{title}: {capital}")
+                TooltipText = Ui.Tip($"{title}{DealOrForce.Simulation.Loc.Colon}{capital}")
             };
             btn.AddThemeStyleboxOverride("normal", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 2, 6, 2, 6, 2));
             btn.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 6, 2, 6, 2));

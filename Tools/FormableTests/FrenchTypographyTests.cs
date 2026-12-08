@@ -32,6 +32,7 @@ public static class FrenchTypographyTests
             Masculine();
             Plurals();
             Phone();
+            Crutches();
             Table();
         }
         finally
@@ -97,8 +98,52 @@ public static class FrenchTypographyTests
             $"no English word and no mouse in a French phone hint ('{globe}')");
         Check(MobileTextAdapter.Adapt("Clique pour redéployer tout le groupe. Échap annule.", true, language: "french") ==
               "Touche pour redéployer tout le groupe. Retour annule.", "clique and Échap become touche and Retour");
+        // Whole phrases, not word swaps: the French a phone reads has to be French.
+        foreach (var (from, to) in new[]
+        {
+            ("Clic droit pour marcher ou attaquer · Maj+clic droit ajoute une étape", "Appui long pour marcher ou attaquer"),
+            ("La molette zoome ; ZQSD ou les touches configurées déplacent la vue.", "Le pincement zoome ; ZQSD ou les touches configurées déplacent la vue."),
+            ("Tu dessines le traité sur la carte avec le bouton gauche de la souris : les provinces", "Tu dessines le traité sur la carte avec le doigt : les provinces"),
+            ("Le clic droit sur la province arrête une marche.", "L'appui long sur la province arrête une marche."),
+            ("Clique sur une région du pays sur la carte.", "Touche une région du pays sur la carte."),
+            ("Clique de nouveau sur le bouton en surbrillance pour confirmer.", "Touche de nouveau le bouton en surbrillance pour confirmer."),
+            ("La reconnaissance survole le territoire ennemi, en temps de guerre.", "La reconnaissance survole le territoire ennemi, en temps de guerre."),
+            ("Alt + molette pour zoomer ; Ctrl + molette pour déplacer la vue, avec Maj de haut en bas.", "Pince pour zoomer, glisse pour déplacer la vue."),
+        })
+        {
+            var got = MobileTextAdapter.Adapt(from, true, language: "french");
+            Check(got == to, $"phone French '{from}' reads '{got}' (wanted '{to}')");
+        }
+        var dump = Environment.GetEnvironmentVariable("DOF_DUMP_PHONE_FRENCH");
+        if (!string.IsNullOrEmpty(dump))
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var key in Loc.Keys("french"))
+            {
+                var text = Loc.TextIn("french", key);
+                if (string.IsNullOrEmpty(text)) continue;
+                var adapted = MobileTextAdapter.Adapt(text, true, language: "french");
+                if (adapted != text) lines.Add(text.Replace('\n', ' ') + " => " + adapted.Replace('\n', ' '));
+            }
+            System.IO.File.WriteAllLines(dump, lines);
+        }
         Check(MobileTextAdapter.Adapt("Treasury : 12", true, language: "english") == "Treasury: 12",
             "English keeps its own cleanup");
+    }
+
+    static void Crutches()
+    {
+        Check(FrenchTypography.ResolvePlurals("0 unité(s) civile(s) → 3 militaire(s)") == "0 unité civile → 3 militaires",
+            "nought is singular and three is plural, each (s) by the number before it");
+        Check(FrenchTypography.ResolvePlurals("12 critique(s) · 1 guerre(s) affichée(s) · 2 semaine(s)") == "12 critiques · 1 guerre affichée · 2 semaines",
+            "critique(s), guerre(s) affichée(s) and semaine(s) lose the crutch");
+        Check(FrenchTypography.ResolvePlurals("1" + Nbsp + "234 jour(s)") == "1" + Nbsp + "234 jours", "a number with a thousands space counts as the large number it is");
+        Loc.Language = "french";
+        Check(Loc.Colon == Nbsp + ": ", "French writes its colon after a no-break space");
+        Check(Loc.Format("{0} day(s)", 1) == "1 jour" && Loc.Format("{0} day(s)", 3) == "3 jours", "Loc.Format resolves the crutch in French");
+        Loc.Language = "english";
+        Check(Loc.Colon == ": ", "English writes its colon as it always did");
+        Check(Loc.Format("{0} day(s)", 3) == "3 day(s)", "and keeps the text it was given");
     }
 
     static void Table()

@@ -27,7 +27,7 @@ internal static class ShellCountryAuditCardsView
         {
             CustomMinimumSize = new Vector2(0, 20),
             ClipContents = true,
-            TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? $"{safeKey}: {safeVal}" : tooltip)
+            TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? $"{safeKey}{DealOrForce.Simulation.Loc.Colon}{safeVal}" : tooltip)
         };
         row.AddThemeConstantOverride("separation", 6);
 

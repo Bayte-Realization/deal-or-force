@@ -292,7 +292,7 @@ internal static class ShellRegionAuditCardsView
                 Loc.Get("shell.audit.conquest_acceptance"), a.ConquestAcceptanceShare, accTxt,
                 a.ConquestStallReason.Length > 0 ? Ui.Colour("shell.state.warning") : Ui.Colour("shell.state.info"),
                 a.ConquestStallReason.Length > 0
-                    ? $"{Loc.Get("shell.audit.conquest_acceptance")}: {Fmt.Percent(a.ConquestAcceptanceShare)}\n{Loc.Get(a.ConquestStallReason)}"
+                    ? $"{Loc.Get("shell.audit.conquest_acceptance")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(a.ConquestAcceptanceShare)}\n{Loc.Get(a.ConquestStallReason)}"
                     : Loc.Get("shell.audit.conquest_acceptance_tip"));
         }
 

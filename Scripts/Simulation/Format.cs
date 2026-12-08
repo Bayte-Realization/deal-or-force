@@ -43,7 +43,7 @@ public static class Fmt
         if (magnitude >= 1f) return Unit("fmt.money.B", "${0}B", billions.ToString("0.##", Digits));
         if (magnitude >= 0.1f) return Unit("fmt.money.M", "${0}M", (billions * 1000f).ToString("0", Digits));
         if (magnitude >= 0.001f) return Unit("fmt.money.M", "${0}M", (billions * 1000f).ToString("0.#", Digits));
-        if (magnitude <= 0.0000005f) return "$0";
+        if (magnitude <= 0.0000005f) return Unit("fmt.money.zero", "${0}", "0");
         return Unit("fmt.money.k", "${0}k", (billions * 1_000_000f).ToString("0.#", Digits));
     }
 
