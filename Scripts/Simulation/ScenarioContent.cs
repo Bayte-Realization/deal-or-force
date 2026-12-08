@@ -22,11 +22,32 @@ public static class ScenarioContent
 
     public static bool IsActive => _folders.Count != 0;
 
-    /// <summary>Read these folders from now on; null or empty is the base world.</summary>
-    public static void Use(IEnumerable<string> folders) =>
-        _folders = folders is null ? Array.Empty<string>() : folders.Where(f => !string.IsNullOrWhiteSpace(f)).ToArray();
+    /// <summary>
+    /// Read these folders from now on; null or empty is the base world. Returns whether the list changed, and when it
+    /// did the three catalogues that read <c>common</c> through it - technologies, era ladders, availability tables -
+    /// are read again at once, so the world's answers do not depend on which door it was entered by (a new game,
+    /// a loaded save, a 2024 game after an era one in the same process), with or without mods.
+    /// A mod-driven start runs <c>ModLoader.ApplyCampaignData</c> after this and lays its own files over them.
+    /// </summary>
+    public static bool Use(IEnumerable<string> folders)
+    {
+        var next = folders is null ? Array.Empty<string>() : folders.Where(f => !string.IsNullOrWhiteSpace(f)).ToArray();
+        if (next.SequenceEqual(_folders, StringComparer.OrdinalIgnoreCase)) return false;
+        _folders = next;
+        ReloadCatalogs();
+        return true;
+    }
 
-    public static void Clear() => _folders = Array.Empty<string>();
+    /// <summary>The base world again; returns whether anything was read before.</summary>
+    public static bool Clear() => Use(null);
+
+    /// <summary>The catalogues the content folders feed that the data pass of a new game would reset.</summary>
+    public static void ReloadCatalogs()
+    {
+        TechnologyCatalog.ResetCatalog();
+        EraSets.ResetCatalog();
+        Availability.ResetCatalog();
+    }
 
     /// <summary>
     /// The data files the content folders hold in one <c>common</c> category, folder by folder in list order,

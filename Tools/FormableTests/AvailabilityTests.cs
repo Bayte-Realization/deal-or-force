@@ -48,6 +48,7 @@ public static class AvailabilityTests
             TheEraSurvivesASave();
             NothingAllocates();
             TheAddOnLayer();
+            TheAddOnWorldWithoutAModLoader();
         }
         finally
         {
@@ -365,6 +366,76 @@ public static class AvailabilityTests
         }
         Check(!Availability.HasRules && EraSets.Count == 0, "after 2024 is built again the add-on's ladder and table are gone");
         Check(ResearchSystem.AvailableTo(Campaign.CreateBootstrap(73), Campaign.CreateBootstrap(73).NationByTag("POL")!).Count() > 0, "and research is the 2024 research");
+    }
+
+    /// <summary>
+    /// The entry doors: a world with content is built WITHOUT the mod loader's data pass (the main-menu path of a player
+    /// with no mods), saved, the process falls back to 2024 and loads it. Research must answer the same on every door.
+    /// </summary>
+    private static void TheAddOnWorldWithoutAModLoader()
+    {
+        var repo = FindRepo();
+        var source = Path.Combine(repo, "game", "scenarios", "_eras", "modern_history", "content", "common");
+        var root = Path.Combine(Path.GetTempPath(), "dof-availability-door-" + Guid.NewGuid().ToString("N"));
+        var saves = Path.Combine(root, "saves");
+        try
+        {
+            foreach (var folder in new[] { "eras", "availability", "technologies" })
+            foreach (var file in Directory.GetFiles(Path.Combine(source, folder), "*.json"))
+            {
+                var target = Path.Combine(root, "scenarios", "_eras", "modern_history", "content", "common", folder, Path.GetFileName(file));
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target);
+            }
+            var manifestFile = Path.Combine(root, "scenarios", "era_door", "scenario.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(manifestFile)!);
+            File.WriteAllText(manifestFile, """
+            { "id": "era_door", "name": "Era door", "history": "2024", "player_country": "SRB", "listed": false,
+              "era_set": "modern_history", "era": "industrial",
+              "content": ["../_eras/modern_history/content/"] }
+            """);
+            ScenarioHistory.RegisterScenario("era_door", Path.GetDirectoryName(manifestFile)!);
+            var world = ScenarioCatalog.CreateBaseCampaign(42, manifestFile);
+            Check(ScenarioContent.Folders.Count == 1 && Availability.HasRules && EraSets.Count > 0,
+                "a world entered without the mod loader's data pass has the add-on's ladder and table at once");
+            // The saved world is the small rack on the same scenario id: the real world has no tactical map in a test.
+            var rack = ExclaveSupplyTests.Rack();
+            rack.ScenarioId = "era_door";
+            rack.OwnWorld = true;
+            rack.ScenarioMeta = world.ScenarioMeta?.Clone();
+            var serbia = rack.Nations[0];
+            var before = new[]
+            {
+                Availability.Allowed(rack, serbia, "units", "armored_corps"),
+                Availability.Allowed(rack, serbia, "governments", "technocracy"),
+                Availability.Allowed(rack, serbia, "buildings", "RailNetwork"),
+            };
+            Check(before.Contains(false), "and it refuses something an industrial world has not reached: " + string.Join(",", before));
+            SaveSystem.Save(saves, "door", rack, "");
+            // A fresh process on the 2024 door: nothing of the era world is left in the catalogues.
+            ScenarioHistory.UseBase();
+            Check(!Availability.HasRules && EraSets.Count == 0, "going back to 2024 drops the ladder and the table without any data pass");
+            var loaded = SaveSystem.Load(saves, "door", "", rack.ProvinceMap.ProvinceCount).Campaign;
+            Check(Availability.HasRules && EraSets.Count > 0, "loading the save brings the ladder and the table back");
+            var again = loaded.Nations[0];
+            var after = new[]
+            {
+                Availability.Allowed(loaded, again, "units", "armored_corps"),
+                Availability.Allowed(loaded, again, "governments", "technocracy"),
+                Availability.Allowed(loaded, again, "buildings", "RailNetwork"),
+            };
+            Check(before.SequenceEqual(after), "the loaded world answers as the built one did: " + string.Join(",", after));
+        }
+        finally
+        {
+            ScenarioHistory.UseBase();
+            ModOverlayPolicy.SetScenarioLayer(null);
+            ModOverlayPolicy.Reset();
+            ProvinceOwnership.ResetCatalog();
+            new ModLoader().ApplyCampaignData(Campaign.CreateBootstrap(20261208));
+            try { if (Directory.Exists(root)) Directory.Delete(root, true); } catch { }
+        }
+        Check(!Availability.HasRules && EraSets.Count == 0, "and 2024 afterwards is the plain 2024");
     }
 
     private static string FindRepo()
