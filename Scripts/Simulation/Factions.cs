@@ -59,6 +59,12 @@ public sealed class FactionDefinition
     /// is cut out of do ("population"). Zero: whatever its carved regions hold.
     /// </summary>
     public long Population;
+    /// <summary>
+    /// The economy under it in billions ("gdp"), when the parent's output per head says nothing about
+    /// it: Gaza cut out of Israel came out with Israel's productivity, a hundred billion. Its treasury
+    /// is the parent's in the same proportion. Unset: the parent's share by people.
+    /// </summary>
+    public float Gdp = float.NaN;
     /// <summary>Additional wartime formations stood up for the parent government when this civil war opens.</summary>
     public int ParentFighters;
     /// <summary>Factions against which this faction joins its parent's active war as a co-belligerent (e.g. STC fighting HTH alongside YEM).</summary>
@@ -266,6 +272,7 @@ public static class Factions
             if (Number(row, "army_share") is { } share) definition.ArmyShare = M.Clamp01(share);
             if (row.TryGetProperty("fighters", out var fighters) && fighters.TryGetInt32(out var men)) definition.Fighters = Math.Max(0, men);
             if (row.TryGetProperty("population", out var people) && people.TryGetInt64(out var living)) definition.Population = Math.Max(0, living);
+            if (Number(row, "gdp") is { } gdp) definition.Gdp = MathF.Max(0.01f, gdp);
             if (row.TryGetProperty("parent_fighters", out var parentFighters) && parentFighters.TryGetInt32(out var parentMen)) definition.ParentFighters = Math.Max(0, parentMen);
             definition.CoBelligerentAgainst = Strings(row, "co_belligerent_against").Select(tag => tag.ToUpperInvariant()).ToList();
             if (Number(row, "stability") is { } stability) definition.Stability = M.Clamp01(stability);
@@ -1023,8 +1030,8 @@ public static class Factions
         var people = own.Sum(state => Math.Max(0L, state.Population));
         var share = M.Clamp01(people / (float)parentPopulation);
         born.Population = people;
-        born.Gdp = MathF.Max(0.01f, parent.Gdp * share);
-        born.Treasury = MathF.Max(0f, parent.Treasury * share);
+        born.Gdp = float.IsNaN(definition.Gdp) ? MathF.Max(0.01f, parent.Gdp * share) : definition.Gdp;
+        born.Treasury = MathF.Max(0f, parent.Treasury * (float.IsNaN(definition.Gdp) ? share : M.Clamp01(definition.Gdp / MathF.Max(0.01f, parent.Gdp))));
         born.ManpowerReserve = parent.ManpowerReserve * share;
         if (own.Length > 0) born.Urbanisation = own.Average(state => state.Urbanization);
         SecessionResearch.Inherit(campaign, parent, born, own, parentPopulation);

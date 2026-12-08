@@ -16,6 +16,8 @@
 //                   as the faction's own "seasoned insurgency"
 //   listed_by    the states that list it as a terrorist or sanctioned organisation: they never arm it
 //   fighters     its own men under arms, stood up as formations of 15 000
+//   gdp          the economy under it in billions, when the parent's output per head says nothing
+//                about it (Gaza cut out of Israel); its treasury is the parent's in that proportion
 //   claims_state it means to rule the whole country: with the government's capital and half
 //                its ground in hand, the government falls and the faction becomes the state
 //
@@ -73,12 +75,16 @@
         [[37.0, 36.55], [37.05, 36.68], [37.45, 36.67], [37.7, 36.7], [38.05, 36.86], [38.0, 36.7], [37.8, 36.62], [37.7, 36.4], [37.55, 36.27], [37.3, 36.3], [37.12, 36.43]],
         [[38.75, 36.72], [39.45, 36.72], [40.1, 36.88], [40.25, 36.82], [40.15, 36.5], [39.3, 36.42], [38.85, 36.45]]
       ],
+      // The front with Damascus had stood since 2020 under Turkish guard: a ceasefire, not a war.
+      // With the war open, Turkey joined it on the second day and went on to take Syria apart.
       "claims_state": true,
-      "relation": "war", "war_name": "Syrian Civil War",
+      "relation": "truce", "truce_days": 330, "war_name": "Syrian Civil War",
       "parent_modifier": "syrian_army_overstretched",
       "army_share": 0.0, "fighters": 50000, "parent_fighters": 30000, "militia": 4, "population": 1900000,
       "stability": 0.42, "war_support": 0.82,
-      "overlord": "TUR", "subject_type": "client"
+      // Not "client": a client may be absorbed, and the computer in Ankara integrated these zones
+      // into Turkey within five weeks. Turkey never annexed them.
+      "overlord": "TUR", "subject_type": "associated_state"
     },
     {
       "id": "syrian_salvation_government", "tag": "HTS", "name": "Syrian Salvation Government",
@@ -89,12 +95,12 @@
       "areas": [
         [[36.1, 36.05], [36.35, 36.3], [36.55, 36.27], [36.67, 36.24], [36.85, 36.26], [36.95, 36.15], [36.8, 36.0], [36.72, 35.85], [36.62, 35.68], [36.45, 35.62], [36.3, 35.7], [36.25, 35.82], [36.12, 35.92]]
       ],
-      // The December 2024 posture: the Aleppo countryside taken in the first weeks of the
-      // offensive and held as occupied ground, so the front with Damascus opens at Hama
-      // rather than at Idlib - the fall of the capital still has to be fought for.
-      "holds_regions": ["sy_hl"],
+      // The line of 1 January 2024: Idlib alone, behind the Moscow ceasefire of March 2020.
+      // Shelling and drone strikes crossed it every week, but the front had not moved for four
+      // years; Aleppo was the government's until the offensive of 27 November 2024, day 331.
+      // (This entry used to open with Aleppo held, the posture of that December.)
       "claims_state": true,
-      "relation": "war", "war_name": "Syrian Civil War",
+      "relation": "truce", "truce_days": 330, "war_name": "Syrian Civil War",
       "parent_modifier": "syrian_army_overstretched",
       "army_share": 0.0, "fighters": 65000, "parent_fighters": 30000, "militia": 5, "population": 3400000,
       "stability": 0.52, "war_support": 0.92,
@@ -466,6 +472,25 @@
       "militia": 2,
       "stability": 0.55,
       "war_support": 0.5
+    },
+    // Gaza, 1 January 2024: the war of 7 October was in its thirteenth week, the Israeli army in
+    // the north of the Strip and in Khan Younis, Hamas still holding Rafah and the central camps.
+    // The province map draws the Strip as one Israeli-held province (ownership.csv), so the
+    // government Hamas had run there since 2007 is cut out of it whole. Its political bureau in
+    // Doha stays the landless movement of common/movements (HMS): the same organisation, two
+    // actors, as the Houthi movement and Ansar Allah's Sanaa are.
+    {
+      "id": "hamas_gaza", "tag": "GZA", "name": "Hamas government in Gaza",
+      "description": "The administration Hamas has run in the Gaza Strip since it drove out the Palestinian Authority in 2007, and its Qassam Brigades. On 7 October 2023 they attacked southern Israel, killing about 1,200 people and taking some 250 hostages; Israel answered with the war that has since levelled much of the Strip. The United States, the European Union, the United Kingdom and others list Hamas as a terrorist organisation.",
+      "parent": "ISR", "colour": "#3f8f4f",
+      "capital": "Gaza City", "capital_at": [34.47, 31.52],
+      "government": "theocracy", "ideology": "theocratic_rule", "peoples": ["palestinian"],
+      "regions": ["ps_gza"],
+      "relation": "war", "war_name": "Israel-Hamas War",
+      "army_share": 0.0, "fighters": 25000, "militia": 3, "stability": 0.25, "war_support": 0.9,
+      // About $2.5 billion: the Strip's output before the war, less what the war had already destroyed.
+      "gdp": 2.5,
+      "patrons": ["IRN"], "listed_by": ["USA", "GBR", "CAN", "DEU", "FRA", "AUS"]
     }
   ],
 
@@ -492,16 +517,20 @@
     { "between": ["SDF", "SYR"], "structural": 40, "tension": 50, "grievance": [40, 35] },
     { "between": ["LNA", "LBY"], "structural": 62, "tension": 74, "grievance": [50, 50] },
     { "between": ["LNA", "TUR"], "structural": 35, "tension": 45 },
-    { "between": ["RSF", "EGY"], "structural": 25, "tension": 48 }
+    { "between": ["RSF", "EGY"], "structural": 25, "tension": 48 },
+    // Fatah and Hamas: the fighting of 2007 and every reconciliation since that came to nothing.
+    { "between": ["GZA", "PSE"], "structural": 40, "tension": 45, "grievance": [25, 25] }
   ],
 
   "sponsorships": [
-    { "sponsor": "RUS", "client": "SYR", "war": ["SYR", "HTS"], "level": 3 },
-    { "sponsor": "IRN", "client": "SYR", "war": ["SYR", "HTS"], "level": 2 },
+    // Idlib and the Turkish-held north open under ceasefires (a truce, no war on the first day), so
+    // nobody is arming a side of them yet; the backers of a war that reopens are the computer's to choose.
     { "sponsor": "USA", "client": "SDF", "war": ["SYR", "SDF"], "level": 2 },
-    { "sponsor": "TUR", "client": "SIG", "war": ["SYR", "SIG"], "level": 2 },
-    { "sponsor": "QAT", "client": "HTS", "war": ["SYR", "HTS"], "level": 1 },
-    { "sponsor": "TUR", "client": "HTS", "war": ["SYR", "HTS"], "level": 2 },
+    // Gaza: American munitions under the standing aid and the emergency transfers of late 2023,
+    // German arms licences; Iranian money and know-how for Hamas, little that could cross in.
+    { "sponsor": "USA", "client": "ISR", "war": ["ISR", "GZA"], "level": 2 },
+    { "sponsor": "DEU", "client": "ISR", "war": ["ISR", "GZA"], "level": 1 },
+    { "sponsor": "IRN", "client": "GZA", "war": ["ISR", "GZA"], "level": 1 },
     { "sponsor": "ARE", "client": "RSF", "war": ["SDN", "RSF"], "level": 2 },
     { "sponsor": "IRN", "client": "HTH", "war": ["YEM", "HTH"], "level": 2 },
     { "sponsor": "SAU", "client": "YEM", "war": ["YEM", "HTH"], "level": 2 },

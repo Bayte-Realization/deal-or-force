@@ -820,7 +820,7 @@ public static class SubjectInteractions
         campaign.MarkStrategicChange();
     }
 
-    public static void TickSubjectWeek(Campaign campaign, Nation overlord, Nation subject)
+    public static void TickSubjectWeek(Campaign campaign, Nation overlord, Nation subject, bool week = true)
     {
         if (campaign is null || overlord is null || subject is null) return;
 
@@ -851,8 +851,9 @@ public static class SubjectInteractions
             Execute(campaign, overlord, subject, SubjectInteractionKind.ToggleIntegration, out _);
         if (!subject.IsSubject) return;
 
-        // Integration progress when active
-        if (subject.SubjectIntegrating)
+        // Integration progress when active: a week's step and a week's price, once a week
+        // (SubjectSystem.TickStages). The rest of this method is the subject's temper, daily.
+        if (subject.SubjectIntegrating && week)
         {
             if (subject.LibertyDesire > 0.65f || overlord.Treasury < 0f)
             {

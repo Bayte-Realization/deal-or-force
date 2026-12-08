@@ -25,8 +25,9 @@ public static class Scenario1986Tests
 {
     public const string Id = "1986";
 
-    /// <summary>2024 on day 0, CreateBootstrap(42): the fingerprint ScenarioPipelineTests records.</summary>
-    private const ulong Base2024Seed42DayZero = 15476982517201904408UL;
+    /// <summary>2024 on day 0, CreateBootstrap(42): the fingerprint ScenarioPipelineTests records
+    /// (moved on 8 December 2026 with the conflicts of 1 January 2024; it was 15476982517201904408).</summary>
+    private const ulong Base2024Seed42DayZero = 3274945665040818386UL;
 
     private static void Check(bool ok, string label)
     {
