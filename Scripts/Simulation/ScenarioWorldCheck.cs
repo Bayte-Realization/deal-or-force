@@ -174,11 +174,14 @@ public static class ScenarioWorldCheck
     private static void Tags(Campaign campaign, ScenarioWorld world, Report report)
     {
         var missing = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        // A faction its history founds on a later day (Aden, 13 January 1986) is a country of this
+        // world that the first morning does not have yet.
+        var later = new HashSet<string>(Factions.All.Where(faction => faction.Date.Length > 0).Select(faction => faction.Tag), StringComparer.OrdinalIgnoreCase);
         foreach (var (tag, where) in NamedTags(campaign, world))
         {
             if (tag.Length == 0) { report.Failures.Add(where); continue; }
             if (string.Equals(tag, CountryMerges.Nobody, StringComparison.OrdinalIgnoreCase)) continue;
-            if (campaign.NationByTag(tag) is null) missing.TryAdd(tag, where);
+            if (campaign.NationByTag(tag) is null && !later.Contains(tag)) missing.TryAdd(tag, where);
         }
         foreach (var (tag, where) in missing) report.Failures.Add($"{where} names {tag}, which this world does not have");
         // The roster's merges and the scenario's province rows were checked as the world was built.

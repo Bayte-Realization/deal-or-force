@@ -90,6 +90,25 @@ public sealed class FactionDefinition
     /// government's capital and most of its ground takes the state (Factions.TakeOver).
     /// </summary>
     public bool ClaimsState;
+    /// <summary>
+    /// The day it is founded when that is not the first morning (<c>"date": "1986-01-13"</c>): the
+    /// Aden fighting of January 1986, which began twelve days into the scenario. Empty: the first morning.
+    /// </summary>
+    public string Date = "";
+    /// <summary>
+    /// The day it takes the state if it still stands at war with its parent then
+    /// (<c>"takes_state_on": "1986-01-26"</c>): the National Resistance Army in Kampala. The history
+    /// happens unless the play has already gone another way.
+    /// </summary>
+    public string TakesStateOn = "";
+    /// <summary>
+    /// Countries that fight on the parent's side from the day the war opens, each with fighters of its
+    /// own stood up at the parent's capital (<c>"parent_allies": [{"tag": "SOV", "fighters": 108000}]</c>):
+    /// the Soviet army in Afghanistan, the Vietnamese in Cambodia, the Cubans in Angola.
+    /// </summary>
+    public List<(string Tag, int Fighters)> ParentAllies = new();
+    /// <summary>Countries that fight on the faction's side (<c>"allies"</c>, the same shape): South Africa with UNITA.</summary>
+    public List<(string Tag, int Fighters)> Allies = new();
 }
 
 /// <summary>
@@ -232,6 +251,13 @@ public static class Factions
                 definition.Insurgency = insurgency.GetBoolean();
             if (row.TryGetProperty("claims_state", out var claims) && claims.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 definition.ClaimsState = claims.GetBoolean();
+            definition.Date = Text(row, "date");
+            definition.TakesStateOn = Text(row, "takes_state_on");
+            foreach (var (key, date) in new[] { ("date", definition.Date), ("takes_state_on", definition.TakesStateOn) })
+                if (date.Length > 0 && !TryDay(date, out _))
+                    errors?.Add($"history/factions: '{definition.Id}' {key} '{date}' is not a date (yyyy-mm-dd).");
+            definition.ParentAllies = Belligerents(row, "parent_allies");
+            definition.Allies = Belligerents(row, "allies");
             definition.Areas = Rings(row, "areas");
             definition.Except = Rings(row, "except");
             definition.Holds = Rings(row, "holds");
@@ -261,7 +287,7 @@ public static class Factions
         var founded = new List<Nation>();
         foreach (var definition in All)
         {
-            if (campaign.NationByTag(definition.Tag) is not null) continue;
+            if (campaign.NationByTag(definition.Tag) is not null || NotYet(campaign, definition)) continue;
             var born = Found(campaign, definition);
             if (born is not null) founded.Add(born);
         }
@@ -343,6 +369,7 @@ public static class Factions
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (campaign?.ProvinceMap is null) yield break;
+        Calendar(campaign);
         foreach (var _ in SettleDefenselessRebelRemnantsStages(campaign)) yield return 0;
         if (Campaign.StageOverdue()) yield return 0;
         if (campaign.ElapsedDays % 7 != 4 || !campaign.FeatureEnabled("de_facto_factions")) yield break;
@@ -437,6 +464,16 @@ public static class Factions
                 if (!stillFighting) stance.Stance = DiplomaticStance.Neutral;
             }
         }
+
+        // Third countries written into this war stand down with it: left at war with a side that has no war
+        // to make peace in, their troops would never go home.
+        if (Of(faction) is { } written && written.ParentAllies.Count + written.Allies.Count > 0)
+            foreach (var (tag, other) in written.ParentAllies.Select(a => (a.Tag, faction)).Concat(written.Allies.Select(a => (a.Tag, parent))))
+            {
+                if (campaign.NationByTag(tag) is not { } ally || Warfare.LiveWars(campaign).Any(w => !w.Ended && w.Opposes(ally.Id, other.Id))) continue;
+                if (CampaignDiplomacy.Peek(campaign, ally.Id, other.Id) is { Stance: DiplomaticStance.AtWar } stance)
+                    stance.Stance = DiplomaticStance.Neutral;
+            }
 
         // It is the state now: its name, its seat, its colour, and the peoples it is for.
         var formerName = faction.Name;
@@ -1087,6 +1124,62 @@ public static class Factions
         }
     }
 
+    /// <summary>
+    /// The third countries of every faction's war, or of one faction's. After the opening deployment on
+    /// purpose: a country at war is deployed with its whole army to that war, and the Union's would have
+    /// stood in Afghanistan to the last division. It joins afterwards, its army stays where it was posted,
+    /// and only the expeditionary brigades written for it stand at the front.
+    /// </summary>
+    internal static void JoinAllies(Campaign campaign, Nation only = null)
+    {
+        var nations = campaign.Nations;
+        for (var i = 0; i < nations.Count; i++)
+        {
+            var born = nations[i];
+            if (only is not null && born.Id != only.Id) continue;
+            if (Of(born) is not { } definition || definition.ParentAllies.Count + definition.Allies.Count == 0) continue;
+            if (campaign.NationById(born.SecededFromId) is not { } parent) continue;
+            var war = Warfare.LiveWars(campaign).FirstOrDefault(w => !w.Ended && w.Opposes(parent.Id, born.Id));
+            if (war is null) continue;
+            foreach (var (tag, fighters) in definition.ParentAllies) Join(campaign, war, tag, fighters, parent, born);
+            foreach (var (tag, fighters) in definition.Allies) Join(campaign, war, tag, fighters, born, parent);
+        }
+    }
+
+    /// <summary>Brigades stood up after the opening deployment have no province yet: they stand at the capital given.</summary>
+    private static void Post(Campaign campaign, int from, Nation at)
+    {
+        for (var index = from; index < campaign.Armies.Count; index++)
+        {
+            var army = campaign.Armies[index];
+            if (army.ProvinceId > 0) continue;
+            army.Latitude = at.CapitalLatitude;
+            army.Longitude = at.CapitalLongitude;
+            if (at.CapitalProvinceId > 0) army.ProvinceId = at.CapitalProvinceId;
+        }
+    }
+
+    /// <summary>
+    /// A country that fights a faction's war from its first day on one side (<paramref name="side"/>)
+    /// against the other: at war with it, in the war's coalition, and with fighters of its own stood
+    /// up at the capital of the side it fights for - Soviet divisions round Kabul.
+    /// </summary>
+    private static void Join(Campaign campaign, StrategicWar war, string tag, int fighters, Nation side, Nation enemy)
+    {
+        var ally = campaign.NationByTag(tag);
+        if (ally is null || ally.Id == side.Id || ally.Id == enemy.Id || war.Involves(ally.Id)) return;
+        if (war.IsAttacking(side.Id)) war.AttackerAllies.Add(ally.Id);
+        else war.DefenderAllies.Add(ally.Id);
+        var relation = CampaignDiplomacy.Get(campaign, ally.Id, enemy.Id);
+        relation.Stance = DiplomaticStance.AtWar;
+        OpinionSystem.Remember(campaign, relation, "fought_a_war");
+        campaign.MarkWarsChanged();
+        if (fighters <= 0) return;
+        var first = campaign.Armies.Count;
+        StandUp(campaign, ally, fighters);
+        Post(campaign, first, side);
+    }
+
     private static void Answer(Campaign campaign, FactionDefinition definition, Nation born)
     {
         var overlord = campaign.NationByTag(definition.Overlord);
@@ -1266,5 +1359,97 @@ public static class Factions
             if (points.Count >= 3) result.Add(points.ToArray());
         }
         return result;
+    }
+
+    /// <summary><c>[{"tag": "SOV", "fighters": 108000}]</c>, or a plain list of tags for countries that send nobody of their own.</summary>
+    private static List<(string Tag, int Fighters)> Belligerents(JsonElement row, string key)
+    {
+        var result = new List<(string, int)>();
+        if (!row.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) return result;
+        foreach (var item in array.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.String && item.GetString() is { Length: > 0 } plain) result.Add((plain.ToUpperInvariant(), 0));
+            else if (item.ValueKind == JsonValueKind.Object && Text(item, "tag") is { Length: > 0 } tag)
+                result.Add((tag.ToUpperInvariant(), item.TryGetProperty("fighters", out var men) && men.TryGetInt32(out var count) ? Math.Max(0, count) : 0));
+        }
+        return result;
+    }
+
+    /// <summary>A "yyyy-mm-dd" date as the day it names.</summary>
+    private static bool TryDay(string text, out DateTime day) =>
+        DateTime.TryParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out day);
+
+    private static DateTime Today(Campaign campaign)
+    {
+        var year = Math.Clamp(campaign.Date.Year, 1, 9999);
+        var month = Math.Clamp(campaign.Date.Month, 1, 12);
+        return new DateTime(year, month, Math.Clamp(campaign.Date.Day, 1, DateTime.DaysInMonth(year, month)));
+    }
+
+    /// <summary>Whether a dated faction is not yet due on the day the world is at.</summary>
+    private static bool NotYet(Campaign campaign, FactionDefinition definition) =>
+        definition.Date.Length > 0 && TryDay(definition.Date, out var day) && Today(campaign) < day;
+
+    // ------------------------------------------------------------------ the calendar
+
+    /// <summary>
+    /// The factions with a day of their own (<see cref="FactionDefinition.Date"/>,
+    /// <see cref="FactionDefinition.TakesStateOn"/>), looked at every day; none in 2024's history,
+    /// where this returns at once. A dated faction is founded on its day, or in the month after it
+    /// when its ground was not to be had that morning; on the day it takes the state, a faction that
+    /// still stands at war with its parent takes it. What the play has already changed stays changed:
+    /// a faction gone by then takes nothing, and one founded early by a mod is not founded twice.
+    /// </summary>
+    private static void Calendar(Campaign campaign)
+    {
+        if (campaign.ElapsedDays <= 0) return;
+        var catalog = All;
+        List<FactionDefinition> dated = null;
+        for (var i = 0; i < catalog.Count; i++)
+            if (catalog[i].Date.Length > 0 || catalog[i].TakesStateOn.Length > 0) (dated ??= new()).Add(catalog[i]);
+        if (dated is null) return;
+        var today = Today(campaign);
+        foreach (var definition in dated)
+        {
+            if (definition.Date.Length > 0 && TryDay(definition.Date, out var founding) && today >= founding &&
+                today <= founding.AddDays(30) && campaign.NationByTag(definition.Tag) is null &&
+                campaign.FeatureEnabled("de_facto_factions") && ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions))
+            {
+                var brigades = campaign.Armies.Count;
+                var born = Found(campaign, definition);
+                if (born is not null)
+                {
+                    SettlePopulation(campaign, born);
+                    campaign.LocateCapitals(preserveExisting: true);
+                    campaign.InvalidateStateIndex();
+                    Post(campaign, brigades, born);
+                    JoinAllies(campaign, born);
+                    foreach (var war in Warfare.LiveWars(campaign).Where(w => !w.Ended && w.Involves(born.Id)).ToList())
+                        FrontPlanner.ReassignAi(campaign, war);
+                    campaign.MarkStrategicChange();
+                    campaign.MarkMapChanged();
+                    DiagnosticLogs.Write("simulation", $"FACTION_DATED {born.Tag} parent={definition.Parent} day={campaign.ElapsedDays}");
+                }
+            }
+            if (definition.TakesStateOn.Length > 0 && TryDay(definition.TakesStateOn, out var takeover) && today >= takeover &&
+                campaign.NationByTag(definition.Tag) is { SecededFromId: >= 0 } faction && !campaign.Fallen.Contains(faction.Id) &&
+                // Not the player's country: their war is theirs to lose, whatever the date in history.
+                campaign.NationById(faction.SecededFromId) is { IsHuman: false } parent && !campaign.Fallen.Contains(parent.Id) && parent.Movement is null &&
+                Warfare.LiveWars(campaign).FirstOrDefault(w => !w.Ended && w.Involves(faction.Id) && w.Involves(parent.Id) &&
+                                                               w.Opposes(faction.Id, parent.Id)) is { } civilWar)
+            {
+                // Ground of the faction's own that the government's troops still occupy is the faction's again.
+                // The takeover moves what the government owns; left in its name, an occupied province let the
+                // government in exile walk back the same day (Restoration takes ground it "controls", and the
+                // rest of the homeland with it): Okello was in Kampala again by evening.
+                for (var province = 1; province <= campaign.ProvinceMap.ProvinceCount; province++)
+                    if (campaign.ProvinceController[province] == (ushort)parent.MapIndex &&
+                        campaign.ProvinceMap.ProvinceToNation[province] == (ushort)faction.MapIndex)
+                        campaign.SetProvinceController(province, (ushort)faction.MapIndex);
+                TakeOver(campaign, faction, parent, civilWar);
+                DiagnosticLogs.Write("simulation", $"FACTION_TOOK_STATE {faction.Tag} parent={parent.Tag} day={campaign.ElapsedDays}");
+            }
+        }
     }
 }

@@ -1,0 +1,118 @@
+// The leaders of the factions of 1986 (history/factions/1986): who stood at the head of each insurgency
+// on 1 January 1986, or, for a collective leadership, its best-known commander. The Ismail wing of the
+// Yemeni Socialist Party (YSP) is led by al-Beidh, with al-Attas, who became head of state after the
+// fighting, as the head of its government; the National Resistance Army (NRA) by Museveni, who is
+// sworn in as President of Uganda on 29 January 1986. Game side's choice; for the data studio to review.
+{
+  "MJH": {
+    "head_of_state": "Burhanuddin Rabbani",
+    "state_age": 45,
+    "state_trait": "ideologue"
+  },
+  "CDK": {
+    "head_of_state": "Norodom Sihanouk",
+    "state_age": 63,
+    "state_trait": "diplomat",
+    "head_of_government": "Son Sann",
+    "gov_age": 74,
+    "gov_trait": "diplomat"
+  },
+  "UNI": {
+    "head_of_state": "Jonas Savimbi",
+    "state_age": 51,
+    "state_trait": "veteran_commander"
+  },
+  "RNM": {
+    "head_of_state": "Afonso Dhlakama",
+    "state_age": 32,
+    "state_trait": "veteran_commander"
+  },
+  "SPL": {
+    "head_of_state": "John Garang",
+    "state_age": 40,
+    "state_trait": "veteran_commander"
+  },
+  "EPL": {
+    "head_of_state": "Romedan Mohammed Nur",
+    "state_age": 45,
+    "state_trait": "ideologue"
+  },
+  "TPL": {
+    "head_of_state": "Sebhat Nega",
+    "state_age": 46,
+    "state_trait": "ideologue"
+  },
+  "HZB": {
+    "head_of_state": "Subhi al-Tufayli",
+    "state_age": 38,
+    "state_trait": "ideologue"
+  },
+  "CNT": {
+    "head_of_state": "Adolfo Calero",
+    "state_age": 54,
+    "state_trait": "hawk"
+  },
+  "FML": {
+    "head_of_state": "Joaquin Villalobos",
+    "state_age": 34,
+    "state_trait": "veteran_commander"
+  },
+  "URN": {
+    "head_of_state": "Rolando Moran",
+    "state_age": 56,
+    "state_trait": "ideologue"
+  },
+  "SNP": {
+    "head_of_state": "Abimael Guzman",
+    "state_age": 51,
+    "state_trait": "ideologue"
+  },
+  "FRC": {
+    "head_of_state": "Manuel Marulanda",
+    "state_age": 55,
+    "state_trait": "veteran_commander"
+  },
+  "LTT": {
+    "head_of_state": "Velupillai Prabhakaran",
+    "state_age": 31,
+    "state_trait": "iron_hand"
+  },
+  "KHL": {
+    "head_of_state": "Manbir Singh Chaheru",
+    "state_age": 30,
+    "state_trait": "hawk"
+  },
+  "NRA": {
+    "head_of_state": "Yoweri Museveni",
+    "state_age": 41,
+    "state_trait": "reformer"
+  },
+  "IRA": {
+    "head_of_state": "Kevin McKenna",
+    "state_age": 40,
+    "state_trait": "hawk"
+  },
+  "ETA": {
+    "head_of_state": "Txomin Iturbe",
+    "state_age": 42,
+    "state_trait": "hawk"
+  },
+  "NPA": {
+    "head_of_state": "Rodolfo Salas",
+    "state_age": 38,
+    "state_trait": "ideologue"
+  },
+  "GNT": {
+    "head_of_state": "Goukouni Oueddei",
+    "state_age": 41,
+    "state_trait": "veteran_commander"
+  },
+  "YSP": {
+    "head_of_state": "Ali Salim al-Beidh",
+    "state_age": 46,
+    "state_trait": "ideologue",
+    "head_of_government": "Haidar Abu Bakr al-Attas",
+    "gov_age": 46,
+    "gov_trait": "technocrat"
+  }
+}

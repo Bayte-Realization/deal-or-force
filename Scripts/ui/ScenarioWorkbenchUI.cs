@@ -271,13 +271,13 @@ public partial class DealOrForceGame
             editHint.Text = Tr(edit.Disabled ? "Generated scenarios: use Edit current world on map to create a copy." :
                 "Workspace scenarios save in place; base and mod scenarios become independent copies.");
             openError.Text = "";
-            detailsName.Text = chosen?.Name ?? "";
+            detailsName.Text = chosen is null ? "" : Tr(chosen.Name);
             detailsPicture.Texture = chosen is null ? null : ScenarioPicture(chosen.Id);
             hero.Visible = chosen is not null;
             detailsFacts.Text = ScenarioFacts(chosen);
             detailsFacts.Visible = detailsFacts.Text.Length > 0;
             detailsId.Text = chosen is null ? "" : Tr("Identifier") + ": " + chosen.Id;
-            detailsDescription.Text = chosen?.Description ?? "";
+            detailsDescription.Text = chosen is null ? "" : Tr(chosen.Description);
             detailsSource.Text = chosen is null ? "" : Tr("Source") + ": " +
                 (string.IsNullOrEmpty(chosen.WorldFile) ? Tr("Built into the game") : Tr("An authored world file"));
             detailsEdit.Text = chosen is null ? "" : detailsId.Text + " · " + detailsSource.Text + "\n" + (

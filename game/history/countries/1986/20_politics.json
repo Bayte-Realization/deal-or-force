@@ -1274,7 +1274,7 @@
     ]
   },
   "KOR": {
-    "government": "military_junta",
+    "government": "presidential_republic",
     "ideology": "conservatism",
     "primary_cultures": [
       "korean"
@@ -1739,7 +1739,7 @@
     ]
   },
   "PAK": {
-    "government": "military_junta",
+    "government": "presidential_republic",
     "ideology": "traditionalism",
     "primary_cultures": [
       "punjabi"

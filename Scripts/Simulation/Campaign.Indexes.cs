@@ -572,6 +572,7 @@ public sealed partial class Campaign
         {
             Warfare.RebuildFronts(this);
             StrategicDeploymentPlanner.Deploy(this);
+            Factions.JoinAllies(this);
             InitialDeploymentCompleted = true;
             FrontPlanner.AssignAi(this);
             // The long-range forces the world opens with: the artillery that exists, the

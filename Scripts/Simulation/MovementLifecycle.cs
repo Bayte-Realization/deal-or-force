@@ -52,7 +52,7 @@ public static class MovementLifecycle
         var reviewed = 0;
         foreach (var definition in MovementCatalog.All)
         {
-            if (!definition.CanEmerge || definition.Template) continue;
+            if (!definition.CanEmerge || definition.Template || !definition.BelongsTo(campaign)) continue;
             if (reviewed > 0 && (reviewed % 4 == 0 || Campaign.StageOverdue())) yield return 0;
             reviewed++;
             var nation = campaign.Nations.FirstOrDefault(n => n.Movement?.Id == definition.Id);
