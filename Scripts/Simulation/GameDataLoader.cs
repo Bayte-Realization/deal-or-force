@@ -264,7 +264,7 @@ public static class GameDataLoader
     /// <summary>The shipped data documents itself with comments, so every reader allows them.</summary>
     public static readonly JsonDocumentOptions ForgivingJson = DataDocumentParser.ForgivingJson;
 
-    private static readonly Dictionary<string, PropertyInfo> DefinesProperties =
+    internal static readonly Dictionary<string, PropertyInfo> DefinesProperties =
         typeof(Defines).GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.CanWrite)
             .ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);

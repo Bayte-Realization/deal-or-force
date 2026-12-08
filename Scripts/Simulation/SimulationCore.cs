@@ -682,6 +682,12 @@ public sealed partial class Campaign
     /// the flags that are on. Null for every other campaign, whose rules follow from what it is.
     /// </summary>
     public HashSet<string> ScenarioFlags;
+
+    /// <summary>
+    /// What sits over the saved defines (<see cref="DefinesLayers"/>): the scenario's patches, the era layer and the
+    /// pinned names. Never saved; null for 2024 and for any world that has none of them.
+    /// </summary>
+    internal DefinesLayerState DefinesLayerState;
     /// <summary>
     /// Built by the generator from history and the map's tables rather than read from a world file:
     /// the 2024 world and every scenario that brings its own. What the checks that used to read

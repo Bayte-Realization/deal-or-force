@@ -137,10 +137,11 @@ public static class ScenarioLibrary
 
         // The scenario's patch over the defines: an own world took it before it was built; a world
         // file or a scenario on 2024's world takes it over what it was made with.
-        if (!campaign.OwnWorld && manifest is { DefinesJson.Length: > 0 })
+        if (!campaign.OwnWorld && manifest is not null)
         {
             var errors = new List<string>();
-            GameDataLoader.ApplyDefinesPatch(campaign.Defines, manifest.DefinesJson, errors);
+            var world = ScenarioWorld.From(manifest, entry.ManifestFile);
+            DefinesLayers.SetScenarioPatches(campaign, world.DefinesPatches(errors), errors);
             foreach (var error in errors) DiagnosticLogs.Write("errors", $"SCENARIO_RULE {entry.Id}: {error}");
         }
 

@@ -146,6 +146,37 @@ public sealed class ScenarioWorld
         return found;
     }
 
+    /// <summary>
+    /// The scenario's patch over the defines (layer 3 of <see cref="DefinesLayers"/>), as JSON objects in the order they
+    /// apply: each content folder's <c>common/defines</c> files in the order the manifest lists the folders (file-name
+    /// order within one), then the manifest's own <c>defines</c> - so what the scenario says beats what its add-ons say.
+    /// A file that does not read is named in <paramref name="errors"/> and left out.
+    /// </summary>
+    public List<string> DefinesPatches(ICollection<string> errors = null)
+    {
+        var patches = new List<string>();
+        foreach (var folder in ContentFolders(null))
+        {
+            var directory = Path.Combine(folder, "common", "defines");
+            if (!Directory.Exists(directory)) continue;
+            foreach (var file in StructuredData.Files(directory, SearchOption.TopDirectoryOnly).OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using var document = DataDocumentParser.ParseDataDocument(file);
+                    if (document.RootElement.ValueKind == JsonValueKind.Object) patches.Add(document.RootElement.GetRawText());
+                    else errors?.Add($"defines: {Path.GetFileName(file)} is not an object");
+                }
+                catch (Exception e) when (e is JsonException or IOException or InvalidDataException)
+                {
+                    errors?.Add($"defines: {Path.GetFileName(file)}: {e.Message}");
+                }
+            }
+        }
+        if (Manifest is { DefinesJson.Length: > 0 }) patches.Add(Manifest.DefinesJson);
+        return patches;
+    }
+
     /// <summary>A path the manifest names, from the package, then from the scenario's own folder; null if it leaves both.</summary>
     public string PackagePath(string relative)
     {

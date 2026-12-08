@@ -120,7 +120,7 @@ public static class Program
                 return 2;
             }
             var value = Convert.ChangeType(pair[1], property.PropertyType, CultureInfo.InvariantCulture);
-            property.SetValue(campaign.Defines, value);
+            DefinesLayers.Pin(campaign, property.Name, value);
             Console.WriteLine($"  define {pair[0]} = {value}");
         }
 

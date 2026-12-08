@@ -217,8 +217,7 @@ public static class ScenarioCatalog
         campaign.OwnWorld = true;
         campaign.ScenarioFlags = new HashSet<string>(world.Flags, StringComparer.OrdinalIgnoreCase);
         if (world.Manifest is null) return;
-        if (world.Manifest.DefinesJson.Length > 0)
-            GameDataLoader.ApplyDefinesPatch(campaign.Defines, world.Manifest.DefinesJson, errors);
+        DefinesLayers.SetScenarioPatches(campaign, world.DefinesPatches(errors), errors);
         if (world.Manifest.TryResolveStartDate(out var start, out _))
         {
             campaign.Defines.StartYear = start.Year;
