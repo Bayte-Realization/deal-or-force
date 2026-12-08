@@ -5,9 +5,9 @@
 **Глобальная стратегия про весь мир — с утра 1 января 2024 года.**
 Играть можно за любую страну на карте. Остальными управляет компьютер, и в большинстве действий
 он отдаёт те же команды, что и игрок; [оставшиеся различия](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
-убираются по одному, и первыми — те, что касаются мира. Версия **PortAlpha 0.10.2.0**.
+убираются по одному, и первыми — те, что касаются мира. Версия **PortAlpha 0.10.2.1**.
 
-[![PortAlpha 0.10.2.0](https://img.shields.io/badge/PortAlpha-0.10.2.0-2f6fb3)](docs/CHANGELOG_0.10.2.0_RU.md)
+[![PortAlpha 0.10.2.1](https://img.shields.io/badge/PortAlpha-0.10.2.1-2f6fb3)](docs/CHANGELOG_0.10.2.1_RU.md)
 [![Движок](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -34,7 +34,9 @@
 - **Android**: сборки в магазинах пока нет. Проект сборки для телефона —
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); на телефоне
   игра работает на CoreCLR.
-- Что изменилось: [список изменений PortAlpha 0.10.2.0](docs/CHANGELOG_0.10.2.0_RU.md) (мир письменным договором,
+- Что изменилось: [список изменений PortAlpha 0.10.2.1](docs/CHANGELOG_0.10.2.1_RU.md) (мир 1986 года на малых картах
+  нарисован верно, список настроек на телефоне),
+  [список изменений PortAlpha 0.10.2.0](docs/CHANGELOG_0.10.2.0_RU.md) (мир письменным договором,
   партии и выборы, влияние за границей, Газа и Сирия в 2024 году, двенадцать языков, тестовый сценарий 1986 года),
   [список изменений PortAlpha 0.9.4.3](docs/CHANGELOG_0.9.4.3_RU.md) (окна модов, двенадцать
   проходов симуляции для модов с кодом, скорость и исправления),

@@ -194,17 +194,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.10.2.0", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.10.2.0", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("8 декабря 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("8 December 2026", StringComparison.Ordinal) &&
+    Check(ruMarkdown.Contains("PortAlpha 0.10.2.1", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.10.2.1", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("9 декабря 2026", StringComparison.Ordinal) &&
+          enMarkdown.Contains("9 December 2026", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Godot 4.8 RC 2", StringComparison.Ordinal) &&
           enMarkdown.Contains("Godot 4.8 RC 2", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 29 → 30", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 29 → 30", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Мир как письменный договор", StringComparison.Ordinal) &&
-          enMarkdown.Contains("Peace as a written treaty", StringComparison.Ordinal),
-        "Both PortAlpha 0.10.2.0 changelogs carry the 8 December 2026 date, the Android version code and the peace treaties");
+          ruMarkdown.Contains("`versionCode` 30 → 31", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 30 → 31", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("Исправления", StringComparison.Ordinal) &&
+          enMarkdown.Contains("Fixes", StringComparison.Ordinal),
+        "Both PortAlpha 0.10.2.1 changelogs carry the 9 December 2026 date, the Android version code and the fixes");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
@@ -213,9 +213,9 @@ try
         {
             var ruDoc = LauncherNotes.Render(ruMarkdown, Brushes.AntiqueWhite, Brushes.WhiteSmoke, Brushes.LightGray, Brushes.SkyBlue);
             var enDoc = LauncherNotes.Render(enMarkdown, Brushes.AntiqueWhite, Brushes.WhiteSmoke, Brushes.LightGray, Brushes.SkyBlue);
-            Check(ruDoc.Blocks.Count >= 12 && ruDoc.Blocks.OfType<List>().Any(),
+            Check(ruDoc.Blocks.Count >= 6 && ruDoc.Blocks.OfType<List>().Any(),
                 "LauncherNotes.Render builds multi-block FlowDocument for real RU changelog");
-            Check(enDoc.Blocks.Count >= 12 && enDoc.Blocks.OfType<List>().Any(),
+            Check(enDoc.Blocks.Count >= 6 && enDoc.Blocks.OfType<List>().Any(),
                 "LauncherNotes.Render builds multi-block FlowDocument for real EN changelog");
 
             const string syntaxProbe = "# Title\n\nDate line\n\n---\n\n> Quoted summary\n\n1. First **nested `Code` bold** item\n2. Second item\n\n- Bullet item\n";
