@@ -685,12 +685,15 @@ float planned_border(float province, vec2 uv) {
     vec2 neighbor_lookup = (vec2(mod(neighbor, 256.0), floor(neighbor / 256.0)) + 0.5) / 256.0;
     // Decode this lookup directly: map_id's repeating raster sampler is incompatible
     // with repeat_disable controller lookups in Godot's shader compiler.
-    vec2 here_code = round(texture(border_controller_ids, lookup).rg * 255.0);
+    vec4 here_code = round(texture(border_controller_ids, lookup) * 255.0);
     vec2 other_code = round(texture(border_controller_ids, neighbor_lookup).rg * 255.0);
     float here_owner = here_code.r + here_code.g * 256.0;
     float other_owner = other_code.r + other_code.g * 256.0;
-    return step(0.5, enemy) * (1.0 - step(0.5, abs(own - here_owner))) *
-        (1.0 - step(0.5, abs(enemy - other_owner)));
+    // A corner post between two enemies carries the second one in blue and alpha (nought when there is none).
+    float enemy2 = here_code.b + here_code.a * 256.0;
+    float meets_enemy = max(1.0 - step(0.5, abs(enemy - other_owner)),
+        step(0.5, enemy2) * (1.0 - step(0.5, abs(enemy2 - other_owner))));
+    return step(0.5, enemy) * (1.0 - step(0.5, abs(own - here_owner))) * meets_enemy;
 }
 uniform float fog_viewer = -1.0;
 uniform sampler2D fog_visibility : filter_nearest, repeat_disable;

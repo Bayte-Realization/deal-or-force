@@ -244,10 +244,22 @@ public static class BorderFronts
     /// <summary>An enemy at war with this country holding land next to this province, or -1.</summary>
     public static int EnemyAt(Campaign campaign, int nationId, int province)
     {
+        EnemiesAt(campaign, nationId, province, out var first, out _);
+        return first;
+    }
+
+    /// <summary>
+    /// The two enemies of this country with land next to this province, lowest id first (-1 where there is
+    /// none). A post on a corner between two enemies faces both, and the planned edge is drawn to either of
+    /// them (planned_border in the map shader); a third is not drawn separately, the front itself still holds.
+    /// </summary>
+    public static void EnemiesAt(Campaign campaign, int nationId, int province, out int first, out int second)
+    {
+        first = -1;
+        second = -1;
         var map = campaign.ProvinceMap;
-        if (map is null || province <= 0 || province > map.ProvinceCount) return -1;
+        if (map is null || province <= 0 || province > map.ProvinceCount) return;
         var control = campaign.ProvinceController ?? map.ProvinceToNation;
-        var best = -1;
         var live = Warfare.LiveWars(campaign);
         for (var index = 0; index < live.Count; index++)
         {
@@ -255,17 +267,17 @@ public static class BorderFronts
             if (war.Ended || !war.Involves(nationId)) continue;
             foreach (var enemyId in war.EnemiesOf(nationId))
             {
+                if (enemyId == nationId || enemyId == first || enemyId == second) continue;
                 var enemy = campaign.NationById(enemyId);
-                if (enemy is null || enemy.MapIndex <= 0 || enemyId == nationId) continue;
+                if (enemy is null || enemy.MapIndex <= 0) continue;
+                var touches = false;
                 foreach (var n in map.Neighbors[province])
-                    if (control[n] == enemy.MapIndex && !map.IsWater(n) && (best < 0 || enemyId < best))
-                    {
-                        best = enemyId;
-                        break;
-                    }
+                    if (control[n] == enemy.MapIndex && !map.IsWater(n)) { touches = true; break; }
+                if (!touches) continue;
+                if (first < 0 || enemyId < first) { second = first; first = enemyId; }
+                else if (second < 0 || enemyId < second) second = enemyId;
             }
         }
-        return best;
     }
 
     /// <summary>The war a post on a whole front belongs to, or null when no war claims it.</summary>

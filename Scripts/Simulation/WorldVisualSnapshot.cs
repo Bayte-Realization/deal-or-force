@@ -71,7 +71,7 @@ public readonly record struct VisualWarBelligerent(int WarId, int WarOrder, byte
 
 /// <summary>Compact player front-line province paint entry for lock-free map overlays.</summary>
 public readonly record struct VisualPlayerFrontProvince(
-    int ProvinceId, byte PlanCode, ushort OwnerMapIndex, ushort ForeignMapIndex);
+    int ProvinceId, byte PlanCode, ushort OwnerMapIndex, ushort ForeignMapIndex, ushort SecondForeignMapIndex = 0);
 
 /// <summary>
 /// Compact visible province-bucketed army stack for Frame-0 lock-free military counters.
@@ -376,13 +376,19 @@ public sealed class WorldVisualState
             foreach (var p in line.Provinces)
             {
                 if (p <= 0 || p >= 256 * 256) continue;
-                var foreignIdx = line.Kind == FrontLineKind.Defence
-                    ? (line.AllEnemies
-                        ? ResolveNationMapIndex(campaign, BorderFronts.EnemyAt(campaign, line.NationId, p))
-                        : fixedForeign)
-                    : (ushort)0;
+                ushort foreignIdx = 0, secondIdx = 0;
+                if (line.Kind == FrontLineKind.Defence)
+                {
+                    if (line.AllEnemies)
+                    {
+                        BorderFronts.EnemiesAt(campaign, line.NationId, p, out var firstEnemy, out var secondEnemy);
+                        foreignIdx = ResolveNationMapIndex(campaign, firstEnemy);
+                        secondIdx = ResolveNationMapIndex(campaign, secondEnemy);
+                    }
+                    else foreignIdx = fixedForeign;
+                }
                 EnsureCapacity(ref PlayerFrontProvinces, count + 1);
-                PlayerFrontProvinces[count++] = new VisualPlayerFrontProvince(p, code, Holder(control, p, ownerIdx), foreignIdx);
+                PlayerFrontProvinces[count++] = new VisualPlayerFrontProvince(p, code, Holder(control, p, ownerIdx), foreignIdx, secondIdx);
             }
         }
         HasPlayerFrontLines = hasPlayer;

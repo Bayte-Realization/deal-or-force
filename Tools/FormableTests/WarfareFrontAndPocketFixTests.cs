@@ -31,6 +31,7 @@ static class WarfareFrontAndPocketFixTests
         AlliedLiberationReturnsControlToFriendlyOwner();
         AlliedFrontLinesSpanOwnAndAlliedGroundOnly();
         WholeFrontSkipsPassageAndOverlordLand();
+        CornerPostFacesBothEnemies();
     }
 
     static Campaign MakeLineCampaign(int seed, ushort[] owners, string[] tags, int[][] links)
@@ -384,5 +385,33 @@ static class WarfareFrontAndPocketFixTests
             "WholeFront posts only own land: not the passage-granting country's province, not the overlord's");
         Check(BorderFronts.Unplanned(c, ukr.Id) == whole.Count(p => c.ProvinceController[p] == ukr.MapIndex),
             "and agrees with Unplanned, which counts own provinces only");
+    }
+
+    /// <summary>
+    /// Bug hunt 8 December, list item 4: a post between two enemies got one "other" id, so the planned edge was
+    /// drawn to one of them only. EnemiesAt names both, lowest id first, for the map shader's second target.
+    /// </summary>
+    static void CornerPostFacesBothEnemies()
+    {
+        // 1 (UKR) touches 2 (RUS), 3 (BLR) and 4 (MDA, at peace); RUS and BLR both fight UKR.
+        var c = MakeLineCampaign(20261209,
+            new ushort[] { 501, 502, 503, 504 },
+            new[] { "UKR", "RUS", "BLR", "MDA" },
+            new[] { new[] { 2, 3, 4 }, new[] { 1 }, new[] { 1 }, new[] { 1 } });
+        var (ukr, rus, blr, mda) = (c.Nations[0], c.Nations[1], c.Nations[2], c.Nations[3]);
+        var war = new StrategicWar { Id = 22, AttackerId = rus.Id, DefenderId = ukr.Id, StartedDay = 0, FrontDirty = true };
+        war.AttackerAllies.Add(blr.Id);
+        c.Wars.Add(war);
+        CampaignDiplomacy.Get(c, ukr.Id, rus.Id).Stance = DiplomaticStance.AtWar;
+        CampaignDiplomacy.Get(c, ukr.Id, blr.Id).Stance = DiplomaticStance.AtWar;
+        Warfare.RebuildFronts(c);
+        BorderFronts.EnemiesAt(c, ukr.Id, 1, out var first, out var second);
+        var low = Math.Min(rus.Id, blr.Id);
+        var high = Math.Max(rus.Id, blr.Id);
+        Check(first == low && second == high, "a corner post names both enemies, lowest id first");
+        Check(BorderFronts.EnemyAt(c, ukr.Id, 1) == low, "EnemyAt still answers the lowest one");
+        BorderFronts.EnemiesAt(c, ukr.Id, 2, out first, out second);
+        Check(first == -1 && second == -1, "a post that touches no enemy names none (the neighbour at peace is not one)");
+        Check(mda.Id >= 0, "set-up: the third neighbour exists");
     }
 }
