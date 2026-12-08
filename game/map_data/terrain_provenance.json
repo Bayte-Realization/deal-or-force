@@ -6,11 +6,11 @@
   "source_year": 2009,
   "land_pixels": 5489558,
   "nearest_landcover_fallback_pixels": 89267,
-  "provinces": 34138,
+  "provinces": 34140,
   "province_distribution": {
     "desert": 3147,
     "farmland": 3551,
-    "forest": 5649,
+    "forest": 5651,
     "hills": 7399,
     "ice": 4030,
     "jungle": 1708,

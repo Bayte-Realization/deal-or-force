@@ -297,15 +297,26 @@ public static class MapBootCache
     {
         data = null;
         if (ModOverlayPolicy.IsActive) { reason = "bypassed: mod overlay active"; return false; }
+        // The fingerprint is the region layer's, which a change of provinces alone does not move: a cache of the
+        // map before Berlin was cut would have been taken for this one, and its saves refused.
+        var provinces = expectedWidth == WorldMapSource.Width && expectedHeight == WorldMapSource.Height
+            ? MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0 : 0;
         if (TryResolveReadableWritable(writableCacheDirectory, FileName, out var writable) &&
-            TryReadFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings))
+            TryReadFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings) &&
+            OfThisMap(data, provinces))
             return true;
-        if (CanUseShippedFallback(FileName, shippedFallbackPath))
-            return TryReadFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings);
+        if (CanUseShippedFallback(FileName, shippedFallbackPath) &&
+            TryReadFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings) &&
+            OfThisMap(data, provinces))
+            return true;
 
+        data = null;
         reason = "cache file not found";
         return false;
     }
+
+    private static bool OfThisMap(MapBootCacheData data, int provinces) =>
+        provinces <= 0 || data?.Provinces is null || data.Provinces.ProvinceCount == provinces;
 
     /// <summary>Try to load and validate an explicit <c>map_boot_v2.bin</c> file path.</summary>
     public static bool TryReadFile(

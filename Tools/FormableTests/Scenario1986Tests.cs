@@ -140,6 +140,49 @@ public static class Scenario1986Tests
             "Moscow, Kyiv and Alma-Ata are the Union's on the ground");
         Check(OwnerAt(13.30f, 52.52f) == deu.MapIndex && OwnerAt(13.60f, 52.52f) == ddr.MapIndex,
             "West Berlin is the Federal Republic's and East Berlin the GDR's");
+        // The two Berlins: West Berlin one compact enclave inside the GDR, the Federal Republic's; East Berlin the
+        // GDR's capital; each a region of its own.
+        const int West = 34139, East = 34140;
+        double Area(int province, out int pieces)
+        {
+            var cells = new HashSet<int>();
+            for (var cell = 0; cell < map.CellToProvince.Length; cell++) if (map.CellToProvince[cell] == province) cells.Add(cell);
+            var km = 0.0;
+            var left = new HashSet<int>(cells);
+            foreach (var cell in cells)
+                km += 6.96 * 6.96 * Math.Cos((90.0 - (cell / map.Width + 0.5) / map.Height * 180.0) * Math.PI / 180.0);
+            pieces = 0;
+            while (left.Count > 0)
+            {
+                pieces++;
+                var queue = new Queue<int>();
+                var first = left.First();
+                left.Remove(first); queue.Enqueue(first);
+                while (queue.Count > 0)
+                {
+                    var at = queue.Dequeue();
+                    foreach (var step in new[] { -1, 1, -map.Width, map.Width, -map.Width - 1, -map.Width + 1, map.Width - 1, map.Width + 1 })
+                        if (left.Remove(at + step)) queue.Enqueue(at + step);
+                }
+            }
+            return km;
+        }
+        var westKm = Area(West, out var westPieces);
+        var eastKm = Area(East, out _);
+        Check(map.ProvinceToNation[West] == deu.MapIndex && campaign.ProvinceController[West] == deu.MapIndex && westPieces == 1 && westKm is > 380 and < 650,
+            $"West Berlin is the Federal Republic's, in one piece of about 480 km2 ({westKm:0} km2, {westPieces} piece)");
+        Check(map.LandNeighbors[West].Length > 0 && map.LandNeighbors[West].All(n => map.ProvinceToNation[n] == ddr.MapIndex),
+            "West Berlin is an enclave: every province beside it is the GDR's");
+        Check(map.ProvinceToNation[East] == ddr.MapIndex && campaign.ProvinceController[East] == ddr.MapIndex && ddr.CapitalProvinceId == East && eastKm is > 280 and < 520,
+            $"East Berlin is the GDR's and its capital ({eastKm:0} km2, capital province {ddr.CapitalProvinceId})");
+        var westRegion = campaign.States.FirstOrDefault(r => r.Id == "de_be_west");
+        var eastRegion = campaign.States.FirstOrDefault(r => r.Id == "de_be_east");
+        Check(westRegion is { NationId: "DEU", Name: "West Berlin" } && eastRegion is { NationId: "DDR", Name: "East Berlin" } &&
+              map.ProvinceToState[West] == westRegion.MapIndex && map.ProvinceToState[East] == eastRegion.MapIndex && westRegion.Population > 0,
+            "the two Berlins are regions of their own, by those names");
+        OldSaveCarriesOver();
+        ScenarioLibrary.Create(entry, seed);
+        ScenarioHistory.Use(campaign);
         Check(OwnerAt(20.46f, 44.82f) == yug.MapIndex && OwnerAt(15.98f, 45.81f) == yug.MapIndex && OwnerAt(17.11f, 48.15f) == csk.MapIndex,
             "Belgrade and Zagreb are Yugoslavia's, Bratislava Czechoslovakia's");
         var report = ScenarioWorldCheck.DayZero(campaign, ScenarioWorld.Locate(campaign.ScenarioId));
@@ -255,6 +298,39 @@ public static class Scenario1986Tests
         Check(loaded is not null && loaded.OwnWorld && loaded.ScenarioId == Id && loaded.HistoryFolder == Id && loaded.Date.Year == campaign.Date.Year,
             "a save keeps the 1986 world and its date");
         Check(ScenarioHistory.Folder == Id && loaded.NationByTag("SOV") is not null, "and loading it reads 1986's history again");
+    }
+
+    /// <summary>
+    /// A world written on the map before Berlin was cut (34,138 provinces) opens on the map as it is: the two new
+    /// provinces take the owner and controller of the ones most of their ground was.
+    /// </summary>
+    private static void OldSaveCarriesOver()
+    {
+        var world = Campaign.CreateBootstrap(42);
+        ScenarioWorldCheck.AttachMap(world, out _);
+        var node = System.Text.Json.Nodes.JsonNode.Parse(SaveSystem.ExportScenarioJson(world, "berlin_old"))!.AsObject();
+        string Key(string name) => node.First(p => p.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Key;
+        const int Old = 34138;
+        node[Key("ProvinceCount")] = Old;
+        foreach (var array in new[] { "ProvinceOwner", "ProvinceState", "ProvinceController", "ProvinceOccupation" })
+        {
+            var values = node[Key(array)]!.AsArray();
+            while (values.Count > Old + 1) values.RemoveAt(values.Count - 1);
+        }
+        foreach (var army in node[Key("Armies")]!.AsArray())
+        {
+            var at = army!.AsObject().FirstOrDefault(p => p.Key.Equals("ProvinceId", StringComparison.OrdinalIgnoreCase));
+            if (at.Value is not null && at.Value.GetValue<int>() > Old) army[at.Key] = 14419;
+        }
+        node.Remove(Key("ScenarioTerritories"));
+        var opened = SaveSystem.ImportScenarioJson(node.ToJsonString(), "berlin_old", 34140);
+        ScenarioWorldCheck.AttachMap(opened, out _);
+        var topology = opened.ProvinceMap;
+        Check(topology.ProvinceCount == 34140 && topology.ProvinceToNation[34139] == topology.ProvinceToNation[14419] &&
+              topology.ProvinceToNation[34140] == topology.ProvinceToNation[14273] && topology.ProvinceToNation[34139] > 0 &&
+              opened.ProvinceController[34140] == opened.ProvinceController[14273],
+            "a world written before Berlin was cut opens on the new map, the Berlins taking their old provinces' owners");
+        ScenarioHistory.UseBase();
     }
 
     /// <summary>The tags of history/countries/1986/00_roster.csv.</summary>

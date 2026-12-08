@@ -30678,3 +30678,6 @@ province;owner;controller
 34136;ECU
 34137;MDV
 34138;MDV
+# West and East Berlin, cut out along the sector line (map_data/province_cuts.json): both German in 2024.
+34139;DEU
+34140;DEU

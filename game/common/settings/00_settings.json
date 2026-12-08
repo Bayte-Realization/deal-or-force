@@ -25,7 +25,7 @@
   "map_pack": {
     "category": "game", "order": 101, "kind": "choice",
     "name": "World map pack",
-    "description": "Which province subdivision pack to build new campaigns on. Standard preserves all 34,138 shipped provinces; Tactical and Compact coarsen Siberia and polar strips for faster campaigns.",
+    "description": "Which province subdivision pack to build new campaigns on. Standard preserves all 34,140 shipped provinces; Tactical and Compact coarsen Siberia and polar strips for faster campaigns.",
     "values": ["world_standard", "world_tactical", "world_compact"],
     "labels": ["map_pack.world_standard", "map_pack.world_tactical", "map_pack.world_compact"],
     "default": "world_standard"

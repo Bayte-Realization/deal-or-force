@@ -237,7 +237,7 @@ public partial class DealOrForceGame
     {
         MapCatalog.CompactId => Tr("10,370 prov. · coarsened Siberia & poles · recommended for Android & fast runs"),
         MapCatalog.TacticalId => Tr("18,493 prov. · 45,386 edges · balanced front detail and speed"),
-        MapCatalog.StandardId => Tr("34,138 prov. · maximum world detail · 100% legacy save compatibility"),
+        MapCatalog.StandardId => Tr("34,140 prov. · maximum world detail · 100% legacy save compatibility"),
         _ => ""
     };
 

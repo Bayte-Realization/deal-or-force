@@ -52,7 +52,7 @@ public sealed record MapPackEntry(
 /// <summary>
 /// Catalogue of playable world map packs (built-in and mod-provided).
 ///
-/// The standard 34,138-province world (<see cref="StandardId"/>) stays anchored on
+/// The standard 34,140-province world (<see cref="StandardId"/>) stays anchored on
 /// <c>game/map_data/</c> and <c>game/history/provinces/ownership.csv</c> so every vanilla
 /// benchmark, fingerprint, and legacy save keeps identical behaviour. Additional compiled packs in
 /// <c>game/maps/&lt;id&gt;/map.json</c> (such as <c>world_tactical</c> and <c>world_compact</c>)
@@ -413,11 +413,11 @@ public static class MapCatalog
 
         var standard = new MapPackEntry(
             Id: StandardId, Name: "Standard World", NameEn: "Standard World", NameRu: "Стандартный мир",
-            Description: "Standard high-detail 34,138-province world map.",
-            DescriptionEn: "Standard high-detail 34,138-province world map.",
+            Description: "Standard high-detail 34,140-province world map.",
+            DescriptionEn: "Standard high-detail 34,140-province world map.",
             DescriptionRu: "Стандартная детализированная карта мира (34 138 провинций).",
             Author: "Bayte Realization", Directory: "", ProvincesPath: "", DefinitionPath: "", OwnershipPath: "",
-            RegionFingerprintPath: "", CompiledStampPath: "", CompiledProvinceCount: 34_138,
+            RegionFingerprintPath: "", CompiledStampPath: "", CompiledProvinceCount: 34_140,
             Profile: ProvinceBuildProfile.Standard, InheritsBaseHydrology: true, IsBuiltIn: true, IsMod: false);
 
         RegisterEntryLocked(standard);

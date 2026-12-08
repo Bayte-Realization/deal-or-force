@@ -40,11 +40,13 @@ public static class FingerprintPartsTests
         var noMapBefore = WithoutDoctrineCancelHash(Campaign.CreateBootstrap(42));
         // Moved on 7 December 2026 (0.10.0.5): the base scenario opens as Serbia instead of South Korea
         // (game/scenarios/2024/scenario.json), and the human seat is part of the fingerprint.
+        // Mapped values re-recorded on 8 December 2026: Berlin was cut into two provinces of the base map (34,140).
+        // With the previous map files and this code the previous values came out (1710006210462583228, 6206975937939779497).
         Check(noMapBefore == 15894358259171863725UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 1710006210462583228UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(mappedBefore == 14897568465741750855UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
         Check(noMapBaseline == 15476982517201904408UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 6206975937939779497UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(baseline == 297503782199056138UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -167,8 +169,8 @@ public static class FingerprintPartsTests
         for (var d = 0; d < 30; d++) s1.TickDay();
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(s1Day30Before == 6041990355024039324UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 15383027920163059497UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 5689327969705411821UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 14789861591085990092UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign)

@@ -1,0 +1,21 @@
+// Provinces cut out of others after saves had been written on the map without them. A save with
+// "from" provinces is carried over on load: each new province takes the owner, controller,
+// occupation and region of "of", the province most of its ground was (SaveSystem.CarryOverCuts).
+// West and East Berlin, 8 December 2026, along the 1961-1989 sector line.
+{
+  "cuts": [
+    {
+      "from": 34138,
+      "provinces": [
+        {
+          "id": 34139,
+          "of": 14419
+        },
+        {
+          "id": 34140,
+          "of": 14273
+        }
+      ]
+    }
+  ]
+}
