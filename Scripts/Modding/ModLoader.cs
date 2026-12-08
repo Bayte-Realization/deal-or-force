@@ -551,6 +551,8 @@ public sealed class ModLoader
         ("ideologies", () => IdeologyCatalog.ResetCatalog(), IdeologyCatalog.Merge),
         // After both catalogues it names: a pattern or template is checked against them.
         ("parties", () => PartyCatalog.ResetCatalog(), PartyCatalog.Merge),
+        // The passive base of foreign sway (ForeignSway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md II.3.2).
+        ("foreign_sway", () => ForeignSwayCatalog.ResetCatalog(), ForeignSwayCatalog.Merge),
         ("technologies", () => TechnologyCatalog.ResetCatalog(), TechnologyCatalog.Merge),
         ("tactical_doctrines", () => TacticalDoctrineCatalog.ResetCatalog(), TacticalDoctrineCatalog.Merge),
         ("strategic_doctrines", () => StrategicDoctrineCatalog.ResetCatalog(), StrategicDoctrineCatalog.Merge),

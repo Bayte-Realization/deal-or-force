@@ -685,7 +685,8 @@ public static class PoliticsStepFourTests
 
     private static void Pass()
     {
-        Check((int)SimulationPass.Parties == 12 && Enum.GetValues<SimulationPass>().Length == 13,
+        // Members are only ever appended: ForeignSway (step 9 of the influence design) came after it.
+        Check((int)SimulationPass.Parties == 12 && Enum.GetValues<SimulationPass>().Length >= 13,
             "SimulationPass.Parties is the 13th member, appended");
         var ticks = StripComments(File.ReadAllText(Path.Combine(FindScriptsRoot(), "Simulation", "Campaign.TickStages.cs")));
         var mood = ticks.IndexOf("SimulationPass.PoliticalMood, PoliticalMood.TickStages", StringComparison.Ordinal);

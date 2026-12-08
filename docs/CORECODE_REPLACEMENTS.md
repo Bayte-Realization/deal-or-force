@@ -2,8 +2,8 @@
 
 Copying a `.cs` file with the same class name into a mod **does not** replace the
 compiled game. Data overlays replace declared data; a DLL implementing
-`IGlobalityMod` can also replace or decorate thirteen explicit simulation passes (eight of them since 0.9.4.3,
-`Parties` since the popularity of ideologies):
+`IGlobalityMod` can also replace or decorate fourteen explicit simulation passes (eight of them since 0.9.4.3,
+`Parties` since the popularity of ideologies, `ForeignSway` since step 9 of the influence design):
 
 | `SimulationPass` | Existing call replaced | Timing |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ compiled game. Data overlays replace declared data; a DLL implementing
 | `Events` | `EventSystem.TickStages` | Each day: what fires and what the computer answers |
 | `PoliticalMood` | `PoliticalMood.TickStages` | Each day: whether a country still agrees with its government |
 | `Parties` | `PartyPolitics.TickStages` | Each day, right after `PoliticalMood`: the popularity of ideologies, each country on its own day of the week |
+| `ForeignSway` | `ForeignSway.TickStages` | Each day, right after the covert operations: each country's stakes of foreign powers on its own day of the week, their passive base about once a month |
 
 "Each step" passes run once per **simulation step**, which is not necessarily a whole day; "each day" passes
 run once for every whole day a step crossed (a campaign stepping one hour at a time runs them on the step that
@@ -73,10 +74,10 @@ the continuation, not arbitrary calls made by trusted .NET code.
 выполняется в фоновом треде.
 
 Это реальные точки замены существующих вызовов, а не подмена любого класса C# или
-любого GDScript. Поддержаны тринадцать проходов из таблицы: пять идут каждый шаг
-симуляции, восемь (экономика, набор войск, мнения, исследования, решения компьютерных
-правительств, события, политические настроения и с шага 4 проекта партий популярность идеологий,
-`Parties`) — раз за каждый прошедший день. Оверлеи `game/` по-прежнему
+любого GDScript. Поддержаны четырнадцать проходов из таблицы: пять идут каждый шаг
+симуляции, девять (экономика, набор войск, мнения, исследования, решения компьютерных
+правительств, события, политические настроения, с шага 4 проекта партий популярность идеологий,
+`Parties`, и с шага 9 иностранное влияние, `ForeignSway`) — раз за каждый прошедший день. Оверлеи `game/` по-прежнему
 предпочтительнее там, где достаточно данных, условий, событий, YAML и модификаторов.
 
 Вызов `original()` сохраняет штатную работу и позволяет дополнить её до/после.

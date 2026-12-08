@@ -1,0 +1,27 @@
+// Deal or Force - foreign sway in the dossier's Diplomacy tab and in opinion (ForeignSway,
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, Part II, step 9).
+{
+  "opinion.sway_presence": "Presence in each other's country",
+  "shell.sway.header": "Influence",
+  "shell.sway.foreign_header": "Foreign influence in your country",
+  "shell.sway.others_hidden": "Other powers' stakes show with an intelligence network here.",
+  "shell.sway.yours_none": "You have no influence here.",
+  "shell.sway.yours_fmt": "Your influence: {0} ({1} a week)",
+  "shell.sway.hint": "A power's presence in a country, from 0 to 100. A trade agreement, a mission, aid, being its overlord and backing a side of a war there make it; shared organisations, the same faith or people and good esteem add to it. Without programmes it rises to 25 at most. From 15 (presence) it warms the opinion between the two countries.",
+  "shell.sway.no_sources": "Nothing ties you here now: your stake is fading.",
+  "shell.sway.passive_fmt": "Passive base {0}",
+  "shell.sway.source_trade": "Trade agreement",
+  "shell.sway.source_mission": "Mission",
+  "shell.sway.source_organisations": "Shared organisations",
+  "shell.sway.source_overlord": "Overlord",
+  "shell.sway.source_aid": "Aid",
+  "shell.sway.source_proxy": "Backing a side of a war",
+  "shell.sway.source_identity": "Same faith or people",
+  "shell.sway.source_esteem": "Esteem",
+  "shell.sway.tier_none": "No threshold",
+  "shell.sway.tier_presence": "Presence",
+  "shell.sway.tier_weight": "Weight",
+  "shell.sway.tier_sphere": "Sphere",
+  "shell.sway.badge_sphere_fmt": "Sphere: {0}",
+  "shell.sway.badge_weight": "Weight"
+}

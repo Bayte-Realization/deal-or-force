@@ -139,6 +139,32 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, r.RivalShiftPaperDay); MixText(ref hash, r.RivalShiftReason ?? "");
             }
             MixRelationAllianceAndTension(r, ref hash);
+            // The pair's sway term (ForeignSway, II.8), once it is not nothing: a world without sway mixes as before.
+            if (r.SwayOpinion != 0f) { MixText(ref hash, "sway_opinion"); MixFloat(ref hash, r.SwayOpinion); }
+        }
+    }
+
+    /// <summary>
+    /// A country's stakes of foreign powers (ForeignSway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md II.8):
+    /// by the actor's id (the list's own order), the stake and its passive level to 0.01, the
+    /// programmes' mask, the backed party and the threshold. A country without stakes mixes nothing.
+    /// </summary>
+    private static void MixNationSway(Nation nation, ref ulong hash)
+    {
+        if (nation.SwayStakes is not { Count: > 0 } stakes) return;
+        MixText(ref hash, "sway_stakes");
+        Mix(ref hash, stakes.Count);
+        Mix(ref hash, nation.SwayReviewDay);
+        Mix(ref hash, nation.SwayPassiveDay);
+        foreach (var stake in stakes)
+        {
+            Mix(ref hash, stake.Actor);
+            Mix(ref hash, (long)MathF.Round(stake.Stake * 100f));
+            Mix(ref hash, (long)MathF.Round(stake.Passive * 100f));
+            Mix(ref hash, (long)MathF.Round(stake.AidRecent * 1e6f));
+            Mix(ref hash, stake.Programmes);
+            MixText(ref hash, stake.BackedPartyId ?? "");
+            Mix(ref hash, stake.Tier);
         }
     }
 

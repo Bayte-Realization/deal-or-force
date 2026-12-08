@@ -1,0 +1,27 @@
+// Deal or Force - иностранное влияние во вкладке «Дипломатия» досье и в мнении (ForeignSway,
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, часть II, шаг 9).
+{
+  "opinion.sway_presence": "Присутствие друг у друга",
+  "shell.sway.header": "Влияние",
+  "shell.sway.foreign_header": "Чужое влияние у тебя",
+  "shell.sway.others_hidden": "Ставки других держав видны, если у тебя здесь есть разведсеть.",
+  "shell.sway.yours_none": "У тебя здесь нет влияния.",
+  "shell.sway.yours_fmt": "Твоё влияние: {0} ({1} в неделю)",
+  "shell.sway.hint": "Присутствие державы в стране, от 0 до 100. Его дают торговое соглашение, миссия, помощь, сюзеренитет и поддержка стороны войны в этой стране; общие организации, общая вера или народ и уважение его добавляют. Без программ оно растёт не выше 25. С 15 («Присутствие») оно улучшает мнение двух стран друг о друге.",
+  "shell.sway.no_sources": "Сейчас тебя здесь ничто не держит: ставка тает.",
+  "shell.sway.passive_fmt": "Пассивная база {0}",
+  "shell.sway.source_trade": "Торговое соглашение",
+  "shell.sway.source_mission": "Миссия",
+  "shell.sway.source_organisations": "Общие организации",
+  "shell.sway.source_overlord": "Сюзерен",
+  "shell.sway.source_aid": "Помощь",
+  "shell.sway.source_proxy": "Поддержка стороны войны",
+  "shell.sway.source_identity": "Общая вера или народ",
+  "shell.sway.source_esteem": "Уважение",
+  "shell.sway.tier_none": "Без порога",
+  "shell.sway.tier_presence": "Присутствие",
+  "shell.sway.tier_weight": "Вес",
+  "shell.sway.tier_sphere": "Сфера",
+  "shell.sway.badge_sphere_fmt": "Сфера: {0}",
+  "shell.sway.badge_weight": "Вес"
+}

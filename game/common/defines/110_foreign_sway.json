@@ -1,0 +1,48 @@
+// Deal or Force - foreign sway, the presence one country keeps in another (Scripts/Simulation/ForeignSway.cs;
+// docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, Part II, II.6). Step 9 of the design: the stakes, their passive
+// base, the thresholds and the opinion term. The programmes, the seam with the parties, what the thresholds
+// do and the countermeasures add their numbers here in the next steps.
+//
+// Each country keeps the stakes of up to six powers. About once a month, on its own week, each stake's
+// passive level is worked out (common/foreign_sway/00_passive_sources.json); each week, on the country's own
+// day, the stake moves towards it. The same rules for every country, played or not.
+{
+  // false: no stake is kept and no term enters opinion; the world is the one from before step 9, bit for bit.
+  "ForeignSwayEnabled": true,
+  // Days between two reviews of one country's stakes: each on its own day, (day + id) % 7 == 0.
+  "SwayReviewDays": 7,
+  // Every how many weekly reviews the passive base is worked out again (about a month), spread by id.
+  "SwayPassiveReviewWeeks": 4,
+  // A stake above its passive level loses this share of the excess a week (II.3.1)...
+  "SwayDecay": 0.02,
+  // ...and one below gains this share of the gap, times the era's norm (SponsorshipMult).
+  "SwayPassivePull": 0.1,
+  // The passive level goes no higher: beyond it only programmes raise a stake (II.3.2).
+  "SwayPassiveCap": 25,
+  // The thresholds (II.3.4): presence, weight, sphere; the sphere also needs a lead of 20 over the next
+  // power. Each is lost 5 points below where it was reached.
+  "SwayPresenceAt": 15,
+  "SwayWeightAt": 35,
+  "SwaySphereAt": 60,
+  "SwaySphereLead": 20,
+  "SwayHysteresis": 5,
+  // At most this many powers keep a stake in one country; a seventh takes the place of a stake under the
+  // floor, and only then (II.3.7). A stake with no source left goes when it has decayed under SwayDropBelow.
+  "SwayMaxStakes": 6,
+  "SwayEvictionFloor": 5,
+  "SwayDropBelow": 0.5,
+  // Aid of the last year, as a share of the receiver's GDP, that gives the aid's whole passive part; what is
+  // remembered keeps 0.98018 a week, 11/12 a month (II.3.2).
+  "AidFullShare": 0.005,
+  "SwayAidWeeklyKeep": 0.98018,
+  // Under this opinion of the power a stake does not grow (II.3.1).
+  "SwayNoGrowthOpinion": -50,
+  // The opinion term of one direction: clamp((S - 15) * 10 / 45, 0, 10); the pair's term is the mean of the
+  // two directions, so presence on one side alone gives half (II.3.4).
+  "SwayOpinionFrom": 15,
+  "SwayOpinionSpan": 45,
+  "SwayOpinionMax": 10,
+  // The era's norm sponsorship_mult (docs/PLAN_0_10_3_0_RU.md): how much a week of influence achieves.
+  // 1 is the world of 2024; the eras line brings the norm itself and reads it in this place.
+  "SponsorshipMult": 1.0
+}

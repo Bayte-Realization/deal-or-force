@@ -1190,6 +1190,19 @@ public sealed partial class Campaign
                     yield return 0;
                 }
             }
+            // And the presence each power keeps in other countries: each country's stakes on its own
+            // day of the week, their passive base about once a month, their thresholds and the pair's
+            // term of opinion (ForeignSway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md II.3).
+            using (var foreignSway = ModSimulationPasses.RunStaged(this, SimulationPass.ForeignSway, ForeignSway.TickStages).GetEnumerator())
+            {
+                while (true)
+                {
+                    bool more;
+                    using (SimProfiler.Measure("foreign sway")) more = foreignSway.MoveNext();
+                    if (!more) break;
+                    yield return 0;
+                }
+            }
             using (var addresses = AddressToNation.TickStages(this).GetEnumerator())
             {
                 while (true)

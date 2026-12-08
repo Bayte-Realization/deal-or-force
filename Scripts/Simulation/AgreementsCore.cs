@@ -287,6 +287,7 @@ public static class AgreementSystem
             t.RenewalOfferedDay = -9999;
             relation.Trade = t;
             relation.TradeAgreement = true;
+            ForeignSway.NoteTie(campaign, relation.A, relation.B);
             if (!renewing)
             {
                 OpinionSystem.Forget(campaign, relation, "cancelled_trade_agreement");
@@ -720,6 +721,8 @@ public sealed class SendAidCommand : ICampaignCommand
         var full = MathF.Max(0.0001f, receiving.Gdp * campaign.Defines.AidShareOfRecipientGdp);
         OpinionSystem.Remember(campaign, relation, "economic_aid", MathF.Min(1f, amount / full));
         relation.AidSentDay = campaign.ElapsedDays;
+        // Aid is remembered on the giver's stake in the receiver: part of its passive presence (II.3.2).
+        ForeignSway.NoteAid(campaign, giving, receiving, amount);
         Sent = amount;
         campaign.Chronicle.Record(campaign, "aid_sent", IssuerId, TargetId);
         campaign.MarkStrategicChange();
