@@ -565,11 +565,12 @@ public static class ForeignSwayTests
         var code = StripComments(view);
         // Step 10 gives the block its one button at rest, "Start a programme" (II.7), and the programmes'
         // own Start and Stop inside the list it opens; every change goes through SwayCommand and the queue.
+        // Step 11 adds, inside the open list too, the turn to another party for a programme through a party.
         Check(!code.Contains("new Color(", StringComparison.Ordinal) &&
-              Regex.Matches(code, @"MakeButton\(ctx, ""ShellSway").Count == 2 &&
+              Regex.Matches(code, @"MakeButton\(ctx, ""ShellSway").Count == 3 &&
               Regex.Matches(code, @"\.Enqueue\(").Count == 1 && code.Contains("Commands.Enqueue(new SwayCommand") &&
               !Regex.IsMatch(code, @"\.Apply\(c|\.Apply\(world|ForeignSway\.Carry"),
-            "one button at rest and the programmes' Start/Stop in the list it opens, every change through SwayCommand on the queue; no raw colour");
+            "one button at rest and the programmes' Start/Stop and the turn to another party in the list it opens, every change through SwayCommand on the queue; no raw colour");
         Check(code.Contains("ClipContents = true") && code.Contains("clip: true, expand: true") && code.Contains("AutowrapMode.WordSmart"),
             "rows clipped to the card and the reasons wrapped, so a long name cannot widen it past a phone's 600 px");
         Check(code.Contains("CampaignIntel.PlayerCanInspect(world, nation.Id)"),

@@ -59,7 +59,9 @@ public static class ForeignSwayProgrammeTests
 
     private static (Campaign C, Nation[] N) Fixture(int count, int seed = 11)
     {
-        var c = new Campaign(seed, new Defines()) { ScenarioId = "sway_programmes" };
+        // The programmes of step 10 alone: the seam with the parties (step 11) would find a programme out
+        // now and then over the long runs here; --sway-exposure-only and its siblings test it.
+        var c = new Campaign(seed, new Defines { SwayPartiesEnabled = false }) { ScenarioId = "sway_programmes" };
         var nations = new Nation[count];
         for (var i = 0; i < count; i++)
             nations[i] = c.AddNation(new Nation
@@ -126,10 +128,11 @@ public static class ForeignSwayProgrammeTests
         var presence = ForeignSwayCatalog.Programme("presence");
         var investment = ForeignSwayCatalog.Programme("investment");
         var advisers = ForeignSwayCatalog.Programme("advisers");
-        Check(kinds.Count == 3 && presence is { Index: 0, Growth: .8f, GdpCostShare: .00002f, PoliticalPoints: .05f, Exposure: .001f, NotAtWar: true, HasMinOpinion: false } &&
+        // Five kinds since step 11: the two through a party (support of a party, covert funding) follow the three of step 10.
+        Check(kinds.Count == 5 && presence is { Index: 0, Growth: .8f, GdpCostShare: .00002f, PoliticalPoints: .05f, Exposure: .001f, NotAtWar: true, HasMinOpinion: false } &&
               investment is { Index: 1, Growth: .5f, Weeks: 12, OneOffGdpShare: .002f, OneOffToTarget: .5f, TradeAgreementGrowth: 2f, GdpCostShare: 0f } &&
               advisers is { Index: 2, Growth: .6f, GdpCostShare: .00003f, PoliticalPoints: .1f, HasMinOpinion: true, MinOpinion: 10f, OrAlliance: true, ArmyExperienceWeekly: .05f },
-            "common/foreign_sway/10_programmes.json gives the design's three kinds (II.3.3), bits 0, 1, 2 in the data's order");
+            "common/foreign_sway/10_programmes.json gives the design's three kinds of step 10 (II.3.3), bits 0, 1, 2 in the data's order");
         Check(ForeignSwayCatalog.SlotsFor(0f) == 1 && ForeignSwayCatalog.SlotsFor(49f) == 1 && ForeignSwayCatalog.SlotsFor(50f) == 2 &&
               ForeignSwayCatalog.SlotsFor(799f) == 3 && ForeignSwayCatalog.SlotsFor(2000f) == 5 && ForeignSwayCatalog.SlotsFor(30000f) == 6,
             "places by GDP in billions: 1 from 0, 2 from 50, 3 from 200, 4 from 800, 5 from 2000, 6 from 8000");
@@ -141,12 +144,12 @@ public static class ForeignSwayProgrammeTests
                   "requires": { "min_opinion": 20, "friendly": true } } },
                   "slots": { "by_gdp": [ [10, 2], [0, 1] ] } }
                 """, errors);
-            Check(ForeignSwayCatalog.Programme("presence").Growth == 1.2f && ForeignSwayCatalog.Programme("aid_workers") is { Index: 3, MinOpinion: 20f } &&
+            Check(ForeignSwayCatalog.Programme("presence").Growth == 1.2f && ForeignSwayCatalog.Programme("aid_workers") is { Index: 5, MinOpinion: 20f } &&
                   ForeignSwayCatalog.SlotsFor(0f) == 1 && errors.Count == 3,
                 $"a mod changes one number or adds a kind with the next bit; an unknown field, requirement and a GDP table out of order are reported, the table kept ({string.Join(" | ", errors)})");
         }
         finally { ForeignSwayCatalog.ResetCatalog(); }
-        Check(ForeignSwayCatalog.Programmes.Count == 3 && ForeignSwayCatalog.Programme("presence").Growth == .8f, "the catalogue comes back to the base data");
+        Check(ForeignSwayCatalog.Programmes.Count == 5 && ForeignSwayCatalog.Programme("presence").Growth == .8f, "the catalogue comes back to the base data");
         var d = new Defines();
         Check(d.SwayProgrammesEnabled && d.SwayErosion == .25f && d.SwaySphereDamping == .85f && d.SphereUpkeep == .15f &&
               d.DistancePriceFactor == .5f && d.SwayPriceDistanceKm == 8000f && d.SwayUnpaidWeeksEnd == 4 && d.SwayAiStartScore == .35f &&
@@ -760,7 +763,9 @@ public static class ForeignSwayProgrammeTests
         var powers = running.Select(s => s.Actor).Distinct().Count();
         Console.WriteLine($"INFO sway programmes: 120 days of a mapped world - started {string.Join(" ", kinds.Select(k => $"{k.Id} {k.Item2}"))}; " +
                           $"{running.Count} stakes with programmes held by {powers} powers; stopped {counters.StoppedByComputer}; public campaigns {counters.OutreachByComputer}");
-        Check(kinds.All(k => k.Item2 > 0) && powers >= 40, "on a mapped world every kind is started and at least 40 powers run programmes");
+        // The kinds through a party (step 11) need presence or a network first; --sway-seam-caps-only and SimBench --sway measure them.
+        Check(kinds.Where(k => !ForeignSwayCatalog.Programme(k.Id).BacksParty).All(k => k.Item2 > 0) && powers >= 40,
+            "on a mapped world every kind of step 10 is started and at least 40 powers run programmes");
         var line = SimProfiler.All.FirstOrDefault(s => s.Name == "foreign sway");
         foreach (var part in SimProfiler.All.Where(s => s.Name.Contains("sway:")))
             Console.WriteLine($"INFO sway programmes: profile {part.Name.Trim()} {part.TotalMilliseconds / 120.0:0.0000} ms a day");
@@ -769,7 +774,8 @@ public static class ForeignSwayProgrammeTests
         // No steady garbage. The week of a country whose programmes are paid and grown, and the month of
         // a computer that weighs its candidates and finds nothing to do, allocate nothing once the
         // images they touch exist; only a command allocates, and only what it makes.
-        int Events() => counters.StartedByKind.Sum() + counters.Stopped + counters.OutreachByComputer + counters.EndedUnpaid + counters.EndedAtWar;
+        int Events() => counters.StartedByKind.Sum() + counters.Stopped + counters.OutreachByComputer + counters.EndedUnpaid + counters.EndedAtWar +
+                        counters.Exposed + counters.PartyGone + counters.PartyBanned;
         var targets = c.Nations.Where(x => x.SwayStakes?.Any(s => s.Programmes != 0) == true).Take(40).ToList();
         foreach (var t in targets) ForeignSway.Review(c, t, passive: false);
         long reviewBytes = 0;

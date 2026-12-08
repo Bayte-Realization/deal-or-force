@@ -237,6 +237,19 @@ public static class FingerprintPartsTests
         s1NoProgrammes.Defines.SwayProgrammesEnabled = false;
         s1NoProgrammes.IsPaused = false;
         for (var d = 0; d < 30; d++) s1NoProgrammes.TickDay();
+        // The same world as step 10 left it: programmes without the seam with the parties (step 11 of the influence design).
+        var s1NoSeam = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1NoSeamMap, out var s1NoSeamMsg), s1NoSeamMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var noSeamHydrology, out _))
+            s1NoSeamMap.AttachHydrology(noSeamHydrology);
+        s1NoSeam.AttachProvinceTopology(s1NoSeamMap);
+        s1NoSeam.Defines.SwayPartiesEnabled = false;
+        s1NoSeam.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1NoSeam.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
@@ -321,8 +334,19 @@ public static class FingerprintPartsTests
         // branch (FPVAL), again after the computer's weights for the kinds were set to the kinds' band
         // (presence 0.75, investment 0.85, the irredentist's taste for presence 1.85): the switch's proof
         // is the same.
-        Check(s1Day30Before == 17276233856359077418UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 13655618110515678287UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(CampaignFingerprint.Of(s1NoSeam) == 13655618110515678287UL && WithoutDoctrineCancelHash(s1NoSeam) == 17276233856359077418UL,
+            $"seed 1 day 30 without the seam of foreign sway with the parties restores the step-10 baselines exactly ({CampaignFingerprint.Of(s1NoSeam)} / {WithoutDoctrineCancelHash(s1NoSeam)})");
+        // Moved on 8 December 2026 by step 11 of the influence design (the seam of foreign sway with the
+        // parties, work/influence-0103), by one switch and nothing else. Every programme is found out with
+        // its weekly chance (a die of the pair, the day and the kind: the stake cut, a reason remembered,
+        // a public line, half a year of backlash, mixed as "sway_backlash"), culture and media pull the
+        // target's ideologies through the parties' review, the computer backs parties (support of a party,
+        // covert funding) with the countries of its networks among its candidates, and a backed party's
+        // attraction, organisation and share from abroad move ("party_foreign"). Proof: with
+        // Defines.SwayPartiesEnabled false this test gives the step-10 values 13655618110515678287 /
+        // 17276233856359077418 bit for bit (s1NoSeam above). The values below were read on this branch (FPVAL).
+        Check(s1Day30Before == 12604606913112316455UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 9071570803258426946UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)
