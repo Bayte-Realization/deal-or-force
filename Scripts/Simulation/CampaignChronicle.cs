@@ -72,7 +72,9 @@ public static class CampaignChronicle
         var shown = ShownSubject(campaign, entry);
         if (shown.Length > 0 && text.IndexOf(shown, StringComparison.Ordinal) < 0)
             text += " · " + shown;
-        if (stored.Length > 0 && text.IndexOf(stored, StringComparison.Ordinal) < 0)
+        // A stored subject that is a translation key (a party's name, "party_name.…") is shown
+        // translated above; the key itself is never text for the reader.
+        if (stored.Length > 0 && !Loc.Has(stored) && text.IndexOf(stored, StringComparison.Ordinal) < 0)
             text += " · " + stored;
         return new Line(entry.Sequence, entry.Kind ?? "", stored, text);
     }

@@ -433,7 +433,7 @@ internal static class ShellCountryTelemetryView
         var hidden = new List<Control>(parties.Count);
         for (var i = 0; i < parties.Count; i++)
         {
-            var row = PartyRow(ctx, parties[i], known, fallback);
+            var row = PartyRow(ctx, world, nation, parties[i], known, fallback);
             row.Visible = i < 3 || _allParties;
             if (i >= 3) hidden.Add(row);
             card.AddChild(row);
@@ -467,7 +467,7 @@ internal static class ShellCountryTelemetryView
     }
 
     /// <summary>One party: a tappable row and its reasons under it, hidden until tapped.</summary>
-    private static VBoxContainer PartyRow(ShellContext ctx, Party party, bool known, Color fallback)
+    private static VBoxContainer PartyRow(ShellContext ctx, Campaign world, Nation nation, Party party, bool known, Color fallback)
     {
         var box = new VBoxContainer { Name = "ShellSocietyParty", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Stop };
         box.AddThemeConstantOverride("separation", 1);
@@ -519,6 +519,8 @@ internal static class ShellCountryTelemetryView
         details.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx,
             Loc.Format("shell.party_details", Fmt.Percent(party.Organisation), Fmt.Percent(party.Cohesion)),
             "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
+        if (LeaderOf(world, nation, party) is { Length: > 0 } leader)
+            details.AddChild(Quiet(ShellCountryDossierView.MakeLabel(ctx, leader, "shell.sans", 10, "shell.paper_faint", clip: true, expand: true)));
         box.AddChild(details);
         box.GuiInput += input =>
         {
@@ -529,6 +531,21 @@ internal static class ShellCountryTelemetryView
             box.AcceptEvent();
         };
         return box;
+    }
+
+    /// <summary>
+    /// "From it: Prime Minister …" for the party the executive comes from (Nation.HeadOfStatePartyId
+    /// where one person holds both offices, HeadOfGovernmentPartyId beside a separate head of state;
+    /// I.1, I.2); "" for the other parties. Reads the ruler, moves nothing.
+    /// </summary>
+    private static string LeaderOf(Campaign world, Nation nation, Party party)
+    {
+        if (world is null || nation is null || string.IsNullOrEmpty(party?.Id)) return "";
+        LeaderProfile ruler;
+        if (nation.HeadOfStatePartyId == party.Id) ruler = Rulers.HeadOfState(world, nation);
+        else if (nation.HeadOfGovernmentPartyId == party.Id) ruler = Rulers.HeadOfGovernment(world, nation);
+        else return "";
+        return string.IsNullOrWhiteSpace(ruler.Name) || ruler.Name == "—" ? "" : Loc.Format("shell.party_leader", Loc.Get(ruler.Title), ruler.Name);
     }
 
     private static Label Quiet(Label label)

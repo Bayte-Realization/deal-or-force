@@ -1796,6 +1796,7 @@ public static partial class SaveSystem
             campaign.CivilWarBudget = CivilWarBudget?.Copy(campaign.ElapsedDays) ??
                 CivilWarBudgetState.FromLegacy(campaign);
             if (CivilWarBudget is null) CivilWarOutbreak.RestoreMilitaryCoupMemory(campaign);
+            MovementMethods.RestoreCrackdowns(campaign);
         }
 
         private void NormalizeAfterRestore(Campaign campaign)

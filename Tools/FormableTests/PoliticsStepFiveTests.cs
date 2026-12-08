@@ -60,6 +60,18 @@ public static class PoliticsStepFiveTests
         Interface();
     }
 
+    [TestSuite("--parties-world-only", Order = 2942, IncludeInDefaultRun = true,
+        Description = "Parties and the rest of the world: a hundred and fifty days of party life leave the world outside the parties where no party life leaves it (shipped defines), and with MandateFromPopularity off the step-4 fingerprints of seed 1 at days 30-90; crackdowns counted on the movement past the chronicle's capacity, old saves restored from the chronicle; party lines in the chronicle read without translation keys; the head of government's party; the mandate switch; the movement's ideology bar.")]
+    public static void RunWorld()
+    {
+        WorldUntouched();
+        Crackdowns();
+        ChronicleText();
+        Office();
+        MandateSwitch();
+        MovementBar();
+    }
+
     // ---- data ---------------------------------------------------------------------------------------
 
     private static void Data()
@@ -67,9 +79,15 @@ public static class PoliticsStepFiveTests
         var defines = Campaign.CreateBootstrap(6).Defines;
         Check(defines.PartyMaximum == 6 && defines.FoundingGap == 0.08f && defines.FoundingChance == 0.5f &&
               defines.SplitCohesion == 0.3f && defines.SplitChance == 0.35f && defines.MergeDistance == 0.25f &&
-              defines.PartyMomentumKeep == 0.6f && defines.PlatformWeight == 0.5f && defines.UnrepresentedDistance == 0.9f,
+              defines.PartyMomentumKeep == 0.6f && defines.PlatformWeight == 0.5f,
             "common/defines/80_parties.json carries the design's numbers (6 parties, gap 0.08, chances 0.5 and 0.35, merge 0.25, waves 0.6)");
+        // Measured, departs from the design (step 5 review; the reasons are in 80_parties.json).
+        Check(defines.PartyTemperature == 0.25f && defines.UnrepresentedDistance == 0.55f && defines.OrganisationWeight == 2f &&
+              defines.IncumbencyBase == 2f && defines.IncumbencyApproval == 0.8f && defines.UndergroundAppeal == 0.05f &&
+              defines.SplitVotersShare == 0.2f && defines.SeedParties == 5 && defines.SplitRoomSupport == 0.08f,
+            "the calibrated numbers of the step-5 review: τ 0.25, nobody at 0.55, organisation squared, power ×2, underground ×0.05, mixed voters 20%, five seeded, room at 8%");
         Check(!defines.RealPartyNames, "real party names are off by default (the owner's decision of 7 December 2026)");
+        Check(defines.MandateFromPopularity, "the mandate reads the kept popularity by default (I.3.1, `\"MandateFromPopularity\": true`)");
         var errors = new List<string>();
         PartyCatalog.ResetCatalog(errors);
         Check(errors.Count == 0 && PartyCatalog.Pattern("*").Count >= 4 && PartyCatalog.Templates.Count > 0,
@@ -143,6 +161,13 @@ public static class PoliticsStepFiveTests
               living.Any(n => n.Parties.Parties.Count >= 4),
             "a form without competing parties holds its opposition underground, and most countries start with several parties");
         Check(c.Player?.Parties is { Parties.Count: > 0 }, $"the player's country is seeded like any other ({c.Player?.Tag})");
+        // Cohesion starts apart, by how mixed each party's people are, so the world does not split in one month.
+        var d = c.Defines;
+        var cohesions = living.SelectMany(n => n.Parties.Parties).Select(p => p.Cohesion).ToList();
+        Check(cohesions.All(x => x <= d.CohesionRest + 1e-6f && x >= d.CohesionRest - d.SeedCohesionSpread - 1e-6f) &&
+              cohesions.Distinct().Count() > living.Count && cohesions.Max() - cohesions.Min() > d.SeedCohesionSpread / 3,
+            $"seeded cohesion lies between {d.CohesionRest - d.SeedCohesionSpread:0.00} and {d.CohesionRest:0.00} by how mixed each party's people are " +
+            $"({cohesions.Distinct().Count()} values, {cohesions.Min():0.00}-{cohesions.Max():0.00})");
 
         // Nothing is drawn: the same world seeded twice is the same parties, support to the bit.
         var twin = Campaign.CreateBootstrap(21);
@@ -158,7 +183,7 @@ public static class PoliticsStepFiveTests
         FillWeek(c);
         var living = Living(c).ToList();
         // What a step-4 save reads into: the new fields at their initial values.
-        foreach (var n in living) { n.Parties.Parties = new List<Party>(6); n.Parties.DemandMonths = null; n.Parties.GoverningIdeology = ""; n.Parties.NextPartySerial = 0; n.Parties.LastLifeDay = -1; }
+        foreach (var n in living) { n.Parties.Parties = new List<Party>(6); n.Parties.DemandMonths = null; n.Parties.GoverningIdeology = ""; n.Parties.NextPartySerial = 0; n.Parties.LastLifeDay = -1; n.HeadOfGovernmentPartyId = ""; n.HeadOfStatePartyId = ""; }
         var popularity = living.ToDictionary(n => n.Id, n => (float[])n.Parties.Popularity.Clone());
         // Saved with no party lists, read back: the fields come back empty and the world is the same.
         var (b, warning) = Reload(c, "step5-old");
@@ -174,8 +199,9 @@ public static class PoliticsStepFiveTests
             var ruling = PartyPolitics.RulingOf(n);
             if (ruling is null || ruling.Ideology != n.Ideology || ruling.Platform != n.Government || n.Parties.GoverningIdeology != n.Ideology)
                 bad.Add($"{n.Tag}: {ruling?.Ideology}/{ruling?.Platform}");
+            else if (n.HeadOfGovernmentPartyId != ruling.Id) bad.Add($"{n.Tag}: head of government's party '{n.HeadOfGovernmentPartyId}'");
         }
-        Check(bad.Count == 0, $"its next review seeds every country's parties, the ruling one its ideology and form ({string.Join(" | ", bad.Take(4))})");
+        Check(bad.Count == 0, $"its next review seeds every country's parties, the ruling one its ideology and form, and the head of government is of it (I.7) ({string.Join(" | ", bad.Take(4))})");
     }
 
     // ---- invariants --------------------------------------------------------------------------------
@@ -252,8 +278,10 @@ public static class PoliticsStepFiveTests
     {
         var c = Campaign.CreateBootstrap(seed);
         FillWeek(c);
-        var n = Living(c).Where(x => x.Population > 1_000_000 && PoliticsCore.GovernmentOf(x).PartySystem == PartySystemKind.Multi && x.Parties.Parties.Count <= 4)
+        var n = Living(c).Where(x => x.Population > 1_000_000 && PoliticsCore.GovernmentOf(x).PartySystem == PartySystemKind.Multi && x.Parties.Parties.Count >= 4)
             .OrderBy(x => x.Id).First();
+        // Four parties, so that a scene has room for what it sets up (a seeded country holds as many as it may).
+        while (n.Parties.Parties.Count > 4) n.Parties.Parties.Remove(n.Parties.Parties.Where(p => p.Role != PartyRole.Ruling).OrderBy(p => p.Support).ThenBy(p => p.Id).First());
         if (government is not null) n.Government = government;
         return (c, n);
     }
@@ -344,6 +372,37 @@ public static class PoliticsStepFiveTests
             $"the old party is left at cohesion 0.6, the splinter a new party of {splinter.Ideology} wanting {splinter.Platform}");
         Check(c.Chronicle.Entries.Skip(lines).Any(e => e.Kind == PartyPolitics.SplitKind && e.Subject == splinter.NameKey && e.Place == party.NameKey),
             "the split is a public line naming both");
+
+        // A full house: the splinter takes the place of the weakest party out of power, if that one is small.
+        foreach (var small in new[] { true, false })
+        {
+            var (c2, n2) = Scene(33);
+            var all = n2.Parties.Parties;
+            var cap = Math.Min(c2.Defines.PartyMaximum, PoliticsCore.GovernmentOf(n2).MaxParties);
+            for (var k = 0; all.Count < cap; k++)
+                all.Add(new Party { Id = n2.Tag + ".p" + (90 + k), Ideology = all[0].Ideology, Platform = all[0].Platform, NameKey = "party_name.unity_party", Support = 0.1f, Organisation = 0.3f });
+            var splitting = all.Where(p => p.Role != PartyRole.Ruling).OrderBy(p => p.Id).First();
+            var weakest = all.Last();
+            var split0 = PartyPolitics.Events[(int)PartyPolitics.PartyEvent.Split];
+            bool Set()
+            {
+                if (PartyPolitics.Events[(int)PartyPolitics.PartyEvent.Split] > split0) return true;
+                Array.Clear(n2.Parties.DemandMonths);
+                foreach (var p in all) { p.Support = 0.1f; p.Cohesion = 0.7f; }
+                splitting.Cohesion = 0.1f;
+                splitting.Support = 0.3f;
+                if (all.Contains(weakest)) weakest.Support = small ? c2.Defines.SplitRoomSupport * 0.5f : 0.1f;
+                return false;
+            }
+            Set();
+            var months = LiveUntil(c2, n2, Set, 24);
+            if (small)
+                Check(months > 0 && !all.Contains(weakest) && all.Count == cap && all.Last().Id != weakest.Id,
+                    $"at the cap of {cap} a split folds the weakest party out of power (under {c2.Defines.SplitRoomSupport:0%}) into its nearest and takes its place (month {months})");
+            else
+                Check(months < 0 && all.Count == cap && all.Contains(weakest),
+                    "with no party that small the split waits");
+        }
     }
 
     private static void Merging()
@@ -622,6 +681,172 @@ public static class PoliticsStepFiveTests
         var news = File.ReadAllText(Path.Combine(Directory.GetParent(root)!.FullName, "game", "common", "news", "45_parties.json"));
         Check(news.Contains("\"party_split\": 2") && news.Contains("\"party_founded\": 1") && news.Contains("\"party_merged\": 0"),
             "the news ranks a split for the rail, a founding for the country, mergers and dissolutions for the chronicle (I.5)");
+    }
+
+    // ---- the world outside the parties --------------------------------------------------------------
+
+    /// <summary>
+    /// Party life writes public chronicle lines, and the chronicle keeps only its last 2048: a reader
+    /// that counted on it would move with every party line (the step-5 review found the movements'
+    /// crackdowns did, from day 90). The world outside the parties is the same with and without party
+    /// life, and with the mandate switch off it is step 4's world, the fingerprints of seed 1 to the bit.
+    /// </summary>
+    private static void WorldUntouched()
+    {
+        var life = Mapped(1);
+        var still = Mapped(1);
+        still.Defines.PartyLifeDays = 1_000_000;
+        life.IsPaused = still.IsPaused = false;
+        var bad = new List<string>();
+        for (var day = 1; day <= 150; day++)
+        {
+            life.TickDay();
+            still.TickDay();
+            if (day % 30 != 0) continue;
+            var a = CampaignFingerprint.Of(life, longCampaignClock: true, parties: false);
+            var b = CampaignFingerprint.Of(still, longCampaignClock: true, parties: false);
+            if (a != b) bad.Add($"day {day}: {a} against {b}");
+        }
+        var lines = life.Chronicle.Entries.Count(e => e.Kind is PartyPolitics.FoundedKind or PartyPolitics.SplitKind or PartyPolitics.MergedKind or PartyPolitics.DissolvedKind);
+        Check(lines > 0 && life.Chronicle.Entries.Count == WorldChronicle.Capacity,
+            $"in 150 days of seed 1 the chronicle is full and holds {lines} lines of party life");
+        Check(bad.Count == 0, $"the world outside the parties is the same with party life and without it at days 30, 60, 90, 120 and 150 ({string.Join(" | ", bad.Take(3))})");
+
+        // Step 4's numbers (SimBench --fingerprint 365, seed 1, without the popularity of ideologies), with
+        // the mandate read as before. From day 120 the movements count every crackdown of their year
+        // (MovementState.CrackdownDays), which the full chronicle of step 4 had already let go of.
+        var step4 = new Dictionary<int, ulong> { [30] = 2714336462383325198UL, [60] = 6443308960507690422UL, [90] = 6323204705972347656UL };
+        var before = Mapped(1);
+        before.Defines.MandateFromPopularity = false;
+        before.IsPaused = false;
+        var off = new List<string>();
+        for (var day = 1; day <= 90; day++)
+        {
+            before.TickDay();
+            if (step4.TryGetValue(day, out var expected) && CampaignFingerprint.Of(before, longCampaignClock: true, parties: false) is var got && got != expected)
+                off.Add($"day {day}: {got} against {expected}");
+        }
+        Check(off.Count == 0, $"with MandateFromPopularity off, the world outside the parties is step 4's at days 30, 60 and 90 ({string.Join(" | ", off)})");
+    }
+
+    /// <summary>A host, a movement following in two of its regions, and nothing else (as MovementVoiceTests builds it).</summary>
+    private static (Campaign C, Nation Host, Nation Movement) MovementScene(int seed)
+    {
+        var c = new Campaign(seed);
+        var host = new Nation { Id = 0, MapIndex = 1, Tag = "FRA", Name = "France", Population = 1_000_000, Ideology = "liberalism", Government = "parliamentary_republic" };
+        var movement = new Nation
+        {
+            Id = 1, MapIndex = 2, Tag = "LGE", Name = "The League", Population = 10_000,
+            Movement = new MovementState { Id = "league", Landless = true, Legitimacy = 0.05f, Militancy = 0.35f }
+        };
+        movement.Movement.Support[5] = 0.8f;
+        movement.Movement.Support[6] = 0.2f;
+        c.Nations.Add(host);
+        c.Nations.Add(movement);
+        c.States.Add(new ScenarioState { MapIndex = 5, NationMapIndex = 1, Id = "lyon", Name = "Lyon", Population = 200_000, Radicalism = 0.9f, Literacy = 0.6f, Stability = 0.4f });
+        c.States.Add(new ScenarioState { MapIndex = 6, NationMapIndex = 1, Id = "paris", Name = "Paris", Population = 2_000_000, Radicalism = 0.1f, Literacy = 0.95f, Stability = 0.8f });
+        return (c, host, movement);
+    }
+
+    private static void Crackdowns()
+    {
+        var (c, host, movement) = MovementScene(46);
+        MovementMethods.RememberCrackdown(c, movement.Movement);
+        c.Chronicle.Record(c, "movement_crackdown", host.Id, movement.Id);
+        for (var k = 0; k < WorldChronicle.Capacity + 64; k++) c.Chronicle.Record(c, PartyPolitics.FoundedKind, host.Id, -1, "party_name.unity_party");
+        Check(c.Chronicle.Entries.All(e => e.Kind != "movement_crackdown") && MovementMethods.CrackdownsWithinYear(c, movement.Movement) == 1,
+            "a crackdown pushed out of the chronicle by 2,100 other lines still counts for the movement");
+        SetDay(c, c.ElapsedDays + 366);
+        Check(MovementMethods.CrackdownsWithinYear(c, movement.Movement) == 0, "a year and a day later it no longer does");
+
+        // A save from before: nothing remembered, the year's lines in the chronicle.
+        var (old, oldHost, target) = MovementScene(46);
+        old.Chronicle.Record(old, "movement_crackdown", oldHost.Id, target.Id);
+        old.Chronicle.Record(old, "movement_crackdown", oldHost.Id, target.Id);
+        MovementMethods.RestoreCrackdowns(old);
+        var restored = MovementMethods.CrackdownsWithinYear(old, target.Movement);
+        MovementMethods.RestoreCrackdowns(old);
+        Check(restored == 2 && MovementMethods.CrackdownsWithinYear(old, target.Movement) == 2,
+            "an old save takes the year's crackdowns from its chronicle once, and a second load adds none");
+    }
+
+    private static void ChronicleText()
+    {
+        var c = Campaign.CreateBootstrap(47);
+        FillWeek(c);
+        var n = Living(c).First(x => x.Parties.Parties.Count >= 2);
+        var a = n.Parties.Parties[0];
+        var b = n.Parties.Parties[^1];
+        c.Chronicle.Record(c, PartyPolitics.FoundedKind, n.Id, -1, a.NameKey);
+        c.Chronicle.Record(c, PartyPolitics.SplitKind, n.Id, -1, b.NameKey, a.NameKey);
+        var lines = CampaignChronicle.Read(c, n).Take(2).ToList();
+        Check(lines.Count == 2 && lines.All(l => !l.Text.Contains("party_name.", StringComparison.Ordinal)) &&
+              lines.Any(l => l.Text.Contains(Loc.Get(a.NameKey), StringComparison.Ordinal)),
+            $"a party's line in the country's chronicle names it in words, never by its key ({lines.FirstOrDefault().Text})");
+    }
+
+    private static void Office()
+    {
+        var c = Campaign.CreateBootstrap(48);
+        FillWeek(c);
+        var living = Living(c).ToList();
+        var bad = living.Where(n => PartyPolitics.RulingOf(n) is not { } ruling || n.HeadOfGovernmentPartyId != ruling.Id ||
+                                    n.HeadOfStatePartyId != (Rulers.HasDualExecutive(n) ? "" : ruling.Id))
+            .Select(n => $"{n.Tag}: {n.HeadOfGovernmentPartyId}/{n.HeadOfStatePartyId}").ToList();
+        Check(bad.Count == 0 && living.Any(Rulers.HasDualExecutive) && living.Any(n => !Rulers.HasDualExecutive(n)),
+            $"seeding names the ruling party as the head of government's, and the head of state's where one person holds both offices (I.7) ({string.Join(" | ", bad.Take(3))})");
+        var (c2, n2) = Scene(48);
+        var next = n2.Parties.Parties.First(p => p.Role != PartyRole.Ruling && p.Status == PartyStatus.Legal && p.Ideology != n2.Ideology);
+        PoliticsCore.SetRegime(c2, n2, null, next.Ideology, RegimeCause.Election);
+        Check(PartyPolitics.RulingOf(n2) == next && n2.HeadOfGovernmentPartyId == next.Id,
+            "a change of course moves the head of government's party with the ruling party");
+        var view = File.ReadAllText(Path.Combine(FindScriptsRoot(), "ui", "Shell", "ShellCountryTelemetryView.cs"));
+        var localization = Path.Combine(Directory.GetParent(FindScriptsRoot())!.FullName, "game", "localization");
+        Check(view.Contains("\"shell.party_leader\"", StringComparison.Ordinal) && view.Contains("HeadOfGovernmentPartyId", StringComparison.Ordinal) &&
+              new[] { "english", "russian" }.All(l => Table(Path.Combine(localization, l, "zz_490_parties.json")).ContainsKey("shell.party_leader")),
+            "a party's open row names the ruler who comes from it (I.1), in both languages");
+    }
+
+    private static void MandateSwitch()
+    {
+        var c = Campaign.CreateBootstrap(49);
+        var unseen = c.Nations.First(n => n.Population > 0 && n.Movement is null && IdeologyCatalog.Knows(n.Ideology));
+        var instant = PoliticalMood.Mandate(c, unseen);
+        c.Defines.MandateFromPopularity = false;
+        Check(MathF.Abs(PoliticalMood.Mandate(c, unseen) - instant) < 1e-6f, "before its first review a country's mandate is today's share either way");
+        c.Defines.MandateFromPopularity = true;
+        FillWeek(c);
+        // A month of reviews, so the kept popularity has moved off the share it was filled from.
+        Passes(c, 28);
+        var countries = Living(c).Where(n => IdeologyCatalog.Knows(n.Ideology)).ToList();
+        var kept = countries.Where(n => PoliticalMood.Mandate(c, n) != PartyPolitics.PopularityOf(c, n, n.Ideology)).Select(n => n.Tag).ToList();
+        c.Defines.MandateFromPopularity = false;
+        var moved = countries.Count(n => PoliticalMood.Mandate(c, n) != PartyPolitics.PopularityOf(c, n, n.Ideology));
+        Check(kept.Count == 0 && moved > countries.Count / 2,
+            $"with MandateFromPopularity the mandate is the kept popularity of the governing ideology; off, today's share ({moved} of {countries.Count} differ) ({string.Join(" ", kept.Take(5))})");
+    }
+
+    private static void MovementBar()
+    {
+        var (c, _, movement) = MovementScene(50);
+        var print = CampaignFingerprint.Of(c);
+        var shares = PartyPolitics.MovementIdeologies(c, movement);
+        Check(shares.Count == IdeologyCatalog.All.Count && MathF.Abs(shares.Sum(x => x.Share) - 1f) < 1e-3f &&
+              shares.Zip(shares.Skip(1)).All(x => x.First.Share >= x.Second.Share) && CampaignFingerprint.Of(c) == print,
+            $"{movement.Tag}: its followers' ideologies are the regions' shares weighted by its followers, sum 1, largest first, read without moving the world ({shares[0].Ideology.Id} {shares[0].Share:0.00})");
+        var root = FindScriptsRoot();
+        var ui = File.ReadAllText(Path.Combine(root, "ui", "MovementUI.cs"));
+        var bar = Regex.Match(ui, @"private void MovementIdeologyBar\(.*?\n    }", RegexOptions.Singleline).Value;
+        Check(ui.IndexOf("MovementIdeologyBar(nation);", StringComparison.Ordinal) > ui.IndexOf("MovementHeading(\"ITS FOLLOWING\")", StringComparison.Ordinal) &&
+              bar.Length > 0 && !bar.Contains("new Button") && bar.Contains("ExpandFill") && bar.Contains("Ellipsed("),
+            "the movement's panel shows the bar under its following: no button, stretched to the panel, names cut to it");
+        var game = Path.Combine(Directory.GetParent(root)!.FullName, "game", "localization");
+        foreach (var language in new[] { "english", "russian" })
+        {
+            var table = Table(Path.Combine(game, language, "100_movements.json"));
+            Check(table.ContainsKey("Its followers' ideologies") && table.Keys.Any(k => k.StartsWith("What the people who follow it think", StringComparison.Ordinal)),
+                $"{language}: the bar's words are translated");
+        }
     }
 
     // ---- helpers ------------------------------------------------------------------------------------

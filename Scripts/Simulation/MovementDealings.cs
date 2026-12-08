@@ -384,6 +384,7 @@ public static class MovementDealings
                 if (hostsIt) state.Heat = M.Clamp01(state.Heat + 0.3f);
                 country.Stability = M.Clamp(country.Stability - defines.MovementCrackdownStability, 0.1f, 0.98f);
                 OpinionSystem.Remember(campaign, towards, "cracked_down_on_us");
+                MovementMethods.RememberCrackdown(campaign, state);
                 campaign.Chronicle.Record(campaign, "movement_crackdown", country.Id, movement.Id);
                 state.LastReport = Loc.Format("{0} has cracked down on it in {1} region(s).", country.DisplayName, regions.Count + (hostsIt ? 1 : 0));
                 break;

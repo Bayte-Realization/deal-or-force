@@ -172,23 +172,53 @@ public static class FingerprintPartsTests
         s1.AttachProvinceTopology(s1Map);
         s1.IsPaused = false;
         for (var d = 0; d < 30; d++) s1.TickDay();
+        // The same world with the governing mandate read as before the parties (MandateFromPopularity off).
+        var s1Off = Campaign.CreateBootstrap(1);
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(
+            WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var s1OffMap, out var s1OffMsg), s1OffMsg);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var offHydrology, out _))
+            s1OffMap.AttachHydrology(offHydrology);
+        s1Off.AttachProvinceTopology(s1OffMap);
+        s1Off.Defines.MandateFromPopularity = false;
+        s1Off.IsPaused = false;
+        for (var d = 0; d < 30; d++) s1Off.TickDay();
         //    Moved again on 7 December 2026 by step 4 of the parties design: the fingerprint takes in the
         //    popularity of ideologies (Campaign.PartyIdeologyOrder and each country's kept shares,
         //    CampaignFingerprint.MixNationParties). Nothing else moved: without the popularity this test
         //    gives the step-3 values 6482109321895862427 / 2714336462383325198 bit for bit, because no
         //    other system reads it yet (SimBench --fingerprint 365, seeds 1-5, says the same at every 30 days).
-        //    Moved again on 8 December 2026 by step 5 of the parties design: the fingerprint takes in each
-        //    country's parties (CampaignFingerprint.MixNationParties after the popularity: ids, names,
-        //    standing, support, momentum, organisation and cohesion to 0.001). Nothing else moved: with the
-        //    party list left out of the mix this test gives the step-4 values 2359131736181931883 /
-        //    2130078105403613274 bit for bit, and without the popularity the step-3 values above.
+        //    Moved again on 8 December 2026 by step 5 of the parties design, two things measured apart.
+        //    First the fingerprint takes in each country's parties (CampaignFingerprint.MixNationParties
+        //    after the popularity: ids, names, standing, support, momentum, organisation and cohesion to
+        //    0.001). Then the governing mandate reads the kept popularity (MandateFromPopularity, I.3.1),
+        //    which moves the regions' radicalism and the world with it. With the switch off and the
+        //    popularity and parties left out, seed 1 day 30 is the step-3/4 world bit for bit (below).
+        //    The first step-5 build claimed that nothing else moved; that held at day 30 only: its party
+        //    lines pushed older lines out of the 2,048-line chronicle, from which the movements counted
+        //    their crackdowns, and the world parted from step 4 at day 90. The movements now count their
+        //    own crackdowns (MovementState.CrackdownDays), and PoliticsStepFiveTests --parties-world-only
+        //    holds the world outside the parties the same with and without party life for 150 days, and
+        //    equal to step 4 at days 30-90 with the switch off (from day 120 the full year of crackdowns
+        //    the clipped chronicle had let go of counts again).
+        //    The step-5 review (8 December 2026) moved the baselines from 8780261774401414445 /
+        //    4291390978743023364 to the values below, by two causes and nothing else: the calibrated
+        //    parties (PartyTemperature, OrganisationWeight, incumbency, SeedParties 5 and the seeded
+        //    cohesion; 80_parties.json) change only the party numbers in the mix, and the switch
+        //    MandateFromPopularity, on by default, moves the world. Proof: with the switch off and the
+        //    parties left out the step-3 values come back bit for bit (the first check), and with it on
+        //    the world outside the parties is no longer the step-3 world (the second).
         var s1Day30 = CampaignFingerprint.Of(s1);
         var s1Day30Before = WithoutDoctrineCancelHash(s1);
-        Check(WithoutDoctrineCancelHash(s1, parties: false) == 6482109321895862427UL &&
-              CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) == 2714336462383325198UL,
-            "seed 1 day 30 without the popularity of ideologies restores the step-3 baselines exactly");
-        Check(s1Day30Before == 8780261774401414445UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 4291390978743023364UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 6482109321895862427UL &&
+              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 2714336462383325198UL,
+            "seed 1 day 30 with the mandate read as before and without the popularity of ideologies restores the step-3 baselines exactly");
+        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 2714336462383325198UL,
+            "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
+        Check(s1Day30Before == 13597406334046197089UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 8580423870838423300UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

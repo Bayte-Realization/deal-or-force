@@ -439,6 +439,7 @@ public partial class DealOrForceGame
 
         // ---- its following ------------------------------------------------------------
         _movementRows.AddChild(MovementHeading("ITS FOLLOWING"));
+        MovementIdeologyBar(nation);
         var strongest = state.Support.OrderByDescending(pair => pair.Value).Take(6).ToList();
         if (strongest.Count == 0)
             _movementRows.AddChild(Title("No following anywhere yet.", 12, Ui.Colour("text.muted")));
@@ -843,6 +844,48 @@ public partial class DealOrForceGame
         if (icon is not null && Symbol(icon, 12, token) is { } mark) row.AddChild(mark);
         row.AddChild(Ellipsed(text, 11, token));
         return chip;
+    }
+
+    /// <summary>
+    /// What its followers think (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.2; step 5): one bar of the
+    /// ideologies in their own colours, averaged over the regions that follow it and weighted by its
+    /// followers there, and the three largest named. Worked out as the panel is built; a movement
+    /// keeps no popularity of its own. Read-only, no button; the bar stretches to the panel and the
+    /// names are cut to it, so it fits a phone.
+    /// </summary>
+    private void MovementIdeologyBar(Nation nation)
+    {
+        var shares = PartyPolitics.MovementIdeologies(_campaign, nation);
+        if (shares.Count == 0) return;
+        var box = new VBoxContainer
+        {
+            Name = "MovementIdeologyBar",
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            TooltipText = Ui.Tip(Tr("What the people who follow it think: the ideologies of the regions where it has support, weighed by how many follow it there."))
+        };
+        box.AddThemeConstantOverride("separation", 3);
+        box.AddChild(Ellipsed(Tr("Its followers' ideologies"), 12, "text.body_soft", true));
+        var bar = new HBoxContainer { CustomMinimumSize = new Vector2(0, 8), MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
+        bar.AddThemeConstantOverride("separation", 0);
+        var fallback = Ui.Colour("text.muted");
+        var named = new List<string>(3);
+        foreach (var (ideology, share) in shares)
+        {
+            if (share < 0.005f) continue;
+            var colour = string.IsNullOrWhiteSpace(ideology.Colour) ? fallback : Color.FromString(ideology.Colour.Trim(), fallback);
+            bar.AddChild(new ColorRect
+            {
+                Color = colour,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                SizeFlagsStretchRatio = share,
+                CustomMinimumSize = new Vector2(1, 8),
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+            if (named.Count < 3) named.Add(Simulation.Loc.Get(ideology.Name) + " " + Fmt.Percent(share));
+        }
+        box.AddChild(bar);
+        box.AddChild(Ellipsed(string.Join(" · ", named), 11, "text.muted", true));
+        _movementRows.AddChild(box);
     }
 
     /// <summary>

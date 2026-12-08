@@ -69,7 +69,7 @@ internal static class PartiesReport
                 perYear.Add(delta);
                 var span = day % 365 == 0 ? 365 : day % 365;
                 Console.WriteLine($"PARTIES year {perYear.Count} ({span} days): " +
-                                  string.Join(", ", kinds.Select(k => $"{k} {delta[(int)k]}")));
+                                  string.Join(", ", kinds.Select(k => $"{k} {delta[(int)k]}")) + "; " + LifeShares(delta));
                 yearStart = now;
             }
         }
@@ -83,6 +83,10 @@ internal static class PartiesReport
             .Select(k => (k, share: life > 0 ? total[(int)k] / (double)life : 0)).ToList();
         Console.WriteLine("PARTIES_LIFE shares of the four lives: " + string.Join(", ", shares.Select(s => $"{s.k} {s.share:0.00}")) +
                           (shares.All(s => s.share > 0 && s.share <= 0.5) ? " (each > 0 and none over half)" : " (OUT OF BAND: a kind is absent or over half)"));
+        // I.9.6: every kind each year and none over half of the year's events.
+        var yearsOut = perYear.Select((delta, index) => (delta, index)).Where(y => !LifeInBand(y.delta)).Select(y => y.index + 1).ToList();
+        Console.WriteLine($"PARTIES_LIFE years in band: {perYear.Count - yearsOut.Count} of {perYear.Count}" +
+                          (yearsOut.Count == 0 ? "" : " (out: year " + string.Join(", ", yearsOut) + ")"));
         Console.WriteLine($"PARTIES names: {namesSeen.Count} distinct names borne, {templatesSeen.Count} templates used ({string.Join(" ", templatesSeen.OrderBy(t => t))})");
         Console.WriteLine($"PARTIES invariants every 30 days: {(bad.Count == 0 ? "all held" : bad.Count + " broken: " + string.Join(" | ", bad.Take(6)))}");
         var sample = SimProfiler.All.FirstOrDefault(s => s.Name == "parties");
@@ -92,12 +96,29 @@ internal static class PartiesReport
         return bad.Count == 0 ? 0 : 1;
     }
 
+    private static readonly PartyPolitics.PartyEvent[] Lives =
+        { PartyPolitics.PartyEvent.Founded, PartyPolitics.PartyEvent.Split, PartyPolitics.PartyEvent.Merged, PartyPolitics.PartyEvent.Dissolved };
+
+    private static bool LifeInBand(long[] delta)
+    {
+        var all = Lives.Sum(k => delta[(int)k]);
+        return all > 0 && Lives.All(k => delta[(int)k] > 0 && delta[(int)k] <= 0.5 * all);
+    }
+
+    private static string LifeShares(long[] delta)
+    {
+        var all = Lives.Sum(k => delta[(int)k]);
+        return "shares " + string.Join(" ", Lives.Select(k => $"{k} {(all > 0 ? delta[(int)k] / (double)all : 0):0.00}")) +
+               (LifeInBand(delta) ? " (in band)" : " (OUT OF BAND)");
+    }
+
     private static IEnumerable<Nation> Counted(Campaign c) =>
         c.ActiveNations.Where(n => n.Population > 0 && n.Movement is null && n.Parties is { Initialized: true, Parties.Count: > 0 });
 
     private static void Slice(Campaign c, int day)
     {
         var bySystem = new Dictionary<PartySystemKind, (List<float> Count, List<float> Effective, List<float> Ruling, List<float> Represented)>();
+        var leading = new Dictionary<PartySystemKind, int>();
         var underground = 0;
         var all = 0;
         foreach (var n in Counted(c))
@@ -112,12 +133,15 @@ internal static class PartiesReport
             lists.Effective.Add(squares > 0 ? (float)(1.0 / squares) : 0f);
             lists.Ruling.Add(represented > 0 ? (float)(parties.Where(p => p.Role == PartyRole.Ruling).Sum(p => p.Support) / represented) : 0f);
             lists.Represented.Add((float)represented);
+            if (parties.Count > 0 && parties.OrderByDescending(p => p.Support).First().Role == PartyRole.Ruling)
+                leading[kind] = leading.GetValueOrDefault(kind) + 1;
             underground += parties.Count(p => p.Status != PartyStatus.Legal);
             all += parties.Count;
         }
         foreach (var (kind, lists) in bySystem.OrderBy(p => p.Key))
             Console.WriteLine($"PARTIES day +{day} {kind,-6} {lists.Count.Count,3} countries: parties {Bands(lists.Count, 0)}; " +
-                              $"effective 1/ΣS² {Bands(lists.Effective, 2)}; ruling share of the represented {Bands(lists.Ruling, 2)}; represented ΣS {Bands(lists.Represented, 2)}");
+                              $"effective 1/ΣS² {Bands(lists.Effective, 2)}; ruling share of the represented {Bands(lists.Ruling, 2)}; represented ΣS {Bands(lists.Represented, 2)}; " +
+                              $"ruling largest in {leading.GetValueOrDefault(kind)} of {lists.Count.Count}");
         Console.WriteLine($"PARTIES day +{day}: {all} parties, {underground} underground or banned");
         // What the lives wait on: cohesion (splits under SplitCohesion, with support over SplitSupport),
         // small legal parties (mergers under MergeSupport), and whether the party in power leads.

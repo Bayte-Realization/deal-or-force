@@ -137,6 +137,14 @@ public sealed partial class Nation
 {
     /// <summary>The popularity of ideologies and, from step 5 of the parties design, the parties (PartyPolitics).</summary>
     public PartySystemState Parties;
+
+    /// <summary>
+    /// The parties the executive comes from (I.2, I.7): the head of government's is the ruling
+    /// party's id from the country's first review on; the head of state's too where one person holds
+    /// both offices, "" beside a separate head of government. "" before the parties are seeded.
+    /// </summary>
+    public string HeadOfGovernmentPartyId = "";
+    public string HeadOfStatePartyId = "";
 }
 
 public sealed partial class Campaign
@@ -410,6 +418,16 @@ public static partial class PartyPolitics
         public AppealRule[][] GovernmentAppeal = Array.Empty<AppealRule[]>();
         /// <summary>exp(−Distance / τ) for the temperature last asked for (PartyPolitics.NearTable).</summary>
         public NearCache Near;
+        /// <summary>How much ideology i wants form g, PlatformOutsideWeight put in, laid out by form: [g * Count + i] (PartyPolitics.WantTable).</summary>
+        public WantCache Want;
+        /// <summary>Whether a party of ideology i is legal under form g (a multi-party form that admits it): [g * Count + i].</summary>
+        public bool[] Legal = Array.Empty<bool>();
+        /// <summary>Each form's party system and how many parties it holds.</summary>
+        public PartySystemKind[] PartySystems = Array.Empty<PartySystemKind>();
+        public int[] MaxParties = Array.Empty<int>();
+        public float[] Consent = Array.Empty<float>();
+        /// <summary>The distinct values each ideology's drivers read (a value read by two rules of one ideology once).</summary>
+        public int[][] DriverValues = Array.Empty<int[]>();
     }
 
     /// <summary>One <c>appeal_when</c> of a form of government, its value read straight.</summary>
@@ -488,6 +506,14 @@ public static partial class PartyPolitics
             }
         }
         plan.Values = values.ToArray();
+        plan.DriverValues = new int[all.Count][];
+        for (var i = 0; i < all.Count; i++)
+        {
+            var distinct = new List<int>(plan.Drivers[i].Length);
+            foreach (var rule in plan.Drivers[i])
+                if (!distinct.Contains(rule.Value)) distinct.Add(rule.Value);
+            plan.DriverValues[i] = distinct.ToArray();
+        }
         plan.Readers = new Func<Campaign, Nation, float>[plan.Values.Length];
         plan.FusedValues = new Fused[plan.Values.Length];
         for (var v = 0; v < plan.Values.Length; v++)
@@ -538,11 +564,20 @@ public static partial class PartyPolitics
         plan.Governments = new string[forms.Count];
         plan.Preference = new float[count * forms.Count];
         plan.GovernmentAppeal = new AppealRule[forms.Count][];
+        plan.Legal = new bool[forms.Count * count];
+        plan.PartySystems = new PartySystemKind[forms.Count];
+        plan.MaxParties = new int[forms.Count];
+        plan.Consent = new float[forms.Count];
         for (var g = 0; g < forms.Count; g++)
         {
             var form = forms[g];
             plan.Governments[g] = form.Id;
             plan.GovernmentIndex[form.Id] = g;
+            plan.PartySystems[g] = form.PartySystem;
+            plan.MaxParties[g] = form.MaxParties;
+            plan.Consent[g] = form.Consent;
+            for (var i = 0; i < count; i++)
+                plan.Legal[g * count + i] = form.PartySystem == PartySystemKind.Multi && form.AllowsIdeology(all[i].Id);
             var rules = new AppealRule[form.AppealWhen.Count];
             for (var r = 0; r < rules.Length; r++)
             {
@@ -1068,6 +1103,14 @@ public static partial class PartyPolitics
             if (string.Equals(order[i], ideology, StringComparison.OrdinalIgnoreCase)) return popularity[i];
         return -1f;
     }
+
+    /// <summary>
+    /// The governing mandate as the parties keep it (I.3.1, <c>MandateFromPopularity</c>): the kept share
+    /// of the ideology, or -1 with the switch off, the pass switched off (the kept shares no longer
+    /// move) or before the country's first review - PoliticalMood.Mandate then reads today's share.
+    /// </summary>
+    public static float KeptMandate(Campaign c, Nation nation, string ideology) =>
+        c is not null && c.Defines.MandateFromPopularity && Enabled(c) ? PopularityOf(c, nation, ideology) : -1f;
 
     /// <summary>
     /// What the review would aim at today, in the catalogue's order: the regions' target bent by the

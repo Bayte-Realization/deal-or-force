@@ -140,7 +140,6 @@ public static class MovementMethods
         Campaign c,
         Nation movement,
         MovementDefinition definition,
-        Dictionary<int, int> crackdownsByTarget = null,
         Dictionary<int, int> armsByClient = null)
     {
         var state = movement.Movement;
@@ -153,17 +152,7 @@ public static class MovementMethods
             weight += support;
             radical += support * place.Radicalism;
         }
-        int crackdowns;
-        if (crackdownsByTarget is not null)
-            crackdownsByTarget.TryGetValue(movement.Id, out crackdowns);
-        else
-        {
-            var year = c.ElapsedDays - 365;
-            crackdowns = 0;
-            foreach (var entry in c.Chronicle.Entries)
-                if (entry.Kind == "movement_crackdown" && entry.TargetId == movement.Id && entry.Day >= year)
-                    crackdowns++;
-        }
+        var crackdowns = CrackdownsWithinYear(c, state);
         int arms;
         if (armsByClient is not null)
             armsByClient.TryGetValue(movement.Id, out arms);
@@ -205,19 +194,6 @@ public static class MovementMethods
     {
         if (c is null || !c.FeatureEnabled("movements") || !c.FeatureEnabled("movement_lifecycle") ||
             c.ElapsedDays % 7 != 5) yield break;
-        Dictionary<int, int> crackdownsByTarget = null;
-        if (c.Chronicle.Entries.Count > 0)
-        {
-            var year = c.ElapsedDays - 365;
-            foreach (var entry in c.Chronicle.Entries)
-            {
-                if (entry.Kind != "movement_crackdown" || entry.Day < year) continue;
-                crackdownsByTarget ??= new Dictionary<int, int>();
-                crackdownsByTarget[entry.TargetId] = crackdownsByTarget.GetValueOrDefault(entry.TargetId) + 1;
-            }
-        }
-        crackdownsByTarget ??= new Dictionary<int, int>();
-
         Dictionary<int, int> armsByClient = null;
         if (c.Sponsorships.Count > 0)
         {
@@ -240,7 +216,7 @@ public static class MovementMethods
             if (++ticked % 4 == 0 || Campaign.StageOverdue()) yield return 0;
             MovementTraits.Review(c, movement);
             var before = StageOf(c, movement);
-            var target = TargetFromPulls(PullsOf(c, movement, definition, crackdownsByTarget, armsByClient));
+            var target = TargetFromPulls(PullsOf(c, movement, definition, armsByClient));
             state.Militancy = M.Clamp01(Of(movement) + (target - Of(movement)) * c.Defines.MovementMilitancyDrift);
             var after = StageOf(c, movement);
             if (after == before) continue;
@@ -248,6 +224,55 @@ public static class MovementMethods
             c.Chronicle.Record(c, kind, movement.Id, subject: Loc.Get(StageName(after)));
             state.LastReport = Loc.Format(after > before ? "It has turned to {0}." : "It has turned back to {0}.", Loc.Get(StageName(after)).ToLowerInvariant());
             c.MarkStrategicChange();
+        }
+    }
+
+    /// <summary>
+    /// A crackdown on the movement today: remembered on the movement for a year (the chronicle line
+    /// is written by the caller). Days older than a year are dropped on the way.
+    /// </summary>
+    public static void RememberCrackdown(Campaign c, MovementState state)
+    {
+        if (c is null || state is null) return;
+        Forget(state.CrackdownDays, c.ElapsedDays - 365);
+        state.CrackdownDays.Add(c.ElapsedDays);
+    }
+
+    /// <summary>Crackdowns on the movement in the last 365 days.</summary>
+    internal static int CrackdownsWithinYear(Campaign c, MovementState state)
+    {
+        if (state is null) return 0;
+        var year = c.ElapsedDays - 365;
+        var count = 0;
+        foreach (var day in state.CrackdownDays)
+            if (day >= year && day <= c.ElapsedDays) count++;
+        return count;
+    }
+
+    private static void Forget(List<int> days, int before)
+    {
+        var old = 0;
+        while (old < days.Count && days[old] < before) old++;
+        if (old > 0) days.RemoveRange(0, old);
+    }
+
+    /// <summary>
+    /// A save from before the movements kept their crackdowns: each movement with none remembered
+    /// takes the year's crackdown lines the chronicle still holds. A save that kept them is left as
+    /// it is (a crackdown in the last year is in both, so an empty list has no line to take).
+    /// </summary>
+    internal static void RestoreCrackdowns(Campaign campaign)
+    {
+        if (campaign?.Chronicle is null) return;
+        var year = campaign.ElapsedDays - 365;
+        HashSet<int> empty = null;
+        foreach (var entry in campaign.Chronicle.Entries)
+        {
+            if (entry is null || entry.Kind != "movement_crackdown" || entry.Day < year || entry.Day > campaign.ElapsedDays) continue;
+            if (campaign.NationById(entry.TargetId)?.Movement is not { } state) continue;
+            empty ??= new HashSet<int>();
+            if (state.CrackdownDays.Count == 0) empty.Add(entry.TargetId);
+            if (empty.Contains(entry.TargetId)) state.CrackdownDays.Add(entry.Day);
         }
     }
 

@@ -265,6 +265,13 @@ public sealed partial class MovementState
     /// <summary>The first day each action may be used again, by action id (and region for the regional ones).</summary>
     public readonly Dictionary<string, int> ReadyOnDay = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The days countries cracked down on it within the last year, oldest first: the weekly review of
+    /// its methods counts them (MovementMethods). Kept here, not read off the chronicle, whose
+    /// capacity would let lines of any other kind push the older ones out of the count.
+    /// </summary>
+    public readonly List<int> CrackdownDays = new();
+
     /// <summary>Last week's income, in billions, and where it came from - for the panel.</summary>
     public float IncomeWeekly;
     public float DonationsWeekly;

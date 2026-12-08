@@ -14,6 +14,7 @@
   "shell.party_details": "Organisation {0} · cohesion {1}",
   "shell.party_reasons": "Why: {0}",
   "shell.party_no_reasons": "No change worth naming this week.",
+  "shell.party_leader": "From it: {0} {1}",
   "shell.party_unrepresented": "Nobody to vote for: {0}",
   "shell.party_month": "{0} over the month",
   "shell.party_range": "≈ {0}–{1}%",

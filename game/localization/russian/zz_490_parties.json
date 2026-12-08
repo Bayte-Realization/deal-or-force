@@ -14,6 +14,7 @@
   "shell.party_details": "Организация {0} · сплочённость {1}",
   "shell.party_reasons": "Почему: {0}",
   "shell.party_no_reasons": "За неделю заметных перемен нет.",
+  "shell.party_leader": "Из этой партии: {0} {1}",
   "shell.party_unrepresented": "Не за кого голосовать: {0}",
   "shell.party_month": "{0} за месяц",
   "shell.party_range": "≈ {0}–{1}%",

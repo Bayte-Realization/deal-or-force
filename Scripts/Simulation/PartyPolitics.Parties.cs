@@ -23,18 +23,32 @@ public sealed partial class Defines
     public float PartyFatigueCap { get; set; } = 0.3f;
 
     /// <summary>The ruling party's attraction: (base + approval · this) · (1 − fatigue).</summary>
-    public float IncumbencyBase { get; set; } = 0.8f;
-    public float IncumbencyApproval { get; set; } = 0.4f;
+    public float IncumbencyBase { get; set; } = 2.0f;
+    public float IncumbencyApproval { get; set; } = 0.8f;
 
     /// <summary>How far, in the distance of the popularity's mixture, the people who vote for nobody stand from every party.</summary>
-    public float UnrepresentedDistance { get; set; } = 0.9f;
+    public float UnrepresentedDistance { get; set; } = 0.55f;
+
+    /// <summary>
+    /// τ of a party's people: a party draws on each ideology's people by exp(−distance / τ). Narrower
+    /// than the popularity's PoliticalMoodTemperature (0.5), at which six parties split the people
+    /// almost evenly whatever the popularity said (measured, step 5 review: 5.4 effective parties of 6).
+    /// </summary>
+    public float PartyTemperature { get; set; } = 0.25f;
+
+    /// <summary>
+    /// A seeded party's cohesion is CohesionRest less this times the share of its attraction that
+    /// other ideologies' people give: a party of mixed people starts nearer a split, and the parties of
+    /// a world seeded on one day do not all reach SplitCohesion in the same month.
+    /// </summary>
+    public float SeedCohesionSpread { get; set; } = 0.6f;
 
     /// <summary>What a party's wave keeps of itself each review: 0 slides smoothly, nearer 1 overshoots and comes back.</summary>
     public float PartyMomentumKeep { get; set; } = 0.6f;
 
     /// <summary>The attraction of a party underground and of a banned one, against a legal one's 1.</summary>
-    public float UndergroundAppeal { get; set; } = 0.4f;
-    public float BannedAppeal { get; set; } = 0.15f;
+    public float UndergroundAppeal { get; set; } = 0.05f;
+    public float BannedAppeal { get; set; } = 0.02f;
 
     /// <summary>Days between two months of the parties' lives: a multiple of PopularityReviewDays, so the month falls on a review.</summary>
     public int PartyLifeDays { get; set; } = 28;
@@ -59,6 +73,13 @@ public sealed partial class Defines
     /// <summary>The cohesion the old party keeps after a split.</summary>
     public float SplitCohesionAfter { get; set; } = 0.6f;
 
+    /// <summary>
+    /// A split in a country that holds all the parties it may: the weakest party out of power, if it
+    /// is under this support, folds into its nearest (a dissolution) and the splinter takes its place;
+    /// with no party that small the split waits.
+    /// </summary>
+    public float SplitRoomSupport { get; set; } = 0.08f;
+
     /// <summary>Two legal parties out of power merge when they want one form, stand closer than this (IdeologicalDistance) and are both under MergeSupport.</summary>
     public float MergeDistance { get; set; } = 0.25f;
     /// <summary>The design's 0.05 never found two such parties in one country in three measured years; 0.08 is the measured value.</summary>
@@ -72,7 +93,7 @@ public sealed partial class Defines
     public int DissolveMonths { get; set; } = 12;
 
     /// <summary>The first review of a country seeds the ruling party and up to this many more...</summary>
-    public int SeedParties { get; set; } = 4;
+    public int SeedParties { get; set; } = 5;
 
     /// <summary>...from the ideologies with at least this share, largest first.</summary>
     public float SeedPartyShare { get; set; } = 0.07f;
@@ -80,9 +101,16 @@ public sealed partial class Defines
     /// <summary>The organisation the ruling party starts with; the others start at 0.3.</summary>
     public float SeedRulingOrganisation { get; set; } = 0.6f;
 
+    /// <summary>
+    /// The power on (0.5 + organisation) in a party's attraction: 1 is the design's factor; above 1 an
+    /// organised party gathers more of the people near it than a loose one of the same size, and
+    /// organisation follows support, so the large parties hold their place.
+    /// </summary>
+    public float OrganisationWeight { get; set; } = 2f;
+
     /// <summary>Org ← Org + rate · (√S + power bonus − Org) each review; banned and underground parties lose more; never under the floor.</summary>
     public float OrganisationRate { get; set; } = 0.05f;
-    public float OrganisationRulingBonus { get; set; } = 0.1f;
+    public float OrganisationRulingBonus { get; set; } = 0.2f;
     public float OrganisationBanned { get; set; } = 0.04f;
     public float OrganisationUnderground { get; set; } = 0.01f;
     public float OrganisationFloor { get; set; } = 0.05f;
@@ -94,16 +122,23 @@ public sealed partial class Defines
     /// <summary>
     /// A party loses this cohesion each review while voters of another ideology give at least
     /// SplitVotersShare of its attraction. The design's 0.4 left every party whole and none split in
-    /// three measured years; 0.3 is the measured value (common/defines/80_parties.json).
+    /// three measured years; 0.2 is the measured value with PartyTemperature 0.25 (common/defines/80_parties.json).
     /// </summary>
     public float CohesionSplitVoters { get; set; } = 0.01f;
-    public float SplitVotersShare { get; set; } = 0.3f;
+    public float SplitVotersShare { get; set; } = 0.2f;
 
     /// <summary>The ruling party gains this each review while it holds more than half the parties' support.</summary>
     public float CohesionMajority { get; set; } = 0.01f;
 
     /// <summary>What a party loses when it falls from power.</summary>
     public float CohesionLeaveGovernment { get; set; } = 0.1f;
+
+    /// <summary>
+    /// Whether PoliticalMood.Mandate reads the kept popularity of the governing ideology (I.3.1)
+    /// instead of today's instantaneous share; the radicalisation threshold 2 / N is unchanged.
+    /// SimBench --soak before and after measures what the switch does.
+    /// </summary>
+    public bool MandateFromPopularity { get; set; } = true;
 
     /// <summary>
     /// Whether templates of real parties (<c>"real": true</c> in common/parties) may name parties.
@@ -141,7 +176,8 @@ public static partial class PartyPolitics
     public const string FoundedKind = "party_founded", SplitKind = "party_split", MergedKind = "party_merged", DissolvedKind = "party_dissolved";
 
     // ---- scratch, per thread, grown with the catalogue ------------------------------------------
-    [ThreadStatic] private static float[] _undriven, _drive, _driveMean, _effect, _dCond, _dDrv, _dShock, _want;
+    [ThreadStatic] private static float[] _undriven, _drive, _driveMean, _effect, _dCond, _dDrv, _dShock, _want, _lnWant, _wantPow;
+    [ThreadStatic] private static bool[] _wantReady;
     [ThreadStatic] private static double[] _attract;
     [ThreadStatic] private static float[] _proximity, _other, _lnPlatform, _lnOrg, _lnCoh, _lnStatus, _lnInc, _star;
     [ThreadStatic] private static int[] _otherIdeology;
@@ -156,7 +192,11 @@ public static partial class PartyPolitics
         if (_drive is null || _drive.Length < values * count) _drive = new float[Math.Max(64, values * count)];
         if (_driveMean is null || _driveMean.Length < values) _driveMean = new float[Math.Max(16, values)];
         if (_effect is null || _effect.Length < values) _effect = new float[Math.Max(16, values)];
-        if (_want is null || _want.Length < forms) _want = new float[Math.Max(16, forms)];
+        if (_want is null || _want.Length < forms)
+        {
+            var size = Math.Max(16, forms);
+            _want = new float[size]; _lnWant = new float[size]; _wantPow = new float[size]; _wantReady = new bool[size];
+        }
         if (_attract is null)
         {
             const int most = 16;
@@ -190,6 +230,39 @@ public static partial class PartyPolitics
         return values;
     }
 
+    /// <summary>How much each ideology wants each form, PlatformOutsideWeight put in for a form outside its list, by form: [g * Count + i].</summary>
+    private sealed class WantCache
+    {
+        public readonly float Outside;
+        public readonly float[] Values;
+
+        public WantCache(float outside, float[] values) { Outside = outside; Values = values; }
+    }
+
+    private static float[] WantTable(Plan plan, float outside)
+    {
+        var cache = System.Threading.Volatile.Read(ref plan.Want);
+        if (cache is not null && cache.Outside == outside && cache.Values.Length == plan.Preference.Length) return cache.Values;
+        var forms = plan.Governments.Length;
+        var count = plan.Count;
+        var values = new float[forms * count];
+        for (var g = 0; g < forms; g++)
+            for (var i = 0; i < count; i++)
+            {
+                var pref = plan.Preference[i * forms + g];
+                values[g * count + i] = pref < 0f ? outside : pref;
+            }
+        System.Threading.Volatile.Write(ref plan.Want, new WantCache(outside, values));
+        return values;
+    }
+
+    /// <summary>The temperature of a party's people (Defines.PartyTemperature), never below 0.05.</summary>
+    private static float PartyTemperatureOf(Defines d) => MathF.Max(.05f, d.PartyTemperature);
+
+    /// <summary>The country's form as an index of the plan, -1 for a form the catalogue does not know.</summary>
+    private static int FormAt(Plan plan, Nation nation) =>
+        plan.GovernmentIndex.TryGetValue(nation.Government ?? "", out var g) ? g : -1;
+
     /// <summary>The party's ideology as an index of the plan, -1 for one the catalogue no longer has; cached on the party.</summary>
     private static int IdeologyAt(Plan plan, Party party)
     {
@@ -211,8 +284,17 @@ public static partial class PartyPolitics
         party.IndexStamp = plan.Stamp;
     }
 
-    private static int Cap(Campaign c, GovernmentDefinition form) =>
-        Math.Clamp(Math.Min(c.Defines.PartyMaximum, form.MaxParties), 1, 16);
+    private static int Cap(Campaign c, Nation nation, Plan plan, int form) =>
+        Math.Clamp(Math.Min(c.Defines.PartyMaximum, form >= 0 ? plan.MaxParties[form] : PoliticsCore.GovernmentOf(nation).MaxParties), 1, 16);
+
+    /// <summary>Whether a party of this ideology is legal under the form: a multi-party form that admits it.</summary>
+    private static bool LegalUnder(Plan plan, Nation nation, int form, Party party)
+    {
+        var i = IdeologyAt(plan, party);
+        if (form >= 0 && i >= 0) return plan.Legal[form * plan.Count + i];
+        var definition = PoliticsCore.GovernmentOf(nation);
+        return definition.PartySystem == PartySystemKind.Multi && definition.AllowsIdeology(party.Ideology);
+    }
 
     // ---- the weekly review of the parties (I.3.2) ------------------------------------------------
 
@@ -231,7 +313,11 @@ public static partial class PartyPolitics
             Seed(c, nation, state, plan);
             return;
         }
-        Settle(c, nation, state, plan);
+        var form = FormAt(plan, nation);
+        Settle(c, nation, state, plan, form);
+        // What the people want of the forms is read once a review: the attraction, the month's
+        // splits and foundings all take it from here.
+        Wants(c, nation, state, plan, _want);
         Attract(c, nation, state, plan, out _);
         var parties = state.Parties;
         var d = c.Defines;
@@ -249,26 +335,27 @@ public static partial class PartyPolitics
         }
         if (total > 1.0)
             for (var p = 0; p < parties.Count; p++) parties[p].Support = (float)(parties[p].Support / total);
-        Tally(c, nation, state);
+        Tally(c, nation, state, plan, form);
         Grow(c, nation, state, plan);
         if (c.ElapsedDays - state.LastLifeDay >= Math.Max(1, d.PartyLifeDays))
         {
-            Life(c, nation, state, plan);
-            Tally(c, nation, state);
+            Life(c, nation, state, plan, form);
+            Tally(c, nation, state, plan, form);
         }
     }
 
     /// <summary>Σ S and the share of nobody; the regime's support and the pressure against it (I.3.2, 8).</summary>
-    private static void Tally(Campaign c, Nation nation, PartySystemState state)
+    private static void Tally(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
         var parties = state.Parties;
         double total = 0, support = 0, pressure = 0;
-        var consent = PoliticsCore.GovernmentOf(nation).Consent;
+        var consent = form >= 0 ? plan.Consent[form] : PoliticsCore.GovernmentOf(nation).Consent;
         for (var p = 0; p < parties.Count; p++)
         {
             var party = parties[p];
             total += party.Support;
-            if (string.Equals(party.Platform, nation.Government, StringComparison.OrdinalIgnoreCase)) support += party.Support;
+            if (form >= 0 ? PlatformAt(plan, party) == form : string.Equals(party.Platform, nation.Government, StringComparison.OrdinalIgnoreCase))
+                support += party.Support;
             else pressure += party.Support * party.Organisation * (1f - (party.Status == PartyStatus.Legal ? consent : 0f));
         }
         state.Unrepresented = (float)Math.Max(0.0, 1.0 - total);
@@ -284,17 +371,15 @@ public static partial class PartyPolitics
     {
         var forms = plan.Governments.Length;
         var count = plan.Count;
-        var outside = MathF.Max(0f, c.Defines.PlatformOutsideWeight);
+        var table = WantTable(plan, MathF.Max(0f, c.Defines.PlatformOutsideWeight));
         var popularity = state.Popularity;
-        double total = 0;
+        Array.Clear(_wantReady, 0, forms);
+        var total = 0f;
         for (var g = 0; g < forms; g++)
         {
-            double sum = 0;
-            for (var i = 0; i < count; i++)
-            {
-                var pref = plan.Preference[i * forms + g];
-                sum += popularity[i] * (double)(pref < 0f ? outside : pref);
-            }
+            var sum = 0f;
+            var row = g * count;
+            for (var i = 0; i < count; i++) sum += popularity[i] * table[row + i];
             var factor = 1f;
             var rules = plan.GovernmentAppeal[g];
             for (var r = 0; r < rules.Length; r++)
@@ -304,10 +389,23 @@ public static partial class PartyPolitics
                 if (!float.IsFinite(value)) continue;
                 if (rule.Below ? value < rule.Line : value > rule.Line) factor *= MathF.Max(0f, rule.Factor);
             }
-            want[g] = (float)(sum * factor);
+            want[g] = sum * factor;
             total += want[g];
         }
-        for (var g = 0; g < forms; g++) want[g] = total > 0 ? (float)(want[g] / total) : 1f / Math.Max(1, forms);
+        for (var g = 0; g < forms; g++) want[g] = total > 0f ? want[g] / total : 1f / Math.Max(1, forms);
+    }
+
+    /// <summary>γ · ln G_g and G_g^γ of this review's wants, worked out the first time a party of the form asks.</summary>
+    private static float PlatformLog(int g, float gamma)
+    {
+        if (!_wantReady[g])
+        {
+            var log = gamma * MathF.Log(MathF.Max(_want[g], 1e-4f));
+            _lnWant[g] = log;
+            _wantPow[g] = MathF.Exp(log);
+            _wantReady[g] = true;
+        }
+        return _lnWant[g];
     }
 
     /// <summary>
@@ -321,14 +419,14 @@ public static partial class PartyPolitics
         var d = c.Defines;
         var count = plan.Count;
         var parties = state.Parties;
-        var want = _want;
-        Wants(c, nation, state, plan, want);
         var popularity = state.Popularity;
-        var temperature = MathF.Max(.05f, d.PoliticalMoodTemperature);
+        var temperature = PartyTemperatureOf(d);
         var nobody = MathF.Exp(-MathF.Max(0f, d.UnrepresentedDistance) / temperature);
         var gamma = MathF.Max(0f, d.PlatformWeight);
+        var delta = MathF.Max(0f, d.OrganisationWeight);
         var near = NearTable(plan, temperature);
         var approval = -1f;
+        float lnUnderground = float.NaN, lnBanned = float.NaN;
         double sum = nobody;
         for (var p = 0; p < parties.Count; p++)
         {
@@ -348,31 +446,43 @@ public static partial class PartyPolitics
                 }
             }
             else proximity = nobody;
+            // The factors multiply; their logarithms are kept for the reasons (one each, and the
+            // platform's and the standing's once a review, not once a party).
             var g = PlatformAt(plan, party);
-            var platform = g >= 0 ? MathF.Max(want[g], 1e-4f) : 1e-4f;
-            var lnPlatform = gamma * MathF.Log(platform);
-            var lnOrg = MathF.Log(0.5f + M.Clamp01(party.Organisation));
-            var lnCoh = MathF.Log(0.75f + 0.25f * M.Clamp01(party.Cohesion));
-            var lnStatus = MathF.Log(party.Status switch
+            float platform, lnPlatform;
+            if (g >= 0) { lnPlatform = PlatformLog(g, gamma); platform = _wantPow[g]; }
+            else { lnPlatform = gamma * MathF.Log(1e-4f); platform = MathF.Exp(lnPlatform); }
+            var lnOrg = delta * MathF.Log(0.5f + M.Clamp01(party.Organisation));
+            var organisation = delta == 1f ? 0.5f + M.Clamp01(party.Organisation) : MathF.Exp(lnOrg);
+            var cohesion = 0.75f + 0.25f * M.Clamp01(party.Cohesion);
+            float status = 1f, lnStatus = 0f;
+            if (party.Status == PartyStatus.Underground)
             {
-                PartyStatus.Underground => MathF.Max(1e-4f, d.UndergroundAppeal),
-                PartyStatus.Banned => MathF.Max(1e-4f, d.BannedAppeal),
-                _ => 1f
-            });
-            var lnInc = 0f;
+                status = MathF.Max(1e-4f, d.UndergroundAppeal);
+                if (float.IsNaN(lnUnderground)) lnUnderground = MathF.Log(status);
+                lnStatus = lnUnderground;
+            }
+            else if (party.Status == PartyStatus.Banned)
+            {
+                status = MathF.Max(1e-4f, d.BannedAppeal);
+                if (float.IsNaN(lnBanned)) lnBanned = MathF.Log(status);
+                lnStatus = lnBanned;
+            }
+            float incumbency = 1f, lnInc = 0f;
             if (party.Role == PartyRole.Ruling)
             {
                 if (approval < 0f) approval = M.Clamp01(ElectoralPolitics.Approval(c, nation));
                 var years = Math.Max(0, c.ElapsedDays - Math.Max(0, party.RulingSinceDay)) / 365f;
                 var fatigue = MathF.Min(MathF.Max(0f, d.PartyFatigueCap), MathF.Max(0f, d.PartyFatigue) * years);
-                lnInc = MathF.Log(MathF.Max(1e-4f, (d.IncumbencyBase + d.IncumbencyApproval * approval) * (1f - fatigue)));
+                incumbency = MathF.Max(1e-4f, (d.IncumbencyBase + d.IncumbencyApproval * approval) * (1f - fatigue));
+                lnInc = MathF.Log(incumbency);
             }
-            var attraction = proximity * MathF.Exp(lnPlatform + lnOrg + lnCoh + lnStatus + lnInc);
+            var attraction = proximity * platform * organisation * cohesion * status * incumbency;
             _attract[p] = float.IsFinite(attraction) ? attraction : 0f;
             _proximity[p] = proximity;
             _other[p] = other;
             _otherIdeology[p] = otherIdeology;
-            _lnPlatform[p] = lnPlatform; _lnOrg[p] = lnOrg; _lnCoh[p] = lnCoh; _lnStatus[p] = lnStatus; _lnInc[p] = lnInc;
+            _lnPlatform[p] = lnPlatform; _lnOrg[p] = lnOrg; _lnCoh[p] = MathF.Log(cohesion); _lnStatus[p] = lnStatus; _lnInc[p] = lnInc;
             sum += _attract[p];
         }
         for (var p = 0; p < parties.Count; p++) _star[p] = sum > 0 ? (float)(_attract[p] / sum) : 0f;
@@ -403,7 +513,7 @@ public static partial class PartyPolitics
         party.CauseDriver1 = party.CauseDriver2 = "";
         if (party.AppealDay < 0) return;
         var count = plan.Count;
-        var temperature = MathF.Max(.05f, c.Defines.PoliticalMoodTemperature);
+        var temperature = PartyTemperatureOf(c.Defines);
         float conditions = 0f, drivers = 0f, shock = 0f;
         var proximity = _proximity[p];
         var j = IdeologyAt(plan, party);
@@ -472,14 +582,12 @@ public static partial class PartyPolitics
         {
             var w = near[i * count + j] * _undriven[i];
             weight += w;
-            var rules = plan.Drivers[i];
-            for (var r = 0; r < rules.Length; r++)
+            // D_vi already sums every rule of i on v: each distinct value once.
+            var read = plan.DriverValues[i];
+            for (var r = 0; r < read.Length; r++)
             {
-                var v = rules[r].Value;
-                // D_vi already sums every rule of i on v: count it once.
-                var first = true;
-                for (var q = 0; q < r; q++) if (rules[q].Value == v) { first = false; break; }
-                if (first) effect[v] += w * _drive[v * count + i];
+                var v = read[r];
+                effect[v] += w * _drive[v * count + i];
             }
         }
         var best = -1;
@@ -528,7 +636,7 @@ public static partial class PartyPolitics
     /// without SetRegime); each party's standing as the form allows; no more parties than it holds;
     /// parties of an ideology the catalogue lost dissolve.
     /// </summary>
-    private static void Settle(Campaign c, Nation nation, PartySystemState state, Plan plan)
+    private static void Settle(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
         var parties = state.Parties;
         Party ruling = null;
@@ -537,31 +645,42 @@ public static partial class PartyPolitics
             if (parties[p].Role == PartyRole.Ruling) { rulers++; ruling ??= parties[p]; }
         if (rulers != 1 || ruling is null || !string.Equals(ruling.Ideology, nation.Ideology, StringComparison.Ordinal) ||
             !string.Equals(state.GoverningIdeology, nation.Ideology, StringComparison.Ordinal))
-            EnsureRuling(c, nation, state, plan, null);
+            EnsureRuling(c, nation, state, plan, null, form);
+        else
+            Office(nation, ruling); // a second head of government may have been named since (Rulers.HasDualExecutive)
         for (var p = parties.Count - 1; p >= 0; p--)
             if (parties[p].Role != PartyRole.Ruling && IdeologyAt(plan, parties[p]) < 0)
                 Dissolve(c, nation, state, plan, parties[p], record: true);
-        Standing(c, nation, state);
-        Trim(c, nation, state, plan);
+        Standing(c, nation, state, plan, form);
+        Trim(c, nation, state, plan, form);
+    }
+
+    /// <summary>
+    /// The party the executive comes from (I.2, I.7): the head of government is of the ruling party,
+    /// and so is the head of state where one person holds both offices; a head of state beside a
+    /// government (a monarch, a president above the parties) is of none.
+    /// </summary>
+    private static void Office(Nation nation, Party ruling)
+    {
+        nation.HeadOfGovernmentPartyId = ruling?.Id ?? "";
+        nation.HeadOfStatePartyId = ruling is not null && !Rulers.HasDualExecutive(nation) ? ruling.Id : "";
     }
 
     /// <summary>Each party's standing under the form: legal if it rules or the form admits its ideology; banned stays banned.</summary>
-    private static void Standing(Campaign c, Nation nation, PartySystemState state)
+    private static void Standing(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
-        var form = PoliticsCore.GovernmentOf(nation);
         foreach (var party in state.Parties)
         {
             if (party.Role == PartyRole.Ruling) { party.Status = PartyStatus.Legal; continue; }
             if (party.Status == PartyStatus.Banned) continue;
-            party.Status = form.PartySystem == PartySystemKind.Multi && form.AllowsIdeology(party.Ideology)
-                ? PartyStatus.Legal : PartyStatus.Underground;
+            party.Status = LegalUnder(plan, nation, form, party) ? PartyStatus.Legal : PartyStatus.Underground;
         }
     }
 
     /// <summary>No more parties than the form holds: the weakest out of power dissolve.</summary>
-    private static void Trim(Campaign c, Nation nation, PartySystemState state, Plan plan)
+    private static void Trim(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
-        var cap = Cap(c, PoliticsCore.GovernmentOf(nation));
+        var cap = Cap(c, nation, plan, form);
         while (state.Parties.Count > cap)
         {
             var weakest = Weakest(state, exclude: null);
@@ -589,13 +708,14 @@ public static partial class PartyPolitics
         if (c is null || nation?.Parties is not { Initialized: true } state || state.Parties is not { Count: > 0 }) return;
         if (!Enabled(c)) return;
         var plan = CurrentPlan();
-        EnsureRuling(c, nation, state, plan, partyId);
-        Standing(c, nation, state);
-        Trim(c, nation, state, plan);
-        Tally(c, nation, state);
+        var form = FormAt(plan, nation);
+        EnsureRuling(c, nation, state, plan, partyId, form);
+        Standing(c, nation, state, plan, form);
+        Trim(c, nation, state, plan, form);
+        Tally(c, nation, state, plan, form);
     }
 
-    private static void EnsureRuling(Campaign c, Nation nation, PartySystemState state, Plan plan, string partyId)
+    private static void EnsureRuling(Campaign c, Nation nation, PartySystemState state, Plan plan, string partyId, int form)
     {
         var parties = state.Parties;
         var ideology = nation.Ideology ?? "";
@@ -622,7 +742,7 @@ public static partial class PartyPolitics
         if (next is null)
         {
             // Found the regime's own party, making room by dissolving the weakest out of power.
-            if (parties.Count >= Cap(c, PoliticsCore.GovernmentOf(nation)) && Weakest(state, current) is { } room)
+            if (parties.Count >= Cap(c, nation, plan, form) && Weakest(state, current) is { } room)
                 Dissolve(c, nation, state, plan, room, record: true);
             next = Found(c, nation, state, plan, ideology, nation.Government ?? "", record: true);
             next.Organisation = Math.Max(next.Organisation, 0.5f * c.Defines.SeedRulingOrganisation);
@@ -643,6 +763,7 @@ public static partial class PartyPolitics
             Events[(int)PartyEvent.RulingChanged]++;
         }
         state.GoverningIdeology = ideology;
+        Office(nation, next);
     }
 
     // ---- seeding (I.7) -----------------------------------------------------------------------------
@@ -667,7 +788,8 @@ public static partial class PartyPolitics
         ruling.Organisation = M.Clamp01(d.SeedRulingOrganisation);
         state.GoverningIdeology = nation.Ideology ?? "";
 
-        var cap = Cap(c, PoliticsCore.GovernmentOf(nation));
+        var form = FormAt(plan, nation);
+        var cap = Cap(c, nation, plan, form);
         var popularity = state.Popularity;
         var count = plan.Count;
         Span<bool> taken = stackalloc bool[Math.Min(count, 256)];
@@ -685,9 +807,18 @@ public static partial class PartyPolitics
             taken[best] = true;
             Found(c, nation, state, plan, plan.Ids[best], BestPlatform(plan, best, _want, c.Defines.PlatformOutsideWeight, null), record: false);
         }
-        Standing(c, nation, state);
+        Standing(c, nation, state, plan, form);
+        // Cohesion from how mixed each party's people are (nothing drawn): the share of its
+        // attraction other ideologies' people give, read once with every party at rest.
         Attract(c, nation, state, plan, out _);
-        double total = 0;
+        var spread = MathF.Max(0f, d.SeedCohesionSpread);
+        for (var p = 0; p < parties.Count; p++)
+        {
+            var j = IdeologyAt(plan, parties[p]);
+            var mixed = j >= 0 && _proximity[p] > 0f ? M.Clamp01(1f - popularity[j] / _proximity[p]) : 0f;
+            parties[p].Cohesion = M.Clamp01(d.CohesionRest - spread * mixed);
+        }
+        Attract(c, nation, state, plan, out _);
         for (var p = 0; p < parties.Count; p++)
         {
             var party = parties[p];
@@ -695,9 +826,9 @@ public static partial class PartyPolitics
             party.Momentum = 0f;
             Array.Fill(party.History, Share250(party.Support));
             Remember(c, party, p);
-            total += party.Support;
         }
-        Tally(c, nation, state);
+        Tally(c, nation, state, plan, form);
+        Office(nation, ruling);
         state.LastLifeDay = day;
         Events[(int)PartyEvent.Seeded]++;
     }
@@ -798,7 +929,7 @@ public static partial class PartyPolitics
     /// in this order so that a slot freed can be taken: a dissolution, a merger, a split, a founding.
     /// Each is a public line of the chronicle.
     /// </summary>
-    private static void Life(Campaign c, Nation nation, PartySystemState state, Plan plan)
+    private static void Life(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
         var d = c.Defines;
         var day = c.ElapsedDays;
@@ -826,8 +957,8 @@ public static partial class PartyPolitics
         if (gone is not null) Dissolve(c, nation, state, plan, gone, record: true);
 
         Merge(c, nation, state, plan);
-        Split(c, nation, state, plan);
-        Founding(c, nation, state, plan);
+        Split(c, nation, state, plan, form);
+        Founding(c, nation, state, plan, form);
     }
 
     /// <summary>What the parties of each ideology gather, in the plan's order (a gathered span as long as the catalogue, or shorter).</summary>
@@ -878,11 +1009,10 @@ public static partial class PartyPolitics
     /// other ideology - keeping the platform if that ideology is at home in it - or, with nowhere else
     /// to go, of its own ideology wanting the people's next form. The old party is left at SplitCohesionAfter.
     /// </summary>
-    private static void Split(Campaign c, Nation nation, PartySystemState state, Plan plan)
+    private static void Split(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
         var d = c.Defines;
         var parties = state.Parties;
-        if (parties.Count >= Cap(c, PoliticsCore.GovernmentOf(nation))) return;
         Party splitting = null;
         foreach (var party in parties)
         {
@@ -892,8 +1022,14 @@ public static partial class PartyPolitics
             break;
         }
         if (splitting is null || IdeologyAt(plan, splitting) is not (var j and >= 0)) return;
+        if (parties.Count >= Cap(c, nation, plan, form))
+        {
+            // A full house: the weakest party out of power, if small enough, makes way for the splinter.
+            if (Weakest(state, splitting) is not { } room || room.Support >= d.SplitRoomSupport) return;
+            Dissolve(c, nation, state, plan, room, record: true);
+        }
         var count = plan.Count;
-        var near = NearTable(plan, MathF.Max(.05f, d.PoliticalMoodTemperature));
+        var near = NearTable(plan, PartyTemperatureOf(d));
         var toward = plan.SplitToward[j];
         if (toward < 0)
         {
@@ -906,7 +1042,6 @@ public static partial class PartyPolitics
             }
         }
         if (toward < 0) toward = j;
-        Wants(c, nation, state, plan, _want);
         var forms = plan.Governments.Length;
         string platform;
         if (toward == j) platform = BestPlatform(plan, j, _want, d.PlatformOutsideWeight, splitting.Platform);
@@ -941,10 +1076,10 @@ public static partial class PartyPolitics
     /// month. It wants the form its people want most; under a form without competing parties, or an
     /// ideology the form does not admit, it is born underground.
     /// </summary>
-    private static void Founding(Campaign c, Nation nation, PartySystemState state, Plan plan)
+    private static void Founding(Campaign c, Nation nation, PartySystemState state, Plan plan, int form)
     {
         var d = c.Defines;
-        if (state.Parties.Count >= Cap(c, PoliticsCore.GovernmentOf(nation))) return;
+        if (state.Parties.Count >= Cap(c, nation, plan, form)) return;
         var count = plan.Count;
         Span<bool> tried = stackalloc bool[Math.Min(count, 256)];
         Span<float> gathered = stackalloc float[tried.Length];
@@ -962,7 +1097,6 @@ public static partial class PartyPolitics
             if (best < 0) return;
             tried[best] = true;
             if (Escalation.Roll(c.Seed, nation.Id, best, c.ElapsedDays, FoundingSalt) >= d.FoundingChance) continue;
-            Wants(c, nation, state, plan, _want);
             Found(c, nation, state, plan, plan.Ids[best], BestPlatform(plan, best, _want, d.PlatformOutsideWeight, null), record: true);
             state.DemandMonths[best] = 0;
             return;
@@ -1018,6 +1152,41 @@ public static partial class PartyPolitics
         return null;
     }
 
+    /// <summary>
+    /// What a movement's people think (I.2): PoliticalMood.RegionShares of every region where it has
+    /// support, weighted by the people who follow it there (its support times the region's people),
+    /// largest first (by id on a tie). Movements keep no popularity of their own; this is worked out
+    /// when a window asks. Allocates its answer; empty for a movement with no following.
+    /// </summary>
+    public static List<(IdeologyDefinition Ideology, float Share)> MovementIdeologies(Campaign c, Nation movement)
+    {
+        var list = new List<(IdeologyDefinition Ideology, float Share)>();
+        if (c is null || movement?.Movement is not { } state) return list;
+        var all = IdeologyCatalog.All;
+        var sums = new double[all.Count];
+        double weight = 0;
+        foreach (var (mapIndex, support) in state.Support)
+        {
+            if (!(support > 0f)) continue;
+            var region = mapIndex > 0 ? c.StateByMapIndex(mapIndex) : c.States.Find(s => s.MapIndex == mapIndex);
+            if (region is null || region.Population <= 0 || c.NationByMapIndex(region.NationMapIndex) is not { } owner) continue;
+            var people = support * (double)region.Population;
+            var shares = PoliticalMood.RegionShares(c, region, owner);
+            for (var k = 0; k < shares.Count; k++)
+                for (var i = 0; i < all.Count; i++)
+                    if (string.Equals(all[i].Id, shares[k].Ideology, StringComparison.OrdinalIgnoreCase)) { sums[i] += people * shares[k].Share; break; }
+            weight += people;
+        }
+        if (!(weight > 0)) return list;
+        for (var i = 0; i < all.Count; i++) list.Add((all[i], (float)(sums[i] / weight)));
+        list.Sort(static (a, b) =>
+        {
+            var byShare = b.Share.CompareTo(a.Share);
+            return byShare != 0 ? byShare : string.CompareOrdinal(a.Ideology.Id, b.Ideology.Id);
+        });
+        return list;
+    }
+
     /// <summary>The support a month ago (the last monthly history cell), or the support itself for a party younger than that.</summary>
     public static float MonthAgo(Party party) =>
         party?.History is { Length: > 0 } history ? history[^1] / 250f : party?.Support ?? 0f;
@@ -1029,8 +1198,10 @@ public static partial class PartyPolitics
         var plan = CurrentPlan();
         PartyScratch(plan.Count, plan.Values.Length, plan.Governments.Length);
         if (state.DemandMonths is null || state.DemandMonths.Length != plan.Count) state.DemandMonths = new byte[plan.Count];
-        Life(c, nation, state, plan);
-        Tally(c, nation, state);
+        var form = FormAt(plan, nation);
+        Wants(c, nation, state, plan, _want);
+        Life(c, nation, state, plan, form);
+        Tally(c, nation, state, plan, form);
     }
 
     /// <summary>The target share of each party today (in list order), as the next review would aim at it. For the tests; allocates its answer.</summary>
@@ -1039,6 +1210,7 @@ public static partial class PartyPolitics
         if (c is null || nation?.Parties is not { Parties.Count: > 0 } state) return Array.Empty<float>();
         var plan = CurrentPlan();
         PartyScratch(plan.Count, plan.Values.Length, plan.Governments.Length);
+        Wants(c, nation, state, plan, _want);
         Attract(c, nation, state, plan, out _);
         var targets = new float[state.Parties.Count];
         Array.Copy(_star, targets, targets.Length);

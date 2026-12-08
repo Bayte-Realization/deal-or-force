@@ -325,6 +325,11 @@ public static class PoliticalMood
         if (c is null || nation is null) return 0f;
         var governing = IdeologyCatalog.Knows(nation.Ideology) ? nation.Ideology : "";
         if (governing.Length == 0) return 0f;
+        // With MandateFromPopularity (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md, I.3.1; step 5) the
+        // mandate is the kept popularity of the governing ideology once the country has had its first
+        // review of the parties' pass; before it, with the pass off or the switch off, today's share.
+        if (PartyPolitics.KeptMandate(c, nation, governing) is var kept and >= 0f)
+            return kept;
         var (economic, authority) = PopularPosition(c, nation);
         var floor = MathF.Max(.05f, c.Defines.PoliticalMoodTemperature);
         var all = IdeologyCatalog.All;
