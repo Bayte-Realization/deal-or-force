@@ -1767,10 +1767,12 @@ public static partial class SaveSystem
             campaign.MapTimeline.Restore(MapTimeline);
             campaign.Relations.Clear();
             campaign.RelationTableRevision++;
+            campaign.RelationMoveRevision++;
             campaign.DormantRelations.Clear();
             foreach (var entry in Relations)
                 (entry.Value.Dormant ? campaign.DormantRelations : campaign.Relations)[entry.Key] = entry.Value;
             campaign.RelationTableRevision++;
+            campaign.RelationMoveRevision++;
             TradeTermsLifecycle.Normalize(campaign);
             campaign.TradeRoutesDay = TradeRoutesDay;
             Replace(campaign.TradeRoutes, TradeRoutes);

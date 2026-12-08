@@ -326,6 +326,7 @@ public static class RelationDormancy
             var (key, drop) = movingPairs[i];
             if (!c.Relations.Remove(key, out var relation)) continue;
             c.RelationTableRevision++;
+            c.RelationMoveRevision++;
             DiplomaticOutreach.NoteMissionTable(c, relation, -1);
             if (relation.Stance == DiplomaticStance.Allied || relation.GuaranteeByA || relation.GuaranteeByB) c.NoteAllianceChange();
             // Drop completely inert neutral rows instead of archiving empty defaults forever.
@@ -412,6 +413,7 @@ public static class RelationDormancy
         relation.Dormant = false;
         c.Relations[key] = relation;
         c.RelationTableRevision++;
+        c.RelationMoveRevision++;
         c.RelationInsertSink?.Add(relation);
         DiplomaticOutreach.NoteMissionTable(c, relation, 1);
         if (relation.Stance == DiplomaticStance.Allied || relation.GuaranteeByA || relation.GuaranteeByB) c.NoteAllianceChange();

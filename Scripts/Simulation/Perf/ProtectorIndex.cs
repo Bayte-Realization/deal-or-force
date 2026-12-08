@@ -66,6 +66,55 @@ internal sealed class ProtectorIndex
         }
     }
 
+    /// <summary>The awake relations that are an alliance or carry a guarantee, in the table's own order.</summary>
+    private sealed class EdgeList
+    {
+        public Dictionary<long, DiplomaticRelation> RelationsRef;
+        public int AllianceRevision, StanceVersion, MutationVersion, MoveRevision;
+        public DiplomaticRelation[] Rows;
+    }
+
+    private volatile EdgeList _edges;
+
+    /// <summary>
+    /// Every awake relation that is allied or guaranteed by either side, in the order a walk of
+    /// <see cref="Campaign.Relations"/> meets them. One walk of the table serves everything that
+    /// reads alliances (this index and the offer scan), where each used to make its own, and it
+    /// is made again only when an alliance or guarantee changes or a row leaves or enters the
+    /// table; a new neutral row cannot change the answer.
+    /// </summary>
+    internal DiplomaticRelation[] EdgeRelations(Campaign c)
+    {
+        var current = _edges;
+        if (Fresh(current, c)) return current.Rows;
+        lock (_gate)
+        {
+            current = _edges;
+            if (Fresh(current, c)) return current.Rows;
+            var next = new EdgeList
+            {
+                RelationsRef = c.Relations,
+                AllianceRevision = c.AllianceRevision,
+                StanceVersion = DiplomaticRelation.AllianceStanceVersion,
+                MutationVersion = DiplomaticRelation.ProtectorMutationVersion,
+                MoveRevision = c.RelationMoveRevision
+            };
+            var rows = new List<DiplomaticRelation>(256);
+            foreach (var rel in c.Relations.Values)
+                if (rel.Stance == DiplomaticStance.Allied || rel.GuaranteeByA || rel.GuaranteeByB) rows.Add(rel);
+            next.Rows = rows.ToArray();
+            _edges = next;
+            return next.Rows;
+        }
+    }
+
+    private static bool Fresh(EdgeList list, Campaign c) =>
+        list is not null && ReferenceEquals(list.RelationsRef, c.Relations) &&
+        list.AllianceRevision == c.AllianceRevision &&
+        list.StanceVersion == DiplomaticRelation.AllianceStanceVersion &&
+        list.MutationVersion == DiplomaticRelation.ProtectorMutationVersion &&
+        list.MoveRevision == c.RelationMoveRevision;
+
     private readonly object _gate = new();
     private volatile Snapshot _snapshot;
     private List<ProtectorEdge>[] _scratchProtLists = Array.Empty<List<ProtectorEdge>>();
@@ -124,8 +173,10 @@ internal sealed class ProtectorIndex
             _overProt.Clear();
             _overAlly.Clear();
 
-            foreach (var rel in relDict.Values)
+            var edgeRows = EdgeRelations(c);
+            for (var edgeIndex = 0; edgeIndex < edgeRows.Length; edgeIndex++)
             {
+                var rel = edgeRows[edgeIndex];
                 var allied = rel.Stance == DiplomaticStance.Allied;
                 var aProtectsB = allied || rel.GuaranteeByA;
                 var bProtectsA = allied || rel.GuaranteeByB;

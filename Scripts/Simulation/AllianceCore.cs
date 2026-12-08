@@ -95,7 +95,10 @@ public static class AllianceSystem
                 _pool.Push(list);
             }
             _allies.Clear();
-            AddTable(campaign, campaign.Relations);
+            // The awake rows come from the shared walk of the table (ProtectorIndex.EdgeRelations);
+            // the sleeping table is small and is read whole. The lists are sorted by id below, so
+            // the order the rows arrive in decides nothing.
+            AddRows(campaign, campaign.Caches.Protectors.EdgeRelations(campaign));
             AddTable(campaign, campaign.DormantRelations);
             foreach (var list in _allies.Values)
                 if (list.Count > 1) list.Sort(static (left, right) => left.Id.CompareTo(right.Id));
@@ -103,9 +106,12 @@ public static class AllianceSystem
             _stanceVersion = stanceVersion;
         }
 
-        private void AddTable(Campaign campaign, Dictionary<long, DiplomaticRelation> table)
+        private void AddTable(Campaign campaign, Dictionary<long, DiplomaticRelation> table) =>
+            AddRows(campaign, table.Values);
+
+        private void AddRows(Campaign campaign, IEnumerable<DiplomaticRelation> rows)
         {
-            foreach (var relation in table.Values)
+            foreach (var relation in rows)
             {
                 if (relation.Stance != DiplomaticStance.Allied) continue;
                 var a = campaign.NationById(relation.A);
