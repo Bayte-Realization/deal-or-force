@@ -17,11 +17,33 @@ public static class BorderFronts
         var control = campaign.ProvinceController ?? map.ProvinceToNation;
         var friendly = MilitaryAccess.Controllers(campaign, nationId);
         friendly.Remove((ushort)other.MapIndex);
-        for (var p = 1; p <= map.ProvinceCount; p++)
-            if (!map.IsWater(p) && friendly.Contains(control[p]) &&
-                map.Neighbors[p].Any(n => !map.IsWater(n) && control[n] == other.MapIndex)) result.Add(p);
+        // The friendly controllers as a flat mask: the walk over the whole map asks it once per
+        // province, and a hash lookup there cost more than the rest of the walk together.
+        var mask = _friendlyMask ??= new bool[ushort.MaxValue + 1];
+        foreach (var code in friendly) mask[code] = true;
+        try
+        {
+            var foreign = other.MapIndex;
+            var neighbors = map.Neighbors;
+            for (var p = 1; p <= map.ProvinceCount; p++)
+            {
+                if (!mask[control[p]] || map.IsWater(p)) continue;
+                var around = neighbors[p];
+                for (var i = 0; i < around.Length; i++)
+                {
+                    var n = around[i];
+                    if (control[n] == foreign && !map.IsWater(n)) { result.Add(p); break; }
+                }
+            }
+        }
+        finally
+        {
+            foreach (var code in friendly) mask[code] = false;
+        }
         return result;
     }
+
+    [ThreadStatic] private static bool[] _friendlyMask;
 
     public static int ForeignAt(Campaign campaign, int nationId, int province)
     {
