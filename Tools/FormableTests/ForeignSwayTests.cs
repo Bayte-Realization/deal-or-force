@@ -22,7 +22,7 @@ public static class ForeignSwayTests
     }
 
     [TestSuite("--sway-state-only", Order = 3301, IncludeInDefaultRun = true,
-        Description = "Foreign sway step 9: the data (common/foreign_sway, 110_foreign_sway.json), the thresholds with hysteresis and the sphere's lead, the opinion term of a direction and of a pair, each passive source (creating and adding ones, the cap), the weekly approach (pull, decay, no growth at war or under -50, the era norm), aid remembered as AidRecent, six powers and the seventh, a gone power or country, and the switch.")]
+        Description = "Foreign sway step 9: the data (common/foreign_sway, 81_foreign_sway.json), the thresholds with hysteresis and the sphere's lead, the opinion term of a direction and of a pair, each passive source (creating and adding ones, the cap), the weekly approach (pull, decay, no growth at war or under -50, the era norm), aid remembered as AidRecent, six powers and the seventh, a gone power or country, and the switch.")]
     public static void RunState()
     {
         Data();
@@ -43,7 +43,7 @@ public static class ForeignSwayTests
     }
 
     [TestSuite("--sway-pass-only", Order = 3303, IncludeInDefaultRun = true,
-        Description = "Foreign sway step 9: SimulationPass.ForeignSway (14th, after the covert operations, measured as `foreign sway`), the player's country on its own day, the fill of a world or save from before (nothing drawn), saves and snapshots bit for bit, the fingerprint only once there are stakes, the speed of the ForeignSway line and no steady garbage, and the read-only Influence block of the dossier with its English and Russian text.")]
+        Description = "Foreign sway step 9: SimulationPass.ForeignSway (14th, after the covert operations, measured as `foreign sway`), the player's country on its own day, a save from before loaded as written and filled on its first day (nothing drawn), saves and snapshots bit for bit, the fingerprint only once there are stakes, the speed of the ForeignSway line and no steady garbage, and the read-only Influence block of the dossier with its English and Russian text.")]
     public static void RunPass()
     {
         Pass();
@@ -76,7 +76,7 @@ public static class ForeignSwayTests
               d.SwaySphereAt == 60f && d.SwaySphereLead == 20f && d.SwayHysteresis == 5f && d.SwayMaxStakes == 6 &&
               d.SwayEvictionFloor == 5f && d.AidFullShare == .005f && d.SwayNoGrowthOpinion == -50f &&
               d.SwayOpinionFrom == 15f && d.SwayOpinionSpan == 45f && d.SwayOpinionMax == 10f && d.SponsorshipMult == 1f,
-            "common/defines/110_foreign_sway.json holds the design's scalars (II.6)");
+            "common/defines/81_foreign_sway.json holds the design's scalars (II.6)");
         Check(MathF.Abs(MathF.Pow(d.SwayAidWeeklyKeep, 30.4375f / 7f) - 11f / 12f) < 1e-3f,
             $"the remembered aid keeps 11/12 a month ({MathF.Pow(d.SwayAidWeeklyKeep, 30.4375f / 7f):0.0000} from {d.SwayAidWeeklyKeep} a week)");
     }
@@ -467,12 +467,16 @@ public static class ForeignSwayTests
         Check(loaded.Success, $"a world from before step 9 saves and loads ({loaded.Warning})");
         var b = loaded.Campaign;
         var twin = SaveSystem.ImportNetworkSnapshot(old, "sway9").Campaign;
-        Check(b.Defines.ForeignSwayEnabled && b.SwayVersion == 1 && b.Nations.Count(n => n.SwayStakes is { Count: > 0 }) >= 30 &&
+        Check(b.Defines.ForeignSwayEnabled && b.SwayVersion == 0 && b.Nations.All(n => n.SwayStakes is null) &&
+              CampaignFingerprint.Of(b) == CampaignFingerprint.Of(c),
+            "it loads as the world that was saved: version 0, no stake, the same fingerprint");
+        ForeignSway.Tick(b);
+        Check(b.SwayVersion == 1 && b.Nations.Count(n => n.SwayStakes is { Count: > 0 }) >= 30 &&
               b.Nations.Where(n => n.SwayStakes is not null).SelectMany(n => n.SwayStakes).All(s => s.Stake == s.Passive && s.Programmes == 0),
-            $"the load fills it once: each stake at its passive level, no programme ({b.Nations.Count(n => n.SwayStakes is { Count: > 0 })} countries)");
-        Check(b.Random.State == twin.Random.State && b.Random.State == c.Random.State,
-            "nothing is drawn: the campaign's random state is the saved one");
-        Check(CampaignFingerprint.Of(b) == CampaignFingerprint.Of(twin), "the same old save loaded twice is one world");
+            $"its first day fills it once: each stake at its passive level, no programme ({b.Nations.Count(n => n.SwayStakes is { Count: > 0 })} countries)");
+        Check(b.Random.State == c.Random.State, "nothing is drawn: the campaign's random state is the saved one");
+        ForeignSway.Tick(twin);
+        Check(CampaignFingerprint.Of(b) == CampaignFingerprint.Of(twin), "the same old save loaded twice and filled is one world");
 
         // A world that has run: its stakes come back bit for bit, and two loads run on as one.
         var run = Mapped(35);

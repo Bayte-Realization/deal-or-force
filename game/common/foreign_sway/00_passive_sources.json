@@ -4,7 +4,7 @@
 // A trade agreement, a mission of the power in the country, being its overlord, aid of the last year and
 // backing a side of a proxy war in the country create a stake. Shared organisations, a shared declared
 // faith or people and the country's good esteem of the power only add to a stake that exists. The sum stops
-// at SwayPassiveCap (common/defines/110_foreign_sway.json): beyond it only programmes raise a stake.
+// at SwayPassiveCap (common/defines/81_foreign_sway.json): beyond it only programmes raise a stake.
 {
   "passive": {
     "trade_agreement": 6,

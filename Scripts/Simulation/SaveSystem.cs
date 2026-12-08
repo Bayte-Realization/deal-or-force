@@ -1842,8 +1842,8 @@ public static partial class SaveSystem
             global::DealOrForce.Simulation.PrestigeSystem.NormalizeAfterLoad(campaign, seedLegacy: !PrestigeSaved);
             // The popularity arrays put in the catalogue's order by id; a save from before has none.
             PartyPolitics.AfterLoad(campaign, PartyIdeologyOrder);
-            // The index of ties built again from the loaded relations; a save from before step 9 of
-            // the influence design has its passive stakes filled once, with nothing drawn (II.8).
+            // The index of ties built again from the loaded relations. A save from before step 9 of the
+            // influence design loads as it was written; its first day fills the passive stakes (II.8).
             ForeignSway.AfterLoad(campaign);
         }
 

@@ -378,13 +378,16 @@ public static class ForeignSway
         c.SwayVersion = CurrentVersion;
     }
 
-    /// <summary>After a load: the index is built again from the loaded relations; a save from before step 9 is filled.</summary>
+    /// <summary>
+    /// After a load: the index is built again from the loaded relations when first asked. A save from
+    /// before step 9 (version 0) is not touched here - a world loads as the world that was saved - and
+    /// is filled by the first day's pass, with nothing drawn (II.8).
+    /// </summary>
     public static void AfterLoad(Campaign c)
     {
         if (c is null) return;
         c.SwayTies = null;
         c.SwayTermsLive = true;
-        if (Enabled(c) && c.SwayVersion < CurrentVersion) Fill(c);
     }
 
     /// <summary>The system switched off: every pair's term back to nothing; the stakes are kept as they stand.</summary>
