@@ -1,0 +1,22 @@
+{
+  "SIL": {
+    "head_of_state": "John Christian of Brieg",
+    "state_age": 27,
+    "state_trait": "diplomat"
+  },
+  "ZAP": {
+    "head_of_state": "Petro Konashevych-Sahaidachny",
+    "state_age": 41,
+    "state_trait": "veteran_commander"
+  },
+  "DON": {
+    "head_of_state": "Yepifan Radilov",
+    "state_age": 44,
+    "state_trait": "veteran_commander"
+  },
+  "HUG": {
+    "head_of_state": "Henri de Rohan",
+    "state_age": 39,
+    "state_trait": "veteran_commander"
+  }
+}

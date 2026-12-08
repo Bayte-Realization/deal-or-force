@@ -56,38 +56,74 @@
       "charter": "cooperation",
       "doctrine": "sovereign_equality",
       "members": [
-        "HAB",
-        "BOH",
-        "BAV",
-        "PAL",
-        "SAX",
-        "BRG",
-        "HES",
-        "WUR",
-        "BAD",
-        "BRU",
-        "MEK",
-        "POM",
-        "MAI",
-        "KOL",
-        "TRI",
-        "MNS",
-        "WBG",
-        "SLZ",
-        "HAM",
-        "BRE",
+        "AAC",
+        "ANH",
+        "ANS",
         "AUG",
-        "HOL",
-        "MAG",
-        "REG",
-        "ULC",
-        "STR",
-        "LOR",
+        "BAD",
+        "BAM",
+        "BAV",
+        "BOH",
+        "BRE",
+        "BRG",
+        "BRU",
+        "BRX",
+        "BSH",
+        "CLV",
+        "CNS",
+        "DOR",
+        "ECHS",
+        "FRG",
         "FRK",
+        "FUL",
+        "HAB",
+        "HAM",
+        "HES",
+        "HHL",
+        "HLB",
+        "HLD",
+        "HOL",
+        "HOZ",
+        "HSD",
+        "KMP",
+        "KOL",
+        "LGE",
+        "LIP",
+        "LOR",
+        "LUB",
+        "MAG",
+        "MAI",
+        "MEK",
+        "MKL",
+        "MND",
+        "MNS",
+        "NAS",
         "NUR",
-        "SXW",
+        "OLD",
         "OSN",
-        "PAS"
+        "PAD",
+        "PAL",
+        "PAS",
+        "POM",
+        "REG",
+        "REU",
+        "SAX",
+        "SHB",
+        "SLM",
+        "SLZ",
+        "SPY",
+        "STR",
+        "SWB",
+        "SXW",
+        "TRI",
+        "TRN",
+        "ULC",
+        "VRD",
+        "WBG",
+        "WLD",
+        "WRT",
+        "WUR",
+        "ZWB"
       ]
     }
   ],
@@ -190,6 +226,71 @@
     {
       "overlord": "MUG",
       "subject": "MRW",
+      "type": "client"
+    },
+    {
+      "overlord": "ESP",
+      "subject": "MIL",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "ESP",
+      "subject": "NAP",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "ESP",
+      "subject": "SIC",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "ESP",
+      "subject": "SRN",
+      "type": "personal_union"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "BIK",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "JSL",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "BUN",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "KOT",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "DWG",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "ORH",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "REW",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "BTR",
+      "type": "client"
+    },
+    {
+      "overlord": "MUG",
+      "subject": "KCB",
       "type": "client"
     }
   ],

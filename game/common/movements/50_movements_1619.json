@@ -1,0 +1,160 @@
+{
+  "catalan_constitutionalists_1619": {
+    "tag": "CT19",
+    "name": "Catalan Constitutionalists",
+    "description": "The Generalitat and Catalan Corts defending provincial fueros and fiscal privileges against Madrid's centralizing reforms.",
+    "colour": "#d96b27",
+    "worlds": [
+      "1619"
+    ],
+    "peoples": [
+      "catalan"
+    ],
+    "faiths": [
+      "catholic"
+    ],
+    "headquarters": "es_b",
+    "homeland": [
+      "es_b"
+    ],
+    "support": {
+      "es_b": 0.45
+    },
+    "treasury": 0.01,
+    "cadres": 3000,
+    "legitimacy": 0.65,
+    "government": "parliamentary_republic",
+    "ideology": "conservatism",
+    "traits": [
+      "nonviolence"
+    ]
+  },
+  "dutch_remonstrants_1619": {
+    "tag": "REM",
+    "name": "Remonstrant States Party",
+    "description": "The mercantile States faction of Holland around Oldenbarnevelt and Grotius, contesting Maurice of Nassau's military centralization ahead of the Synod of Dort.",
+    "colour": "#e09132",
+    "worlds": [
+      "1619"
+    ],
+    "peoples": [
+      "dutch"
+    ],
+    "faiths": [
+      "protestant"
+    ],
+    "headquarters": "nl_ge",
+    "homeland": [
+      "nl_ge",
+      "nl_nb"
+    ],
+    "support": {
+      "nl_ge": 0.4,
+      "nl_nb": 0.35
+    },
+    "treasury": 0.015,
+    "cadres": 2000,
+    "legitimacy": 0.55,
+    "government": "parliamentary_republic",
+    "ideology": "liberalism",
+    "traits": [
+      "nonviolence"
+    ]
+  },
+  "white_lotus_1619": {
+    "tag": "WLT",
+    "name": "White Lotus Societies",
+    "description": "Underground millenarian networks across Shandong and the North China Plain mobilizing peasant unrest against late-Ming taxation and frontier collapse.",
+    "colour": "#d4d4d4",
+    "worlds": [
+      "1619"
+    ],
+    "peoples": [
+      "han"
+    ],
+    "faiths": [
+      "mahayana",
+      "folk"
+    ],
+    "headquarters": "cn_sd",
+    "homeland": [
+      "cn_sd",
+      "cn_he",
+      "cn_ha"
+    ],
+    "support": {
+      "cn_sd": 0.3,
+      "cn_ha": 0.25
+    },
+    "treasury": 0.005,
+    "cadres": 8000,
+    "legitimacy": 0.35,
+    "government": "theocracy",
+    "ideology": "agrarianism",
+    "traits": [
+      "armed_wing"
+    ]
+  },
+  "celali_remnants_1619": {
+    "tag": "CEL",
+    "name": "Anatolian Celali Bands",
+    "description": "Disbanded musketeer levies and rural insurgents across central Anatolia resisting Ottoman provincial taxation.",
+    "colour": "#9c4338",
+    "worlds": [
+      "1619"
+    ],
+    "peoples": [
+      "turkish"
+    ],
+    "faiths": [
+      "sunni"
+    ],
+    "headquarters": "tr_42",
+    "homeland": [
+      "tr_42",
+      "tr_58"
+    ],
+    "support": {
+      "tr_42": 0.28,
+      "tr_58": 0.24
+    },
+    "treasury": 0.004,
+    "cadres": 5000,
+    "legitimacy": 0.3,
+    "government": "provisional_government",
+    "ideology": "agrarianism",
+    "traits": [
+      "armed_wing"
+    ]
+  },
+  "maratha_deshmukhs_1619": {
+    "tag": "MRD",
+    "name": "Deccan Maratha Bargirs",
+    "description": "Autonomous Maratha cavalry chiefs (Shahaji Bhonsle, Jadhavrao) serving and contesting the Deccan Sultanates in the Western Ghats.",
+    "colour": "#d96b27",
+    "worlds": [
+      "1619"
+    ],
+    "peoples": [
+      "marathi"
+    ],
+    "faiths": [
+      "hindu"
+    ],
+    "headquarters": "in_mh",
+    "homeland": [
+      "in_mh"
+    ],
+    "support": {
+      "in_mh": 0.42
+    },
+    "treasury": 0.008,
+    "cadres": 7000,
+    "legitimacy": 0.5,
+    "government": "provisional_government",
+    "ideology": "nationalism",
+    "traits": [
+      "armed_wing"
+    ]
+  }
+}

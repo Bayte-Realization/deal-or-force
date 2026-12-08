@@ -1,149 +1,922 @@
 {
-  "GBR": 195000,
-  "FRA": 410000,
-  "RUS": 850000,
-  "AUT": 360000,
-  "PRU": 145000,
-  "OTT": 240000,
-  "BAV": 52000,
-  "HAN": 24000,
-  "SAX": 25000,
-  "WUR": 20000,
-  "BAD": 16000,
-  "HES": 10000,
-  "HEK": 9000,
-  "SXW": 7000,
-  "MEK": 6000,
-  "OLD": 4000,
-  "BRU": 4000,
-  "NAS": 5500,
-  "HAM": 2200,
-  "BRE": 1000,
-  "FFM": 900,
-  "LUX": 1500,
-  "LIE": 100,
-  "SAR": 48000,
-  "TSI": 62000,
-  "PAP": 18000,
-  "TUS": 14000,
-  "MOD": 5000,
-  "PRM": 4500,
-  "SMR": 100,
-  "ESP": 115000,
-  "PRT": 28000,
-  "NLD": 36000,
-  "BEL": 40000,
-  "CHE": 32000,
-  "SWE": 38000,
-  "NOR": 14000,
-  "DNK": 26000,
-  "GRC": 11000,
-  "AND": 0,
-  "MCO": 100,
-  "MOL": 4500,
-  "WAL": 6500,
-  "SRB": 8000,
-  "MNE": 4000,
-  "EGY": 65000,
-  "TUN": 12000,
-  "TRP": 6000,
-  "IMA": 28000,
-  "CIR": 30000,
-  "IRN": 55000,
-  "OMN": 14000,
-  "SAU": 12000,
-  "JAB": 6000,
-  "ZAY": 14000,
-  "LAJ": 2500,
-  "AFG": 32000,
-  "HER": 9000,
-  "BUK": 18000,
-  "KHI": 9000,
-  "KOK": 22000,
-  "QIN": 720000,
-  "TPG": 450000,
-  "EIC": 280000,
-  "OUD": 38000,
-  "HYD": 35000,
-  "MYR": 12000,
-  "GWA": 22000,
-  "IDR": 10000,
-  "BRD": 12000,
-  "JPR": 14000,
-  "JOD": 11000,
-  "MEW": 10000,
-  "BIK": 6000,
-  "PAT": 11000,
-  "BHP": 8000,
-  "BHW": 6000,
-  "TRV": 9000,
-  "KOC": 3000,
-  "JMK": 20000,
-  "SIK": 800,
-  "KAL": 6000,
-  "NPL": 28000,
-  "BTN": 3000,
-  "MMR": 36000,
-  "THA": 32000,
-  "VNM": 48000,
-  "LAO": 5000,
-  "KHM": 8000,
-  "ATJ": 16000,
-  "JOH": 3500,
-  "SWK": 2500,
-  "BRN": 2000,
-  "SUL": 4000,
-  "JPN": 160000,
-  "RYU": 1500,
-  "KOR": 45000,
-  "MAR": 28000,
-  "ETH": 45000,
-  "SHW": 18000,
-  "SOK": 55000,
-  "KBO": 18000,
-  "WAD": 14000,
-  "TOK": 36000,
-  "BAM": 18000,
-  "ASH": 26000,
-  "DAH": 14000,
-  "OYO": 22000,
-  "BNI": 8000,
-  "KON": 7000,
-  "LBA": 12000,
-  "BUG": 16000,
-  "RWA": 12000,
-  "BDI": 9000,
-  "MDG": 22000,
-  "ZUL": 24000,
-  "SWZ": 5000,
-  "BAS": 7000,
-  "OFS": 2500,
-  "ZAR": 3000,
-  "LBR": 1500,
-  "USA": 14000,
-  "CAN": 8000,
-  "LAK": 4500,
-  "CMN": 3000,
-  "MEX": 34000,
-  "GTM": 8000,
-  "SLV": 3500,
-  "HND": 3000,
-  "NIC": 2800,
-  "CRI": 1200,
-  "HTI": 14000,
-  "DOM": 3500,
-  "BRA": 32000,
-  "ARG": 12000,
-  "BUE": 7000,
-  "URY": 3500,
-  "PRY": 18000,
-  "CHL": 12000,
-  "MAP": 6000,
-  "BOL": 8000,
-  "PER": 14000,
-  "ECU": 6000,
-  "COL": 10000,
-  "VEN": 9000,
-  "HAW": 800,
-  "TON": 400
+  "GBR": {
+    "active": 221600,
+    "reserves": 138500
+  },
+  "FRA": {
+    "active": 288800,
+    "reserves": 180500
+  },
+  "RUS": {
+    "active": 552000,
+    "reserves": 345000
+  },
+  "AUT": {
+    "active": 292000,
+    "reserves": 182500
+  },
+  "PRU": {
+    "active": 136000,
+    "reserves": 85000
+  },
+  "OTT": {
+    "active": 212000,
+    "reserves": 132500
+  },
+  "ESP": {
+    "active": 121600,
+    "reserves": 76000
+  },
+  "PRT": {
+    "active": 30400,
+    "reserves": 19000
+  },
+  "NLD": {
+    "active": 25600,
+    "reserves": 16000
+  },
+  "BEL": {
+    "active": 36000,
+    "reserves": 22500
+  },
+  "CHE": {
+    "active": 19200,
+    "reserves": 12000
+  },
+  "SWE": {
+    "active": 28800,
+    "reserves": 18000
+  },
+  "NOR": {
+    "active": 11600,
+    "reserves": 7250
+  },
+  "DNK": {
+    "active": 12000,
+    "reserves": 7500
+  },
+  "GRC": {
+    "active": 8400,
+    "reserves": 5250
+  },
+  "AND": {
+    "active": 500,
+    "reserves": 500
+  },
+  "MCO": {
+    "active": 500,
+    "reserves": 500
+  },
+  "MOL": {
+    "active": 12000,
+    "reserves": 7500
+  },
+  "WAL": {
+    "active": 18400,
+    "reserves": 11500
+  },
+  "SRB": {
+    "active": 8000,
+    "reserves": 5000
+  },
+  "MNE": {
+    "active": 1120,
+    "reserves": 700
+  },
+  "BAV": {
+    "active": 36400,
+    "reserves": 22750
+  },
+  "HAN": {
+    "active": 14560,
+    "reserves": 9100
+  },
+  "SAX": {
+    "active": 15840,
+    "reserves": 9900
+  },
+  "WUR": {
+    "active": 13840,
+    "reserves": 8650
+  },
+  "BAD": {
+    "active": 10880,
+    "reserves": 6800
+  },
+  "HES": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "HEK": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "HEH": {
+    "active": 500,
+    "reserves": 500
+  },
+  "SXW": {
+    "active": 2080,
+    "reserves": 1300
+  },
+  "SXE": {
+    "active": 1360,
+    "reserves": 850
+  },
+  "SXC": {
+    "active": 1200,
+    "reserves": 750
+  },
+  "SXA": {
+    "active": 1040,
+    "reserves": 650
+  },
+  "MEK": {
+    "active": 4320,
+    "reserves": 2700
+  },
+  "MKS": {
+    "active": 800,
+    "reserves": 500
+  },
+  "OLD": {
+    "active": 2240,
+    "reserves": 1400
+  },
+  "BRU": {
+    "active": 2160,
+    "reserves": 1350
+  },
+  "NAS": {
+    "active": 3440,
+    "reserves": 2150
+  },
+  "ANH": {
+    "active": 1280,
+    "reserves": 800
+  },
+  "SWB": {
+    "active": 1040,
+    "reserves": 650
+  },
+  "REU": {
+    "active": 960,
+    "reserves": 600
+  },
+  "WLD": {
+    "active": 500,
+    "reserves": 500
+  },
+  "LIP": {
+    "active": 880,
+    "reserves": 550
+  },
+  "SHL": {
+    "active": 500,
+    "reserves": 500
+  },
+  "HOL": {
+    "active": 7360,
+    "reserves": 4600
+  },
+  "HAM": {
+    "active": 1680,
+    "reserves": 1050
+  },
+  "BRE": {
+    "active": 720,
+    "reserves": 500
+  },
+  "LUB": {
+    "active": 500,
+    "reserves": 500
+  },
+  "FFM": {
+    "active": 640,
+    "reserves": 500
+  },
+  "LUX": {
+    "active": 1520,
+    "reserves": 950
+  },
+  "LIE": {
+    "active": 500,
+    "reserves": 500
+  },
+  "SAR": {
+    "active": 39200,
+    "reserves": 24500
+  },
+  "TSI": {
+    "active": 70400,
+    "reserves": 44000
+  },
+  "PAP": {
+    "active": 24800,
+    "reserves": 15500
+  },
+  "TUS": {
+    "active": 14400,
+    "reserves": 9000
+  },
+  "MOD": {
+    "active": 4800,
+    "reserves": 3000
+  },
+  "PRM": {
+    "active": 4000,
+    "reserves": 2500
+  },
+  "SMR": {
+    "active": 500,
+    "reserves": 500
+  },
+  "IMA": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "CIR": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "EGY": {
+    "active": 57600,
+    "reserves": 36000
+  },
+  "TUN": {
+    "active": 8800,
+    "reserves": 5500
+  },
+  "TRP": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "IRN": {
+    "active": 64800,
+    "reserves": 40500
+  },
+  "OMN": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "ZAN": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "SAU": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "JAB": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "ZAY": {
+    "active": 10400,
+    "reserves": 6500
+  },
+  "LAJ": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "HDR": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "MHR": {
+    "active": 1200,
+    "reserves": 750
+  },
+  "TRM": {
+    "active": 1760,
+    "reserves": 1100
+  },
+  "BHR": {
+    "active": 960,
+    "reserves": 600
+  },
+  "ASL": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "AFG": {
+    "active": 22400,
+    "reserves": 14000
+  },
+  "HER": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "KDH": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "BUK": {
+    "active": 20000,
+    "reserves": 12500
+  },
+  "KHI": {
+    "active": 7200,
+    "reserves": 4500
+  },
+  "KOK": {
+    "active": 16800,
+    "reserves": 10500
+  },
+  "QIN": {
+    "active": 2680000,
+    "reserves": 1675000
+  },
+  "TPG": {
+    "active": 576000,
+    "reserves": 360000
+  },
+  "EIC": {
+    "active": 1136000,
+    "reserves": 710000
+  },
+  "OUD": {
+    "active": 84000,
+    "reserves": 52500
+  },
+  "HYD": {
+    "active": 89600,
+    "reserves": 56000
+  },
+  "MYR": {
+    "active": 33600,
+    "reserves": 21000
+  },
+  "GWA": {
+    "active": 24800,
+    "reserves": 15500
+  },
+  "IDR": {
+    "active": 10400,
+    "reserves": 6500
+  },
+  "BRD": {
+    "active": 16800,
+    "reserves": 10500
+  },
+  "JPR": {
+    "active": 18400,
+    "reserves": 11500
+  },
+  "JOD": {
+    "active": 14400,
+    "reserves": 9000
+  },
+  "MEW": {
+    "active": 11200,
+    "reserves": 7000
+  },
+  "BIK": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "JSL": {
+    "active": 2000,
+    "reserves": 1250
+  },
+  "PAT": {
+    "active": 10400,
+    "reserves": 6500
+  },
+  "JND": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "NAB": {
+    "active": 2400,
+    "reserves": 1500
+  },
+  "KPR": {
+    "active": 2560,
+    "reserves": 1600
+  },
+  "BHP": {
+    "active": 8000,
+    "reserves": 5000
+  },
+  "BHW": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "TRV": {
+    "active": 14400,
+    "reserves": 9000
+  },
+  "KOC": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "JMK": {
+    "active": 15200,
+    "reserves": 9500
+  },
+  "SIK": {
+    "active": 960,
+    "reserves": 600
+  },
+  "KAL": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "KHP": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "KUT": {
+    "active": 4400,
+    "reserves": 2750
+  },
+  "JUN": {
+    "active": 4000,
+    "reserves": 2500
+  },
+  "BHV": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "KLH": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "REW": {
+    "active": 8800,
+    "reserves": 5500
+  },
+  "BUN": {
+    "active": 3200,
+    "reserves": 2000
+  },
+  "KOT": {
+    "active": 4400,
+    "reserves": 2750
+  },
+  "ALW": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "BTP": {
+    "active": 4800,
+    "reserves": 3000
+  },
+  "ORH": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "PNA": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "RMP": {
+    "active": 4400,
+    "reserves": 2750
+  },
+  "THG": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "DHR": {
+    "active": 2400,
+    "reserves": 1500
+  },
+  "MNPR": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "NGP": {
+    "active": 33600,
+    "reserves": 21000
+  },
+  "JHN": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "SRM": {
+    "active": 1440,
+    "reserves": 900
+  },
+  "NPL": {
+    "active": 33600,
+    "reserves": 21000
+  },
+  "BTN": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "MMR": {
+    "active": 40800,
+    "reserves": 25500
+  },
+  "THA": {
+    "active": 41600,
+    "reserves": 26000
+  },
+  "VNM": {
+    "active": 78400,
+    "reserves": 49000
+  },
+  "LAO": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "CMP": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "KHM": {
+    "active": 11200,
+    "reserves": 7000
+  },
+  "ATJ": {
+    "active": 12000,
+    "reserves": 7500
+  },
+  "SKP": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "JOH": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "KED": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "PTN": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "SWK": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "BRN": {
+    "active": 1760,
+    "reserves": 1100
+  },
+  "SUL": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "MGU": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "JPN": {
+    "active": 260000,
+    "reserves": 162500
+  },
+  "RYU": {
+    "active": 2000,
+    "reserves": 1250
+  },
+  "KOR": {
+    "active": 110400,
+    "reserves": 69000
+  },
+  "MAR": {
+    "active": 30400,
+    "reserves": 19000
+  },
+  "ETH": {
+    "active": 25600,
+    "reserves": 16000
+  },
+  "SHW": {
+    "active": 12000,
+    "reserves": 7500
+  },
+  "GJM": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "TIG": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "HAR": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "MJE": {
+    "active": 4400,
+    "reserves": 2750
+  },
+  "GLD": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "SOK": {
+    "active": 76000,
+    "reserves": 47500
+  },
+  "KBO": {
+    "active": 19200,
+    "reserves": 12000
+  },
+  "WAD": {
+    "active": 10400,
+    "reserves": 6500
+  },
+  "DFR": {
+    "active": 8800,
+    "reserves": 5500
+  },
+  "BGMR": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "DGD": {
+    "active": 4400,
+    "reserves": 2750
+  },
+  "TOK": {
+    "active": 16800,
+    "reserves": 10500
+  },
+  "MSN": {
+    "active": 10400,
+    "reserves": 6500
+  },
+  "BAM": {
+    "active": 11200,
+    "reserves": 7000
+  },
+  "KRT": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "FTJ": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "FTT": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "KNG": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "MOS": {
+    "active": 11200,
+    "reserves": 7000
+  },
+  "ASH": {
+    "active": 16800,
+    "reserves": 10500
+  },
+  "DAH": {
+    "active": 7200,
+    "reserves": 4500
+  },
+  "BRG": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "OYO": {
+    "active": 22400,
+    "reserves": 14000
+  },
+  "ABE": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "BNI": {
+    "active": 9600,
+    "reserves": 6000
+  },
+  "KBR": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "KON": {
+    "active": 12800,
+    "reserves": 8000
+  },
+  "OVB": {
+    "active": 8800,
+    "reserves": 5500
+  },
+  "LBA": {
+    "active": 13600,
+    "reserves": 8500
+  },
+  "LUN": {
+    "active": 12800,
+    "reserves": 8000
+  },
+  "KZB": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "CHK": {
+    "active": 6000,
+    "reserves": 3750
+  },
+  "KBA": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "BUG": {
+    "active": 12800,
+    "reserves": 8000
+  },
+  "BNY": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "ANK": {
+    "active": 5200,
+    "reserves": 3250
+  },
+  "RWA": {
+    "active": 11200,
+    "reserves": 7000
+  },
+  "BDI": {
+    "active": 9600,
+    "reserves": 6000
+  },
+  "LOZ": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "NDB": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "GZA": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "MDG": {
+    "active": 22400,
+    "reserves": 14000
+  },
+  "ZUL": {
+    "active": 7200,
+    "reserves": 4500
+  },
+  "SWZ": {
+    "active": 2000,
+    "reserves": 1250
+  },
+  "BAS": {
+    "active": 3600,
+    "reserves": 2250
+  },
+  "OFS": {
+    "active": 1440,
+    "reserves": 900
+  },
+  "ZAR": {
+    "active": 2240,
+    "reserves": 1400
+  },
+  "NMA": {
+    "active": 2000,
+    "reserves": 1250
+  },
+  "LBR": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "USA": {
+    "active": 212000,
+    "reserves": 132500
+  },
+  "CAN": {
+    "active": 21600,
+    "reserves": 13500
+  },
+  "LAK": {
+    "active": 1440,
+    "reserves": 900
+  },
+  "CMN": {
+    "active": 1200,
+    "reserves": 750
+  },
+  "APC": {
+    "active": 960,
+    "reserves": 600
+  },
+  "NVJ": {
+    "active": 800,
+    "reserves": 500
+  },
+  "MEX": {
+    "active": 62400,
+    "reserves": 39000
+  },
+  "GTM": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "SLV": {
+    "active": 3360,
+    "reserves": 2100
+  },
+  "HND": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "NIC": {
+    "active": 2240,
+    "reserves": 1400
+  },
+  "MSQ": {
+    "active": 640,
+    "reserves": 500
+  },
+  "CRI": {
+    "active": 960,
+    "reserves": 600
+  },
+  "HTI": {
+    "active": 7600,
+    "reserves": 4750
+  },
+  "DOM": {
+    "active": 1760,
+    "reserves": 1100
+  },
+  "BRA": {
+    "active": 60800,
+    "reserves": 38000
+  },
+  "ARG": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "BUE": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "URY": {
+    "active": 1280,
+    "reserves": 800
+  },
+  "PRY": {
+    "active": 4400,
+    "reserves": 2750
+  },
+  "CHL": {
+    "active": 11600,
+    "reserves": 7250
+  },
+  "MAP": {
+    "active": 2800,
+    "reserves": 1750
+  },
+  "BOL": {
+    "active": 11600,
+    "reserves": 7250
+  },
+  "PER": {
+    "active": 16800,
+    "reserves": 10500
+  },
+  "ECU": {
+    "active": 6800,
+    "reserves": 4250
+  },
+  "COL": {
+    "active": 18400,
+    "reserves": 11500
+  },
+  "VEN": {
+    "active": 10800,
+    "reserves": 6750
+  },
+  "HAW": {
+    "active": 640,
+    "reserves": 500
+  },
+  "TON": {
+    "active": 500,
+    "reserves": 500
+  },
+  "WSM": {
+    "active": 500,
+    "reserves": 500
+  },
+  "FJI": {
+    "active": 1120,
+    "reserves": 700
+  },
+  "TAH": {
+    "active": 500,
+    "reserves": 500
+  },
+  "MAO": {
+    "active": 500,
+    "reserves": 500
+  }
 }

@@ -1,0 +1,34 @@
+// Historical ruling houses for 1619 and 1854 (DynastyCatalog.cs).
+// In 1619 and 1854, shared houses connect European, Islamic and Asian crowns for dynastic claims and personal unions.
+{
+  "dynasties": {
+    "habsburg": ["HAB", "ESP", "PRT", "MIL", "NAP", "SIC", "SRN", "AUT", "TUS", "MOD"],
+    "bourbon": ["FRA", "ESP", "TSI", "PRM"],
+    "hohenzollern": ["BRG", "PRU", "ANS", "HOZ"],
+    "wittelsbach": ["BAV", "PAL", "KOL", "MNS", "LGE", "PAD", "HLD", "ZWB"],
+    "romanov": ["RUS"],
+    "vasa": ["SWE", "PLC"],
+    "stuart": ["ENG", "SCO", "IRL"],
+    "osman": ["OTT"],
+    "safavid": ["IRN"],
+    "aisin_gioro": ["LJN", "QIN"],
+    "baburid_mughal": ["MUG"],
+    "qajar": ["IRN"],
+    "tokugawa": ["JPN"],
+    "joseon_yi": ["KOR"],
+    "savoy": ["SAV", "SAR"],
+    "braganza": ["PRT", "BRA"],
+    "orange_nassau": ["NLD", "LUX", "NAS"],
+    "wettin": ["SAX", "SXW", "SXE", "SXC", "SXA", "GBR", "BEL", "PRT"],
+    "welf": ["BRU", "HAN", "GBR"],
+    "oldenburg": ["DNK", "HOL", "OLD", "GRC"],
+    "bernadotte": ["SWE", "NOR"],
+    "bonaparte": ["FRA"],
+    "ming_zhu": ["MIG"],
+    "chinggisid": ["CRK", "BUK", "KZH", "YAR", "KHA", "CHA"],
+    "solomonic": ["ETH", "SHW"],
+    "alaouite": ["MAR"],
+    "busaidi": ["OMN", "ZAN"],
+    "saud": ["SAU"]
+  }
+}

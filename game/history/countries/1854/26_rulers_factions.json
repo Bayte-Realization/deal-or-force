@@ -1,0 +1,17 @@
+{
+  "NIA": {
+    "head_of_state": "Zhang Lexing",
+    "state_age": 43,
+    "state_trait": "veteran_commander"
+  },
+  "SHX": {
+    "head_of_state": "Liu Lichuan",
+    "state_age": 33,
+    "state_trait": "hawk"
+  },
+  "KRN": {
+    "head_of_state": "Kyebogyi Sawbwa",
+    "state_age": 42,
+    "state_trait": "diplomat"
+  }
+}

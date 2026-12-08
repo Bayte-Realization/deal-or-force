@@ -1,0 +1,190 @@
+{
+  "factions": [
+    {
+      "id": "bohemian_estates_silesia",
+      "tag": "SIL",
+      "name": "Silesian & Lusatian Estates",
+      "parent": "BOH",
+      "colour": "#b56a45",
+      "description": "The Protestant estates of Silesia and Lusatia aligned with the Bohemian Directorate in 1618-1619 against Habsburg centralization.",
+      "capital": "Wroclaw",
+      "capital_at": [
+        17.03,
+        51.11
+      ],
+      "government": "constitutional_monarchy",
+      "ideology": "liberalism",
+      "peoples": [
+        "german",
+        "polish"
+      ],
+      "areas": [
+        [
+          [
+            14.3,
+            50.3
+          ],
+          [
+            18.5,
+            50.3
+          ],
+          [
+            18.5,
+            52.0
+          ],
+          [
+            14.3,
+            52.0
+          ]
+        ]
+      ],
+      "relation": "peace",
+      "fighters": 8000,
+      "militia": 2,
+      "stability": 0.5,
+      "war_support": 0.65,
+      "claims_state": false,
+      "patrons": [
+        "PAL",
+        "NLD"
+      ]
+    },
+    {
+      "id": "zaporozhian_cossack_host_1619",
+      "tag": "ZAP",
+      "name": "Zaporozhian Cossack Host",
+      "parent": "PLC",
+      "colour": "#4b8a6b",
+      "description": "Petro Konashevych-Sahaidachny and the Registered & Zaporozhian Cossacks along the lower Dnieper, fresh from the 1618 Moscow campaign and raiding Ottoman Black Sea shores.",
+      "capital": "Zaporizhzhia",
+      "capital_at": [
+        35.14,
+        47.84
+      ],
+      "government": "provisional_government",
+      "ideology": "agrarianism",
+      "peoples": [
+        "ukrainian"
+      ],
+      "areas": [
+        [
+          [
+            32.5,
+            47.0
+          ],
+          [
+            36.5,
+            47.0
+          ],
+          [
+            36.5,
+            49.0
+          ],
+          [
+            32.5,
+            49.0
+          ]
+        ]
+      ],
+      "relation": "peace",
+      "fighters": 20000,
+      "militia": 3,
+      "stability": 0.55,
+      "war_support": 0.8,
+      "claims_state": false
+    },
+    {
+      "id": "don_cossack_host_1619",
+      "tag": "DON",
+      "name": "Don Cossack Host",
+      "parent": "RUS",
+      "colour": "#4a709c",
+      "description": "The self-governing Don Cossack communities at Razdory and Monastyrsky along the lower Don, guarding Russia's southern steppe frontier.",
+      "capital": "Rostov-on-Don",
+      "capital_at": [
+        40.1,
+        47.55
+      ],
+      "government": "direct_democracy",
+      "ideology": "agrarianism",
+      "peoples": [
+        "russian"
+      ],
+      "areas": [
+        [
+          [
+            39.0,
+            47.2
+          ],
+          [
+            43.0,
+            47.2
+          ],
+          [
+            43.0,
+            49.5
+          ],
+          [
+            39.0,
+            49.5
+          ]
+        ]
+      ],
+      "relation": "peace",
+      "fighters": 12000,
+      "militia": 2,
+      "stability": 0.58,
+      "war_support": 0.78,
+      "claims_state": false
+    },
+    {
+      "id": "huguenot_assemblies_1619",
+      "tag": "HUG",
+      "name": "Huguenot Security Places",
+      "parent": "FRA",
+      "colour": "#3b649c",
+      "description": "Fortified Protestant cities of refuge (La Rochelle, Montauban) holding autonomous garrisons under the Edict of Nantes before Louis XIII's Bearn campaign.",
+      "capital": "La Rochelle",
+      "capital_at": [
+        -1.15,
+        46.16
+      ],
+      "government": "parliamentary_republic",
+      "ideology": "conservatism",
+      "peoples": [
+        "french"
+      ],
+      "areas": [
+        [
+          [
+            -1.5,
+            45.7
+          ],
+          [
+            -0.5,
+            45.7
+          ],
+          [
+            -0.5,
+            46.5
+          ],
+          [
+            -1.5,
+            46.5
+          ]
+        ]
+      ],
+      "relation": "truce",
+      "fighters": 9000,
+      "militia": 2,
+      "stability": 0.52,
+      "war_support": 0.7,
+      "claims_state": false,
+      "truce_days": 365,
+      "patrons": [
+        "ENG",
+        "NLD"
+      ]
+    }
+  ]
+}

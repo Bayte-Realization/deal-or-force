@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -48,13 +49,15 @@ public static class HistoricalScenariosDataTests
         var movementTags = LoadMovementTags();
         var baseLandPids = LoadBaseLandProvinceIds();
 
-        ValidateScenario("1854", minPolities: 135, minPop: 950_000_000L, maxPop: 1_350_000_000L,
+        ValidateScenario("1854", minPolities: 220, minPop: 950_000_000L, maxPop: 1_350_000_000L,
             minFrontier: 3000, expectOccupiedController: "RUS",
             countries00, movementTags, baseLandPids);
 
-        ValidateScenario("1619", minPolities: 135, minPop: 450_000_000L, maxPop: 650_000_000L,
+        ValidateScenario("1619", minPolities: 260, minPop: 450_000_000L, maxPop: 650_000_000L,
             minFrontier: 10000, expectOccupiedController: null,
             countries00, movementTags, baseLandPids);
+
+        ValidateEraContentAndCharacterPools();
     }
 
     private static void ValidateHistoricalCityNames()
@@ -170,6 +173,7 @@ public static class HistoricalScenariosDataTests
 
         ValidateCountryJsonTables(historyRoot, year, rosterTags, minPop, maxPop);
         ValidateUnitsAndDiplomacy(historyRoot, year, rosterTags);
+        ValidateFactionsAndMovements(historyRoot, year, rosterTags);
         ValidateOwnership(historyRoot, year, rosterTags, baseLandPids, minFrontier, expectOccupiedController);
     }
 
@@ -255,7 +259,7 @@ public static class HistoricalScenariosDataTests
         HashSet<string> rosterTags,
         List<int> baseLandPids,
         int minFrontier,
-        string? expectOccupiedController)
+        string expectOccupiedController)
     {
         var ownPath = Path.Combine(historyRoot, "provinces", year, "ownership.csv");
         Check(File.Exists(ownPath), $"{year} provinces/{year}/ownership.csv exists");
@@ -264,24 +268,32 @@ public static class HistoricalScenariosDataTests
             .Select(l => l.Trim())
             .Where(l => l.Length > 0 && !l.StartsWith('#') && !l.StartsWith("province", StringComparison.OrdinalIgnoreCase))
             .ToList();
-        Check(rows.Count == baseLandPids.Count, $"{year} land province count {rows.Count} == {baseLandPids.Count}");
+
+        var firstPointIdx = rows.FindIndex(l => l.StartsWith('@'));
+        var idRows = firstPointIdx < 0 ? rows : rows.Take(firstPointIdx).ToList();
+        var pointRows = firstPointIdx < 0 ? new List<string>() : rows.Skip(firstPointIdx).ToList();
+        Check(idRows.Count == baseLandPids.Count, $"{year} land province count {idRows.Count} == {baseLandPids.Count}");
+        Check(pointRows.Count > 0 && pointRows.All(l => l.StartsWith('@')),
+            $"{year} @lon,lat point overrides ({pointRows.Count}) are non-empty and placed last");
 
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var badEntries = new List<string>();
         var occupiedCount = 0;
 
-        for (var i = 0; i < rows.Count; i++)
+        static bool IsUnorganized(string tag) => tag is "UNORG" or "none";
+
+        for (var i = 0; i < idRows.Count; i++)
         {
-            var parts = rows[i].Split(';');
-            if (parts.Length < 3 || !int.TryParse(parts[0], out var pid) || pid != baseLandPids[i])
+            var parts = idRows[i].Split(';');
+            if (parts.Length < 2 || !int.TryParse(parts[0], out var pid) || pid != baseLandPids[i])
             {
-                badEntries.Add($"pidMismatch@{i}:{rows[i]}");
+                badEntries.Add($"pidMismatch@{i}:{idRows[i]}");
                 break;
             }
             var owner = parts[1];
-            var controller = parts[2];
-            if (owner != "none" && !rosterTags.Contains(owner)) badEntries.Add($"owner:{pid}={owner}");
-            if (controller != "none" && !rosterTags.Contains(controller)) badEntries.Add($"ctrl:{pid}={controller}");
+            var controller = parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2] : owner;
+            if (!IsUnorganized(owner) && !rosterTags.Contains(owner)) badEntries.Add($"owner:{pid}={owner}");
+            if (!IsUnorganized(controller) && !rosterTags.Contains(controller)) badEntries.Add($"ctrl:{pid}={controller}");
             if (owner != controller)
             {
                 occupiedCount++;
@@ -291,17 +303,201 @@ public static class HistoricalScenariosDataTests
             counts[owner] = counts.GetValueOrDefault(owner) + 1;
         }
 
-        Check(badEntries.Count == 0, $"{year} ownership pids and tags valid" +
+        foreach (var row in pointRows)
+        {
+            var parts = row.Split(';');
+            if (parts.Length < 2 || !parts[0].StartsWith('@'))
+            {
+                badEntries.Add("badPointRow:" + row);
+                continue;
+            }
+            var coords = parts[0][1..].Split(',');
+            if (coords.Length != 2 ||
+                !double.TryParse(coords[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var lon) ||
+                !double.TryParse(coords[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var lat) ||
+                lon < -180 || lon > 180 || lat < -90 || lat > 90)
+            {
+                badEntries.Add("badCoords:" + parts[0]);
+                continue;
+            }
+            var owner = parts[1];
+            var controller = parts.Length >= 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2] : owner;
+            if (!rosterTags.Contains(owner)) badEntries.Add($"ptOwner:{parts[0]}={owner}");
+            if (!rosterTags.Contains(controller)) badEntries.Add($"ptCtrl:{parts[0]}={controller}");
+            if (owner != controller)
+            {
+                occupiedCount++;
+                if (expectOccupiedController is not null && controller != expectOccupiedController)
+                    badEntries.Add($"ptCtrlUnexpected:{parts[0]}={owner}/{controller}");
+            }
+            counts[owner] = counts.GetValueOrDefault(owner) + 1;
+        }
+
+        Check(badEntries.Count == 0, $"{year} ownership pids, @lon,lat points and tags valid" +
             (badEntries.Count > 0 ? ": " + string.Join(", ", badEntries.Take(6)) : ""));
 
         var zeroTags = rosterTags.Where(t => counts.GetValueOrDefault(t) == 0).ToList();
-        Check(zeroTags.Count == 0, $"{year} every roster polity holds >= 1 province" +
+        Check(zeroTags.Count == 0, $"{year} every roster polity holds >= 1 province or @lon,lat point" +
             (zeroTags.Count > 0 ? ": " + string.Join(", ", zeroTags.Take(6)) : ""));
 
-        var frontier = counts.GetValueOrDefault("none");
-        Check(frontier >= minFrontier, $"{year} frontier ('none') provinces {frontier} >= {minFrontier}");
+        var unorg = counts.GetValueOrDefault("UNORG");
+        var noneCount = counts.GetValueOrDefault("none");
+        var frontier = unorg + noneCount;
+        Check(unorg > 0 && frontier >= minFrontier,
+            $"{year} unorganized ('UNORG'={unorg}, 'none'={noneCount}) frontier {frontier} >= {minFrontier}");
         if (expectOccupiedController is not null)
             Check(occupiedCount > 0, $"{year} has {occupiedCount} occupied provinces held by {expectOccupiedController}");
+    }
+
+    private static void ValidateFactionsAndMovements(string historyRoot, string year, HashSet<string> rosterTags)
+    {
+        var factionsPath = Path.Combine(historyRoot, "factions", year, "00_factions.json");
+        var rfPath = Path.Combine(historyRoot, "countries", year, "26_rulers_factions.json");
+        var mvtPath = Path.Combine(GameDataLoader.DataFolder("common")!, "movements", $"50_movements_{year}.json");
+        Check(File.Exists(factionsPath) && File.Exists(rfPath) && File.Exists(mvtPath),
+            $"{year} factions, 26_rulers_factions and 50_movements_{year}.json exist");
+
+        using var fDoc = ParseForgiving(factionsPath);
+        var fArr = fDoc.RootElement.GetProperty("factions");
+        var factionTags = new HashSet<string>(StringComparer.Ordinal);
+        var issues = new List<string>();
+        foreach (var f in fArr.EnumerateArray())
+        {
+            var tag = f.GetProperty("tag").GetString() ?? "";
+            var parent = f.GetProperty("parent").GetString() ?? "";
+            var gov = f.GetProperty("government").GetString() ?? "";
+            var ideo = f.GetProperty("ideology").GetString() ?? "";
+            if (!NewCountries.IsTag(tag) || rosterTags.Contains(tag) || !factionTags.Add(tag))
+                issues.Add("factionTag:" + tag);
+            if (!rosterTags.Contains(parent))
+                issues.Add($"factionParent:{tag}/{parent}");
+            if (!GovernmentCatalog.Knows(gov) || !IdeologyCatalog.Knows(ideo))
+                issues.Add($"factionPol:{tag}({gov}/{ideo})");
+            foreach (var p in f.GetProperty("peoples").EnumerateArray())
+                if (!DemographyCatalog.Cultures.ContainsKey(p.GetString() ?? ""))
+                    issues.Add($"factionCul:{tag}/{p.GetString()}");
+        }
+        Check(factionTags.Count > 0 && issues.Count == 0,
+            $"{year} factions ({factionTags.Count}) valid" + (issues.Count > 0 ? ": " + string.Join(", ", issues.Take(6)) : ""));
+
+        using var rfDoc = ParseForgiving(rfPath);
+        AssertExactTagKeys($"{year}/26_rulers_factions.json", rfDoc.RootElement, factionTags);
+
+        var regionIds = LoadRegionIds();
+        using var mDoc = ParseForgiving(mvtPath);
+        var mCount = 0;
+        var mIssues = new List<string>();
+        foreach (var prop in mDoc.RootElement.EnumerateObject())
+        {
+            mCount++;
+            var m = prop.Value;
+            var tag = m.GetProperty("tag").GetString() ?? "";
+            if (!NewCountries.IsTag(tag) || rosterTags.Contains(tag)) mIssues.Add("mvtTag:" + tag);
+            var worlds = m.GetProperty("worlds").EnumerateArray().Select(w => w.GetString()).ToList();
+            if (!worlds.Contains(year)) mIssues.Add($"mvtWorld:{prop.Name}");
+            var hq = m.GetProperty("headquarters").GetString() ?? "";
+            if (!regionIds.Contains(hq)) mIssues.Add($"mvtHq:{prop.Name}/{hq}");
+            foreach (var r in m.GetProperty("homeland").EnumerateArray())
+                if (!regionIds.Contains(r.GetString() ?? "")) mIssues.Add($"mvtHome:{prop.Name}/{r.GetString()}");
+            foreach (var s in m.GetProperty("support").EnumerateObject())
+                if (!regionIds.Contains(s.Name)) mIssues.Add($"mvtSup:{prop.Name}/{s.Name}");
+            foreach (var p in m.GetProperty("peoples").EnumerateArray())
+                if (!DemographyCatalog.Cultures.ContainsKey(p.GetString() ?? "")) mIssues.Add($"mvtCul:{prop.Name}/{p.GetString()}");
+        }
+        Check(mCount > 0 && mIssues.Count == 0,
+            $"{year} movements ({mCount}) valid" + (mIssues.Count > 0 ? ": " + string.Join(", ", mIssues.Take(6)) : ""));
+    }
+
+    private static void ValidateEraContentAndCharacterPools()
+    {
+        var scenariosRoot = GameDataLoader.DataFolder("scenarios")!;
+        var erasContentRoot = Path.Combine(scenariosRoot, "_eras", "modern_history", "content", "common");
+
+        var normsPath = Path.Combine(erasContentRoot, "eras", "95_era_norms.json");
+        var axesPath = Path.Combine(erasContentRoot, "eras", "96_government_era_axes.json");
+        var dynPath = Path.Combine(erasContentRoot, "dynasties", "10_historical_dynasties.json");
+        var namesPath = Path.Combine(erasContentRoot, "character_names", "40_world_and_historical_cultures.json");
+        Check(File.Exists(normsPath) && File.Exists(axesPath) && File.Exists(dynPath) && File.Exists(namesPath),
+            "era norms, government era axes, historical dynasties and 40_world_and_historical_cultures.json exist");
+
+        using var normsDoc = ParseForgiving(normsPath);
+        string[] expectedMults =
+        {
+            "rural_supply_mult", "front_spread_weight", "entrench_fort_mult", "conscript_pop_cap",
+            "brigade_upkeep_mult", "annex_infamy_mult", "sponsorship_mult", "casualty_consent_hit",
+            "trade_dist_friction", "sanction_pain_mult", "literacy_drift_rate", "urban_migration_mult",
+            "nuke_deterrence_mult"
+        };
+        int[] anchorYears = { 1619, 1854, 1914, 1946, 1986, 2024 };
+        foreach (var y in anchorYears)
+        {
+            var eraEl = normsDoc.RootElement.GetProperty($"era_{y}");
+            foreach (var mult in expectedMults)
+            {
+                var v = eraEl.GetProperty(mult).GetDouble();
+                Check(!double.IsNaN(v) && !double.IsInfinity(v), $"era_{y}.{mult} finite");
+            }
+        }
+        Check(true, "95_era_norms.json covers all 6 anchors x 13 multipliers");
+
+        using var dynDoc = ParseForgiving(dynPath);
+        var dynCount = dynDoc.RootElement.GetProperty("dynasties").EnumerateObject().Count();
+        Check(dynCount >= 15, $"10_historical_dynasties.json defines {dynCount} >= 15 historical houses");
+
+        var covered = new HashSet<string>(StringComparer.Ordinal);
+        var poolDirs = new[]
+        {
+            Path.Combine(GameDataLoader.DataFolder("common")!, "character_names"),
+            Path.Combine(erasContentRoot, "character_names")
+        };
+        var thinPools = new List<string>();
+        foreach (var dir in poolDirs)
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
+            {
+                var isNewPoolFile = Path.GetFileName(file).Equals("40_world_and_historical_cultures.json", StringComparison.Ordinal);
+                using var doc = ParseForgiving(file);
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind != JsonValueKind.Object) continue;
+                    var p = prop.Value;
+                    if (isNewPoolFile)
+                    {
+                        var mc = p.TryGetProperty("male", out var m) ? m.GetArrayLength() : 0;
+                        var fc = p.TryGetProperty("female", out var f) ? f.GetArrayLength() : 0;
+                        var sc = p.TryGetProperty("family", out var fam) ? fam.GetArrayLength() : 0;
+                        if (mc < 24 || fc < 24 || sc < 24) thinPools.Add($"{prop.Name}({mc}/{fc}/{sc})");
+                    }
+                    if (p.TryGetProperty("cultures", out var culs))
+                        foreach (var c in culs.EnumerateArray())
+                            if (c.GetString() is { } cid) covered.Add(cid);
+                }
+            }
+        }
+        var missingCultures = DemographyCatalog.Cultures.Keys.Where(c => !covered.Contains(c)).ToList();
+        Check(thinPools.Count == 0, "all 40_world_and_historical_cultures.json pools have >= 24 male/female/family entries" +
+            (thinPools.Count > 0 ? ": " + string.Join(", ", thinPools.Take(6)) : ""));
+        Check(missingCultures.Count == 0,
+            $"character name pools cover {covered.Count(DemographyCatalog.Cultures.ContainsKey)}/{DemographyCatalog.Cultures.Count} cultures" +
+            (missingCultures.Count > 0 ? " missing: " + string.Join(", ", missingCultures.Take(8)) : ""));
+    }
+
+    private static HashSet<string> LoadRegionIds()
+    {
+        var dir = Path.Combine(GameDataLoader.DataFolder("history")!, "states", "2024");
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(dir, "*.json"))
+        {
+            var name = Path.GetFileName(file);
+            if (name.StartsWith("95_", StringComparison.Ordinal) ||
+                name.StartsWith("96_", StringComparison.Ordinal) ||
+                name.StartsWith("97_", StringComparison.Ordinal))
+                continue;
+            using var doc = ParseForgiving(file);
+            foreach (var prop in doc.RootElement.EnumerateObject())
+                ids.Add(prop.Name);
+        }
+        return ids;
     }
 
     private static void WalkTagReferences(JsonElement el, HashSet<string> rosterTags, string ctx, List<string> bad)

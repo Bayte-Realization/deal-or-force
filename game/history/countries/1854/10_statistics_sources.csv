@@ -1,148 +1,231 @@
-tag,pop_millions,gdp_billions_nominal,literacy,urbanisation,agriculture,public_debt_ratio,tax_rate,military_spending,sources
-GBR,27.7,4.1,0.62,0.5,0.22,1.35,0.14,0.045,Maddison 2023 CC BY 4.0 / UK ONS / Wikidata CC0
-FRA,36.1,3.25,0.56,0.26,0.48,0.42,0.16,0.055,Maddison 2023 CC BY 4.0 / INSEE / Wikidata CC0
-RUS,69,2.95,0.16,0.09,0.78,0.38,0.14,0.085,Maddison 2023 CC BY 4.0 / HYDE 3.3 / Wikidata CC0
-AUT,36.5,1.68,0.38,0.15,0.62,0.55,0.15,0.055,Maddison 2023 CC BY 4.0 / Wikidata CC0
-PRU,17,1.12,0.78,0.24,0.5,0.25,0.16,0.052,Maddison 2023 CC BY 4.0 / Wikidata CC0
-OTT,26.5,0.96,0.1,0.14,0.76,0.35,0.13,0.075,Maddison 2023 CC BY 4.0 / Wikidata CC0
-BAV,4.55,0.28,0.72,0.18,0.56,0.3,0.14,0.03,Maddison 2023 CC BY 4.0 / Wikidata CC0
-HAN,1.82,0.12,0.74,0.16,0.58,0.24,0.14,0.028,Maddison 2023 / Wikidata CC0
-SAX,1.98,0.16,0.8,0.32,0.38,0.26,0.15,0.025,Maddison 2023 / Wikidata CC0
-WUR,1.73,0.11,0.78,0.19,0.54,0.22,0.14,0.025,Maddison 2023 / Wikidata CC0
-BAD,1.35,0.09,0.76,0.2,0.54,0.24,0.14,0.024,Maddison 2023 / Wikidata CC0
-HES,0.85,0.055,0.76,0.2,0.52,0.22,0.14,0.024,Wikidata CC0
-HEK,0.75,0.045,0.72,0.16,0.58,0.24,0.14,0.024,Wikidata CC0
-SXW,0.65,0.042,0.78,0.2,0.52,0.18,0.14,0.02,Wikidata CC0
-MEK,0.54,0.036,0.68,0.15,0.64,0.18,0.13,0.02,Wikidata CC0
-OLD,0.28,0.02,0.74,0.15,0.6,0.16,0.13,0.02,Wikidata CC0
-BRU,0.27,0.02,0.76,0.2,0.54,0.16,0.14,0.02,Wikidata CC0
-NAS,0.43,0.028,0.75,0.18,0.56,0.18,0.14,0.02,Wikidata CC0
-HAM,0.21,0.035,0.84,0.9,0.04,0.18,0.12,0.015,Wikidata CC0
-BRE,0.09,0.015,0.84,0.88,0.05,0.15,0.12,0.015,Wikidata CC0
-FFM,0.08,0.014,0.84,0.92,0.04,0.16,0.12,0.015,Wikidata CC0
-LUX,0.19,0.014,0.72,0.22,0.5,0.12,0.13,0.015,Wikidata CC0
-LIE,0.008,0.01,0.7,0.15,0.65,0.05,0.1,0.005,Wikidata CC0
-SAR,4.95,0.3,0.34,0.22,0.58,0.45,0.15,0.045,Maddison 2023 / Wikidata CC0
-TSI,9.05,0.42,0.18,0.2,0.66,0.38,0.13,0.04,Maddison 2023 / Wikidata CC0
-PAP,3.1,0.14,0.26,0.25,0.6,0.45,0.13,0.025,Maddison 2023 / Wikidata CC0
-TUS,1.8,0.11,0.3,0.24,0.58,0.24,0.13,0.02,Wikidata CC0
-MOD,0.6,0.032,0.28,0.18,0.64,0.2,0.13,0.018,Wikidata CC0
-PRM,0.51,0.028,0.28,0.18,0.64,0.2,0.13,0.018,Wikidata CC0
-SMR,0.008,0.01,0.32,0.4,0.45,0.05,0.1,0.005,Wikidata CC0
-ESP,15.2,0.88,0.24,0.22,0.64,0.65,0.14,0.045,Maddison 2023 CC BY 4.0 / Wikidata CC0
-PRT,3.85,0.2,0.18,0.16,0.68,0.58,0.14,0.04,Maddison 2023 CC BY 4.0 / Wikidata CC0
-NLD,3.2,0.44,0.78,0.38,0.36,0.85,0.16,0.038,Maddison 2023 CC BY 4.0 / Wikidata CC0
-BEL,4.55,0.48,0.58,0.35,0.4,0.42,0.15,0.032,Maddison 2023 CC BY 4.0 / Wikidata CC0
-CHE,2.44,0.24,0.78,0.2,0.48,0.12,0.12,0.025,Maddison 2023 CC BY 4.0 / Wikidata CC0
-SWE,3.58,0.25,0.82,0.12,0.66,0.18,0.14,0.035,Maddison 2023 CC BY 4.0 / Wikidata CC0
-NOR,1.45,0.11,0.8,0.14,0.64,0.14,0.13,0.025,Maddison 2023 CC BY 4.0 / Wikidata CC0
-DNK,2.45,0.22,0.82,0.22,0.54,0.32,0.15,0.04,Maddison 2023 CC BY 4.0 / Wikidata CC0
-GRC,1.05,0.05,0.18,0.14,0.72,0.65,0.13,0.045,Maddison 2023 / Wikidata CC0
-AND,0.006,0.01,0.3,0.15,0.75,0.05,0.08,0.005,Wikidata CC0
-MCO,0.007,0.01,0.48,0.7,0.18,0.1,0.1,0.005,Wikidata CC0
-MOL,1.55,0.06,0.14,0.12,0.78,0.15,0.12,0.025,Wikidata CC0
-WAL,2.45,0.09,0.14,0.13,0.78,0.15,0.12,0.025,Wikidata CC0
-SRB,1,0.04,0.12,0.1,0.82,0.12,0.12,0.035,Wikidata CC0
-MNE,0.14,0.01,0.1,0.08,0.84,0.08,0.11,0.05,Wikidata CC0
-EGY,5.4,0.22,0.06,0.15,0.76,0.28,0.14,0.05,Maddison 2023 / HYDE 3.3 / Wikidata CC0
-TUN,1.05,0.04,0.07,0.16,0.72,0.35,0.13,0.035,Wikidata CC0
-TRP,0.65,0.025,0.05,0.12,0.78,0.1,0.11,0.03,Wikidata CC0
-IMA,0.6,0.015,0.08,0.06,0.86,0.02,0.12,0.1,Wikidata CC0
-CIR,0.85,0.02,0.06,0.05,0.88,0.02,0.1,0.095,Wikidata CC0
-IRN,7.8,0.26,0.06,0.14,0.78,0.12,0.12,0.04,Maddison 2023 / HYDE 3.3 / Wikidata CC0
-OMN,1.35,0.05,0.08,0.16,0.68,0.05,0.12,0.035,Wikidata CC0
-SAU,0.95,0.025,0.05,0.08,0.84,0.02,0.1,0.04,Wikidata CC0
-JAB,0.35,0.012,0.05,0.07,0.86,0.02,0.1,0.035,Wikidata CC0
-ZAY,1.45,0.035,0.05,0.08,0.85,0.02,0.1,0.035,Wikidata CC0
-LAJ,0.22,0.01,0.05,0.1,0.82,0.02,0.1,0.025,Wikidata CC0
-AFG,4.2,0.1,0.04,0.08,0.86,0.04,0.11,0.045,HYDE 3.3 / Wikidata CC0
-HER,0.85,0.022,0.04,0.09,0.85,0.03,0.1,0.04,Wikidata CC0
-BUK,2.1,0.055,0.06,0.12,0.8,0.02,0.11,0.038,Wikidata CC0
-KHI,0.75,0.02,0.05,0.1,0.82,0.02,0.1,0.04,Wikidata CC0
-KOK,2.4,0.06,0.06,0.11,0.81,0.03,0.11,0.042,Wikidata CC0
-QIN,365,12.2,0.14,0.07,0.82,0.08,0.1,0.04,Maddison 2023 CC BY 4.0 / HYDE 3.3 / Wikidata CC0
-TPG,48,1.55,0.12,0.09,0.8,0.02,0.16,0.09,HYDE 3.3 / Wikidata CC0
-EIC,165,5.4,0.07,0.09,0.78,0.24,0.13,0.04,Maddison 2023 CC BY 4.0 / Wikidata CC0
-OUD,11.2,0.32,0.06,0.1,0.82,0.08,0.12,0.025,Wikidata CC0
-HYD,10.8,0.31,0.06,0.1,0.82,0.12,0.12,0.025,Wikidata CC0
-MYR,3.8,0.11,0.07,0.09,0.82,0.06,0.12,0.02,Wikidata CC0
-GWA,2.9,0.085,0.06,0.09,0.82,0.05,0.12,0.028,Wikidata CC0
-IDR,1.1,0.032,0.06,0.08,0.84,0.05,0.12,0.024,Wikidata CC0
-BRD,1.85,0.055,0.07,0.11,0.8,0.05,0.12,0.022,Wikidata CC0
-JPR,2.2,0.062,0.06,0.09,0.83,0.04,0.11,0.024,Wikidata CC0
-JOD,1.65,0.045,0.05,0.08,0.84,0.04,0.11,0.024,Wikidata CC0
-MEW,1.45,0.04,0.05,0.08,0.85,0.04,0.11,0.024,Wikidata CC0
-BIK,0.65,0.018,0.05,0.08,0.85,0.03,0.11,0.022,Wikidata CC0
-PAT,1.35,0.038,0.06,0.09,0.83,0.03,0.12,0.028,Wikidata CC0
-BHP,0.85,0.024,0.06,0.09,0.82,0.04,0.12,0.024,Wikidata CC0
-BHW,0.62,0.016,0.05,0.08,0.85,0.03,0.11,0.022,Wikidata CC0
-TRV,1.95,0.06,0.14,0.1,0.78,0.04,0.12,0.02,Wikidata CC0
-KOC,0.55,0.018,0.14,0.11,0.78,0.04,0.12,0.018,Wikidata CC0
-JMK,2.1,0.058,0.05,0.08,0.85,0.04,0.12,0.03,Wikidata CC0
-SIK,0.09,0.01,0.05,0.06,0.88,0.02,0.1,0.015,Wikidata CC0
-KAL,0.52,0.014,0.04,0.07,0.86,0.02,0.1,0.03,Wikidata CC0
-NPL,3.2,0.08,0.05,0.06,0.88,0.03,0.11,0.038,Wikidata CC0
-BTN,0.24,0.01,0.05,0.05,0.9,0.02,0.1,0.02,Wikidata CC0
-MMR,5.1,0.14,0.28,0.1,0.8,0.04,0.12,0.035,Maddison 2023 / Wikidata CC0
-THA,5.4,0.16,0.18,0.09,0.82,0.04,0.12,0.028,Maddison 2023 / Wikidata CC0
-VNM,11.5,0.29,0.14,0.08,0.84,0.04,0.12,0.035,Maddison 2023 / Wikidata CC0
-LAO,0.68,0.016,0.08,0.06,0.88,0.02,0.1,0.02,Wikidata CC0
-KHM,1.15,0.028,0.1,0.07,0.86,0.02,0.1,0.022,Wikidata CC0
-ATJ,1.45,0.04,0.14,0.1,0.8,0.02,0.11,0.03,Wikidata CC0
-JOH,0.35,0.014,0.12,0.14,0.74,0.03,0.11,0.02,Wikidata CC0
-SWK,0.22,0.01,0.08,0.1,0.82,0.04,0.11,0.025,Wikidata CC0
-BRN,0.18,0.01,0.08,0.1,0.82,0.03,0.1,0.02,Wikidata CC0
-SUL,0.32,0.012,0.08,0.1,0.82,0.02,0.1,0.03,Wikidata CC0
-JPN,32.8,1.38,0.35,0.15,0.74,0.06,0.14,0.032,Maddison 2023 CC BY 4.0 / Wikidata CC0
-RYU,0.22,0.01,0.18,0.12,0.8,0.02,0.11,0.01,Wikidata CC0
-KOR,14.2,0.42,0.22,0.08,0.84,0.04,0.11,0.028,Maddison 2023 / HYDE 3.3 / Wikidata CC0
-MAR,3.6,0.1,0.05,0.12,0.8,0.04,0.11,0.032,Maddison 2023 / HYDE 3.3 / Wikidata CC0
-ETH,4.2,0.09,0.04,0.05,0.88,0.02,0.1,0.045,HYDE 3.3 / Wikidata CC0
-SHW,1.45,0.032,0.04,0.05,0.88,0.02,0.1,0.038,Wikidata CC0
-SOK,8.5,0.18,0.06,0.1,0.84,0.02,0.11,0.042,HYDE 3.3 / Wikidata CC0
-KBO,2.2,0.048,0.05,0.09,0.85,0.02,0.1,0.038,Wikidata CC0
-WAD,1.35,0.028,0.04,0.07,0.87,0.02,0.1,0.038,Wikidata CC0
-TOK,2.4,0.052,0.06,0.08,0.84,0.02,0.12,0.075,Wikidata CC0
-BAM,1.6,0.035,0.03,0.07,0.86,0.02,0.1,0.045,Wikidata CC0
-ASH,1.85,0.045,0.04,0.09,0.82,0.02,0.11,0.038,Wikidata CC0
-DAH,0.85,0.022,0.03,0.08,0.84,0.02,0.11,0.045,Wikidata CC0
-OYO,2.6,0.06,0.04,0.14,0.8,0.02,0.1,0.04,Wikidata CC0
-BNI,0.95,0.022,0.03,0.1,0.84,0.02,0.1,0.028,Wikidata CC0
-KON,1.1,0.024,0.05,0.08,0.86,0.02,0.1,0.025,Wikidata CC0
-LBA,1.5,0.03,0.02,0.06,0.88,0.02,0.09,0.03,Wikidata CC0
-BUG,1.2,0.028,0.03,0.07,0.86,0.02,0.1,0.036,Wikidata CC0
-RWA,1.35,0.028,0.02,0.05,0.9,0.02,0.1,0.032,Wikidata CC0
-BDI,1.05,0.022,0.02,0.05,0.9,0.02,0.1,0.03,Wikidata CC0
-MDG,2.4,0.055,0.06,0.08,0.85,0.02,0.12,0.035,HYDE 3.3 / Wikidata CC0
-ZUL,0.55,0.015,0.03,0.06,0.86,0.01,0.11,0.06,Wikidata CC0
-SWZ,0.12,0.01,0.03,0.05,0.88,0.01,0.1,0.045,Wikidata CC0
-BAS,0.18,0.01,0.05,0.05,0.88,0.01,0.1,0.04,Wikidata CC0
-OFS,0.06,0.012,0.55,0.14,0.72,0.06,0.12,0.025,Wikidata CC0
-ZAR,0.08,0.014,0.52,0.12,0.76,0.06,0.12,0.025,Wikidata CC0
-LBR,0.32,0.012,0.18,0.12,0.8,0.1,0.12,0.02,Wikidata CC0
-USA,26.4,3.65,0.78,0.17,0.58,0.04,0.1,0.025,Maddison 2023 CC BY 4.0 / US Census / Wikidata CC0
-CAN,2.75,0.24,0.68,0.16,0.62,0.18,0.13,0.022,Maddison 2023 / Wikidata CC0
-LAK,0.08,0.01,0.04,0.04,0.88,0,0.08,0.06,Wikidata CC0
-CMN,0.05,0.01,0.03,0.04,0.88,0,0.08,0.065,Wikidata CC0
-MEX,7.9,0.34,0.18,0.14,0.74,0.42,0.13,0.042,Maddison 2023 CC BY 4.0 / Wikidata CC0
-GTM,0.92,0.03,0.12,0.11,0.8,0.18,0.11,0.028,Wikidata CC0
-SLV,0.4,0.014,0.12,0.11,0.8,0.16,0.11,0.025,Wikidata CC0
-HND,0.35,0.012,0.1,0.09,0.84,0.18,0.1,0.024,Wikidata CC0
-NIC,0.31,0.011,0.11,0.1,0.82,0.16,0.1,0.025,Wikidata CC0
-CRI,0.11,0.01,0.16,0.12,0.78,0.1,0.11,0.018,Wikidata CC0
-HTI,0.98,0.028,0.08,0.1,0.84,0.45,0.12,0.032,Wikidata CC0
-DOM,0.22,0.01,0.12,0.11,0.8,0.18,0.11,0.028,Wikidata CC0
-BRA,7.6,0.36,0.18,0.12,0.76,0.32,0.14,0.032,Maddison 2023 CC BY 4.0 / Wikidata CC0
-ARG,0.95,0.065,0.22,0.18,0.68,0.26,0.12,0.032,Maddison 2023 / Wikidata CC0
-BUE,0.35,0.032,0.28,0.34,0.54,0.24,0.13,0.034,Wikidata CC0
-URY,0.16,0.014,0.24,0.26,0.64,0.25,0.12,0.03,Maddison 2023 / Wikidata CC0
-PRY,0.55,0.025,0.18,0.1,0.8,0.02,0.14,0.038,Wikidata CC0
-CHL,1.45,0.09,0.22,0.2,0.68,0.22,0.13,0.028,Maddison 2023 CC BY 4.0 / Wikidata CC0
-MAP,0.18,0.01,0.04,0.04,0.88,0,0.08,0.055,Wikidata CC0
-BOL,1.38,0.045,0.12,0.11,0.82,0.22,0.12,0.03,Maddison 2023 / Wikidata CC0
-PER,2.1,0.095,0.16,0.14,0.76,0.28,0.13,0.034,Maddison 2023 CC BY 4.0 / Wikidata CC0
-ECU,0.85,0.03,0.14,0.13,0.78,0.25,0.11,0.028,Wikidata CC0
-COL,2.3,0.085,0.16,0.12,0.78,0.28,0.12,0.026,Maddison 2023 CC BY 4.0 / Wikidata CC0
-VEN,1.48,0.058,0.15,0.13,0.78,0.3,0.12,0.028,Maddison 2023 CC BY 4.0 / Wikidata CC0
-HAW,0.075,0.01,0.72,0.18,0.68,0.04,0.11,0.015,Wikidata CC0
-TON,0.025,0.01,0.35,0.1,0.82,0.02,0.1,0.015,Wikidata CC0
+tag,source_type,population,gdp_bn,citation
+GBR,historical_maddison_hyde,27700000,4.1,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+FRA,historical_maddison_hyde,36100000,3.25,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+RUS,historical_maddison_hyde,69000000,2.95,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+AUT,historical_maddison_hyde,36500000,1.68,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PRU,historical_maddison_hyde,17000000,1.12,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OTT,historical_maddison_hyde,26500000,0.96,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ESP,historical_maddison_hyde,15200000,0.58,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PRT,historical_maddison_hyde,3800000,0.16,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NLD,historical_maddison_hyde,3200000,0.34,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BEL,historical_maddison_hyde,4500000,0.38,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CHE,historical_maddison_hyde,2400000,0.18,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SWE,historical_maddison_hyde,3600000,0.22,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NOR,historical_maddison_hyde,1450000,0.08,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+DNK,historical_maddison_hyde,1500000,0.11,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+GRC,historical_maddison_hyde,1050000,0.045,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+AND,historical_maddison_hyde,10000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MCO,historical_maddison_hyde,10000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MOL,historical_maddison_hyde,1500000,0.042,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+WAL,historical_maddison_hyde,2300000,0.064,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SRB,historical_maddison_hyde,1000000,0.032,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MNE,historical_maddison_hyde,140000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BAV,historical_maddison_hyde,4550000,0.28,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HAN,historical_maddison_hyde,1820000,0.12,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SAX,historical_maddison_hyde,1980000,0.16,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+WUR,historical_maddison_hyde,1730000,0.11,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BAD,historical_maddison_hyde,1360000,0.09,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HES,historical_maddison_hyde,850000,0.055,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HEK,historical_maddison_hyde,750000,0.045,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HEH,historical_maddison_hyde,30000,0.002,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SXW,historical_maddison_hyde,260000,0.017,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SXE,historical_maddison_hyde,170000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SXC,historical_maddison_hyde,150000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SXA,historical_maddison_hyde,130000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MEK,historical_maddison_hyde,540000,0.032,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MKS,historical_maddison_hyde,100000,0.006,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OLD,historical_maddison_hyde,280000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BRU,historical_maddison_hyde,270000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NAS,historical_maddison_hyde,430000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ANH,historical_maddison_hyde,160000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SWB,historical_maddison_hyde,130000,0.008,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+REU,historical_maddison_hyde,120000,0.008,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+WLD,historical_maddison_hyde,60000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LIP,historical_maddison_hyde,110000,0.007,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SHL,historical_maddison_hyde,30000,0.002,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HOL,historical_maddison_hyde,920000,0.058,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HAM,historical_maddison_hyde,210000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BRE,historical_maddison_hyde,90000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LUB,historical_maddison_hyde,50000,0.006,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+FFM,historical_maddison_hyde,80000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LUX,historical_maddison_hyde,190000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LIE,historical_maddison_hyde,10000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SAR,historical_maddison_hyde,4900000,0.29,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TSI,historical_maddison_hyde,8800000,0.34,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PAP,historical_maddison_hyde,3100000,0.12,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TUS,historical_maddison_hyde,1800000,0.095,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MOD,historical_maddison_hyde,600000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PRM,historical_maddison_hyde,500000,0.023,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SMR,historical_maddison_hyde,10000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+IMA,historical_maddison_hyde,750000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CIR,historical_maddison_hyde,850000,0.02,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+EGY,historical_maddison_hyde,7200000,0.22,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TUN,historical_maddison_hyde,1100000,0.036,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TRP,historical_maddison_hyde,650000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+IRN,historical_maddison_hyde,8100000,0.32,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OMN,historical_maddison_hyde,750000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ZAN,historical_maddison_hyde,650000,0.022,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SAU,historical_maddison_hyde,950000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JAB,historical_maddison_hyde,450000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ZAY,historical_maddison_hyde,1300000,0.032,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LAJ,historical_maddison_hyde,350000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HDR,historical_maddison_hyde,350000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MHR,historical_maddison_hyde,150000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TRM,historical_maddison_hyde,220000,0.008,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BHR,historical_maddison_hyde,120000,0.005,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ASL,historical_maddison_hyde,450000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+AFG,historical_maddison_hyde,2800000,0.072,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HER,historical_maddison_hyde,750000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KDH,historical_maddison_hyde,850000,0.021,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BUK,historical_maddison_hyde,2500000,0.068,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KHI,historical_maddison_hyde,900000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KOK,historical_maddison_hyde,2100000,0.056,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+QIN,historical_maddison_hyde,335000000,11.2,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TPG,historical_maddison_hyde,72000000,2.1,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+EIC,historical_maddison_hyde,142000000,6.2,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OUD,historical_maddison_hyde,10500000,0.4,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HYD,historical_maddison_hyde,11200000,0.44,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MYR,historical_maddison_hyde,4200000,0.16,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+GWA,historical_maddison_hyde,3100000,0.12,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+IDR,historical_maddison_hyde,1300000,0.05,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BRD,historical_maddison_hyde,2100000,0.085,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JPR,historical_maddison_hyde,2300000,0.085,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JOD,historical_maddison_hyde,1800000,0.065,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MEW,historical_maddison_hyde,1400000,0.052,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BIK,historical_maddison_hyde,750000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JSL,historical_maddison_hyde,250000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PAT,historical_maddison_hyde,1300000,0.05,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JND,historical_maddison_hyde,350000,0.013,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NAB,historical_maddison_hyde,300000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KPR,historical_maddison_hyde,320000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BHP,historical_maddison_hyde,1000000,0.038,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BHW,historical_maddison_hyde,750000,0.026,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TRV,historical_maddison_hyde,1800000,0.072,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KOC,historical_maddison_hyde,650000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JMK,historical_maddison_hyde,1900000,0.068,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SIK,historical_maddison_hyde,120000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KAL,historical_maddison_hyde,650000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KHP,historical_maddison_hyde,350000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KUT,historical_maddison_hyde,550000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JUN,historical_maddison_hyde,500000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BHV,historical_maddison_hyde,450000,0.017,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KLH,historical_maddison_hyde,750000,0.027,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+REW,historical_maddison_hyde,1100000,0.036,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BUN,historical_maddison_hyde,400000,0.014,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KOT,historical_maddison_hyde,550000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ALW,historical_maddison_hyde,650000,0.023,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BTP,historical_maddison_hyde,600000,0.022,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ORH,historical_maddison_hyde,450000,0.015,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PNA,historical_maddison_hyde,350000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+RMP,historical_maddison_hyde,550000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+THG,historical_maddison_hyde,350000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+DHR,historical_maddison_hyde,300000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MNPR,historical_maddison_hyde,350000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NGP,historical_maddison_hyde,4200000,0.14,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JHN,historical_maddison_hyde,450000,0.015,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SRM,historical_maddison_hyde,180000,0.006,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NPL,historical_maddison_hyde,4200000,0.12,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BTN,historical_maddison_hyde,350000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MMR,historical_maddison_hyde,5100000,0.16,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+THA,historical_maddison_hyde,5200000,0.18,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+VNM,historical_maddison_hyde,9800000,0.29,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LAO,historical_maddison_hyde,850000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CMP,historical_maddison_hyde,450000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KHM,historical_maddison_hyde,1400000,0.042,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ATJ,historical_maddison_hyde,1500000,0.052,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SKP,historical_maddison_hyde,450000,0.015,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JOH,historical_maddison_hyde,650000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KED,historical_maddison_hyde,350000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PTN,historical_maddison_hyde,350000,0.011,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SWK,historical_maddison_hyde,350000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BRN,historical_maddison_hyde,220000,0.008,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SUL,historical_maddison_hyde,450000,0.014,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MGU,historical_maddison_hyde,450000,0.013,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+JPN,historical_maddison_hyde,32500000,1.45,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+RYU,historical_maddison_hyde,250000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KOR,historical_maddison_hyde,13800000,0.46,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MAR,historical_maddison_hyde,3800000,0.12,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ETH,historical_maddison_hyde,3200000,0.088,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SHW,historical_maddison_hyde,1500000,0.04,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+GJM,historical_maddison_hyde,850000,0.022,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TIG,historical_maddison_hyde,950000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HAR,historical_maddison_hyde,450000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MJE,historical_maddison_hyde,550000,0.015,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+GLD,historical_maddison_hyde,750000,0.021,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SOK,historical_maddison_hyde,9500000,0.28,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KBO,historical_maddison_hyde,2400000,0.068,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+WAD,historical_maddison_hyde,1300000,0.034,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+DFR,historical_maddison_hyde,1100000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BGMR,historical_maddison_hyde,650000,0.017,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+DGD,historical_maddison_hyde,550000,0.014,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TOK,historical_maddison_hyde,2100000,0.056,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MSN,historical_maddison_hyde,1300000,0.035,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BAM,historical_maddison_hyde,1400000,0.036,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KRT,historical_maddison_hyde,750000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+FTJ,historical_maddison_hyde,950000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+FTT,historical_maddison_hyde,750000,0.02,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KNG,historical_maddison_hyde,950000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MOS,historical_maddison_hyde,1400000,0.035,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ASH,historical_maddison_hyde,2100000,0.062,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+DAH,historical_maddison_hyde,900000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BRG,historical_maddison_hyde,750000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OYO,historical_maddison_hyde,2800000,0.078,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ABE,historical_maddison_hyde,850000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BNI,historical_maddison_hyde,1200000,0.034,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KBR,historical_maddison_hyde,950000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KON,historical_maddison_hyde,1600000,0.042,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OVB,historical_maddison_hyde,1100000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LBA,historical_maddison_hyde,1700000,0.04,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LUN,historical_maddison_hyde,1600000,0.038,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KZB,historical_maddison_hyde,850000,0.022,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CHK,historical_maddison_hyde,750000,0.019,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+KBA,historical_maddison_hyde,850000,0.021,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BUG,historical_maddison_hyde,1600000,0.042,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BNY,historical_maddison_hyde,950000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ANK,historical_maddison_hyde,650000,0.017,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+RWA,historical_maddison_hyde,1400000,0.034,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BDI,historical_maddison_hyde,1200000,0.029,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LOZ,historical_maddison_hyde,950000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NDB,historical_maddison_hyde,850000,0.022,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+GZA,historical_maddison_hyde,950000,0.024,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MDG,historical_maddison_hyde,2800000,0.072,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ZUL,historical_maddison_hyde,900000,0.023,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SWZ,historical_maddison_hyde,250000,0.007,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BAS,historical_maddison_hyde,450000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OFS,historical_maddison_hyde,180000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ZAR,historical_maddison_hyde,280000,0.015,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NMA,historical_maddison_hyde,250000,0.007,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LBR,historical_maddison_hyde,350000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+USA,historical_maddison_hyde,26500000,2.7,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CAN,historical_maddison_hyde,2700000,0.22,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+LAK,historical_maddison_hyde,180000,0.005,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CMN,historical_maddison_hyde,150000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+APC,historical_maddison_hyde,120000,0.003,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NVJ,historical_maddison_hyde,100000,0.003,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MEX,historical_maddison_hyde,7800000,0.26,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+GTM,historical_maddison_hyde,950000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+SLV,historical_maddison_hyde,420000,0.012,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HND,historical_maddison_hyde,350000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+NIC,historical_maddison_hyde,280000,0.008,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MSQ,historical_maddison_hyde,80000,0.003,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CRI,historical_maddison_hyde,120000,0.005,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HTI,historical_maddison_hyde,950000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+DOM,historical_maddison_hyde,220000,0.008,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BRA,historical_maddison_hyde,7600000,0.28,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ARG,historical_maddison_hyde,850000,0.036,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BUE,historical_maddison_hyde,350000,0.022,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+URY,historical_maddison_hyde,160000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PRY,historical_maddison_hyde,550000,0.018,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+CHL,historical_maddison_hyde,1450000,0.068,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MAP,historical_maddison_hyde,350000,0.01,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+BOL,historical_maddison_hyde,1450000,0.042,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+PER,historical_maddison_hyde,2100000,0.078,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ECU,historical_maddison_hyde,850000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+COL,historical_maddison_hyde,2300000,0.072,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+VEN,historical_maddison_hyde,1350000,0.045,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+HAW,historical_maddison_hyde,80000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TON,historical_maddison_hyde,30000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+WSM,historical_maddison_hyde,40000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+FJI,historical_maddison_hyde,140000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+TAH,historical_maddison_hyde,20000,0.001,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+MAO,historical_maddison_hyde,60000,0.002,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
