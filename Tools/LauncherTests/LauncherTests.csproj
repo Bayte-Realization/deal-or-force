@@ -18,10 +18,14 @@
   <Compile Include="../Launcher/LauncherCatalog.cs" Link="LauncherCatalog.cs"/>
   <Compile Include="../Launcher/LauncherNotes.cs" Link="LauncherNotes.cs"/>
   <Compile Include="../Launcher/LauncherText.cs" Link="LauncherText.cs"/>
+  <Compile Include="../Launcher/LauncherTextWindow.cs" Link="LauncherTextWindow.cs"/>
   <Compile Include="../Launcher/LauncherTools.cs" Link="LauncherTools.cs"/>
   <Compile Include="../../Scripts/Simulation/RecyclableStreams.cs" Link="RecyclableStreams.cs"/>
   <Compile Include="../../Scripts/Simulation/SupportReport.cs" Link="SupportReport.cs"/>
   <Compile Include="../../Scripts/Simulation/GameFolders.cs" Link="GameFolders.cs"/>
   <Compile Include="../../Scripts/Simulation/GameBuildInfo.cs" Link="GameBuildInfo.cs"/>
+  <!-- The compiled-in copy of the languages, as in the launcher itself. -->
+  <EmbeddedResource Include="../../game/localization/**/_language.json" LogicalName="loc/%(RecursiveDir)%(Filename)%(Extension)"/>
+  <EmbeddedResource Include="../../game/localization/**/480_launcher.json" LogicalName="loc/%(RecursiveDir)%(Filename)%(Extension)"/>
  </ItemGroup>
 </Project>

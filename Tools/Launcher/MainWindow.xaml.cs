@@ -37,9 +37,11 @@ public partial class MainWindow : Window
         _windowMode = Array.IndexOf(StartOptions.WindowModes, mode) >= 0 ? mode! : StartOptions.WindowModes[0];
         InitializeComponent();
         Backdrop.Source = Picture("menu_world.png", 1920);
-        L.TranslateTree(this);
         _catalog.Discover();
         LogDiscovery();
+        ReadLanguages();
+        L.Dress(this);
+        L.TranslateTree(this);
         foreach (var choice in RendererChoices.Children.OfType<RadioButton>()) choice.IsChecked = (string)choice.Tag == _options.Renderer;
         foreach (var choice in WindowChoices.Children.OfType<RadioButton>()) choice.IsChecked = (string)choice.Tag == _windowMode;
         SafeMap.IsChecked = _options.SafeMap;
@@ -69,7 +71,7 @@ public partial class MainWindow : Window
     /// <summary>Everything the code writes rather than the XAML, in the current language.</summary>
     private void WriteCodeCaptions()
     {
-        LanguageButton.Content = L.LanguageLabel;
+        WriteLanguageButton();
         VersionLabel.Text = GameBuildInfo.VersionLabel;
         BuildLabel.Text = _build is null
             ? (_catalog.IsProject ? L.T("Running from the project") : L.T("No build information beside the game"))
@@ -191,14 +193,45 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// The other language, now - for the launcher, and through the settings file they both read,
-    /// for the game it is about to start.
+    /// Every language the game has: its own folders, and those of the mods that are switched on
+    /// (a mod adds a language by shipping `localization/&lt;id&gt;/`), in load order.
     /// </summary>
+    private void ReadLanguages()
+    {
+        var folders = _catalog.InstallRoots().Select(r => Path.Combine(r, "game", "localization")).ToList();
+        foreach (var id in _catalog.EffectiveOrder(false))
+            if (_catalog.Packages.FirstOrDefault(p => !p.IsDlc && p.Id == id) is { } mod) folders.Add(Path.Combine(mod.Path, "localization"));
+        L.Reload(folders);
+    }
+
+    /// <summary>The button names the language in force, in itself, with its flag.</summary>
+    private void WriteLanguageButton()
+    {
+        var current = L.Current;
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(new Image { Source = L.FlagOf(current), Width = 24, Height = 16, Stretch = Stretch.UniformToFill, Margin = new Thickness(0, 0, 8, 0) });
+        row.Children.Add(new TextBlock { Text = current.NativeName, FontFamily = L.FontFor(current), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap });
+        row.Children.Add(new TextBlock { Text = "▾", Margin = new Thickness(8, 0, 0, 0), Foreground = (Brush)FindResource("TextCaption"), VerticalAlignment = VerticalAlignment.Center });
+        LanguageButton.Content = row;
+    }
+
     private void LanguageClick(object sender, RoutedEventArgs e)
     {
-        var next = L.Languages[(Array.IndexOf(L.Languages, L.Language) + 1) % L.Languages.Length];
-        L.Use(next);
-        var remembered = L.Remember(_catalog.Profile, next);
+        LanguageList.ItemsSource = L.Choices();
+        LanguagePopup.IsOpen = true;
+    }
+
+    /// <summary>
+    /// The chosen language, now - for the launcher, and through the settings file they both
+    /// read, for the game it is about to start.
+    /// </summary>
+    private void LanguagePicked(object sender, RoutedEventArgs e)
+    {
+        LanguagePopup.IsOpen = false;
+        var next = (string)((FrameworkElement)sender).Tag;
+        if (L.Find(next) is null) return;
+        var remembered = L.Select(_catalog.Profile, next);
+        L.Dress(this);
         L.TranslateTree(this);
         WriteCodeCaptions();
         RefreshView();
@@ -381,6 +414,10 @@ public partial class MainWindow : Window
     {
         if (_dirty && !Save()) return;
         _catalog.Discover(); LogDiscovery();
+        // A language mod may have been added or switched off: the list of languages follows.
+        var spoken = L.Language;
+        ReadLanguages();
+        if (L.Language != spoken) { L.Dress(this); L.TranslateTree(this); WriteCodeCaptions(); }
         Status.Text = L.T("List refreshed. Settings take effect at the next launch.");
         RefreshView();
     }
