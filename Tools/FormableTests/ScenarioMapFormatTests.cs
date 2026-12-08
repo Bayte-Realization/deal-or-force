@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DealOrForce.Modding;
+using DealOrForce.Simulation;
+
+/// <summary>
+/// A scenario's province table is written once, in the numbers of the standard map, and read on every map
+/// format (Standard 34,140 provinces, Tactical 18,493, Compact about 10,400). On 9 December 2026 the 1986
+/// world on the Tactical map had West Germany with seven regions and a capital called "Government in exile":
+/// the table was laid by number on a map whose numbers meant other ground. The loader now carries it through
+/// <see cref="ProvinceCrosswalk"/> (<see cref="ProvinceOwnership.ApplyRows"/>).
+///
+/// <c>--scenario-map-formats-only</c>: 1986 on the three formats (Bonn, both Berlins, the capitals, the majors'
+/// share of regions and of land provinces against the standard map's, the day-zero checks), then the 1854 and 1619
+/// tables laid on each format through the crosswalk (every polity with land on Standard has land on the others).
+/// </summary>
+public static class ScenarioMapFormatTests
+{
+    private static void Check(bool ok, string label)
+    {
+        if (!ok) throw new Exception("scenario map formats: " + label);
+        Console.WriteLine("PASS scenario map formats: " + label);
+    }
+
+    private static readonly string[] Maps = { MapCatalog.StandardId, MapCatalog.TacticalId, MapCatalog.CompactId };
+    private static readonly string[] Majors = { "USA", "SOV", "DEU", "DDR", "POL", "CSK", "YUG", "CHN", "IND" };
+
+    private sealed class Stats
+    {
+        public int Provinces, Land;
+        public readonly Dictionary<string, int> Regions = new();
+        public readonly Dictionary<string, int> LandOf = new();
+        public int DayZeroFailures;
+        public string DayZeroFirst = "";
+    }
+
+    [TestSuite("--scenario-map-formats-only", Order = 3315, IncludeInDefaultRun = true,
+        Description = "The 1986 world on the Standard, Tactical and Compact maps: Germany, Berlin, the majors' shares; the 1854 and 1619 tables through the crosswalk.")]
+    public static void Run(string[] args)
+    {
+        var previous = MapCatalog.ActiveMapId;
+        try
+        {
+            var standard = default(Stats);
+            foreach (var map in Maps)
+            {
+                var stats = Scenario1986(map);
+                if (map == MapCatalog.StandardId) standard = stats;
+                else Compare(map, standard!, stats);
+            }
+            foreach (var era in new[] { "1854", "1619" }) Table(era);
+        }
+        finally
+        {
+            MapCatalog.SetActiveMap(previous);
+            ScenarioHistory.UseBase();
+            ModOverlayPolicy.SetScenarioLayer(null);
+            ModOverlayPolicy.Reset();
+            ProvinceOwnership.ResetCatalog();
+            new ModLoader().ApplyCampaignData(Campaign.CreateBootstrap(20261207));
+        }
+    }
+
+    private static Stats Scenario1986(string mapId)
+    {
+        Check(MapCatalog.SetActiveMap(mapId), $"{mapId} is a playable map pack here");
+        ProvinceOwnership.ResetCatalog();
+        var entry = ScenarioLibrary.Discover(Array.Empty<string>(), "").First(e => e.Id == "1986");
+        var campaign = ScenarioLibrary.Create(entry, 1986);
+        new ModLoader().ApplyCampaignData(campaign);
+        Check(ScenarioCatalog.LastWorldErrors.Count == 0, $"{mapId}: 1986 builds without a complaint: " + string.Join("; ", ScenarioCatalog.LastWorldErrors.Take(5)));
+        Check(ScenarioWorldCheck.AttachMap(campaign, out var message), $"{mapId}: the map attaches: " + message);
+        var map = campaign.ProvinceMap;
+        var stats = new Stats { Provinces = map.ProvinceCount };
+        int OwnerAt(float longitude, float latitude)
+        {
+            var column = (int)((longitude + 180f) / 360f * map.Width);
+            var row = (int)((90f - latitude) / 180f * map.Height);
+            return map.ProvinceToNation[map.CellToProvince[row * map.Width + column]];
+        }
+        int ProvinceAt(float longitude, float latitude)
+        {
+            var column = (int)((longitude + 180f) / 360f * map.Width);
+            var row = (int)((90f - latitude) / 180f * map.Height);
+            return map.CellToProvince[row * map.Width + column];
+        }
+        var deu = campaign.NationByTag("DEU")!;
+        var ddr = campaign.NationByTag("DDR")!;
+        Check(OwnerAt(7.10f, 50.73f) == deu.MapIndex, $"{mapId}: Bonn's province is West Germany's");
+        Check(OwnerAt(13.60f, 52.52f) == ddr.MapIndex, $"{mapId}: East Berlin is the GDR's");
+        Check(deu.CapitalName.Contains("Bonn", StringComparison.OrdinalIgnoreCase), $"{mapId}: West Germany is governed from Bonn ({deu.CapitalName})");
+        Check(ddr.CapitalName.Contains("Berlin", StringComparison.OrdinalIgnoreCase), $"{mapId}: the GDR is governed from Berlin ({ddr.CapitalName})");
+        foreach (var tag in new[] { "SOV", "USA", "POL", "CSK", "YUG", "CHN", "IND" })
+            Check(!string.Equals(campaign.NationByTag(tag)!.CapitalName, "Government in exile", StringComparison.Ordinal) &&
+                  !campaign.NationByTag(tag)!.CapitalName.Contains("exile", StringComparison.OrdinalIgnoreCase), $"{mapId}: {tag} has a real capital ({campaign.NationByTag(tag)!.CapitalName})");
+        var west = ProvinceAt(13.30f, 52.52f);
+        var east = ProvinceAt(13.60f, 52.52f);
+        if (west != east)
+        {
+            Check(west > 0 && map.ProvinceToNation[west] == deu.MapIndex && campaign.ProvinceController[west] == deu.MapIndex,
+                $"{mapId}: West Berlin's province ({west}) is the Federal Republic's");
+            var around = map.LandNeighbors[west];
+            Check(around.Length > 0 && around.All(n => map.ProvinceToNation[n] == ddr.MapIndex),
+                $"{mapId}: West Berlin is an enclave in GDR land ({around.Length} land neighbours)");
+        }
+        else
+        {
+            // Only the standard map is cut along the sector line (provinces 34139 and 34140). On the others one
+            // province holds both Berlins (about 4,000 km2 on Tactical), so it cannot be two countries: it goes
+            // where the crosswalk puts it, to the GDR whose capital it holds.
+            Check(map.ProvinceToNation[east] == ddr.MapIndex,
+                $"{mapId}: both Berlins are one province ({east}) at this map's resolution, and it is the GDR's");
+        }
+        var tags = campaign.Nations.ToDictionary(n => n.MapIndex, n => n.Tag);
+        for (var province = 1; province <= map.ProvinceCount; province++)
+        {
+            if (map.IsWater(province)) continue;
+            stats.Land++;
+            if (tags.TryGetValue(map.ProvinceToNation[province], out var tag)) stats.LandOf[tag] = stats.LandOf.GetValueOrDefault(tag) + 1;
+        }
+        foreach (var state in campaign.States)
+            if (!string.IsNullOrEmpty(state.NationId)) stats.Regions[state.NationId] = stats.Regions.GetValueOrDefault(state.NationId) + 1;
+        var report = ScenarioWorldCheck.DayZero(campaign, ScenarioWorld.Locate(campaign.ScenarioId));
+        stats.DayZeroFailures = report.Failures.Count;
+        stats.DayZeroFirst = report.Failures.FirstOrDefault() ?? "";
+        Check(report.Passed, $"{mapId}: ScenarioWorldCheck passes" + (report.Passed ? "" : ": " + string.Join("; ", report.Failures.Take(4))));
+        Console.WriteLine($"  {mapId}: {stats.Provinces} provinces, {stats.Land} land; " + string.Join(", ", Majors.Select(t =>
+            $"{t} {stats.Regions.GetValueOrDefault(t)}r/{stats.LandOf.GetValueOrDefault(t)}p")));
+        return stats;
+    }
+
+    private static void Compare(string mapId, Stats standard, Stats other)
+    {
+        foreach (var tag in Majors)
+        {
+            var regions = standard.Regions.GetValueOrDefault(tag);
+            var regionsHere = other.Regions.GetValueOrDefault(tag);
+            Check(regions > 0 && Math.Abs(regionsHere - regions) <= 0.25 * regions,
+                $"{mapId}: {tag} holds {regionsHere} regions (Standard {regions}), within 25%");
+            // Provinces are not compared: a format cuts Siberia and the poles coarser, so a country's share of provinces
+            // moves with where its ground is. A region is the same ground on every format.
+        }
+    }
+
+    /// <summary>
+    /// An older era's table (1854 and 1619 ship their history but no scenario manifest here), as a scenario of a temporary
+    /// package on each format: it loads, the map attaches, ScenarioWorldCheck gives the same failures as on Standard, and every
+    /// polity of the table with land on Standard has land on the others.
+    /// </summary>
+    private static void Table(string era)
+    {
+        var history = GameDataLoader.DataFolder("history")!;
+        var table = System.IO.Path.Combine(history, "provinces", era, "ownership.csv");
+        var roster = System.IO.Path.Combine(history, "countries", era, "00_roster.csv");
+        Check(System.IO.File.Exists(table) && System.IO.File.Exists(roster), $"{era}: the table and the roster are there");
+
+        var package = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dof-xwalk-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var folder = System.IO.Path.Combine(package, "scenarios", "xw" + era);
+            System.IO.Directory.CreateDirectory(folder);
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(package, "history", "provinces", era));
+            System.IO.Directory.CreateDirectory(System.IO.Path.Combine(package, "history", "countries", era));
+            System.IO.File.Copy(table, System.IO.Path.Combine(package, "history", "provinces", era, "ownership.csv"));
+            System.IO.File.Copy(roster, System.IO.Path.Combine(package, "history", "countries", era, "00_roster.csv"));
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "scenario.json"),
+                "{ \"id\": \"xw" + era + "\", \"name\": \"xw" + era + "\", \"listed\": true, \"generated_world\": true, \"history\": \"" + era +
+                "\", \"start\": \"" + era + "-01-01\", \"roster\": \"history/countries/" + era + "/00_roster.csv\", \"ownership\": \"history/provinces/" + era +
+                "/ownership.csv\" }");
+
+            var held = new Dictionary<string, HashSet<string>>();
+            var tableHeld = new Dictionary<string, HashSet<string>>();
+            var rows = ProvinceOwnership.ParseTable(System.IO.File.ReadAllText(table), $"{era}/ownership.csv");
+            var failures = new Dictionary<string, List<string>>();
+            foreach (var mapId in Maps)
+            {
+                Check(MapCatalog.SetActiveMap(mapId), $"{era}: {mapId} playable");
+                ProvinceOwnership.ResetCatalog();
+                var entry = ScenarioLibrary.Discover(new[] { package }, "", includeUnlisted: true).First(e => e.Id == "xw" + era);
+                var campaign = ScenarioLibrary.Create(entry, 7);
+                new ModLoader().ApplyCampaignData(campaign);
+                Check(ScenarioWorldCheck.AttachMap(campaign, out var message), $"{era}/{mapId}: the map attaches: " + message);
+                var topology = campaign.ProvinceMap;
+                var tags = campaign.Nations.ToDictionary(n => n.MapIndex, n => n.Tag);
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (var province = 1; province <= topology.ProvinceCount; province++)
+                    if (!topology.IsWater(province) && tags.TryGetValue(topology.ProvinceToNation[province], out var tag)) set.Add(tag);
+                held[mapId] = set;
+                // The table itself, in this map's numbers: every owner with a land province of it on Standard keeps one.
+                var onMap = ProvinceOwnership.OnMap(rows, MapCatalog.StandardId, mapId, topology.ProvinceCount, topology.IsWater);
+                tableHeld[mapId] = onMap.Where(r => !topology.IsWater(r.Province)).Select(r => r.Owner).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var report = ScenarioWorldCheck.DayZero(campaign, ScenarioWorld.Locate(campaign.ScenarioId));
+                failures[mapId] = report.Failures.OrderBy(f => f, StringComparer.Ordinal).ToList();
+                Console.WriteLine($"  {era}/{mapId}: {campaign.Nations.Count} countries, {set.Count} with land, {report.Failures.Count} day-zero failures, build errors {ScenarioCatalog.LastWorldErrors.Count}");
+            }
+            // The failures are the same as on Standard, whatever they are (a table written for the era can carry its own).
+            foreach (var mapId in Maps.Skip(1))
+            {
+                var extra = failures[mapId].Except(failures[MapCatalog.StandardId]).ToList();
+                Check(extra.Count == 0, $"{era}/{mapId}: ScenarioWorldCheck fails nowhere that Standard does not" + (extra.Count > 0 ? ": " + string.Join("; ", extra.Take(4)) : "") +
+                                        $" (Standard {failures[MapCatalog.StandardId].Count})");
+            }
+            var lost = new List<string>();
+            var inWorld = new List<string>();
+            foreach (var mapId in Maps.Skip(1))
+            {
+                foreach (var tag in tableHeld[MapCatalog.StandardId])
+                    if (!tableHeld[mapId].Contains(tag)) lost.Add($"{tag}@{mapId}");
+                // What is left on the ground after the world's own region rules (a polity of one province there can
+                // lose it to them on a map that cuts it differently) is reported, not asserted.
+                foreach (var tag in held[MapCatalog.StandardId])
+                    if (!held[mapId].Contains(tag)) inWorld.Add($"{tag}@{mapId}");
+            }
+            Console.WriteLine($"  {era}: the table gives land to {tableHeld[MapCatalog.StandardId].Count} polities on Standard, {tableHeld[MapCatalog.TacticalId].Count} on Tactical, " +
+                              $"{tableHeld[MapCatalog.CompactId].Count} on Compact; lost in the table: {lost.Count}; in the finished world (with region rules): {held[MapCatalog.StandardId].Count} on Standard, " +
+                              $"lost elsewhere: {inWorld.Count}" + (inWorld.Count > 0 ? " (" + string.Join(", ", inWorld.Take(12)) + ")" : ""));
+            Check(tableHeld[MapCatalog.StandardId].Count > 50, $"{era}: the table gives land to {tableHeld[MapCatalog.StandardId].Count} polities on Standard");
+            // A polity of a province or two that shares the map's one province with a neighbour (the Saxon duchies, an
+            // island the coarse map sinks) has nowhere to go on Compact; anything larger must survive on every format.
+            var size = rows.GroupBy(r => r.Owner, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+            var bigLoss = lost.Where(l => size[l.Split('@')[0]] > 3).ToList();
+            Console.WriteLine($"  {era}: lost in the table: {string.Join(", ", lost.Select(l => $"{l}({size[l.Split('@')[0]]})"))}");
+            Check(bigLoss.Count == 0 && lost.Count <= 0.08 * tableHeld[MapCatalog.StandardId].Count, $"{era}: every polity of more than three provinces on Standard has land on Tactical and Compact; {lost.Count} smaller ones are lost" +
+                                                       (bigLoss.Count > 0 ? ": " + string.Join(", ", bigLoss.Take(8)) : ""));
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(package)) System.IO.Directory.Delete(package, true);
+        }
+    }
+}

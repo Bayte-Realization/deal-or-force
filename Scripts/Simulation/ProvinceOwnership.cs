@@ -236,7 +236,7 @@ public static class ProvinceOwnership
     /// owner the world does not have is reported; "none" is nobody's land.
     /// </summary>
     public static int ApplyRows(Campaign campaign, ProvinceTopology topology, ushort[] controllers, string text, string context,
-        List<string> errors)
+        List<string> errors, string tableMapId = null, string activeMapId = null)
     {
         if (campaign is null || topology is null || string.IsNullOrEmpty(text)) return 0;
         var rows = new List<Entry>();
@@ -259,7 +259,7 @@ public static class ProvinceOwnership
                 controllers[province] = owner == 0 ? (ushort)0 : byTag.TryGetValue(controllerTag, out var held) ? held : owner;
             applied++;
         }
-        foreach (var row in rows) Lay(row.Province, row.Owner, row.Controller);
+        foreach (var row in OnMap(rows, tableMapId, activeMapId, topology.ProvinceCount, topology.IsWater)) Lay(row.Province, row.Owner, row.Controller);
         foreach (var (longitude, latitude, ownerTag, controllerTag) in points)
         {
             var column = (int)((longitude + 180f) / 360f * topology.Width);
@@ -269,6 +269,74 @@ public static class ProvinceOwnership
             Lay(topology.CellToProvince[row * topology.Width + column], ownerTag, controllerTag);
         }
         return applied;
+    }
+
+    /// <summary>The province rows of a table, as they stand in the numbers of the map it was written for.</summary>
+    public static List<Entry> ParseTable(string text, string context = "table", List<string> errors = null)
+    {
+        var rows = new List<Entry>();
+        ParseRows(text, context, errors, rows.Add, _ => { });
+        return rows;
+    }
+
+    /// <summary>
+    /// A table written in the province numbers of <paramref name="tableMapId"/>, in those of <paramref name="activeMapId"/>.
+    /// The ids mean other ground on another map format, so each province of the active map takes the row of the
+    /// province of the table's map that covers most of it (the crosswalk, built once per pair and cached); a province
+    /// with no counterpart gets no row and keeps what the loader gave it. The last row for an id wins, as when laid
+    /// by number. A country the pass would leave without land takes the province where its first one mostly lies.
+    /// The same map, or no map named, returns the rows as they are, in file order.
+    /// </summary>
+    public static List<Entry> OnMap(List<Entry> rows, string tableMapId, string activeMapId, int provinceCount,
+        Func<int, bool> isWater = null)
+    {
+        if (string.IsNullOrEmpty(tableMapId) || string.IsNullOrEmpty(activeMapId) ||
+            string.Equals(tableMapId, activeMapId, StringComparison.Ordinal))
+            return rows;
+        var walk = ProvinceCrosswalk.Between(tableMapId, activeMapId);
+        var byId = new Dictionary<int, Entry>(rows.Count);
+        foreach (var row in rows) byId[row.Province] = row;
+        var limit = Math.Min(provinceCount, walk.ToCount);
+        var at = new Entry?[limit + 1];
+        var held = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        bool Land(int province) => isWater is null || !isWater(province);
+        for (var target = 1; target <= limit; target++)
+        {
+            var source = walk.SourceOf[target];
+            if (source == 0 || !byId.TryGetValue(source, out var row)) continue;
+            at[target] = row with { Province = target };
+            if (Land(target)) held[row.Owner] = held.GetValueOrDefault(row.Owner) + 1;
+        }
+        // A small country can be nowhere the larger share of a province of this map (Geneva, Bohemia in 1619): it
+        // would vanish from the map. Each such owner takes the province where one of its provinces mostly lies, from
+        // a neighbour that keeps another one, or whose own table is the smaller (strictly, so no two take turns).
+        // Owners and provinces in table order, a few passes, so the answer is the same each time.
+        var size = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in byId.Values) size[row.Owner] = size.GetValueOrDefault(row.Owner) + 1;
+        for (var pass = 0; pass < 4; pass++)
+        {
+            var changed = false;
+            foreach (var source in byId.Keys.OrderBy(id => id))
+            {
+                var row = byId[source];
+                if (held.GetValueOrDefault(row.Owner) > 0) continue;
+                var target = walk.ToTarget(source);
+                if (target <= 0 || target > limit || !Land(target)) continue;
+                if (at[target] is { } current)
+                {
+                    if (held.GetValueOrDefault(current.Owner) < 2 && size.GetValueOrDefault(current.Owner) >= size[row.Owner]) continue;
+                    held[current.Owner]--;
+                }
+                at[target] = row with { Province = target };
+                held[row.Owner] = held.GetValueOrDefault(row.Owner) + 1;
+                changed = true;
+            }
+            if (!changed) break;
+        }
+        var result = new List<Entry>(rows.Count);
+        for (var target = 1; target <= limit; target++)
+            if (at[target] is { } entry) result.Add(entry);
+        return result;
     }
 
     /// <summary>

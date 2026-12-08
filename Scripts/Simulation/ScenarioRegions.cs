@@ -24,11 +24,23 @@ public static class ScenarioRegions
         using var document = JsonDocument.Parse(File.ReadAllText(file), GameDataLoader.ForgivingJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object ||
             !document.RootElement.TryGetProperty("regions", out var rows) || rows.ValueKind != JsonValueKind.Array) return;
+        // The provinces written here are the standard map's. On another format a row stands where the province
+        // it names is still the main ground of its counterpart; a province that map does not cut out
+        // (the two Berlins are one province on Tactical and Compact) is no region there.
+        var walk = string.Equals(MapCatalog.ActiveMapId, MapCatalog.StandardId, StringComparison.Ordinal)
+            ? null
+            : ProvinceCrosswalk.Between(MapCatalog.StandardId, MapCatalog.ActiveMapId);
         foreach (var row in rows.EnumerateArray())
         {
             var id = row.TryGetProperty("id", out var i) ? i.GetString() : null;
             var name = row.TryGetProperty("name", out var n) ? n.GetString() : null;
             var province = row.TryGetProperty("province", out var p) && p.TryGetInt32(out var number) ? number : 0;
+            if (walk is not null && province > 0)
+            {
+                var target = walk.ToTarget(province);
+                if (target == 0 || walk.FromSource(target) != province) continue;
+                province = target;
+            }
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name) || province <= 0 || province > map.ProvinceCount ||
                 map.IsWater(province) || campaign.States.Any(s => s.Id == id))
             {
