@@ -232,7 +232,7 @@ static class YamlTwinTests
     /// starts with a letter or underscore, holds no punctuation YAML gives meaning to, and is
     /// not one of the words the reader turns into a boolean or null.
     /// </summary>
-    static readonly Regex PlainWord = new(@"^[A-Za-z_](?:[A-Za-z0-9_.\- ]*[A-Za-z0-9_.])?$", RegexOptions.CultureInvariant);
+    static readonly Regex PlainWord = new(@"^[A-Za-z_](?:[A-Za-z0-9_.\- ]*[A-Za-z0-9_.])?\z",RegexOptions.CultureInvariant);
 
     static bool IsPlain(string text) =>
         PlainWord.IsMatch(text) && !text.Contains("  ") &&
