@@ -500,6 +500,38 @@ public static class ConsoleCommandsTests
         return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path));
     }
 
+    static readonly Regex AddCall = new(
+        @"\badd\(\s*""[^""]+""\s*,\s*""[^""]+""\s*,\s*""(?:[^""\\]|\\.)*""\s*,\s*(?<help>(?:(?:""(?:[^""\\]|\\.)*""|[A-Za-z]+\.Prefix)\s*\+?\s*)+)",
+        RegexOptions.Compiled);
+    static readonly Regex HelpPiece = new(@"""((?:[^""\\]|\\.)*)""|(?<id>[A-Za-z]+)\.Prefix", RegexOptions.Compiled);
+
+    /// <summary>The help text of every command the console files register through add("name", "CATEGORY", "usage", "help" ...).</summary>
+    static List<string> RegisteredHelp(out int addCalls)
+    {
+        var files = Directory.GetFiles(Path.Combine(Repo, "Scripts", "ui", "Console"), "*.cs");
+        var helps = new List<string>();
+        addCalls = 0;
+        foreach (var file in files)
+        {
+            var source = File.ReadAllText(file);
+            addCalls += Regex.Matches(source, @"\badd\(""").Count;
+            foreach (Match call in AddCall.Matches(source))
+            {
+                var text = new System.Text.StringBuilder();
+                foreach (Match piece in HelpPiece.Matches(call.Groups["help"].Value))
+                    text.Append(piece.Groups["id"].Success ? PrefixOf(piece.Groups["id"].Value) : Regex.Unescape(piece.Groups[1].Value));
+                helps.Add(text.ToString());
+            }
+        }
+        return helps;
+    }
+
+    static string PrefixOf(string type)
+    {
+        var file = Directory.GetFiles(Path.Combine(Repo, "Scripts"), type + ".cs", SearchOption.AllDirectories).First();
+        return Regex.Match(File.ReadAllText(file), @"const string Prefix = ""([^""]*)""").Groups[1].Value;
+    }
+
     static void Translation()
     {
         var english = Lines("english");
@@ -511,6 +543,12 @@ public static class ConsoleCommandsTests
         var desk = Open(null);
         foreach (var name in NewCommands.Concat(new[] { "find", "goto", "formable" }))
             keys.Add(desk.Table.Find(name).Help);
+        // Every registered command's help, old and new: `help NAME` looks it up through the table, so a
+        // command with no Russian row reads in English on a Russian game (107 of them did until 8 December).
+        var registered = RegisteredHelp(out var addCalls);
+        Check(registered.Count == addCalls && registered.Count >= 130,
+            $"the scan reads every one of the {addCalls} add(...) calls in the console's command files (read {registered.Count})");
+        foreach (var help in registered) keys.Add(help);
 
         var noEnglish = keys.Where(key => !english.ContainsKey(key)).ToArray();
         var noRussian = keys.Where(key => !russian.TryGetValue(key, out var value) || value.Trim().Length == 0).ToArray();
