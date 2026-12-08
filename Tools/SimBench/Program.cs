@@ -138,6 +138,9 @@ public static class Program
         DebugRegion("before map");
         ctx.Mapped = BenchChecks.AttachMap(campaign);
         DebugRegion("after map");
+        // A world of a thousand countries or more, made out of 2024's regions (StressReports).
+        var splitExit = StressReports.ApplySplit(ctx);
+        if (splitExit != 0) return splitExit;
 
         if (SimBenchReportRegistry.TryDispatch(SimBenchPhase.PreWarm, ctx, out var preWarmExit))
             return preWarmExit;

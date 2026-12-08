@@ -90,7 +90,11 @@ internal static class SimBenchReportRegistry
         "--fold-first",
         "--group-census",
         "--frames",
-        "--frame-days"
+        "--frame-days",
+        "--split-regions",
+        "--stress-save-dir",
+        "--stress-chunks",
+        "--stress-no-profiler"
     };
 
     private static readonly Lazy<IReadOnlyList<RegisteredSimBenchReport>> CachedReports =
