@@ -931,7 +931,10 @@ public static class PoliticsCore
         System.Threading.Interlocked.Increment(ref RegimesWritten[(int)cause]);
         // The ruling party follows the regime: found or found anew (step 5 of the parties design).
         // A country with no parties yet (founded today, never reviewed) is left to its first review.
+        var rulingBefore = ForeignSway.ThresholdsOn(c) ? PartyPolitics.RulingOf(n)?.Id : null;
         PartyPolitics.OnRegimeChanged(c, n, cause, partyId);
+        // Foreign sway (II.3.6): the backers of the new ruling party gain, those of the old one lose.
+        if (ForeignSway.ThresholdsOn(c)) ForeignSway.OnRegimeChanged(c, n, rulingBefore, cause);
         return "";
     }
 

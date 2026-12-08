@@ -151,6 +151,13 @@ public static partial class CampaignFingerprint
     /// </summary>
     private static void MixNationSway(Nation nation, ref ulong hash)
     {
+        // The regional alarm (step 12), once raised: a world without it mixes as before.
+        if (nation.InfluenceAlarmHolder != -1 || nation.InfluenceAlarmUntilDay != -1)
+        {
+            MixText(ref hash, "influence_alarm");
+            Mix(ref hash, nation.InfluenceAlarmHolder);
+            Mix(ref hash, nation.InfluenceAlarmUntilDay);
+        }
         if (nation.SwayStakes is not { Count: > 0 } stakes) return;
         MixText(ref hash, "sway_stakes");
         Mix(ref hash, stakes.Count);
@@ -176,6 +183,17 @@ public static partial class CampaignFingerprint
             }
             // The day a programme found out stops pushing back (step 11), once one has been: a world without it mixes as before.
             if (stake.BacklashUntilDay != -1) { MixText(ref hash, "sway_backlash"); Mix(ref hash, stake.BacklashUntilDay); }
+            // What the thresholds keep on a stake (step 12), once any is not at rest: a world without them mixes as before.
+            if (stake.Lent != 0f || stake.DebtLeverage != 0f || stake.MilLeverage || stake.LastAskDay != -1 || stake.RefusedDay != -1 || stake.SplinterBacked)
+            {
+                MixText(ref hash, "sway_thresholds");
+                Mix(ref hash, (long)MathF.Round(stake.Lent * 1000f));
+                Mix(ref hash, (long)MathF.Round(stake.DebtLeverage * 1000f));
+                Mix(ref hash, stake.MilLeverage ? 1 : 0);
+                Mix(ref hash, stake.LastAskDay);
+                Mix(ref hash, stake.RefusedDay);
+                Mix(ref hash, stake.SplinterBacked ? 1 : 0);
+            }
         }
     }
 

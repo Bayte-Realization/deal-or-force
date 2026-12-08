@@ -54,6 +54,10 @@ internal static class SwayReport
         var sphereHolders = new Dictionary<int, HashSet<int>>();
         NoteSpheres(c, sphereHolders);
         var seam = new Seam();
+        // Step 12 (II.12): who was independent and who were the three first powers at the start.
+        var startIndependent = c.Nations.Count(n => n is not null && ForeignSway.IsCountry(c, n) && !n.IsSubject);
+        var topThree = c.Nations.Where(n => n is not null && ForeignSway.IsCountry(c, n) && !n.IsSubject)
+            .OrderByDescending(n => n.Gdp).ThenBy(n => n.Id).Take(3).Select(n => n.Id).ToArray();
         for (var day = 1; day <= days; day++)
         {
             c.TickDay();
@@ -169,6 +173,7 @@ internal static class SwayReport
             ("ForeignSway line: median <= 0.15 ms a day", $"{median:0.0000} ms", median <= .15f),
             ("no steady garbage: median day <= 1 KB", $"{steadyBytes:0} bytes", steadyBytes <= 1024f)
         };
+        Step12(c, days, startIndependent, topThree, last, bands);
         foreach (var (name, value, ok) in bands)
             Console.WriteLine($"SWAY_BAND {(ok ? "PASS" : "MISS")} {name}: {value}");
         Console.WriteLine($"SWAY_BANDS seed {ctx.Seed}: {bands.Count(b => b.Ok)} of {bands.Count} held");
@@ -176,6 +181,74 @@ internal static class SwayReport
     }
 
     /// <summary>What the seam with the parties did over the run (step 11): the caps' extremes and the outcomes of backing.</summary>
+    /// <summary>
+    /// Step 12 (II.12, "Замеры разнообразия"): the influence asks over the run - put and answered by kind,
+    /// the pace of the first powers, the snowball's ceiling, the shares of land, satellites and leases with
+    /// spheres (the era's shift is read by running with other norms through --define), the satellites a
+    /// backed coup made and what became of them, the freedom of a solvent steady country and of one that
+    /// invited a counterweight, and the share of changes of power backed from abroad.
+    /// </summary>
+    private static void Step12(Campaign c, int days, int startIndependent, int[] topThree, Shot last, List<(string Name, string Value, bool Ok)> bands)
+    {
+        if (!ForeignSway.ThresholdsOn(c)) { Console.WriteLine("SWAY_ASKS thresholds off"); return; }
+        var counters = c.SwayCounters;
+        var asks = counters.Asks;
+        var years = Math.Max(1f, days / 365f);
+        foreach (var group in asks.GroupBy(a => a.Ask).OrderBy(g => g.Key, StringComparer.Ordinal))
+            Console.WriteLine($"SWAY_ASKS {group.Key}: put {group.Count()} " +
+                              string.Join(" ", group.GroupBy(a => a.Outcome).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}")) +
+                              $"; to free countries {group.Count(a => a.Free)}; readiness {Bands(group.Where(a => a.Result != InfluenceAsk.Counterweight && a.Outcome != "paper").Select(a => a.Readiness).ToList(), digits: 2)}");
+        bool Subjugation(InfluenceAskRecord a) => a.Outcome == "accepted" &&
+            (a.Result == InfluenceAsk.Join || (a.Result == InfluenceAsk.CreateSubject && InfluenceAsks.Find(a.Ask)?.FromSubjectKind.Length == 0));
+        var subjugations = asks.Where(Subjugation).ToList();
+        var byAsker = subjugations.GroupBy(a => a.AskerId).Select(g => (Id: g.Key, Count: g.Count())).OrderByDescending(g => g.Count).ToList();
+        Console.WriteLine($"SWAY_ASKS_PACE days={days}: peaceful subjugations {subjugations.Count} by {byAsker.Count} powers; most by one " +
+                          $"{(byAsker.Count == 0 ? "-" : $"{c.NationById(byAsker[0].Id)?.Tag} {byAsker[0].Count}")}; first three powers " +
+                          string.Join(" ", topThree.Select(id => $"{c.NationById(id)?.Tag} {subjugations.Count(a => a.AskerId == id)}")) +
+                          $"; ruling changes {counters.RulingChanges}, backed {counters.RulingChangesBacked}; coups backed {counters.CoupsBacked}; splinters backed {counters.SplintersBacked}");
+        var perDecade = topThree.Select(id => subjugations.Count(a => a.AskerId == id) / (years / 10f)).ToArray();
+        var lostIndependence = subjugations.Select(a => a.TargetId).Distinct().Count();
+        var lostShare = startIndependent == 0 ? 0f : lostIndependence / (float)startIndependent;
+        // The era's mix (II.12, 2): land (plebiscites, joins) : satellites : leases and spheres held at the end.
+        var land = asks.Count(a => a.Outcome == "accepted" && a.Result is InfluenceAsk.RegionVote or InfluenceAsk.Join);
+        var satellites = asks.Count(a => a.Outcome == "accepted" && a.Result == InfluenceAsk.CreateSubject && InfluenceAsks.Find(a.Ask)?.SubjectKind == "satellite");
+        var protectorates = asks.Count(a => a.Outcome == "accepted" && a.Result == InfluenceAsk.CreateSubject && InfluenceAsks.Find(a.Ask)?.SubjectKind == "protectorate");
+        var leases = asks.Count(a => a.Outcome == "accepted" && a.Result == InfluenceAsk.LeaseRegion);
+        Console.WriteLine($"SWAY_ASKS_MIX: land {land} : satellites {satellites} : protectorates {protectorates} : leases {leases} + spheres at the end {last.Tiers[3]} " +
+                          $"(norms: annex_infamy_mult {c.Defines.AnnexInfamyMult}, sponsorship_mult {c.Defines.SponsorshipMult}, subject_creation_infamy {c.Defines.SubjectCreationInfamy})");
+        // Imperial indigestion (II.12, 3): satellites a backed coup made, and whether they were lost or their regime overthrown by the end.
+        var coupSatellites = asks.Where(a => a.AfterCoup && a.Outcome == "accepted").ToList();
+        var indigested = coupSatellites.Count(a => c.NationById(a.TargetId) is not { } t || !t.IsSubject || t.OverlordId != a.AskerId ||
+                                                  !ForeignSway.ClientGovernment(c, t, a.AskerId));
+        var indigestion = coupSatellites.Count == 0 ? 0f : indigested / (float)coupSatellites.Count;
+        // Freedom of choice (II.12, 4).
+        var freeYes = asks.Count(a => a.Free && a.Outcome == "accepted" && a.Result != InfluenceAsk.Counterweight);
+        var invited = asks.Where(a => a.Result == InfluenceAsk.Counterweight && a.Outcome == "accepted").Select(a => a.AskerId).Distinct().ToList();
+        var stillFree = invited.Count(id => c.NationById(id) is { IsSubject: false } n && ForeignSway.IsCountry(c, n));
+        var freedShare = invited.Count == 0 ? 1f : stillFree / (float)invited.Count;
+        var backedShare = counters.RulingChanges == 0 ? 0f : counters.RulingChangesBacked / (float)counters.RulingChanges;
+        var outcomes = asks.Where(a => a.Result != InfluenceAsk.Counterweight).GroupBy(a => a.Outcome).ToDictionary(g => g.Key, g => g.Count());
+        bands.Add(("asks both accepted and refused (each >= 10% of the answered)",
+            $"accepted {outcomes.GetValueOrDefault("accepted")} refused {outcomes.GetValueOrDefault("refused")}",
+            outcomes.GetValueOrDefault("accepted") >= .1f * (outcomes.GetValueOrDefault("accepted") + outcomes.GetValueOrDefault("refused")) &&
+            outcomes.GetValueOrDefault("refused") >= .1f * (outcomes.GetValueOrDefault("accepted") + outcomes.GetValueOrDefault("refused")) &&
+            outcomes.GetValueOrDefault("accepted") > 0));
+        bands.Add(("snowball's ceiling: each of the first three powers subjugates <= 1.5 a decade without war",
+            string.Join(" ", topThree.Select((id, i) => $"{c.NationById(id)?.Tag} {perDecade[i]:0.0}")), perDecade.All(v => v <= 1.5f)));
+        bands.Add(("independent countries lost to peaceful means < 8% in 50 years (pro rata)",
+            $"{lostIndependence} of {startIndependent} ({Pc(lostShare)}, {Pc(lostShare * 50f / years)} at 50 years)", lostShare * 50f / years < .08f));
+        bands.Add(("pace: the busiest power subjugates one country in 7-10 years or slower, and somebody does in 10 years",
+            byAsker.Count == 0 ? "none" : $"{byAsker[0].Count} in {years:0} years",
+            byAsker.Count > 0 && byAsker[0].Count / years * 7f <= 1.5f));
+        bands.Add(("imperial indigestion: 30-45% of the satellites made after a backed coup lost or overthrown",
+            $"{indigested} of {coupSatellites.Count} ({Pc(indigestion)})", coupSatellites.Count > 0 && indigestion is >= .3f and <= .45f));
+        bands.Add(("freedom of choice: no solvent steady country ever says yes", freeYes.ToString(CultureInfo.InvariantCulture), freeYes == 0));
+        bands.Add(("freedom of choice: a country that invited a counterweight stays independent >= 75%",
+            $"{stillFree} of {invited.Count} ({Pc(freedShare)})", invited.Count > 0 && freedShare >= .75f));
+        bands.Add(("changes of power backed from abroad 5-20% of all", $"{counters.RulingChangesBacked} of {counters.RulingChanges} ({Pc(backedShare)})",
+            backedShare is >= .05f and <= .2f));
+    }
+
     private sealed class Seam
     {
         public float MostPull, MostOverCap = float.NegativeInfinity, MostForeign;

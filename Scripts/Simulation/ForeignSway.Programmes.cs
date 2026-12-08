@@ -226,6 +226,10 @@ public static partial class ForeignSway
         /// <summary>Step 11: programmes found out (in all and by kind), party programmes ended by their party gone or banned.</summary>
         public int Exposed, PartyGone, PartyBanned;
         public readonly int[] ExposedByKind = new int[ForeignSwayCatalog.MaxProgrammes];
+        /// <summary>Step 12: changes of the ruling party, those with a foreign backer of the winner, splinters born with their sponsor's stake.</summary>
+        public int RulingChanges, RulingChangesBacked, SplintersBacked, CoupsBacked;
+        /// <summary>Step 12: every influence ask put and how it ended, in order (rare; the bench reads it).</summary>
+        public readonly List<InfluenceAskRecord> Asks = new();
     }
 
     // ---- the index of held stakes ------------------------------------------------------------------
@@ -400,6 +404,7 @@ public static partial class ForeignSway
         var norm = SponsorshipNorm(c);
         var resistance = -1f;
         var any = false;
+        var thresholds = ThresholdsOn(c);
         for (var i = 0; i < count; i++)
         {
             var stake = stakes[i];
@@ -500,6 +505,8 @@ public static partial class ForeignSway
             var eff = Affinity(d, target, actor) * (1f - resistance) * MathF.Max(0f, 1f - stake.Stake / 100f) * crowd *
                       (sphere >= 0 && sphere != stake.Actor ? damping : 1f) * norm;
             var gain = growth * eff;
+            // Step 12 (II.12): a power over its capacity grows slowly, a rival of the alarming power faster.
+            if (thresholds) gain *= ThresholdGrowth(c, target, actor);
             if (!(gain > 0f) || !float.IsFinite(gain)) continue;
             gains[i] = gain;
             any = true;
@@ -700,6 +707,8 @@ public static partial class ForeignSway
                 var hostBefore = host.Treasury;
                 host.Treasury += given;
                 MoneyLedger.Book(host, MoneyFlow.ForeignAid, host.Treasury - hostBefore);
+                // Step 12 (II.12): what went into the treasury is owed (the debt leverage).
+                NoteLent(c, stake, given);
             }
             stake.InvestmentWeeksLeft = (byte)Math.Clamp(p.Weeks, 1, byte.MaxValue);
         }

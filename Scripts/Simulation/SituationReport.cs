@@ -74,6 +74,19 @@ public static class SituationReport
             {
                 var from = c.NationById(offer.FromId);
                 if (from is null) continue;
+                if (offer.SwayAsk.Length > 0)
+                {
+                    // An influence ask (II.12): an ultimatum through a deal; refusing, or letting it lapse, has its price.
+                    var ask = InfluenceAsks.Find(offer.SwayAsk);
+                    var askKey = "influence.ask." + offer.SwayAsk;
+                    var askName = Loc.Get(askKey) is var named && named != askKey ? named : ask?.Name ?? offer.SwayAsk;
+                    items.Add(new("deal:" + offer.Id, Due(offer.ExpiresDay), SituationArea.Foreign,
+                        Loc.Format("influence.paper.title_fmt", from.DisplayName, askName), T("influence.paper.body"),
+                        new[] { T("influence.alert.cause") }, new[] { T("influence.alert.consequence") },
+                        new[] { F("Answer within", Loc.Format("{0} days", offer.ExpiresDay - c.ElapsedDays)) },
+                        SituationRoute.Inbox, T("Review the offer"), offer.Id, DeadlineDay: offer.ExpiresDay));
+                    continue;
+                }
                 items.Add(new("deal:" + offer.Id, Due(offer.ExpiresDay), SituationArea.Foreign,
                     Loc.Format("Offer from {0}", from.DisplayName), T("Your signature is still missing."),
                     new[] { T("Another government submitted terms. Delivery did not transfer money or land.") },
@@ -82,6 +95,13 @@ public static class SituationReport
                     new[] { F("Answer within", Loc.Format("{0} days", offer.ExpiresDay - c.ElapsedDays)) },
                     SituationRoute.Inbox, T("Review the offer"), offer.Id, DeadlineDay: offer.ExpiresDay));
             }
+            // A foreign power holds weight or the sphere in this country (II.1, the warnings of step 12).
+            if (ForeignSway.ForeignWeight(c, n) is { } weight && c.NationById(weight.Actor) is { } power)
+                items.Add(new("sway_weight:" + power.Id, weight.Tier >= 3 ? SituationPriority.Warning : SituationPriority.Opportunity,
+                    SituationArea.Foreign,
+                    Loc.Format(weight.Tier >= 3 ? "influence.alert.sphere_fmt" : "influence.alert.weight_fmt", power.DisplayName),
+                    T("influence.alert.summary"), new[] { T("influence.alert.cause") }, new[] { T("influence.alert.consequence") },
+                    Array.Empty<SituationFact>(), SituationRoute.Inbox, T("influence.alert.action"), power.Id));
             foreach (var war in PeaceOffers.AwaitingAnswer(c, n.Id)
                          .Where(w => w.PendingOfferExpiresDay > c.ElapsedDays).OrderBy(w => w.PendingOfferExpiresDay).Take(8))
                 items.Add(new("peace:" + war.Id, Due(war.PendingOfferExpiresDay), SituationArea.Foreign,

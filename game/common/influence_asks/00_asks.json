@@ -1,0 +1,178 @@
+// Deal or Force - the influence asks (Scripts/Simulation/InfluenceAsks.cs; docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md,
+// II.12, "Подчинение и земли через влияние"). Step 12 of the design.
+//
+// Submission and land without a war are never a switch one side throws. A power that holds weight or the sphere
+// in a country puts an ask as an ultimatum through a deal; the asked country may always refuse - a player through
+// the deal inbox, the computer at once - and the price of refusing is known beforehand. The asked country says yes
+// when its readiness reaches min_readiness: the political branch of submission (opinion, strength, the kind's or
+// the ask's reluctance, distance, reputation, politics alike, its government's security, the stake from 35 up,
+// the debt and arms leverages, a client government, the regional alarm) plus what refusing would cost it. A
+// country that owes no power much, is steady and has no civil war refuses everything (InfluenceFree* in
+// common/defines/82_influence_asks.json).
+//
+// Fields of an ask (a mod may change any field of a known ask, or add an ask whole):
+//   result                 create_subject, lease_region, region_vote, join or counterweight (the deal's term)
+//   subject_kind           create_subject: the row of common/subjects it makes
+//   from_subject_kind      the ladder: the country must already be the asker's subject of this kind ...
+//   min_subject_years      ... for so many years
+//   min_stake              the asker's stake there at least
+//   requires_sphere        the asker must hold the sphere (sphere_or_subject: or have the country as subject)
+//   min_readiness          the readiness the country says yes at
+//   reluctance             for land: what giving it up weighs (for create_subject the kind's own wish to be free)
+//   stake_burn             the points an accepted ask spends: the informal lever turned into a treaty
+//   min_era, max_era       the years it is open in (the eras are named by their first year: 1619, 1854, 1914, 1946, 1986, 2024)
+//   required_governments   the asked country's form of government must be one of these (empty: any)
+//   base_infamy, era_norm  notoriety: base * the era's norm * (voluntary_infamy or pressure_infamy)
+//   voluntary_opinion      a yes is given freely at this opinion of the asker with no debt or coup weighing on it;
+//                          land given under pressure changes hands unrecognised (the loser keeps its grievance)
+//   refusal                the price of no: call_debt (the debts called, money and arms stopped), sponsored_coup
+//                          (the coup the holder backs is rolled at once), discount_cb (two years' casus belli)
+//   refusal_stake_loss     and the asker's stake falls by this
+//   after_backed_coup_days open only so many days after a coup the asker backed there
+//   strength_ratio         the asker at least this many times stronger
+//   kin_share              region_vote: the share of the asker's own people the region holds at least
+//   lease_years            lease_region: the term
+//   closed_days            join: the days after the country's birth the ask stays closed
+//   stake_gain             counterweight: what the invited power's stake gains
+//   ai_weight              how much the computer likes it (0: never asks it)
+//
+// The ladder: independent -> sphere -> protectorate (first rung) -> satellite (second rung) -> union (the subject
+// absorbed by common/subjects' annex_after_days, as before).
+{
+  "asks": {
+    "protectorate": {
+      "name": "Take us under your protection",
+      "result": "create_subject",
+      "subject_kind": "protectorate",
+      "min_stake": 60,
+      "requires_sphere": true,
+      "min_readiness": 1.0,
+      "stake_burn": 35,
+      "base_infamy": 3,
+      "era_norm": "subject_creation_infamy",
+      "voluntary_infamy": 0.5,
+      "pressure_infamy": 1.0,
+      "refusal": ["call_debt", "sponsored_coup", "discount_cb"],
+      "refusal_stake_loss": 20,
+      "ai_weight": 1.0
+    },
+    "satellite": {
+      "name": "Tighten the protectorate into a satellite",
+      "result": "create_subject",
+      "subject_kind": "satellite",
+      "from_subject_kind": "protectorate",
+      "min_subject_years": 5,
+      "min_stake": 85,
+      "requires_sphere": true,
+      "sphere_or_subject": true,
+      "min_readiness": 1.25,
+      "stake_burn": 50,
+      "base_infamy": 4,
+      "era_norm": "subject_creation_infamy",
+      "voluntary_infamy": 0.5,
+      "pressure_infamy": 1.0,
+      "refusal": ["call_debt", "sponsored_coup", "discount_cb"],
+      "refusal_stake_loss": 20,
+      "ai_weight": 0.8
+    },
+    "satellite_after_coup": {
+      "name": "Sign the treaty of a satellite, or stand alone in the crisis",
+      "result": "create_subject",
+      "subject_kind": "satellite",
+      "after_backed_coup_days": 60,
+      "min_stake": 60,
+      "requires_sphere": true,
+      "min_readiness": 1.0,
+      "stake_burn": 25,
+      "base_infamy": 4,
+      "era_norm": "subject_creation_infamy",
+      "voluntary_infamy": 1.0,
+      "pressure_infamy": 1.0,
+      "refusal": ["call_debt", "discount_cb"],
+      "refusal_stake_loss": 20,
+      "ai_weight": 1.0
+    },
+    "treaty_port": {
+      "name": "Lease us a treaty port",
+      "result": "lease_region",
+      "min_era": 1619,
+      "max_era": 1919,
+      "min_stake": 35,
+      "strength_ratio": 3,
+      "min_readiness": 0.8,
+      "reluctance": 0.4,
+      "stake_burn": 15,
+      "lease_years": 99,
+      "base_infamy": 2,
+      "era_norm": "annex_infamy_mult",
+      "voluntary_infamy": 0,
+      "pressure_infamy": 0.5,
+      "voluntary_opinion": 25,
+      "refusal": ["discount_cb"],
+      "refusal_stake_loss": 10,
+      "ai_weight": 0.6
+    },
+    "port_lease": {
+      "name": "Lease us a port",
+      "result": "lease_region",
+      "min_stake": 60,
+      "requires_sphere": true,
+      "sphere_or_subject": true,
+      "min_readiness": 0.8,
+      "reluctance": 0.3,
+      "stake_burn": 10,
+      "lease_years": 25,
+      "base_infamy": 1,
+      "era_norm": "annex_infamy_mult",
+      "voluntary_infamy": 0,
+      "pressure_infamy": 0.5,
+      "voluntary_opinion": 25,
+      "refusal": ["call_debt"],
+      "refusal_stake_loss": 10,
+      "ai_weight": 0.5
+    },
+    "kin_plebiscite": {
+      "name": "Hold a plebiscite in our people's region",
+      "result": "region_vote",
+      "min_stake": 60,
+      "requires_sphere": true,
+      "sphere_or_subject": true,
+      "kin_share": 0.5,
+      "min_readiness": 1.0,
+      "reluctance": 0.6,
+      "stake_burn": 40,
+      "base_infamy": 8,
+      "era_norm": "annex_infamy_mult",
+      "voluntary_infamy": 0.15,
+      "pressure_infamy": 1.0,
+      "voluntary_opinion": 40,
+      "refusal": ["call_debt", "sponsored_coup", "discount_cb"],
+      "refusal_stake_loss": 20,
+      "ai_weight": 0.7
+    },
+    "join": {
+      "name": "Join us",
+      "result": "join",
+      "min_stake": 60,
+      "requires_sphere": true,
+      "sphere_or_subject": true,
+      "closed_days": 1095,
+      "min_readiness": 1.25,
+      "stake_burn": 0,
+      "base_infamy": 10,
+      "era_norm": "annex_infamy_mult",
+      "voluntary_infamy": 0.3,
+      "pressure_infamy": 0.8,
+      "voluntary_opinion": 60,
+      "refusal": ["call_debt", "discount_cb"],
+      "refusal_stake_loss": 20,
+      "ai_weight": 0.8
+    },
+    "counterweight": {
+      "name": "Stand by us against the power pressing on us",
+      "result": "counterweight",
+      "stake_gain": 25,
+      "ai_weight": 1.0
+    }
+  }
+}

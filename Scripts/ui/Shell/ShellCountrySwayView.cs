@@ -197,6 +197,87 @@ internal static class ShellCountrySwayView
             if (next is not null) row.AddChild(next);
             row.AddChild(button);
         }
+        AddAsks(ctx, list, world, player, nation, onMutated);
+    }
+
+    /// <summary>
+    /// The asks of influence (step 12, II.12) inside the same open list, so the dossier keeps one button at
+    /// rest: your capacity, then each ask with their readiness against its bar, what a refusal would cost
+    /// them, and "Ask" or why not. Through <see cref="InfluenceAskCommand"/>, the computer's own command.
+    /// </summary>
+    private static void AddAsks(ShellContext ctx, VBoxContainer list, Campaign world, Nation player, Nation nation, Action onMutated)
+    {
+        if (!ForeignSway.ThresholdsOn(world) || InfluenceAsks.All.Count == 0) return;
+        list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, Loc.Get("shell.sway.asks_header"), "shell.sans", 11, "shell.paper", clip: true));
+        list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
+            Loc.Format("shell.sway.capacity_fmt", Fmt.Number(ForeignSway.Load(world, player.Id), "0.#"),
+                Fmt.Number(ForeignSway.Capacity(world, player), "0.#")),
+            "shell.sans", 10, "shell.paper_faint", clip: true));
+        if (ForeignSway.StakeOf(nation, player.Id) is { } mine && (mine.DebtLeverage > 0f || mine.MilLeverage))
+            list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
+                mine.MilLeverage && mine.DebtLeverage <= 0f ? Loc.Get("shell.sway.leverage_arms")
+                    : Loc.Format("shell.sway.leverage_fmt", Fmt.Percent(mine.DebtLeverage)) + (mine.MilLeverage ? " · " + Loc.Get("shell.sway.leverage_arms") : ""),
+                "shell.sans", 10, "shell.paper_faint", clip: true));
+        var target = nation.Id;
+        foreach (var ask in InfluenceAsks.All)
+        {
+            if (ask.AfterBackedCoupDays > 0) continue;
+            var refusal = InfluenceAsks.Refusal(world, player.Id, target, ask.Id);
+            // An ask far out of reach (another era, no stake at all) is left out, so the list stays short.
+            if (ask.Result != InfluenceAsk.Counterweight && ForeignSway.StakeOf(nation, player.Id) is null) continue;
+            if (InfluenceAsks.Check(world, player, nation, ask, out _) == InfluenceRefusal.Era) continue;
+            var row = new HBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            row.AddThemeConstantOverride("separation", 6);
+            list.AddChild(row);
+            var text = new VBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            text.AddThemeConstantOverride("separation", 0);
+            row.AddChild(text);
+            text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, AskName(ask), "shell.sans", 11, "shell.paper", clip: true, expand: true));
+            if (ask.Result != InfluenceAsk.Counterweight)
+            {
+                var readiness = InfluenceAsks.Readiness(world, nation, player, ask);
+                text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
+                    Loc.Format("shell.sway.readiness_fmt", Fmt.Number(readiness, "0.00"), Fmt.Number(ask.MinReadiness, "0.00")),
+                    "shell.sans", 10, readiness >= ask.MinReadiness ? "shell.state.positive" : "shell.paper_faint", clip: true, expand: true));
+                var price = RefusalPrice(ask);
+                if (price.Length > 0)
+                    text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, Loc.Format("shell.sway.refusal_price_fmt", price),
+                        "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
+            }
+            var button = MakeButton(ctx, "ShellSwayAsk_" + ask.Id, Loc.Get("shell.sway.ask_button"), refusal.Length > 0,
+                refusal.Length > 0 ? refusal : AskName(ask));
+            button.CustomMinimumSize = new Vector2(84, 26);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+            var id = ask.Id;
+            button.Pressed += () =>
+            {
+                ctx.PlayCue?.Invoke("ui_select");
+                _programmesOpenFor = target;
+                world.Commands.Enqueue(new InfluenceAskCommand { IssuerId = player.Id, TargetId = target, Ask = id });
+                world.Commands.ApplyAll(world);
+                onMutated?.Invoke();
+            };
+            row.AddChild(button);
+        }
+    }
+
+    /// <summary>The ask's name in the player's language, the data's English name when not translated.</summary>
+    internal static string AskName(InfluenceAsk ask)
+    {
+        var key = "influence.ask." + ask.Id;
+        var text = Loc.Get(key);
+        return text == key ? ask.Name : text;
+    }
+
+    /// <summary>What a refusal costs the country asked, from the asker's side: "you call your loans · your influence falls by 20".</summary>
+    private static string RefusalPrice(InfluenceAsk ask)
+    {
+        var parts = new List<string>(4);
+        if (ask.CallDebt) parts.Add(Loc.Get("shell.sway.price_call_debt"));
+        if (ask.SponsoredCoup) parts.Add(Loc.Get("shell.sway.price_coup"));
+        if (ask.DiscountCb) parts.Add(Loc.Get("shell.sway.price_cb"));
+        if (ask.RefusalStakeLoss > 0f) parts.Add(Loc.Format("shell.sway.price_stake_fmt", Fmt.Number(ask.RefusalStakeLoss, "0")));
+        return string.Join(" · ", parts);
     }
 
     /// <summary>The kind's name in the player's language, the data's English name when not translated.</summary>

@@ -240,7 +240,7 @@ public static class LongCampaign
         // The popularity of ideologies (PartyPolitics): a country that comes back is filled again from its people.
         "Parties",
         // The stakes of foreign powers in it (ForeignSway): a country that comes back is filled again.
-        "SwayStakes", "SwayReviewDay", "SwayPassiveDay",
+        "SwayStakes", "SwayReviewDay", "SwayPassiveDay", "InfluenceAlarmHolder", "InfluenceAlarmUntilDay",
         // Non-historical cabinet & portrait allocations for dead states that will no longer serve.
         "Cabinet", "CabinetPeople", "PersonPortraits",
         // What it remembered of its seats; an expulsion forgets the same two (OrganizationDiscipline).

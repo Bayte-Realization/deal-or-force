@@ -213,7 +213,10 @@ public static class Coups
                         yield return 0;
                     continue;
                 }
+                // A coup a power backs (II.3.6) is read before the officers move: they take its party with them.
+                var backer = ForeignSway.CoupBacker(c, nation, out var backedParty);
                 Seize(c, nation);
+                if (backer is not null) InfluenceAsks.BackedCoup(c, nation, backer.Actor, backedParty, seized: true);
                 // And some coups split the army instead of taking it.
                 foreach (var _ in CivilWarOutbreak.FromCoupStages(c, nation, defines.CivilWarFromCoupChance, 1))
                     yield return 0;
@@ -259,7 +262,8 @@ public static class Coups
         if (nation.Stability >= threshold) return 0f;
         // The officers who have just taken power hold the army for a while.
         if (c.ElapsedDays - nation.LastCoupDay < defines.CoupGraceDays) return 0f;
-        var below = (threshold - nation.Stability) / threshold;
+        // A power backing a party there stiffens the officers (II.3.6): its share joins theirs.
+        var below = (threshold - nation.Stability) / threshold + ForeignSway.CoupReadiness(c, nation);
         var chance = defines.CoupBaseChance * below * GovernmentRisk(nation) * WealthFactor(c, nation);
         if (LosingAWar(c, nation)) chance *= defines.CoupLosingWar;
         if (CoupNextDoor(c, nation)) chance *= defines.CoupContagion;

@@ -553,6 +553,8 @@ public sealed class ModLoader
         ("parties", () => PartyCatalog.ResetCatalog(), PartyCatalog.Merge),
         // The passive base of foreign sway (ForeignSway, docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md II.3.2).
         ("foreign_sway", () => ForeignSwayCatalog.ResetCatalog(), ForeignSwayCatalog.Merge),
+        // The influence asks of foreign sway's thresholds (InfluenceAsks, II.12); the kinds they name are read when asked.
+        ("influence_asks", () => InfluenceAsks.ResetCatalog(), InfluenceAsks.Merge),
         ("technologies", () => TechnologyCatalog.ResetCatalog(), TechnologyCatalog.Merge),
         ("tactical_doctrines", () => TacticalDoctrineCatalog.ResetCatalog(), TacticalDoctrineCatalog.Merge),
         ("strategic_doctrines", () => StrategicDoctrineCatalog.ResetCatalog(), StrategicDoctrineCatalog.Merge),

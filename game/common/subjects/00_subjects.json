@@ -85,7 +85,8 @@
     "grace_days": 730,
     "demand_cost": 46,
     "annex_after_days": 3650,
-    "annex_below_liberty": 0.30
+    "annex_below_liberty": 0.30,
+    "capacity_upkeep_mult": 1.5
   },
 
   "puppet": {
@@ -100,7 +101,8 @@
     "grace_days": 365,
     "demand_cost": 62,
     "annex_after_days": 2555,
-    "annex_below_liberty": 0.35
+    "annex_below_liberty": 0.35,
+    "capacity_upkeep_mult": 2.0
   },
 
   "satellite": {
@@ -115,7 +117,8 @@
     "grace_days": 1095,
     "demand_cost": 58,
     "annex_after_days": 5475,
-    "annex_below_liberty": 0.25
+    "annex_below_liberty": 0.25,
+    "capacity_upkeep_mult": 2.0
   },
 
   "dominion": {

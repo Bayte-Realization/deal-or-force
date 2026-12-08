@@ -108,6 +108,20 @@ public sealed class SwayStake
     public int BlockedUntilDay = -1;
     public int CounteredUntilDay = -1;
     public int BacklashUntilDay = -1;
+
+    // ---- step 12 (II.12): the thresholds at work -------------------------------------------------
+    /// <summary>The money the power has lent the country and is still owed (the investment's half paid into its treasury): the creditor's edge of the debt leverage.</summary>
+    public float Lent;
+    /// <summary>DebtLeverage = Lent / max(a year's income, all debt), worked out with the passive base about once a month.</summary>
+    public float DebtLeverage;
+    /// <summary>Whether the power holds the country's arms (a base by lease or its advisers there), worked out with the passive base.</summary>
+    public bool MilLeverage;
+    /// <summary>The day this power last put an influence ask here (-1: never); the same power waits before asking again.</summary>
+    public int LastAskDay = -1;
+    /// <summary>The day the country refused this power's ask (-1: never): the power's casus belli runs from it.</summary>
+    public int RefusedDay = -1;
+    /// <summary>The sponsor's stake in a country born of a rising it backed was raised once, at its first review.</summary>
+    public bool SplinterBacked;
 }
 
 public sealed partial class Nation
@@ -121,6 +135,14 @@ public sealed partial class Nation
     /// <summary>The day the stakes were last reviewed, and the day their passive base was last worked out; -1 before.</summary>
     public int SwayReviewDay = -1;
     public int SwayPassiveDay = -1;
+
+    /// <summary>
+    /// Regional alarm (II.12): the last power that brought a country of this one's region under it
+    /// without a war (-1: none), and until which day the alarm lasts. Its asks find this country
+    /// less ready, and its rivals' programmes here grow faster.
+    /// </summary>
+    public int InfluenceAlarmHolder = -1;
+    public int InfluenceAlarmUntilDay = -1;
 }
 
 public sealed partial class Campaign
@@ -336,6 +358,10 @@ public static partial class ForeignSway
             if (actor is null || actor.Id != id || !IsCountry(c, actor) || c.IsHumanControlled(actor)) continue;
             using (SimProfiler.Measure("  sway:computer"))
                 AiMonth(c, actor);
+            // Step 12 (II.12): then its influence asks and, pressed itself, a counterweight.
+            if (ThresholdsOn(c))
+                using (SimProfiler.Measure("  sway:asks"))
+                    InfluenceAsks.AiMonth(c, actor);
             if (++done % 16 == 0 || Campaign.StageOverdue()) yield return 0;
         }
     }
@@ -465,7 +491,9 @@ public static partial class ForeignSway
         public readonly List<int> AiStopped = new(8);
         /// <summary>(country, backer) for every proxy backing in force, in the campaign's order.</summary>
         public readonly List<(int Target, int Sponsor)> Backing = new(32);
-        public bool ImagesOn, OrganisationsOn;
+        /// <summary>(owner, tenant) of every lease in force (step 12: a base is a military leverage), read once a run.</summary>
+        public readonly List<(int Owner, int Holder)> Leases = new(16);
+        public bool ImagesOn, OrganisationsOn, ThresholdsOn;
     }
 
     [ThreadStatic] private static ReviewScratch _scratch;
@@ -477,7 +505,12 @@ public static partial class ForeignSway
         scratch.ImagesOn = SocialMemory.ImagesEnabled(c);
         scratch.OrganisationsOn = c.FeatureEnabled("organizations");
         CollectBacking(c, scratch.Backing);
+        scratch.ThresholdsOn = ThresholdsOn(c);
+        CollectLeases(c, scratch.ThresholdsOn, scratch.Leases);
     }
+
+    /// <summary>What a run of reviews shares, read now (the tests' single reviews; the pass reads it itself).</summary>
+    internal static void PrepareReviews(Campaign c) => Prepare(c, Scratch);
 
     internal static void Review(Campaign c, Nation target, bool passive)
     {
@@ -503,6 +536,7 @@ public static partial class ForeignSway
     {
         var scratch = Scratch;
         var d = c.Defines;
+        var firstReview = target.SwayPassiveDay < 0;
         var candidates = scratch.Candidates;
         candidates.Clear();
         var stakes = target.SwayStakes;
@@ -544,7 +578,9 @@ public static partial class ForeignSway
                 continue;
             }
             var level = Passive(c, target, actor, held, scratch.Organisations, scratch.Sponsors, scratch.ImagesOn, scratch.Parts);
-            if (held is not null) held.Passive = level;
+            // Step 12: the leverages are worked out on the same month and raise the level the stake
+            // goes to, past the passive cap (II.12: debt up to +15, arms +10).
+            if (held is not null) held.Passive = scratch.ThresholdsOn ? level + Leverage(c, target, held, scratch.Leases) : level;
             else if (level > 0f) entering.Add((actorId, level));
         }
 
@@ -575,6 +611,8 @@ public static partial class ForeignSway
             if (fill) stake.Stake = level;
         }
         entering.Clear();
+        // Step 12 (II.12): a country born of a rising a power backed starts with that power's stake high.
+        if (scratch.ThresholdsOn && firstReview && !fill) SplinterBorn(c, target, scratch.Sponsors);
         target.SwayPassiveDay = c.ElapsedDays;
     }
 
@@ -641,6 +679,7 @@ public static partial class ForeignSway
                 ? Math.Clamp(before + gains[i] + up - down - erosion[i], 0f, 100f)
                 : Math.Clamp(before + up - down, 0f, 100f);
             stake.WeeklyDelta = stake.Stake - before;
+            if (stake.Lent > 0f && ThresholdsOn(c)) RepayWeek(c, target, stake);
             if (stake.AidRecent > 0f)
             {
                 stake.AidRecent *= keep;
@@ -828,7 +867,7 @@ public static partial class ForeignSway
             CollectBacking(c, backing);
             SponsorsOf(backing, receiver.Id, sponsors);
             stake.Passive = Passive(c, receiver, giver, stake, organisations, sponsors, SocialMemory.ImagesEnabled(c),
-                new float[SourceCount]);
+                new float[SourceCount]) + (ThresholdsOn(c) ? LeverageStake(c.Defines, stake) : 0f);
         }
         for (var i = scratch.Removed.Count - 1; i >= removedBefore; i--)
         {

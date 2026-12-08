@@ -123,6 +123,12 @@ public sealed class SubjectType
     public float AnnexBelowLiberty = 0.25f;
 
     /// <summary>
+    /// What a subject of this kind costs its overlord's capacity of influence against a sphere of the
+    /// same country (docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md II.12: a protectorate 1.5, a satellite 2).
+    /// </summary>
+    public float CapacityUpkeepMult = 1f;
+
+    /// <summary>
     /// Whether it is governed the way its overlord is. A leased territory has no politics of
     /// its own to speak of: Baikonur is run by the people who run Russia, and a Baikonur that
     /// stayed a liberal parliamentary republic while Russia changed was a fiction.
@@ -278,6 +284,7 @@ public static class SubjectCatalog
             Flag(value2, "receives_land_grants", v => type.ReceivesLandGrants = v);
             Read(value2, "demand_cost", v => type.DemandCost = Math.Max(0f, v));
             Read(value2, "annex_below_liberty", v => type.AnnexBelowLiberty = M.Clamp01(v));
+            Read(value2, "capacity_upkeep_mult", v => type.CapacityUpkeepMult = Math.Clamp(v, 0f, 10f));
             if (value2.TryGetProperty("annex_after_days", out var absorb) && absorb.TryGetInt32(out var after))
                 type.AnnexAfterDays = after;
 
@@ -604,6 +611,8 @@ public static class SubjectSystem
         var ratio = effectivePop <= 0 ? 1f : M.Clamp01(effectivePop / (float)theirs);
         want -= (1f - ratio) * weights.OverlordStrengthHold;
         want += subject.SubjectLibertyModifier;
+        // Foreign sway (II.3.4): the overlord's stake holds a subject, the rivals' stakes stir it.
+        want += ForeignSway.LibertyTerm(campaign, subject, overlord);
 
         return Math.Max(0f, want);
     }
