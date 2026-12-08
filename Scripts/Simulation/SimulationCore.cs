@@ -654,6 +654,8 @@ public sealed partial class Campaign
     /// <summary>Counts every insert into and removal from <see cref="Relations"/>, so an index over its
     /// enumeration order knows when that order may have moved.</summary>
     internal int RelationTableRevision;
+    /// <summary>Counts the relations made new (not woken from the sleeping table).</summary>
+    internal int RelationCreateRevision;
     public readonly List<int> HumanSeats = new();
     public readonly CampaignCommandQueue Commands;
     public readonly CampaignHistory History = new();

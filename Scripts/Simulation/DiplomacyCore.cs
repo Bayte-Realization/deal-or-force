@@ -226,6 +226,8 @@ public static class CampaignDiplomacy
         if (campaign.DormantRelations.Count > 0 && RelationDormancy.Wake(campaign, key) is { } woken) return woken;
         relation = new DiplomaticRelation { A = low, B = high };
         campaign.Relations[key] = relation;
+        campaign.RelationTableRevision++;
+        campaign.RelationCreateRevision++;
         MovementAi.NoteNewRelation(campaign, relation);
         campaign.RelationInsertSink?.Add(relation);
         return relation;

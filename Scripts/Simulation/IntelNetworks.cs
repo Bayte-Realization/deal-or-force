@@ -163,9 +163,8 @@ public static class IntelNetworks
             if (!CovertBudget.AiMaySpend(c, owner)) continue;
             Nation best = null;
             var bestScore = 0f;
-            foreach (var relation in c.Relations.Values)
+            foreach (var relation in RelationsOf(c, owner.Id))
             {
-                if (relation.A != owner.Id && relation.B != owner.Id) continue;
                 var otherId = relation.A == owner.Id ? relation.B : relation.A;
                 var other = c.NationById(otherId);
                 if (other is null || other.Population <= 0 || other.Movement is not null || owner.IntelNetworks.ContainsKey(otherId)) continue;
@@ -183,6 +182,39 @@ public static class IntelNetworks
             var before = owner.Treasury;
             new IntelNetworkCommand { IssuerId = owner.Id, TargetId = best.Id, Action = "found" }.Apply(c);
             CovertBudget.AiSpent(c, owner, before - owner.Treasury);
+        }
+    }
+
+    // Each country's rows of the relation table, in the table's own order, built once for the
+    // pass instead of walked whole by every country that wants a new network.
+    private static readonly Dictionary<int, List<DiplomaticRelation>> RowsByOwner = new();
+    private static readonly Stack<List<DiplomaticRelation>> RowPool = new();
+    private static readonly List<DiplomaticRelation> NoRows = new();
+    private static Campaign _rowsCampaign;
+    private static int _rowsRevision = -1, _rowsCount = -1;
+
+    private static List<DiplomaticRelation> RelationsOf(Campaign c, int ownerId)
+    {
+        if (!ReferenceEquals(_rowsCampaign, c) || _rowsRevision != c.RelationTableRevision || _rowsCount != c.Relations.Count)
+        {
+            foreach (var rows in RowsByOwner.Values) { rows.Clear(); RowPool.Push(rows); }
+            RowsByOwner.Clear();
+            foreach (var relation in c.Relations.Values)
+            {
+                AddRow(relation.A, relation);
+                if (relation.B != relation.A) AddRow(relation.B, relation);
+            }
+            _rowsCampaign = c;
+            _rowsRevision = c.RelationTableRevision;
+            _rowsCount = c.Relations.Count;
+        }
+        return RowsByOwner.TryGetValue(ownerId, out var found) ? found : NoRows;
+
+        static void AddRow(int id, DiplomaticRelation relation)
+        {
+            if (!RowsByOwner.TryGetValue(id, out var rows))
+                RowsByOwner[id] = rows = RowPool.Count > 0 ? RowPool.Pop() : new List<DiplomaticRelation>(8);
+            rows.Add(relation);
         }
     }
 
