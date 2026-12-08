@@ -87,6 +87,11 @@ public static class ModOverlayPolicy
         "history/pops",
         "history/faiths",
         "history/provinces",
+        // What only 2024 knows, moved out of common/ and code into history/<category>/2024 (eras step E2b).
+        "history/deterrence",
+        "history/dynasties",
+        "history/capitals",
+        "history/deposits",
         "localization",
         "music",
         "interface",

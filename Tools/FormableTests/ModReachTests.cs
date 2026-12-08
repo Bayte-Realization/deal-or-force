@@ -213,11 +213,17 @@ static class ModReachTests
             //    folder of that category and reached by a mod's history/<category>/<folder> (BookmarkDataFiles);
             //    a scenario's nuclear club, history/deterrence/<folder>, by a mod's common/deterrence, laid over it
             //    as over the game's list. ScenarioPipelineTests proves both on the 1986 skeleton.
+            //  - what only 2024 knew in common/ and in code is history/<category>/<folder> since eras step E2b:
+            //    the royal houses (history/dynasties) are reached by a mod's common/dynasties laid over them, the
+            //    capitals (history/capitals) by a mod's common/countries capital fields, and the deposit-rich
+            //    countries (history/deposits) by a mod's history/states deposits laid over what they seed.
+            //    History2024Tests proves each.
             bool ScenarioFolder(string key)
             {
                 var parts = key.Split('/');
                 return parts.Length == 3 && parts[0] == "history" &&
-                       (parts[1] == "deterrence" || tested.Contains($"history/{parts[1]}/{ScenarioHistory.BaseFolder}"));
+                       (parts[1] is "deterrence" or "dynasties" or "capitals" or "deposits" ||
+                        tested.Contains($"history/{parts[1]}/{ScenarioHistory.BaseFolder}"));
             }
             var unverified = asked.Where(k => !tested.Contains(k) && !notCategories.Contains(k) && !knownDebt.Contains(k) && !ScenarioFolder(k))
                 .OrderBy(k => k, StringComparer.Ordinal).ToList();

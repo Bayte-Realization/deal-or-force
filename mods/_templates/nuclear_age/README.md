@@ -34,6 +34,7 @@ when an event must be the only authority, as `nuclear_strikes` is here.
 Closing a feature suspends it; it does not erase it. Each holder's alert, its last test and
 strike stay in the save and resume when the feature reopens.
 
-Who holds a deterrent is not a switch: it comes from `common/deterrence` (the holders of the
-scenario's start) and from any technology whose effects give `deterrence` (see
-`common/technologies/70_deterrence.json`).
+Who holds a deterrent is not a switch: it comes from the world's history (the holders of the
+scenario's start: `history/deterrence/2024` for 2024, `history/deterrence/<folder>` for a scenario
+with a history of its own), a mod's `common/deterrence` laid over it, and any technology whose
+effects give `deterrence` (see `common/technologies/70_deterrence.json`).

@@ -72,9 +72,10 @@ public static class Deterrence
     private static string _holdersKey;
 
     /// <summary>
-    /// Tag to authored tier, from `common/deterrence`. Empty means an era without one. A scenario with
-    /// a history of its own brings its own club in `history/deterrence/&lt;folder&gt;` (the same rows), and
-    /// without one opens with the game's.
+    /// Tag to authored tier, from the world's history: `history/deterrence/2024` for the base world,
+    /// `history/deterrence/&lt;folder&gt;` for a scenario with a history of its own (the same rows), and
+    /// mods' `common/deterrence` laid over it. Empty means an era without one: a world that writes no
+    /// club (and inherits none) opens without 2024's.
     /// </summary>
     public static IReadOnlyDictionary<string, int> Holders { get { Ensure(); return _holders; } }
 
@@ -89,22 +90,11 @@ public static class Deterrence
         _holdersKey = ScenarioHistory.Key;
         _holders = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         _undeclared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        IReadOnlyList<string> own = ScenarioHistory.IsBase ? Array.Empty<string>() : ScenarioHistory.Files("deterrence");
-        if (own.Count > 0)
-        {
-            foreach (var file in own)
-                try
-                {
-                    using var document = StructuredData.ReadDocument(file);
-                    Merge(document.RootElement);
-                }
-                catch (Exception exception) when (exception is IOException or JsonException or InvalidDataException)
-                {
-                    DiagnosticLogs.Write("errors", $"DATA_FILE_REJECTED file={file} error={exception.Message}");
-                }
-            return;
-        }
-        foreach (var document in GameDataLoader.DataDocuments("common", "deterrence"))
+        // The club is history: 2024's is a file of history/deterrence/2024, read for the base world
+        // the way the countries' figures are (step E2b of the eras design). A mod that replaces
+        // common/deterrence, where it used to be, still opens 2024 without it.
+        if (ScenarioHistory.IsBase && ModOverlayPolicy.IsBasePathReplaced("common", "deterrence")) return;
+        foreach (var document in ScenarioHistory.Documents("deterrence"))
         using (document)
             Merge(document.RootElement);
     }

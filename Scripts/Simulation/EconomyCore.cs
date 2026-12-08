@@ -1848,38 +1848,74 @@ public static class EconomySystem
         return M.Clamp(0.12f + 0.27f * MathF.Log10(Math.Max(300f, perHead) / 300f), 0.10f, 0.90f);
     }
 
-    private static readonly FrozenSet<string> CoalRichTags =
-        FrozenSet.ToFrozenSet(new[] { "CHN", "USA", "IND", "RUS", "AUS", "DEU", "POL", "IDN", "ZAF", "UKR" }, StringComparer.OrdinalIgnoreCase);
-    private static readonly FrozenSet<string> OilRichTags =
-        FrozenSet.ToFrozenSet(new[] { "SAU", "RUS", "USA", "CAN", "IRN", "IRQ", "ARE", "VEN", "KWT", "QAT", "NOR", "KAZ", "AZE", "NGA", "BRA" }, StringComparer.OrdinalIgnoreCase);
-    private static readonly FrozenSet<string> IronOreRichTags =
-        FrozenSet.ToFrozenSet(new[] { "AUS", "BRA", "CHN", "IND", "RUS", "UKR", "CAN", "SWE", "ZAF", "KAZ" }, StringComparer.OrdinalIgnoreCase);
-    private static readonly FrozenSet<string> RareEarthsRichTags =
-        FrozenSet.ToFrozenSet(new[] { "CHN", "USA", "AUS", "MMR", "VNM", "BRA", "IND", "RUS" }, StringComparer.OrdinalIgnoreCase);
-    private static readonly FrozenSet<string> NaturalGasRichTags =
-        FrozenSet.ToFrozenSet(new[] { "RUS", "USA", "QAT", "IRN", "TKM", "SAU", "AUS", "NOR", "DZA", "CAN", "CHN", "NGA", "EGY" }, StringComparer.OrdinalIgnoreCase);
-    private static readonly FrozenSet<string> BauxiteRichTags =
-        FrozenSet.ToFrozenSet(new[] { "AUS", "GIN", "BRA", "CHN", "IND", "IDN", "JAM", "RUS", "KAZ", "VNM" }, StringComparer.OrdinalIgnoreCase);
-    private static readonly FrozenSet<string> UraniumRichTags =
-        FrozenSet.ToFrozenSet(new[] { "KAZ", "CAN", "AUS", "NAM", "NER", "RUS", "UZB", "USA", "ZAF", "UKR" }, StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// The countries a world's history calls rich in each deposit (history/deposits/&lt;folder&gt;, 2024's in
+    /// history/deposits/2024: a table in code until step E2b of the eras design), and the history they
+    /// were read for. Swapped whole, so a reader never sees half of one.
+    /// </summary>
+    private sealed record RichDepositTables(string Key, FrozenSet<string> Coal, FrozenSet<string> Oil, FrozenSet<string> IronOre,
+        FrozenSet<string> RareEarths, FrozenSet<string> NaturalGas, FrozenSet<string> Bauxite, FrozenSet<string> Uranium);
+
+    private static RichDepositTables _richDeposits;
+
+    /// <summary>The deposits a <c>history/deposits</c> file may list countries for.</summary>
+    public static readonly IReadOnlyList<string> RichDepositKeys =
+        new[] { "coal", "oil", "iron_ore", "rare_earths", "natural_gas", "bauxite", "uranium" };
+
+    /// <summary>The countries the active world's history lists as rich in one deposit (empty for none).</summary>
+    public static IReadOnlyCollection<string> RichInDeposit(string deposit)
+    {
+        var tables = RichDeposits();
+        return deposit switch
+        {
+            "coal" => tables.Coal, "oil" => tables.Oil, "iron_ore" => tables.IronOre, "rare_earths" => tables.RareEarths,
+            "natural_gas" => tables.NaturalGas, "bauxite" => tables.Bauxite, "uranium" => tables.Uranium,
+            _ => FrozenSet<string>.Empty
+        };
+    }
+
+    private static RichDepositTables RichDeposits()
+    {
+        var tables = _richDeposits;
+        var key = ScenarioHistory.Key;
+        if (tables is not null && (ReferenceEquals(tables.Key, key) || tables.Key == key)) return tables;
+        var lists = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var deposit in RichDepositKeys) lists[deposit] = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var document in ScenarioHistory.Documents("deposits"))
+            using (document)
+            {
+                if (document.RootElement.ValueKind != JsonValueKind.Object) continue;
+                foreach (var entry in document.RootElement.EnumerateObject())
+                {
+                    if (!lists.TryGetValue(entry.Name, out var list) || entry.Value.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var tag in entry.Value.EnumerateArray())
+                        if (tag.ValueKind == JsonValueKind.String && tag.GetString() is { Length: > 0 } written) list.Add(written.Trim());
+                }
+            }
+        FrozenSet<string> Of(string deposit) => lists[deposit].ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        tables = new RichDepositTables(key, Of("coal"), Of("oil"), Of("iron_ore"), Of("rare_earths"), Of("natural_gas"), Of("bauxite"), Of("uranium"));
+        _richDeposits = tables;
+        return tables;
+    }
 
     private static void SeedResources(ScenarioState state, Nation nation)
     {
+        var rich = RichDeposits();
         state.ResourceDeposits.Clear();
         var basePotential = 0.15f + StableFraction(state.MapIndex + 101) * 0.55f;
         state.ResourceDeposits[Commodity.Food] = 0.75f + StableFraction(state.MapIndex + 131) * 1.75f;
-        state.ResourceDeposits[Commodity.Coal] = TaggedPotential(nation.Tag, CoalRichTags, basePotential, state.MapIndex + 151);
-        state.ResourceDeposits[Commodity.Oil] = TaggedPotential(nation.Tag, OilRichTags, basePotential * 0.55f, state.MapIndex + 181) * 2.85f;
-        state.ResourceDeposits[Commodity.IronOre] = TaggedPotential(nation.Tag, IronOreRichTags, basePotential * 0.75f, state.MapIndex + 211);
-        state.ResourceDeposits[Commodity.RareEarths] = TaggedPotential(nation.Tag, RareEarthsRichTags, basePotential * 0.22f, state.MapIndex + 241);
+        state.ResourceDeposits[Commodity.Coal] = TaggedPotential(nation.Tag, rich.Coal, basePotential, state.MapIndex + 151);
+        state.ResourceDeposits[Commodity.Oil] = TaggedPotential(nation.Tag, rich.Oil, basePotential * 0.55f, state.MapIndex + 181) * 2.85f;
+        state.ResourceDeposits[Commodity.IronOre] = TaggedPotential(nation.Tag, rich.IronOre, basePotential * 0.75f, state.MapIndex + 211);
+        state.ResourceDeposits[Commodity.RareEarths] = TaggedPotential(nation.Tag, rich.RareEarths, basePotential * 0.22f, state.MapIndex + 241);
 
         // The four the second tier of industry starts from. Gas and bauxite decide who can
         // run a chemical industry and a smelter at all; uranium decides who is watched.
         // Timber is deliberately not tagged to a short list - almost everywhere has some,
         // and a good that everybody has is a useful counterweight to four that they do not.
-        state.ResourceDeposits[Commodity.NaturalGas] = TaggedPotential(nation.Tag, NaturalGasRichTags, basePotential * 0.60f, state.MapIndex + 271) * 2.70f;
-        state.ResourceDeposits[Commodity.Bauxite] = TaggedPotential(nation.Tag, BauxiteRichTags, basePotential * 0.30f, state.MapIndex + 307);
-        state.ResourceDeposits[Commodity.Uranium] = TaggedPotential(nation.Tag, UraniumRichTags, basePotential * 0.14f, state.MapIndex + 337) * 0.23f;
+        state.ResourceDeposits[Commodity.NaturalGas] = TaggedPotential(nation.Tag, rich.NaturalGas, basePotential * 0.60f, state.MapIndex + 271) * 2.70f;
+        state.ResourceDeposits[Commodity.Bauxite] = TaggedPotential(nation.Tag, rich.Bauxite, basePotential * 0.30f, state.MapIndex + 307);
+        state.ResourceDeposits[Commodity.Uranium] = TaggedPotential(nation.Tag, rich.Uranium, basePotential * 0.14f, state.MapIndex + 337) * 0.23f;
         state.ResourceDeposits[Commodity.Timber] = (0.35f + StableFraction(state.MapIndex + 367) * 1.45f) * 1.90f;
     }
 

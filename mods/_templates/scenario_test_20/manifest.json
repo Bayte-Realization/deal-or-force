@@ -1,0 +1,10 @@
+{
+  "id": "example_scenario_test_20",
+  "name": "Example: a test world of twenty countries",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 182,
+  "dependencies": [],
+  "gdscript_entry": ""
+}

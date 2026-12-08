@@ -309,6 +309,17 @@ public sealed class ScenarioManifest
     public string Ownership { get; set; } = "";
 
     /// <summary>
+    /// <c>"country_merges"</c>: which countries of the map become which of the scenario's, a table from
+    /// the scenario's package (<c>history/countries/&lt;id&gt;/01_country_merges.csv</c>, or a JSON object in
+    /// the format of <c>common/country_merges</c>). A CSV row is <c>rule_type,match_key,owner,controller</c>:
+    /// <c>tag_merge</c> hands a country's whole ground to another (<c>none</c> for nobody, itself to keep it),
+    /// <c>state_override</c> one region by id, <c>province_override</c> one province by number or
+    /// <c>@longitude,latitude</c>; a controller other than the owner holds the ground under occupation.
+    /// Read by <see cref="ScenarioWorldBuilder.ReadMerges"/>.
+    /// </summary>
+    public string CountryMerges { get; set; } = "";
+
+    /// <summary>
     /// <c>"flags"</c>: which of the base world's opening rules this world takes - <c>seeds_factions</c>,
     /// <c>uses_ownership_table</c>, <c>repairs_territories</c>, <c>migrates_resources</c>. Unnamed ones keep
     /// their default (<see cref="ScenarioWorld.DefaultFlags"/>).
@@ -345,7 +356,7 @@ public sealed class ScenarioManifest
 
     /// <summary>Built by the generator rather than read from a world file.</summary>
     public bool IsGenerated => GeneratedWorld || !string.IsNullOrWhiteSpace(HistoryFolder) ||
-        !string.IsNullOrWhiteSpace(Roster) || !string.IsNullOrWhiteSpace(Ownership);
+        !string.IsNullOrWhiteSpace(Roster) || !string.IsNullOrWhiteSpace(Ownership) || !string.IsNullOrWhiteSpace(CountryMerges);
 
     // ---- Manifest v2 (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md, 6): the fields of the eras. They are read
     // and checked here; the eras' code (steps R2-R5) and the content layers (E3-E4) consume them.
@@ -500,6 +511,7 @@ public static class ScenarioManifestLoader
                 HistoryFolder = ReadString(root, "history") is { Length: > 0 } historyName ? historyName : ReadString(root, "history_folder"),
                 Roster = ReadString(root, "roster"),
                 Ownership = ReadString(root, "ownership"),
+                CountryMerges = ReadString(root, "country_merges"),
                 Listed = ReadBool(root, "listed", true)
             };
 

@@ -1,0 +1,11 @@
+// How the test world's countries are governed on its first morning. A country not named here keeps
+// the form and ideology the map's world gives it before history: a parliamentary republic of a
+// liberal cast.
+{
+  "WEU": { "government": "federation", "ideology": "social_democracy" },
+  "USA": { "government": "presidential_republic", "ideology": "conservatism" },
+  "GBR": { "government": "constitutional_monarchy", "ideology": "conservatism" },
+  "JPN": { "government": "constitutional_monarchy", "ideology": "conservatism" },
+  "CHN": { "government": "one_party_state", "ideology": "communism" },
+  "RUS": { "government": "presidential_republic", "ideology": "nationalism" }
+}

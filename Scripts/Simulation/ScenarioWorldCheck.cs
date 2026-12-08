@@ -15,6 +15,8 @@ namespace DealOrForce.Simulation;
 ///   - every country with ground has a form of government, an ideology and a capital;
 ///   - nothing the scenario writes names a country the world does not have;
 ///   - on the first morning each country's economy is the figure its history wrote, within 1 %;
+///   - nobody governs who was born less than 16 years before the start, and no person of 2024's
+///     history governs a world that does not read 2024's countries (a leak of 2024's people);
 ///   - and then the world runs: days without a fault and without a figure turning to NaN.
 ///
 /// A check reads only the scenario's own files. A category it inherits from another world (the
@@ -63,8 +65,68 @@ public static class ScenarioWorldCheck
         {
             Tags(campaign, world, report);
             Economy(campaign, report);
+            People(campaign, world, report);
         }
         return report;
+    }
+
+    /// <summary>The youngest a ruler may be on the first morning, in years.</summary>
+    public const int YoungestRulerYears = 16;
+
+    /// <summary>
+    /// Who governs on the first morning: nobody born less than <see cref="YoungestRulerYears"/> before the
+    /// start, and, in a world that does not read 2024's countries, nobody 2024's history names - unless the
+    /// world's own history names them too (Elizabeth II reigned in 1986 as well).
+    /// </summary>
+    private static void People(Campaign campaign, ScenarioWorld world, Report report)
+    {
+        var startYear = campaign.Defines.StartYear;
+        var reads2024 = string.Equals(world.HistoryFolder, ScenarioHistory.BaseFolder, StringComparison.OrdinalIgnoreCase) ||
+                        (world.Inherits.TryGetValue("countries", out var inherited) &&
+                         string.Equals(inherited, ScenarioHistory.BaseFolder, StringComparison.OrdinalIgnoreCase));
+        var leaks = reads2024 ? new HashSet<string>(StringComparer.Ordinal) : RulerNames(GameDataLoader.DataFiles("history", "countries", ScenarioHistory.BaseFolder));
+        if (leaks.Count > 0) leaks.ExceptWith(RulerNames(ScenarioHistory.OwnFiles("countries")));
+        var checkedCount = 0;
+        foreach (var nation in campaign.Nations)
+        {
+            if (nation.Movement is not null || !campaign.HasOwnedLand(nation)) continue;
+            var state = Rulers.HeadOfState(campaign, nation);
+            Person(nation, state, "head of state");
+            if (Rulers.HasDualExecutive(nation)) Person(nation, Rulers.HeadOfGovernment(campaign, nation), "head of government");
+        }
+        report.Notes.Add($"{checkedCount} ruler(s) checked: none younger than {YoungestRulerYears}{(reads2024 ? "" : ", none of 2024's")}");
+
+        void Person(Nation nation, LeaderProfile person, string office)
+        {
+            if (string.IsNullOrEmpty(person.Name)) return;
+            checkedCount++;
+            if (person.BirthYear > startYear - YoungestRulerYears)
+                report.Failures.Add($"{nation.Tag}'s {office} {person.Name} was born in {person.BirthYear}, less than {YoungestRulerYears} years before {startYear}");
+            if (leaks.Contains(person.Name))
+                report.Failures.Add($"{nation.Tag}'s {office} {person.Name} is a person of 2024's history");
+        }
+    }
+
+    /// <summary>Everyone the rulers files among these name as a head of state or of government.</summary>
+    private static HashSet<string> RulerNames(IEnumerable<string> files)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            if (!Path.GetFileName(file).Contains("rulers", StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                using var document = StructuredData.ReadDocument(file);
+                if (document.RootElement.ValueKind != JsonValueKind.Object) continue;
+                foreach (var country in document.RootElement.EnumerateObject())
+                    foreach (var key in new[] { "head_of_state", "head_of_government" })
+                        if (country.Value.ValueKind == JsonValueKind.Object && country.Value.TryGetProperty(key, out var name) &&
+                            name.ValueKind == JsonValueKind.String && name.GetString() is { Length: > 0 } person)
+                            names.Add(person);
+            }
+            catch (Exception exception) when (exception is IOException or JsonException or InvalidDataException) { }
+        }
+        return names;
     }
 
     private static void Ground(Campaign campaign, Report report)

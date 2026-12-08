@@ -5,7 +5,9 @@
 //
 //   history           history/<category>/test_1986_skeleton/ in this package: the countries'
 //                     figures, politics and rulers, the blocs, the wars, the armies, the nuclear club
-//   history_inherits  the regions' geography (people, peoples, deposits) is 2024's
+//   history_inherits  the regions' geography (people, peoples, deposits) is 2024's, and so are the
+//                     capitals, the royal houses and the deposit-rich countries of the countries it
+//                     shares with 2024 (history/capitals, history/dynasties, history/deposits)
 //   roster            the countries: the USSR and the GDR added, the Soviet republics merged
 //   ownership         province rows over the map: West Berlin
 //   flags             no factions: 2024's Houthis and Rapid Support Forces are not 1986's
@@ -19,7 +21,7 @@
   "listed": false,
   "generated_world": true,
   "history": "test_1986_skeleton",
-  "history_inherits": { "states": "2024" },
+  "history_inherits": { "states": "2024", "capitals": "2024", "dynasties": "2024", "deposits": "2024" },
   "start": "1986-01-01",
   "player_country": "SOV",
   "roster": "history/countries/test_1986_skeleton/00_roster.csv",

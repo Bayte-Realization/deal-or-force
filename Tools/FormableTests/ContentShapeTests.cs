@@ -92,7 +92,7 @@ static class ContentShapeTests
         "common/flags", "common/governance", "common/inflation", "common/militia", "common/news",
         "common/performance", "common/programme", "common/secession", "common/stability",
         "common/world_layers", "history/conflicts", "history/diplomacy", "history/factions",
-        "history/provinces", "history/units", "map_data", "maps", "interface", "gui", "fonts", "sound",
+        "history/provinces", "history/units", "history/deposits", "map_data", "maps", "interface", "gui", "fonts", "sound",
         "music", "gfx", "presentation", "skins"
     };
 
@@ -104,6 +104,7 @@ static class ContentShapeTests
         "common/governance", "common/handbook", "common/naming", "common/news",
         "common/organizations", "common/peace_terms", "common/programme", "common/rulers",
         "history/conflicts", "history/diplomacy", "history/factions", "history/faiths", "history/pops",
+        "history/deterrence", "history/dynasties",
         "map_data", "maps", "interface", "gui", "fonts", "sound", "music", "gfx", "presentation", "skins"
     };
 
@@ -122,7 +123,7 @@ static class ContentShapeTests
     private static readonly HashSet<string> NonSnakeKeyCategories = new(StringComparer.OrdinalIgnoreCase)
     {
         "common/buildings", "common/countries", "common/country_merges", "common/defines",
-        "common/editor", "common/goods", "history/countries", "history/units"
+        "common/editor", "common/goods", "history/countries", "history/units", "history/capitals"
     };
 
     // Shipped legacy keys preserved temporarily on individual files in game/ or templates.

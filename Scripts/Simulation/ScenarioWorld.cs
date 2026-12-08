@@ -223,6 +223,20 @@ public static class ScenarioWorldBuilder
     public sealed record RosterRow(string Tag, string Source, string NameKey, string Color, string Capital, string Culture,
         string Religion, string Name, string[] Merges, string[] Regions, string Flag, int Line);
 
+    /// <summary>A country of the map handed whole to another (or to nobody, or kept): <c>tag_merge</c>.</summary>
+    public const string TagMerge = "tag_merge";
+    /// <summary>One region, by id, handed to a country: <c>state_override</c>.</summary>
+    public const string RegionOverride = "state_override";
+    /// <summary>One province, by number or by point, handed to a country: <c>province_override</c>.</summary>
+    public const string ProvinceOverride = "province_override";
+
+    /// <summary>
+    /// One row of a scenario's <c>country_merges</c> table: what kind of ground (a country of the map, a
+    /// region, a province), which, its owner on the first morning (<c>none</c> for nobody) and who holds it
+    /// (empty for the owner).
+    /// </summary>
+    public sealed record MergeRow(string Kind, string Key, string Owner, string Controller, int Line);
+
     /// <summary>What the map pass still has to do, kept for the campaign until its map is attached.</summary>
     private sealed class Plan
     {
@@ -232,6 +246,12 @@ public static class ScenarioWorldBuilder
         public readonly Dictionary<int, ushort> IndexMap = new();
         public ScenarioWorld World;
         public List<RosterRow> Roster = new();
+        /// <summary>The map index of a country whose ground another holds under occupation, to the holder's.</summary>
+        public readonly Dictionary<int, ushort> ControllerByMapIndex = new();
+        /// <summary>A region the table hands to an owner and a different holder, by map index, to the holder's.</summary>
+        public readonly Dictionary<int, ushort> RegionController = new();
+        /// <summary>The table's province rows, as rows of history/provinces, laid before the ownership file.</summary>
+        public string ProvinceRows = "";
     }
 
     private static readonly ConditionalWeakTable<Campaign, Plan> Plans = new();
@@ -281,8 +301,161 @@ public static class ScenarioWorldBuilder
     }
 
     /// <summary>
+    /// Read a <c>country_merges</c> table. A CSV needs its header row; the columns are found by name, so
+    /// the table the second studio writes reads as it is: <c>rule_type</c> (or <c>kind</c>; <c>tag_merge</c>
+    /// when absent), the key (<c>match_key</c>, <c>tag</c> or <c>key</c>), the owner (<c>into</c>, <c>owner</c> or a
+    /// column starting <c>owner_</c>, as <c>owner_1986</c>) and the holder (<c>controller</c> or
+    /// <c>controller_...</c>). Other columns (priority, notes, sources) are for people. Cells may be quoted.
+    /// </summary>
+    public static List<MergeRow> ReadMerges(string text, string context, List<string> errors)
+    {
+        var rows = new List<MergeRow>();
+        if (string.IsNullOrEmpty(text)) return rows;
+        int kindAt = -1, keyAt = -1, ownerAt = -1, controllerAt = -1;
+        var header = false;
+        var lineNumber = 0;
+        foreach (var raw in text.Split('\n'))
+        {
+            lineNumber++;
+            var line = raw.Trim().TrimStart('\uFEFF');
+            if (line.Length == 0 || line[0] == '#') continue;
+            var cells = SplitCsv(line);
+            if (!header)
+            {
+                header = true;
+                var names = cells.Select(cell => cell.ToLowerInvariant()).ToArray();
+                int Find(params string[] candidates)
+                {
+                    foreach (var candidate in candidates)
+                    {
+                        var at = candidate.EndsWith('_')
+                            ? Array.FindIndex(names, name => name.StartsWith(candidate, StringComparison.Ordinal))
+                            : Array.IndexOf(names, candidate);
+                        if (at >= 0) return at;
+                    }
+                    return -1;
+                }
+                kindAt = Find("rule_type", "kind");
+                keyAt = Find("match_key", "tag", "key");
+                ownerAt = Find("into", "owner", "owner_");
+                controllerAt = Find("controller", "controller_");
+                if (keyAt < 0 || ownerAt < 0)
+                {
+                    errors?.Add($"{context}:{lineNumber}: the header names no key column (match_key, tag) or no owner column (into, owner)");
+                    return rows;
+                }
+                continue;
+            }
+            string Cell(int at) => at >= 0 && at < cells.Length ? cells[at] : "";
+            var kind = Cell(kindAt).ToLowerInvariant();
+            if (kind.Length == 0) kind = TagMerge;
+            var key = Cell(keyAt);
+            var owner = Cell(ownerAt);
+            if (kind is not (TagMerge or RegionOverride or ProvinceOverride))
+            {
+                errors?.Add($"{context}:{lineNumber}: '{kind}' is not a rule ({TagMerge}, {RegionOverride}, {ProvinceOverride})");
+                continue;
+            }
+            if (key.Length == 0 || owner.Length == 0)
+            {
+                errors?.Add($"{context}:{lineNumber}: a row needs a key and an owner ('{CountryMerges.Nobody}' for nobody)");
+                continue;
+            }
+            rows.Add(new MergeRow(kind, key, owner, Cell(controllerAt), lineNumber));
+        }
+        return rows;
+    }
+
+    /// <summary>
+    /// The same table written as JSON, in the format of <c>common/country_merges</c>: <c>{"RUS": {"into": "SOV"}}</c>,
+    /// with an optional <c>"controller"</c>, or the short <c>{"RUS": "SOV"}</c>. Country rows only.
+    /// </summary>
+    public static List<MergeRow> ReadMerges(JsonElement root, string context, List<string> errors)
+    {
+        var rows = new List<MergeRow>();
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            errors?.Add($"{context}: country_merges must be an object of tags");
+            return rows;
+        }
+        var line = 0;
+        foreach (var entry in root.EnumerateObject())
+        {
+            line++;
+            if (entry.Name.StartsWith("//", StringComparison.Ordinal)) continue;
+            string owner = "", controller = "";
+            if (entry.Value.ValueKind == JsonValueKind.String) owner = entry.Value.GetString()?.Trim() ?? "";
+            else if (entry.Value.ValueKind == JsonValueKind.Object)
+            {
+                if (entry.Value.TryGetProperty("into", out var into) && into.ValueKind == JsonValueKind.String) owner = into.GetString()?.Trim() ?? "";
+                if (entry.Value.TryGetProperty("controller", out var held) && held.ValueKind == JsonValueKind.String) controller = held.GetString()?.Trim() ?? "";
+            }
+            if (owner.Length == 0)
+            {
+                errors?.Add($"{context}: {entry.Name} names no owner (\"into\")");
+                continue;
+            }
+            rows.Add(new MergeRow(TagMerge, entry.Name, owner, controller, line));
+        }
+        return rows;
+    }
+
+    /// <summary>The table a manifest names: CSV, or JSON for a <c>.json</c>/<c>.jsonc</c>/<c>.yaml</c> file. Empty when it names none.</summary>
+    public static List<MergeRow> ReadMergesFile(ScenarioWorld world, List<string> errors)
+    {
+        var relative = world?.Manifest?.CountryMerges;
+        if (string.IsNullOrWhiteSpace(relative)) return new List<MergeRow>();
+        var path = world.PackagePath(relative);
+        if (path is null)
+        {
+            errors?.Add($"country_merges '{relative}' is not in the scenario's package");
+            return new List<MergeRow>();
+        }
+        if (Path.GetExtension(path).Equals(".csv", StringComparison.OrdinalIgnoreCase))
+            return ReadMerges(File.ReadAllText(path), Path.GetFileName(path), errors);
+        try
+        {
+            using var document = DataDocumentParser.ParseDataDocument(path);
+            return ReadMerges(document.RootElement, Path.GetFileName(path), errors);
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or InvalidDataException)
+        {
+            errors?.Add($"{Path.GetFileName(path)}: {exception.Message}");
+            return new List<MergeRow>();
+        }
+    }
+
+    /// <summary>One CSV line, with cells in double quotes allowed to hold commas ("" is a quote).</summary>
+    internal static string[] SplitCsv(string line)
+    {
+        var cells = new List<string>();
+        var cell = new System.Text.StringBuilder();
+        var quoted = false;
+        for (var i = 0; i < line.Length; i++)
+        {
+            var ch = line[i];
+            if (quoted)
+            {
+                if (ch != '"') cell.Append(ch);
+                else if (i + 1 < line.Length && line[i + 1] == '"') { cell.Append('"'); i++; }
+                else quoted = false;
+            }
+            else if (ch == '"') quoted = true;
+            else if (ch == ',') { cells.Add(cell.ToString().Trim()); cell.Clear(); }
+            else cell.Append(ch);
+        }
+        cells.Add(cell.ToString().Trim());
+        return cells.ToArray();
+    }
+
+    /// <summary>
     /// Lay a scenario's countries and regions over the base pass: after the map's corrections, before
     /// any history. Problems are reported to <paramref name="errors"/>, and the world is still built.
+    ///
+    /// Which countries the world has is the roster's to say (a country of the map it does not list does
+    /// not exist), and without a roster every country of the map that the <c>country_merges</c> table does
+    /// not hand to another. Nothing counts the map's countries: a world of twenty is built the way one of
+    /// two hundred is.
     /// </summary>
     public static void Apply(Campaign campaign, ScenarioWorld world, List<string> errors)
     {
@@ -302,15 +475,16 @@ public static class ScenarioWorldBuilder
             else roster = ReadRoster(File.ReadAllText(path), Path.GetFileName(path), errors);
         }
         if (roster is not null) plan.Roster = roster;
+        var merges = ReadMergesFile(world, errors);
 
         // Which countries of the map are gone, and whose their ground becomes.
         var removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mergedInto = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var regionLists = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var newRows = new List<RosterRow>();
+        var listed = roster is null ? null : new HashSet<string>(roster.Select(row => row.Tag), StringComparer.OrdinalIgnoreCase);
         if (roster is not null)
         {
-            var listed = new HashSet<string>(roster.Select(row => row.Tag), StringComparer.OrdinalIgnoreCase);
             foreach (var nation in campaign.Nations)
                 if (!listed.Contains(nation.Tag)) removed.Add(nation.Tag);
             foreach (var row in roster)
@@ -338,6 +512,52 @@ public static class ScenarioWorldBuilder
                 foreach (var region in row.Regions) regionLists[region] = row.Tag;
             }
         }
+
+        // The country_merges table: whole countries of the map to their owner, regions and provinces.
+        var mergeController = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var regionHolder = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var provinceRows = new System.Text.StringBuilder();
+        var mergeContext = Path.GetFileName(world.Manifest?.CountryMerges ?? "country_merges");
+        foreach (var row in merges)
+        {
+            var nobody = string.Equals(row.Owner, CountryMerges.Nobody, StringComparison.OrdinalIgnoreCase);
+            var holder = row.Controller.Length > 0 && !string.Equals(row.Controller, row.Owner, StringComparison.OrdinalIgnoreCase) && !nobody
+                ? row.Controller : "";
+            switch (row.Kind)
+            {
+                case TagMerge when !mapNations.ContainsKey(row.Key):
+                    errors.Add($"{mergeContext}:{row.Line}: {row.Key} is not a country of the map");
+                    break;
+                case TagMerge when string.Equals(row.Owner, row.Key, StringComparison.OrdinalIgnoreCase):
+                    // The country stays itself; a roster that leaves it out contradicts the table.
+                    if (listed is not null && !listed.Contains(row.Key))
+                        errors.Add($"{mergeContext}:{row.Line}: {row.Key} keeps its ground, and the roster does not list it");
+                    if (holder.Length > 0) mergeController[row.Key] = holder;
+                    break;
+                case TagMerge:
+                    if (listed is not null && listed.Contains(row.Key))
+                        errors.Add($"{mergeContext}:{row.Line}: {row.Key} is both listed and merged into {row.Owner}");
+                    else if (mergedInto.TryGetValue(row.Key, out var other) && !string.Equals(other, row.Owner, StringComparison.OrdinalIgnoreCase))
+                        errors.Add($"{mergeContext}:{row.Line}: {row.Key} is merged into both {other} and {row.Owner}");
+                    else
+                    {
+                        mergedInto[row.Key] = nobody ? CountryMerges.Nobody : row.Owner;
+                        removed.Add(row.Key);
+                        if (holder.Length > 0) mergeController[row.Key] = holder;
+                    }
+                    break;
+                case RegionOverride:
+                    regionLists[row.Key] = nobody ? CountryMerges.Nobody : row.Owner;
+                    if (holder.Length > 0) regionHolder[row.Key] = holder;
+                    break;
+                case ProvinceOverride:
+                    provinceRows.Append(row.Key).Append(';').Append(nobody ? CountryMerges.Nobody : row.Owner);
+                    if (holder.Length > 0) provinceRows.Append(';').Append(holder);
+                    provinceRows.Append('\n');
+                    break;
+            }
+        }
+        plan.ProvinceRows = provinceRows.ToString();
 
         // The countries the scenario adds, on map indices no colour of the map uses.
         var created = new List<(Nation Nation, RosterRow Row)>();
@@ -367,6 +587,27 @@ public static class ScenarioWorldBuilder
         var present = new Dictionary<string, Nation>(StringComparer.OrdinalIgnoreCase);
         foreach (var nation in campaign.Nations)
             if (!removed.Contains(nation.Tag)) present.TryAdd(nation.Tag, nation);
+
+        // A merge into a country this world does not have is one error, and the ground is nobody's.
+        foreach (var (merged, owner) in mergedInto.Where(pair => !string.Equals(pair.Value, CountryMerges.Nobody, StringComparison.OrdinalIgnoreCase) &&
+                                                                 !present.ContainsKey(pair.Value)).OrderBy(pair => pair.Key, StringComparer.Ordinal).ToList())
+        {
+            errors.Add($"{merged} is merged into {owner}, which this world does not have");
+            mergedInto[merged] = CountryMerges.Nobody;
+        }
+        foreach (var (merged, holder) in mergeController.ToList())
+        {
+            if (present.TryGetValue(holder, out var occupier) && mapNations.TryGetValue(merged, out var ground))
+                plan.ControllerByMapIndex[ground.MapIndex] = (ushort)occupier.MapIndex;
+            else errors.Add($"{mergeContext}: {merged} is held by {holder}, which this world does not have");
+        }
+        var regionIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var state in campaign.States) regionIndex.TryAdd(state.Id, state.MapIndex);
+        foreach (var (region, holder) in regionHolder)
+        {
+            if (!present.TryGetValue(holder, out var occupier)) errors.Add($"{mergeContext}: region {region} is held by {holder}, which this world does not have");
+            else if (regionIndex.TryGetValue(region, out var index)) plan.RegionController[index] = (ushort)occupier.MapIndex;
+        }
 
         // Regions the roster hands to a country by id ("regions" column). Land that belongs to nobody
         // is written in the scenario's history/states as it is for 2024 ("owner": "none").
@@ -520,6 +761,9 @@ public static class ScenarioWorldBuilder
             var controller = controllers[province];
             if (byRegion || target == 0) controller = target;
             else if (plan.IndexMap.TryGetValue(controller, out var held)) controller = held;
+            // The country_merges table's holders: ground owned by one and held by another on the first morning.
+            if (target != 0 && byRegion && plan.RegionController.TryGetValue(region, out var regionHolder)) controller = regionHolder;
+            else if (target != 0 && !byRegion && plan.ControllerByMapIndex.TryGetValue(owner, out var occupier)) controller = occupier;
             if (controller != 0 && !present.Contains(controller)) controller = target;
             controllers[province] = controller == 0 ? target : controller;
         }
@@ -531,6 +775,9 @@ public static class ScenarioWorldBuilder
     private static int LayRows(Campaign campaign, ProvinceTopology topology, ushort[] controllers, ScenarioWorld world, List<string> errors)
     {
         var texts = new List<(string Text, string Context)>();
+        // The country_merges table's province rows first: the ownership file is the more particular.
+        if (Plans.TryGetValue(campaign, out var plan) && plan.ProvinceRows.Length > 0)
+            texts.Add((plan.ProvinceRows, world.Manifest?.CountryMerges ?? "country_merges"));
         if (!string.IsNullOrWhiteSpace(world.Manifest?.Ownership))
         {
             var path = world.PackagePath(world.Manifest.Ownership);
