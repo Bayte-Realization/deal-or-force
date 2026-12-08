@@ -114,7 +114,10 @@
       "political_points": 0.1,
       "exposure_watch": 0.006,
       "exposed_opinion": "meddled_in_our_politics",
-      "ai_weight": 0.9,
+      // A network of 40% is rare and short-lived (it grows about 0.008 a week and is found out now and then), and a
+      // computer's places are mostly full when one is ready: over ten years (SimBench --sway, seeds 1 and 2) covert
+      // funding held 0.2-0.4% of programme time at 0.9 and 0.8% at 1.6; the computer takes the chance when it comes.
+      "ai_weight": 1.6,
       "requires": { "not_at_war": true, "covert_operation": "opposition" }
     }
   }

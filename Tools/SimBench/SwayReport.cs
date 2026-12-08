@@ -7,7 +7,7 @@ using DealOrForce.Simulation;
 namespace DealOrForce.Tools;
 
 /// <summary>
-/// Foreign sway over a run, steps 9 and 10 of docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md (II.3, II.5,
+/// Foreign sway over a run, steps 9-11 of docs/PARTIES_AND_INFLUENCE_DESIGN_RU.md (II.3, II.4, II.5,
 /// II.9, II.10): the passive base and the programmes. Every 90 days: how many countries have stakes,
 /// presence, weight and spheres, how the points and spheres spread between powers, which sources
 /// make the passive base, the programmes running by kind and who runs them, how the largest holder
@@ -53,6 +53,7 @@ internal static class SwayReport
         // Every holder each country's sphere has had over the run, by country (II.10: spheres that changed holder).
         var sphereHolders = new Dictionary<int, HashSet<int>>();
         NoteSpheres(c, sphereHolders);
+        var seam = new Seam();
         for (var day = 1; day <= days; day++)
         {
             c.TickDay();
@@ -65,10 +66,12 @@ internal static class SwayReport
                 lastBytes = today.AllocatedBytes;
             }
             if (day % 7 == 0) NoteSpheres(c, sphereHolders);
+            if (day % 7 == 0) NotePull(c, seam);
             if (day % every != 0 && day != days) continue;
             var holders = Holders(c);
             var stakes = Pairs(c);
             snapshots.Add(Snapshot(c, day, start, previousHolders, previousStakes, stakes));
+            SeamSnapshot(c, day, seam);
             previousHolders = holders;
             previousStakes = stakes;
         }
@@ -151,6 +154,18 @@ internal static class SwayReport
             ("each kind >= 5% of the programmes running at the end",
                 string.Join(" ", kinds.Select((k, i) => $"{k.Id} {Pc(runningShares[i])}")),
                 runningShares.All(v => v >= .05f)),
+            // Step 11 (II.10): the seam with the parties.
+            ("programmes found out a year 5-30", $"{counters.Exposed / (days / 365f):0.0} ({string.Join(" ", kinds.Select(k => $"{k.Id} {counters.ExposedByKind[k.Index]}"))})",
+                counters.Exposed / (days / 365f) is >= 5f and <= 30f),
+            ("a party's share from abroad within min(15 points, half the party) (every snapshot)", $"max {seam.MostOverCap:0.000000} over, largest {Pc(seam.MostForeign)}",
+                seam.MostOverCap <= 1e-6f),
+            ("the outside push on an ideology within 0.015 a week (every week)", $"largest {seam.MostPull:0.0000}", seam.MostPull <= c.Defines.ForeignPullWeeklyCap + 1e-7f),
+            ("backed parties both rise and fall between snapshots (each >= 20% of the moves)",
+                $"rose {seam.Rose} fell {seam.Fell}", seam.Rose + seam.Fell > 0 && seam.Rose >= .2f * (seam.Rose + seam.Fell) && seam.Fell >= .2f * (seam.Rose + seam.Fell)),
+            ("parties backed in power and in opposition (each >= 10% of the backed, late snapshots)",
+                $"ruling or partner {seam.BackedGoverning} opposition {seam.BackedOpposition}",
+                seam.BackedGoverning + seam.BackedOpposition > 0 && seam.BackedGoverning >= .1f * (seam.BackedGoverning + seam.BackedOpposition) &&
+                seam.BackedOpposition >= .1f * (seam.BackedGoverning + seam.BackedOpposition)),
             ("ForeignSway line: median <= 0.15 ms a day", $"{median:0.0000} ms", median <= .15f),
             ("no steady garbage: median day <= 1 KB", $"{steadyBytes:0} bytes", steadyBytes <= 1024f)
         };
@@ -158,6 +173,102 @@ internal static class SwayReport
             Console.WriteLine($"SWAY_BAND {(ok ? "PASS" : "MISS")} {name}: {value}");
         Console.WriteLine($"SWAY_BANDS seed {ctx.Seed}: {bands.Count(b => b.Ok)} of {bands.Count} held");
         return 0;
+    }
+
+    /// <summary>What the seam with the parties did over the run (step 11): the caps' extremes and the outcomes of backing.</summary>
+    private sealed class Seam
+    {
+        public float MostPull, MostOverCap = float.NegativeInfinity, MostForeign;
+        public int Rose, Fell, BackedGoverning, BackedOpposition, Snapshots;
+        public readonly Dictionary<string, float> LastSupport = new();
+    }
+
+    /// <summary>Each week: the largest outside push any country's parties would take (the cap's check).</summary>
+    private static void NotePull(Campaign c, Seam seam)
+    {
+        foreach (var n in c.Nations)
+        {
+            if (!ForeignSway.IsCountry(c, n) || n.Parties is not { Initialized: true } || n.SwayStakes is not { Count: > 0 }) continue;
+            var (_, pull) = PartyPolitics.ForeignPullOf(c, n);
+            foreach (var v in pull) seam.MostPull = MathF.Max(seam.MostPull, MathF.Abs(v));
+        }
+    }
+
+    /// <summary>
+    /// Every snapshot: the parties backed from abroad (by place and standing), their share from abroad,
+    /// how many rose and fell since the last snapshot, the countries pulled and in backlash, what was found out.
+    /// </summary>
+    private static void SeamSnapshot(Campaign c, int day, Seam seam)
+    {
+        var d = c.Defines;
+        var backed = new List<(Party Party, Nation Nation)>();
+        int pulled = 0, lashed = 0, running = 0;
+        var mask = ForeignSway.PartyMask();
+        var pullMask = 0;
+        foreach (var k in ForeignSwayCatalog.Programmes) if (k.IdeologyPull) pullMask |= k.Bit;
+        foreach (var n in c.Nations)
+        {
+            if (!ForeignSway.IsCountry(c, n)) continue;
+            if (n.SwayStakes is { } stakes)
+            {
+                if (stakes.Any(s => (s.Programmes & pullMask) != 0)) pulled++;
+                if (stakes.Any(s => s.BacklashUntilDay > c.ElapsedDays)) lashed++;
+                running += stakes.Count(s => (s.Programmes & mask) != 0);
+            }
+            if (n.Parties?.Parties is not { } parties) continue;
+            foreach (var p in parties)
+            {
+                seam.MostOverCap = MathF.Max(seam.MostOverCap, p.ForeignSupport - ForeignSway.ForeignCap(d, p.Support));
+                seam.MostForeign = MathF.Max(seam.MostForeign, p.ForeignSupport);
+                if (p.ForeignSupport > 0f) backed.Add((p, n));
+            }
+        }
+        var late = day >= 365;
+        int rose = 0, fell = 0;
+        foreach (var (p, _) in backed)
+        {
+            if (seam.LastSupport.TryGetValue(p.Id, out var was))
+            {
+                if (p.Support > was + .002f) rose++;
+                else if (p.Support < was - .002f) fell++;
+            }
+            if (!late) continue;
+            if (p.Role is PartyRole.Ruling or PartyRole.Partner) seam.BackedGoverning++;
+            else seam.BackedOpposition++;
+        }
+        seam.Rose += rose;
+        seam.Fell += fell;
+        seam.Snapshots++;
+        seam.LastSupport.Clear();
+        foreach (var (p, _) in backed) seam.LastSupport[p.Id] = p.Support;
+        // Where covert funding could run: every network of a computer, and why its own check refuses it there.
+        var covert = ForeignSwayCatalog.Programmes.FirstOrDefault(k => k.CovertOperation.Length > 0);
+        var why = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var networks = 0;
+        if (covert is not null)
+            foreach (var owner in c.Nations)
+            {
+                if (!ForeignSway.IsCountry(c, owner) || c.IsHumanControlled(owner) || owner.IntelNetworks.Count == 0) continue;
+                foreach (var (targetId, strength) in owner.IntelNetworks.OrderBy(x => x.Key))
+                {
+                    networks++;
+                    var host = c.NationById(targetId);
+                    var party = host is null ? null : ForeignSway.ChooseParty(c, owner, host, covert, out _);
+                    var refusal = party is null ? "no_close_party" :
+                        ForeignSway.Check(c, owner.Id, targetId, SwayAction.Start, covert.Id, partyId: party.Id).ToString();
+                    if (strength < .4f) refusal = "network_under_0.4";
+                    why[refusal] = why.GetValueOrDefault(refusal) + 1;
+                }
+            }
+        Console.WriteLine($"SWAY_COVERT day +{day}: {networks} networks of computers; covert funding there: {string.Join(", ", why.Select(w => $"{w.Key} {w.Value}"))}");
+        var shares = backed.Select(b => b.Party.ForeignSupport).ToList();
+        var supports = backed.Select(b => b.Party.Support).ToList();
+        var counters = c.SwayCounters;
+        Console.WriteLine($"SWAY_SEAM day +{day}: {running} stakes back a party; {backed.Count} parties backed " +
+                          $"(ruling {backed.Count(b => b.Party.Role == PartyRole.Ruling)}, partner {backed.Count(b => b.Party.Role == PartyRole.Partner)}, " +
+                          $"opposition {backed.Count(b => b.Party.Role == PartyRole.Opposition)}; underground or banned {backed.Count(b => b.Party.Status != PartyStatus.Legal)}); " +
+                          $"from abroad {Bands(shares, digits: 4)}; their support {Bands(supports, digits: 3)}; since the last snapshot rose {rose} fell {fell}; " +
+                          $"countries pulled by culture and media {pulled}, in backlash {lashed}; found out so far {counters.Exposed}, parties gone {counters.PartyGone}, banned {counters.PartyBanned}");
     }
 
     private sealed class Shot
