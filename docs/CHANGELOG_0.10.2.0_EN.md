@@ -1,6 +1,6 @@
 # Deal or Force — PortAlpha 0.10.2.0
 
-8 December 2026 · Windows x64, Linux x86_64 and Android · Godot 4.8 RC 2 (.NET 10)
+8 December 2026 · Windows x64 and Android · Godot 4.8 RC 2 (.NET 10)
 
 **PortAlpha 0.10.2.0** (Android `versionCode` 29 → 30): peace can be signed as a written treaty; parties,
 elections and coalitions in every country, the player's too; influence abroad that ends in ultimatums, satellites
