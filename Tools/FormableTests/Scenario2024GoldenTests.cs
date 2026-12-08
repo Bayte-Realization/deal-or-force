@@ -34,8 +34,11 @@ public static class Scenario2024GoldenTests
         // Read again on 8 December 2026 after the merges into work/cores (outlet rule, conflicts of 2024, parties 1-6);
         // the step-E0 values were 14309765154605359053 / 15383027920163059497 / 10309335726405336161 and
         // 6206975937939779497 / 12685313480477621334 / 2285300294342350932.
-        (1, 6540746747391048148UL, 2688928515768307357UL, 4988141176716349867UL),
-        (42, 6254468247282616409UL, 17532842534093717740UL, 5890519855119851707UL),
+        // Berlin in two provinces (work/berlin-1986, merged 8 December 2026) moved all twelve numbers; before it they were
+        // seed 1: 6540746747391048148 / 2688928515768307357 / 4988141176716349867, seed 42: 6254468247282616409 /
+        // 17532842534093717740 / 5890519855119851707 (the pre-Berlin map files give them back; proof in the merge commit).
+        (1, 3150097567898930351UL, 1222823905567967662UL, 10191575770513506390UL),
+        (42, 45990602334619442UL, 5982270296631178929UL, 513539059970287738UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

@@ -9,7 +9,8 @@
       "sha256": "45968ee815bebac8fd5c45cd4df5f21d1ad1b34333c1f2f1031d6aacdc1aba0e",
       "made": "2026-11-21, legacy .bdfsave",
       "loaded_day": 38,
-      "fingerprint": "CCFC6C491930B78E"
+      "fingerprint": "B5B63ACE0604F4CE",
+      "fingerprint_note": "8 December 2026: Berlin in two provinces moved it from CCFC6C491930B78E; the 29 Nov and 1 Dec saves replay to the same value as before"
     },
     {
       "file": "campaign_20261129_200046.dofsave",

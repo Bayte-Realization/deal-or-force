@@ -2,20 +2,21 @@
 # Rechecked on 8 December 2026 at d071262f (the Antigravity merge): GOLDEN_OK, 14 of 14.
 # Check:  dotnet run -c Release --project Tools/SimBench -- 365 1 --fingerprint 365 --expect Tools/SimBench/reference/2024-seed1-365.txt
 # It prints GOLDEN_OK when every FINGERPRINT line below is reproduced bit for bit; any other line here is information only.
-# WORLD after 365 day(s): people 7,685,446,014, GDP 122,590.7, treasuries 4,299.85, public debt 1,099.2, wars open 17, divisions 2,578, hulls 2,102.
-# GROUPS after 365 day(s): 82,841 of 7,685,446,014 people; folded 20,062 group(s), counted under another trade 72,198,721, another faith 1,534,735, another people 34,398.
+# WORLD after 365 day(s): people 7,687,955,403, GDP 121,516.7, treasuries 4,403.65, public debt 1,167.7, wars open 16, divisions 2,571, hulls 2,104.
+# GROUPS after 365 day(s): 81,158 of 7,687,955,403 people; folded 19,139 group(s), counted under another trade 72,463,076, another faith 66,838, another people 33,776.
 # Read again on 8 December 2026 on work/cores after the merges of the outlet rule, the conflicts of 2024, parties 1-6, the scale wave and eras E0-R1 (the line now also prints the world without the popularity of ideologies).
-FINGERPRINT day 0: 6540746747391048148 (without the retirement clock 6540746747391048148; without the popularity of ideologies 6540746747391048148)
-FINGERPRINT day 30: 2688928515768307357 (without the retirement clock 13265262183569031741; without the popularity of ideologies 7244232807101846264)
-FINGERPRINT day 60: 11288534368278600087 (without the retirement clock 7269002047804670871; without the popularity of ideologies 15024368501315779072)
-FINGERPRINT day 90: 9749803298619333173 (without the retirement clock 10655784273673098017; without the popularity of ideologies 2763427755769427198)
-FINGERPRINT day 120: 8844153086620913475 (without the retirement clock 9397516876375424729; without the popularity of ideologies 1599436805177663012)
-FINGERPRINT day 150: 1789805705213236929 (without the retirement clock 16636358508685775895; without the popularity of ideologies 8493031508693663260)
-FINGERPRINT day 180: 13578615033792988039 (without the retirement clock 4873951234190810222; without the popularity of ideologies 2163032429605657568)
-FINGERPRINT day 210: 14917429934507943735 (without the retirement clock 1717163702289754551; without the popularity of ideologies 1659613578978921878)
-FINGERPRINT day 240: 6357468014683854466 (without the retirement clock 15498586923257705543; without the popularity of ideologies 4844778172072113385)
-FINGERPRINT day 270: 14149140074232123099 (without the retirement clock 14839693240313580606; without the popularity of ideologies 5979397392866008351)
-FINGERPRINT day 300: 5160045443472458514 (without the retirement clock 5877576720323935675; without the popularity of ideologies 14916456133689885628)
-FINGERPRINT day 330: 14538257718897220091 (without the retirement clock 1364119552677461090; without the popularity of ideologies 2266039228612801404)
-FINGERPRINT day 360: 3725979799816112097 (without the retirement clock 10559090359896099944; without the popularity of ideologies 18148743213459987146)
-FINGERPRINT day 365: 4988141176716349867 (without the retirement clock 16214321519080035227; without the popularity of ideologies 13198711555146359234)
+# Read again on 8 December 2026 after work/berlin-1986 was merged into work/cores: Berlin as two provinces of the base map moved every mapped value (the WORLD and GROUPS lines above too); with the pre-Berlin map files the previous lines came back bit for bit (the merge commit has the proof). Previous day 0 / day 365: 6540746747391048148 / 4988141176716349867.
+FINGERPRINT day 0: 3150097567898930351 (without the retirement clock 3150097567898930351; without the popularity of ideologies 3150097567898930351)
+FINGERPRINT day 30: 1222823905567967662 (without the retirement clock 564811616527592254; without the popularity of ideologies 14365970141347345187)
+FINGERPRINT day 60: 2925587119549090340 (without the retirement clock 10459631623828915380; without the popularity of ideologies 10160413151363308759)
+FINGERPRINT day 90: 7170674428858145534 (without the retirement clock 16913894616280675610; without the popularity of ideologies 8256724934854410385)
+FINGERPRINT day 120: 1627039556942727718 (without the retirement clock 12502141643223452700; without the popularity of ideologies 7296162325289381265)
+FINGERPRINT day 150: 13487102936618787550 (without the retirement clock 1935786775313555528; without the popularity of ideologies 437138627559640779)
+FINGERPRINT day 180: 16914374560657369282 (without the retirement clock 18236695824633916855; without the popularity of ideologies 5084146919282201)
+FINGERPRINT day 210: 15498728623904401182 (without the retirement clock 520152303782003102; without the popularity of ideologies 17303633204571988811)
+FINGERPRINT day 240: 9158120395670087481 (without the retirement clock 1703326866318834664; without the popularity of ideologies 1017734444958676914)
+FINGERPRINT day 270: 15998214017931900696 (without the retirement clock 8049063918479678869; without the popularity of ideologies 18271795353174281932)
+FINGERPRINT day 300: 7695746523353122396 (without the retirement clock 7181852104288378957; without the popularity of ideologies 16879201073855064114)
+FINGERPRINT day 330: 9136810683890076287 (without the retirement clock 3537303330907998382; without the popularity of ideologies 11198458245393596908)
+FINGERPRINT day 360: 7211091897523666533 (without the retirement clock 8625635319454199508; without the popularity of ideologies 8486987761565701502)
+FINGERPRINT day 365: 10191575770513506390 (without the retirement clock 4515146753027691946; without the popularity of ideologies 12675822199620593999)

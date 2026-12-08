@@ -727,7 +727,8 @@ public static class PoliticsStepFiveTests
         // (MovementState.CrackdownDays), which the full chronicle of step 4 had already let go of.
         // Read again on the merged world (work/cores with the outlet rule and the conflicts of 2024, 8 December
         // 2026); before the merge they were 2714336462383325198 / 6443308960507690422 / 6323204705972347656.
-        var step4 = new Dictionary<int, ulong> { [30] = 16182551455323867221UL, [60] = 369114607666914923UL, [90] = 4475244716000782292UL };
+        // Berlin in two provinces (8 December 2026) moved them from 16182551455323867221, 369114607666914923, 4475244716000782292.
+        var step4 = new Dictionary<int, ulong> { [30] = 14553655953334052682UL, [60] = 9785412880530331409UL, [90] = 1253219665887432522UL };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
         before.Defines.PartyElections = false;

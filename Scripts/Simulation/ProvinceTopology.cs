@@ -7,7 +7,7 @@ namespace DealOrForce.Simulation;
 
 /// <summary>
 /// Parameters controlling how administrative states are subdivided into tactical provinces.
-/// <see cref="Standard"/> matches the shipped 34,138-province world bit-for-bit; map packs override
+/// <see cref="Standard"/> matches the shipped 34,140-province world bit-for-bit; map packs override
 /// density globally or per climate/region (<see cref="SiberiaMultiplier"/>, <see cref="PolarMultiplier"/>,
 /// <see cref="DisputedCellsPerProvince"/>).
 /// </summary>

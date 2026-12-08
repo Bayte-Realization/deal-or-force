@@ -491,8 +491,8 @@ public static class RealTimeSmoothnessAndKernelParityTests
         try
         {
             MapCatalog.RefreshCatalog();
-            Check(MapCatalog.TryGet(MapCatalog.StandardId, out var stdPack) && stdPack.IsPlayable && stdPack.CompiledProvinceCount == 34_138,
-                $"MapCatalog discovers {MapCatalog.StandardId} with 34,138 compiled provinces");
+            Check(MapCatalog.TryGet(MapCatalog.StandardId, out var stdPack) && stdPack.IsPlayable && stdPack.CompiledProvinceCount == 34_140,
+                $"MapCatalog discovers {MapCatalog.StandardId} with 34,140 compiled provinces");
             Check(MapCatalog.TryGet(MapCatalog.TacticalId, out var tacPack) && tacPack.IsPlayable && tacPack.CompiledProvinceCount == 18_493,
                 $"MapCatalog discovers {MapCatalog.TacticalId} with 18,493 compiled provinces");
             Check(MapCatalog.TryGet(MapCatalog.CompactId, out var cmpPack) && cmpPack.IsPlayable && cmpPack.CompiledProvinceCount == 10_370,

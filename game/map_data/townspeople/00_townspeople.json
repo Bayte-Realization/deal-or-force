@@ -17,8 +17,10 @@
 // Libya, DR Congo - open with the people they had. Later files in this folder win, province by
 // province. A map with no table here counts every city standing in a province as one.
 {
-  "provinces": 34138,
+  "provinces": 34140,
   "townspeople": {
+    "34139": 378444,
+    "34140": 61163,
     "4": 1907463,
     "26": 15231,
     "58": 83927,
@@ -2215,7 +2217,7 @@
     "14397": 25141,
     "14407": 1400,
     "14418": 331906,
-    "14419": 3406000,
+    "14419": 2966393,
     "14420": 1707000,
     "14421": 300715,
     "14434": 308500,

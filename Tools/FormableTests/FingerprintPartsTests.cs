@@ -46,11 +46,15 @@ public static class FingerprintPartsTests
         // gives the values these replaced bit for bit (docs/CONFLICTS_2024_AUDIT_RU.md).
         // The mapped values moved once more on 8 December with the Turkish-held north of Syria under a ceasefire,
         // an associated state of Turkey rather than its client.
+        // Berlin cut into two provinces of the base map (34,140; work/berlin-1986, merged 8 December 2026) moved every mapped
+        // value: mapped day 0 were 10936409292885004112 / 6254468247282616409, seed 1 day 30 s1Off 3217514492171427460 /
+        // 16182551455323867221, s1Five 17918603645641098620 / 6845563275393232093, without the bindings 7564504596371179796,
+        // with them 2688928515768307357. With the pre-Berlin map files the old values come back (proof in the merge commit message).
         Check(noMapBefore == 6196944549897098019UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 10936409292885004112UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(mappedBefore == 9207163350358937043UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
         Check(noMapBaseline == 3274945665040818386UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 6254468247282616409UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(baseline == 45990602334619442UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -262,15 +266,15 @@ public static class FingerprintPartsTests
         // the merged step-5 world (s1Five: 17918603645641098620 / 6845563275393232093). Before the merge the
         // same values were 6482109321895862427 / 2714336462383325198, 8580423870838423300 /
         // 13597406334046197089 and, for the full world, 4116788509406441406 / 2857547260915218531.
-        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 3217514492171427460UL &&
-              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 16182551455323867221UL,
+        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 3302964451289992503UL &&
+              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 14553655953334052682UL,
             "seed 1 day 30 with the mandate read as before, without elections from parties and without the popularity of ideologies restores the step-3 baselines exactly");
-        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 16182551455323867221UL,
+        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 14553655953334052682UL,
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
-        Check(CampaignFingerprint.Of(s1Five) == 17918603645641098620UL && WithoutDoctrineCancelHash(s1Five) == 6845563275393232093UL,
+        Check(CampaignFingerprint.Of(s1Five) == 10348559004683638175UL && WithoutDoctrineCancelHash(s1Five) == 18077124714446462954UL,
             $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)})");
-        Check(s1Day30Before == 7564504596371179796UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 2688928515768307357UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 529888457675872659UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 1222823905567967662UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

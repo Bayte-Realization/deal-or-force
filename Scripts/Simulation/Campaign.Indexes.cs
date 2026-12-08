@@ -570,6 +570,7 @@ public sealed partial class Campaign
         // Only a world that has not been played yet gets its orders handed out here.
         if (!InitialDeploymentCompleted)
         {
+            ScenarioRegions.Apply(this);
             Warfare.RebuildFronts(this);
             StrategicDeploymentPlanner.Deploy(this);
             Factions.JoinAllies(this);

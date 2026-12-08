@@ -71,7 +71,7 @@ static class ScenarioMapConversionTests
         var compact = MapProvinceGrid.Load(MapCatalog.CompactId);
         var tactical = MapProvinceGrid.Load(MapCatalog.TacticalId);
         var loadMs = clock.ElapsedMilliseconds;
-        Check(standard.ProvinceCount == 34_138 && tactical.ProvinceCount == 18_493 && compact.ProvinceCount == 10_370 &&
+        Check(standard.ProvinceCount == 34_140 && tactical.ProvinceCount == 18_493 && compact.ProvinceCount == 10_370 &&
               standard.Cells.Length == compact.Cells.Length && compact.Cells.Length == tactical.Cells.Length,
             $"the three maps read without the engine, cell for cell the same raster ({loadMs} ms for three)");
 
@@ -131,7 +131,7 @@ static class ScenarioMapConversionTests
         Check(string.IsNullOrEmpty(world.SimulationFault), "a real standard world runs twenty days: " + world.SimulationFault);
         var json = SaveSystem.ExportScenarioJson(world, "carried");
         var (count, mapId) = ScenarioMapConversion.ReadMap(json);
-        Check(count == 34_138 && mapId == MapCatalog.StandardId, $"the world file says which map it was made on ({mapId}, {count})");
+        Check(count == 34_140 && mapId == MapCatalog.StandardId, $"the world file says which map it was made on ({mapId}, {count})");
 
         var russia = world.NationByTag("RUS");
         var moscow = russia.CapitalProvinceId;
@@ -168,8 +168,8 @@ static class ScenarioMapConversionTests
         var backNode = JsonNode.Parse(back)!;
         var originalOwners = JsonNode.Parse(json)!["ProvinceOwner"]!.AsArray();
         var returnedOwners = backNode["ProvinceOwner"]!.AsArray();
-        var same = Enumerable.Range(1, 34_138).Count(p => originalOwners[p]!.GetValue<int>() == returnedOwners[p]!.GetValue<int>());
-        Check(same >= 34_138 * 0.98, $"carried there and back, {same * 100.0 / 34_138:F2}% of standard provinces have their owner again");
+        var same = Enumerable.Range(1, 34_140).Count(p => originalOwners[p]!.GetValue<int>() == returnedOwners[p]!.GetValue<int>());
+        Check(same >= 34_140 * 0.98, $"carried there and back, {same * 100.0 / 34_140:F2}% of standard provinces have their owner again");
         return json;
     }
 
@@ -216,13 +216,13 @@ static class ScenarioMapConversionTests
         var root = Path.Combine(cache, "mod");
 
         // Looking at the other formats and coming back loses nothing, and a carry goes on from the original.
-        var looked = new ScenarioMapDraft(standardWorld, 34_138, "maps_look");
+        var looked = new ScenarioMapDraft(standardWorld, 34_140, "maps_look");
         var lookCompact = looked.CarryTo(MapCatalog.CompactId);
         var lookTactical = lookCompact.CarryTo(MapCatalog.TacticalId);
         var lookBack = lookTactical.CarryTo(MapCatalog.StandardId);
         Check(lookTactical.CarriedFrom == MapCatalog.StandardId,
             "a draft looked at and not changed is carried on from the world it came from, not from the look");
-        Check(lookBack.CarryReport is null && Enumerable.Range(1, 34_138).All(p => lookBack.OwnerAt(p) == looked.OwnerAt(p) && lookBack.StateAt(p) == looked.StateAt(p)),
+        Check(lookBack.CarryReport is null && Enumerable.Range(1, 34_140).All(p => lookBack.OwnerAt(p) == looked.OwnerAt(p) && lookBack.StateAt(p) == looked.StateAt(p)),
             "and back on its own map it is that world again, province for province");
         var touched = lookCompact.CarryTo(MapCatalog.TacticalId);
         var someone = touched.Countries.First(c => c.Tag == "DEU");
@@ -233,7 +233,7 @@ static class ScenarioMapConversionTests
         Check(touchedBack.CarryReport is not null && touchedBack.CarriedFrom == MapCatalog.TacticalId,
             "a draft changed on the other map is carried back with the change");
 
-        var draft = new ScenarioMapDraft(standardWorld, 34_138, "maps_probe");
+        var draft = new ScenarioMapDraft(standardWorld, 34_140, "maps_probe");
         Check(draft.MapId == MapCatalog.StandardId && draft.HomeMapId == MapCatalog.StandardId, "a draft knows the map it is drawn on");
         draft.Save(root, "Maps probe");
         var folder = Path.Combine(root, "scenarios", "maps_probe");
@@ -257,7 +257,7 @@ static class ScenarioMapConversionTests
               manifest["worlds"]?["world_compact"]?.GetValue<string>() == "world.world_compact.json",
             "saved there, it is the scenario's compact world beside world.json, and the manifest names it");
         Check(ScenarioMapConversion.ReadMapOfFile(Path.Combine(folder, "world.world_compact.json")) == (10_370, MapCatalog.CompactId) &&
-              ScenarioMapConversion.ReadMapOfFile(Path.Combine(folder, "world.json")) == (34_138, MapCatalog.StandardId),
+              ScenarioMapConversion.ReadMapOfFile(Path.Combine(folder, "world.json")) == (34_140, MapCatalog.StandardId),
             "each world file says its map, read from its head");
 
         var backHome = onCompact.CarryTo(MapCatalog.StandardId);

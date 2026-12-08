@@ -220,6 +220,7 @@ public static partial class SaveSystem
             SaveStringTable.Use(ScanStringTable(span));
             var payload = JsonSerializer.Deserialize<CampaignSave>(span, JsonOptions)
                 ?? throw new InvalidDataException("Empty scenario.");
+            CarryOverCuts(payload, expectedProvinceCount);
             ValidateScenarioPayload(payload, expectedProvinceCount);
             ApplyScenarioSeedOverride(payload, seedOverride);
             payload.ScenarioId = scenarioId;
@@ -633,6 +634,7 @@ public static partial class SaveSystem
             var json = DecodeJson(compressed);
             SaveStringTable.Use(ScanStringTable(json));
             var payload = JsonSerializer.Deserialize<CampaignSave>(json.AsSpan(), JsonOptions);
+            CarryOverCuts(payload);
             if (payload is null || payload.FormatVersion != FormatVersion ||
                 !string.Equals(payload.MapDataVersion, MapDataVersion, StringComparison.Ordinal) ||
                 payload.ProvinceCount <= 0 || payload.ProvinceController.Length != payload.ProvinceCount + 1 ||
@@ -736,6 +738,7 @@ public static partial class SaveSystem
         int activeProvinceCount,
         out string error)
     {
+        CarryOverCuts(payload, activeProvinceCount);
         if (payload is null || payload.FormatVersion > FormatVersion)
         {
             error = "This save was created by a newer, unsupported format.";

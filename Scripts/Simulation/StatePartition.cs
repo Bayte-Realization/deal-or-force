@@ -179,6 +179,30 @@ public static class StatePartition
         return created;
     }
 
+    /// <summary>One province as a region of its own, with this id and name (<see cref="ScenarioRegions"/>).</summary>
+    internal static void NameProvince(Campaign campaign, int province, string id, string name)
+    {
+        var topology = campaign.ProvinceMap;
+        var state = campaign.StateByMapIndex(topology.ProvinceToState[province]);
+        if (state is null) return;
+        var provinces = new List<int>();
+        for (var other = 1; other <= topology.ProvinceCount; other++)
+            if (topology.ProvinceToState[other] == (ushort)state.MapIndex) provinces.Add(other);
+        if (provinces.Count > 1)
+        {
+            var piece = new List<int> { province };
+            state = Carve(campaign, state, piece, PeopleShare(campaign, topology, state, piece, provinces),
+                topology.ProvinceToNation[province], name);
+            campaign.States.Add(state);
+            RebindArmies(campaign, topology);
+        }
+        state.Id = id;
+        state.Name = name;
+        state.ParentMapIndex = 0;
+        campaign.InvalidateStateIndex();
+        campaign.BumpRegionLayoutRevision();
+    }
+
     /// <summary>
     /// Split one region so that every connected group of its provinces under a single
     /// owner is its own region. Returns the regions this created; an empty list means the

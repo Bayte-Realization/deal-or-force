@@ -1,0 +1,7 @@
+// The two Berlins of 1986, each a region of its own (ScenarioRegions): the provinces cut along the sector line.
+{
+  "regions": [
+    { "id": "de_be_west", "name": "West Berlin", "province": 34139 },
+    { "id": "de_be_east", "name": "East Berlin", "province": 34140 }
+  ]
+}

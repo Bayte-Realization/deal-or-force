@@ -30675,3 +30675,6 @@ province;owner;controller
 34136;ESP;ESP
 34137;none;none
 34138;none;none
+# West and East Berlin (34139, 34140): the city of the mark, one owner in this year.
+34139;BRG;BRG
+34140;BRG;BRG
