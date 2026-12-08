@@ -33,6 +33,7 @@
     <Compile Include="../../Scripts/Platform/PlatformProfile.cs" />
     <Compile Include="../../Scripts/Platform/TouchTapMode.cs" />
     <Compile Include="../../Scripts/Platform/TouchGestureMath.cs" />
+    <Compile Include="../../Scripts/Platform/TouchScrollModel.cs" />
     <Compile Include="../../Scripts/Platform/MobileTextAdapter.cs" />
   </ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Modding/ModScalarAccess.cs" /></ItemGroup>

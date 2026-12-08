@@ -17,11 +17,12 @@ namespace DealOrForce;
 /// </summary>
 public sealed partial class TouchScrollController : Node
 {
-    internal const float DragThresholdPx = 12f;
+    internal const float DragThresholdPx = TouchScrollModel.DragThresholdPx;
     private const float InertiaMinVelocityPxPerSec = 40f;
     private const float InertiaDecayRate = 7.5f;
     private const ulong SyntheticMouseSuppressUsec = 200_000UL;
 
+    private readonly TouchScrollModel _model = new();
     private int _activeFinger = -1;
     private ScrollContainer _targetScroll;
     private BaseButton _pressedButton;
@@ -135,6 +136,7 @@ public sealed partial class TouchScrollController : Node
             _accumV = 0f;
             _accumH = 0f;
             _velocity = Vector2.Zero;
+            _model.Begin(touch.Index, touch.Position.X, touch.Position.Y, canV, canH);
             return;
         }
 
@@ -144,6 +146,7 @@ public sealed partial class TouchScrollController : Node
         var canVRef = _canScrollV;
         var canHRef = _canScrollH;
         var velRef = _velocity;
+        _model.End(touch.Index);
         ResetActiveTracking();
 
         if (wasDragging)
@@ -173,26 +176,21 @@ public sealed partial class TouchScrollController : Node
         }
 
         var nowUsec = Time.GetTicksUsec();
-        var step = drag.Position - _lastPos;
-        var total = drag.Position - _startPos;
-
-        if (!_isDragging)
+        var move = _model.Drag(drag.Index, drag.Position.X, drag.Position.Y);
+        if (!move.Handled)
         {
-            if (!ShouldStartDrag(total.X, total.Y, _canScrollV, _canScrollH, DragThresholdPx))
-            {
-                _lastPos = drag.Position;
-                _lastDragUsec = nowUsec;
-                return;
-            }
+            _lastPos = drag.Position;
+            _lastDragUsec = nowUsec;
+            return;
+        }
+        var step = new Vector2(move.FingerDx, move.FingerDy);
+        if (move.StartedScrolling)
+        {
             _isDragging = true;
             CancelPressedButton(_pressedButton);
             _pressedButton = null;
-            ApplyScrollDelta(_targetScroll, _canScrollV, _canScrollH, total.X, total.Y, ref _accumH, ref _accumV);
         }
-        else
-        {
-            ApplyScrollDelta(_targetScroll, _canScrollV, _canScrollH, step.X, step.Y, ref _accumH, ref _accumV);
-        }
+        ApplyScrollDelta(_targetScroll, _canScrollV, _canScrollH, move.FingerDx, move.FingerDy, ref _accumH, ref _accumV);
 
         var dtSec = Math.Clamp((nowUsec - _lastDragUsec) / 1_000_000f, 0.004f, 0.1f);
         var instVel = new Vector2(_canScrollH ? step.X / dtSec : 0f, _canScrollV ? step.Y / dtSec : 0f);
@@ -213,6 +211,7 @@ public sealed partial class TouchScrollController : Node
         _accumV = 0f;
         _accumH = 0f;
         _velocity = Vector2.Zero;
+        _model.Cancel();
     }
 
     private void StopInertia()
@@ -226,24 +225,11 @@ public sealed partial class TouchScrollController : Node
     /// <summary>
     /// Pure threshold and axis check deciding when a touch motion becomes a scroll drag.
     /// </summary>
-    internal static bool ShouldStartDrag(float dx, float dy, bool canScrollV, bool canScrollH, float thresholdPx = DragThresholdPx)
-    {
-        if (!canScrollV && !canScrollH) return false;
-        var distSq = dx * dx + dy * dy;
-        if (distSq < thresholdPx * thresholdPx) return false;
-        var absX = MathF.Abs(dx);
-        var absY = MathF.Abs(dy);
-        if (canScrollV && canScrollH) return true;
-        if (canScrollV) return absY >= absX * 0.45f;
-        return absX >= absY * 0.45f;
-    }
+    internal static bool ShouldStartDrag(float dx, float dy, bool canScrollV, bool canScrollH, float thresholdPx = DragThresholdPx) =>
+        TouchScrollModel.ShouldStartDrag(dx, dy, canScrollV, canScrollH, thresholdPx);
 
-    internal static int ClampScrollValue(double current, double delta, double maxValue, double page)
-    {
-        var maxScroll = Math.Max(0.0, maxValue - page);
-        var next = Math.Clamp(current + delta, 0.0, maxScroll);
-        return (int)Math.Round(next);
-    }
+    internal static int ClampScrollValue(double current, double delta, double maxValue, double page) =>
+        TouchScrollModel.ClampScrollValue(current, delta, maxValue, page);
 
     private static bool ApplyScrollDelta(ScrollContainer scroll, bool canV, bool canH,
         float fingerDx, float fingerDy, ref float accumH, ref float accumV)
@@ -341,31 +327,61 @@ public sealed partial class TouchScrollController : Node
     }
 
     /// <summary>
-    /// Walk visible UI controls in reverse draw order (topmost first) to locate the exact control
-    /// under a touch point, respecting clipping and MouseFilter.
+    /// The control that is drawn topmost under a touch point, as the engine draws them: by canvas layer, then by the
+    /// effective z-index, then by tree order. Walking the children last-to-first is not that when a panel sits in a
+    /// canvas layer or carries a z-index of its own (a full-screen Stop control later in the tree but drawn below the
+    /// settings window answered for the touch, and the list under the finger was never found).
     /// </summary>
     private static Control HitTestTopControl(Node node, Vector2 point)
     {
-        if (node is null || !GodotObject.IsInstanceValid(node)) return null;
-        if (node is CanvasItem item && !item.Visible) return null;
+        var best = new TopHit();
+        Collect(node, point, 0, 0, ref best);
+        return best.Found;
+    }
+
+    private struct TopHit
+    {
+        public Control Found;
+        public int Layer, Z;
+        public long Order;
+        public long Counter;
+    }
+
+    private static void Collect(Node node, Vector2 point, int layer, int z, ref TopHit best)
+    {
+        if (node is null || !GodotObject.IsInstanceValid(node)) return;
+        if (node is CanvasLayer canvas)
+        {
+            if (!canvas.Visible) return;
+            layer = canvas.Layer;
+            z = 0;
+        }
+        if (node is CanvasItem item)
+        {
+            if (!item.Visible) return;
+            z = item.ZAsRelative ? z + item.ZIndex : item.ZIndex;
+        }
         if (node is Control ctrl)
         {
             var inside = ctrl.GetGlobalRect().HasPoint(point);
-            if (ctrl.ClipContents && !inside) return null;
-            for (var i = ctrl.GetChildCount() - 1; i >= 0; i--)
-            {
-                var childHit = HitTestTopControl(ctrl.GetChild(i), point);
-                if (childHit is not null) return childHit;
-            }
+            if (ctrl.ClipContents && !inside) return;
+            // A control is drawn before its children, so a child at the same layer and z wins.
             if (inside && ctrl.MouseFilter != Control.MouseFilterEnum.Ignore)
-                return ctrl;
-            return null;
+                Offer(ctrl, layer, z, ref best);
         }
-        for (var i = node.GetChildCount() - 1; i >= 0; i--)
-        {
-            var childHit = HitTestTopControl(node.GetChild(i), point);
-            if (childHit is not null) return childHit;
-        }
-        return null;
+        for (var i = 0; i < node.GetChildCount(); i++)
+            Collect(node.GetChild(i), point, layer, z, ref best);
+    }
+
+    private static void Offer(Control control, int layer, int z, ref TopHit best)
+    {
+        best.Counter++;
+        var better = best.Found is null || layer > best.Layer ||
+                     (layer == best.Layer && (z > best.Z || (z == best.Z && best.Counter > best.Order)));
+        if (!better) return;
+        best.Found = control;
+        best.Layer = layer;
+        best.Z = z;
+        best.Order = best.Counter;
     }
 }

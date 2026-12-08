@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using DealOrForce;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Shell;
 
@@ -33,6 +34,7 @@ static class SupportAndTouchScrollTests
         RunSupportPanelLayoutTests(root);
         RunSupportScreenAndNewShellContractTests(root);
         RunTouchScrollControllerContractTests(root);
+        RunTouchScrollOverButtonsTests(root);
         RunPausedRaiseSupportCommandTests();
     }
 
@@ -126,6 +128,69 @@ static class SupportAndTouchScrollTests
             "TouchScrollController supports both vertical and horizontal ScrollContainers");
         Check(src.Contains("SetInputAsHandled()", StringComparison.Ordinal),
             "TouchScrollController consumes handled scroll drags so globe camera underneath never moves");
+    }
+
+    /// <summary>
+    /// A list of section buttons that fills its ScrollContainer: a finger that goes down ON a button and moves past the
+    /// threshold scrolls the list and cancels the button (the lift is not a click); a tap that does not move is still a tap.
+    /// The controller's gesture decisions are TouchScrollModel's, fed here the touch/drag events it is fed in the game.
+    /// </summary>
+    private static void RunTouchScrollOverButtonsTests(string root)
+    {
+        const int buttons = 14, buttonHeight = 56, gap = 6, viewport = 400;
+        var content = buttons * buttonHeight + (buttons - 1) * gap;
+        double scroll = 0, accum = 0;
+        var cancelled = 0;
+        var model = new TouchScrollModel();
+
+        void Move(TouchScrollModel.Step step)
+        {
+            if (!step.Handled) return;
+            if (step.CancelButton) cancelled++;
+            accum -= step.FingerDy;
+            var whole = (int)Math.Truncate(accum);
+            if (whole == 0) return;
+            accum -= whole;
+            scroll = TouchScrollModel.ClampScrollValue(scroll, whole, content, viewport);
+        }
+
+        // The finger goes down on the middle of a button (y = 100 is inside the second button, 62..118) and drags up.
+        model.Begin(0, 100f, 100f, canScrollV: true, canScrollH: false);
+        Check(model.Active && !model.Dragging, "touch scroll: a touch on a button starts tracking and is not yet a scroll");
+        Move(model.Drag(0, 101f, 96f));
+        Check(scroll == 0 && cancelled == 0, "touch scroll: a move under the threshold neither scrolls nor cancels the button (still a tap)");
+        Move(model.Drag(0, 102f, 80f));
+        Check(model.Dragging && cancelled == 1, "touch scroll: past the threshold the button is cancelled exactly once");
+        Check(scroll == 20, $"touch scroll: the list moved the whole distance at once (20 px, got {scroll})");
+        Move(model.Drag(0, 102f, 40f));
+        Check(scroll == 60 && cancelled == 1, $"touch scroll: later moves scroll by their step without cancelling again ({scroll})");
+        Check(model.End(0), "touch scroll: the lift after a scroll is not a click");
+        Check(!model.Active, "touch scroll: nothing is tracked after the lift");
+
+        // Dragging the other way past the end stops at the end; the other finger is ignored.
+        model.Begin(0, 100f, 300f, true, false);
+        model.Begin(0, 100f, 300f, true, false);
+        Move(model.Drag(1, 100f, 100f));
+        Check(scroll == 60, "touch scroll: a second finger's drag does not move the list");
+        for (var y = 280f; y > -4000f; y -= 90f) Move(model.Drag(0, 100f, y));
+        Check(scroll == content - viewport, $"touch scroll: the list stops at its end ({scroll} of {content - viewport})");
+        model.End(0);
+
+        // A tap: down and up in place is not a scroll, so the button's press goes through.
+        cancelled = 0;
+        model.Begin(0, 100f, 100f, true, false);
+        Move(model.Drag(0, 103f, 104f));
+        Check(!model.End(0) && cancelled == 0, "touch scroll: a tap that stays inside the threshold is a click on the button");
+
+        // A sideways move on a vertical-only list does not start a scroll.
+        model.Begin(0, 100f, 100f, true, false);
+        Move(model.Drag(0, 160f, 104f));
+        Check(!model.Dragging, "touch scroll: a sideways swipe over a vertical-only list is not a scroll");
+        model.Cancel();
+
+        var src = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "TouchScrollController.cs"));
+        Check(src.Contains("TouchScrollModel", StringComparison.Ordinal) && src.Contains("CanvasLayer", StringComparison.Ordinal),
+            "TouchScrollController decides gestures with TouchScrollModel and finds the control under the finger in draw order (canvas layer, z-index, tree order)");
     }
 
     private static void RunPausedRaiseSupportCommandTests()
