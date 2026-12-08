@@ -99,7 +99,9 @@ public sealed class InfluenceAsk
 public enum InfluenceRefusal : byte
 {
     None, Off, NoCountry, UnknownAsk, Era, Government, AtWar, Waiting, Stake, Sphere, AskerSubject, TargetSubject,
-    NotSubject, Years, Coup, Region, Strength, Splinter, Closed, Culture, Player, Capacity, Paper, Inbox, Rival
+    NotSubject, Years, Coup, Region, Strength, Splinter, Closed, Culture, Player, Capacity, Paper, Inbox, Rival,
+    /// <summary>The world's switch of the mechanic the ask is carried out by is off (deals; land_arrangements for a lease).</summary>
+    Mechanic
 }
 
 /// <summary>How an ask ended, for the bench and the tests (Campaign.SwayCounters.Asks; not saved, read by nothing in the world).</summary>
@@ -309,6 +311,9 @@ public static class InfluenceAsks
         region = -1;
         if (!ForeignSway.ThresholdsOn(c)) return InfluenceRefusal.Off;
         if (ask is null) return InfluenceRefusal.UnknownAsk;
+        // Every ask is a deal (II.12: an ultimatum through DealOffers), the player's paper is voided with the
+        // deals switched off (DealNegotiations.Tick), and the computer is held to the same.
+        if (!c.FeatureEnabled("deals")) return InfluenceRefusal.Mechanic;
         if (asker is null || target is null || asker.Id == target.Id || !ForeignSway.IsCountry(c, asker) || !ForeignSway.IsCountry(c, target) ||
             target.FactionId.Length > 0 || asker.FactionId.Length > 0)
             return InfluenceRefusal.NoCountry;
@@ -354,6 +359,9 @@ public static class InfluenceAsks
                 break;
             }
             case InfluenceAsk.LeaseRegion:
+                // A lease made with its switch off would never be charged, ended or cleared (LandArrangementSystem's
+                // week stops), and would still count as an arms leverage.
+                if (!c.FeatureEnabled("land_arrangements")) return InfluenceRefusal.Mechanic;
                 region = PortRegion(c, asker, target);
                 if (region < 0) return InfluenceRefusal.Region;
                 break;
@@ -732,7 +740,8 @@ public static class InfluenceAsks
             case InfluenceAsk.LeaseRegion:
             {
                 var state = c.StateByMapIndex(region);
-                if (state is null || state.NationMapIndex != target.MapIndex || LandArrangementSystem.Covering(c, region) is not null) break;
+                if (state is null || state.NationMapIndex != target.MapIndex || LandArrangementSystem.Covering(c, region) is not null ||
+                    !c.FeatureEnabled("land_arrangements")) break;
                 var rent = LandArrangementSystem.FairRent(c, new[] { state });
                 LandArrangementSystem.Grant(c, target, asker, new[] { region }, ask.LeaseYears, rent, "naval_base", "influence");
                 done = true;

@@ -58,6 +58,7 @@
   "influence.refuse.paper": "An offer between you already awaits a reply.",
   "influence.refuse.inbox": "Their diplomatic inbox is full.",
   "influence.refuse.rival": "Only a rival of the power pressing on you.",
+  "influence.refuse.mechanic": "The mechanic this ask rests on is switched off in this world.",
   "influence.paper.refused": "Refused. The price of refusing is paid.",
   "influence.paper.accepted": "Accepted.",
   "influence.paper.gone": "One side is gone. Nothing was paid.",

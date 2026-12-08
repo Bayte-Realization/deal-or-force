@@ -58,6 +58,7 @@
   "influence.refuse.paper": "Между вами уже есть предложение без ответа.",
   "influence.refuse.inbox": "Их дипломатическая почта переполнена.",
   "influence.refuse.rival": "Только соперник державы, которая на тебя давит.",
+  "influence.refuse.mechanic": "Механика, на которой держится эта просьба, в этом мире выключена.",
   "influence.paper.refused": "Отказано. Цена отказа уплачена.",
   "influence.paper.accepted": "Принято.",
   "influence.paper.gone": "Одной из сторон больше нет. Ничего не уплачено.",
