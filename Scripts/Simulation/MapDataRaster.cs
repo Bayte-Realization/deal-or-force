@@ -573,6 +573,10 @@ public static class MapRasterCatalog
         var stamped = StampedFingerprint();
         if (stamped is not null && stamped != RegionFingerprint(states))
         {
+            TerritorialTopology.EnsureBaseRepairsOnMismatch(control, states, width, height);
+        }
+        if (stamped is not null && stamped != RegionFingerprint(states))
+        {
             message = $"{Path.GetFileName(ProvincePath)} was cut from a different region layer " +
                 "than this build draws. Nothing is corrupt - one half of the map is simply older " +
                 "than the other. If the data changed, recompile the map with Tools/MapDataCompiler; " +

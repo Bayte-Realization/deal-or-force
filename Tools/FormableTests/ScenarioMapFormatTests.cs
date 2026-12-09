@@ -255,6 +255,7 @@ public static class ScenarioMapFormatTests
 
             var held = new Dictionary<string, HashSet<string>>();
             var tableHeld = new Dictionary<string, HashSet<string>>();
+            var withSeat = new Dictionary<string, HashSet<string>>();
             var rows = ProvinceOwnership.ParseTable(System.IO.File.ReadAllText(table), $"{era}/ownership.csv");
             var failures = new Dictionary<string, List<string>>();
             foreach (var mapId in Maps)
@@ -271,12 +272,16 @@ public static class ScenarioMapFormatTests
                 for (var province = 1; province <= topology.ProvinceCount; province++)
                     if (!topology.IsWater(province) && tags.TryGetValue(topology.ProvinceToNation[province], out var tag)) set.Add(tag);
                 held[mapId] = set;
+                var seated = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var nation in campaign.Nations)
+                    if (set.Contains(nation.Tag) && CapitalCore.HasSeat(campaign, nation)) seated.Add(nation.Tag);
+                withSeat[mapId] = seated;
                 // The table itself, in this map's numbers: every owner with a land province of it on Standard keeps one.
                 var onMap = ProvinceOwnership.OnMap(rows, MapCatalog.StandardId, mapId, topology.ProvinceCount, topology.IsWater);
                 tableHeld[mapId] = onMap.Where(r => !topology.IsWater(r.Province)).Select(r => r.Owner).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var report = ScenarioWorldCheck.DayZero(campaign, ScenarioWorld.Locate(campaign.ScenarioId));
                 failures[mapId] = report.Failures.OrderBy(f => f, StringComparer.Ordinal).ToList();
-                Console.WriteLine($"  {era}/{mapId}: {campaign.Nations.Count} countries, {set.Count} with land, {report.Failures.Count} day-zero failures, build errors {ScenarioCatalog.LastWorldErrors.Count}");
+                Console.WriteLine($"  {era}/{mapId}: {campaign.Nations.Count} countries, {set.Count} with land, {seated.Count} with seat, {report.Failures.Count} day-zero failures, build errors {ScenarioCatalog.LastWorldErrors.Count}");
             }
             // The failures are the same as on Standard, whatever they are (a table written for the era can carry its own).
             foreach (var mapId in Maps.Skip(1))
@@ -287,6 +292,7 @@ public static class ScenarioMapFormatTests
             }
             var lost = new List<string>();
             var inWorld = new List<string>();
+            var seatLost = new List<string>();
             foreach (var mapId in Maps.Skip(1))
             {
                 foreach (var tag in tableHeld[MapCatalog.StandardId])
@@ -295,6 +301,8 @@ public static class ScenarioMapFormatTests
                 // lose it to them on a map that cuts it differently) is reported, not asserted.
                 foreach (var tag in held[MapCatalog.StandardId])
                     if (!held[mapId].Contains(tag)) inWorld.Add($"{tag}@{mapId}");
+                foreach (var tag in withSeat[MapCatalog.StandardId])
+                    if (held[mapId].Contains(tag) && !withSeat[mapId].Contains(tag)) seatLost.Add($"{tag}@{mapId}");
             }
             Console.WriteLine($"  {era}: the table gives land to {tableHeld[MapCatalog.StandardId].Count} polities on Standard, {tableHeld[MapCatalog.TacticalId].Count} on Tactical, " +
                               $"{tableHeld[MapCatalog.CompactId].Count} on Compact; lost in the table: {lost.Count}; in the finished world (with region rules): {held[MapCatalog.StandardId].Count} on Standard, " +
@@ -304,9 +312,13 @@ public static class ScenarioMapFormatTests
             // island the coarse map sinks) has nowhere to go on Compact; anything larger must survive on every format.
             var size = rows.GroupBy(r => r.Owner, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
             var bigLoss = lost.Where(l => size[l.Split('@')[0]] > 3).ToList();
+            var bigSeatLoss = seatLost.Where(l => size.GetValueOrDefault(l.Split('@')[0]) > 3).ToList();
             Console.WriteLine($"  {era}: lost in the table: {string.Join(", ", lost.Select(l => $"{l}({size[l.Split('@')[0]]})"))}");
+            Console.WriteLine($"  {era}: seats on Standard {withSeat[MapCatalog.StandardId].Count}, Tactical {withSeat[MapCatalog.TacticalId].Count}, Compact {withSeat[MapCatalog.CompactId].Count}; lost with land: {string.Join(", ", seatLost)}");
             Check(bigLoss.Count == 0 && lost.Count <= 0.08 * tableHeld[MapCatalog.StandardId].Count, $"{era}: every polity of more than three provinces on Standard has land on Tactical and Compact; {lost.Count} smaller ones are lost" +
                                                        (bigLoss.Count > 0 ? ": " + string.Join(", ", bigLoss.Take(8)) : ""));
+            Check(bigSeatLoss.Count == 0, $"{era}: every landed polity of more than three provinces keeps its capital seat on Tactical and Compact" +
+                                          (bigSeatLoss.Count > 0 ? ": " + string.Join(", ", bigSeatLoss.Take(8)) : ""));
         }
         finally
         {

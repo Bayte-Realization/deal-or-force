@@ -358,6 +358,20 @@ public static partial class TerritorialTopology
         ApplyCore(shell, control, states, width, height, forcePersistBootCache: true);
     }
 
+    internal static void EnsureBaseRepairsOnMismatch(ushort[] control, ushort[] states, int width, int height)
+    {
+        if (control is null || states is null || width != WorldMapSource.Width || height != WorldMapSource.Height)
+            return;
+        var shell = new Campaign(1);
+        ScenarioCatalog.PopulateBaseTerritoryShell(shell);
+        IndexCampaignStates(shell, out var stateByMapIndex, out var stateByIso);
+        var summaries = new List<RepairSummary>(BaseRules.Count + RegionRules.Count);
+        RunColdRasterRepairs(shell, control, states, width, height, stateByMapIndex, stateByIso, summaries,
+            out var partitionMask, out var ruleDonors, out _);
+        MarkPreRepaired(control, partitionMask, ruleDonors);
+        MarkPreRepaired(states, partitionMask, ruleDonors);
+    }
+
     /// <summary>
     /// Populate campaign correction states and lake states from prebaked binary caches without
     /// decoding <c>source_control.png</c> or <c>source_states.png</c>, or running pixel geometry.
@@ -575,6 +589,28 @@ public static partial class TerritorialTopology
             ApplyPartitionsMetadataOnly(campaign, stateByMapIndex, mask);
             var cachedLakes = LakeRegions.Apply(campaign, control, states, width, height);
             if (cachedLakes > 0) summaries.Add(new RepairSummary($"{cachedLakes:N0} lake(s)", "LAKES", cachedLakes));
+            return summaries;
+        }
+
+        // An own-world scenario (e.g., 1986) merges/removes base tags such as RUS/UKR/SRB/CZE.
+        // If cold raster repairs run directly against that campaign, partitions and region rules
+        // keyed on absent base tags are skipped, leaving the region layer half-repaired and
+        // causing MapRasterCatalog.TryBuildProvinceTopology to reject provinces.png on format switch.
+        if (campaign.OwnWorld || campaign.Nations.Count < WorldMapTables.CountryRows.Length)
+        {
+            var baseShell = new Campaign(1);
+            ScenarioCatalog.PopulateBaseTerritoryShell(baseShell);
+            IndexCampaignStates(baseShell, out var baseByMap, out var baseByIso);
+            RunColdRasterRepairs(baseShell, control, states, width, height, baseByMap, baseByIso, summaries,
+                out var baseMask, out var baseDonors, out var baseLakes);
+            MarkPreRepaired(control, baseMask, baseDonors);
+            MarkPreRepaired(states, baseMask, baseDonors);
+            TryCacheBootGrids(baseShell, baseMask, baseDonors, control, states, width, height, forcePersistBootCache);
+            ApplyRegionRuleStatesOnly(campaign, stateByMapIndex, stateByIso, baseDonors);
+            ApplyPartitionsMetadataOnly(campaign, stateByMapIndex, baseMask);
+            var scenarioLakes = LakeRegions.Apply(campaign, control, states, width, height);
+            if (scenarioLakes > 0 || baseLakes > 0)
+                summaries.Add(new RepairSummary($"{Math.Max(scenarioLakes, baseLakes):N0} lake(s)", "LAKES", Math.Max(scenarioLakes, baseLakes)));
             return summaries;
         }
 

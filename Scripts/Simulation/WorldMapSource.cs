@@ -89,10 +89,17 @@ public static class WorldMapSource
     private static bool TryLoadAndRepairBootPairLocked(bool loadControl, out ushort[] requested)
     {
         requested = null;
-        if (ModOverlayPolicy.IsActive ||
-            string.IsNullOrWhiteSpace(MapRasterCatalog.SourceControlPath) || !File.Exists(MapRasterCatalog.SourceControlPath) ||
+        if (string.IsNullOrWhiteSpace(MapRasterCatalog.SourceControlPath) || !File.Exists(MapRasterCatalog.SourceControlPath) ||
             string.IsNullOrWhiteSpace(MapRasterCatalog.SourceStatesPath) || !File.Exists(MapRasterCatalog.SourceStatesPath))
             return false;
+        if (ModOverlayPolicy.IsActive)
+        {
+            var baseControl = GameDataLoader.FindDataFile("map_data", "source_control.png");
+            var baseStates = GameDataLoader.FindDataFile("map_data", "source_states.png");
+            if (!string.Equals(MapRasterCatalog.SourceControlPath, baseControl, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(MapRasterCatalog.SourceStatesPath, baseStates, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
 
         var control = _control ?? Read(MapRasterCatalog.SourceControlPath, "source_control");
         var states = _states ?? Read(MapRasterCatalog.SourceStatesPath, "source_states");
