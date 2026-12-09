@@ -159,8 +159,12 @@ public partial class DealOrForceGame
             () => { CloseAuthorWindow(); ShowMainMenu(); }, "Back to the main menu", scenarioLibrary: true);
         // On a phone the library scrolls instead of running past the bottom of the screen, as it did in 0.9.3.6
         // and cut off the whole workshop row; on a computer it stays as it was.
-        if (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true) rows = ScrollingRowsIn(rows, "Workshop");
-        rows.AddChild(Title("Each scenario owns its date, countries, armies, wars and province ownership.", 14, Ui.Colour("text.muted")));
+        // A phone also leaves out what is only for scenario authors - the identifier, the source, why map
+        // editing is off - and draws the cards' maps lower: with them the window ran a row of workshop
+        // buttons past its bottom edge on the S22 (owner's screenshot, 9 December 2026).
+        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        if (touch) rows = ScrollingRowsIn(rows, "Workshop");
+        if (!touch) rows.AddChild(Title("Each scenario owns its date, countries, armies, wars and province ownership.", 14, Ui.Colour("text.muted")));
         // Two columns: the scenarios, and what the chosen one actually is.
         //
         // The list used to be a scroll container stretched to fill the panel, which with one
@@ -237,6 +241,7 @@ public partial class DealOrForceGame
         var detailsSource = Title("", 12, Ui.Colour("text.caption"));
         var detailsEdit = Title("", 12, Ui.Colour("text.caption"));
         foreach (var line in new[] { detailsId, detailsSource, detailsEdit }) line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        detailsEdit.Visible = !touch;
         details.AddChild(detailsEdit);
 
         // Each scenario is a card that is chosen by clicking it, lit while it is the one
@@ -254,6 +259,7 @@ public partial class DealOrForceGame
         var edit = ActionButton("Edit selected scenario on map", () => { if (chosen is not null) OpenAuthoredScenarioMapEditor(chosen, openError); }, 320, 42);
         edit.Name = "EditSelectedScenario";
         var editHint = Title("", 13, Ui.Colour("text.caption")); editHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        editHint.Visible = !touch;
 
         void Paint(PanelContainer card, ScenarioEntry entry, bool hovered) =>
             card.AddThemeStyleboxOverride("panel", ButtonStyle(entry == chosen, hovered ? 1 : 0));
@@ -314,7 +320,7 @@ public partial class DealOrForceGame
                     Texture = thumbnail,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                     StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                    CustomMinimumSize = new Vector2(0, 132),
+                    CustomMinimumSize = new Vector2(0, touch ? 72 : 132),
                     SizeFlagsHorizontal = SizeFlags.ExpandFill,
                     ClipContents = true,
                     MouseFilter = MouseFilterEnum.Ignore
@@ -326,6 +332,7 @@ public partial class DealOrForceGame
             facts.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             facts.Visible = facts.Text.Length > 0;
             var id = Title(entry.Id, 12, Ui.Colour("text.caption"));
+            id.Visible = !touch;
             foreach (var label in new[] { name, facts, id })
             {
                 label.MouseFilter = MouseFilterEnum.Ignore;
@@ -374,7 +381,7 @@ public partial class DealOrForceGame
         var mapEditor = ActionButton("Edit current world on map", OpenScenarioMapEditor, 270, 42);
         mapEditor.Disabled = _campaign.ProvinceMap is null;
         actions.AddChild(mapEditor);
-        rows.AddChild(Title("A copy keeps the current world's figures; changing the date alone does not create a historical scenario.", 13, Ui.Colour("text.caption")));
+        if (!touch) rows.AddChild(Title("A copy keeps the current world's figures; changing the date alone does not create a historical scenario.", 13, Ui.Colour("text.caption")));
     }
 
 

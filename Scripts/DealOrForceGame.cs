@@ -2886,6 +2886,8 @@ public partial class DealOrForceGame : Control
     internal static void StyleButton(Button button, bool primary)
     {
         button.SetMeta("skin_button_primary", primary);
+        // A window head's own cross and "?" keep the shell's square well whoever repaints them.
+        if (button.HasMeta(CornerGlyphMeta)) { StyleCornerGlyph(button); return; }
         // A button carrying a picture and no caption is centred on the picture, and two
         // separate things stopped it being. Measured by rendering one and counting pixels:
         // the icon landed three pixels left and one pixel high in a fifty-four pixel button.

@@ -88,6 +88,11 @@ public partial class DealOrForceGame
             foreach (var control in right)
             {
                 control.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                if (control is Button { Icon: null, Text: "×" or "?" } glyph)
+                {
+                    glyph.SetMeta(CornerGlyphMeta, true);
+                    StyleCornerGlyph(glyph);
+                }
                 figures.AddChild(control);
             }
             line.AddChild(figures);
@@ -305,6 +310,41 @@ public partial class DealOrForceGame
             _words.SizeFlagsHorizontal = beside ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
             _title.AutowrapMode = beside ? TextServer.AutowrapMode.Off : TextServer.AutowrapMode.WordSmart;
         }
+    }
+
+    /// <summary>Marks a window head's "×" or "?" for <see cref="StyleCornerGlyph"/>, which StyleButton then keeps.</summary>
+    internal const string CornerGlyphMeta = "shell_corner_glyph";
+
+    /// <summary>
+    /// A window head's own cross or "?" as the new shell draws its own (Economy, Construction, the region
+    /// panel): a square engraved well with the glyph in the shell's serif, the brass edge under the pointer.
+    /// Every head made by <see cref="ScreenHeader"/> gets it - Research, Diplomacy, the Book of War, Laws,
+    /// the Ledger - where the old rounded chips stood out beside the rest of the new look (owner, 9 December 2026).
+    /// </summary>
+    internal static void StyleCornerGlyph(Button button)
+    {
+        if (button is null) return;
+        var kit = SharedChromeKit;
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var side = touch ? MathF.Max(44f, Platform.PlatformProfile.Current.RecommendedCloseButtonPx) : 34f;
+        button.CustomMinimumSize = new Vector2(side, side);
+        var well = kit.BorderedBox("shell.well", "shell.engrave", 1, 2, 0, 0, 0, 0);
+        var hover = kit.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 0, 0, 0, 0);
+        var pressed = kit.PressedWellStyle();
+        button.AddThemeStyleboxOverride("normal", well);
+        button.AddThemeStyleboxOverride("hover", hover);
+        button.AddThemeStyleboxOverride("pressed", pressed);
+        button.AddThemeStyleboxOverride("hover_pressed", pressed);
+        button.AddThemeStyleboxOverride("disabled", well);
+        button.AddThemeFontOverride("font", kit.Font("shell.serif_semibold"));
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 22 : 18));
+        button.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        button.AddThemeColorOverride("font_hover_color", Ui.Colour("shell.paper"));
+        button.AddThemeColorOverride("font_pressed_color", Ui.Colour("shell.paper"));
+        button.AddThemeColorOverride("font_focus_color", Ui.Colour("shell.paper"));
+        button.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
+        button.MouseDefaultCursorShape = CursorShape.PointingHand;
+        ButtonFocusPresentation.Style(button, false);
     }
 
     /// <summary>The display-face title a <see cref="ScreenHeader"/> created, for a head whose words change.</summary>
