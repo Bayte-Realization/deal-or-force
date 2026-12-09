@@ -3,8 +3,8 @@
 9 December 2026 · Windows x64 and Android · Godot 4.8 RC 2 (.NET 10)
 
 **PortAlpha 0.10.2.2** (Android `versionCode` 31 → 32) is a hotfix for 0.10.2.1: the Standard map loads again, the
-1986 world is drawn and picked right, countries fly the right flags and are the right peoples, and the 1986 scenario
-has a picture of its own.
+1986 world is drawn and picked right, countries fly the right flags and are the right peoples, Germany can be united
+again, the Soviet Union's flag and name follow its politics, and the 1986 scenario has a picture of its own.
 
 ---
 
@@ -34,6 +34,17 @@ has a picture of its own.
   flies its real flag.
 - **Settings on a phone:** the section list also scrolls when the finger lands on a section's button. A plain tap still
   opens the section.
+
+## New in the world of 1986
+
+- **Germany can be one again.** The Federal Republic or the GDR proclaims a united Germany once it holds the whole
+  ground of both and all of Berlin: by a treaty of accession the other side signs, as in 1990, or by force. The united
+  state is called Germany and flies the black-red-gold. The 2024 world has no such state.
+- **The Soviet Union's flag and name follow its politics.** While the Union is communist it flies the red flag with the
+  hammer and sickle. A liberal, social democratic or conservative Union flies the tricolour of 1991 and is called the
+  Union of Sovereign States, the Union of Soviet Sovereign Republics or the Eurasian Union. A monarchy takes the
+  Russian Empire's flag and name, an Orthodox state is Holy Rus. A GDR without communism flies the black-red-gold
+  without the emblem, a Yugoslavia without the star the Kingdom's tricolour.
 
 ## Look
 

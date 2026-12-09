@@ -36,7 +36,8 @@ the Cold War. Version **PortAlpha 0.10.2.2**.
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); on phones the
   game runs on CoreCLR.
 - What changed: the [PortAlpha 0.10.2.2 changelog](docs/CHANGELOG_0.10.2.2_EN.md) (the Standard map loads again,
-  the flags and peoples of 1986, Hezbollah a movement, a picture for the 1986 scenario), the
+  the flags and peoples of 1986, Germany united again, the Soviet flag and name by politics, Hezbollah a movement,
+  a picture for the 1986 scenario), the
   [PortAlpha 0.10.2.1 changelog](docs/CHANGELOG_0.10.2.1_EN.md) (the 1986 world drawn right on the
   smaller maps, the settings list on a phone),
   the [PortAlpha 0.10.2.0 changelog](docs/CHANGELOG_0.10.2.0_EN.md) (peace as a written treaty,
