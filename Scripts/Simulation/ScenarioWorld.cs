@@ -694,11 +694,11 @@ public static class ScenarioWorldBuilder
                 CapitalCore.Author(nation, row.Capital);
                 if (CityCatalog.Find(row.Capital) is null) errors.Add($"roster:{row.Line}: no city '{row.Capital}' in map_data/cities for {row.Tag}'s capital");
             }
-            if (row.Culture.Length > 0) DemographyCatalog.Declare(nation.Tag, new[] { row.Culture });
+            if (row.Culture.Length > 0) DemographyCatalog.Declare(nation.Tag, SplitList(row.Culture));
         }
         foreach (var row in roster ?? new List<RosterRow>())
             if (row.Source != "new" && row.Culture.Length > 0 && present.TryGetValue(row.Tag, out var kept))
-                DemographyCatalog.Declare(kept.Tag, new[] { row.Culture });
+                DemographyCatalog.Declare(kept.Tag, SplitList(row.Culture));
 
         // The countries that are gone, and where their colour on the map now points.
         foreach (var nation in campaign.Nations)
@@ -733,6 +733,48 @@ public static class ScenarioWorldBuilder
             else if (row.Color.Length > 0) errors?.Add($"roster:{row.Line}: '{row.Color}' is not a colour (#rrggbb)");
             if (row.Capital.Length > 0) CapitalCore.Author(nation, row.Capital);
             if (row.Flag.Length > 0) nation.CustomFlag = row.Flag;
+        }
+    }
+
+    private static List<string> SplitList(string value) =>
+        value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    /// <summary>
+    /// Say again whose state every country is, after the catalogue of peoples was read afresh.
+    ///
+    /// <see cref="DemographyCatalog.ResetCatalog"/> (ModLoader.ApplyCampaignData) knows only the
+    /// base world's history/countries, so whatever the campaign declared while it was built - a
+    /// scenario's roster and its own history, the countries it founded, its factions and movements -
+    /// was forgotten, and the catalogue answered with the tag: 1986's Soviet Union was a state of the
+    /// people "sov", East Germany of "ddr" (9 December 2026). Idempotent: Declare replaces.
+    /// </summary>
+    public static void ReapplyDemography(Campaign campaign)
+    {
+        if (campaign is null) return;
+        if (campaign.OwnWorld)
+        {
+            var roster = Plans.TryGetValue(campaign, out var plan) ? plan.Roster : null;
+            if (roster is null && ScenarioWorld.Locate(campaign.ScenarioId) is { } world &&
+                !string.IsNullOrWhiteSpace(world.Manifest?.Roster) &&
+                world.PackagePath(world.Manifest.Roster) is { } rosterPath && File.Exists(rosterPath))
+                roster = ReadRoster(File.ReadAllText(rosterPath), Path.GetFileName(rosterPath), null);
+            foreach (var row in roster ?? new List<RosterRow>())
+                if (row.Culture.Length > 0 && campaign.NationByTag(row.Tag) is { } nation)
+                    DemographyCatalog.Declare(nation.Tag, SplitList(row.Culture));
+        }
+        HistoryDataLoader.RedeclarePrimaryCultures(campaign);
+        campaign.DeclareFoundedPeoples();
+
+        foreach (var nation in campaign.Nations)
+        {
+            if (string.IsNullOrWhiteSpace(nation.Tag) || DemographyCatalog.PrimaryCultures(nation.Tag).Count > 0)
+                continue;
+            if (!string.IsNullOrEmpty(nation.DeclaredCulture) && DemographyCatalog.Culture(nation.DeclaredCulture) is not null)
+                DemographyCatalog.Declare(nation.Tag, new[] { nation.DeclaredCulture });
+            else if (Factions.Of(nation) is { Peoples.Count: > 0 } faction)
+                DemographyCatalog.Declare(nation.Tag, faction.Peoples);
+            else if (nation.Movement is not null && Movements.BaseDefinitionOf(nation) is { Peoples.Count: > 0 } movement)
+                DemographyCatalog.Declare(nation.Tag, movement.Peoples);
         }
     }
 

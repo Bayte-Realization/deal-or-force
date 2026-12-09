@@ -212,17 +212,12 @@ internal static class ShellCountryDossierView
             ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_laws", Loc.Get("shell.national_ideology"), Loc.Get(PoliticsCore.IdeologyOf(nation).Name));
 
             var cultureId = DemographyCatalog.PrimaryCulture(nation.Tag);
-            var primaryCulture = !string.IsNullOrEmpty(cultureId) ? DemographyCatalog.CultureName(cultureId) : "—";
-            ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_nation", Loc.Get("shell.dominant_culture"), primaryCulture);
-
-            var faiths = !string.IsNullOrEmpty(cultureId) ? DemographyCatalog.FaithOf(cultureId) : null;
-            var faithId = faiths is { Count: > 0 } ? faiths[0].Religion : null;
-            var primaryFaith = !string.IsNullOrEmpty(faithId) ? DemographyCatalog.ReligionName(faithId) : "—";
-            ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_faith", Loc.Get("shell.dominant_faith"), primaryFaith);
-            ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation);
-            ShellCountryTelemetryView.AddPartyRows(ctx, cabCard, world, nation);
-
-            // National demographic composition visual stacked bars (read-only)
+            if (DemographyCatalog.Culture(cultureId) is null)
+            {
+                cultureId = !string.IsNullOrEmpty(nation.DeclaredCulture) && DemographyCatalog.Culture(nation.DeclaredCulture) is not null
+                    ? nation.DeclaredCulture
+                    : nation.FoundedCultures.FirstOrDefault(c => DemographyCatalog.Culture(c) is not null) ?? "";
+            }
             var cultTotals = new Dictionary<string, long>(StringComparer.Ordinal);
             var faithTotals = new Dictionary<string, long>(StringComparer.Ordinal);
             var totalPop = 0L;
@@ -235,6 +230,27 @@ internal static class ShellCountryDossierView
                 foreach (var f in DemographyCatalog.DenominationsIn(s, s.NationId))
                     faithTotals[f.Denomination] = faithTotals.GetValueOrDefault(f.Denomination) + f.Size;
             }
+            if (string.IsNullOrEmpty(cultureId) && cultTotals.Count > 0)
+                cultureId = cultTotals.OrderByDescending(x => x.Value).First().Key;
+            var primaryCulture = !string.IsNullOrEmpty(cultureId) ? DemographyCatalog.CultureName(cultureId) : "—";
+            ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_nation", Loc.Get("shell.dominant_culture"), primaryCulture);
+
+            string faithId = !string.IsNullOrEmpty(nation.DeclaredReligion) && DemographyCatalog.Religion(nation.DeclaredReligion) is not null
+                ? nation.DeclaredReligion
+                : null;
+            if (string.IsNullOrEmpty(faithId) && !string.IsNullOrEmpty(cultureId))
+            {
+                var faiths = DemographyCatalog.FaithOf(cultureId);
+                faithId = faiths is { Count: > 0 } ? faiths[0].Religion : null;
+            }
+            if (string.IsNullOrEmpty(faithId) && faithTotals.Count > 0)
+                faithId = faithTotals.OrderByDescending(x => x.Value).First().Key;
+            var primaryFaith = !string.IsNullOrEmpty(faithId) ? DemographyCatalog.ReligionName(faithId) : "—";
+            ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_faith", Loc.Get("shell.dominant_faith"), primaryFaith);
+            ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation);
+            ShellCountryTelemetryView.AddPartyRows(ctx, cabCard, world, nation);
+
+            // National demographic composition visual stacked bars (read-only)
             if (totalPop > 0 && cultTotals.Count > 0)
             {
                 var cultCard = MakeSectionCard(ctx, root, "ShellSocietyCultureCard", "icon_nation",

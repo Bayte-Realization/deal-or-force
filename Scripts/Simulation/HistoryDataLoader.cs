@@ -666,6 +666,33 @@ public static class HistoryDataLoader
         state.PopulationGroups.AddRange(cells.Where(cell => cell.Group.Size > 0).Select(cell => cell.Group));
     }
 
+    /// <summary>
+    /// The "primary_cultures" of the active history's countries, declared again over a catalogue of
+    /// peoples that was read afresh and knows only the base world's. Only for the history the
+    /// campaign was built from; the base world's is what the catalogue reads itself.
+    /// </summary>
+    public static void RedeclarePrimaryCultures(Campaign campaign)
+    {
+        if (campaign is null || ScenarioHistory.IsBase ||
+            !string.Equals(ScenarioHistory.Folder, campaign.HistoryFolder, StringComparison.OrdinalIgnoreCase)) return;
+        foreach (var file in ScenarioHistory.Files("countries"))
+        {
+            if (file is null || !File.Exists(file)) continue;
+            try
+            {
+                using var document = Parse(StructuredData.ReadJson(file));
+                if (document.RootElement.ValueKind != JsonValueKind.Object) continue;
+                foreach (var entry in document.RootElement.EnumerateObject())
+                    if (entry.Value.ValueKind == JsonValueKind.Object &&
+                        entry.Value.TryGetProperty("primary_cultures", out var primary) && primary.ValueKind == JsonValueKind.Array &&
+                        campaign.NationByTag(entry.Name) is { } nation)
+                        DemographyCatalog.Declare(nation.Tag, primary.EnumerateArray()
+                            .Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()));
+            }
+            catch (Exception exception) when (exception is IOException or JsonException) { }
+        }
+    }
+
     private static JsonDocument Parse(string json) => JsonDocument.Parse(json, new JsonDocumentOptions
     {
         AllowTrailingCommas = true,

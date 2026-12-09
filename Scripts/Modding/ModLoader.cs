@@ -401,6 +401,8 @@ public sealed class ModLoader
         // History last, and after the reseed: `history/states` corrects particular regions,
         // and a correction applied before the deal is a correction dealt away.
         foreach (var package in _packages) ApplyHistory(package, campaign);
+        // DemographyCatalog.ResetCatalog() clears runtime declarations made during scenario/save creation; restore them.
+        ScenarioWorldBuilder.ReapplyDemography(campaign);
         // The scenario's patch stands above the mods' defines (layer 3 over layer 2).
         DefinesLayers.AfterMods(campaign);
         foreach (var warning in GameDataLoader.DrainWarnings()) Write(warning);

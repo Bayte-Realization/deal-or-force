@@ -225,7 +225,9 @@ public static partial class SaveSystem
             ApplyScenarioSeedOverride(payload, seedOverride);
             payload.ScenarioId = scenarioId;
             payload.IsPaused = true;
-            return payload.Restore();
+            var importedScenario = payload.Restore();
+            ScenarioWorldBuilder.ReapplyDemography(importedScenario);
+            return importedScenario;
         }
         finally
         {
@@ -651,6 +653,7 @@ public static partial class SaveSystem
                 payload.MapId = requestedMapId;
             }
             var campaign = payload.Restore();
+            ScenarioWorldBuilder.ReapplyDemography(campaign);
             var warning = string.Equals(payload.ModFingerprint ?? "", activeModFingerprint ?? "", StringComparison.Ordinal)
                 ? "" : "Host and client mod fingerprints differ; the session may desynchronise.";
             return new SaveLoadResult(campaign, null, warning);
@@ -797,6 +800,7 @@ public static partial class SaveSystem
         try
         {
             var campaign = payload.Restore();
+            ScenarioWorldBuilder.ReapplyDemography(campaign);
             var warning = string.Equals(payload.ModFingerprint ?? "", activeModFingerprint ?? "", StringComparison.Ordinal)
                 ? ""
                 : "Loaded with a different mod set; unknown content may use base definitions.";
@@ -811,6 +815,7 @@ public static partial class SaveSystem
             var returned = MovementFall.ReturnTheLanded(campaign);
             if (returned > 0) DiagnosticLogs.Write("simulation", $"SAVE_REPAIR fallen_with_ground={returned}");
             Factions.SettleDefenselessRebelRemnants(campaign);
+            ScenarioWorldBuilder.ReapplyDemography(campaign);
             return new SaveLoadResult(campaign, metadata, warning);
         }
         catch (Exception exception)
