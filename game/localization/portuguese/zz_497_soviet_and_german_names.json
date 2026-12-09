@@ -1,0 +1,19 @@
+// The Soviet Union's names for other politics (CountryNames asks country.SOV.<ideology|government>.<value>.name
+// before the generic form; an ideology's row only once the Union has left communism), and a united Germany
+// proclaimed in the 1986 world (scenarios/1986/content/common/formable_nations/50_german_reunification.json).
+{
+  "country.SOV.ideology.liberalism.name": "União de Estados Soberanos",
+  "country.SOV.ideology.libertarianism.name": "União de Estados Soberanos",
+  "country.SOV.ideology.social_democracy.name": "União das Repúblicas Soberanas Soviéticas",
+  "country.SOV.ideology.conservatism.name": "União Eurasiática",
+  "country.SOV.ideology.nationalism.name": "União Russa",
+  "country.SOV.ideology.fascism.name": "Estado Nacional Russo",
+  "country.SOV.ideology.traditionalism.name": "Estado Russo",
+  "country.SOV.ideology.theocratic_rule.name": "Santa Rus",
+  "country.SOV.ideology.technocratic_rule.name": "União Tecnocrática",
+  "country.SOV.government.absolute_monarchy.name": "Império Russo",
+  "country.SOV.government.constitutional_monarchy.name": "Império Russo",
+  "country.SOV.government.theocracy.name": "Santa Rus",
+  "formable.german_reunification.name": "Alemanha",
+  "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force.": "Uma só Alemanha outra vez: a República Federal e a República Democrática sob um só governo, e Berlim uma só cidade. Proclama-a Bona ou Berlim Leste, quem detiver ambas - por um tratado de adesão ou pela força."
+}

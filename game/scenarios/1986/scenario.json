@@ -22,6 +22,8 @@
 //   exclude_paths     2024's flashpoint events (Taiwan doctrines, Syria, Myanmar) and 2024's movements
 //                     (the Pakistani Taliban, ISWAP, Ichkeria in exile...); 1986's are in
 //                     common/movements/50_movements_1986.json
+//   content           the scenario's own content laid over the base game's (content/common/...):
+//                     German reunification as a state either Germany may proclaim
 //   player_country    the seat the campaign opens on; the country picker can still change it
 {
   "id": "1986",
@@ -35,6 +37,7 @@
   "player_country": "SOV",
   "roster": "history/countries/1986/00_roster.csv",
   "ownership": "history/provinces/1986/ownership.csv",
+  "content": ["content/"],
   "defines": { "ScenarioWarNegotiationLockDays": 240 },
   "exclude_paths": [
     "events/99_wave6g_flashpoints.json",

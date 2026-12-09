@@ -1,0 +1,19 @@
+// The Soviet Union's names for other politics (CountryNames asks country.SOV.<ideology|government>.<value>.name
+// before the generic form; an ideology's row only once the Union has left communism), and a united Germany
+// proclaimed in the 1986 world (scenarios/1986/content/common/formable_nations/50_german_reunification.json).
+{
+  "country.SOV.ideology.liberalism.name": "主權國家聯盟",
+  "country.SOV.ideology.libertarianism.name": "主權國家聯盟",
+  "country.SOV.ideology.social_democracy.name": "蘇維埃主權共和國聯盟",
+  "country.SOV.ideology.conservatism.name": "歐亞聯盟",
+  "country.SOV.ideology.nationalism.name": "俄羅斯聯盟",
+  "country.SOV.ideology.fascism.name": "俄羅斯民族國家",
+  "country.SOV.ideology.traditionalism.name": "俄羅斯國",
+  "country.SOV.ideology.theocratic_rule.name": "神聖羅斯",
+  "country.SOV.ideology.technocratic_rule.name": "技術官僚聯盟",
+  "country.SOV.government.absolute_monarchy.name": "俄羅斯帝國",
+  "country.SOV.government.constitutional_monarchy.name": "俄羅斯帝國",
+  "country.SOV.government.theocracy.name": "神聖羅斯",
+  "formable.german_reunification.name": "德國",
+  "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force.": "再度成為一個德國：聯邦共和國與民主共和國歸於一個政府之下，柏林重為一城。由同時掌握兩者的一方——波昂或東柏林——宣告成立，或經加入條約，或憑武力。"
+}

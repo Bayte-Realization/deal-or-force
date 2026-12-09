@@ -1,0 +1,19 @@
+// The Soviet Union's names for other politics (CountryNames asks country.SOV.<ideology|government>.<value>.name
+// before the generic form; an ideology's row only once the Union has left communism), and a united Germany
+// proclaimed in the 1986 world (scenarios/1986/content/common/formable_nations/50_german_reunification.json).
+{
+  "country.SOV.ideology.liberalism.name": "Union Souveräner Staaten",
+  "country.SOV.ideology.libertarianism.name": "Union Souveräner Staaten",
+  "country.SOV.ideology.social_democracy.name": "Union der Sowjetischen Souveränen Republiken",
+  "country.SOV.ideology.conservatism.name": "Eurasische Union",
+  "country.SOV.ideology.nationalism.name": "Russische Union",
+  "country.SOV.ideology.fascism.name": "Russischer Nationalstaat",
+  "country.SOV.ideology.traditionalism.name": "Russischer Staat",
+  "country.SOV.ideology.theocratic_rule.name": "Heilige Rus",
+  "country.SOV.ideology.technocratic_rule.name": "Technokratische Union",
+  "country.SOV.government.absolute_monarchy.name": "Russisches Kaiserreich",
+  "country.SOV.government.constitutional_monarchy.name": "Russisches Kaiserreich",
+  "country.SOV.government.theocracy.name": "Heilige Rus",
+  "formable.german_reunification.name": "Deutschland",
+  "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force.": "Wieder ein Deutschland: Bundesrepublik und Demokratische Republik unter einer Regierung, und Berlin eine Stadt. Bonn oder Ost-Berlin ruft es aus, wer beide hält - durch einen Beitrittsvertrag oder mit Gewalt."
+}

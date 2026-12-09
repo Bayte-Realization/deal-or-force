@@ -1,12 +1,64 @@
+// The flags of the countries and factions of 1986 that have no file of their own, as names for
+// artwork the game already ships.
+//
+// The Soviet Union, the GDR and Yugoslavia fly their state flag while they are what that flag
+// stands for and another once their politics change (common/flags, "own_flag_is_for"): a liberal
+// or conservative Union the Russian tricolour of 1991, a restored monarchy or an Orthodox state
+// the Empire's flag of 1914; a GDR that gives up communism the black-red-gold without the
+// emblem, a nationalist one the old black-white-red; a Yugoslavia without the star the
+// Kingdom's tricolour, as the Federal Republic flew it from 1992. The names a regime gives them
+// are in localization (296_regime_names / zz_497_soviet_and_german_names).
+//
+// A united Germany proclaimed from either side (scenarios/1986/content/common/formable_nations)
+// flies the black-red-gold.
 {
   "sprites": {
     "flag_sov": "res://game/gfx/flags/flag_formable_soviet_union.png",
+    "flag_sov_liberalism": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_libertarianism": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_social_democracy": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_conservatism": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_nationalism": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_fascism": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_technocratic_rule": "res://game/gfx/flags/flag_rus.png",
+    "flag_sov_traditionalism": "res://game/gfx/flags/flag_rus_traditionalism.png",
+    "flag_sov_theocratic_rule": "res://game/gfx/flags/flag_rus_traditionalism.png",
+    "flag_sov_theocracy": "res://game/gfx/flags/flag_rus_traditionalism.png",
+    "flag_sov_absolute_monarchy": "res://game/gfx/flags/flag_rus_absolute_monarchy.png",
+    "flag_sov_constitutional_monarchy": "res://game/gfx/flags/flag_rus_absolute_monarchy.png",
+
     "flag_csk": "res://game/gfx/flags/flag_formable_czechoslovakia.png",
+
     "flag_ddr": "res://game/gfx/flags/flag_deu_communism.png",
+    "flag_ddr_liberalism": "res://game/gfx/flags/flag_deu.png",
+    "flag_ddr_libertarianism": "res://game/gfx/flags/flag_deu.png",
+    "flag_ddr_social_democracy": "res://game/gfx/flags/flag_deu.png",
+    "flag_ddr_conservatism": "res://game/gfx/flags/flag_deu.png",
+    "flag_ddr_technocratic_rule": "res://game/gfx/flags/flag_deu.png",
+    "flag_ddr_nationalism": "res://game/gfx/flags/flag_deu_nationalism.png",
+    "flag_ddr_fascism": "res://game/gfx/flags/flag_deu_nationalism.png",
+    "flag_ddr_traditionalism": "res://game/gfx/flags/flag_deu_traditionalism.png",
+    "flag_ddr_theocratic_rule": "res://game/gfx/flags/flag_deu_traditionalism.png",
+    "flag_ddr_absolute_monarchy": "res://game/gfx/flags/flag_deu_absolute_monarchy.png",
+    "flag_ddr_constitutional_monarchy": "res://game/gfx/flags/flag_deu_absolute_monarchy.png",
+
     "flag_yug": "res://game/gfx/flags/flag_yug_communism.png",
+    "flag_yug_liberalism": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_libertarianism": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_social_democracy": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_conservatism": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_nationalism": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_fascism": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_technocratic_rule": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_traditionalism": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_theocratic_rule": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+    "flag_yug_constitutional_monarchy": "res://game/gfx/flags/flag_yug_absolute_monarchy.png",
+
     "flag_ymd": "res://game/gfx/flags/flag_yem_communism.png",
     "flag_cdk": "res://game/gfx/flags/flag_khm_communism.png",
     "flag_ysp": "res://game/gfx/flags/flag_yem_communism.png",
-    "flag_nra": "res://game/gfx/flags/flag_uga.png"
+    "flag_nra": "res://game/gfx/flags/flag_uga.png",
+
+    "flag_formable_german_reunification": "res://game/gfx/flags/flag_deu.png"
   }
 }

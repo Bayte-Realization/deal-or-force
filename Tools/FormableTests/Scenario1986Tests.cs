@@ -63,6 +63,7 @@ public static class Scenario1986Tests
         // and Seychelles' of 1976 flew over 2024 until 9 December 2026.
         var world2024 = Campaign.CreateBootstrap(42);
         new ModLoader().ApplyCampaignData(world2024);
+        Check(FormableNations.Find("german_reunification") is null, "2024's Germany has no reunification to proclaim: the state is 1986's content");
         foreach (var tag in new[] { "LSO", "MLI", "MMR", "SYC", "CHN", "LAO" })
         {
             var flag = world2024.NationByTag(tag) is { } nation ? FlagCatalog.Resolve(world2024, nation) : "";
@@ -326,6 +327,45 @@ public static class Scenario1986Tests
             .ToList();
         Console.WriteLine($"INFO scenario 1986 provisional/fallback flags ({provFallbacks.Count}): {string.Join(", ", provFallbacks.Take(20))}");
 
+        // The Union, the GDR and Yugoslavia fly their state flags while communist and change them with their
+        // politics: the tricolour of 1991, the Empire's flag, the black-red-gold, the Kingdom's tricolour.
+        var politicalFlags = new (Nation Nation, string Government, string Ideology, string Expected)[]
+        {
+            (sov, "one_party_state", "communism", "flag_sov"),
+            (sov, "parliamentary_republic", "liberalism", "flag_sov_liberalism"),
+            (sov, "presidential_republic", "nationalism", "flag_sov_nationalism"),
+            (sov, "absolute_monarchy", "conservatism", "flag_sov_conservatism"),
+            (sov, "absolute_monarchy", "socialism", "flag_sov_absolute_monarchy"),
+            (sov, "theocracy", "theocratic_rule", "flag_sov_theocratic_rule"),
+            (ddr, "one_party_state", "communism", "flag_ddr"),
+            (ddr, "parliamentary_republic", "social_democracy", "flag_ddr_social_democracy"),
+            (ddr, "presidential_republic", "nationalism", "flag_ddr_nationalism"),
+            (yug, "one_party_state", "communism", "flag_yug_communism"),
+            (yug, "parliamentary_republic", "liberalism", "flag_yug_liberalism")
+        };
+        foreach (var (nation, government, ideology, expected) in politicalFlags)
+        {
+            var flag = FlagCatalog.ResolvePreview(campaign, nation, government, ideology);
+            Check(flag == expected, $"{nation.Tag} as {ideology}, {government} flies {expected} ({flag})");
+        }
+
+        // And it is called what it has become: the Union of Sovereign States, the Russian Empire, the Soviet Union again.
+        CountryNames.Remember(campaign);
+        var (sovIdeology, sovGovernment) = (sov.Ideology, sov.Government);
+        string liberalName, empireName;
+        try
+        {
+            (sov.Ideology, sov.Government) = ("liberalism", "parliamentary_republic");
+            liberalName = CountryNames.Resolve(sov, false);
+            (sov.Ideology, sov.Government) = ("traditionalism", "absolute_monarchy");
+            empireName = CountryNames.Resolve(sov, false);
+        }
+        finally { (sov.Ideology, sov.Government) = (sovIdeology, sovGovernment); }
+        Check(liberalName == Loc.Get("country.SOV.ideology.liberalism.name") &&
+              empireName == Loc.Get("country.SOV.government.absolute_monarchy.name") &&
+              CountryNames.Resolve(sov, false) == Loc.Get("country.SOV.name"),
+            $"the Soviet Union's name follows its politics ({liberalName}; {empireName}; {CountryNames.Resolve(sov, false)})");
+
         // Every country, faction and movement of this world reads in Russian, in the names of 1986.
         var spoken = Loc.Language;
         try
@@ -388,6 +428,50 @@ public static class Scenario1986Tests
               DemographyCatalog.PrimaryCulture("CSK") == "czech" &&
               DemographyCatalog.PrimaryCulture("YUG") == "serbian",
             "saving and reloading 1986 preserves real primary cultures");
+        GermanReunification(seed);
+    }
+
+    /// <summary>
+    /// Germany one country again (scenarios/1986/content/common/formable_nations): a state of the 1986 world
+    /// both Germanies may proclaim, closed while the other one stands, open to the Federal Republic once it
+    /// holds the GDR's ground, and the state it founds is called Germany and flies the black-red-gold.
+    /// </summary>
+    private static void GermanReunification(int seed)
+    {
+        var entry = ScenarioLibrary.Discover(Array.Empty<string>(), "").First(e => e.Id == Id);
+        var campaign = ScenarioLibrary.Create(entry, seed);
+        new ModLoader().ApplyCampaignData(campaign);
+        ScenarioWorldCheck.AttachMap(campaign, out _);
+        var unity = FormableNations.Find("german_reunification");
+        var west = campaign.NationByTag("DEU");
+        var east = campaign.NationByTag("DDR");
+        Check(unity is not null && west is not null && east is not null &&
+              FormableNations.Eligible(campaign, west, unity) && FormableNations.Eligible(campaign, east, unity) &&
+              FormableNations.Land(campaign, west, unity).Length > 0 &&
+              !FormableNations.CanForm(campaign, west, unity) && !FormableNations.CanForm(campaign, east, unity),
+            "German reunification is a state of 1986 either Germany may proclaim, closed while the other one stands");
+
+        // The Federal Republic takes the GDR's ground whole (a treaty of accession or a war, it does not matter here).
+        var map = campaign.ProvinceMap;
+        foreach (var state in campaign.States.Where(s => s.NationMapIndex == east.MapIndex).ToList())
+        {
+            state.NationMapIndex = west.MapIndex;
+            state.NationId = west.Tag;
+        }
+        for (var province = 1; province <= map.ProvinceCount; province++)
+        {
+            if (map.ProvinceToNation[province] == east.MapIndex) map.ProvinceToNation[province] = (ushort)west.MapIndex;
+            if (campaign.ProvinceController[province] == east.MapIndex) campaign.ProvinceController[province] = (ushort)west.MapIndex;
+        }
+        campaign.InvalidateStateIndex();
+        west.Stability = Math.Max(west.Stability, 0.6f);
+        west.Treasury = Math.Max(west.Treasury, west.Gdp);
+        Check(FormableNations.CanForm(campaign, west, unity), "holding both, the Federal Republic may proclaim Germany");
+        west.FormedNationId = unity.Id;
+        CountryNames.InvalidateDisplayNames();
+        Check(CountryNames.Resolve(west, false) == Loc.Get("formable.german_reunification.name") &&
+              FlagCatalog.Resolve(campaign, west) == "flag_formable_german_reunification",
+            $"the united state is called Germany and flies the black-red-gold ({CountryNames.Resolve(west, false)}, {FlagCatalog.Resolve(campaign, west)})");
     }
 
     /// <summary>

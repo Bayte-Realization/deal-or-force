@@ -1,0 +1,19 @@
+// The Soviet Union's names for other politics (CountryNames asks country.SOV.<ideology|government>.<value>.name
+// before the generic form; an ideology's row only once the Union has left communism), and a united Germany
+// proclaimed in the 1986 world (scenarios/1986/content/common/formable_nations/50_german_reunification.json).
+{
+  "country.SOV.ideology.liberalism.name": "संप्रभु राज्यों का संघ",
+  "country.SOV.ideology.libertarianism.name": "संप्रभु राज्यों का संघ",
+  "country.SOV.ideology.social_democracy.name": "सोवियत संप्रभु गणराज्यों का संघ",
+  "country.SOV.ideology.conservatism.name": "यूरेशियाई संघ",
+  "country.SOV.ideology.nationalism.name": "रूसी यूनियन",
+  "country.SOV.ideology.fascism.name": "रूसी राष्ट्रीय राज्य",
+  "country.SOV.ideology.traditionalism.name": "रूसी राज्य",
+  "country.SOV.ideology.theocratic_rule.name": "पवित्र रूस",
+  "country.SOV.ideology.technocratic_rule.name": "टेक्नोक्रेटिक संघ",
+  "country.SOV.government.absolute_monarchy.name": "रूसी साम्राज्य",
+  "country.SOV.government.constitutional_monarchy.name": "रूसी साम्राज्य",
+  "country.SOV.government.theocracy.name": "पवित्र रूस",
+  "formable.german_reunification.name": "जर्मनी",
+  "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force.": "फिर से एक जर्मनी: संघीय गणराज्य और लोकतांत्रिक गणराज्य एक ही सरकार के अधीन, और बर्लिन एक ही शहर। जो दोनों पर काबिज़ हो, बॉन या पूर्वी बर्लिन, वही इसकी घोषणा करता है - विलय की संधि से या बलपूर्वक।"
+}

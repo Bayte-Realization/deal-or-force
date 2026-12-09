@@ -48,7 +48,7 @@ CUB,2024,country.CUB,#98a649,havana_cub,cuban,catholic,,,,
 CYM,2024,country.CYM,#ad7228,george_town_cym,jamaican,protestant,,,,
 CYN,2024,country.CYN,#9c3f6b,nicosia_cyp,turkish,sunni,Northern Cyprus,,,
 CYP,2024,country.CYP,#4292a9,nicosia_cyp,greek,orthodox,,,,
-DDR,new,country.DDR,#3c5f7a,berlin_deu,german,protestant,German Democratic Republic,,de_sn;de_bb;de_mv;de_th;de_st,deu_communism
+DDR,new,country.DDR,#3c5f7a,berlin_deu,german,protestant,German Democratic Republic,,de_sn;de_bb;de_mv;de_th;de_st,
 DEU,2024,country.DEU,#5a5a5a,bonn_deu,german,catholic,West Germany,,,
 DJI,2024,country.DJI,#3680ba,djibouti_dji,somali,sunni,,,,
 DMA,2024,country.DMA,#bd58a3,roseau_dma,jamaican,protestant,,,,
@@ -167,7 +167,7 @@ SLE,2024,country.SLE,#3e9d9d,freetown_sle,temne,sunni,,,,
 SLV,2024,country.SLV,#3596b0,san_salvador_slv,salvadoran,catholic,,,,
 SMR,2024,country.SMR,#459669,san_marino_smr,italian,catholic,,,,
 SOM,2024,country.SOM,#2e848f,mogadishu_som,somali,sunni,,SOL,,
-SOV,new,country.SOV,#b01c1c,moscow_rus,russian,irreligion,Soviet Union,RUS;UKR;BLR;KAZ;UZB;TKM;KGZ;TJK;AZE;ARM;GEO;MDA;LTU;LVA;EST;ABK;OST;PMR,,formable_soviet_union
+SOV,new,country.SOV,#b01c1c,moscow_rus,russian,irreligion,Soviet Union,RUS;UKR;BLR;KAZ;UZB;TKM;KGZ;TJK;AZE;ARM;GEO;MDA;LTU;LVA;EST;ABK;OST;PMR,,
 SPM,2024,country.SPM,#8f58b6,saint_pierre_spm,french,catholic,,,,
 STP,2024,country.STP,#2e848f,sao_tome_stp,creole_african,catholic,,,,
 SUR,2024,country.SUR,#459669,paramaribo_sur,surinamese,hindu,,,,
@@ -200,7 +200,7 @@ WLF,2024,country.WLF,#6f3ea7,mata_utu_wlf,polynesian,protestant,,,,
 WSM,2024,country.WSM,#348963,apia_wsm,samoan,protestant,,,,
 YEM,2024,country.YEM,#8d40b0,sanaa_yem,arab_yemeni,sunni,North Yemen,,,yem_1986
 YMD,new,country.YMD,#9a333f,aden_yem,arab_yemeni,sunni,South Yemen,,ye_hd;ye_mr;ye_sh;ye_ab;ye_la,yem_communism
-YUG,new,country.YUG,#2f6fae,belgrade_srb,serbian,orthodox,Yugoslavia,SRB;HRV;BIH;SVN;MKD;MNE;KOS,,yug_communism
+YUG,new,country.YUG,#2f6fae,belgrade_srb,serbian,orthodox,Yugoslavia,SRB;HRV;BIH;SVN;MKD;MNE;KOS,,
 ZAF,2024,country.ZAF,#8fae3d,pretoria_zaf,zulu,protestant,,NAM,,zaf_traditionalism
 ZMB,2024,country.ZMB,#bc3348,lusaka_zmb,bemba,protestant,,,,
 ZWE,2024,country.ZWE,#547cc4,harare_zwe,shona,protestant,,,,

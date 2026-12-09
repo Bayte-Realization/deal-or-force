@@ -1,0 +1,19 @@
+// The Soviet Union's names for other politics (CountryNames asks country.SOV.<ideology|government>.<value>.name
+// before the generic form; an ideology's row only once the Union has left communism), and a united Germany
+// proclaimed in the 1986 world (scenarios/1986/content/common/formable_nations/50_german_reunification.json).
+{
+  "country.SOV.ideology.liberalism.name": "Union of Sovereign States",
+  "country.SOV.ideology.libertarianism.name": "Union of Sovereign States",
+  "country.SOV.ideology.social_democracy.name": "Union of Soviet Sovereign Republics",
+  "country.SOV.ideology.conservatism.name": "Eurasian Union",
+  "country.SOV.ideology.nationalism.name": "Russian Union",
+  "country.SOV.ideology.fascism.name": "Russian National State",
+  "country.SOV.ideology.traditionalism.name": "Russian State",
+  "country.SOV.ideology.theocratic_rule.name": "Holy Rus",
+  "country.SOV.ideology.technocratic_rule.name": "Technocratic Union",
+  "country.SOV.government.absolute_monarchy.name": "Russian Empire",
+  "country.SOV.government.constitutional_monarchy.name": "Russian Empire",
+  "country.SOV.government.theocracy.name": "Holy Rus",
+  "formable.german_reunification.name": "Germany",
+  "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force.": "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force."
+}

@@ -229,7 +229,13 @@
     // Spain's arms carry the crown. Most monarchies' flags do not - a Swedish cross and a
     // Union Flag are what the country looks like rather than what its government is - so
     // they are not listed, and go on flying their own flag whatever happens to them.
-    "esp": { "government": "constitutional_monarchy", "otherwise": "flag_esp_socialism" }
+    "esp": { "government": "constitutional_monarchy", "otherwise": "flag_esp_socialism" },
+
+    // The communist states of 1986 (scenario 1986): the hammer and sickle, the hammer and
+    // compass, the red star. Their flags for other politics are in gfx/flags/97_historical_1986_flags.json.
+    "sov": { "ideology": ["communism", "socialism"], "otherwise": "flag_sov_liberalism" },
+    "ddr": { "ideology": ["communism", "socialism"], "otherwise": "flag_ddr_liberalism" },
+    "yug": { "ideology": ["communism", "socialism"], "otherwise": "flag_yug_liberalism" }
   },
 
   // What a country with no flag of its own flies, in order.
