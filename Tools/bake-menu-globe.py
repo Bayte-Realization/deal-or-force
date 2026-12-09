@@ -18,6 +18,9 @@ no flag badges, no stars, no counters, no names, nothing that depends on a langu
     python Tools/bake-menu-globe.py --scenario 2024   only game/gfx/interface/scenarios/
                                                 scenario_2024.jpg: the same world laid flat,
                                                 Europe to India, for the scenario window
+    python Tools/bake-menu-globe.py --scenario 1986   the same for a scenario with a world of its
+                                                own: its roster's colours, its ownership table,
+                                                its frame and its era's print (SCENARIO_FRAMES)
 
 What goes in (all from game/, all equirectangular, 5760x2880):
     map_data/provinces.png + definition.csv     which province a cell is
@@ -113,7 +116,33 @@ def linear_to_srgb(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 
 
-def load_world():
+def scenario_tables(scenario):
+    """A scenario with a world of its own (game/scenarios/<id>/scenario.json naming a roster and an
+    ownership table, as 1986 does): its first morning's holders by province and its countries'
+    colours. None for a scenario that opens on the base world's history (2024)."""
+    if not scenario:
+        return None
+    manifest_path = GAME + "/scenarios/" + scenario + "/scenario.json"
+    if not os.path.exists(manifest_path):
+        sys.exit(manifest_path + " is missing")
+    manifest = read_json(manifest_path)
+    if not manifest.get("roster") or not manifest.get("ownership"):
+        return None
+    colours = {}
+    with open(GAME + "/" + manifest["roster"], encoding="utf-8-sig") as handle:
+        for row in csv.DictReader(line for line in handle if line.strip() and not line.startswith("#")):
+            if (row.get("color") or "").startswith("#"):
+                colours[row["tag"].strip()] = hex_colour(row["color"].strip())
+    rows = []
+    with open(GAME + "/" + manifest["ownership"], encoding="utf-8-sig") as handle:
+        for line in handle:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                rows.append(line.split(";"))
+    return colours, rows
+
+
+def load_world(scenario=None):
     provinces = np.asarray(Image.open(GAME + "/map_data/provinces.png").convert("RGB"))
     height, width = provinces.shape[:2]
     key = (provinces[..., 0].astype(np.uint32) << 16) | (provinces[..., 1].astype(np.uint32) << 8) | provinces[..., 2]
@@ -128,25 +157,44 @@ def load_world():
     land = key != 0
 
     owner = {}
-    for path in sorted(glob.glob(GAME + "/history/provinces/*.csv")):
-        with open(path, encoding="utf-8-sig") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                parts = line.split(";")
-                if parts[0].isdigit() and len(parts) > 1 and parts[1].strip():
-                    owner[int(parts[0])] = parts[1].strip()
-
     merges = {}
-    for path in sorted(glob.glob(GAME + "/common/country_merges/*.json")):
-        for tag, entry in read_json(path).items():
-            merges[tag] = (entry or {}).get("into", "")
     colours = {}
+    own_world = scenario_tables(scenario)
+    if own_world:
+        # The scenario's own table: every province by number, "@longitude,latitude" rows last
+        # (West Berlin), owner "none" for nobody's. Its roster's colours are its countries'.
+        colours, rows = own_world
+        for parts in rows:
+            if len(parts) < 2 or not parts[1].strip():
+                continue
+            where = parts[0].strip()
+            if where.isdigit():
+                owner[int(where)] = parts[1].strip()
+            elif where.startswith("@"):
+                lon, lat = (float(value) for value in where[1:].split(","))
+                x = min(width - 1, max(0, int((lon + 180.0) / 360.0 * width)))
+                y = min(height - 1, max(0, int((90.0 - lat) / 180.0 * height)))
+                if province[y, x] > 0:
+                    owner[int(province[y, x])] = parts[1].strip()
+    else:
+        for path in sorted(glob.glob(GAME + "/history/provinces/*.csv")):
+            with open(path, encoding="utf-8-sig") as handle:
+                for line in handle:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    parts = line.split(";")
+                    if parts[0].isdigit() and len(parts) > 1 and parts[1].strip():
+                        owner[int(parts[0])] = parts[1].strip()
+        for path in sorted(glob.glob(GAME + "/common/country_merges/*.json")):
+            for tag, entry in read_json(path).items():
+                merges[tag] = (entry or {}).get("into", "")
+    base_colours = {}
     for path in sorted(glob.glob(GAME + "/common/countries/*.json")):
         for tag, entry in read_json(path).items():
             if isinstance(entry, dict) and entry.get("color"):
-                colours[tag] = hex_colour(entry["color"])
+                base_colours[tag] = hex_colour(entry["color"])
+    colours = {**base_colours, **colours}
 
     tags = ["", "\0none"]                      # 0 sea / unknown, 1 land nobody holds
     index_of = {"": 0, "\0none": 1}
@@ -190,8 +238,8 @@ def edges(labels, land):
     return edge
 
 
-def bake(size):
-    width, height, land, holder, palette = load_world()
+def bake(size, scenario=None):
+    width, height, land, holder, palette = load_world(scenario)
     campaign_colour = GAME + "/map_data/ground/ground_color.jpg"
     campaign_light = GAME + "/map_data/ground/ground_light.jpg"
     campaign = os.path.exists(campaign_colour) and os.path.exists(campaign_light)
@@ -324,14 +372,36 @@ def preview(albedo, glow, out_path, yaw_degrees=18.0, width=1920, height=1080, k
     print("picture:", out_path, image.size)
 
 
-def scenario_picture(out_path, west=-14, east=86, south=16, north=66):
+# What each scenario's picture frames (west, east, south, north; twice as wide as tall) and how
+# its era is printed. 2024: Europe to India. 1986: the two blocs whole - the Atlantic to Lake
+# Baikal, the Arctic coast to the Gulf and India - toned like a map printed in the eighties.
+SCENARIO_FRAMES = {
+    "1986": ((-14.0, 112.0, 7.0, 70.0), "atlas"),
+}
+
+
+def era_grade(data, grade):
+    """The print of an era over the picture: "atlas" is an offset-printed map of the eighties -
+    colours a little faded towards warm paper, the sea a deeper ink, a fine screen of grain."""
+    if grade != "atlas":
+        return data
+    luma = (data @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
+    faded = luma + (data - luma) * 0.80
+    paper = np.array([1.035, 1.0, 0.90], np.float32)
+    shadows = np.array([0.95, 0.97, 1.06], np.float32)
+    toned = faded * (paper * luma + shadows * (1.0 - luma))
+    grain = np.random.default_rng(1986).normal(0.0, 0.012, data.shape[:2]).astype(np.float32)[..., None]
+    return np.clip(toned + grain, 0.0, 1.0)
+
+
+def scenario_picture(out_path, scenario=None, west=-14, east=86, south=16, north=66, grade=""):
     """The scenario window's picture: the world of the first day laid flat, a little darker at its edges."""
-    full = bake(5760)
+    full = bake(5760, scenario)
     width, height = full.size
     box = (int((west + 180) / 360 * width), int((90 - north) / 180 * height),
            int((east + 180) / 360 * width), int((90 - south) / 180 * height))
     image = full.crop(box).resize((1920, 960), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6, 60, 2))
-    data = np.asarray(image, np.float32) / 255.0
+    data = era_grade(np.asarray(image, np.float32) / 255.0, grade)
     yy, xx = np.mgrid[0:960, 0:1920]
     far = np.sqrt(((xx - 960) / 1150) ** 2 + ((yy - 480) / 620) ** 2)
     edge = np.clip(1.12 - 0.42 * np.clip(far - 0.35, 0, 1) ** 1.3, 0.5, 1.1)[..., None]
@@ -350,7 +420,9 @@ def main():
     parser.add_argument("--scenario", help="only the scenario window's picture for this scenario id")
     arguments = parser.parse_args()
     if arguments.scenario:
-        scenario_picture(GAME + "/gfx/interface/scenarios/scenario_" + arguments.scenario + ".jpg")
+        (west, east, south, north), grade = SCENARIO_FRAMES.get(arguments.scenario, ((-14, 86, 16, 66), ""))
+        scenario_picture(GAME + "/gfx/interface/scenarios/scenario_" + arguments.scenario + ".jpg",
+                         arguments.scenario, west, east, south, north, grade)
         return
 
     albedo = bake(arguments.size)
