@@ -34,6 +34,10 @@ again, the Soviet Union's flag and name follow its politics, and the 1986 scenar
   flies its real flag.
 - **Settings on a phone:** the section list also scrolls when the finger lands on a section's button. A plain tap still
   opens the section.
+- **The Scenarios & workshop window fits a phone's screen.** Its second row of workshop buttons ran past the bottom
+  edge. On a phone the window now leaves out the lines meant for scenario authors, and the cards' maps are lower.
+- **The cross and "?" in the corner of Research, Diplomacy, the Book of War, Laws and the other windows** are now the
+  square buttons of the new look, as in Economy, instead of the old rounded ones.
 
 ## New in the world of 1986
 
