@@ -5,9 +5,10 @@
 **A grand strategy game about the whole world, from the morning of 1 January 2024.**
 Every country on the map is yours to play, and the computer runs the others with the same
 commands for most actions; the [differences that remain](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
-are being closed one at a time, peace first. Version **PortAlpha 0.10.2.1**.
+are being closed one at a time, peace first. A second world opens on 1 January 1986, in the last years of
+the Cold War. Version **PortAlpha 0.10.2.2**.
 
-[![PortAlpha 0.10.2.1](https://img.shields.io/badge/PortAlpha-0.10.2.1-2f6fb3)](docs/CHANGELOG_0.10.2.1_EN.md)
+[![PortAlpha 0.10.2.2](https://img.shields.io/badge/PortAlpha-0.10.2.2-2f6fb3)](docs/CHANGELOG_0.10.2.2_EN.md)
 [![Engine](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -21,7 +22,7 @@ are being closed one at a time, peace first. Version **PortAlpha 0.10.2.1**.
 |---|---|
 | ![The main menu](docs/screenshots/0.9.4.3/main-menu.jpg)<br>The main menu; the globe behind it wears the campaign's own map. | ![South Korea played on the opening day](docs/screenshots/0.9.4.3/campaign-south-korea.jpg)<br>South Korea played on the opening day: the country's figures along the top, the diplomatic inbox on the right, its three armies along the bottom. |
 | ![The front in Ukraine in July 2024](docs/screenshots/0.9.4.3/war-front-ukraine.jpg)<br>The front in Ukraine in July 2024, watched as an observer: armies with their strength, battle markers and the front line. | ![The Diplomacy window](docs/screenshots/0.9.4.3/diplomacy.jpg)<br>Diplomacy: how South Korea sees North Korea (standoffs, allies, claims) and the actions it can take today. |
-| ![Laws and national agenda](docs/screenshots/0.9.4.3/laws.jpg)<br>Laws and national agenda: the categories, the alternatives to the law in force and what a change costs. | |
+| ![Laws and national agenda](docs/screenshots/0.9.4.3/laws.jpg)<br>Laws and national agenda: the categories, the alternatives to the law in force and what a change costs. | ![The world on 1 January 1986](docs/screenshots/0.10.2.2/world-1986.jpg)<br>The world of 1 January 1986, the picture of its scenario: the whole Soviet Union, two Germanies, one Yugoslavia, drawn from the game's own data. |
 | ![The event editor](docs/screenshots/0.9.4.3/event-editor.jpg)<br>The event editor: conditions and effects picked from a catalogue, chains of events drawn as a graph. | ![World mechanics, armed forces](docs/screenshots/0.9.4.3/world-mechanics.jpg)<br>World mechanics: long-range forces switched off, and the window marks the four kinds of forces that need them. |
 | ![The campaign on a phone](docs/screenshots/0.9.4.3/phone-campaign.jpg)<br>The same campaign on a Galaxy S22 phone (2340×1080), photographed on the phone itself: the two Koreas, Japan and the coast of China. | ![The Diplomacy window on a phone](docs/screenshots/0.9.4.3/phone-diplomacy.jpg)<br>Diplomacy on the same phone: how South Korea sees North Korea and the actions it can take. |
 
@@ -34,7 +35,9 @@ are being closed one at a time, peace first. Version **PortAlpha 0.10.2.1**.
 - **Android**: there is no store build yet. The phone build project is
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); on phones the
   game runs on CoreCLR.
-- What changed: the [PortAlpha 0.10.2.1 changelog](docs/CHANGELOG_0.10.2.1_EN.md) (the 1986 world drawn right on the
+- What changed: the [PortAlpha 0.10.2.2 changelog](docs/CHANGELOG_0.10.2.2_EN.md) (the Standard map loads again,
+  the flags and peoples of 1986, Hezbollah a movement, a picture for the 1986 scenario), the
+  [PortAlpha 0.10.2.1 changelog](docs/CHANGELOG_0.10.2.1_EN.md) (the 1986 world drawn right on the
   smaller maps, the settings list on a phone),
   the [PortAlpha 0.10.2.0 changelog](docs/CHANGELOG_0.10.2.0_EN.md) (peace as a written treaty,
   parties and elections, influence abroad, Gaza and Syria in 2024, twelve languages, a 1986 test scenario),

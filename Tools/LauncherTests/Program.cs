@@ -194,17 +194,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.10.2.1", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.10.2.1", StringComparison.Ordinal) &&
+    Check(ruMarkdown.Contains("PortAlpha 0.10.2.2", StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha 0.10.2.2", StringComparison.Ordinal) &&
           ruMarkdown.Contains("9 декабря 2026", StringComparison.Ordinal) &&
           enMarkdown.Contains("9 December 2026", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Godot 4.8 RC 2", StringComparison.Ordinal) &&
           enMarkdown.Contains("Godot 4.8 RC 2", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 30 → 31", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 30 → 31", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("`versionCode` 31 → 32", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 31 → 32", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Исправления", StringComparison.Ordinal) &&
           enMarkdown.Contains("Fixes", StringComparison.Ordinal),
-        "Both PortAlpha 0.10.2.1 changelogs carry the 9 December 2026 date, the Android version code and the fixes");
+        "Both PortAlpha 0.10.2.2 changelogs carry the 9 December 2026 date, the Android version code and the fixes");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
