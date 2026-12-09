@@ -23,6 +23,8 @@ else was skipped rather than used.
 | `flag_ago_communism.png` | [Flag of MPLA.svg](https://commons.wikimedia.org/wiki/File:Flag_of_MPLA.svg) | Public domain | No machine-readable author provided. E2m assumed (based on copyright claims). |
 | `flag_alb_absolute_monarchy.png` | [Flag of Albania (1934–1939).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Albania_%281934%E2%80%931939%29.svg) | Public domain | Original: Zscout370 , Fabiodevivo Vector: LSDSL |
 | `flag_alb_communism.png` | [Flag of Albania (1946–1992).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Albania_%281946%E2%80%931992%29.svg) | Public domain | Sadik Kaceli |
+| `flag_anc.png` | [Flag of the African National Congress.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_African_National_Congress.svg) | Public domain | Original: African National Congress Vector: UberHalogen |
+| `flag_ant.png` | [Flag of the Netherlands Antilles (1986-2010).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Netherlands_Antilles_(1986%E2%80%932010).svg) | Public domain | Not stated on Commons |
 | `flag_arg_traditionalism.png` | [Flag of the Argentine Confederation.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Argentine_Confederation.svg) | Public domain | Juan Manuel de Rosas (1793–1877), according to La Gazeta website (vector graphics by Guilherme Paula) |
 | `flag_arm_absolute_monarchy.png` | [Flag of Armenian Kingdom of Cilicia.png](https://commons.wikimedia.org/wiki/File:Flag_of_Armenian_Kingdom_of_Cilicia.png) | Public domain | Orange Tuesday |
 | `flag_arm_communism.png` | [Flag of the Armenian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Armenian_Soviet_Socialist_Republic.svg) | Public domain | Aivazovsky and others |
@@ -37,6 +39,7 @@ else was skipped rather than used.
 | `flag_bgd_provisional_government.png` | [Flag of Bangladesh (1971).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bangladesh_(1971).svg) | CC BY-SA 3.0 | Himasaram / Nirvik12 (Valid SVG Version) |
 | `flag_bgr_absolute_monarchy.png` | [Flag of Kingdom of Bulgaria 1879–1947(23 civil).png](https://commons.wikimedia.org/wiki/File:Flag_of_Kingdom_of_Bulgaria_1879%E2%80%931947%2823_civil%29.png) | CC BY-SA 4.0 | 愛喝奶茶 |
 | `flag_bgr_communism.png` | [Flag of Bulgaria (1971–1990).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bulgaria_(1971%E2%80%931990).svg) | CC BY-SA 3.0 | Scroch |
+| `flag_bhr_1986.png` | [Flag of Bahrain (1972-2002).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bahrain_(1972%E2%80%932002).svg) | Public domain | Hoshie |
 | `flag_bih_communism.png` | [Flag of Bosnia and Herzegovina (1946–1992).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bosnia_and_Herzegovina_(1946%E2%80%931992).svg) | Public domain | Zscout370 |
 | `flag_blr_communism.png` | [Flag of the Byelorussian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Byelorussian_Soviet_Socialist_Republic.svg) | Public domain | Zscout370 , reworked by Pianist |
 | `flag_bol_federation.png` | [Flag of the Peru-Bolivian Confederation.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Peru-Bolivian_Confederation.svg) | CC BY-SA 2.5 | No machine-readable author provided. Huhsunqu assumed (based on copyright claims). |
@@ -283,18 +286,21 @@ else was skipped rather than used.
 | `flag_egy_military_junta.png` | [Flag of Egypt (1953-1958).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Egypt_(1953-1958).svg) | Public domain | Dylam X |
 | `flag_egy_one_party_state.png` | [Flag of the United Arab Republic (1958–1971).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Arab_Republic_(1958%E2%80%931971),_Flag_of_Syria_(1980%E2%80%932024).svg) | Public domain | See File history below for details. For further information |
 | `flag_egy_traditionalism.png` | [Flag of Egypt (1922-1958).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Egypt_%281922-1958%29.svg) | Public domain | Mysid |
+| `flag_epl.png` | [Flag of the EPLF.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_EPLF.svg) | Public domain | Permjak |
 | `flag_eri_federation.png` | [Flag of Eritrea (1952-1961).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Eritrea_(1952-1961).svg) | Public domain | Orange Tuesday (talk) Original uploader was Orange Tuesday at en.wikipedia |
 | `flag_esp_absolute_monarchy.png` | [Flag of Spain (1785–1873, 1875–1931).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Spain_%281785%E2%80%931873%2C_1875%E2%80%931931%29.svg) | CC BY-SA 3.0 | previous version User:Ignaciogavira ; current version HansenBCN , designs from SanchoPanza |
 | `flag_esp_communism.png` | [Flag of the Communist Party of Spain (1930s).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Communist_Party_of_Spain_%281930s%29.svg) | CC0 | Partido Comunista de España Martufellon (vector) |
 | `flag_esp_socialism.png` | [Flag of the Second Spanish Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Second_Spanish_Republic.svg) | Public domain | Marcos Felipe &amp; Valadrem ; SanchoPanzaXXI |
 | `flag_esp_traditionalism.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | Public domain | Ningyou . |
 | `flag_est_communism.png` | [Flag of the Estonian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Estonian_Soviet_Socialist_Republic.svg) | Public domain | First-uploaded SVG file versions authored by Urmas , Nokka |
+| `flag_eth_1986.png` | [Flag of Ethiopia (1975-1987).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_(1975%E2%80%931987).svg) | Public domain | Johannes Rossel |
 | `flag_eth_absolute_monarchy.png` | [Flag of Ethiopia (1897-1936).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_%281897-1936%29.svg) | Public domain | Oren neu dag |
 | `flag_eth_communism.png` | [Flag of Ethiopia (1987–1991).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_%281987%E2%80%931991%29.svg) | CC BY-SA 3.0 | TRAJAN 117 This W3C-unspecified vector image was created with Inkscape . |
 | `flag_eth_liberalism.png` | [Flag of Ethiopia (1897-1936; 1941-1974).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_(1897%E2%80%931974).svg) | Public domain | Oren neu dag |
 | `flag_eth_military_junta.png` | [Flag of Ethiopia (1975–1987).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_%281975%E2%80%931987%29.svg) | Public domain | Johannes Rössel |
 | `flag_fin_absolute_monarchy.png` | [Flag of Finland 1918-1920 (State).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Finland_1918-1920_%28State%29.svg) | Public domain | Original design by Eero Snellman, vectorised by Oraivio |
 | `flag_fji_absolute_monarchy.png` | [Flag of the Kingdom of Fiji.png](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Fiji.png) | CC BY-SA 4.0 | SpanishEmpireMCDXCII |
+| `flag_fml.png` | [Farabundo Martí National Liberation Front former flag.svg](https://commons.wikimedia.org/wiki/File:Farabundo_Mart%C3%AD_National_Liberation_Front_former_flag.svg) | Public domain | Kuskatan |
 | `flag_formable_arab_federation.png` | [Flag of the Arab Federation.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Arab_Federation.svg) | Public domain | Orange Tuesday ( talk ) |
 | `flag_formable_australasia.png` | [Flag of Australia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Australia.svg) | Public domain | Original: Ivor Evans, Leslie John Hawkins, Egbert John Nuttall, Annie Dorrington and Willi |
 | `flag_formable_austria_hungary.png` | [Flag of Austria-Hungary (1869-1918).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Austria-Hungary_%281869-1918%29.svg) | Public domain | Vectorization: Sgt_bilko / Original: Željko Heimer |
@@ -355,6 +361,8 @@ else was skipped rather than used.
 | `flag_fra_absolute_monarchy.png` | [Pavillon royal de la France.svg](https://commons.wikimedia.org/wiki/File:Pavillon_royal_de_la_France.svg) | CC BY-SA 3.0 | Oren neu dag ( talk ) |
 | `flag_fra_provisional_government.png` | [Flag of Free France (1940-1944).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Free_France_(1940-1944).svg) | Public domain | See File history below for details. |
 | `flag_fra_traditionalism.png` | [Pavillon royal de la France.svg](https://commons.wikimedia.org/wiki/File:Pavillon_royal_de_la_France.svg) | CC BY-SA 3.0 | Oren neu dag ( talk ) |
+| `flag_frc.png` | [Flag of the FARC-EP.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_FARC-EP.svg) | CC BY-SA 3.0 | MrPenguin20 |
+| `flag_frt.png` | [Flag of FRETILIN (East Timor).svg](https://commons.wikimedia.org/wiki/File:Flag_of_FRETILIN_(East_Timor).svg) | Public domain | Thommy |
 | `flag_gbr_absolute_monarchy.png` | [Royal Standard of the United Kingdom.svg](https://commons.wikimedia.org/wiki/File:Royal_Standard_of_the_United_Kingdom.svg) | CC BY-SA 4.0 | Own work |
 | `flag_gbr_parliamentary_republic.png` | [Flag of the Commonwealth (1649-1651).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Commonwealth_%281649-1651%29.svg) | Public domain | Guilherme Paula |
 | `flag_geo_communism.png` | [Flag of the Georgian Soviet Socialist Republic (1951–1990).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Georgian_Soviet_Socialist_Republic_%281951%E2%80%931990%29.svg) | Public domain | Dbenbenn , Nokka |
@@ -366,6 +374,7 @@ else was skipped rather than used.
 | `flag_grc_theocratic_rule.png` | [Flag of the Greek Orthodox Church.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Greek_Orthodox_Church.svg) | Public domain | F l a n k e r |
 | `flag_grc_traditionalism.png` | [State Flag of Greece (1863-1924 and 1935-1973).svg](https://commons.wikimedia.org/wiki/File:State_Flag_of_Greece_%281863-1924_and_1935-1973%29.svg) | Public domain | User:peeperman |
 | `flag_gtm_federation.png` | [Flag of the Federal Republic of Central America.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Federal_Republic_of_Central_America.svg) | CC BY-SA 2.5 | Huhsunqu |
+| `flag_hkg_1986.png` | [Flag of Hong Kong (1959-1997).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Hong_Kong_(1959%E2%80%931997).svg) | Public domain | Original: College of Arms Vector: Zscout370 |
 | `flag_hms_insignia.png` | [Flag of Hamas (3-2).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Hamas_(3-2).svg) | Public domain | Sangjinhwa |
 | `flag_hnd_federation.png` | [Flag of the Federal Republic of Central America.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Federal_Republic_of_Central_America.svg) | CC BY-SA 2.5 | Huhsunqu |
 | `flag_hrv_absolute_monarchy.png` | [Flag of the Triune Kingdom of Croatia, Slavonia and Dalmatia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Triune_Kingdom_of_Croatia%2C_Slavonia_and_Dalmatia.svg) | CC0 | Samhanin |
@@ -412,6 +421,7 @@ else was skipped rather than used.
 | `flag_kaz_absolute_monarchy.png` | [Flag of Karluk Khanate.png](https://commons.wikimedia.org/wiki/File:Flag_of_Karluk_Khanate.png) | CC BY-SA 4.0 | Historical Dimash |
 | `flag_kaz_communism.png` | [Flag of the Kazakh Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kazakh_Soviet_Socialist_Republic.svg) | Public domain | No machine-readable author provided. Urmas assumed (based on copyright claims). |
 | `flag_kgz_communism.png` | [Flag of the Kirghiz Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kirghiz_Soviet_Socialist_Republic.svg) | Public domain | unattributed |
+| `flag_khm_1986.png` | [Flag of the People's Republic of Kampuchea.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_People%27s_Republic_of_Kampuchea.svg) | Public domain | See File History, below, for details. |
 | `flag_khm_communism.png` | [Flag of Democratic Kampuchea.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Democratic_Kampuchea.svg) | Public domain | This (SVG on base of source) was created by me. See File History , below, for details. |
 | `flag_khm_liberalism.png` | [Flag of the Khmer Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Khmer_Republic.svg) | Public domain | Himasaram |
 | `flag_khm_military_junta.png` | [Flag of State of Cambodia.png](https://commons.wikimedia.org/wiki/File:Flag_of_State_of_Cambodia.png) | CC BY-SA 4.0 | SabahanTofu |
@@ -429,7 +439,7 @@ else was skipped rather than used.
 | `flag_lka_dominion.png` | [Flag of Ceylon (1948–1951).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ceylon_%281948%E2%80%931951%29.svg) | Public domain | Zscout370 |
 | `flag_lka_theocratic_rule.png` | [Buddhist flag.svg](https://commons.wikimedia.org/wiki/File:Buddhist_flag.svg) | Public domain | Jon Harald Søby |
 | `flag_lka_traditionalism.png` | [Flag of Ceylon (1951-1972).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ceylon_(1951%E2%80%931972).svg) | Public domain | Thommy |
-| `flag_lso_liberalism.png` | [Flag of Lesotho (1966–1987).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Lesotho_(1966%E2%80%931987).svg) | CC BY-SA 3.0 | Zscout370 |
+| `flag_lso_1966.png` | [Flag of Lesotho (1966–1987).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Lesotho_(1966%E2%80%931987).svg) | CC BY-SA 3.0 | Zscout370 |
 | `flag_lso_military_junta.png` | [Flag of Lesotho (1987–2006).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Lesotho_(1987%E2%80%932006).svg) | Public domain | Courtesy an e-mail from the author of xrmap - modifications by Denelson83 - uploaded by Zscout370 |
 | `flag_ltu_communism.png` | [Flag of the Lithuanian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Lithuanian_Soviet_Socialist_Republic.svg) | Public domain | unattributed |
 | `flag_lva_communism.png` | [Flag of the Latvian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Latvian_Soviet_Socialist_Republic.svg) | Public domain | Denelson83 , Urmas , Nokka , Great Brightstar |
@@ -460,6 +470,7 @@ else was skipped rather than used.
 | `flag_nzl_traditionalism.png` | [Flag of the United Tribes of New Zealand.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Tribes_of_New_Zealand.svg) | CC BY-SA 2.5 | No machine-readable author provided. Greentubing assumed (based on copyright claims). |
 | `flag_pak_theocratic_rule.png` | [Jamaat-e-Islami Pakistan Flag.svg](https://commons.wikimedia.org/wiki/File:Jamaat-e-Islami_Pakistan_Flag.svg) | Public domain | SVG by Ali Zifan |
 | `flag_pan_traditionalism.png` | [Flag of Gran Colombia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Gran_Colombia.svg) | CC BY-SA 3.0 | Milenioscuro |
+| `flag_pci.png` | [Flag of the Trust Territory of the Pacific Islands.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Trust_Territory_of_the_Pacific_Islands.svg) | CC0 | Not stated on Commons |
 | `flag_per_federation.png` | [Flag of the Peru-Bolivian Confederation.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Peru-Bolivian_Confederation.svg) | CC BY-SA 2.5 | No machine-readable author provided. Huhsunqu assumed (based on copyright claims). |
 | `flag_phl_at_war.png` | [War Flag of the Philippines.svg](https://commons.wikimedia.org/wiki/File:War_Flag_of_the_Philippines.svg) | Public domain | See File history below for details. |
 | `flag_pol_absolute_monarchy.png` | [Flag of the Polish-Lithuanian Commonwealth (2-3).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Polish-Lithuanian_Commonwealth_%282-3%29.svg) | CC BY-SA 4.0 | 愛喝奶茶 |
@@ -471,6 +482,7 @@ else was skipped rather than used.
 | `flag_prt_socialism.png` | [Flag of Portugal (1830–1910).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Portugal_%281830%E2%80%931910%29.svg) | Public domain | Tonyjeff , based on ancient national symbol. |
 | `flag_prt_traditionalism.png` | [Flag Portugal (1830).svg](https://commons.wikimedia.org/wiki/File:Flag_Portugal_%281830%29.svg) | Public domain | Tonyjeff , based on ancient national symbol. |
 | `flag_pyf_absolute_monarchy.png` | [Flag of the Kingdom of Bora Bora (1837-1842).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Bora_Bora_%281837-1842%29.svg) | Public domain | Ivan Sache |
+| `flag_rnm.png` | [Flag of RENAMO.svg](https://commons.wikimedia.org/wiki/File:Flag_of_RENAMO.svg) | CC0 | Germenfer |
 | `flag_rou_absolute_monarchy.png` | [Flag of the Kingdom of Romania.png](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Romania.png) | CC BY-SA 3.0 | Gneisenauu |
 | `flag_rou_communism.png` | [Flag of Romania (1965–1989).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Romania_(1965%E2%80%931989).svg) | Public domain | Various, see File History below for details. |
 | `flag_rus_absolute_monarchy.png` | [Flag of Russia (1914–1917).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Russia_%281914%E2%80%931917%29.svg) | Public domain | Srg36 |
@@ -483,12 +495,14 @@ else was skipped rather than used.
 | `flag_slv_federation.png` | [Flag of the Federal Republic of Central America.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Federal_Republic_of_Central_America.svg) | CC BY-SA 2.5 | Huhsunqu |
 | `flag_slv_socialism.png` | [The flag of the Farabundo Martí National Liberation Front (FMLN).svg](https://commons.wikimedia.org/wiki/File:The_flag_of_the_Farabundo_Mart%C3%AD_National_Liberation_Front_(FMLN).svg) | Public domain | MrPenguin20 |
 | `flag_smo.png` | [Flag of the Order of St. John (various).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Order_of_St._John_(various).svg) | Public domain | Zscout370 |
+| `flag_snp.png` | [Flag of PCP-Sendero Luminoso.svg](https://commons.wikimedia.org/wiki/File:Flag_of_PCP-Sendero_Luminoso.svg) | Public domain | Cesar David MP |
+| `flag_spl.png` | [Flag of the SPLA (until 2011).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_SPLA_(until_2011).svg) | CC BY-SA 3.0 | MrPenguin20 |
 | `flag_srb_absolute_monarchy.png` | [State Flag of Serbia (1882-1918).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Serbia_(1882%E2%80%931918).svg) | CC BY-SA 3.0 | Guilherme Paula |
 | `flag_srb_communism.png` | [Flag of Yugoslavia (1946–1992).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Yugoslavia_%281946%E2%80%931992%29.svg) | Public domain | Flag designed by Đorđe Andrejević-Kun [3] SVG coding: Zscout370 |
 | `flag_svk_communism.png` | [Flag of Slovakia (1939–1945).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Slovakia_%281939%E2%80%931945%29.svg) | Public domain | DarkEvil , PhiLiP |
 | `flag_svn_communism.png` | [Flag of the Socialist Republic of Slovenia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Slovenia_(1945%E2%80%931991).svg) | Public domain | No machine-readable author provided. Zscout370 assumed (base |
 | `flag_swe_absolute_monarchy.png` | [Royal standard of Sweden.svg](https://commons.wikimedia.org/wiki/File:Royal_standard_of_Sweden.svg) | CC BY-SA 4.0 | Sodacan |
-| `flag_syc_liberalism.png` | [Flag of Seychelles (1976–1977).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seychelles_(1976%E2%80%931977).svg) | Public domain | No machine-readable author provided. |
+| `flag_syc_1976.png` | [Flag of Seychelles (1976–1977).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seychelles_(1976%E2%80%931977).svg) | Public domain | No machine-readable author provided. |
 | `flag_syc_socialism.png` | [Flag of Seychelles (1977–1996).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seychelles_(1977%E2%80%931996).svg) | Public domain | No machine-readable author provided. |
 | `flag_syr_absolute_monarchy.png` | [Flag of Kingdom of Syria (1920-03-08 to 1920-07-24).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Kingdom_of_Syria_%281920-03-08_to_1920-07-24%29.svg) | Public domain | Ch1902 |
 | `flag_syr_federation.png` | [Flag of the United Arab Republic (1958–1971), Flag of Syria (1980–2024).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Arab_Republic_(1958%E2%80%931971),_Flag_of_Syria_(1980%E2%80%932024).svg) | Public domain | See File history below for details. For further informations, see also: en:Syrian Arab Republic and the en:United Arab Republic. |
@@ -508,6 +522,8 @@ else was skipped rather than used.
 | `flag_tza_traditionalism.png` | [Flag of Tanganyika (1961-1964).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Tanganyika_(1961%E2%80%931964).svg) | CC BY-SA 3.0 | Mysid |
 | `flag_uga_absolute_monarchy.png` | [Flag of Buganda.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Buganda.svg) | Public domain | Mysid |
 | `flag_ukr_communism.png` | [Flag of the Ukrainian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Ukrainian_Soviet_Socialist_Republic.svg) | Public domain | Zscout370 and others. All authors are listed in the "File versions" section below. |
+| `flag_uni.png` | [Flag of UNITA.svg](https://commons.wikimedia.org/wiki/File:Flag_of_UNITA.svg) | Public domain | Ceresnet |
+| `flag_urn.png` | [Flag of the Guatemalan National Revolutionary Unity.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Guatemalan_National_Revolutionary_Unity.svg) | Public domain | MrPenguin20 |
 | `flag_usa_traditionalism.png` | [Flag of the United States (1777-1795).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_United_States_%281777-1795%29.svg) | Public domain | Jacobolus (SVG file) · Raster 2: TRAJAN 117 Vector: Mliu92 |
 | `flag_uzb_communism.png` | [Flag of the Uzbek Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Uzbek_Soviet_Socialist_Republic.svg) | Public domain | Denelson83 , Urmas , Nokka |
 | `flag_vat_absolute_monarchy.png` | [Flag of the Papal States (pre 1808).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Papal_States_(pre_1808).svg) | Public domain | User:Dinozzo2005 |
@@ -516,6 +532,7 @@ else was skipped rather than used.
 | `flag_vnm_absolute_monarchy.png` | [Flag of the Empire of Vietnam (1945).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Empire_of_Vietnam_(1945).svg) | Public domain | Great Brightstar |
 | `flag_vnm_communism.png` | [Flag of Vietnam.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Vietnam.svg) | Public domain | See File history below for details. |
 | `flag_vnm_liberalism.png` | [Flag of South Vietnam.svg](https://commons.wikimedia.org/wiki/File:Flag_of_South_Vietnam.svg) | Public domain | (many, see history) |
+| `flag_yem_1986.png` | [Flag of the Yemen Arab Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Yemen_Arab_Republic.svg) | Public domain | B1mbo |
 | `flag_yem_absolute_monarchy.png` | [Flag of the Mutawakkilite Kingdom of Yemen.png](https://commons.wikimedia.org/wiki/File:Flag_of_the_Mutawakkilite_Kingdom_of_Yemen.png) | CC BY-SA 4.0 | Abo Yemen |
 | `flag_yem_communism.png` | [Flag of South Yemen.svg](https://commons.wikimedia.org/wiki/File:Flag_of_South_Yemen.svg) | Public domain | National Front - الجبهة القومية |
 | `flag_yem_federation.png` | [Flag of the Federation of South Arabia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Federation_of_South_Arabia.svg) | Public domain | R-41 |

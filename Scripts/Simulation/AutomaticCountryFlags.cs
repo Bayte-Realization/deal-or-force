@@ -79,17 +79,84 @@ public static partial class FlagCatalog
         return hash.ToHashCode();
     }
     private static readonly Dictionary<string, bool> AutomaticVariantArt = new(StringComparer.OrdinalIgnoreCase);
+    private static HashSet<string> _creditedFlagFiles;
+    private static readonly string[] LegacyTemplateSuffixes =
+        { "_communism", "_fascism", "_theocracy", "_absolute_monarchy" };
+
+    internal static void ResetAutomaticVariantArtCache()
+    {
+        AutomaticVariantArt.Clear();
+        _creditedFlagFiles = null;
+    }
+
+    private static HashSet<string> CreditedFlagFiles()
+    {
+        if (_creditedFlagFiles is not null) return _creditedFlagFiles;
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var creditsPath = GameDataLoader.FindDataFile("gfx", "CREDITS.md");
+            if (!string.IsNullOrWhiteSpace(creditsPath) && File.Exists(creditsPath))
+            {
+                foreach (var line in File.ReadLines(creditsPath))
+                {
+                    var at = 0;
+                    while ((at = line.IndexOf("`flag_", at, StringComparison.OrdinalIgnoreCase)) >= 0)
+                    {
+                        var end = line.IndexOf('`', at + 1);
+                        if (end <= at + 1) break;
+                        var name = line[(at + 1)..end];
+                        if (name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                            set.Add(Path.GetFileNameWithoutExtension(name));
+                        at = end + 1;
+                    }
+                }
+            }
+        }
+        catch (IOException) { }
+        return _creditedFlagFiles = set;
+    }
+
+    private static bool IsUncreditedLegacyTemplate(string file)
+    {
+        if (string.IsNullOrEmpty(file) || !file.StartsWith("flag_", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var isTemplate = false;
+        foreach (var suffix in LegacyTemplateSuffixes)
+        {
+            if (!file.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) continue;
+            var stem = file[..^suffix.Length];
+            // flag_<3-char> or flag_formable_<id>
+            if ((stem.Length == 8 && stem.IndexOf('_', 5) < 0) ||
+                stem.StartsWith("flag_formable_", StringComparison.OrdinalIgnoreCase))
+            {
+                isTemplate = true;
+                break;
+            }
+        }
+        if (!isTemplate) return false;
+        var credited = CreditedFlagFiles();
+        return credited.Count > 0 && !credited.Contains(file);
+    }
 
     /// <summary>A national identity does not freeze its artwork forever. Matching authored
     /// variants outrank the base flag; legacy workshop placeholders do not. Previews and
     /// live countries use this same list. No assets are removed from mods or saves.</summary>
     private static List<string> AutomaticCountryVariants(Campaign c, Nation n, List<string> names)
     {
-        if (!KeepsNationalIdentity(n) || !string.IsNullOrEmpty(n.FormedNationId)) return names;
-        var stem = "flag_" + Slug(n.Tag);
-        var explicitSprites = new List<string>(); AddRegimeFlags(c, n, explicitSprites);
+        if (!KeepsNationalIdentity(n)) return names;
         var custom = string.IsNullOrWhiteSpace(n.CustomFlag) ? "" : Slug(n.CustomFlag);
         if (custom.Length > 0 && !custom.StartsWith("flag_", StringComparison.Ordinal)) custom = "flag_" + custom;
+        var explicitSprites = new List<string>(); AddRegimeFlags(c, n, explicitSprites);
+        if (!string.IsNullOrEmpty(n.FormedNationId))
+        {
+            var formableStem = "flag_formable_" + Slug(n.FormedNationId) + "_";
+            names.RemoveAll(name => name.StartsWith(formableStem, StringComparison.OrdinalIgnoreCase) &&
+                name != custom && !explicitSprites.Contains(name) &&
+                SpriteCatalog.Has(name) && !HasAutomaticVariantArt(name));
+            return names;
+        }
+        var stem = "flag_" + Slug(n.Tag);
         bool OwnVariant(string name) => name.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase);
         names.RemoveAll(name => OwnVariant(name) && name != custom && !explicitSprites.Contains(name) &&
             SpriteCatalog.Has(name) && !HasAutomaticVariantArt(name));
@@ -105,10 +172,12 @@ public static partial class FlagCatalog
         var file = Path.GetFileNameWithoutExtension(path);
         if (file.StartsWith("flag_ideology_", StringComparison.OrdinalIgnoreCase) || file.StartsWith("flag_government_", StringComparison.OrdinalIgnoreCase))
             return AutomaticVariantArt[path] = false;
-        // These exact 192x120 base-game exports are the legacy workshop template set.
+        // These exact 192x120 base-game exports — and their 4x upscaled 768x512/768x480
+        // copies that were never sourced in CREDITS.md — are the legacy procedural template set.
         // Explicit regime rules and packages' own paths remain free to use pixel artwork.
         const string basePrefix = "res://game/";
         if (!path.StartsWith(basePrefix, StringComparison.Ordinal) || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return true;
+        if (IsUncreditedLegacyTemplate(file)) return AutomaticVariantArt[path] = false;
         try
         {
             using var input = File.OpenRead(Path.Combine(GameDataLoader.DataFolder(), path[basePrefix.Length..]));

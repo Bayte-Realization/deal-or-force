@@ -159,7 +159,7 @@ public static partial class FlagCatalog
         GenericTags.Clear();
         ContextRules.Clear();
         RegimeFlags.Clear();
-        AutomaticVariantArt.Clear();
+        ResetAutomaticVariantArtCache();
         Identities.Clear();
         Aliases.Clear();
         Native.Clear();

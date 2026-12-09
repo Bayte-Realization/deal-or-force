@@ -1,0 +1,12 @@
+{
+  "sprites": {
+    "flag_sov": "res://game/gfx/flags/flag_formable_soviet_union.png",
+    "flag_csk": "res://game/gfx/flags/flag_formable_czechoslovakia.png",
+    "flag_ddr": "res://game/gfx/flags/flag_deu_communism.png",
+    "flag_yug": "res://game/gfx/flags/flag_yug_communism.png",
+    "flag_ymd": "res://game/gfx/flags/flag_yem_communism.png",
+    "flag_cdk": "res://game/gfx/flags/flag_khm_communism.png",
+    "flag_ysp": "res://game/gfx/flags/flag_yem_communism.png",
+    "flag_nra": "res://game/gfx/flags/flag_uga.png"
+  }
+}

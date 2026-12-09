@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://v5pr23eswtm5"
-path="res://.godot/imported/flag_syc_liberalism.png-f04f2fbd33323126c81da5df4efd4d83.ctex"
+path="res://.godot/imported/flag_syc_1976.png-5aa972bf208d9168c2b723f4a5ab9742.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://game/gfx/flags/flag_syc_liberalism.png"
-dest_files=["res://.godot/imported/flag_syc_liberalism.png-f04f2fbd33323126c81da5df4efd4d83.ctex"]
+source_file="res://game/gfx/flags/flag_syc_1976.png"
+dest_files=["res://.godot/imported/flag_syc_1976.png-5aa972bf208d9168c2b723f4a5ab9742.ctex"]
 
 [params]
 
