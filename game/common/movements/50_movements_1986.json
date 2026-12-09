@@ -1,5 +1,5 @@
 // The landless movements of 1 January 1986 (history/conflicts/1986/00_wars.json, "movements" without a war):
-// Solidarity, the African National Congress, the Free Papua Movement, FRETILIN and the PLO. The fields
+// Solidarity, the African National Congress, the Free Papua Movement, FRETILIN, the PLO and Hezbollah. The fields
 // are 00_movements.json's; "worlds": ["1986"] keeps each to the world of that year - Solidarity is not
 // founded in 2024's, nor Hamas (00_movements.json) in 1986's. The insurgencies at war that morning are
 // factions with ground (history/factions/1986/00_factions.json).
@@ -183,6 +183,43 @@
       "TUN",
       "CUB",
       "YUG"
+    ]
+  },
+  "hezbollah_1986": {
+    "tag": "HZB",
+    "name": "Hezbollah",
+    "description": "The Shia party of God, founded in the Bekaa in 1982 with Iranian Revolutionary Guards behind it, fighting the Israeli occupation of the south and the other militias of a country with no government that governs.",
+    "colour": "#f0c800",
+    "worlds": [
+      "1986"
+    ],
+    "peoples": [
+      "arab_levantine"
+    ],
+    "faiths": [
+      "shia"
+    ],
+    "headquarters": "lb_bi",
+    "homeland": [
+      "lb_bi"
+    ],
+    "support": {
+      "lb_bi": 0.28
+    },
+    "sponsors": {
+      "IRN": 0.08,
+      "SYR": 0.02
+    },
+    "treasury": 0.08,
+    "cadres": 5000,
+    "legitimacy": 0.3,
+    "government": "theocracy",
+    "ideology": "theocratic_rule",
+    "state_name": "Lebanon",
+    "traits": [
+      "armed_wing",
+      "tunnel_network",
+      "charity_network"
     ]
   }
 }

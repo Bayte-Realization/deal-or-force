@@ -462,57 +462,6 @@
       "war_support": 0.85
     },
     {
-      "id": "hezbollah_1986",
-      "tag": "HZB",
-      "name": "Hezbollah",
-      "parent": "LBN",
-      "colour": "#ffd400",
-      "description": "The Shia party of God, founded in the Bekaa in 1982 with Iranian Revolutionary Guards behind it, fighting the Israeli occupation of the south and the other militias of a country with no government that governs.",
-      "capital": "Baalbek",
-      "capital_at": [
-        36.2,
-        34.0
-      ],
-      "government": "theocracy",
-      "ideology": "theocratic_rule",
-      "peoples": [
-        "arab_levantine"
-      ],
-      "areas": [
-        [
-          [
-            35.9,
-            33.7
-          ],
-          [
-            36.6,
-            33.7
-          ],
-          [
-            36.6,
-            34.4
-          ],
-          [
-            35.9,
-            34.4
-          ]
-        ]
-      ],
-      "relation": "war",
-      "war_name": "Lebanese Civil War",
-      "fighters": 5000,
-      "militia": 2,
-      "stability": 0.5,
-      "war_support": 0.9,
-      "patrons": [
-        "IRN",
-        "SYR"
-      ],
-      "parent_allies": [
-        "ISR"
-      ]
-    },
-    {
       "id": "contras",
       "tag": "CNT",
       "name": "Nicaraguan Democratic Force",
@@ -1253,24 +1202,6 @@
       "war": [
         "ETH",
         "EPL"
-      ],
-      "level": 1
-    },
-    {
-      "sponsor": "IRN",
-      "client": "HZB",
-      "war": [
-        "LBN",
-        "HZB"
-      ],
-      "level": 3
-    },
-    {
-      "sponsor": "SYR",
-      "client": "HZB",
-      "war": [
-        "LBN",
-        "HZB"
       ],
       "level": 1
     },

@@ -57,6 +57,17 @@ public static class Scenario1986Tests
         }
         Check(CampaignFingerprint.Of(Campaign.CreateBootstrap(42)) == Base2024Seed42DayZero,
             "after the 1986 world in the same process, 2024 opens with its recorded fingerprint");
+
+        // A flag kept for an old regime is not the flag of the same country in 2024 because the
+        // ideology names match: Lesotho's 1966 flag, the Mali Federation's, the State of Burma's
+        // and Seychelles' of 1976 flew over 2024 until 9 December 2026.
+        var world2024 = Campaign.CreateBootstrap(42);
+        new ModLoader().ApplyCampaignData(world2024);
+        foreach (var tag in new[] { "LSO", "MLI", "MMR", "SYC", "CHN", "LAO" })
+        {
+            var flag = world2024.NationByTag(tag) is { } nation ? FlagCatalog.Resolve(world2024, nation) : "";
+            Check(flag == "flag_" + tag.ToLowerInvariant(), $"2024's {tag} flies its own flag of today ({flag})");
+        }
     }
 
     private static void One(int seed, int days)
@@ -207,7 +218,7 @@ public static class Scenario1986Tests
         // The insurgencies of 1986 are at war on the first morning, with their patrons' armies beside them.
         var factionTags = Factions.All.Where(f => f.Date.Length == 0).Select(f => f.Tag).ToList();
         var unborn = factionTags.Where(tag => campaign.NationByTag(tag) is not { } n || !campaign.HasOwnedLand(n)).ToList();
-        Check(factionTags.Count >= 20 && unborn.Count == 0,
+        Check(factionTags.Count >= 19 && unborn.Count == 0,
             $"the {factionTags.Count} insurgencies of the first morning stand on ground of their own" + (unborn.Count > 0 ? ": not " + string.Join(", ", unborn) : ""));
         var day0Wars = campaign.Wars.Where(w => !w.Ended).ToList();
         Console.WriteLine($"INFO scenario 1986 seed {seed}: {day0Wars.Count} wars on the first morning: " + string.Join(", ", day0Wars.Select(w => w.Name)));
@@ -233,14 +244,87 @@ public static class Scenario1986Tests
             var war = day0Wars.FirstOrDefault(w => w.CivilConflict && w.Involves(campaign.NationByTag(government).Id));
             Check(war is not null && war.Involves(campaign.NationByTag(ally).Id), $"{ally} fights {government}'s civil war on the government's side");
         }
-        var movements1986 = new[] { "solidarity", "anc_1986", "opm", "fretilin", "plo_1986" };
+        var movements1986 = new[] { "solidarity", "anc_1986", "opm", "fretilin", "plo_1986", "hezbollah_1986" };
         var missingMovements = movements1986.Where(id => !campaign.Nations.Any(n => n.Movement?.Id == id)).ToList();
-        Check(missingMovements.Count == 0, "Solidarity, the ANC, the OPM, FRETILIN and the PLO are movements" +
+        Check(missingMovements.Count == 0, "Solidarity, the ANC, the OPM, FRETILIN, the PLO and Hezbollah are movements" +
                                            (missingMovements.Count > 0 ? ": missing " + string.Join(", ", missingMovements) : ""));
-        var leaked = campaign.Nations.Where(n => n.Movement?.Id is "tehrik_i_taliban_pakistan" or "iswap" or "chechen_republic_of_ichkeria" or "hamas")
+        var leaked = campaign.Nations.Where(n => n.Movement?.Id is "tehrik_i_taliban_pakistan" or "iswap" or "chechen_republic_of_ichkeria" or "hamas" or "hezbollah" or "islamic_state" or "kataib_hezbollah")
             .Select(n => n.Movement.Id).ToList();
-        Check(leaked.Count == 0, "2024's movements (the Pakistani Taliban, ISWAP, Ichkeria, Hamas) are not founded in 1986" +
+        Check(leaked.Count == 0, "2024's movements (TTP, ISWAP, Ichkeria, Hamas, ISIS, 2024 Hezbollah) are not founded in 1986" +
                                  (leaked.Count > 0 ? ": " + string.Join(", ", leaked) : ""));
+        var lbn = campaign.NationByTag("LBN");
+        var lbBi = campaign.States.FirstOrDefault(s => s.Id == "lb_bi");
+        Check(lbn is not null && lbBi is not null && lbBi.NationId == "LBN" && campaign.HasOwnedLand(lbn),
+            "Lebanon keeps all of Lebanon on Day 0 while Hezbollah operates as an armed movement");
+
+        // Primary cultures: every country, faction and movement resolves to a real culture from DemographyCatalog (never Sov/Ddr/Csk/Yug).
+        var badCultures = campaign.Nations
+            .Where(n => campaign.HasOwnedLand(n) || n.Movement is { Dissolved: false })
+            .Select(n => (n.Tag, Cul: DemographyCatalog.PrimaryCulture(n.Tag)))
+            .Where(x => DemographyCatalog.Culture(x.Cul) is null)
+            .Select(x => $"{x.Tag}->{x.Cul}")
+            .ToList();
+        Check(badCultures.Count == 0,
+            "every country, faction and movement in 1986 has a valid primary culture" +
+            (badCultures.Count > 0 ? ": " + string.Join(", ", badCultures.Take(12)) : ""));
+        Check(DemographyCatalog.PrimaryCulture(sov.Tag) == "russian" &&
+              DemographyCatalog.PrimaryCulture(ddr.Tag) == "german" &&
+              DemographyCatalog.PrimaryCulture(csk.Tag) == "czech" &&
+              DemographyCatalog.PrimaryCulture(yug.Tag) == "serbian" &&
+              DemographyCatalog.PrimaryCulture(ymd.Tag) == "arab_yemeni",
+            "SOV/DDR/CSK/YUG/YMD primary cultures are real peoples, not country tags");
+
+        // Historical 1986 & anti-placeholder flags across countries and movements.
+        var expectedFlags = new (string Tag, string[] AllowedSprites)[]
+        {
+            ("SOV", new[] { "flag_formable_soviet_union", "flag_sov" }),
+            ("CSK", new[] { "flag_formable_czechoslovakia", "flag_csk" }),
+            ("DDR", new[] { "flag_deu_communism", "flag_ddr" }),
+            ("YUG", new[] { "flag_yug_communism", "flag_yug", "flag_formable_yugoslavia_communism" }),
+            ("YMD", new[] { "flag_yem_communism", "flag_ymd" }),
+            ("CHN", new[] { "flag_chn" }),
+            ("LAO", new[] { "flag_lao" }),
+            ("HZB", new[] { "flag_hzb" }),
+            ("ZAF", new[] { "flag_zaf_traditionalism" }),
+            ("ETH", new[] { "flag_eth_1986" }),
+            ("IRQ", new[] { "flag_irq_one_party_state" }),
+            ("HUN", new[] { "flag_hun" }),
+            ("KHM", new[] { "flag_khm_1986" }),
+            ("ANT", new[] { "flag_ant" }),
+            ("PCI", new[] { "flag_pci" }),
+            ("HKG", new[] { "flag_hkg_1986" }),
+            ("YEM", new[] { "flag_yem_1986" }),
+            ("BHR", new[] { "flag_bhr_1986" }),
+            ("MAC", new[] { "flag_prt" }),
+            ("MLI", new[] { "flag_mli" }),
+            ("LSO", new[] { "flag_lso_1966" }),
+            // The insurgencies and movements fly their own banners, not a people's template or their enemy's flag.
+            ("UNI", new[] { "flag_uni" }),
+            ("ANC", new[] { "flag_anc" }),
+            ("SPL", new[] { "flag_spl" }),
+            ("FML", new[] { "flag_fml" }),
+            ("SNP", new[] { "flag_snp" }),
+            ("EPL", new[] { "flag_epl" }),
+            ("FRC", new[] { "flag_frc" }),
+            ("FRT", new[] { "flag_frt" }),
+            ("RNM", new[] { "flag_rnm" }),
+            ("URN", new[] { "flag_urn" }),
+            ("NRA", new[] { "flag_nra" })
+        };
+        foreach (var (tag, allowed) in expectedFlags)
+        {
+            var n = campaign.NationByTag(tag);
+            var resolved = FlagCatalog.Resolve(campaign, n!);
+            Check(n is not null && allowed.Contains(resolved, StringComparer.Ordinal),
+                $"1986 flag for {tag} is historical ({resolved})");
+        }
+        var provFallbacks = campaign.Nations
+            .Where(n => (campaign.HasOwnedLand(n) || n.Movement is { Dissolved: false }) &&
+                        (string.IsNullOrEmpty(FlagCatalog.Resolve(campaign, n)) ||
+                         FlagCatalog.NeedsRegionalBanner(campaign, n, FlagCatalog.Resolve(campaign, n))))
+            .Select(n => $"{n.Tag}->{FlagCatalog.Resolve(campaign, n)}")
+            .ToList();
+        Console.WriteLine($"INFO scenario 1986 provisional/fallback flags ({provFallbacks.Count}): {string.Join(", ", provFallbacks.Take(20))}");
 
         // Every country, faction and movement of this world reads in Russian, in the names of 1986.
         var spoken = Loc.Language;
@@ -280,7 +364,7 @@ public static class Scenario1986Tests
         // Seventeen with the 1986 order of battle: the governments' real armies overrun the one- or
         // two-province insurgencies (ETA, the Provisional IRA, the Punjab, Peru, El Salvador, the contras,
         // the New People's Army) within the month. Keeping them going is the era AI's work, not done yet.
-        Check(day30Wars >= 16, $"the larger wars are still open on day 30 ({day30Wars})");
+        Check(day30Wars >= 15, $"the larger wars are still open on day 30 ({day30Wars})");
         Check(campaign.Armies.Count(a => a.NationId == sov.Id && InAfghanistan(a)) >= 4, "the Soviet army is still in Afghanistan on day 30");
         var fault = ScenarioWorldCheck.Run(campaign, Math.Max(0, days - 30));
         Check(fault is null, $"seed {seed}: {days} days run without a fault ({(DateTime.UtcNow - started).TotalSeconds:0} s): {fault}");
@@ -299,6 +383,11 @@ public static class Scenario1986Tests
         Check(loaded is not null && loaded.OwnWorld && loaded.ScenarioId == Id && loaded.HistoryFolder == Id && loaded.Date.Year == campaign.Date.Year,
             "a save keeps the 1986 world and its date");
         Check(ScenarioHistory.Folder == Id && loaded.NationByTag("SOV") is not null, "and loading it reads 1986's history again");
+        Check(DemographyCatalog.PrimaryCulture("SOV") == "russian" &&
+              DemographyCatalog.PrimaryCulture("DDR") == "german" &&
+              DemographyCatalog.PrimaryCulture("CSK") == "czech" &&
+              DemographyCatalog.PrimaryCulture("YUG") == "serbian",
+            "saving and reloading 1986 preserves real primary cultures");
     }
 
     /// <summary>
