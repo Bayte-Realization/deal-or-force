@@ -11,6 +11,26 @@ namespace DealOrForce.Simulation;
 /// the ribbon cannot disagree with the top panel; the planned figure is for the moment a slider has
 /// moved and the next weekly pass has not yet settled it.
 /// </summary>
+/// <summary>
+/// Authoritative itemized revenue/expense breakdown reconciled to <see cref="BudgetReading.Balance"/>
+/// and <see cref="Nation.WeeklyBalance"/>. Returned by <see cref="BudgetReading.BreakdownOf"/>.
+/// </summary>
+public readonly record struct BudgetBreakdown(
+    float Taxes,
+    float Tariffs,
+    float TradeSoe,
+    float TotalRevenue,
+    float Military,
+    float Admin,
+    float Policing,
+    float Welfare,
+    float Education,
+    float Healthcare,
+    float DebtService,
+    float ForeignAidOther,
+    float TotalExpenses,
+    float NetBalance);
+
 public readonly struct BudgetReading
 {
     public readonly float Revenue;
@@ -62,4 +82,11 @@ public readonly struct BudgetReading
                     : nation.WeeklyBalance + planned.Balance - nation.SettledPlanBalance,
                 planned);
     }
+
+    /// <summary>
+    /// Authoritative itemized Revenue &amp; Expense breakdown reconciled to <see cref="Of"/> (<see cref="Balance"/> == <see cref="Nation.WeeklyBalance"/>).
+    /// Zero heap allocations.
+    /// </summary>
+    public static BudgetBreakdown BreakdownOf(Nation nation, float weeklyOutput, bool atWar) =>
+        nation is null ? default : BudgetCore.ComputeBreakdown(nation, weeklyOutput, atWar, Of(nation, weeklyOutput, atWar));
 }

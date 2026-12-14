@@ -29,6 +29,17 @@ public sealed partial class Nation
     public int NuclearDoctrineDay = -100000;
     /// <summary>Bilateral strategic arms control pacts: partner NationId -> expiry ElapsedDay.</summary>
     public Dictionary<int, int> ArmsControlPacts = new();
+    /// <summary>Separate cooldown tracking for tactical vs strategic nuclear strikes (PortAlpha 0.11.0.0).</summary>
+    public int LastTacticalStrikeDay = -100000;
+    public int LastStrategicStrikeDay = -100000;
+    /// <summary>Tactical &amp; strategic nuclear warhead stockpiles &amp; capacities (-1 = uninitialized lazy default by tier).</summary>
+    public int TacticalWarheads = -1;
+    public int StrategicWarheads = -1;
+    public int TacticalWarheadCapacity = -1;
+    public int StrategicWarheadCapacity = -1;
+    /// <summary>Cumulative launches &amp; successful SAM/ABM interceptions recorded for telemetry &amp; fingerprinting.</summary>
+    public int NuclearStrikesLaunched;
+    public int NuclearInterceptions;
 }
 
 public sealed partial class Defines
@@ -67,7 +78,15 @@ public sealed partial class Defines
     /// with everybody not allied, and how long the world stays at DEFCON 2 or worse afterwards.
     /// </summary>
     public float NuclearStrikeCost { get; set; } = 25f;
-    public int NuclearStrikeCooldownDays { get; set; } = 365;
+    public int NuclearStrikeCooldownDays { get; set; } = 10;
+    public int NuclearTacticalStrikeCooldownDays { get; set; } = 10;
+    public int NuclearStrategicStrikeCooldownDays { get; set; } = 25;
+    public int NuclearTacticalInitialStockpile { get; set; } = 12;
+    public int NuclearStrategicInitialStockpile { get; set; } = 6;
+    public int NuclearWarheadRegenDays { get; set; } = 30;
+    public float NuclearAbmMaxIntercept { get; set; } = 0.65f;
+    public float NuclearPreemptiveNotoriety { get; set; } = 35f;
+    public float NuclearPreemptiveWitnessFloor { get; set; } = 0.75f;
     public float NuclearStrikeLoss { get; set; } = 0.6f;
     public float NuclearStrikeRuin { get; set; } = 0.5f;
     public float NuclearStrikeWarSupport { get; set; } = 0.3f;
@@ -352,18 +371,162 @@ public static class NuclearPosture
         return false;
     }
 
-    /// <summary>Player-visible country targets follow the same non-civil wars as automatic
-    /// targeting. Choosing a country never creates a war or bypasses readiness and cooldown.</summary>
-    public static IReadOnlyList<Nation> Targets(Campaign c, Nation n) => c is null || n is null ? Array.Empty<Nation>() :
-        Warfare.OpenWars(c).Where(w => !w.Ended && !w.WithoutNuclearUse && w.Involves(n.Id)).SelectMany(w => w.EnemiesOf(n.Id)).Distinct()
-            .Select(c.NationById).Where(t => t is { Population: > 0 }).OrderBy(t => t.Id).ToArray();
+    private static int EffectiveTacticalCapacity(Campaign c, Nation n)
+    {
+        if (n is null) return 0;
+        if (n.TacticalWarheadCapacity >= 0) return n.TacticalWarheadCapacity;
+        var baseCap = Math.Max(1, c?.Defines?.NuclearTacticalInitialStockpile ?? 12);
+        var tier = Math.Max(1, Deterrence.TierOf(c, n));
+        var mult = tier switch { 1 => 0.67f, 2 => 1.0f, _ => 1.5f };
+        return Math.Max(1, (int)MathF.Round(baseCap * mult));
+    }
 
-    public static string Refusal(Campaign c, Nation n, string action, Nation target = null)
+    private static int EffectiveStrategicCapacity(Campaign c, Nation n)
+    {
+        if (n is null) return 0;
+        if (n.StrategicWarheadCapacity >= 0) return n.StrategicWarheadCapacity;
+        var baseCap = Math.Max(1, c?.Defines?.NuclearStrategicInitialStockpile ?? 6);
+        var tier = Math.Max(1, Deterrence.TierOf(c, n));
+        var mult = tier switch { 1 => 0.67f, 2 => 1.0f, _ => 1.5f };
+        return Math.Max(1, (int)MathF.Round(baseCap * mult));
+    }
+
+    private static int EffectiveTacticalWarheads(Campaign c, Nation n) =>
+        n is null ? 0 : n.TacticalWarheads >= 0 ? n.TacticalWarheads : EffectiveTacticalCapacity(c, n);
+
+    private static int EffectiveStrategicWarheads(Campaign c, Nation n) =>
+        n is null ? 0 : n.StrategicWarheads >= 0 ? n.StrategicWarheads : EffectiveStrategicCapacity(c, n);
+
+    private static int TacticalCooldownDays(Campaign c) =>
+        Math.Max(1, c?.Defines?.NuclearTacticalStrikeCooldownDays ?? c?.Defines?.NuclearStrikeCooldownDays ?? 10);
+
+    private static int StrategicCooldownDays(Campaign c) =>
+        Math.Max(1, c?.Defines?.NuclearStrategicStrikeCooldownDays ?? 25);
+
+    private static int LastTacticalDay(Nation n) =>
+        n.LastTacticalStrikeDay > -90000 || n.LastStrategicStrikeDay > -90000
+            ? n.LastTacticalStrikeDay
+            : n.LastNuclearStrikeDay;
+
+    private static int LastStrategicDay(Nation n) =>
+        n.LastStrategicStrikeDay > -90000 || n.LastTacticalStrikeDay > -90000
+            ? n.LastStrategicStrikeDay
+            : n.LastNuclearStrikeDay;
+
+    private static void EnsureWarheadStockpile(Campaign c, Nation n)
+    {
+        if (n is null || !IsHolder(c, n)) return;
+        if (n.TacticalWarheadCapacity < 0) n.TacticalWarheadCapacity = EffectiveTacticalCapacity(c, n);
+        if (n.StrategicWarheadCapacity < 0) n.StrategicWarheadCapacity = EffectiveStrategicCapacity(c, n);
+        if (n.TacticalWarheads < 0) n.TacticalWarheads = n.TacticalWarheadCapacity;
+        if (n.StrategicWarheads < 0) n.StrategicWarheads = n.StrategicWarheadCapacity;
+    }
+
+    /// <summary>Read-only stockpile &amp; cooldown readiness summary for Track D's nuclear command bar.</summary>
+    public static (int Tactical, int TacticalCap, int TacticalCooldownLeft, int Strategic, int StrategicCap, int StrategicCooldownLeft)
+        ReadinessOf(Campaign c, Nation n)
+    {
+        if (c is null || n is null || !IsHolder(c, n)) return (0, 0, 0, 0, 0, 0);
+        var tactCap = EffectiveTacticalCapacity(c, n);
+        var stratCap = EffectiveStrategicCapacity(c, n);
+        var tactCd = Math.Max(0, TacticalCooldownDays(c) - (c.ElapsedDays - LastTacticalDay(n)));
+        var stratCd = Math.Max(0, StrategicCooldownDays(c) - (c.ElapsedDays - LastStrategicDay(n)));
+        return (EffectiveTacticalWarheads(c, n), tactCap, tactCd, EffectiveStrategicWarheads(c, n), stratCap, stratCd);
+    }
+
+    /// <summary>Player-visible war opponents, including civil-war factions &amp; secession movements.</summary>
+    public static IReadOnlyList<Nation> Targets(Campaign c, Nation n) => Targets(c, n, includePeacetime: false);
+
+    public static IReadOnlyList<Nation> Targets(Campaign c, Nation n, bool includePeacetime)
+    {
+        if (c is null || n is null) return Array.Empty<Nation>();
+        if (!includePeacetime)
+        {
+            return Warfare.OpenWars(c).Where(w => !w.Ended && w.Involves(n.Id)).SelectMany(w => w.EnemiesOf(n.Id)).Distinct()
+                .Select(c.NationById).Where(t => t is not null && (t.Population > 0 || t.Movement is not null)).OrderBy(t => t.Id).ToArray();
+        }
+        return c.ActiveNations
+            .Where(t => t.Id != n.Id && (t.Population > 0 || (t.Movement is not null && AtWarWith(c, n.Id, t.Id))))
+            .OrderBy(t => t.Id)
+            .ToArray();
+    }
+
+    /// <summary>Read-only list of foreign/hostile armies eligible for tactical targeting in Track D's UI.</summary>
+    public static IReadOnlyList<Army> EligibleArmies(Campaign c, Nation n, bool includePeacetime = false)
+    {
+        if (c is null || n is null || !Active(c) || !IsHolder(c, n)) return Array.Empty<Army>();
+        var list = new List<Army>();
+        var map = c.ProvinceMap;
+        for (var i = 0; i < c.Armies.Count; i++)
+        {
+            var army = c.Armies[i];
+            if (army.NationId == n.Id || army.EmbarkedFleetId >= 0 || army.ProvinceId <= 0 ||
+                army.Divisions < 0.1f || army.Personnel * army.Strength <= 0f)
+                continue;
+            if (map is not null && (army.ProvinceId > map.ProvinceCount || map.IsWater(army.ProvinceId)))
+                continue;
+            if (!includePeacetime && !AtWarWith(c, n.Id, army.NationId))
+                continue;
+            list.Add(army);
+        }
+        list.Sort((a, b) => a.Id.CompareTo(b.Id));
+        return list;
+    }
+
+    /// <summary>Read-only list of foreign regions eligible for strategic strikes in Track D's UI.</summary>
+    public static IReadOnlyList<ScenarioState> EligibleRegions(Campaign c, Nation n, bool includePeacetime = false)
+    {
+        if (c is null || n is null || !Active(c) || !IsHolder(c, n)) return Array.Empty<ScenarioState>();
+        var list = new List<ScenarioState>();
+        for (var i = 0; i < c.States.Count; i++)
+        {
+            var state = c.States[i];
+            if (state.Unclaimed || state.Population <= 0 || state.NationMapIndex == n.MapIndex) continue;
+            var owner = c.NationByMapIndex(state.NationMapIndex);
+            if (owner is null || owner.Id == n.Id || owner.Population <= 0) continue;
+            if (!includePeacetime && !AtWarWith(c, n.Id, owner.Id)) continue;
+            list.Add(state);
+        }
+        list.Sort((a, b) => a.MapIndex.CompareTo(b.MapIndex));
+        return list;
+    }
+
+    public static string Refusal(Campaign c, Nation n, string action, Nation target = null) =>
+        RefusalForTarget(c, n, action, target?.Id ?? -1);
+
+    public static string Refusal(
+        Campaign c,
+        Nation n,
+        string action,
+        Nation target,
+        int targetStateMapIndex,
+        int targetArmyId = -1,
+        int targetProvinceId = -1,
+        bool allowPreemptiveWar = false) =>
+        RefusalForTarget(c, n, action, target?.Id ?? -1, targetStateMapIndex, targetArmyId, targetProvinceId, allowPreemptiveWar);
+
+    /// <summary>
+    /// Authoritative read-only validation of any posture, doctrine, strategic region strike, or
+    /// tactical army/province strike order (including civil wars and confirmed peacetime first strikes).
+    /// </summary>
+    public static string RefusalForTarget(
+        Campaign c,
+        Nation n,
+        string action,
+        int targetId = -1,
+        int targetStateMapIndex = -1,
+        int targetArmyId = -1,
+        int targetProvinceId = -1,
+        bool allowPreemptiveWar = false)
     {
         if (!Active(c)) return Loc.Get("The nuclear alert is switched off in this campaign.");
         if (!IsHolder(c, n)) return Loc.Get("Your country holds no nuclear deterrent.");
         var d = c.Defines;
         var postureCooldown = EffectivePostureCooldown(c, n);
+        var explicitTarget = targetId >= 0 ? c.NationById(targetId) : null;
+        if (targetId >= 0 && explicitTarget is null && targetStateMapIndex <= 0 && targetArmyId <= 0 && targetProvinceId <= 0)
+            return Loc.Get("Invalid target.");
+
         switch (action)
         {
             case "raise":
@@ -388,55 +551,79 @@ public static class NuclearPosture
                     return Loc.Format("A test costs {0:0} political credit; there is {1:0.#}.", d.NuclearTestCost, n.PoliticalPoints);
                 return "";
             case "devastate":
-                if (target is not null && !Targets(c, n).Any(t => t.Id == target.Id)) return Loc.Get("The selected country is not an opponent in an active interstate war.");
+            {
                 if (!c.FeatureEnabled("nuclear_strikes")) return Loc.Get("No government in this world can order a nuclear weapon used.");
                 if (d.NuclearCityCasualties <= 0f) return Loc.Get("No government in this world can order a strike on cities.");
                 if (n.NuclearPosture > 1) return Loc.Get("Only forces at DEFCON 1 can be ordered to use a weapon.");
+                var resolved = ResolveStrategicStrike(c, n, explicitTarget, targetStateMapIndex, targetProvinceId, allowPreemptiveWar);
+                if (!resolved.Valid) return resolved.Refusal;
                 if (!Deterrence.AllowsFirstUse(n.NuclearDoctrine))
                 {
                     var avengedCity = Avenging(c, n);
-                    if (avengedCity is null || (target is not null && avengedCity.Id != target.Id))
+                    if (avengedCity is null || avengedCity.Id != resolved.Victim.Id)
                         return Loc.Get("nuc.refuse.no_first_use");
                 }
-                if (c.ElapsedDays - n.LastNuclearStrikeDay < d.NuclearStrikeCooldownDays)
-                    return Loc.Format("A weapon was used {0} days ago; the next order after {1}.",
-                        c.ElapsedDays - n.LastNuclearStrikeDay, d.NuclearStrikeCooldownDays);
+                if (EffectiveStrategicWarheads(c, n) <= 0)
+                    return Loc.Get("nuc.refuse.no_strategic_warheads");
+                var stratCd = StrategicCooldownDays(c);
+                var sinceStrat = c.ElapsedDays - LastStrategicDay(n);
+                if (sinceStrat < stratCd)
+                    return Loc.Format("A weapon was used {0} days ago; the next order after {1}.", sinceStrat, stratCd);
                 if (n.PoliticalPoints < d.NuclearDevastateCost)
                     return Loc.Format("The order costs {0:0} political credit; there is {1:0.#}.", d.NuclearDevastateCost, n.PoliticalPoints);
-                if (CityTarget(c, n, out _, target) <= 0) return Loc.Get("No eligible city target exists in the selected country.");
                 return "";
+            }
             case "strike":
-                if (target is not null && !Targets(c, n).Any(t => t.Id == target.Id)) return Loc.Get("The selected country is not an opponent in an active interstate war.");
+            {
                 if (!c.FeatureEnabled("nuclear_strikes")) return Loc.Get("No government in this world can order a nuclear weapon used.");
                 if (n.NuclearPosture > 1) return Loc.Get("Only forces at DEFCON 1 can be ordered to use a weapon.");
+                var resolved = ResolveTacticalStrike(c, n, explicitTarget, targetStateMapIndex, targetArmyId, targetProvinceId, allowPreemptiveWar);
+                if (!resolved.Valid) return resolved.Refusal;
                 if (!Deterrence.AllowsFirstUse(n.NuclearDoctrine))
                 {
                     var avengedStrike = Avenging(c, n);
-                    if (avengedStrike is null || (target is not null && avengedStrike.Id != target.Id))
+                    if (avengedStrike is null || avengedStrike.Id != resolved.Victim.Id)
                         return Loc.Get("nuc.refuse.no_first_use");
                 }
-                if (c.ElapsedDays - n.LastNuclearStrikeDay < d.NuclearStrikeCooldownDays)
-                    return Loc.Format("A weapon was used {0} days ago; the next order after {1}.",
-                        c.ElapsedDays - n.LastNuclearStrikeDay, d.NuclearStrikeCooldownDays);
+                if (EffectiveTacticalWarheads(c, n) <= 0)
+                    return Loc.Get("nuc.refuse.no_tactical_warheads");
+                var tactCd = TacticalCooldownDays(c);
+                var sinceTact = c.ElapsedDays - LastTacticalDay(n);
+                if (sinceTact < tactCd)
+                    return Loc.Format("A weapon was used {0} days ago; the next order after {1}.", sinceTact, tactCd);
                 if (n.PoliticalPoints < d.NuclearStrikeCost)
                     return Loc.Format("The order costs {0:0} political credit; there is {1:0.#}.", d.NuclearStrikeCost, n.PoliticalPoints);
-                if (StrikeTarget(c, n, out _, target) <= 0)
-                    return Loc.Get("No enemy force is within reach of a weapon.");
                 return "";
+            }
             case "hotline":
-                if (target is null || target.Id == n.Id || !IsHolder(c, target)) return Loc.Get("The red telephone connects two nuclear powers.");
-                if (n.NuclearPosture >= 4 && target.NuclearPosture >= 4) return Loc.Get("Neither side is on alert: there is nothing to talk down.");
-                if (c.ElapsedDays - n.LastHotlineDay < d.HotlineCooldownDays || c.ElapsedDays - target.LastHotlineDay < d.HotlineCooldownDays)
+                if (explicitTarget is null || explicitTarget.Id == n.Id || !IsHolder(c, explicitTarget))
+                    return Loc.Get("The red telephone connects two nuclear powers.");
+                if (n.NuclearPosture >= 4 && explicitTarget.NuclearPosture >= 4)
+                    return Loc.Get("Neither side is on alert: there is nothing to talk down.");
+                if (c.ElapsedDays - n.LastHotlineDay < d.HotlineCooldownDays || c.ElapsedDays - explicitTarget.LastHotlineDay < d.HotlineCooldownDays)
                     return Loc.Format("The red telephone was used in the last {0} days.", d.HotlineCooldownDays);
                 return "";
         }
         return Loc.Get("Unknown order.");
     }
 
-    public static bool Apply(Campaign c, Nation n, string action, Nation target = null)
+    public static bool Apply(Campaign c, Nation n, string action, Nation target = null) =>
+        ApplyForTarget(c, n, action, target?.Id ?? -1);
+
+    public static bool ApplyForTarget(
+        Campaign c,
+        Nation n,
+        string action,
+        int targetId = -1,
+        int targetStateMapIndex = -1,
+        int targetArmyId = -1,
+        int targetProvinceId = -1,
+        bool allowPreemptiveWar = false)
     {
-        if (Refusal(c, n, action, target).Length > 0) return false;
+        if (RefusalForTarget(c, n, action, targetId, targetStateMapIndex, targetArmyId, targetProvinceId, allowPreemptiveWar).Length > 0)
+            return false;
         var d = c.Defines;
+        var target = targetId >= 0 ? c.NationById(targetId) : null;
         switch (action)
         {
             case "raise":
@@ -445,9 +632,6 @@ public static class NuclearPosture
                 n.NuclearPostureDay = c.ElapsedDays;
                 // DEFCON 4 is a watch, not news: the chronicle hears of an alert from 3 on.
                 if (n.NuclearPosture <= 3) c.Chronicle.Record(c, "nuclear_alert_raised", n.Id, -1, n.NuclearPosture.ToString());
-                // A government that puts its weapons on alert is remembered for it by everybody
-                // who is not on its side - as much as it concerns them (OpinionWitnesses): its
-                // rivals and neighbours in full, the far side of the world hardly at all.
                 if (n.NuclearPosture <= 2)
                 {
                     var active = c.ActiveNations;
@@ -468,9 +652,6 @@ public static class NuclearPosture
                 n.PoliticalPoints -= d.NuclearTestCost;
                 n.LastNuclearTestDay = c.ElapsedDays;
                 c.Chronicle.Record(c, "nuclear_test", n.Id);
-                // Everybody not on its side notes a test, by as much as it concerns them. It used
-                // to be the same minus twenty, twice over, for every government on earth - and
-                // it created a relation with every one of them to say so.
                 var activeForTest = c.ActiveNations;
                 for (var i = 0; i < activeForTest.Count; i++)
                 {
@@ -484,10 +665,10 @@ public static class NuclearPosture
                 }
                 break;
             case "strike":
-                Strike(c, n, cities: false, target);
+                Strike(c, n, cities: false, target, targetStateMapIndex, targetArmyId, targetProvinceId, allowPreemptiveWar, isRetaliation: false, bypassPoliticalCost: false);
                 break;
             case "devastate":
-                Strike(c, n, cities: true, target);
+                Strike(c, n, cities: true, target, targetStateMapIndex, targetArmyId, targetProvinceId, allowPreemptiveWar, isRetaliation: false, bypassPoliticalCost: false);
                 break;
             case "hotline":
                 n.LastHotlineDay = target.LastHotlineDay = c.ElapsedDays;
@@ -665,7 +846,7 @@ public static class NuclearPosture
         for (var wi = 0; wi < open.Count; wi++)
         {
             var war = open[wi];
-            if (!war.Ended && !war.WithoutNuclearUse && war.Involves(n.Id))
+            if (!war.Ended && war.Involves(n.Id))
                 foreach (var id in war.EnemiesOf(n.Id)) enemies.Add(id);
         }
         if (target is not null)
@@ -766,16 +947,16 @@ public static class NuclearPosture
         if (c?.ProvinceMap is null || n is null) return 0;
         if (target is not null)
         {
-            if (target.Movement is not null || !Targets(c, n).Any(t => t.Id == target.Id)) return 0;
+            if (!Targets(c, n).Any(t => t.Id == target.Id)) return 0;
             victim = target;
         }
         else victim = Avenging(c, n);
         if (victim is null && target is null)
             foreach (var war in Warfare.OpenWars(c))
             {
-                if (war.Ended || war.WithoutNuclearUse || !war.Involves(n.Id)) continue;
+                if (war.Ended || !war.Involves(n.Id)) continue;
                 foreach (var id in war.EnemiesOf(n.Id))
-                    if (c.NationById(id) is { Population: > 0, Movement: null } enemy && (victim is null || enemy.Population > victim.Population))
+                    if (c.NationById(id) is { Population: > 0 } enemy && (victim is null || enemy.Population > victim.Population))
                         victim = enemy;
             }
         if (victim is null) return 0;
@@ -789,89 +970,482 @@ public static class NuclearPosture
         return 0;
     }
 
-    private static void Strike(Campaign c, Nation n, bool cities, Nation target = null)
+    private readonly record struct ResolvedNuclearTarget(
+        bool Valid,
+        string Refusal,
+        Nation Victim,
+        ScenarioState Region,
+        int ProvinceId,
+        bool RequiresPreemptiveWar);
+
+    private static int FindProvinceInState(Campaign c, ScenarioState state, Nation owner)
+    {
+        var map = c?.ProvinceMap;
+        if (map is null || state is null) return 0;
+        if (owner is not null && owner.CapitalProvinceId > 0 && owner.CapitalProvinceId <= map.ProvinceCount &&
+            map.ProvinceToState[owner.CapitalProvinceId] == state.MapIndex && !map.IsWater(owner.CapitalProvinceId))
+            return owner.CapitalProvinceId;
+        for (var p = 1; p <= map.ProvinceCount; p++)
+            if (map.ProvinceToState[p] == state.MapIndex && !map.IsWater(p))
+                return p;
+        return 0;
+    }
+
+    private static ResolvedNuclearTarget ValidatePeacetimeOrWarTarget(
+        Campaign c,
+        Nation n,
+        Nation victim,
+        ScenarioState region,
+        int provinceId,
+        bool allowPreemptiveWar,
+        string nonWarRefusal = null)
+    {
+        if (victim is null || victim.Id == n.Id)
+            return new ResolvedNuclearTarget(false, Loc.Get("Invalid target."), null, null, 0, false);
+
+        if (AtWarWith(c, n.Id, victim.Id))
+            return new ResolvedNuclearTarget(true, "", victim, region, provinceId, false);
+
+        if (!allowPreemptiveWar)
+            return new ResolvedNuclearTarget(false,
+                nonWarRefusal ?? Loc.Get("nuc.refuse.peacetime_confirmation"),
+                null, null, 0, false);
+
+        if (victim.Landless || !c.HasOwnedLand(victim))
+            return new ResolvedNuclearTarget(false, Loc.Get("A movement with no ground of its own cannot be at war."), null, null, 0, false);
+
+        if (!CampaignDiplomacy.CanDeclareWar(c, n.Id, victim.Id, out var warRefusal, onOwnInitiative: true))
+            return new ResolvedNuclearTarget(false, string.IsNullOrEmpty(warRefusal) ? Loc.Get("Cannot declare war on target.") : warRefusal, null, null, 0, false);
+
+        return new ResolvedNuclearTarget(true, "", victim, region, provinceId, true);
+    }
+
+    private static ResolvedNuclearTarget ResolveStrategicStrike(
+        Campaign c,
+        Nation n,
+        Nation target,
+        int targetStateMapIndex,
+        int targetProvinceId,
+        bool allowPreemptiveWar)
+    {
+        var map = c.ProvinceMap;
+        if (map is null)
+            return new ResolvedNuclearTarget(false, Loc.Get("No eligible city target exists in the selected country."), null, null, 0, false);
+
+        if (targetStateMapIndex > 0)
+        {
+            var region = c.StateByMapIndex(targetStateMapIndex);
+            if (region is null || region.Unclaimed || region.Population <= 0)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.invalid_region"), null, null, 0, false);
+            if (region.NationMapIndex == n.MapIndex)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.own_territory"), null, null, 0, false);
+            var owner = c.NationByMapIndex(region.NationMapIndex);
+            var province = FindProvinceInState(c, region, owner);
+            if (province <= 0)
+                return new ResolvedNuclearTarget(false, Loc.Get("No eligible city target exists in the selected country."), null, null, 0, false);
+            return ValidatePeacetimeOrWarTarget(c, n, owner, region, province, allowPreemptiveWar);
+        }
+
+        if (targetProvinceId > 0)
+        {
+            if (targetProvinceId > map.ProvinceCount || map.IsWater(targetProvinceId))
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.invalid_region"), null, null, 0, false);
+            var stateMap = map.ProvinceToState[targetProvinceId];
+            var region = c.StateByMapIndex(stateMap);
+            if (region is null || region.Unclaimed || region.Population <= 0)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.invalid_region"), null, null, 0, false);
+            if (region.NationMapIndex == n.MapIndex)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.own_territory"), null, null, 0, false);
+            var owner = c.NationByMapIndex(region.NationMapIndex);
+            return ValidatePeacetimeOrWarTarget(c, n, owner, region, targetProvinceId, allowPreemptiveWar);
+        }
+
+        if (target is not null && !AtWarWith(c, n.Id, target.Id))
+        {
+            var region = c.StatesOf(target).OrderByDescending(r => r.Population).FirstOrDefault();
+            if (region is null)
+                return new ResolvedNuclearTarget(false, Loc.Get("No eligible city target exists in the selected country."), null, null, 0, false);
+            var province = FindProvinceInState(c, region, target);
+            if (province <= 0)
+                return new ResolvedNuclearTarget(false, Loc.Get("No eligible city target exists in the selected country."), null, null, 0, false);
+            return ValidatePeacetimeOrWarTarget(c, n, target, region, province, allowPreemptiveWar,
+                Loc.Get("The selected country is not an opponent in an active interstate war."));
+        }
+
+        if (target is not null && !Targets(c, n).Any(t => t.Id == target.Id))
+            return new ResolvedNuclearTarget(false, Loc.Get("The selected country is not an opponent in an active interstate war."), null, null, 0, false);
+
+        var cityProv = CityTarget(c, n, out var cityVictim, target);
+        if (cityProv <= 0 || cityVictim is null)
+            return new ResolvedNuclearTarget(false, Loc.Get("No eligible city target exists in the selected country."), null, null, 0, false);
+        var cityState = c.StateByMapIndex(map.ProvinceToState[cityProv]);
+        return new ResolvedNuclearTarget(true, "", cityVictim, cityState, cityProv, false);
+    }
+
+    private static ResolvedNuclearTarget ResolveTacticalStrike(
+        Campaign c,
+        Nation n,
+        Nation target,
+        int targetStateMapIndex,
+        int targetArmyId,
+        int targetProvinceId,
+        bool allowPreemptiveWar)
+    {
+        var map = c.ProvinceMap;
+        if (map is null)
+            return new ResolvedNuclearTarget(false, Loc.Get("No enemy force is within reach of a weapon."), null, null, 0, false);
+
+        if (targetArmyId > 0)
+        {
+            Army chosen = null;
+            for (var i = 0; i < c.Armies.Count; i++)
+                if (c.Armies[i].Id == targetArmyId) { chosen = c.Armies[i]; break; }
+            if (chosen is null || chosen.EmbarkedFleetId >= 0 || chosen.ProvinceId <= 0 ||
+                chosen.ProvinceId > map.ProvinceCount || map.IsWater(chosen.ProvinceId) ||
+                chosen.Divisions < 0.1f || chosen.Personnel * chosen.Strength <= 0f)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.invalid_army"), null, null, 0, false);
+            if (chosen.NationId == n.Id)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.own_forces"), null, null, 0, false);
+            var owner = c.NationById(chosen.NationId);
+            var region = c.StateByMapIndex(map.ProvinceToState[chosen.ProvinceId]);
+            return ValidatePeacetimeOrWarTarget(c, n, owner, region, chosen.ProvinceId, allowPreemptiveWar);
+        }
+
+        if (targetProvinceId > 0)
+        {
+            if (targetProvinceId > map.ProvinceCount || map.IsWater(targetProvinceId))
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.invalid_region"), null, null, 0, false);
+            Nation victimFromArmy = null;
+            var bestScore = -1f;
+            for (var i = 0; i < c.Armies.Count; i++)
+            {
+                var a = c.Armies[i];
+                if (a.ProvinceId != targetProvinceId || a.EmbarkedFleetId >= 0 || a.NationId == n.Id || a.Divisions < 0.1f) continue;
+                var weight = a.Personnel * a.Strength * (AtWarWith(c, n.Id, a.NationId) ? 2f : 1f);
+                if (weight > bestScore)
+                {
+                    bestScore = weight;
+                    victimFromArmy = c.NationById(a.NationId);
+                }
+            }
+            var region = c.StateByMapIndex(map.ProvinceToState[targetProvinceId]);
+            var provOwner = c.NationByMapIndex(map.ProvinceToNation[targetProvinceId]);
+            if (victimFromArmy is not null)
+                return ValidatePeacetimeOrWarTarget(c, n, victimFromArmy, region, targetProvinceId, allowPreemptiveWar);
+            if (provOwner is null || provOwner.Id == n.Id)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.own_territory"), null, null, 0, false);
+            return ValidatePeacetimeOrWarTarget(c, n, provOwner, region, targetProvinceId, allowPreemptiveWar);
+        }
+
+        if (targetStateMapIndex > 0)
+        {
+            var region = c.StateByMapIndex(targetStateMapIndex);
+            if (region is null || region.Unclaimed)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.invalid_region"), null, null, 0, false);
+            Army bestArmy = null;
+            var bestWeight = -1f;
+            for (var i = 0; i < c.Armies.Count; i++)
+            {
+                var a = c.Armies[i];
+                if (a.EmbarkedFleetId >= 0 || a.ProvinceId <= 0 || a.ProvinceId > map.ProvinceCount ||
+                    map.ProvinceToState[a.ProvinceId] != targetStateMapIndex || a.NationId == n.Id || a.Divisions < 0.1f)
+                    continue;
+                var weight = a.Personnel * a.Strength;
+                if (weight > bestWeight) { bestWeight = weight; bestArmy = a; }
+            }
+            if (bestArmy is not null)
+                return ValidatePeacetimeOrWarTarget(c, n, c.NationById(bestArmy.NationId), region, bestArmy.ProvinceId, allowPreemptiveWar);
+            if (region.NationMapIndex == n.MapIndex)
+                return new ResolvedNuclearTarget(false, Loc.Get("nuc.refuse.own_territory"), null, null, 0, false);
+            var owner = c.NationByMapIndex(region.NationMapIndex);
+            var prov = FindProvinceInState(c, region, owner);
+            if (prov <= 0)
+                return new ResolvedNuclearTarget(false, Loc.Get("No enemy force is within reach of a weapon."), null, null, 0, false);
+            return ValidatePeacetimeOrWarTarget(c, n, owner, region, prov, allowPreemptiveWar);
+        }
+
+        if (target is not null && !AtWarWith(c, n.Id, target.Id))
+        {
+            Army bestEnemyArmy = null;
+            var bestWeight = -1f;
+            for (var i = 0; i < c.Armies.Count; i++)
+            {
+                var a = c.Armies[i];
+                if (a.NationId != target.Id || a.EmbarkedFleetId >= 0 || a.ProvinceId <= 0 ||
+                    a.ProvinceId > map.ProvinceCount || map.IsWater(a.ProvinceId) || a.Divisions < 0.1f) continue;
+                var w = a.Personnel * a.Strength;
+                if (w > bestWeight) { bestWeight = w; bestEnemyArmy = a; }
+            }
+            var prov = bestEnemyArmy?.ProvinceId ?? FindProvinceInState(c, c.StatesOf(target).OrderByDescending(r => r.Population).FirstOrDefault(), target);
+            if (prov <= 0)
+                return new ResolvedNuclearTarget(false, Loc.Get("No enemy force is within reach of a weapon."), null, null, 0, false);
+            var reg = c.StateByMapIndex(map.ProvinceToState[prov]);
+            return ValidatePeacetimeOrWarTarget(c, n, target, reg, prov, allowPreemptiveWar,
+                Loc.Get("The selected country is not an opponent in an active interstate war."));
+        }
+
+        if (target is not null && !Targets(c, n).Any(t => t.Id == target.Id))
+            return new ResolvedNuclearTarget(false, Loc.Get("The selected country is not an opponent in an active interstate war."), null, null, 0, false);
+
+        var strikeProv = StrikeTarget(c, n, out var strikeEnemies, target);
+        if (strikeProv <= 0)
+            return new ResolvedNuclearTarget(false, Loc.Get("No enemy force is within reach of a weapon."), null, null, 0, false);
+        Nation strikeVictim = target;
+        if (strikeVictim is null)
+        {
+            foreach (var a in c.Armies)
+                if (a.ProvinceId == strikeProv && a.EmbarkedFleetId < 0 && strikeEnemies.Contains(a.NationId))
+                { strikeVictim = c.NationById(a.NationId); break; }
+            strikeVictim ??= c.NationById(strikeEnemies.First());
+        }
+        var strikeState = c.StateByMapIndex(map.ProvinceToState[strikeProv]);
+        return new ResolvedNuclearTarget(true, "", strikeVictim, strikeState, strikeProv, false);
+    }
+
+    private static void Strike(
+        Campaign c,
+        Nation n,
+        bool cities,
+        Nation target = null,
+        int targetStateMapIndex = -1,
+        int targetArmyId = -1,
+        int targetProvinceId = -1,
+        bool allowPreemptiveWar = false,
+        bool isRetaliation = false,
+        bool bypassPoliticalCost = false)
     {
         var d = c.Defines;
-        var answer = Avenging(c, n);
-        if (target is not null && answer?.Id != target.Id) answer = null;
+        EnsureWarheadStockpile(c, n);
+        var resolved = cities
+            ? ResolveStrategicStrike(c, n, target, targetStateMapIndex, targetProvinceId, allowPreemptiveWar)
+            : ResolveTacticalStrike(c, n, target, targetStateMapIndex, targetArmyId, targetProvinceId, allowPreemptiveWar);
+        if (!resolved.Valid || resolved.ProvinceId <= 0) return;
+
+        var province = resolved.ProvinceId;
+        var victim = resolved.Victim;
+        var region = resolved.Region ?? c.StateByMapIndex(c.ProvinceMap.ProvinceToState[province]);
+        var preemptive = resolved.RequiresPreemptiveWar;
+
+        if (preemptive && victim is not null)
+        {
+            var war = CampaignDiplomacy.DeclareWar(c, n.Id, victim.Id, region?.MapIndex ?? -1, "preemptive_nuclear_strike", onOwnInitiative: true);
+            if (war is null) return;
+        }
+
         var enemies = new HashSet<int>();
-        Nation victim = null;
-        var province = cities ? CityTarget(c, n, out victim, target) : StrikeTarget(c, n, out enemies, target);
-        if (province <= 0) return;
-        if (cities) enemies.Add(victim.Id);
-        n.PoliticalPoints -= cities ? d.NuclearDevastateCost : d.NuclearStrikeCost;
+        var openWars = Warfare.OpenWars(c);
+        for (var wi = 0; wi < openWars.Count; wi++)
+        {
+            var w = openWars[wi];
+            if (!w.Ended && w.Involves(n.Id))
+                foreach (var id in w.EnemiesOf(n.Id)) enemies.Add(id);
+        }
+        if (victim is not null) enemies.Add(victim.Id);
+
+        var answer = Avenging(c, n);
+        if (victim is not null && answer is not null && answer.Id != victim.Id) answer = null;
+        if (isRetaliation && victim is not null) answer = victim;
+
+        if (!bypassPoliticalCost)
+            n.PoliticalPoints = MathF.Max(0f, n.PoliticalPoints - (cities ? d.NuclearDevastateCost : d.NuclearStrikeCost));
+
+        n.NuclearPosture = 1;
+        n.NuclearPostureDay = c.ElapsedDays;
         n.LastNuclearStrikeDay = c.ElapsedDays;
-        // The first to use one is the outlaw; the one that answers is understood, if not forgiven.
-        // A city struck is a crime of its own, first or not.
-        if (answer is null)
+        n.NuclearStrikesLaunched++;
+        if (cities)
+        {
+            n.LastStrategicStrikeDay = c.ElapsedDays;
+            if (n.StrategicWarheads > 0) n.StrategicWarheads--;
+        }
+        else
+        {
+            n.LastTacticalStrikeDay = c.ElapsedDays;
+            if (n.TacticalWarheads > 0) n.TacticalWarheads--;
+        }
+
+        if (!isRetaliation && answer is null)
         {
             n.NuclearFirstUseDay = c.ElapsedDays;
             n.Notoriety += d.NuclearFirstUseNotoriety;
+            if (preemptive) n.Notoriety += MathF.Max(0f, d.NuclearPreemptiveNotoriety);
         }
-        else n.NuclearStruckBy = -1;
+        else if (answer is not null)
+        {
+            n.NuclearStruckBy = -1;
+        }
         if (cities) n.Notoriety += d.NuclearDevastationNotoriety;
+
+        // Regional SAM / ABM interception mitigation.
+        var defenders = new HashSet<int>(enemies);
+        var regionOwner = region is not null ? c.NationByMapIndex(region.NationMapIndex) : c.NationByMapIndex(c.ProvinceMap.ProvinceToNation[province]);
+        if (regionOwner is not null && regionOwner.Id != n.Id) defenders.Add(regionOwner.Id);
+        if (victim is not null)
+        {
+            var allies = c.Caches.Protectors.AlliesOf(c, victim.Id);
+            for (var ai = 0; ai < allies.Length; ai++)
+                if (allies[ai] != n.Id && !Allied(c, allies[ai], n.Id))
+                    defenders.Add(allies[ai]);
+        }
+        var reach = SupportCore.ReachOf(c, defenders, province);
+        var screen = reach.AirDefence + MathF.Max(0f, d.StrikeFighterInterception) * reach.AirSuperiority;
+        var maxAbm = M.Clamp(d.NuclearAbmMaxIntercept, 0f, 0.90f);
+        var interceptShare = screen > 0f && maxAbm > 0f
+            ? M.Clamp(screen / (screen + (cities ? 18f : 10f)) * maxAbm, 0f, maxAbm)
+            : 0f;
+        var residual = 1f - interceptShare;
+        if (interceptShare >= 0.05f)
+        {
+            if (victim is not null) victim.NuclearInterceptions++;
+            else if (regionOwner is not null) regionOwner.NuclearInterceptions++;
+            c.Chronicle.Record(c, "nuclear_intercepted", victim?.Id ?? regionOwner?.Id ?? -1, n.Id,
+                ((int)MathF.Round(interceptShare * 100f)).ToString(), region?.DisplayName ?? "");
+        }
+
         var struck = new HashSet<int>();
         foreach (var army in c.Armies)
         {
             if (army.ProvinceId != province || army.EmbarkedFleetId >= 0) continue;
-            var men = (int)MathF.Floor(army.Personnel * M.Clamp01(d.NuclearStrikeLoss));
+            var men = (int)MathF.Floor(army.Personnel * M.Clamp01(d.NuclearStrikeLoss * residual));
             var complement = army.Divisions * MilitaryBootstrap.DivisionSize;
-            army.Personnel -= men;
+            army.Personnel = Math.Max(0, army.Personnel - men);
             if (complement > 1f) army.Strength = M.Clamp01(army.Strength - men / complement);
-            army.Organisation = 0f;
+            army.Organisation = interceptShare >= 0.05f
+                ? M.Clamp01(army.Organisation * interceptShare * 0.5f)
+                : 0f;
             if (enemies.Contains(army.NationId)) struck.Add(army.NationId);
         }
-        var map = c.ProvinceMap.ProvinceToState[province];
-        var region = c.States.Find(state => state.MapIndex == map);
         if (region is not null)
         {
-            region.WarDamage = M.Clamp01(region.WarDamage + d.NuclearStrikeRuin * (cities ? 2f : 1f));
+            region.WarDamage = M.Clamp01(region.WarDamage + d.NuclearStrikeRuin * (cities ? 2f : 1f) * residual);
             region.LastFoughtDay = c.ElapsedDays;
-            if (cities)
+            if (cities && victim is not null)
             {
-                // The city itself: its people, and the country that loses them.
-                region.Population = System.Math.Max(0, region.Population - (long)(region.Population * M.Clamp01(d.NuclearCityCasualties)));
-                victim.Stability = M.Clamp01(victim.Stability - d.NuclearCityStability);
-                victim.WarSupport = M.Clamp01(victim.WarSupport - d.NuclearCityWarSupport);
+                region.Population = Math.Max(0, region.Population - (long)(region.Population * M.Clamp01(d.NuclearCityCasualties * residual)));
+                victim.Stability = M.Clamp01(victim.Stability - d.NuclearCityStability * residual);
+                victim.WarSupport = M.Clamp01(victim.WarSupport - d.NuclearCityWarSupport * residual);
                 struck.Add(victim.Id);
             }
         }
+        if (victim is not null && victim.Id != n.Id) struck.Add(victim.Id);
         foreach (var id in struck.OrderBy(id => id))
         {
             if (c.NationById(id) is not { } enemy) continue;
-            enemy.WarSupport = M.Clamp01(enemy.WarSupport - d.NuclearStrikeWarSupport);
+            enemy.WarSupport = M.Clamp01(enemy.WarSupport - d.NuclearStrikeWarSupport * residual);
             enemy.NuclearStruckDay = c.ElapsedDays;
             enemy.NuclearStruckBy = n.Id;
-            // A holder whose forces are struck goes to launch on warning at once: nobody waits a
-            // month of committee meetings after that.
             if (IsHolder(c, enemy) && enemy.NuclearPosture > 1)
             {
                 enemy.NuclearPosture = 1;
                 enemy.NuclearPostureDay = c.ElapsedDays;
             }
         }
+        var witnessFloor = preemptive ? Math.Clamp(d.NuclearPreemptiveWitnessFloor, 0.5f, 1.0f) : 0.5f;
         var activeForStrike = c.ActiveNations;
         for (var i = 0; i < activeForStrike.Count; i++)
         {
             var other = activeForStrike[i];
             if (other.Id == n.Id || other.Population <= 0) continue;
-            // The countries struck remember it in full. Everybody else is a witness, and a
-            // nuclear weapon used is everybody's business: never less than half, whatever the
-            // ties and the distance (OpinionWitnesses).
             var atWarWith = enemies.Contains(other.Id);
             if (atWarWith && CampaignDiplomacy.Get(c, other.Id, n.Id) is { } seen)
                 OpinionSystem.Remember(c, seen, answer is null ? "nuclear_strike" : "nuclear_retaliation");
             else if (!atWarWith)
-                OpinionWitnesses.Witness(c, other, n, null, answer is null ? "nuclear_strike" : "nuclear_retaliation", floor: 0.5f);
+                OpinionWitnesses.Witness(c, other, n, null, answer is null ? "nuclear_strike" : "nuclear_retaliation", floor: witnessFloor);
             if (!Allied(c, n.Id, other.Id) && CampaignDiplomacy.Get(c, n.Id, other.Id) is { } relation)
                 relation.Tension = MathF.Min(100f, relation.Tension + d.NuclearStrikeTension);
         }
         c.DefconLevel = 1;
         c.DefconDaysInStage = 0;
         c.DefconPeakLevel = 1;
-        NuclearDetonations.Announce(province, c.ElapsedDays, answer is not null);
-        c.Chronicle.Record(c, cities ? "nuclear_devastation" : answer is null ? "nuclear_strike" : "nuclear_retaliation", n.Id,
-            cities ? victim.Id : struck.Count > 0 ? struck.Min() : -1, "", region?.DisplayName ?? "");
+        NuclearDetonations.Announce(province, c.ElapsedDays, isRetaliation || answer is not null);
+        c.Chronicle.Record(c, cities ? "nuclear_devastation" : isRetaliation || answer is not null ? "nuclear_retaliation" : "nuclear_strike", n.Id,
+            cities && victim is not null ? victim.Id : struck.Count > 0 ? struck.Min() : -1, "", region?.DisplayName ?? "");
+
+        if (!isRetaliation && victim is not null)
+            TriggerLaunchOnWarning(c, n, victim, cities);
+    }
+
+    private static void TriggerLaunchOnWarning(Campaign c, Nation attacker, Nation victim, bool wasStrategic)
+    {
+        var d = c.Defines;
+        var responders = new List<(Nation Responder, bool IsUmbrella, int PreAlert)>();
+        if (victim.Id != attacker.Id && victim.Population > 0 && IsHolder(c, victim))
+            responders.Add((victim, false, victim.NuclearPosture));
+
+        var active = c.ActiveNations;
+        for (var i = 0; i < active.Count; i++)
+        {
+            var cand = active[i];
+            if (cand.Id == attacker.Id || cand.Id == victim.Id || cand.Population <= 0 || !IsHolder(c, cand))
+                continue;
+            if (Allied(c, cand.Id, attacker.Id)) continue;
+            var protects = victim.AnswersTo(cand.Id) ||
+                           Allied(c, cand.Id, victim.Id) ||
+                           (CampaignDiplomacy.Peek(c, cand.Id, victim.Id)?.GuaranteedBy(cand.Id) ?? false);
+            if (protects)
+                responders.Add((cand, true, cand.NuclearPosture));
+        }
+
+        responders.Sort((a, b) => a.IsUmbrella != b.IsUmbrella
+            ? a.IsUmbrella.CompareTo(b.IsUmbrella)
+            : a.Responder.Id.CompareTo(b.Responder.Id));
+
+        for (var ri = 0; ri < responders.Count; ri++)
+        {
+            var (responder, isUmbrella, preAlert) = responders[ri];
+            EnsureWarheadStockpile(c, responder);
+            responder.NuclearPosture = 1;
+            responder.NuclearPostureDay = c.ElapsedDays;
+            responder.NuclearStruckBy = attacker.Id;
+            responder.NuclearStruckDay = c.ElapsedDays;
+
+            if (isUmbrella && !AtWarWith(c, responder.Id, attacker.Id) &&
+                CampaignDiplomacy.CanDeclareWar(c, responder.Id, attacker.Id, out _, onOwnInitiative: false))
+            {
+                CampaignDiplomacy.DeclareWar(c, responder.Id, attacker.Id, -1, "nuclear_umbrella_defense", onOwnInitiative: false);
+            }
+
+            if (responder.IsHuman || d.AiNuclearRetaliationChance <= 0f || !AtWarWith(c, responder.Id, attacker.Id))
+                continue;
+            if (isUmbrella && preAlert > 3 && responder.NuclearDoctrine == NuclearDoctrine.NoFirstUse)
+                continue;
+
+            var prob = isUmbrella
+                ? Math.Clamp(d.AiNuclearRetaliationChance * (preAlert <= 1 ? 2.0f : preAlert <= 2 ? 1.8f : victim.AnswersTo(responder.Id) ? 1.5f : 0.8f), 0f, 1.0f)
+                : Math.Clamp(d.AiNuclearRetaliationChance * (preAlert <= 2 ? 2.0f : 1.7f), 0f, 1.0f);
+            if (MovementRules.Roll(c.Seed, responder.Id, c.ElapsedDays, 0x4C6F57 + attacker.Id + (isUmbrella ? 97 : 0)) >= prob)
+                continue;
+
+            var preferStrategic = (wasStrategic || !HasStrikeTargetForVictim(c, responder, attacker)) &&
+                                  EffectiveStrategicWarheads(c, responder) > 0 &&
+                                  c.StatesOf(attacker).Length > 0 &&
+                                  IsHolder(c, attacker);
+            if (!preferStrategic && EffectiveTacticalWarheads(c, responder) <= 0)
+            {
+                if (EffectiveStrategicWarheads(c, responder) > 0 && c.StatesOf(attacker).Length > 0)
+                    preferStrategic = true;
+                else
+                    continue;
+            }
+            if (isUmbrella)
+                c.Chronicle.Record(c, "nuclear_umbrella_retaliation", responder.Id, attacker.Id, "", victim.DisplayName);
+            Strike(c, responder, cities: preferStrategic, target: attacker,
+                isRetaliation: true, bypassPoliticalCost: true);
+        }
+    }
+
+    private static bool HasStrikeTargetForVictim(Campaign c, Nation responder, Nation target)
+    {
+        var map = c?.ProvinceMap;
+        if (map is null || responder is null || target is null) return false;
+        for (var i = 0; i < c.Armies.Count; i++)
+        {
+            var a = c.Armies[i];
+            if (a.NationId == target.Id && a.EmbarkedFleetId < 0 && a.ProvinceId > 0 &&
+                a.ProvinceId <= map.ProvinceCount && !map.IsWater(a.ProvinceId) && a.Divisions >= 0.1f && a.Personnel * a.Strength > 0f)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>The most recent nuclear strike still casting its shadow over the world, or null.</summary>
@@ -1040,6 +1614,14 @@ public static class NuclearPosture
         for (var hi = 0; hi < holders.Count; hi++)
         {
             var holder = holders[hi];
+            EnsureWarheadStockpile(c, holder);
+            var regenWeeks = Math.Max(1, d.NuclearWarheadRegenDays / 7);
+            if ((c.ElapsedDays / 7) % regenWeeks == 0 && !HasActiveArmsControl(c, holder))
+            {
+                if (holder.TacticalWarheads < holder.TacticalWarheadCapacity) holder.TacticalWarheads++;
+                if ((c.ElapsedDays / 7) % (regenWeeks * 2) == 0 && holder.StrategicWarheads < holder.StrategicWarheadCapacity)
+                    holder.StrategicWarheads++;
+            }
             var upkeep = WeeklyTriadUpkeep(c, holder);
             if (upkeep > 0f)
             {
@@ -1289,12 +1871,16 @@ public static class NuclearPosture
     [ThreadStatic] private static List<int> _weekSortedHolderIdsScratch;
 }
 
-/// <summary>A holder's nuclear posture: raise, stand_down, test, or hotline to <see cref="TargetId"/>.</summary>
+/// <summary>A holder's nuclear posture: raise, stand_down, test, hotline, or tactical/strategic strike.</summary>
 public sealed class NuclearPostureCommand : ICampaignCommand
 {
     public int IssuerId { get; init; }
     public string Action { get; init; } = "";
     public int TargetId { get; init; } = -1;
+    public int TargetStateMapIndex { get; init; } = -1; // strategic strike on ANY chosen region
+    public int TargetArmyId { get; init; } = -1;        // tactical strike on ANY chosen army
+    public int TargetProvinceId { get; init; } = -1;    // tactical strike on specific province
+    public bool AllowPreemptiveWar { get; init; }       // explicit confirmation for peacetime first strike
     public bool Changed { get; private set; }
 
     public void Apply(Campaign campaign)
@@ -1302,12 +1888,16 @@ public sealed class NuclearPostureCommand : ICampaignCommand
         Changed = false;
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign.NationById(IssuerId);
-        // -1 is the legacy automatic target. A missing explicit id must never fall back
-        // to another country merely because a save/queued order became stale.
-        if (TargetId >= 0 && campaign.NationById(TargetId) is null) return;
-        Changed = NuclearPosture.Apply(campaign, nation, Action, campaign.NationById(TargetId));
+        // -1 is the legacy automatic target. A missing explicit nation id (when no region/army/province override
+        // is present) must never fall back to another country merely because a queued order became stale.
+        if (TargetId >= 0 && campaign.NationById(TargetId) is null &&
+            TargetStateMapIndex <= 0 && TargetArmyId <= 0 && TargetProvinceId <= 0)
+            return;
+        Changed = NuclearPosture.ApplyForTarget(
+            campaign, nation, Action, TargetId, TargetStateMapIndex, TargetArmyId, TargetProvinceId, AllowPreemptiveWar);
         if (!Changed)
-            DiagnosticLogs.Write("orders", $"NUCLEAR_POSTURE_REFUSED nation={IssuerId} action={Action} reason={NuclearPosture.Refusal(campaign, nation, Action, campaign.NationById(TargetId))}");
+            DiagnosticLogs.Write("orders",
+                $"NUCLEAR_POSTURE_REFUSED nation={IssuerId} action={Action} reason={NuclearPosture.RefusalForTarget(campaign, nation, Action, TargetId, TargetStateMapIndex, TargetArmyId, TargetProvinceId, AllowPreemptiveWar)}");
     }
 }
 

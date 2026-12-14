@@ -261,6 +261,23 @@ public static class HistoryDataLoader
             SetLong(value, "population", number => nation.Population = Math.Max(0, number));
             SetFloat(value, "tax_rate", number => nation.TaxRate = M.Clamp(number, 0.05f, 0.55f));
             SetFloat(value, "military_spending", number => nation.MilitarySpending = M.Clamp01(number));
+            if (value.TryGetProperty("policy_rates", out var policyRates) && policyRates.ValueKind == JsonValueKind.Object)
+                foreach (var rateProp in policyRates.EnumerateObject())
+                    if (rateProp.Value.ValueKind == JsonValueKind.Number && rateProp.Value.TryGetSingle(out var rateVal) &&
+                        float.IsFinite(rateVal) && BudgetCore.Find(rateProp.Name) is { PlayerSet: true } line &&
+                        !BudgetCore.IsKeyRate(line))
+                        BudgetCore.SetRate(nation, line, rateVal);
+            foreach (var prop in value.EnumerateObject())
+            {
+                if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetSingle(out var directRate) ||
+                    !float.IsFinite(directRate)) continue;
+                if (prop.Name is "tax_rate" or "military_spending" or "treasury" or "public_debt" or "credit_confidence" or
+                    "gdp" or "population" or "literacy" or "urbanisation" or "agriculture" or "standard_of_living" or
+                    "stability" or "war_support" or "prestige" or "manpower" or "head_of_state_birth_year" or
+                    "head_of_government_birth_year") continue;
+                if (BudgetCore.Find(prop.Name) is { PlayerSet: true } budgetLine && !BudgetCore.IsKeyRate(budgetLine))
+                    BudgetCore.SetRate(nation, budgetLine, directRate);
+            }
             SetFloat(value, "literacy", number => { nation.Literacy = M.Clamp01(number); nation.StatedFigures.Add("literacy"); });
             SetFloat(value, "urbanisation", number => nation.Urbanisation = M.Clamp01(number));
             SetFloat(value, "agriculture", number => nation.AgricultureShare = M.Clamp01(number));

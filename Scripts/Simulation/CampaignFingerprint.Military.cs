@@ -30,6 +30,18 @@ public static partial class CampaignFingerprint
                 foreach (var (partnerId, expiryDay) in n.ArmsControlPacts.OrderBy(p => p.Key))
                 { Mix(ref hash, partnerId); Mix(ref hash, expiryDay); }
             }
+        foreach (var n in campaign.Nations.OrderBy(n => n.Id))
+            if (n.LastTacticalStrikeDay != -100000 || n.LastStrategicStrikeDay != -100000 ||
+                n.TacticalWarheads >= 0 || n.StrategicWarheads >= 0 ||
+                n.TacticalWarheadCapacity >= 0 || n.StrategicWarheadCapacity >= 0 ||
+                n.NuclearStrikesLaunched != 0 || n.NuclearInterceptions != 0)
+            {
+                MixText(ref hash, "nuclear_arsenal_v2"); Mix(ref hash, n.Id);
+                Mix(ref hash, n.LastTacticalStrikeDay); Mix(ref hash, n.LastStrategicStrikeDay);
+                Mix(ref hash, n.TacticalWarheads); Mix(ref hash, n.StrategicWarheads);
+                Mix(ref hash, n.TacticalWarheadCapacity); Mix(ref hash, n.StrategicWarheadCapacity);
+                Mix(ref hash, n.NuclearStrikesLaunched); Mix(ref hash, n.NuclearInterceptions);
+            }
     }
 
     private static void MixMilitaryRules(Campaign campaign, ref ulong hash)

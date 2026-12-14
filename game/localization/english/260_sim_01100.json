@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "Lebanese Salvation Front",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.",
+  "roi.bottleneck.no_water": "No coastal or navigable water access",
+  "roi.bottleneck.war_damage": "Severe war damage is cutting output",
+  "roi.bottleneck.input_shortage": "Shortage of {0} slows production",
+  "roi.bottleneck.labour_shortage": "Workforce shortage leaves capacity idle",
+  "roi.bottleneck.overstacked": "Over-concentration and low infrastructure reduce marginal return",
+  "nuc.refuse.invalid_region": "The selected region is not a valid nuclear target.",
+  "nuc.refuse.own_territory": "Cannot target our own unoccupied territory.",
+  "nuc.refuse.invalid_army": "The selected military formation cannot be targeted.",
+  "nuc.refuse.own_forces": "Cannot order a nuclear strike on our own forces.",
+  "nuc.refuse.peacetime_confirmation": "Peacetime strike requires explicit preemptive war confirmation.",
+  "nuc.refuse.no_strategic_warheads": "No strategic warheads are available in readiness.",
+  "nuc.refuse.no_tactical_warheads": "No tactical warheads are ready for deployment.",
+  "Cannot declare war on target.": "Cannot declare war on target.",
+  "chronicle.nuclear_intercepted": "{0} air-defence and ABM systems intercept {2}% of the nuclear strike over {3}.",
+  "chronicle.nuclear_umbrella_retaliation": "{0} launches an immediate nuclear retaliation against {1} under its umbrella defence of {3}."
+}

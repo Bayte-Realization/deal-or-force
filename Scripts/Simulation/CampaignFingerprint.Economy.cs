@@ -145,6 +145,16 @@ public static partial class CampaignFingerprint
     {
         Mix(ref hash, nation.Population);
         MixFloat(ref hash, nation.Treasury);
+        if (nation.PolicyRates is { Count: > 0 } policyRates)
+        {
+            MixText(ref hash, "policy_rates_v1");
+            Mix(ref hash, policyRates.Count);
+            foreach (var entry in policyRates.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                MixText(ref hash, entry.Key.ToLowerInvariant());
+                MixFloat(ref hash, entry.Value);
+            }
+        }
         Mix(ref hash, nation.DebtInitialized ? 1 : 0); Mix(ref hash, nation.DebtMechanicActive ? 1 : 0);
         MixFloat(ref hash, nation.PublicDebt); MixFloat(ref hash, nation.DebtArrears); MixFloat(ref hash, nation.PaymentArrears);
         MixFloat(ref hash, nation.CreditConfidence); MixFloat(ref hash, nation.DebtSpreadAnnual);
@@ -166,6 +176,9 @@ public static partial class CampaignFingerprint
         MixFloat(ref hash, nation.Gdp);
         MixFloat(ref hash, nation.WeeklyBalance);
         MixFloat(ref hash, nation.LivingOffset);
+        MixFloat(ref hash, nation.WeeklyCommodityValueAdded);
+        MixFloat(ref hash, nation.WeeklyServicesValueAdded);
+        MixFloat(ref hash, nation.WeeklyIntermediateBurn);
         MixText(ref hash, nation.StartGovernment); MixText(ref hash, nation.StartIdeology);
         if (nation.ActiveProductionMethods is { Count: > 0 } methods)
         {
@@ -264,6 +277,7 @@ public static partial class CampaignFingerprint
         Mix(ref hash, state.Population); MixFloat(ref hash, state.StandardOfLiving); MixFloat(ref hash, state.Radicalism); MixFloat(ref hash, state.WarDamage);
         MixFloat(ref hash, state.NonBuildingJobs); Mix(ref hash, state.LastHouseholdReviewDay); Mix(ref hash, state.ReviewBirths); Mix(ref hash, state.ReviewDeaths);
         MixFloat(ref hash, state.BasicNeedsCoverage); MixFloat(ref hash, state.EmploymentTarget); MixFloat(ref hash, state.LivelihoodStress);
+        MixFloat(ref hash, state.RegionalIntermediateBurn); MixFloat(ref hash, state.RegionalValueAdded);
         if (state.ReviewNetMigration != 0 || state.BrainDrainPressure != 0f)
         {
             MixText(ref hash, "state_migration"); Mix(ref hash, state.ReviewNetMigration); MixFloat(ref hash, state.BrainDrainPressure);

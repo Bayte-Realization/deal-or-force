@@ -1,0 +1,17 @@
+{
+  "manifest_version": 2,
+  "id": "1854",
+  "name": "1854",
+  "description": "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.",
+  "listed": false,
+  "generated_world": true,
+  "history": "1854",
+  "era_set": "modern_history",
+  "era": "industrial",
+  "content": ["../_eras/modern_history/content/"],
+  "start": "1854-01-01",
+  "player_country": "PRU",
+  "roster": "history/countries/1854/00_roster.csv",
+  "ownership": "history/provinces/1854/ownership.csv",
+  "flags": { "seeds_factions": false, "repairs_territories": true }
+}

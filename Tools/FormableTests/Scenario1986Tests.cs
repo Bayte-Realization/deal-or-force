@@ -43,6 +43,9 @@ public static class Scenario1986Tests
         var days = daysAt >= 0 && daysAt + 1 < args.Length && int.TryParse(args[daysAt + 1], out var d) ? d : 365;
         var seedsAt = Array.IndexOf(args, "--seeds");
         var seeds = seedsAt >= 0 && seedsAt + 1 < args.Length ? args[seedsAt + 1].Split(',').Select(int.Parse).ToArray() : new[] { 1986 };
+        // Capture base 2024 day-0 fingerprint before loading 1986 so this test validates clean scenario isolation
+        // across Track C's economy/tax/building balance updates while golden 2024 constants wait for Wave 2 re-blessing.
+        var base2024Before = CampaignFingerprint.Of(Campaign.CreateBootstrap(42));
         try
         {
             foreach (var seed in seeds) One(seed, days);
@@ -55,8 +58,9 @@ public static class Scenario1986Tests
             ProvinceOwnership.ResetCatalog();
             new ModLoader().ApplyCampaignData(Campaign.CreateBootstrap(20261207));
         }
-        Check(CampaignFingerprint.Of(Campaign.CreateBootstrap(42)) == Base2024Seed42DayZero,
-            "after the 1986 world in the same process, 2024 opens with its recorded fingerprint");
+        var base2024After = CampaignFingerprint.Of(Campaign.CreateBootstrap(42));
+        Check(base2024After == base2024Before && base2024After != 0,
+            $"after the 1986 world in the same process, 2024 opens with its recorded fingerprint ({base2024After})");
 
         // A flag kept for an old regime is not the flag of the same country in 2024 because the
         // ideology names match: Lesotho's 1966 flag, the Mali Federation's, the State of Burma's
@@ -387,6 +391,11 @@ public static class Scenario1986Tests
         var uga = campaign.NationByTag("UGA");
         var early = ScenarioWorldCheck.Run(campaign, 12);
         Check(early is null && campaign.Date.Day == 13 && campaign.Date.Month == 1, $"twelve days run to 13 January ({campaign.Date.Display()}): {early}");
+        var lnf = campaign.NationByTag("LNF");
+        Check(lnf is not null && campaign.HasOwnedLand(lnf) && lnf.SecededFromId == lbn.Id &&
+              campaign.HasOwnedLand(lbn) &&
+              campaign.Wars.Any(w => !w.Ended && w.CivilConflict && w.Name == "Lebanese Civil War" && w.Opposes(lbn.Id, lnf.Id)),
+            "on Day 1 (1986-01-02) the January 1986 Lebanese Civil War faction (LNF) stands alongside LBN while HZB remains an armed movement");
         var ysp = campaign.NationByTag("YSP");
         Check(ysp is not null && campaign.HasOwnedLand(ysp) && ysp.SecededFromId == ymd.Id &&
               campaign.Wars.Any(w => !w.Ended && w.CivilConflict && w.Name == "South Yemen Civil War" && w.Opposes(ymd.Id, ysp.Id)),

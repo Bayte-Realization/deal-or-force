@@ -1,0 +1,17 @@
+{
+  "manifest_version": 2,
+  "id": "1619",
+  "name": "1619",
+  "description": "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.",
+  "listed": false,
+  "generated_world": true,
+  "history": "1619",
+  "era_set": "modern_history",
+  "era": "confessional",
+  "content": ["../_eras/modern_history/content/"],
+  "start": "1619-01-01",
+  "player_country": "HAB",
+  "roster": "history/countries/1619/00_roster.csv",
+  "ownership": "history/provinces/1619/ownership.csv",
+  "flags": { "seeds_factions": false, "repairs_territories": true }
+}

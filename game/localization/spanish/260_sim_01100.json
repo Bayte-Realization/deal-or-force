@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "Frente de Salvación Libanés",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "El Partido Socialista Progresista druso, la milicia Amal y facciones respaldadas por Siria que controlan el Chuf, Trípoli y la Becá tras el fracaso del Acuerdo Tripartito de Damasco, combatiendo al gobierno del presidente Gemayel en Beirut mientras Hezbolá libra una guerra de guerrillas en el sur.",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1 de enero de 1854. La guerra de Crimea, el Concierto de Europa y la temprana industrialización ferroviaria.",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1 de enero de 1619. La revuelta de Bohemia y las campañas iniciales de la guerra de los Treinta Años.",
+  "roi.bottleneck.no_water": "Sin acceso costero ni vías navegables",
+  "roi.bottleneck.war_damage": "Graves daños de guerra reducen la producción",
+  "roi.bottleneck.input_shortage": "La escasez de {0} frena la producción",
+  "roi.bottleneck.labour_shortage": "La escasez de mano de obra deja capacidad ociosa",
+  "roi.bottleneck.overstacked": "La excesiva concentración y baja infraestructura reducen el rendimiento marginal",
+  "nuc.refuse.invalid_region": "La región seleccionada no es un objetivo nuclear válido.",
+  "nuc.refuse.own_territory": "No se puede atacar territorio propio no ocupado.",
+  "nuc.refuse.invalid_army": "No se puede fijar como objetivo la formación militar seleccionada.",
+  "nuc.refuse.own_forces": "No se puede ordenar un ataque nuclear contra fuerzas propias.",
+  "nuc.refuse.peacetime_confirmation": "Un ataque preventivo en tiempo de paz requiere confirmación explícita de guerra.",
+  "nuc.refuse.no_strategic_warheads": "No hay ojivas estratégicas disponibles en alerta.",
+  "nuc.refuse.no_tactical_warheads": "No hay ojivas tácticas listas para despliegue.",
+  "Cannot declare war on target.": "No se puede declarar la guerra al objetivo.",
+  "chronicle.nuclear_intercepted": "Los sistemas antiaéreos y antimisiles de {0} interceptan el {2}% del ataque nuclear sobre {3}.",
+  "chronicle.nuclear_umbrella_retaliation": "{0} lanza una represalia nuclear inmediata contra {1} en defensa de {3} bajo su paraguas nuclear."
+}

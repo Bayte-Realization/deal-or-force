@@ -102,6 +102,14 @@
     "state_age": 41,
     "state_trait": "veteran_commander"
   },
+  "LNF": {
+    "head_of_state": "Walid Jumblatt",
+    "state_age": 36,
+    "state_trait": "veteran_commander",
+    "head_of_government": "Nabih Berri",
+    "gov_age": 47,
+    "gov_trait": "diplomat"
+  },
   "YSP": {
     "head_of_state": "Ali Salim al-Beidh",
     "state_age": 46,

@@ -10,14 +10,14 @@ public sealed partial class Defines
     /// Moved towards a step at a time and only while the month still closes at the treasury's aim;
     /// a line the player already set higher is kept as long as it is paid for.
     /// </summary>
-    public float StaffHealthTarget { get; set; } = 0.030f;
+    public float StaffHealthTarget { get; set; } = 0.035f;
     public float StaffEducationTarget { get; set; } = 0.045f;
     /// <summary>The education target while literacy is under the AI's maturity line (0.72).</summary>
-    public float StaffEducationCatchUp { get; set; } = 0.060f;
-    public float StaffInfrastructureTarget { get; set; } = 0.025f;
-    public float StaffResearchTarget { get; set; } = 0.015f;
+    public float StaffEducationCatchUp { get; set; } = 0.062f;
+    public float StaffInfrastructureTarget { get; set; } = 0.032f;
+    public float StaffResearchTarget { get; set; } = 0.018f;
     /// <summary>The research target of a literate country (literacy 0.85 and above).</summary>
-    public float StaffResearchMatureTarget { get; set; } = 0.025f;
+    public float StaffResearchMatureTarget { get; set; } = 0.030f;
     /// <summary>Welfare above its neutral rate while the country is unsettled.</summary>
     public float StaffWelfareUnrestTopUp { get; set; } = 0.025f;
     /// <summary>The share of each spending target a squeezed treasury still keeps (welfare keeps four fifths of neutral).</summary>
@@ -25,7 +25,7 @@ public sealed partial class Defines
     /// <summary>One move of a delegated treasury: this much of one line's rate.</summary>
     public float StaffRateStep { get; set; } = 0.005f;
     /// <summary>Moves a delegated treasury makes in a month, all lines together.</summary>
-    public int StaffMonthlyMoves { get; set; } = 10;
+    public int StaffMonthlyMoves { get; set; } = 12;
     /// <summary>Moves one line may take in a month, so the budget changes as a budget does and not overnight.</summary>
     public int StaffMovesPerLine { get; set; } = 3;
 }
@@ -185,12 +185,19 @@ public static partial class AiStatecraft
         {
             var spending = MathF.Max(0.0001f, BudgetCore.Evaluate(_nation, _weeklyOutput, _atWar).Expenses);
             var comfort = _nation.Gdp * _d.AiTreasuryComfort;
-            if (!_fiscal.CanSpend || _nation.DebtCondition != DebtCondition.Current) (_aim, _aimKey) = (spending * 0.04f, "short");
-            else if (_nation.Treasury < comfort) (_aim, _aimKey) = (spending * 0.02f, "rebuild");
-            else if (_atWar) (_aim, _aimKey) = (-MathF.Min(spending * 0.15f, _nation.Treasury / 104f), "war_chest");
+            var highDebt = _nation.Gdp > 0f && _nation.PublicDebt > _nation.Gdp * 0.85f;
+            if (!_fiscal.CanSpend || _nation.DebtCondition != DebtCondition.Current)
+                (_aim, _aimKey) = (spending * (highDebt ? 0.06f : 0.04f), "short");
+            else if (_nation.Treasury < comfort)
+                (_aim, _aimKey) = (spending * (highDebt ? 0.04f : 0.025f), "rebuild");
+            else if (highDebt)
+                (_aim, _aimKey) = (spending * 0.02f, "steady");
+            else if (_atWar)
+                (_aim, _aimKey) = (-MathF.Min(spending * 0.15f, _nation.Treasury / 104f), "war_chest");
             else
             {
-                _aim = -MathF.Min(spending * 0.05f, (_nation.Treasury - comfort) / 156f);
+                var spendDownCap = _nation.Treasury > comfort * 1.6f ? 0.08f : 0.05f;
+                _aim = -MathF.Min(spending * spendDownCap, (_nation.Treasury - comfort) / 130f);
                 _aimKey = _aim < -spending * 0.005f ? "spend_down" : "steady";
             }
             _tolerance = spending * 0.01f;
@@ -202,10 +209,12 @@ public static partial class AiStatecraft
             var floorShare = M.Clamp(_d.StaffSpendingFloorShare, 0f, 1f);
             if (BudgetCore.Find("welfare") is { } welfare)
                 Norm("welfare", welfare.Neutral + (_unrest ? _d.StaffWelfareUnrestTopUp : 0f), welfare.Neutral * 0.8f);
-            Norm("health_care", _d.StaffHealthTarget, _d.StaffHealthTarget * floorShare);
             var education = _nation.Literacy < 0.72f ? _d.StaffEducationCatchUp : _d.StaffEducationTarget;
-            Norm("education", education, education * floorShare);
-            Norm("infrastructure", _d.StaffInfrastructureTarget, _d.StaffInfrastructureTarget * floorShare);
+            if (_nation.Literacy < 0.72f) Norm("education", education, education * floorShare);
+            Norm("health_care", _d.StaffHealthTarget, _d.StaffHealthTarget * floorShare);
+            if (_nation.Literacy >= 0.72f) Norm("education", education, education * floorShare);
+            var infraTarget = _d.StaffInfrastructureTarget + (_nation.ShortageIndex > 0.15f ? 0.008f : 0f);
+            Norm("infrastructure", infraTarget, _d.StaffInfrastructureTarget * floorShare);
             var research = _nation.Literacy >= 0.85f ? _d.StaffResearchMatureTarget : _d.StaffResearchTarget;
             Norm("research", research, research * floorShare);
         }

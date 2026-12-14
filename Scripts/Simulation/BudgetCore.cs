@@ -873,4 +873,121 @@ public static class BudgetCore
         return Loc.Format("{0} at {1}", name, RateOf(nation, line).ToString("P0",
             System.Globalization.CultureInfo.CurrentCulture));
     }
+
+    internal static BudgetBreakdown ComputeBreakdown(Nation nation, float weeklyOutput, bool atWar, BudgetReading reading)
+    {
+        if (nation is null) return default;
+        Span<float> slots = stackalloc float[SlotCount];
+        FillSlots(nation, atWar, slots);
+        var compliance = ComplianceCore(nation, weeklyOutput, slots);
+
+        float taxes = 0f, tariffs = 0f, tradeSoe = 0f;
+        float military = 0f, admin = 0f, policing = 0f, welfare = 0f, education = 0f, healthcare = 0f, debtService = 0f, foreignAidOther = 0f;
+        var taxEfficiency = float.NaN;
+        var debtOutstanding = float.NaN;
+
+        for (var i = 0; i < Lines.Count; i++)
+        {
+            var line = Lines[i];
+            var isLevy = IsLevy(line);
+            if (isLevy && float.IsNaN(taxEfficiency))
+                taxEfficiency = NationalModifiers.FactorSlot(nation, NationalModifiers.SlotTaxEfficiency);
+            var basis = BasisOfCached(nation, line, weeklyOutput, ref debtOutstanding);
+            var yield = !float.IsNaN(line.LossYield) && basis < 0f ? line.LossYield : line.Yield;
+            var rate = RateOf(nation, line);
+            var amount = EconomyRulesHook.EvaluateBudgetLineAmount(
+                basis, rate, yield, ScaleOf(line, slots),
+                nation.DebtMechanicActive && (line.IsDebtInterest || line.Id == "debt_interest"),
+                nation.PublicDebt, nation.DebtSpreadAnnual,
+                isLevy, compliance, isLevy ? taxEfficiency : 1f, line.Charge == BudgetBasis.TradeBalance);
+
+            if (line.Side == BudgetSide.Revenue)
+            {
+                if (line.Charge == BudgetBasis.Tariffs || string.Equals(line.Id, "tariffs", StringComparison.OrdinalIgnoreCase))
+                    tariffs += amount;
+                else if (line.Charge == BudgetBasis.TradeBalance ||
+                         string.Equals(line.Id, "trade", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(line.Id, "state_enterprise", StringComparison.OrdinalIgnoreCase))
+                    tradeSoe += amount;
+                else
+                    taxes += amount;
+            }
+            else
+            {
+                if (line.Charge == BudgetBasis.Debt || line.IsDebtInterest ||
+                    string.Equals(line.Id, "debt_interest", StringComparison.OrdinalIgnoreCase))
+                    debtService += amount;
+                else switch (line.Id)
+                {
+                    case "armed_forces": military += amount; break;
+                    case "administration": admin += amount; break;
+                    case "policing": policing += amount; break;
+                    case "welfare": welfare += amount; break;
+                    case "education": education += amount; break;
+                    case "health_care": healthcare += amount; break;
+                    default: foreignAidOther += amount; break;
+                }
+            }
+        }
+
+        var rawExp = military + admin + policing + welfare + education + healthcare + debtService + foreignAidOther;
+        if (reading.Expenses >= 0f && rawExp > 1e-6f && MathF.Abs(reading.Expenses - rawExp) > 1e-6f)
+        {
+            var expScale = reading.Expenses / rawExp;
+            military *= expScale;
+            admin *= expScale;
+            policing *= expScale;
+            welfare *= expScale;
+            education *= expScale;
+            healthcare *= expScale;
+            debtService *= expScale;
+            foreignAidOther *= expScale;
+        }
+        else if (rawExp <= 1e-6f && reading.Expenses > 0f)
+        {
+            foreignAidOther += reading.Expenses;
+        }
+        var totalExpenses = military + admin + policing + welfare + education + healthcare + debtService + foreignAidOther;
+
+        // Reconcile revenue lines to settled Balance + TotalExpenses (absorbing IncomePenalty & macro contraction smoothly).
+        var targetRevenue = reading.Balance + totalExpenses;
+        var rawRevenue = taxes + tariffs + tradeSoe;
+        var revDelta = targetRevenue - rawRevenue;
+        if (MathF.Abs(revDelta) > 1e-6f)
+        {
+            var posTax = MathF.Max(0f, taxes);
+            var posTariffs = MathF.Max(0f, tariffs);
+            var posTrade = MathF.Max(0f, tradeSoe);
+            var posSum = posTax + posTariffs + posTrade;
+            if (posSum > 1e-6f && posSum + revDelta >= 0f)
+            {
+                var scalePos = (posSum + revDelta) / posSum;
+                if (taxes > 0f) taxes *= scalePos;
+                if (tariffs > 0f) tariffs *= scalePos;
+                if (tradeSoe > 0f) tradeSoe *= scalePos;
+            }
+            else
+            {
+                taxes += revDelta;
+            }
+        }
+        var totalRevenue = taxes + tariffs + tradeSoe;
+        var netBalance = totalRevenue - totalExpenses;
+
+        return new BudgetBreakdown(
+            Taxes: taxes,
+            Tariffs: tariffs,
+            TradeSoe: tradeSoe,
+            TotalRevenue: totalRevenue,
+            Military: military,
+            Admin: admin,
+            Policing: policing,
+            Welfare: welfare,
+            Education: education,
+            Healthcare: healthcare,
+            DebtService: debtService,
+            ForeignAidOther: foreignAidOther,
+            TotalExpenses: totalExpenses,
+            NetBalance: netBalance);
+    }
 }
