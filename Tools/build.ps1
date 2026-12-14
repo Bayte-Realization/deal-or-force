@@ -81,8 +81,12 @@ if (-not ([IO.Path]::GetFullPath($out)).StartsWith($allowedBuildRoot, [StringCom
 $exeName = if ($linux) { 'Deal or Force.x86_64' } else { 'Deal or Force.exe' }
 $exe = Join-Path $out $exeName
 
-if (-not $Godot -or -not (Test-Path -LiteralPath $Godot)) {
-    throw "Pass -Godot <matching Godot .NET executable>, or set GODOT_EXECUTABLE. This branch requires the engine version declared in DealOrForce.csproj."
+. (Join-Path $PSScriptRoot 'EngineVersion.ps1')
+if ($Godot -and -not (Test-Path -LiteralPath $Godot)) {
+    throw "Pass -Godot <matching Godot .NET executable>, or set GODOT_EXECUTABLE. Missing: $Godot"
+}
+if (-not $Godot) {
+    $Godot = Resolve-MatchingGodot -ProjectRoot $project
 }
 # With redirected output the Windows console wrapper may remain alive after
 # its engine child has finished. Invoke the matching engine directly instead.
@@ -92,7 +96,6 @@ if ([IO.Path]::GetFileName($Godot).EndsWith('_console.exe', [StringComparison]::
 }
 $engineVersion = (& $Godot --version | Select-Object -Last 1).Trim()
 $sdkVersion = ([xml](Get-Content (Join-Path $project 'DealOrForce.csproj') -Raw)).Project.Sdk
-. (Join-Path $PSScriptRoot 'EngineVersion.ps1')
 $expectedEngine = Get-ExpectedEngineVersionPrefix (Join-Path $project 'DealOrForce.csproj')
 if (-not $engineVersion.StartsWith($expectedEngine, [StringComparison]::Ordinal)) {
     throw "Engine $engineVersion does not match SDK $sdkVersion (wants $expectedEngine*). Export with that exact Godot build and its $($expectedEngine)mono templates."

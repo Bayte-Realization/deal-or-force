@@ -40,6 +40,10 @@ addons/
 *~RF*.TMP
 /.mcp.json
 /.mcp.json.bak
+/.code-review-graph/
+/.code-review-graphignore
+/.desloppify/
+/.serena/
 /.devin/config.local.json
 /tmp/
 /tmp_playtest/

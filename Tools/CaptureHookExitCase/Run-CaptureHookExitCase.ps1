@@ -13,8 +13,8 @@
 #   ... -Driver opengl3_angle | vulkan | d3d12   hooked, exits with 0
 #   ... -Seconds 1                               quits before OBS hooks
 param(
-    [string]$Engine = 'C:\GodotEngineNet 4.8-RC2\Godot_v4.8-rc2_mono_win64_console.exe',
-    [string]$Template = (Join-Path $env:APPDATA 'Godot\export_templates\4.8.rc1.mono\windows_release_x86_64.exe'),
+    [string]$Engine = 'C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe',
+    [string]$Template = (Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable.mono\windows_release_x86_64.exe'),
     [string]$ExeName = 'Deal or Force.exe',
     [ValidateSet('opengl3', 'opengl3_angle', 'vulkan', 'd3d12')][string]$Driver = 'opengl3',
     [ValidateRange(1, 20)][int]$Runs = 3,

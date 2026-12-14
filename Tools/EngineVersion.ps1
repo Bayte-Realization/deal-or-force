@@ -25,7 +25,7 @@ function Get-ExpectedEngineVersionPrefix([string]$CsprojPath) {
 function Resolve-MatchingGodot(
     [string]$ProjectRoot,
     [string]$ExplicitGodot = '',
-    [string]$DefaultFallback = 'C:\GodotEngineNet 4.8-RC2\Godot_v4.8-rc2_mono_win64_console.exe'
+    [string]$DefaultFallback = 'C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe'
 ) {
     $csproj = Join-Path $ProjectRoot 'DealOrForce.csproj'
     $wanted = if (Test-Path -LiteralPath $csproj) { Get-ExpectedEngineVersionPrefix $csproj } else { '' }
