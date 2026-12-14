@@ -21,7 +21,8 @@ using DealOrForce.Simulation;
 /// </summary>
 public static class History2024Tests
 {
-    private const ulong Base2024Seed42DayZero = 15578630980274374763UL; // bug hunt batches 1-3 (Kosovo as KOS), 8 December 2026; it was 3274945665040818386 (and 15476982517201904408 before the conflicts of 2024)
+    // PortAlpha 0.11.0.0 (14 December 2026): Value-Added/Services GDP, adaptive building scale, KOR taxes, Ganghwa Island, nuclear warheads (zero-guard fix moved 17587860662808847500 -> 14506536813504070092UL; was 15578630980274374763UL).
+    private const ulong Base2024Seed42DayZero = 14506536813504070092UL;
 
     private static void Check(bool ok, string label)
     {

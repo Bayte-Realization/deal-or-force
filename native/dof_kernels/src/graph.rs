@@ -1453,7 +1453,9 @@ pub fn front_candidates(
     if n <= 1 {
         return Ok(0);
     }
-    let use_land_csr = graph.land_offsets.len() == n + 1 && !graph.land_edges.is_empty();
+    // BorderFronts.Candidates walks map.Neighbors (csr_edges, including strait crossings),
+    // never LandNeighbors (land_edges), so match csr_edges directly.
+    let use_land_csr = false;
     let mut count = 0usize;
     for p in 1..n {
         if graph.water[p] != 0 {

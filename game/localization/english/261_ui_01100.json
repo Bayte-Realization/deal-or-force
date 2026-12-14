@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "Release of nuclear weapons drives world alert immediately to DEFCON {0} and permanently scars diplomacy.",
   "ui.nuc.abm.active_fmt": "Air & missile defence posture: {0} active air-defence / interceptor formation(s) observed in sector.",
   "ui.nuc.abm.none": "Air & missile defence posture: no deployed sector interceptors detected.",
+  "ui.nuc.abm.intercept_fmt": "Estimated interception: ~{0}% of the yield stopped by air & missile defence ({1} formation(s) in sector).",
+  "ui.nuc.readiness_fmt": "Warheads ready: tactical {0}/{1} (next in {2} d) · strategic {3}/{4} (next in {5} d)",
   "ui.nuc.conseq.defcon_fmt": "World DEFCON escalates to 1 for {0} days · +{1:0} notoriety · +{2:0} tension across non-allied capitals.",
   "ui.nuc.conseq.preempt_war_fmt": "Breaks peace with {0}: triggers immediate interstate war.",
   "ui.nuc.conseq.retaliation_fmt": "{0} holds a live deterrent and automatically elevates to DEFCON 1 launch-on-warning.",

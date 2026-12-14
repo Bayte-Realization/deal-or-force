@@ -176,9 +176,12 @@ public static partial class CampaignFingerprint
         MixFloat(ref hash, nation.Gdp);
         MixFloat(ref hash, nation.WeeklyBalance);
         MixFloat(ref hash, nation.LivingOffset);
-        MixFloat(ref hash, nation.WeeklyCommodityValueAdded);
-        MixFloat(ref hash, nation.WeeklyServicesValueAdded);
-        MixFloat(ref hash, nation.WeeklyIntermediateBurn);
+        if (nation.WeeklyCommodityValueAdded != 0f || nation.WeeklyServicesValueAdded != 0f || nation.WeeklyIntermediateBurn != 0f)
+        {
+            MixFloat(ref hash, nation.WeeklyCommodityValueAdded);
+            MixFloat(ref hash, nation.WeeklyServicesValueAdded);
+            MixFloat(ref hash, nation.WeeklyIntermediateBurn);
+        }
         MixText(ref hash, nation.StartGovernment); MixText(ref hash, nation.StartIdeology);
         if (nation.ActiveProductionMethods is { Count: > 0 } methods)
         {
@@ -277,7 +280,10 @@ public static partial class CampaignFingerprint
         Mix(ref hash, state.Population); MixFloat(ref hash, state.StandardOfLiving); MixFloat(ref hash, state.Radicalism); MixFloat(ref hash, state.WarDamage);
         MixFloat(ref hash, state.NonBuildingJobs); Mix(ref hash, state.LastHouseholdReviewDay); Mix(ref hash, state.ReviewBirths); Mix(ref hash, state.ReviewDeaths);
         MixFloat(ref hash, state.BasicNeedsCoverage); MixFloat(ref hash, state.EmploymentTarget); MixFloat(ref hash, state.LivelihoodStress);
-        MixFloat(ref hash, state.RegionalIntermediateBurn); MixFloat(ref hash, state.RegionalValueAdded);
+        if (state.RegionalIntermediateBurn != 0f || state.RegionalValueAdded != 0f)
+        {
+            MixFloat(ref hash, state.RegionalIntermediateBurn); MixFloat(ref hash, state.RegionalValueAdded);
+        }
         if (state.ReviewNetMigration != 0 || state.BrainDrainPressure != 0f)
         {
             MixText(ref hash, "state_migration"); Mix(ref hash, state.ReviewNetMigration); MixFloat(ref hash, state.BrainDrainPressure);

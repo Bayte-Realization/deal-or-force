@@ -65,6 +65,10 @@ public partial class ExportVerification
             Check(buttons.All(button => !button.Visible) && (game.FindChild("RecruitmentTemplateSearch", true, false) as Control).IsVisibleInTree(),
                 "empty formation search hides stale cards but keeps search usable: " + caption);
             Search(search, ""); for (var i = 0; i < 10; i++) game.Call("RefreshRecruitment"); await Wait(.15);
+            var heading = panel.FindChild("ScreenHeaderTitle", true, false) as Label;
+            Check(heading is not null && heading.GetLineCount() <= 2,
+                "repeated refreshes keep the recruitment heading horizontal: " + caption);
+            CheckFits(submit, "training action after repeated refreshes " + caption);
             Check(cards.FindChildren("RecruitmentCard_*", "Button", true, false).OfType<Button>().Select(button => button.GetInstanceId()).SequenceEqual(ids),
                 "ten order refreshes reuse every formation card: " + caption);
             Check(RecruitmentInspectionState(c) == before, "catalogue choices spend nothing and do not seed depots: " + caption);

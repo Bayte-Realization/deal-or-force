@@ -71,11 +71,13 @@ public sealed class TouchCameraAdapter
         _pinchZoomSensitivity = Math.Clamp(pinchZoomSensitivity, 0.5f, 12f);
     }
 
-    public void SetTapMode(TouchTapMode mode, bool? oneShotOrder = null)
+    public bool IsSingleArmyOrder => _machine.IsSingleArmyOrder;
+
+    public void SetTapMode(TouchTapMode mode, bool? oneShotOrder = null, bool singleArmyOrder = false)
     {
         var prev = _machine.ActiveMode;
         var wasBox = _machine.State == TouchGestureState.BoxSelecting;
-        _machine.SetTapMode(mode, oneShotOrder);
+        _machine.SetTapMode(mode, oneShotOrder, singleArmyOrder);
         if (wasBox && _machine.State != TouchGestureState.BoxSelecting)
             BoxSelectCanceled?.Invoke();
         if (_machine.ActiveMode != prev) ModeChanged?.Invoke(_machine.ActiveMode);
@@ -145,8 +147,10 @@ public sealed class TouchCameraAdapter
         }
 
         var nowSec = Time.GetTicksUsec() / 1_000_000.0;
+        var modeBefore = _machine.ActiveMode;
         var delta = _machine.OnTick(nowSec, (float)deltaSec);
         Dispatch(delta);
+        if (_machine.ActiveMode != modeBefore) ModeChanged?.Invoke(_machine.ActiveMode);
     }
 
     /// <summary>Cancel all in-flight touch gestures and inertia (call when modals open or input is blocked).</summary>

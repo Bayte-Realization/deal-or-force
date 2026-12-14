@@ -286,6 +286,7 @@ public static class SubjectInteractions
                 campaign.Chronicle.Record(campaign, "subject_rebellion", ally.Id, overlord.Id);
             }
         }
+        campaign.MarkWarsChanged();
         Warfare.RebuildFronts(campaign);
 
         foreach (var backerId in backers)

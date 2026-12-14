@@ -19,7 +19,7 @@ body:
     attributes:
       label: Version / Версия
       description: Shown at the bottom of the main menu. / Внизу главного меню.
-      placeholder: PortAlpha 0.10.2.2
+      placeholder: PortAlpha 0.11.0.0
     validations:
       required: true
   - type: textarea

@@ -27,9 +27,9 @@ public partial class DealOrForceGame
         _modLoader.StartCode(_modApi, _campaign, fromSave);
     }
 
-    private void BindCampaignMods()
+    private void BindCampaignMods(bool applyHistory = true)
     {
-        if (_modLoader.Packages.Count > 0 || ModOverlayPolicy.IsActive)
+        if (applyHistory && (_modLoader.Packages.Count > 0 || ModOverlayPolicy.IsActive))
         {
             _modLoader.ApplyCampaignData(_campaign);
             MarketSystem.Seed(_campaign);

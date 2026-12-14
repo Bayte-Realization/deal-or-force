@@ -24,6 +24,7 @@ public partial class DealOrForceGame
     private HBoxContainer _armyComposition = null!;
     private VBoxContainer _armyRoster = null!;
     private Label _armyRosterHint = null!;
+    private Button _armyTapOrder;
     private readonly Dictionary<int, Button> _armyRosterRows = new();
     private readonly Dictionary<ArmyOrder, Button> _armyOrderButtons = new();
     private readonly Dictionary<ArmyStance, Button> _armyStanceButtons = new();
@@ -167,6 +168,30 @@ public partial class DealOrForceGame
         _armyRosterHint.MaxLinesVisible = 2;
         _armyRosterHint.CustomMinimumSize = new Vector2(0, isTouch ? 20 : 30);
         shell.AddChild(_armyRosterHint);
+        if (isTouch && _globe.TouchAdapter is { } touch)
+        {
+            _armyTapOrder = ActionButton("", () =>
+            {
+                if (touch.ActiveMode == Platform.TouchTapMode.Order)
+                {
+                    touch.SetTapMode(Platform.TouchTapMode.Select);
+                    return;
+                }
+                if (ObserverUiRules.IsObserving(_campaign, _observerMode) || SelectedPlayerDivisions().Length == 0) return;
+                EndDrawing();
+                _redeploymentArmed = false;
+                touch.SetTapMode(Platform.TouchTapMode.Order, singleArmyOrder: true);
+            }, 0, 44);
+            _armyTapOrder.Name = "ArmyTapOrder";
+            _armyTapOrder.Visible = false;
+            shell.AddChild(_armyTapOrder);
+            touch.ModeChanged += RefreshArmyTapOrder;
+            _armyPanel.VisibilityChanged += () =>
+            {
+                if (!_armyPanel.IsVisibleInTree() && touch.IsSingleArmyOrder)
+                    touch.SetTapMode(Platform.TouchTapMode.Select);
+            };
+        }
 
         // ---- tabbed command deck ----
         var commandTabs = new TabContainer
@@ -430,10 +455,27 @@ public partial class DealOrForceGame
         button.SetMeta(LocTipAppliedMeta, button.TooltipText);
     }
 
+    private void RefreshArmyTapOrder(Platform.TouchTapMode mode)
+    {
+        if (!IsInstanceValid(_armyTapOrder)) return;
+        var armed = mode == Platform.TouchTapMode.Order;
+        _armyTapOrder.Text = Tr(armed ? "mobile.army.tap_target" : "mobile.army.move_or_attack");
+        StyleButton(_armyTapOrder, armed);
+    }
+
+    private void ShowArmyTapOrder(bool visible)
+    {
+        if (_armyTapOrder is null) return;
+        var touch = _globe.TouchAdapter;
+        if (!visible && touch.IsSingleArmyOrder) touch.SetTapMode(Platform.TouchTapMode.Select);
+        if (visible && !_armyTapOrder.Visible) RefreshArmyTapOrder(touch.ActiveMode);
+        _armyTapOrder.Visible = visible;
+    }
+
     private void SetArmyPanelVisible(bool visible)
     {
         if (visible && _resourceAtlasPanel is not null) _resourceAtlasPanel.Visible = false;
-        if (!visible) EndDrawing();
+        if (!visible) { EndDrawing(); ShowArmyTapOrder(false); }
         if (_armyPanel is null) return;
         _armyPanel.Visible = visible;
         if (!visible) { _armyRosterRows.Clear(); RefreshPlanningBar(); }
@@ -455,7 +497,11 @@ public partial class DealOrForceGame
             : _selectedArmy is null ? new List<Army>() : new List<Army> { _selectedArmy };
         var readingDoctrine = _armyCommandTabs is not null && _armyCommandTabs.CurrentTab == _armyDoctrineTab;
         _armyRoster.GetParent<Control>().GetParent<Control>().Visible = !readingDoctrine;
-        _armyRosterHint.Visible = !readingDoctrine;
+        if (divisions.Count == 0)
+        {
+            _armyRosterHint.Visible = false;
+            ShowArmyTapOrder(false);
+        }
         _armyPanelCount.Visible = !readingDoctrine;
         _armyReadinessStrip.Visible = divisions.Count > 0 && !readingDoctrine;
         if (divisions.Count == 0 && (player is null || _armyCommandTabs is null || _armyCommandTabs.CurrentTab != _armyDoctrineTab))
@@ -518,7 +564,8 @@ public partial class DealOrForceGame
         RefreshRoster(divisions, mine);
         RefreshAssaultReadiness(divisions);
 
-        _armyRosterHint.Visible = mine && !readingDoctrine;
+        _armyRosterHint.Visible = _armyTapOrder is null && mine && !readingDoctrine;
+        ShowArmyTapOrder(mine && !readingDoctrine);
         if (IsInstanceValid(_armyNuclearStrikeButton))
             _armyNuclearStrikeButton.Visible = player is not null && !observing && !readingDoctrine &&
                                                NuclearPosture.Active(_campaign) && NuclearPosture.IsHolder(_campaign, player);

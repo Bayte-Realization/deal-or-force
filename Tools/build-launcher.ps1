@@ -7,7 +7,18 @@ $ErrorActionPreference = 'Stop'
 $launcherProjectRoot = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDirectory) { $OutputDirectory = $launcherProjectRoot }
 $launcherPublish = if ($PublishDirectory) { [IO.Path]::GetFullPath($PublishDirectory) } else { Join-Path $launcherProjectRoot 'build\launcher-publish' }
-& $DotNet publish (Join-Path $PSScriptRoot 'Launcher\DealOrForce.Launcher.csproj') -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $launcherPublish
+$launcherCsproj = Join-Path $PSScriptRoot 'Launcher\DealOrForce.Launcher.csproj'
+& $DotNet publish $launcherCsproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $launcherPublish
+if ($LASTEXITCODE -ne 0) {
+    $localPackages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+    if (Test-Path -LiteralPath $localPackages -PathType Container) {
+        Write-Host "Online launcher restore/publish failed; retrying offline against $localPackages..." -ForegroundColor Yellow
+        & $DotNet restore $launcherCsproj -r win-x64 -p:SelfContained=true --source $localPackages --nologo
+        if ($LASTEXITCODE -eq 0) {
+            & $DotNet publish $launcherCsproj -c Release -r win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $launcherPublish
+        }
+    }
+}
 if ($LASTEXITCODE -ne 0) { throw 'Launcher publish failed.' }
 $launcherExpectedVersion = ([xml](Get-Content -LiteralPath (Join-Path $launcherProjectRoot 'GameVersion.props') -Raw)).Project.PropertyGroup.Version
 $launcherPublishedExe = Get-Item -LiteralPath (Join-Path $launcherPublish 'Deal or Force Launcher.exe')

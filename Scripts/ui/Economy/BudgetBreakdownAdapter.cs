@@ -7,7 +7,7 @@ namespace DealOrForce;
 /// <summary>
 /// Presentation adapter reading itemized weekly revenue and expense rows for the Budget workspace,
 /// National Ledger, and Treasury corner cell tooltip.
-/// Ready to delegate directly to Track C's BudgetReading.BreakdownOf in Wave 2.
+/// Settled totals are read through <see cref="BudgetReading.BreakdownOf"/>.
 /// </summary>
 internal static class BudgetBreakdownAdapter
 {
@@ -33,8 +33,11 @@ internal static class BudgetBreakdownAdapter
 
         var weeklyOut = MathF.Max(0f, nation.Gdp) / 52f;
         var atWar = IsAtWar(world, nation.Id);
-        // WAVE2_HOOK: BudgetReading.BreakdownOf(world, nation, weeklyOut, atWar) — replace manual BudgetCore loop once Track C merges BudgetReading.BreakdownOf
+        // Settled totals come from the simulation's own reconciled breakdown, so the card, the ledger
+        // and the treasury tooltip agree with Nation.WeeklyBalance; the rows below are the per-line
+        // rates the player can move.
         var reading = BudgetReading.Of(nation, weeklyOut, atWar);
+        var settled = BudgetReading.BreakdownOf(nation, weeklyOut, atWar);
         var compliance = BudgetCore.ComplianceAt(nation, weeklyOut, atWar);
 
         var revenues = new List<BreakdownLine>(10);
@@ -89,9 +92,9 @@ internal static class BudgetBreakdownAdapter
             expenses,
             plannedRev,
             plannedExp,
-            reading.Revenue,
-            reading.Expenses,
-            reading.Balance,
+            settled.TotalRevenue,
+            settled.TotalExpenses,
+            settled.NetBalance,
             reading.PlannedBalance,
             reading.PlannedDiffers,
             compliance);

@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "Nükleer silah kullanımı dünya alarmını derhal DEFCON {0} seviyesine çıkarır ve diplomasiyi kalıcı biçimde zedeler.",
   "ui.nuc.abm.active_fmt": "Hava ve füze savunma durumu: sektörde {0} aktif hava savunma birliği tespit edildi.",
   "ui.nuc.abm.none": "Hava ve füze savunma durumu: sektörde konuşlu önleyici tespit edilmedi.",
+  "ui.nuc.abm.intercept_fmt": "Tahmini önleme: hava ve füze savunması gücün ~%{0} kadarını durdurur (sektörde {1} birlik).",
+  "ui.nuc.readiness_fmt": "Hazır savaş başlıkları: taktik {0}/{1} ({2} gün sonra sıradaki) · stratejik {3}/{4} ({5} gün sonra)",
   "ui.nuc.conseq.defcon_fmt": "Küresel DEFCON {0} günlüğüne 1'e iner · +{1:0} kötü şöhret · +{2:0} küresel gerilim.",
   "ui.nuc.conseq.preempt_war_fmt": "{0} ile barışı bozar: derhal devletler arası savaş başlatır.",
   "ui.nuc.conseq.retaliation_fmt": "{0} nükleer caydırıcılığa sahip ve otomatik olarak DEFCON 1 durumuna geçer.",

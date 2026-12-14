@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "Der Einsatz von Kernwaffen setzt die Welt sofort auf DEFCON {0} und belastet die Diplomatie schwer.",
   "ui.nuc.abm.active_fmt": "Luft- & Raketenabwehr: {0} aktive Luftabwehr-/Abfangformation(en) im Sektor erkannt.",
   "ui.nuc.abm.none": "Luft- & Raketenabwehr: keine stationierten Abfangsysteme im Sektor erkannt.",
+  "ui.nuc.abm.intercept_fmt": "Geschätzte Abfangquote: ~{0} % der Sprengkraft von Luft- & Raketenabwehr gestoppt ({1} Verband/Verbände im Sektor).",
+  "ui.nuc.readiness_fmt": "Einsatzbereite Sprengköpfe: taktisch {0}/{1} (nächster in {2} T.) · strategisch {3}/{4} (in {5} T.)",
   "ui.nuc.conseq.defcon_fmt": "Welt-DEFCON eskaliert für {0} Tage auf 1 · +{1:0} Berüchtigtsein · +{2:0} Spannung.",
   "ui.nuc.conseq.preempt_war_fmt": "Bricht den Frieden mit {0}: löst sofort einen Staatenkrieg aus.",
   "ui.nuc.conseq.retaliation_fmt": "{0} verfügt über Atomwaffen und schaltet sofort auf DEFCON 1 (Launch on Warning).",

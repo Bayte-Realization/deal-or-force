@@ -22,12 +22,14 @@ internal sealed class AtWarIndex
     private sealed class Snapshot
     {
         public readonly IReadOnlyList<StrategicWar> LiveWarsRef;
+        public readonly int WarRevision;
         public readonly bool[] Dense;
         public readonly HashSet<int> Overflow;
 
-        public Snapshot(IReadOnlyList<StrategicWar> liveWarsRef, bool[] dense, HashSet<int> overflow)
+        public Snapshot(IReadOnlyList<StrategicWar> liveWarsRef, int warRevision, bool[] dense, HashSet<int> overflow)
         {
             LiveWarsRef = liveWarsRef;
+            WarRevision = warRevision;
             Dense = dense;
             Overflow = overflow;
         }
@@ -38,10 +40,13 @@ internal sealed class AtWarIndex
 
     public bool Contains(Campaign campaign, int nationId)
     {
-        var live = Warfare.LiveWars(campaign);
+        // Warfare.LiveWars returns a reused mutable List<StrategicWar>, so ReferenceEquals alone
+        // went stale forever after the first war; ActiveWarsList publishes a new snapshot list on
+        // WarRevision, count, or Ended transitions.
+        var live = campaign.ActiveWarsList;
         if (live.Count == 0) return false;
         var snap = _snapshot;
-        if (snap is null || !ReferenceEquals(snap.LiveWarsRef, live))
+        if (snap is null || !ReferenceEquals(snap.LiveWarsRef, live) || snap.WarRevision != campaign.WarRevision)
             snap = Rebuild(campaign, live);
         if ((uint)nationId < (uint)snap.Dense.Length) return snap.Dense[nationId];
         return snap.Overflow is not null && snap.Overflow.Contains(nationId);
@@ -52,7 +57,8 @@ internal sealed class AtWarIndex
         lock (_gate)
         {
             var snap = _snapshot;
-            if (snap is not null && ReferenceEquals(snap.LiveWarsRef, live)) return snap;
+            if (snap is not null && ReferenceEquals(snap.LiveWarsRef, live) && snap.WarRevision == campaign.WarRevision)
+                return snap;
 
             var nations = campaign.Nations;
             var denseSize = Math.Min(65536, Math.Max(nations.Count + 64, 256));
@@ -70,7 +76,7 @@ internal sealed class AtWarIndex
                 foreach (var a in w.Side(true)) Mark(a, dense, ref overflow);
                 foreach (var d in w.Side(false)) Mark(d, dense, ref overflow);
             }
-            snap = new Snapshot(live, dense, overflow);
+            snap = new Snapshot(live, campaign.WarRevision, dense, overflow);
             _snapshot = snap;
             return snap;
         }

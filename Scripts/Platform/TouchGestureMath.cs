@@ -173,10 +173,12 @@ public sealed class TouchGestureMachine
         _config = config ?? TouchGestureConfig.Default;
     }
 
-    public void SetTapMode(TouchTapMode mode, bool? oneShotOrder = null)
+    public bool IsSingleArmyOrder => _modeController.IsSingleArmyOrder;
+
+    public void SetTapMode(TouchTapMode mode, bool? oneShotOrder = null, bool singleArmyOrder = false)
     {
         if (oneShotOrder.HasValue) _modeController.OneShotOrderMode = oneShotOrder.Value;
-        _modeController.SetMode(mode);
+        _modeController.SetMode(mode, singleArmyOrder);
         if (State == TouchGestureState.BoxSelecting && mode != TouchTapMode.BoxSelect)
         {
             CancelAll();
@@ -459,6 +461,7 @@ public sealed class TouchGestureMachine
                 _maxTravelFromStartPx <= _config.LongPressMaxMovePx)
             {
                 State = TouchGestureState.LongPressFired;
+                _modeController.NotifyOrderDispatched();
                 _inertiaVelocityPxPerSec = TouchPoint2D.Zero;
                 return TouchGestureDelta.None with
                 {

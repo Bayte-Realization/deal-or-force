@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "动用核武器将立刻把全球警戒推升至 DEFCON {0}，并对国际外交造成深远冲击。",
   "ui.nuc.abm.active_fmt": "防空与反导态势：目标战区侦测到 {0} 支活跃防空/拦截部队。",
   "ui.nuc.abm.none": "防空与反导态势：目标战区未发现已部署的反导或防空部队。",
+  "ui.nuc.abm.intercept_fmt": "预计拦截：防空与反导将拦下约 {0}% 的当量（战区内 {1} 支部队）。",
+  "ui.nuc.readiness_fmt": "待命弹头：战术 {0}/{1}（{2} 天后补充）· 战略 {3}/{4}（{5} 天后）",
   "ui.nuc.conseq.defcon_fmt": "全球 DEFCON 将在 {0} 天内保持在 1 级 · 恶名 +{1:0} · 非盟友紧张度 +{2:0}。",
   "ui.nuc.conseq.preempt_war_fmt": "打破与 {0} 的和平：立即爆发全面战争。",
   "ui.nuc.conseq.retaliation_fmt": "{0} 拥有核威慑力量，将立即进入 DEFCON 1 预警发射戒备状态。",

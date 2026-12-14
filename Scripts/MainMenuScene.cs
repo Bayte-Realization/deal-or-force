@@ -62,6 +62,8 @@ public partial class MainMenuScene : Control
     /// <summary>Which save, when the intent is <see cref="MenuIntent.LoadSlot"/>.</summary>
     public static string WantedSlot = "";
     public static string WantedModAction = "";
+    internal static string WantedScenarioId { get; private set; } = "";
+    private Control _scenarioChooser;
     private readonly ModLoader _menuMods = new();
     private MenuButton _modActions;
 
@@ -179,6 +181,8 @@ public partial class MainMenuScene : Control
             GamePaths.Prepare();
             PlayerSettings.UseDirectory(GamePaths.Settings);
             MobileFirstBootDefaults.ApplyOnce(DealOrForceGame.IsMobilePlatform);
+            // Phones with <= 6 GB: compact map and mobile tempo on first launch, never over a saved choice.
+            GodotPlatformBridge.ApplyCompactFastFirstLaunchPresetIfUnset();
             GraphicsPresets.ApplyOnFirstBoot(DealOrForceGame.IsMobilePlatform, PresetRows.PhysicalMemory());
             var chosen = SettingsCatalog.Chosen("language");
             if (chosen.Length > 0) Loc.Language = chosen;
@@ -343,7 +347,7 @@ public partial class MainMenuScene : Control
             ways = grid;
         }
 
-        var btnNew = MenuAction("New campaign", () => Enter(MenuIntent.NewCampaign),
+        var btnNew = MenuAction("New campaign", ShowScenarioChooser,
             touch ? mainHeight : (hasSaves ? 38 : 48), !hasSaves);
         ChromePlateArt.ApplyMenuButtonIcon(btnNew, "icon_menu_new");
         ways.AddChild(btnNew);
@@ -352,7 +356,7 @@ public partial class MainMenuScene : Control
         ChromePlateArt.ApplyMenuButtonIcon(btnLoad, "icon_menu_load");
         ways.AddChild(btnLoad);
 
-        var btnScen = MenuAction("Scenarios / editor", () => Enter(MenuIntent.Scenarios), mainHeight);
+        var btnScen = MenuAction("Scenarios / editor", ShowScenarioChooser, mainHeight);
         ChromePlateArt.ApplyMenuButtonIcon(btnScen, "icon_menu_scenarios");
         ways.AddChild(btnScen);
 
@@ -434,15 +438,126 @@ public partial class MainMenuScene : Control
         LogBootMilestone("main_menu_ready_done");
     }
 
-    /// <summary>
-    /// Every saved campaign, from the front door.
-    ///
-    /// Loading used to be two things from here: the newest save, or starting a campaign in
-    /// order to reach the archive inside it - which built a whole world, all thirty-eight
-    /// thousand provinces of it, only to throw it away for the one being loaded. The list is
-    /// read straight from the save folder, which is only files and needs no world at all, and
-    /// the world that gets built is the one that was asked for.
-    /// </summary>
+    /// <summary>Read manifests over the menu globe. World construction starts after selection.</summary>
+    private void ShowScenarioChooser()
+    {
+        if (_scenarioChooser is not null) return;
+        var entries = ScenarioLibrary.Discover(_menuMods.Packages.Select(p => p.PhysicalRoot),
+            Path.Combine(GamePaths.Mods, "editor_workspace", "scenarios"));
+        var touch = IsMobileOrTouchPlatform;
+        var chooser = new Control { Name = "ScenarioChooser", MouseFilter = MouseFilterEnum.Stop };
+        AddChild(chooser);
+        chooser.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _scenarioChooser = chooser;
+        _menu.Hide();
+        var panel = new PanelContainer { Name = "ScenarioMenuPlate" };
+        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 24, padY: 18);
+        chooser.AddChild(panel);
+        void Fit()
+        {
+            var size = chooser.Size;
+            var margin = Mathf.Clamp(size.X * .045f, 24f, 84f);
+            var width = Mathf.Min(Mathf.Clamp(size.X * .53f, 640f, 880f), size.X - 2 * margin);
+            var height = Mathf.Min(touch ? 560f : 596f, size.Y - (touch ? 28f : 72f));
+            panel.Size = new Vector2(width, height);
+            panel.Position = new Vector2(margin, (size.Y - height) * .5f);
+        }
+        chooser.Resized += Fit;
+        Fit();
+        var rows = new VBoxContainer();
+        rows.AddThemeConstantOverride("separation", 12);
+        panel.AddChild(rows);
+        var header = new HBoxContainer();
+        rows.AddChild(header);
+        var caption = MenuCaption("Scenarios & workshop", 24, MenuChromeTheme.Paper, serif: true);
+        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        caption.HorizontalAlignment = HorizontalAlignment.Left;
+        caption.ClipText = true;
+        header.AddChild(caption);
+        var back = MenuAction("Back", HideScenarioChooser, touch ? 54 : 40);
+        back.CustomMinimumSize = new Vector2(112, back.CustomMinimumSize.Y);
+        header.AddChild(back);
+        rows.AddChild(MenuChromeTheme.CreateEngravedRule("ScenarioHeaderRule", 1f));
+
+        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 18);
+        rows.AddChild(columns);
+        var list = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = .8f,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        columns.AddChild(list);
+        var choices = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        choices.AddThemeConstantOverride("separation", 8);
+        list.AddChild(choices);
+        var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.35f };
+        detail.AddThemeConstantOverride("separation", 12);
+        columns.AddChild(detail);
+        var picture = new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, CustomMinimumSize = new Vector2(0, 138) };
+        detail.AddChild(picture);
+        var title = MenuCaption("", 22, MenuChromeTheme.Paper, serif: true);
+        title.HorizontalAlignment = HorizontalAlignment.Left;
+        title.ClipText = true;
+        detail.AddChild(title);
+        var textScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        detail.AddChild(textScroll);
+        var description = MenuCaption("", 15, MenuChromeTheme.PaperDim);
+        description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        description.HorizontalAlignment = HorizontalAlignment.Left;
+        description.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        textScroll.AddChild(description);
+
+        ScenarioEntry selected = null;
+        var cards = new List<(ScenarioEntry Entry, Button Button)>();
+        var footer = new HBoxContainer();
+        footer.AddThemeConstantOverride("separation", 12);
+        rows.AddChild(footer);
+        var workshop = MenuAction("Scenarios / editor", () => Enter(MenuIntent.Scenarios, selected?.Id), touch ? 60 : 50);
+        var play = MenuAction("Choose country on map", () => Enter(MenuIntent.NewCampaign, selected.Id), touch ? 60 : 50, true);
+        play.Name = "StartSelectedScenario";
+        play.Disabled = entries.Count == 0;
+        foreach (var action in new[] { workshop, play })
+        {
+            action.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            action.ClipText = true;
+            footer.AddChild(action);
+        }
+        void Choose(ScenarioEntry entry)
+        {
+            selected = entry;
+            title.Text = Loc.Get(entry.Name);
+            description.Text = Loc.Get(entry.Description);
+            picture.Texture = DealOrForceGame.ScenarioPicture(entry.Id);
+            picture.Visible = picture.Texture is not null;
+            foreach (var (item, button) in cards)
+                MenuChromeTheme.StyleWellButton(button, selected: item == entry, fontSize: 16);
+        }
+        foreach (var entry in entries)
+        {
+            var card = MenuAction(entry.Name, () => Choose(entry), touch ? 68 : 60);
+            card.ClipText = true;
+            card.TooltipText = Loc.Get(entry.Name);
+            choices.AddChild(card);
+            cards.Add((entry, card));
+        }
+        if (entries.Count > 0) Choose(entries[0]);
+        else
+        {
+            picture.Hide();
+            title.Text = Loc.Get("Scenarios / editor");
+            description.Text = Loc.Get("Create / select mod");
+        }
+    }
+
+    private void HideScenarioChooser()
+    {
+        if (_scenarioChooser is null) return;
+        _scenarioChooser.Hide();
+        _scenarioChooser.QueueFree();
+        _scenarioChooser = null;
+        _menu.Show();
+    }
+
     private void BuildArchive()
     {
         var veil = new ColorRect
@@ -639,116 +754,6 @@ public partial class MainMenuScene : Control
         version.OffsetTop = -34; version.OffsetBottom = -12;
         AddChild(version);
     }
-
-    /// <summary>
-    /// Who made this.
-    ///
-    /// Four lines and a way back, which is all a credits screen for a game with one person
-    /// in it can honestly be. The last line is the interesting one: this game was written
-    /// with an AI and says so on its own credits screen rather than in a disclosure
-    /// somebody has to go looking for. It is the truth, it is going to be asked about
-    /// anyway, and answering it first is worth more than being asked.
-    /// </summary>
-    private void BuildCredits()
-    {
-        var veil = new ColorRect
-        {
-            Color = MenuChromeTheme.VeilColor,
-            MouseFilter = MouseFilterEnum.Stop,
-            Visible = false
-        };
-        veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(veil);
-        _credits = veil;
-
-        var panel = new PanelContainer { ClipContents = true };
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 28, padY: 22);
-        panel.SetAnchorsPreset(LayoutPreset.Center);
-        panel.AnchorLeft = panel.AnchorRight = 0.5f;
-        panel.AnchorTop = panel.AnchorBottom = 0.5f;
-        panel.OffsetLeft = -340;
-        panel.OffsetRight = 340;
-        panel.OffsetTop = -250;
-        panel.OffsetBottom = 250;
-        panel.GrowHorizontal = GrowDirection.Both;
-        panel.GrowVertical = GrowDirection.Both;
-        veil.AddChild(panel);
-        _creditsPanel = panel;
-
-        var rows = new VBoxContainer
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill
-        };
-        rows.AddThemeConstantOverride("separation", 10);
-        panel.AddChild(rows);
-
-        var heading = MenuCaption("brand.title", 26, MenuChromeTheme.Paper, serif: true, bold: true);
-        heading.HorizontalAlignment = HorizontalAlignment.Left;
-        rows.AddChild(heading);
-        rows.AddChild(MenuChromeTheme.CreateEngravedRule("CreditsRule", 2f));
-
-        var bodyWell = new PanelContainer
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill,
-            ClipContents = true
-        };
-        bodyWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(14, 12));
-        rows.AddChild(bodyWell);
-
-        var scroll = new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill
-        };
-        bodyWell.AddChild(scroll);
-
-        var body = new VBoxContainer
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill
-        };
-        body.AddThemeConstantOverride("separation", 8);
-        scroll.AddChild(body);
-
-        body.AddChild(LeftCaption("Made by", 12, MenuChromeTheme.PaperFaint));
-        body.AddChild(LeftCaption("Bayte Realization (Kamil Suleymanov)", 18, MenuChromeTheme.Paper, serif: true));
-
-        // The line the summary above promises, which had gone missing: the screen said who
-        // and never said how. Plain, and in the game itself rather than in a readme.
-        body.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
-        body.AddChild(LeftCaption("How it was made", 12, MenuChromeTheme.PaperFaint));
-        var made = LeftCaption("credits.made_with_ai", 13, MenuChromeTheme.PaperDim);
-        made.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        made.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        body.AddChild(made);
-
-        body.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
-        body.AddChild(MenuChromeTheme.CreateEngravedRule("CreditsThirdPartyRule", 1f));
-        body.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
-        body.AddChild(LeftCaptionWithFallback(
-            "credits.third_party_heading",
-            "Third-party frameworks, libraries & open data",
-            12,
-            MenuChromeTheme.PaperFaint));
-        var thirdParty = LeftCaptionWithFallback(
-            "credits.third_party_body",
-            ThirdPartyCreditsFallback,
-            13,
-            MenuChromeTheme.PaperDim);
-        thirdParty.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        thirdParty.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        body.AddChild(thirdParty);
-
-        rows.AddChild(MenuAction("Back", HideCredits, 40, primary: true));
-    }
-
-    private const string ThirdPartyCreditsFallback =
-        "Engine & Runtimes: Godot Engine 4.8 (MIT), Jolt Physics / Godot Jolt (Jorrit Rouwe, Mikael Hermansson & contributors, MIT), .NET 10 / WPF / System.IO.Hashing / System.Numerics.Tensors / RecyclableMemoryStream (Microsoft & .NET Foundation, MIT), F# & FSharp.Core (Don Syme & contributors, MIT).\n\n" +
-        "Libraries & Compression: ZLinq & SimdLinq (Yoshifumi Kawai / Cysharp, MIT), CommunityToolkit.HighPerformance (Sergio Pedri & .NET Foundation, MIT), DotNext (Roman Sakno, MIT), BitFaster.Caching (Alex Peck, MIT), ZeroAlloc.Collections (Marcel Roozekrans, MIT), Equativ.RoaringBitmaps & RoaringBitmap format (Equativ Contributors & Daniel Lemire, Apache-2.0), RBush (Daniel Newman & Vladimir Agafonkin, MIT), K4os.Compression.LZ4 (Milosz Krajewski & Yann Collet, MIT/BSD), YamlDotNet (Antoine Aubry & contributors, MIT), Ben.Demystifier (Ben Adams & contributors, Apache-2.0).\n\n" +
-        "Profiling, Addons & Language Kit: Tracy Profiler (Bartosz Taudul, BSD-3-Clause), Tracy-CSharp (clibequilibrium, MIT); Godot addons (Fennara, LimboAI, GodotSteam, Dialogue Manager, Ezcha Network, Lit); optional LanguageKit integrations (Rust, Luau, Nim, Odin, Kotlin, lua-gdextension, godot-sandbox, gdzig, graphics.gd, py4godot).\n\n" +
-        "Typography & Open World Data: Source Serif 4 (Frank Griesshammer / Adobe, OFL-1.1), ESA GlobCover 2009 (ESA & UCLouvain), NASA Earth Observatory Blue Marble, GEBCO (BODC), Natural Earth, and Wikimedia Commons flag illustrators.";
 
     /// <summary>
     /// The options, here rather than in the campaign.
@@ -1039,8 +1044,11 @@ public partial class MainMenuScene : Control
 
     private void BuildSensitiveEventsNotice()
     {
-        // WAVE2_HOOK: PlatformProfile.SensitiveEventsDisclaimerRequired — swap env fallback to PlatformProfile.Current?.SensitiveEventsDisclaimerRequired == true once Track B merges
-        var required = System.Environment.GetEnvironmentVariable("DOF_SENSITIVE_EVENTS_DISCLAIMER") == "1";
+        // Store builds (Android) show the sandbox notice; DOF_SENSITIVE_EVENTS_DISCLAIMER=1 forces it on
+        // any platform (screenshots, review builds) and =0 hides it.
+        var forced = System.Environment.GetEnvironmentVariable("DOF_SENSITIVE_EVENTS_DISCLAIMER");
+        var required = forced == "1" ||
+                       (forced != "0" && GodotPlatformBridge.EnsureInitialized().SensitiveEventsDisclaimerRequired);
         if (!required) return;
 
         var notice = new PanelContainer
@@ -1051,7 +1059,7 @@ public partial class MainMenuScene : Control
         notice.AddThemeStyleboxOverride("panel", MenuChromeTheme.GradientPlateBox(
             MenuChromeTheme.PlateTop, MenuChromeTheme.PlateBottom, MenuChromeTheme.RuleLight,
             borderThickness: 1, padLeft: 14, padTop: 8, padRight: 14, padBottom: 8));
-        var lbl = MenuCaption(Loc.Get("main_menu.sensitive_events_disclaimer"), 11, MenuChromeTheme.PaperDim);
+        var lbl = MenuCaption("platform.disclaimer.sensitive_events.summary", 11, MenuChromeTheme.PaperDim);
         lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         lbl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         lbl.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1265,7 +1273,8 @@ public partial class MainMenuScene : Control
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!@event.IsActionPressed("ui_cancel")) return;
-        if (_settings is { Visible: true }) HideSettings();
+        if (_scenarioChooser is not null) HideScenarioChooser();
+        else if (_settings is { Visible: true }) HideSettings();
         else if (_archive is { Visible: true }) HideArchive();
         else if (_creditsView is { IsVisible: true } || _credits is { Visible: true }) HideCredits();
         else return;
@@ -1273,8 +1282,9 @@ public partial class MainMenuScene : Control
     }
 
     /// <summary>Go and be that. The world is built on the other side of this call.</summary>
-    private void Enter(MenuIntent intent)
+    private void Enter(MenuIntent intent, string scenarioId = "")
     {
+        WantedScenarioId = scenarioId ?? "";
         if (intent != MenuIntent.ModAction) WantedModAction = "";
         Wanted = intent;
         BootCrashDiagnostics.Step("menu_enter_campaign", intent.ToString());
@@ -1288,6 +1298,7 @@ public partial class MainMenuScene : Control
     public static void ReturnTo(SceneTree tree)
     {
         Wanted = MenuIntent.None;
+        WantedScenarioId = "";
         WantedSlot = "";
         WantedModAction = "";
         tree?.ChangeSceneToFile(MenuScene);
@@ -1353,27 +1364,6 @@ public partial class MainMenuScene : Control
             AutowrapMode = TextServer.AutowrapMode.Off
         };
         label.SetMeta(SourceMeta, text);
-        MenuChromeTheme.StyleExistingLabel(label, size, colour, serif: serif, bold: bold);
-        return label;
-    }
-
-    private static Label LeftCaption(string text, int size, Color colour, bool serif = false, bool bold = false)
-    {
-        var label = MenuCaption(text, size, colour, serif, bold);
-        label.HorizontalAlignment = HorizontalAlignment.Left;
-        return label;
-    }
-
-    private static Label LeftCaptionWithFallback(string key, string fallback, int size, Color colour, bool serif = false, bool bold = false)
-    {
-        var label = new Label
-        {
-            Text = Loc.GetOr(key, fallback),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            AutowrapMode = TextServer.AutowrapMode.Off
-        };
-        label.SetMeta(SourceMeta, key);
-        label.SetMeta(FallbackMeta, fallback);
         MenuChromeTheme.StyleExistingLabel(label, size, colour, serif: serif, bold: bold);
         return label;
     }

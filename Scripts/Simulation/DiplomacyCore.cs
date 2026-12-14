@@ -475,6 +475,7 @@ public static class CampaignDiplomacy
         if ((war.CivilConflict || war.Limited) && !MayJoinCivilWar(campaign, war, joiner, defending)) return false;
 
         (defending ? war.DefenderAllies : war.AttackerAllies).Add(nationId);
+        campaign.MarkWarsChanged();
 
         foreach (var enemyId in war.EnemiesOf(nationId))
         {

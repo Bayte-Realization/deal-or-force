@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "O uso de armas nucleares leva o alerta mundial imediatamente a DEFCON {0} e marca a diplomacia.",
   "ui.nuc.abm.active_fmt": "Defesa aérea e antimísseis: {0} unidade(s) ativa(s) detectada(s) no setor.",
   "ui.nuc.abm.none": "Defesa aérea e antimísseis: nenhum interceptador implantado detectado no setor.",
+  "ui.nuc.abm.intercept_fmt": "Interceptação estimada: a defesa aérea e antimísseis deteria ~{0}% da potência ({1} formação(ões) no setor).",
+  "ui.nuc.readiness_fmt": "Ogivas prontas: táticas {0}/{1} (próxima em {2} d) · estratégicas {3}/{4} (em {5} d)",
   "ui.nuc.conseq.defcon_fmt": "DEFCON mundial cai para 1 por {0} dias · +{1:0} notoriedade · +{2:0} tensão global.",
   "ui.nuc.conseq.preempt_war_fmt": "Quebra a paz com {0}: inicia uma guerra imediata.",
   "ui.nuc.conseq.retaliation_fmt": "{0} possui dissuasão nuclear e passa imediatamente para DEFCON 1.",

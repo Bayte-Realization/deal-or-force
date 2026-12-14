@@ -2,6 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="../../GameVersion.props" />
   <PropertyGroup>
+    <NuGetAudit>false</NuGetAudit>
     <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>DealOrForce.Rules</AssemblyName>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

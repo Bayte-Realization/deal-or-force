@@ -80,7 +80,10 @@ const studioProp = { type: 'string', description: 'Who is asking: "claude", "ant
 
 const tools = [
   { name: 'board', description: 'The whole board: every task with its owner, status, files and branch, and the notes left for you. Read it before you start editing.',
-    inputSchema: { type: 'object', properties: { studio: studioProp, all: { type: 'boolean', description: 'Include finished tasks. Default false.' } }, required: ['studio'] } },
+    inputSchema: { type: 'object', properties: { studio: studioProp,
+      all: { type: 'boolean', description: 'Include finished tasks. Default false.' },
+      compact: { type: 'boolean', description: 'Read-only summary of tasks and owners. Does not open notes or mark them read.' }
+    }, required: ['studio'] } },
   { name: 'add_task', description: 'Put a task on the board, open for anybody to claim (or already claimed when owner and files are given).',
     inputSchema: { type: 'object', properties: { studio: studioProp, title: { type: 'string' }, detail: { type: 'string' },
       files: { type: 'array', items: { type: 'string' }, description: 'Paths or globs the task will edit, relative to the repository root.' },
@@ -108,6 +111,14 @@ function call(name, args) {
   const studio = String(args.studio ?? '').trim().toLowerCase();
   if (!studio) throw new Error('say which studio is asking (studio: "claude", "antigravity", ...)');
   const files = (args.files ?? []).map(norm).filter(Boolean);
+  if (name === 'board' && args.compact === true) {
+    // Writers publish by rename. An existing snapshot needs no lock or write here.
+    const snapshot = existsSync(BOARD) ? JSON.parse(readFileSync(BOARD, 'utf8')) : {};
+    const tasks = (snapshot.tasks ?? []).filter((t) => args.all || t.status !== 'done');
+    return [`${tasks.length} task(s). Open the full board for files and notes.`,
+      ...tasks.map((t) => `${t.id} [${t.status}${t.owner ? ' by ' + t.owner : ''}] ${String(t.title).slice(0, 130)}`)
+    ].join('\n');
+  }
   switch (name) {
     case 'board': return withBoard((board) => {
       const tasks = board.tasks.filter((t) => args.all || t.status !== 'done');

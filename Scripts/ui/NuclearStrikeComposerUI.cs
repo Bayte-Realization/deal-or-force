@@ -336,7 +336,8 @@ public partial class DealOrForceGame
             return;
         }
 
-        _nuclearRegionOptions.AddRange(NuclearTargetingHelper.ListTargetRegions(_campaign, target, _nuclearMode));
+        _nuclearRegionOptions.AddRange(NuclearTargetingHelper.ListTargetRegions(_campaign, target, _nuclearMode,
+            _campaign?.Player, _nuclearIncludePeacetimeFlag));
         if (_nuclearRegionOptions.Count == 0)
         {
             _nuclearRegionSelect.AddItem(Tr("No eligible target"));
@@ -378,9 +379,9 @@ public partial class DealOrForceGame
         }
 
         var region = ChosenNuclearRegion();
-        var filtered = NuclearTargetingHelper.ListTargetArmies(_campaign, target, region);
+        var filtered = NuclearTargetingHelper.ListTargetArmies(_campaign, target, region, _campaign?.Player, _nuclearIncludePeacetimeFlag);
         if (filtered.Count == 0)
-            filtered = NuclearTargetingHelper.ListTargetArmies(_campaign, target, null);
+            filtered = NuclearTargetingHelper.ListTargetArmies(_campaign, target, null, _campaign?.Player, _nuclearIncludePeacetimeFlag);
 
         _nuclearArmyOptions.AddRange(filtered);
         if (_nuclearArmyOptions.Count == 0)

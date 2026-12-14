@@ -576,6 +576,7 @@ public static class DemographicCycle
 
         if (finalLive <= soa.GetStateCapacity(slot))
         {
+            soa.RawStateMapIndex.AsSpan(offset, finalLive).Fill(state.MapIndex);
             Array.Copy(scratch.WorkCul, 0, soa.RawCultureId, offset, finalLive);
             Array.Copy(scratch.WorkRel, 0, soa.RawReligionId, offset, finalLive);
             Array.Copy(scratch.WorkPro, 0, soa.RawProfessionId, offset, finalLive);

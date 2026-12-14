@@ -1237,7 +1237,7 @@ public static partial class AiStatecraft
              relation.Trade is not null ||
              relation.MilitaryAccessByA || relation.MilitaryAccessByB ||
              relation.MissionByA is not null || relation.MissionByB is not null ||
-             relation.AllianceOfferedBy > 0 || relation.AgreementOfferedBy >= 0 ||
+             (relation.AllianceOfferedBy >= 0 && relation.AllianceOfferedDay >= 0) || relation.AgreementOfferedBy >= 0 ||
              relation.GuaranteeRequestedBy >= 0 || relation.MilitaryAccessRequestedBy >= 0 ||
              relation.TensionStage > 0 || relation.LoanOutstanding > 0f))
             return true;

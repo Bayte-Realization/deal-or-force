@@ -885,6 +885,7 @@ public static partial class SeparatePeace
             war.FrontDirty = true;
             parts.Add(Loc.Format("{0} leads the war on", c.NationById(successor)?.DisplayName ?? "?"));
         }
+        c.MarkWarsChanged();
         if (voidOffer)
         {
             war.PendingOffer = null;

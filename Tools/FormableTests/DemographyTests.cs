@@ -114,6 +114,8 @@ static class DemographyTests
         var size = arrived.Size;
         for (var week = 0; week < 52; week++)
             Review(campaign, state, 20000 + week * 7, 0, 0, 0);
+        // Materialize SoA back into state.PopulationGroups before inspecting the PopulationGroup reference.
+        _ = state.PopulationGroups;
         Check(arrived.Size < size, "a minority nobody adds to fades: " + size + " -> " + arrived.Size);
         Check(arrived.Size > size * 0.9, "but slowly, not a quarter of it a year: " + size + " -> " + arrived.Size);
 

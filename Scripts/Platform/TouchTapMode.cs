@@ -55,9 +55,15 @@ public sealed class TouchTapModeController
     /// </summary>
     public bool OneShotOrderMode { get; set; } = true;
 
-    public bool IsStickyOrder => ActiveMode == TouchTapMode.Order && !OneShotOrderMode;
+    // The selected army's shortcut is temporary. Keep the mode bar's chaining preference intact.
+    public bool IsSingleArmyOrder { get; private set; }
+    public bool IsStickyOrder => ActiveMode == TouchTapMode.Order && !IsSingleArmyOrder && !OneShotOrderMode;
 
-    public void SetMode(TouchTapMode mode) => ActiveMode = mode;
+    public void SetMode(TouchTapMode mode, bool singleArmyOrder = false)
+    {
+        ActiveMode = mode;
+        IsSingleArmyOrder = mode == TouchTapMode.Order && singleArmyOrder;
+    }
 
     /// <summary>
     /// Tap handler for the Order mode pill: entering Order uses current <see cref="OneShotOrderMode"/>;
@@ -67,7 +73,8 @@ public sealed class TouchTapModeController
     {
         if (ActiveMode == TouchTapMode.Order)
         {
-            OneShotOrderMode = !OneShotOrderMode;
+            OneShotOrderMode = IsStickyOrder;
+            IsSingleArmyOrder = false;
             return;
         }
         ActiveMode = TouchTapMode.Order;
@@ -76,9 +83,9 @@ public sealed class TouchTapModeController
     /// <summary>Notify the controller that an order tap was dispatched; returns <c>true</c> if mode auto-reset to Select.</summary>
     public bool NotifyOrderDispatched()
     {
-        if (ActiveMode == TouchTapMode.Order && OneShotOrderMode)
+        if (ActiveMode == TouchTapMode.Order && !IsStickyOrder)
         {
-            ActiveMode = TouchTapMode.Select;
+            SetMode(TouchTapMode.Select);
             return true;
         }
         return false;

@@ -6,9 +6,9 @@
 Играть можно за любую страну на карте. Остальными управляет компьютер, и в большинстве действий
 он отдаёт те же команды, что и игрок; [оставшиеся различия](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
 убираются по одному, и первыми — те, что касаются мира. Второй мир открывается 1 января 1986 года, в последние
-годы холодной войны. Версия **PortAlpha 0.10.2.2**.
+годы холодной войны. Версия **PortAlpha 0.11.0.0**.
 
-[![PortAlpha 0.10.2.2](https://img.shields.io/badge/PortAlpha-0.10.2.2-2f6fb3)](docs/CHANGELOG_0.10.2.2_RU.md)
+[![PortAlpha 0.11.0.0](https://img.shields.io/badge/PortAlpha-0.11.0.0-2f6fb3)](docs/CHANGELOG_0.11.0.0_RU.md)
 [![Движок](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -35,7 +35,10 @@
 - **Android**: сборки в магазинах пока нет. Проект сборки для телефона —
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); на телефоне
   игра работает на CoreCLR.
-- Что изменилось: [список изменений PortAlpha 0.10.2.2](docs/CHANGELOG_0.10.2.2_RU.md) («Стандартная» карта снова
+- Что изменилось: [список изменений PortAlpha 0.11.0.0](docs/CHANGELOG_0.11.0.0_RU.md) (Godot 4.8 stable,
+  экономика, которая считает добавленную стоимость и услуги, ядерные удары по любой армии и любому региону, более
+  лёгкая и быстрая игра на телефоне, миры на тысячу стран, Ливан в войне с первого дня 1986 года),
+  [список изменений PortAlpha 0.10.2.2](docs/CHANGELOG_0.10.2.2_RU.md) («Стандартная» карта снова
   загружается, флаги и народы 1986 года, единая Германия, флаг и имя СССР по политике, Хезболла — движение,
   картина сценария 1986 года),
   [список изменений PortAlpha 0.10.2.1](docs/CHANGELOG_0.10.2.1_RU.md) (мир 1986 года на малых картах
@@ -196,7 +199,7 @@ mods/my_mod/
 **Полный разбор — в [docs/GETTING_STARTED_RU.md](docs/GETTING_STARTED_RU.md)**, написанный для
 того, кто этот проект никогда не открывал. Коротко:
 
-Нужны **Godot 4.8 RC 1 именно в сборке .NET** (`Godot.NET.Sdk/4.8.0-rc.1`) — обычная откроет проект и не
+Нужны **Godot 4.8-stable именно в сборке .NET** (`Godot.NET.Sdk/4.8.0`) — обычная откроет проект и не
 найдёт в нём ни одного скрипта — и **.NET SDK 10**.
 
 ```bash
@@ -305,7 +308,7 @@ Deal or Force опирается на труд множества талантл
 
 | Компонент / Набор данных | Авторы и создатели | Роль в Deal or Force | Лицензия |
 |---|---|---|---|
-| **Godot Engine 4.8** (`4.8.0-rc.1` .NET) | Хуан Линецки, Ариэль Мансур и контрибьюторы Godot | Отрисовка, 3D-глобус, шейдеры, дерево сцен, среда ПК и Android | MIT |
+| **Godot Engine 4.8** (`4.8.0-stable` .NET) | Хуан Линецки, Ариэль Мансур и контрибьюторы Godot | Отрисовка, 3D-глобус, шейдеры, дерево сцен, среда ПК и Android | MIT |
 | **Jolt Physics / Godot Jolt** | Йоррит Рауэ, Микаэль Херманссон (`mihe`) и контрибьюторы | Движок 3D-физики для сборок ПК (`project.godot`) | MIT |
 | **.NET 10**, **WPF**, **`System.IO.Hashing`**, **`System.Numerics.Tensors`**, **`RecyclableMemoryStream`** | Microsoft Corporation и .NET Foundation | Среда симуляции, лаунчер, быстрое хэширование `XxHash3`, SIMD-тензоры и пулы потоков | MIT |
 | **F# и `FSharp.Core`** (10.1.402) | Дон Сайм, Microsoft и F# Software Foundation | Чистая библиотека правил (`DealOrForce.Rules`) | MIT |

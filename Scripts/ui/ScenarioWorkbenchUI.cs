@@ -834,7 +834,7 @@ public partial class DealOrForceGame
     }
 
     /// <summary>A scenario's picture: its own sprite (scenario_&lt;id&gt;), else the night Earth, else none.</summary>
-    private static Texture2D ScenarioPicture(string id)
+    internal static Texture2D ScenarioPicture(string id)
     {
         // The scenario's own map, drawn from the game's data (Tools/bake-menu-globe.py --scenario),
         // or a mod's picture of its own. The generated night Earth stands in for a scenario that has

@@ -434,6 +434,45 @@ public static class NuclearPosture
         return (EffectiveTacticalWarheads(c, n), tactCap, tactCd, EffectiveStrategicWarheads(c, n), stratCap, stratCd);
     }
 
+    /// <summary>
+    /// The share of a strike's yield the defenders' SAM / ABM screen over <paramref name="province"/> would
+    /// stop: the one formula both the strike and the planning window's preview use.
+    /// </summary>
+    private static float InterceptShare(Campaign c, HashSet<int> defenders, int province, bool cities)
+    {
+        var d = c.Defines;
+        var reach = SupportCore.ReachOf(c, defenders, province);
+        var screen = reach.AirDefence + MathF.Max(0f, d.StrikeFighterInterception) * reach.AirSuperiority;
+        var maxAbm = M.Clamp(d.NuclearAbmMaxIntercept, 0f, 0.90f);
+        return screen > 0f && maxAbm > 0f
+            ? M.Clamp(screen / (screen + (cities ? 18f : 10f)) * maxAbm, 0f, maxAbm)
+            : 0f;
+    }
+
+    /// <summary>
+    /// Read-only estimate of the interception a strike by <paramref name="striker"/> on
+    /// <paramref name="province"/> would meet: the victim, the region's owner and the victim's allies
+    /// not allied to the striker screen it. Never mutates the campaign.
+    /// </summary>
+    public static float EstimateInterceptShare(Campaign c, Nation striker, Nation victim, int province, bool cities)
+    {
+        var map = c?.ProvinceMap;
+        if (map is null || striker is null || province <= 0 || province > map.ProvinceCount) return 0f;
+        var defenders = new HashSet<int>();
+        if (victim is not null && victim.Id != striker.Id)
+        {
+            defenders.Add(victim.Id);
+            var allies = c.Caches.Protectors.AlliesOf(c, victim.Id);
+            for (var ai = 0; ai < allies.Length; ai++)
+                if (allies[ai] != striker.Id && !Allied(c, allies[ai], striker.Id))
+                    defenders.Add(allies[ai]);
+        }
+        var region = c.StateByMapIndex(map.ProvinceToState[province]);
+        var regionOwner = region is not null ? c.NationByMapIndex(region.NationMapIndex) : c.NationByMapIndex(map.ProvinceToNation[province]);
+        if (regionOwner is not null && regionOwner.Id != striker.Id) defenders.Add(regionOwner.Id);
+        return defenders.Count == 0 ? 0f : InterceptShare(c, defenders, province, cities);
+    }
+
     /// <summary>Player-visible war opponents, including civil-war factions &amp; secession movements.</summary>
     public static IReadOnlyList<Nation> Targets(Campaign c, Nation n) => Targets(c, n, includePeacetime: false);
 
@@ -1129,7 +1168,8 @@ public static class NuclearPosture
                 }
             }
             var region = c.StateByMapIndex(map.ProvinceToState[targetProvinceId]);
-            var provOwner = c.NationByMapIndex(map.ProvinceToNation[targetProvinceId]);
+            // An empty occupied province answers to whoever holds it, not to its de-jure owner.
+            var provOwner = c.NationByMapIndex((c.ProvinceController ?? map.ProvinceToNation)[targetProvinceId]);
             if (victimFromArmy is not null)
                 return ValidatePeacetimeOrWarTarget(c, n, victimFromArmy, region, targetProvinceId, allowPreemptiveWar);
             if (provOwner is null || provOwner.Id == n.Id)
@@ -1287,12 +1327,7 @@ public static class NuclearPosture
                 if (allies[ai] != n.Id && !Allied(c, allies[ai], n.Id))
                     defenders.Add(allies[ai]);
         }
-        var reach = SupportCore.ReachOf(c, defenders, province);
-        var screen = reach.AirDefence + MathF.Max(0f, d.StrikeFighterInterception) * reach.AirSuperiority;
-        var maxAbm = M.Clamp(d.NuclearAbmMaxIntercept, 0f, 0.90f);
-        var interceptShare = screen > 0f && maxAbm > 0f
-            ? M.Clamp(screen / (screen + (cities ? 18f : 10f)) * maxAbm, 0f, maxAbm)
-            : 0f;
+        var interceptShare = InterceptShare(c, defenders, province, cities);
         var residual = 1f - interceptShare;
         if (interceptShare >= 0.05f)
         {

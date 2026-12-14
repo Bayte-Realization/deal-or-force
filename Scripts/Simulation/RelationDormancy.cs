@@ -125,7 +125,7 @@ public static class RelationDormancy
             r.EmbargoByA || r.EmbargoByB ||
             r.GuaranteeByA || r.GuaranteeByB ||
             r.LoanOutstanding > 0f ||
-            r.AllianceOfferedBy > 0 || r.AgreementOfferedBy >= 0 ||
+            (r.AllianceOfferedBy >= 0 && r.AllianceOfferedDay >= 0) || r.AgreementOfferedBy >= 0 ||
             r.Tension > 0.01f || r.StructuralTension > 0.01f ||
             r.GrievanceA > 0.01f || r.GrievanceB > 0.01f)
             return false;

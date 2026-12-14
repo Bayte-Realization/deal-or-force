@@ -127,12 +127,14 @@ public partial class DealOrForceGame
         _recruitmentSlider.ValueChanged += value =>
         {
             if (_updatingRecruitmentCount) return;
-            _updatingRecruitmentCount = true; _recruitmentCount.Value = value; _updatingRecruitmentCount = false; RefreshRecruitment();
+            _updatingRecruitmentCount = true; _recruitmentCount.Value = value; _updatingRecruitmentCount = false;
+            RefreshRecruitmentQuote();
         };
         _recruitmentCount.ValueChanged += value =>
         {
             if (_updatingRecruitmentCount) return;
-            _updatingRecruitmentCount = true; _recruitmentSlider.Value = value; _updatingRecruitmentCount = false; RefreshRecruitment();
+            _updatingRecruitmentCount = true; _recruitmentSlider.Value = value; _updatingRecruitmentCount = false;
+            RefreshRecruitmentQuote();
         };
         SectionRule(form, "ORDER REVIEW");
         _recruitmentDetails = Title("", 14, Ui.Colour("text.body_soft")); _recruitmentDetails.Name = "RecruitmentOrderDetails";
@@ -147,8 +149,15 @@ public partial class DealOrForceGame
         Tip(_recruitmentOnMap, "Keep this template, batch size and posture, then click an owned training region on the map."); footer.AddChild(_recruitmentOnMap);
         _recruitmentSubmit = ActionButton("Begin training", () =>
         {
-            CommitImmediateCampaignCommand(new RaiseArmyCommand { IssuerId = _campaign.Player.Id, StateMapIndex = _recruitmentRegion.GetSelectedId(), TemplateId = RecruitmentTemplateId(), Divisions = (int)_recruitmentCount.Value, Mode = _recruitmentMode }, true, true);
-            RefreshRecruitment();
+            // Admission marks the interface dirty. The normal frame will refresh the world once.
+            // Publish the paid order and visible totals immediately, even with the clock paused.
+            CommitImmediateCampaignCommand(new RaiseArmyCommand
+            {
+                IssuerId = _campaign.Player.Id, StateMapIndex = _recruitmentRegion.GetSelectedId(),
+                TemplateId = RecruitmentTemplateId(), Divisions = (int)_recruitmentCount.Value, Mode = _recruitmentMode
+            }, refreshHud: !IsNewShellActive, wakeGlobe: false);
+            if (IsNewShellActive) _shell?.Corner.RefreshResources(_campaign.Player);
+            RefreshRecruitmentQuote();
         }, 0, 36);
         _recruitmentSubmit.Name = "RecruitmentSubmit";
         void TriggerRecruitEverywhere()
@@ -204,7 +213,7 @@ public partial class DealOrForceGame
         AddContractorRows(RecruitmentScroll(_recruitmentPages["contractors"], "RecruitmentContractorScroll"));
         panel.Resized += FitRecruitmentWorkbench;
         _hudNavigationPanel.Resized += () => FitWorkspaceNavigationInset(_recruitmentLayer);
-        _recruitmentTemplateCards.Resized += FitRecruitmentWorkbench;
+        _recruitmentTemplateCards.Resized += FitRecruitmentCards;
     }
 
     private VBoxContainer RecruitmentScroll(Control parent, string name)
@@ -231,17 +240,25 @@ public partial class DealOrForceGame
         _recruitmentNoTemplates.Visible = !_recruitmentCardButtons.Values.Any(button => button.Visible);
     }
 
+    private void FitRecruitmentCards()
+    {
+        if (!_recruitmentTemplateCards.IsVisibleInTree()) return;
+        var scale = Ui.PixelScale(_recruitmentLayer);
+        var width = _recruitmentTemplateCards.Size.X;
+        var cardWidth = width * scale >= Ui.Metric("recruitment.two_card_width_pixels", 440) ? (width - 8) * .5f : width;
+        var size = new Vector2(MathF.Max(100, MathF.Floor(cardWidth)), Ui.Metric("recruitment.card_height_pixels", 66) / scale);
+        foreach (var card in _recruitmentCardButtons.Values)
+            if (card.CustomMinimumSize != size) card.CustomMinimumSize = size;
+    }
+
     private void FitRecruitmentWorkbench()
     {
         if (_recruitmentLayer is not { Visible: true } || _recruitmentTemplateSearch is null) return;
         var scale = Ui.PixelScale(_recruitmentLayer);
         var preference = InterfaceScale.Applied;
         Fit(_recruitmentLayer);
-        var width = _recruitmentTemplateCards.Size.X;
-        var cardWidth = width * scale >= Ui.Metric("recruitment.two_card_width_pixels", 440) ? (width - 8) * .5f : width;
-        foreach (var card in _recruitmentCardButtons.Values)
-            card.CustomMinimumSize = new Vector2(MathF.Max(100, MathF.Floor(cardWidth)), Ui.Metric("recruitment.card_height_pixels", 66) / scale);
-        FitRecruitmentDepotReading();
+        FitRecruitmentCards();
+        if (_recruitmentDepotLabels.Count > 0) FitRecruitmentDepotReading();
         void Fit(Node node)
         {
             // Only retained depot values use their dedicated fitter, not the section heading.
@@ -256,8 +273,14 @@ public partial class DealOrForceGame
                     authored >= 20 ? 20 : authored <= 12 ? 12 : 14);
                 var size = DecisionReadability.FontSize(authored, scale, preference, Math.Clamp(floor, 8, 36));
                 if (control.GetThemeFontSize("font_size") != size) control.AddThemeFontSizeOverride("font_size", size);
-                if (control is Label label) label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                else
+                // ScreenHeader owns wrapping. In compact mode its title takes its intrinsic width.
+                // Forcing WordSmart here collapses it to a column and restarts the resize pass.
+                if (control is Label label)
+                {
+                    if (label.Name != "ScreenHeaderTitle" && label.Name != "ScreenHeaderSubtitle")
+                        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                }
+                else if (control.GetParent() != _recruitmentTemplateCards)
                 {
                     if (!control.HasMeta("recruitment_base_height")) control.SetMeta("recruitment_base_height", control.CustomMinimumSize.Y);
                     var height = MathF.Max(control.GetMeta("recruitment_base_height").AsSingle(), Ui.Metric("recruitment.target_pixels", 32) * preference / scale);

@@ -84,8 +84,44 @@ public partial class DealOrForceGame : Control
     {
         Simulation.SpriteCatalog.Changed -= ForgetFlags;
         Simulation.FlagDesignCatalog.Changed -= ForgetFlags;
+        UnregisterPlatformLifecycleHandlers();
         _shell?.Dispose();
         _simRunner.Dispose();
+    }
+
+    private Action _pauseAutosaveHandler;
+    private Action<bool> _memoryTrimHandler;
+
+    /// <summary>
+    /// The phone's lifecycle through one door (GodotPlatformBridge): when the app is backgrounded the
+    /// suspend autosave is written first (LeaveForBackground: pause, then one atomic save to its own
+    /// slot), and only then are decoded grids and the interface's preview caches let go.
+    /// </summary>
+    private void RegisterPlatformLifecycleHandlers()
+    {
+        _pauseAutosaveHandler ??= LeaveForBackground;
+        _memoryTrimHandler ??= ReleaseUiPreviewCaches;
+        Platform.GodotPlatformBridge.RegisterPauseAutosaveHandler(_pauseAutosaveHandler);
+        Platform.GodotPlatformBridge.RegisterMemoryTrimHandler(_memoryTrimHandler);
+    }
+
+    private void UnregisterPlatformLifecycleHandlers()
+    {
+        Platform.GodotPlatformBridge.UnregisterPauseAutosaveHandler(_pauseAutosaveHandler);
+        Platform.GodotPlatformBridge.UnregisterMemoryTrimHandler(_memoryTrimHandler);
+    }
+
+    /// <summary>
+    /// Background or a low-memory warning: flags, portraits and (when memory is short) building icons
+    /// are re-made on demand from the sprite catalogue, so their caches are the first thing to give back.
+    /// Controls still showing a texture keep their own reference to it.
+    /// </summary>
+    private void ReleaseUiPreviewCaches(bool lowMemory)
+    {
+        ForgetFlags();
+        PortraitCache.Clear();
+        PortraitCacheOrder.Clear();
+        if (lowMemory) BuildingIconCache.Clear();
     }
 
     public override async void _Ready()
@@ -94,6 +130,7 @@ public partial class DealOrForceGame : Control
         DealOrForce.Platform.GodotPlatformBridge.EnsureInitialized();
         ApplicationExit.Ensure(this);
         TreeExiting += OnGameTreeExiting;
+        RegisterPlatformLifecycleHandlers();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Input.MouseMode = Input.MouseModeEnum.Visible;
         WrapGuard.Install(GetTree());
@@ -124,6 +161,8 @@ public partial class DealOrForceGame : Control
             Simulation.PlayerSettings.UseDirectory(GamePaths.Settings);
             Simulation.Shell.ShellSettingsMigration.ApplyOnce();
             Simulation.MobileFirstBootDefaults.ApplyOnce(IsMobilePlatform);
+            // Phones with <= 6 GB: compact map and mobile tempo on first launch, never over a saved choice.
+            DealOrForce.Platform.GodotPlatformBridge.ApplyCompactFastFirstLaunchPresetIfUnset();
             await LoadingPhase("Loading interface and content catalogs", 10);
             // Resolve/migrate old saves only after the first loading frame is visible.
             GD.Print($"[dof] saves: {SaveRoot}");
@@ -1235,9 +1274,25 @@ public partial class DealOrForceGame : Control
         var seed = _campaignSeed;
         var roots = ScenarioRoots.ToArray();
         var startSwitches = _pickerMechanics.StartSwitches();
-        var built = await System.Threading.Tasks.Task.Run(() => Campaign.CreateBootstrap(seed, roots, startSwitches));
+        // Resolve against the active packages after InitializeModding, including editor overrides.
+        var requested = MainMenuScene.WantedScenarioId;
+        var entry = MainMenuScene.Wanted == MenuIntent.NewCampaign && requested.Length > 0
+            ? ScenarioLibrary.Discover(roots, System.IO.Path.Combine(AuthorRoot, "scenarios"))
+                .FirstOrDefault(e => string.Equals(e.Id, requested, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException($"Scenario unavailable: {requested}")
+            : null;
+        var built = await System.Threading.Tasks.Task.Run(() => entry is null
+            ? Campaign.CreateBootstrap(seed, roots, startSwitches)
+            : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches));
         if (!IsInstanceValid(this) || !IsInsideTree()) return;
-        FinishStartCampaign(built);
+        if (entry is not null)
+        {
+            if (entry.WorldFile.Length == 0) built.MapId = MapCatalog.ActiveMapId;
+            _pickerScenarioEntry = entry.Id == "2024" && entry.WorldFile.Length == 0 ? null : entry;
+            _campaignSeed = built.Seed;
+            GD.Print($"[dof-boot] scenario={entry.Id} map={built.MapId}");
+        }
+        FinishStartCampaign(built, entry);
     }
 
     private void StartCampaign()
@@ -1257,7 +1312,7 @@ public partial class DealOrForceGame : Control
         FinishStartCampaign(built);
     }
 
-    private void FinishStartCampaign(Campaign built)
+    private void FinishStartCampaign(Campaign built, ScenarioEntry entry = null)
     {
         if (_simRunner.Campaign is not null || _simRunner.IsActive)
             _simRunner.Stop();
@@ -1274,7 +1329,7 @@ public partial class DealOrForceGame : Control
         GD.Print("[dof] " + Simulation.EconomySystem.LastCalibrationReport);
         if (IsInstanceValid(_scenarioSummary))
             _scenarioSummary.Text = Simulation.Loc.Format("{0} countries · {1} regions", _campaign.Nations.Count, _campaign.States.Count);
-        BindCampaignMods();
+        BindCampaignMods(entry is null || (entry.WorldFile.Length == 0 && (entry.Id == "2024" || built.OwnWorld)));
         ApplyDesktopCustomCursors();
 
         // Every preference that reaches into the campaign, now that there is one.

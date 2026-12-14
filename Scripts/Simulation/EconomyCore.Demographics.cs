@@ -14,9 +14,9 @@ using ZeroAlloc.Collections;
 namespace DealOrForce.Simulation;
 public static partial class EconomySystem
 {
-    // WAVE2_SOA_HOOK: Demographics batch loops iterate ScenarioState.PopulationGroups spans.
-    // Wave 2 SoA flattening should pack PopulationGroup (Size, Employment, Wealth, StandardOfLiving, Radicalism)
-    // alongside RegionalValueAdded & RegionalIntermediateBurn into parallel array buffers.
+    // Weekly reads and writes of a region's peoples go to Campaign.Population (EconomyCore.SoA.cs)
+    // while the region's managed list is not held; the list routines below stay for the regions
+    // the interface has opened, with the same arithmetic.
 
     /// <summary>
     /// At the scenario's start this is zero everywhere: every region is populated by its
@@ -27,7 +27,9 @@ public static partial class EconomySystem
     /// </summary>
     public static float ForeignShare(ScenarioState state, string ownerTag)
     {
-        if (state is null || string.IsNullOrEmpty(ownerTag) || state.PopulationGroups.Count == 0) return 0f;
+        if (state is null || string.IsNullOrEmpty(ownerTag)) return 0f;
+        if (TryForeignShareSoA(state, ownerTag, out var soaShare)) return soaShare;
+        if (state.PopulationGroups.Count == 0) return 0f;
         // A minority is a people the state is not for. Which peoples those are is data:
         // Belgium has two of its own and Switzerland four, and a rule that assumed one would
         // make foreigners of half of both. Looked up once for the region, not per group.
@@ -123,10 +125,14 @@ public static partial class EconomySystem
     /// <summary>Largest culture living in a region with exact tie-breaking of <see cref="Cultures"/>, without List/Sort allocation.</summary>
     internal static (string Culture, long Size) DominantCulture(ScenarioState state)
     {
-        if (state is null || state.PopulationGroups.Count == 0) return default;
+        if (state is null) return default;
         var totals = _tallyTotalsScratch ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         totals.Clear();
-        AccumulateByKey(state, static group => group.Culture, totals);
+        if (!TryAccumulateCulturesSoA(state, totals))
+        {
+            if (state.PopulationGroups.Count == 0) return default;
+            AccumulateByKey(state, static group => group.Culture, totals);
+        }
         string bestKey = null;
         long bestSize = 0;
         foreach (var entry in totals)
@@ -144,7 +150,9 @@ public static partial class EconomySystem
     /// <summary>Total population of one culture in a region, allocating nothing.</summary>
     internal static long CultureSize(ScenarioState state, string culture)
     {
-        if (state is null || string.IsNullOrEmpty(culture) || state.PopulationGroups.Count == 0) return 0;
+        if (state is null || string.IsNullOrEmpty(culture)) return 0;
+        if (TryCultureSizeSoA(state, culture, out var soaTotal)) return soaTotal;
+        if (state.PopulationGroups.Count == 0) return 0;
         long total = 0;
         var groups = state.PopulationGroups;
         for (var i = 0; i < groups.Count; i++)
@@ -159,7 +167,9 @@ public static partial class EconomySystem
     /// <summary>Total population belonging to any of the listed cultures in a region, allocating nothing.</summary>
     internal static long PeoplesSize(ScenarioState state, IReadOnlyList<string> peoples)
     {
-        if (state is null || peoples is null || peoples.Count == 0 || state.PopulationGroups.Count == 0) return 0;
+        if (state is null || peoples is null || peoples.Count == 0) return 0;
+        if (TryPeoplesSizeSoA(state, peoples, out var soaTotal)) return soaTotal;
+        if (state.PopulationGroups.Count == 0) return 0;
         long total = 0;
         var groups = state.PopulationGroups;
         for (var i = 0; i < groups.Count; i++)
@@ -181,7 +191,7 @@ public static partial class EconomySystem
     /// <summary>Adds each population group's culture size in <paramref name="state"/> into a caller-owned dictionary.</summary>
     internal static void AccumulateCultures(ScenarioState state, Dictionary<string, long> into)
     {
-        if (state is null || state.PopulationGroups.Count == 0) return;
+        if (state is null || TryAccumulateCulturesSoA(state, into) || state.PopulationGroups.Count == 0) return;
         AccumulateByKey(state, static group => group.Culture, into);
     }
 
@@ -206,6 +216,7 @@ public static partial class EconomySystem
     /// </summary>
     internal static void CompactEmptiedGroups(ScenarioState state)
     {
+        if (TryCompactEmptiedSoA(state)) return;
         var groups = state.PopulationGroups;
         var count = groups.Count;
         var kept = 0;
@@ -230,7 +241,7 @@ public static partial class EconomySystem
         for (var i = 0; i < states.Count; i++)
         {
             var state = states[i];
-            if (state is null || state.Unclaimed || state.PopulationGroups.Count == 0) continue;
+            if (state is null || state.Unclaimed || state.PopulationGroupCount == 0) continue;
             CompactEmptiedGroups(state);
         }
     }
@@ -382,11 +393,19 @@ public static partial class EconomySystem
             : fallback * (0.35f + StableFraction(seed) * 0.65f);
     }
 
-    internal static void AdjustStatePopulation(ScenarioState state, long delta)
+    internal static void AdjustStatePopulation(ScenarioState state, long delta) =>
+        AdjustStatePopulation(state, delta, knownGroupTotal: -1);
+
+    /// <summary>
+    /// <paramref name="knownGroupTotal"/>: the region's cohort total when the weekly batch already counted it
+    /// (see <see cref="KnownGroupTotal"/>), or -1.
+    /// </summary>
+    internal static void AdjustStatePopulation(ScenarioState state, long delta, long knownGroupTotal)
     {
         if (state is null || delta == 0) return;
         var bounded = delta < 0 ? Math.Max(delta, -state.Population) : delta;
         state.Population = Math.Max(0, state.Population + bounded);
+        if (TryGrowGroupsSoA(state, bounded, knownGroupTotal)) return;
         GrowGroups(state, bounded);
     }
 
@@ -667,7 +686,14 @@ public static partial class EconomySystem
     /// <summary>Bring a region's groups back to its population, in proportion, if they have drifted from it.</summary>
     internal static void MatchGroups(ScenarioState state)
     {
-        if (state is null || state.PopulationGroups.Count == 0) return;
+        if (state is null) return;
+        var soaTotal = SoASliceTotal(state, out var soaCount);
+        if (soaTotal >= 0)
+        {
+            if (soaCount > 0 && soaTotal != state.Population && !TryGrowGroupsSoA(state, 1, soaTotal)) GrowGroups(state, 1);
+            return;
+        }
+        if (state.PopulationGroups.Count == 0) return;
         long total = 0;
         foreach (var group in state.PopulationGroups) total += group.Size;
         if (total != state.Population) GrowGroups(state, 1);
@@ -675,6 +701,7 @@ public static partial class EconomySystem
 
     private static void GrowGroups(ScenarioState state, long delta)
     {
+        if (TryGrowGroupsSoA(state, delta, knownTotal: -1)) return;
         var groups = CollectionsMarshal.AsSpan(state.PopulationGroups);
         if (groups.Length == 0 || delta == 0) return;
         long total = 0;

@@ -391,7 +391,9 @@ public static partial class EconomySystem
         for (var i = 0; i < limit; i++)
         {
             var nation = top[i];
-            var emergent = nation.GrossOutput * 52f * nation.OutputScale;
+            // Net value-added (commodities after intermediate burn, plus services) is what GDP
+            // calibrates against; gross output would double-count the production chains.
+            var emergent = (nation.WeeklyCommodityValueAdded + nation.WeeklyServicesValueAdded) * 52f * nation.OutputScale;
             var drift = nation.Gdp <= 0f ? 0f : (emergent - nation.Gdp) / nation.Gdp * 100f;
             lines.Add($"  {nation.Tag} {nation.Name}: authored {nation.Gdp:N1}B, emergent {emergent:N1}B " +
                       $"({drift:+0.00;-0.00;0.00}%), scale {nation.OutputScale:0.####}, staffed {nation.EmployedShare:P0}");

@@ -280,6 +280,7 @@ public static class CasePathAudit
         foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
         {
             var name = Path.GetFileName(entry);
+            if (name.Contains("~RF", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".TMP", StringComparison.OrdinalIgnoreCase)) continue;
             var child = relative + "/" + name;
             if (Directory.Exists(entry))
             {

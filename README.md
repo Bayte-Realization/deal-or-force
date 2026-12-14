@@ -6,9 +6,9 @@
 Every country on the map is yours to play, and the computer runs the others with the same
 commands for most actions; the [differences that remain](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
 are being closed one at a time, peace first. A second world opens on 1 January 1986, in the last years of
-the Cold War. Version **PortAlpha 0.10.2.2**.
+the Cold War. Version **PortAlpha 0.11.0.0**.
 
-[![PortAlpha 0.10.2.2](https://img.shields.io/badge/PortAlpha-0.10.2.2-2f6fb3)](docs/CHANGELOG_0.10.2.2_EN.md)
+[![PortAlpha 0.11.0.0](https://img.shields.io/badge/PortAlpha-0.11.0.0-2f6fb3)](docs/CHANGELOG_0.11.0.0_EN.md)
 [![Engine](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -35,7 +35,10 @@ the Cold War. Version **PortAlpha 0.10.2.2**.
 - **Android**: there is no store build yet. The phone build project is
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); on phones the
   game runs on CoreCLR.
-- What changed: the [PortAlpha 0.10.2.2 changelog](docs/CHANGELOG_0.10.2.2_EN.md) (the Standard map loads again,
+- What changed: the [PortAlpha 0.11.0.0 changelog](docs/CHANGELOG_0.11.0.0_EN.md) (Godot 4.8 stable, an economy
+  that counts value added and services, nuclear strikes aimed at any army or region, a lighter and faster game on
+  phones, worlds of a thousand countries, Lebanon at war from the first day of 1986), the
+  [PortAlpha 0.10.2.2 changelog](docs/CHANGELOG_0.10.2.2_EN.md) (the Standard map loads again,
   the flags and peoples of 1986, Germany united again, the Soviet flag and name by politics, Hezbollah a movement,
   a picture for the 1986 scenario), the
   [PortAlpha 0.10.2.1 changelog](docs/CHANGELOG_0.10.2.1_EN.md) (the 1986 world drawn right on the
@@ -196,7 +199,7 @@ ordinary data-mod authors do not need six toolchains.
 **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) is the full account**, written for
 somebody who has never opened this project. The short version:
 
-You need **Godot 4.8 RC 1 in its .NET build** (`Godot.NET.Sdk/4.8.0-rc.1`) — the plain download will open
+You need **Godot 4.8-stable in its .NET build** (`Godot.NET.Sdk/4.8.0`) — the plain download will open
 the project and find no scripts — and the **.NET SDK 10**.
 
 ```bash
@@ -306,7 +309,7 @@ sincerely to every creator and maintainer! Full copyright texts and licence term
 
 | Component / Dataset | Creators & Maintainers | Role in Deal or Force | Licence |
 |---|---|---|---|
-| **Godot Engine 4.8** (`4.8.0-rc.1` .NET) | Juan Linietsky, Ariel Manzur & Godot Engine contributors | Rendering, 3D globe, shaders, scene tree, cross-platform PC & Android runtime | MIT |
+| **Godot Engine 4.8** (`4.8.0-stable` .NET) | Juan Linietsky, Ariel Manzur & Godot Engine contributors | Rendering, 3D globe, shaders, scene tree, cross-platform PC & Android runtime | MIT |
 | **Jolt Physics / Godot Jolt** | Jorrit Rouwe, Mikael Hermansson (`mihe`) & contributors | 3D physics engine configured for desktop builds (`project.godot`) | MIT |
 | **.NET 10**, **WPF**, **`System.IO.Hashing`**, **`System.Numerics.Tensors`**, **`RecyclableMemoryStream`** | Microsoft Corporation & .NET Foundation contributors | Managed simulation runtime, Launcher UI, `XxHash3` hashing, SIMD tensor math, pooled save/cache streams | MIT |
 | **F# & `FSharp.Core`** (10.1.402) | Don Syme, Microsoft & F# Software Foundation | Pure functional rules assembly (`DealOrForce.Rules`) | MIT |

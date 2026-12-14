@@ -1372,6 +1372,9 @@ public static partial class SaveSystem
         public int NextLeaseOfferId = 1;
         public float WorldLeverage = -1f;
         public int LastFinancialCrisisDay = InvalidDaySentinel;
+        public int LastTacticalDoctrineDay = -1;
+        public int LastTacticalCourseDay = -1;
+        public int LastStrategicDoctrineDay = -1;
         public int DefconLevel = DefconFallback;
         public int DefconDaysInStage;
         public int DefconPeakLevel = DefconFallback;
@@ -1527,6 +1530,9 @@ public static partial class SaveSystem
             save.NextLeaseOfferId = campaign.NextLeaseOfferId;
             save.WorldLeverage = campaign.WorldLeverage;
             save.LastFinancialCrisisDay = campaign.LastFinancialCrisisDay;
+            save.LastTacticalDoctrineDay = campaign.LastTacticalDoctrineDay;
+            save.LastTacticalCourseDay = campaign.LastTacticalCourseDay;
+            save.LastStrategicDoctrineDay = campaign.LastStrategicDoctrineDay;
             save.DefconLevel = campaign.DefconLevel;
             save.DefconDaysInStage = campaign.DefconDaysInStage;
             save.DefconPeakLevel = campaign.DefconPeakLevel;
@@ -1817,6 +1823,9 @@ public static partial class SaveSystem
         {
             campaign.WorldLeverage = WorldLeverage;
             campaign.LastFinancialCrisisDay = LastFinancialCrisisDay;
+            campaign.LastTacticalDoctrineDay = LastTacticalDoctrineDay;
+            campaign.LastTacticalCourseDay = LastTacticalCourseDay;
+            campaign.LastStrategicDoctrineDay = LastStrategicDoctrineDay;
             campaign.DefconLevel = DefconLevel > 0 ? DefconLevel : DefconFallback;
             campaign.DefconDaysInStage = DefconDaysInStage;
             campaign.DefconPeakLevel = DefconPeakLevel > 0 ? DefconPeakLevel : DefconFallback;

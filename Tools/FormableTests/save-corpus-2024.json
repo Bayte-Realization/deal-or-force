@@ -9,7 +9,7 @@
       "sha256": "45968ee815bebac8fd5c45cd4df5f21d1ad1b34333c1f2f1031d6aacdc1aba0e",
       "made": "2026-11-21, legacy .bdfsave",
       "loaded_day": 38,
-      "fingerprint": "E47372A8E5694556",
+      "fingerprint": "8823A0BFA8AC1640",
       "fingerprint_note": "8 December 2026: Berlin in two provinces moved it from CCFC6C491930B78E; the 29 Nov and 1 Dec saves replay to the same value as before; 8 December 2026: the influence merge (foreign sway, work/influence-0103 steps 9-12) moved it from B5B63ACE0604F4CE"
     },
     {
@@ -18,7 +18,7 @@
       "sha256": "265afb1e33004c11e70876b849dd1771db4ad08975a54610e78dd1d81462377f",
       "made": "2026-11-29",
       "loaded_day": 294,
-      "fingerprint": "6BAA5635150A0C96",
+      "fingerprint": "84AC3913EAD85A17",
       "fingerprint_note": "8 December 2026: the influence merge (foreign sway: stakes, programmes, parties seam, thresholds, asks; the 14th simulation pass) moved it from D647149C6E644513"
     },
     {
@@ -27,7 +27,7 @@
       "sha256": "d3cc4e1e139ad38333401df86d8637e6549a0aac228fcc35d03d00d8f321a0d5",
       "made": "2026-12-01",
       "loaded_day": 1865,
-      "fingerprint": "60106D4035B3818F",
+      "fingerprint": "0C1DD28596858E28",
       "fingerprint_note": "8 December 2026: the influence merge (foreign sway) moved it from 7B40040A17E1E274"
     }
   ]

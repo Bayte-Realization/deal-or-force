@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "L'emploi de l'arme nucléaire porte immédiatement l'alerte mondiale à DEFCON {0} et marque durablement la diplomatie.",
   "ui.nuc.abm.active_fmt": "Défense aérienne / antimissile : {0} unité(s) de défense active relevée(s) dans le secteur.",
   "ui.nuc.abm.none": "Défense aérienne / antimissile : aucun intercepteur déployé détecté dans le secteur.",
+  "ui.nuc.abm.intercept_fmt": "Interception estimée : ~{0} % de la puissance arrêtée par la défense aérienne et antimissile ({1} formation(s) dans le secteur).",
+  "ui.nuc.readiness_fmt": "Ogives prêtes : tactiques {0}/{1} (prochaine dans {2} j) · stratégiques {3}/{4} (dans {5} j)",
   "ui.nuc.conseq.defcon_fmt": "DEFCON mondial passe à 1 pendant {0} jours · +{1:0} notoriété · +{2:0} tension mondiale.",
   "ui.nuc.conseq.preempt_war_fmt": "Rompt la paix avec {0} : déclenche immédiatement la guerre.",
   "ui.nuc.conseq.retaliation_fmt": "{0} possède la dissuasion nucléaire et passe aussitôt en lancement sur alerte DEFCON 1.",

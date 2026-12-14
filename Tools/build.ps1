@@ -118,6 +118,7 @@ function Copy-PlayerTree([string]$Source, [string]$Destination, [string[]]$Exclu
             ($item.Name.StartsWith('.') -and $item.Name -ne '.gdignore') -or
             ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
         $target = Join-Path $Destination $item.Name
+        if ($item.Name -like '*~RF*.TMP') { continue }
         if ($item.PSIsContainer) { Copy-PlayerTree $item.FullName $target $ExcludedNames }
         else { Copy-Item -LiteralPath $item.FullName -Destination $target }
     }

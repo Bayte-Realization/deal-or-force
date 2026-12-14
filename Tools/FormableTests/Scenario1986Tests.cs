@@ -26,8 +26,8 @@ public static class Scenario1986Tests
     public const string Id = "1986";
 
     /// <summary>2024 on day 0, CreateBootstrap(42): the fingerprint ScenarioPipelineTests records
-    /// (moved on 8 December 2026 with the conflicts of 1 January 2024; it was 15476982517201904408).</summary>
-    private const ulong Base2024Seed42DayZero = 15578630980274374763UL; // bug hunt batches 1-3 (Kosovo as KOS), 8 December 2026; it was 3274945665040818386 (and 15476982517201904408 before the conflicts of 2024)
+    /// (moved on 8 December 2026 with the conflicts of 1 January 2024; it was 15476982517201904408, then 15578630980274374763; re-blessed for 0.11.0.0 on 14 December 2026: Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads; was 17587860662808847500 before value-added zero-guard).</summary>
+    private const ulong Base2024Seed42DayZero = 14506536813504070092UL;
 
     private static void Check(bool ok, string label)
     {
@@ -59,7 +59,7 @@ public static class Scenario1986Tests
             new ModLoader().ApplyCampaignData(Campaign.CreateBootstrap(20261207));
         }
         var base2024After = CampaignFingerprint.Of(Campaign.CreateBootstrap(42));
-        Check(base2024After == base2024Before && base2024After != 0,
+        Check(base2024After == base2024Before && base2024After == Base2024Seed42DayZero,
             $"after the 1986 world in the same process, 2024 opens with its recorded fingerprint ({base2024After})");
 
         // A flag kept for an old regime is not the flag of the same country in 2024 because the

@@ -547,6 +547,25 @@ static class AndroidPlatformTests
         Check(sticky1.LongPressTriggered && sticky2.LongPressTriggered && machine.ActiveMode == TouchTapMode.Order,
             "Sticky Order mode dispatches repeated single-tap orders without resetting");
 
+        machine.SetTapMode(TouchTapMode.Select);
+        machine.SetTapMode(TouchTapMode.Order, singleArmyOrder: true);
+        Check(machine.IsSingleArmyOrder && !machine.IsStickyOrder, "Army shortcut arms just one target even after sticky orders");
+        machine.OnTouchDown(0, 300, 240, 2.30);
+        var single = machine.OnTouchUp(0, 300, 240, 2.40);
+        Check(single.LongPressTriggered && !single.TapTriggered && machine.ActiveMode == TouchTapMode.Select &&
+              !machine.IsSingleArmyOrder, "One army target consumes the shortcut");
+        machine.SetTapMode(TouchTapMode.Order, singleArmyOrder: true);
+        machine.OnTouchDown(0, 300, 240, 2.41);
+        var held = machine.OnTick(2.90, .05f);
+        var released = machine.OnTouchUp(0, 300, 240, 2.91);
+        Check(held.LongPressTriggered && !released.LongPressTriggered && !released.TapTriggered &&
+              machine.ActiveMode == TouchTapMode.Select, "Holding the target consumes the shortcut exactly once");
+        machine.SetTapMode(TouchTapMode.Order, singleArmyOrder: true);
+        machine.SetTapMode(TouchTapMode.Select);
+        Check(!machine.IsSingleArmyOrder, "Cancel clears the army shortcut");
+        machine.PressOrderModeButton();
+        Check(machine.IsStickyOrder, "The separate mode bar keeps its chaining preference");
+
         // 3. BoxSelect mode: 1-finger drag draws normalized marquee rectangle; 2-finger still zooms & pans!
         machine.SetTapMode(TouchTapMode.BoxSelect);
         machine.OnTouchDown(0, 500f, 400f, 3.00);

@@ -197,6 +197,7 @@ public sealed partial class GlobePresentation
             }
         }
 
+        mesh.Material = _globeMaterial;
         _globeNode = new MeshInstance3D { Name = "PoliticalGlobe", Mesh = mesh, Layers = AtlasSurfaceLayers };
         world.AddChild(_globeNode);
     }

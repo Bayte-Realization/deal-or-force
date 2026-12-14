@@ -603,8 +603,11 @@ public static class VisualSyncAndKernelTests
             $"TerritorialDisputeIndex has 0 false negatives across {checkedPairs} directed nation pairs (hits={hits})");
 
         campaign.MarkStrategicChange();
+        Check(index.IsActiveFor(campaign),
+            "TerritorialDisputeIndex stays active across unrelated StrategicRevision changes (e.g. spies/alliances)");
+        campaign.InvalidateStateIndex();
         Check(!index.IsActiveFor(campaign),
-            "TerritorialDisputeIndex auto-invalidates immediately when StrategicRevision changes");
+            "TerritorialDisputeIndex invalidates immediately when OwnershipRevision changes");
 
         index.WarmForTick(campaign);
         index.EndTick();

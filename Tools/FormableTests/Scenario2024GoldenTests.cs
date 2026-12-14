@@ -43,8 +43,12 @@ public static class Scenario2024GoldenTests
         // Influence steps 9-12 (work/influence-0103) merged on 8 December 2026: day 0 is unchanged, day 30 and 365 moved (foreign sway
         // is a pass of the simulation now). Before: seed 1 day 30 11252956574531188775, day 365 13942555697623945525; seed 42 day 30
         // 17075830387349139837, day 365 13879007855336587806. With ForeignSwayEnabled false the day-30 values come back (FingerprintPartsTests).
-        (1, 16561362617829302110UL, 9309849019984112901UL, 14480203676239042892UL),
-        (42, 2172464687444251871UL, 16934128720877748386UL, 9489945285918556826UL),
+        // PortAlpha 0.11.0.0 (14 December 2026): re-blessed for organic Value-Added + Services GDP, adaptive building scale/staffing,
+        // 2024 KOR tax restoration (BUG_HUNT #24), Ganghwa Island topology repair (20893, BUG_HUNT #30), and tactical/strategic nuclear
+        // warhead stocks & cooldowns. Prior 0.10.2.2 values: seed 1 (16561362617829302110 / 9309849019984112901 / 14480203676239042892),
+        // seed 42 (2172464687444251871 / 16934128720877748386 / 9489945285918556826).
+        (1, 7308325183907440501UL, 4616977844476413906UL, 9009185578879491556UL),
+        (42, 11798142742401322728UL, 2717664562130306072UL, 16640559629949985225UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

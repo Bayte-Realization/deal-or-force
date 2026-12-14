@@ -62,9 +62,8 @@ public static partial class EconomySystem
                 if (staggered && campaign.IsRetired(nation)) continue;
                 if (ranInBatch >= batchYieldLimit && Campaign.StageOverdue())
                 {
-                    FlushEconomyBatch(campaign, prepList, workList);
-                    prepList.Clear();
-                    workList.Clear();
+                    // Defer FlushEconomyBatch until every nation has run ProcessNationEconomyWeek so
+                    // cross-nation HeldRegions reads never mix flushed batch-1 states with unflushed batch-2 ones.
                     ranInBatch = 0;
                     yield return 0;
                 }
@@ -228,10 +227,10 @@ public static partial class EconomySystem
             nation.Inflation = M.Clamp(nation.Inflation + (-macroWave - 0.35f) * 0.0032f, InflationCore.Weights.Floor, InflationCore.Weights.Ceiling);
     }
 
-    // WAVE2_SOA_HOOK: EconomyCore organic value-added metrics (WeeklyCommodityValueAdded,
-    // WeeklyServicesValueAdded, WeeklyIntermediateBurn, and per-state RegionalIntermediateBurn /
-    // RegionalValueAdded) can be packed into contiguous per-nation/per-state SoA float buffers
-    // in Wave 2 native kernels without altering Simulation/ logic contracts.
+    // Organic value-added metrics (WeeklyCommodityValueAdded, WeeklyServicesValueAdded, WeeklyIntermediateBurn,
+    // per-state RegionalIntermediateBurn / RegionalValueAdded) are read from buildings and markets, not from
+    // cohorts, so they need no PopulationGroup; the cohort side of the week runs on PopulationSoA
+    // (EconomyCore.SoA.cs, HouseholdEconomy.SoA.cs).
     private static void UpdateNationGdpFromProduction(Campaign campaign, Nation nation)
     {
         float commodityVa = 0f, servicesVa = 0f, burn = 0f;
@@ -296,6 +295,9 @@ public static partial class EconomySystem
         public float[] CycleRad = Array.Empty<float>();
         public float[] StateSol = Array.Empty<float>();
         public float[] StateRad = Array.Empty<float>();
+        public long[] GroupTotals = Array.Empty<long>();
+        public int[] GroupTotalRevisions = Array.Empty<int>();
+        public readonly SoATotalsScratch SoATotals = new();
 
         public void EnsureCapacity(int count)
         {
@@ -316,6 +318,8 @@ public static partial class EconomySystem
             CycleRad = new float[cap];
             StateSol = new float[cap];
             StateRad = new float[cap];
+            GroupTotals = new long[cap];
+            GroupTotalRevisions = new int[cap];
         }
     }
 
@@ -391,11 +395,17 @@ public static partial class EconomySystem
                         scratch.OutOldBurden.AsSpan(0, vitalCount),
                         scratch.OutRb.AsSpan(0, vitalCount),
                         scratch.OutRd.AsSpan(0, vitalCount));
+                    // Every surviving region's cohort total in one pass over the store (native kernel when
+                    // loaded), so the births-and-deaths spread below does not re-add each slice.
+                    AggregateGroupTotalsSoA(campaign, scratch.VitalStates.AsSpan(0, vitalCount),
+                        scratch.GroupTotals.AsSpan(0, vitalCount), scratch.GroupTotalRevisions.AsSpan(0, vitalCount),
+                        scratch.SoATotals);
                     for (var vi = 0; vi < vitalCount; vi++)
                     {
                         HouseholdEconomy.FinishBatchedVitalStep(
                             campaign, scratch.VitalNations[vi], scratch.VitalStates[vi],
-                            scratch.OutRb[vi], scratch.OutRd[vi]);
+                            scratch.OutRb[vi], scratch.OutRd[vi],
+                            KnownGroupTotal(scratch.VitalStates[vi], scratch.GroupTotals[vi], scratch.GroupTotalRevisions[vi]));
                         scratch.VitalNations[vi] = null;
                         scratch.VitalStates[vi] = null;
                     }

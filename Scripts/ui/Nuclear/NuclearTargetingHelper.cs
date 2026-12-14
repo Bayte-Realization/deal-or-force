@@ -13,8 +13,9 @@ internal enum NuclearStrikeMode
 
 /// <summary>
 /// Presentation targeting helper and consequence estimator for nuclear strike planning.
-/// Reads existing simulation state cleanly and exposes // WAVE2_HOOK adapters ready for Track C's
-/// TargetStateMapIndex / TargetArmyId / TargetProvinceId / AllowPreemptiveWar command extensions.
+/// Every list, refusal and command goes through <see cref="NuclearPosture"/>: Targets, EligibleRegions,
+/// EligibleArmies, Refusal/RefusalForTarget, ReadinessOf, EstimateInterceptShare and
+/// <see cref="NuclearPostureCommand"/>'s explicit region / army / province / preemptive fields.
 /// </summary>
 internal static class NuclearTargetingHelper
 {
@@ -81,25 +82,15 @@ internal static class NuclearTargetingHelper
         var result = new List<CountryOption>();
         if (campaign is null || player is null) return result;
 
-        // WAVE2_HOOK: NuclearPosture.Targets(campaign, player, includePeacetime) — replace explicit peacetime enumeration once Track C adds preemptive target support
-        var warTargets = NuclearPosture.Targets(campaign, player);
-        var warIds = new HashSet<int>();
-        foreach (var enemy in warTargets)
+        // The simulation's own target list (war opponents incl. civil-war factions, plus every
+        // living country when the peacetime opt-in is on); this only sorts and tags it.
+        foreach (var candidate in NuclearPosture.Targets(campaign, player, includePeacetime))
         {
-            if (enemy is null || enemy.Id == player.Id || enemy.Population <= 0) continue;
-            warIds.Add(enemy.Id);
-            result.Add(new CountryOption(enemy, AtWar: true, HoldsDeterrent: NuclearPosture.IsHolder(campaign, enemy), PeacetimePreemptive: false));
-        }
-
-        if (includePeacetime)
-        {
-            foreach (var candidate in campaign.ActiveNations)
-            {
-                if (candidate is null || candidate.Id == player.Id || candidate.Population <= 0 || candidate.Movement is not null)
-                    continue;
-                if (warIds.Contains(candidate.Id)) continue;
-                result.Add(new CountryOption(candidate, AtWar: false, HoldsDeterrent: NuclearPosture.IsHolder(campaign, candidate), PeacetimePreemptive: true));
-            }
+            if (candidate is null || candidate.Id == player.Id) continue;
+            var atWar = IsAtWarWith(campaign, player.Id, candidate.Id);
+            if (!atWar && (candidate.Population <= 0 || candidate.Movement is not null)) continue;
+            result.Add(new CountryOption(candidate, AtWar: atWar,
+                HoldsDeterrent: NuclearPosture.IsHolder(campaign, candidate), PeacetimePreemptive: !atWar));
         }
 
         result.Sort((a, b) =>
@@ -113,10 +104,19 @@ internal static class NuclearTargetingHelper
         return result;
     }
 
-    public static List<RegionOption> ListTargetRegions(Campaign campaign, Nation target, NuclearStrikeMode mode)
+    public static List<RegionOption> ListTargetRegions(Campaign campaign, Nation target, NuclearStrikeMode mode,
+        Nation striker = null, bool includePeacetime = false)
     {
         var result = new List<RegionOption>();
         if (campaign?.ProvinceMap is null || target is null) return result;
+
+        // With a striker named, only the regions the simulation would accept (EligibleRegions) are listed.
+        HashSet<int> eligible = null;
+        if (striker is not null)
+        {
+            eligible = new HashSet<int>();
+            foreach (var s in NuclearPosture.EligibleRegions(campaign, striker, includePeacetime)) eligible.Add(s.MapIndex);
+        }
 
         var map = campaign.ProvinceMap;
         var regions = campaign.StatesOf(target);
@@ -147,6 +147,7 @@ internal static class NuclearTargetingHelper
         foreach (var region in regions)
         {
             if (region is null) continue;
+            if (eligible is not null && !eligible.Contains(region.MapIndex)) continue;
             var info = armyByRegion.GetValueOrDefault(region.MapIndex);
             var prov = info.FirstProv > 0 ? info.FirstProv : repProvByState.GetValueOrDefault(region.MapIndex, 0);
             if (prov <= 0) continue;
@@ -172,7 +173,8 @@ internal static class NuclearTargetingHelper
         return result;
     }
 
-    public static List<ArmyOption> ListTargetArmies(Campaign campaign, Nation target, ScenarioState regionFilter = null)
+    public static List<ArmyOption> ListTargetArmies(Campaign campaign, Nation target, ScenarioState regionFilter = null,
+        Nation striker = null, bool includePeacetime = false)
     {
         var result = new List<ArmyOption>();
         if (campaign?.ProvinceMap is null || target is null) return result;
@@ -180,11 +182,20 @@ internal static class NuclearTargetingHelper
         var statesByIndex = new Dictionary<int, ScenarioState>(campaign.States.Count);
         foreach (var s in campaign.States) statesByIndex.TryAdd(s.MapIndex, s);
 
+        // With a striker named, only the formations the simulation would accept (EligibleArmies) are listed.
+        HashSet<int> eligible = null;
+        if (striker is not null)
+        {
+            eligible = new HashSet<int>();
+            foreach (var a in NuclearPosture.EligibleArmies(campaign, striker, includePeacetime)) eligible.Add(a.Id);
+        }
+
         foreach (var army in campaign.Armies)
         {
             if (army.NationId != target.Id || army.EmbarkedFleetId >= 0 || army.Divisions < 0.05f ||
                 army.ProvinceId <= 0 || army.ProvinceId > map.ProvinceCount)
                 continue;
+            if (eligible is not null && !eligible.Contains(army.Id)) continue;
             var region = statesByIndex.GetValueOrDefault(map.ProvinceToState[army.ProvinceId]);
             if (regionFilter is not null && region?.MapIndex != regionFilter.MapIndex) continue;
             var regionName = region?.DisplayName ?? Loc.Format("ui.nuc.prov_fmt", army.ProvinceId);
@@ -239,13 +250,14 @@ internal static class NuclearTargetingHelper
                 : Loc.Format("ui.nuc.preempt.warn_fmt", target.DisplayName);
         }
 
-        // WAVE2_HOOK: NuclearPosture.Refusal(campaign, player, action, target, targetRegion?.MapIndex ?? -1, targetArmy?.Id ?? -1, includePeacetime) — swap once Track C extends NuclearPosture.Refusal for preemptive & specific target validation
-        var baseRefusal = NuclearPosture.Refusal(campaign, player, action, target);
-        if (requiresWar && includePeacetime && !NuclearPosture.Active(campaign))
-            baseRefusal = Loc.Get("The nuclear alert is switched off in this campaign.");
-        else if (requiresWar && includePeacetime && !NuclearPosture.IsHolder(campaign, player))
-            baseRefusal = Loc.Get("Your country holds no nuclear deterrent.");
-        else if (requiresWar && !includePeacetime && baseRefusal.Length == 0)
+        // The simulation's authoritative check of this exact order: region / army / province, warheads,
+        // cooldowns, credit and the explicit preemptive-war confirmation (the peacetime opt-in).
+        var baseRefusal = NuclearPosture.Refusal(campaign, player, action, target,
+            targetRegion?.MapIndex ?? -1,
+            targetArmy?.Id ?? -1,
+            targetProvinceId > 0 ? targetProvinceId : -1,
+            allowPreemptiveWar: includePeacetime);
+        if (baseRefusal.Length == 0 && requiresWar && !includePeacetime)
             baseRefusal = Loc.Get("The selected country is not an opponent in an active interstate war.");
 
         var resolvedProvince = targetArmy?.ProvinceId > 0
@@ -262,8 +274,13 @@ internal static class NuclearTargetingHelper
             ? (long)(resolvedRegion.Population * M.Clamp01(d.NuclearCityCasualties))
             : 0L;
 
-        var abmNote = EstimateAbmNote(campaign, target, resolvedRegion);
+        var abmNote = EstimateAbmNote(campaign, player, target, resolvedRegion, resolvedProvince, strategic);
         var consequence = BuildConsequenceSummary(campaign, player, target, strategic, requiresWar);
+        var readiness = NuclearPosture.ReadinessOf(campaign, player);
+        if (readiness.TacticalCap > 0 || readiness.StrategicCap > 0)
+            consequence = Loc.Format("ui.nuc.readiness_fmt",
+                readiness.Tactical, readiness.TacticalCap, readiness.TacticalCooldownLeft,
+                readiness.Strategic, readiness.StrategicCap, readiness.StrategicCooldownLeft) + "\n" + consequence;
 
         return new StrikePreview(
             baseRefusal.Length == 0,
@@ -287,16 +304,16 @@ internal static class NuclearTargetingHelper
         int provinceId,
         bool allowPreemptiveWar)
     {
-        // WAVE2_HOOK: Track C expands NuclearPostureCommand with TargetStateMapIndex, TargetArmyId, TargetProvinceId, and AllowPreemptiveWar — add those init setters directly once merged
+        // The command carries the exact aimpoint the player reviewed; the simulation re-validates it.
         return new NuclearPostureCommand
         {
             IssuerId = issuerId,
             Action = mode == NuclearStrikeMode.StrategicRegion ? "devastate" : "strike",
-            TargetId = target.Id
-            // TargetStateMapIndex = region?.MapIndex ?? -1,
-            // TargetArmyId = army?.Id ?? -1,
-            // TargetProvinceId = provinceId,
-            // AllowPreemptiveWar = allowPreemptiveWar
+            TargetId = target.Id,
+            TargetStateMapIndex = region?.MapIndex ?? -1,
+            TargetArmyId = mode == NuclearStrikeMode.TacticalArmy ? army?.Id ?? -1 : -1,
+            TargetProvinceId = provinceId > 0 ? provinceId : -1,
+            AllowPreemptiveWar = allowPreemptiveWar
         };
     }
 
@@ -326,9 +343,8 @@ internal static class NuclearTargetingHelper
         return total;
     }
 
-    private static string EstimateAbmNote(Campaign campaign, Nation target, ScenarioState region)
+    private static string EstimateAbmNote(Campaign campaign, Nation player, Nation target, ScenarioState region, int province, bool strategic)
     {
-        // WAVE2_HOOK: Track C may expose dedicated ABM / strategic missile defense interception math on NuclearPosture
         var airDefUnits = 0;
         foreach (var f in campaign.SupportFormations)
         {
@@ -339,6 +355,10 @@ internal static class NuclearTargetingHelper
                 if (region is null || f.StateMapIndex == region.MapIndex) airDefUnits++;
             }
         }
+        // The same SAM / ABM screen arithmetic the strike applies, read without mutating anything.
+        var share = NuclearPosture.EstimateInterceptShare(campaign, player, target, province, strategic);
+        if (share >= 0.05f)
+            return Loc.Format("ui.nuc.abm.intercept_fmt", (int)MathF.Round(share * 100f), airDefUnits);
         return airDefUnits > 0
             ? Loc.Format("ui.nuc.abm.active_fmt", airDefUnits)
             : Loc.Get("ui.nuc.abm.none");

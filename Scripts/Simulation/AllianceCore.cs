@@ -250,7 +250,7 @@ public static class AllianceSystem
                 var bestByTarget = new Dictionary<int, Nation>(8);
                 foreach (var rel in c.Relations.Values)
                 {
-                    if (rel.AllianceOfferedBy <= 0 || Expired(c, rel)) continue;
+                    if (rel.AllianceOfferedBy < 0 || rel.AllianceOfferedDay < 0 || Expired(c, rel)) continue;
                     var targetId = rel.A == rel.AllianceOfferedBy ? rel.B : (rel.B == rel.AllianceOfferedBy ? rel.A : -1);
                     if (targetId < 0 || targetId == rel.AllianceOfferedBy) continue;
                     var sender = c.NationById(rel.AllianceOfferedBy);

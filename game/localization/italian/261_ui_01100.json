@@ -41,6 +41,8 @@
   "ui.nuc.defcon_alert_fmt": "L'uso di armi nucleari porta subito l'allerta mondiale a DEFCON {0} e segna la diplomazia.",
   "ui.nuc.abm.active_fmt": "Difesa aerea e antimissile: {0} unità di difesa attiva rilevate nel settore.",
   "ui.nuc.abm.none": "Difesa aerea e antimissile: nessun intercettore schierato rilevato nel settore.",
+  "ui.nuc.abm.intercept_fmt": "Intercettazione stimata: la difesa aerea e antimissile fermerebbe ~{0}% della potenza ({1} formazione/i nel settore).",
+  "ui.nuc.readiness_fmt": "Testate pronte: tattiche {0}/{1} (prossima tra {2} g) · strategiche {3}/{4} (tra {5} g)",
   "ui.nuc.conseq.defcon_fmt": "DEFCON mondiale scende a 1 per {0} giorni · +{1:0} notorietà · +{2:0} tensione globale.",
   "ui.nuc.conseq.preempt_war_fmt": "Rompe la pace con {0}: scatena una guerra immediata.",
   "ui.nuc.conseq.retaliation_fmt": "{0} possiede deterrenza nucleare e passa subito a DEFCON 1.",

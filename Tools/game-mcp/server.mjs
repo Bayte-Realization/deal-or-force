@@ -120,7 +120,11 @@ const tools = [
     description: 'List the research catalogue read from game/common/technologies: id, name, category, cost and prerequisites.',
     inputSchema: {
       type: 'object',
-      properties: { category: { type: 'string', description: 'Optional category filter, e.g. "industry".' } }
+      properties: {
+        category: { type: 'string', description: 'Optional category filter, e.g. "industry".' },
+        offset: { type: 'integer', minimum: 0, description: 'Skip this many filtered rows.' },
+        limit: { type: 'integer', minimum: 1, description: 'Page size. Use 12 for a brief preview. Omit for all.' }
+      }
     }
   },
   {
@@ -166,7 +170,13 @@ async function call(name, args) {
         rows.push(`${id} | ${tech.name} | ${tech.category} | ${tech.cost} | ${(tech.requires ?? []).join(', ')}`);
       }
     }
-    return `${rows.length} technologies\n${rows.join('\n')}`;
+    const offset = args.offset ?? 0;
+    const limit = args.limit ?? Math.max(1, rows.length);
+    if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1)
+      throw new Error('Expected a non-negative offset and a positive limit.');
+    const page = rows.slice(offset, offset + limit);
+    const range = page.length === rows.length ? '' : ` (offset ${offset}, returned ${page.length})`;
+    return `${rows.length} technologies${range}\n${page.join('\n')}`;
   }
 
   if (name === 'localization_audit') {

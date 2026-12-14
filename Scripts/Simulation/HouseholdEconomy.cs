@@ -30,11 +30,12 @@ public sealed partial class Defines
 /// medicine, living conditions and local destruction change vital rates. No money is created,
 /// no migrants are conjured, and a national war flag does not kill every region equally.
 /// These are deliberately aggregate game rates, not a real demographic forecast.</summary>
-public static class HouseholdEconomy
+public static partial class HouseholdEconomy
 {
     public static float Labour(ScenarioState s)
     {
         var share = DemographicCycle.WorkingShare(s);
+        if (TryLabourSoA(s, share, out var soaLabour)) return soaLabour;
         var groups = s.PopulationGroups;
         if (groups.Count == 0) return s.Population * share * 1e-6f;
         var sum = 0.0;
@@ -51,6 +52,7 @@ public static class HouseholdEconomy
         var labour = Labour(s);
         if (labour <= 0) return 0;
         var share = DemographicCycle.WorkingShare(s);
+        if (TryEmploymentSumSoA(s, share, out var soaSum)) return (float)soaSum / labour;
         var groups = s.PopulationGroups;
         var sum = 0.0;
         for (var i = 0; i < groups.Count; i++)
@@ -122,11 +124,11 @@ public static class HouseholdEconomy
         return true;
     }
 
-    internal static void FinishBatchedVitalStep(Campaign c, Nation n, ScenarioState s, long rb, long rd)
+    internal static void FinishBatchedVitalStep(Campaign c, Nation n, ScenarioState s, long rb, long rd, long knownGroupTotal = -1)
     {
         s.ReviewBirths = rb;
         s.ReviewDeaths = rd;
-        EconomySystem.AdjustStatePopulation(s, rb - rd);
+        EconomySystem.AdjustStatePopulation(s, rb - rd, knownGroupTotal);
         s.Radicalism = Math.Clamp(s.Radicalism + s.LivelihoodStress * .001f, 0, 1);
         BeliefDynamics.Review(c, n, s, c.Defines.EconomyTickDays);
     }
@@ -175,6 +177,11 @@ public static class HouseholdEconomy
     private static void ReviewGroupsPhase(Campaign c, Nation n, ScenarioState s, float annualConditions,
         float food, float energy, float medicine, float buildingJobs)
     {
+        if (s.TryGetUnexposedSoASlice(out var soa, out var soaOffset, out var soaCount))
+        {
+            ReviewGroupsPhaseSoA(c, n, s, annualConditions, food, energy, medicine, buildingJobs, soa, soaOffset, soaCount);
+            return;
+        }
         var interval = Math.Clamp(c.Defines.EconomyTickDays, 1, 365) / 365f;
         var share = DemographicCycle.WorkingShare(s);
         var groups = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(s.PopulationGroups);

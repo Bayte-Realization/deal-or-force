@@ -729,7 +729,9 @@ public static class PoliticsStepFiveTests
         // 2026); before the merge they were 2714336462383325198 / 6443308960507690422 / 6323204705972347656.
         // Berlin in two provinces (8 December 2026) moved them from 16182551455323867221, 369114607666914923, 4475244716000782292.
         // Bug hunt batches 1-3 merged on 8 December 2026 (Kosovo as KOS, a priced cheque): were 14553655953334052682 / 9785412880530331409 / 1253219665887432522.
-        var step4 = new Dictionary<int, ulong> { [30] = 2049065369315211656UL, [60] = 10546713429304994759UL, [90] = 5293400231097550464UL };
+        // Prior 0.10.2.2 values: 2049065369315211656 / 10546713429304994759 / 5293400231097550464.
+        // PortAlpha 0.11.0.0 (14 December 2026): re-blessed after Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads, and JoinWar WarRevision sync.
+        var step4 = new Dictionary<int, ulong> { [30] = 5427282953551726980UL, [60] = 1208761189670653970UL, [90] = 12981133461113248825UL };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
         before.Defines.PartyElections = false;

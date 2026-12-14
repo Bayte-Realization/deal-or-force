@@ -298,7 +298,9 @@ public sealed class PopulationSoA
         for (var z = offset + newCount; z < offset + oldCount; z++) ClearDeadRow(z);
         _stateCounts[slot] = newCount;
         Volatile.Write(ref _stateExposed[slot], 0);
-        Interlocked.Increment(ref _stateRevisions[slot]);
+        // One clock for every writer: a per-slot private counter could run ahead of
+        // _globalRevision and later collide with a MarkStateModifiedBySoa stamp, hiding the edit.
+        Volatile.Write(ref _stateRevisions[slot], Interlocked.Increment(ref _globalRevision));
         return newCount - oldCount;
     }
 
@@ -306,6 +308,38 @@ public sealed class PopulationSoA
     {
         _liveCount += delta;
         _globalRevision++;
+    }
+
+    /// <summary>Live-row bookkeeping for a per-slot edit made inside a parallel pass.</summary>
+    internal void ApplyLiveCountDeltaParallelSafe(int delta)
+    {
+        if (delta == 0) return;
+        Interlocked.Add(ref _liveCount, delta);
+        Interlocked.Increment(ref _globalRevision);
+    }
+
+    /// <summary>
+    /// Drops emptied (size &lt;= 0) rows from one state's slice in place, keeping row order: the SoA twin
+    /// of <see cref="EconomySystem.CompactEmptiedGroups"/>. It touches only that slice, so it is safe
+    /// inside a parallel pass; world compaction waits for the next sequential CompactIfHighSlack.
+    /// Returns true when a row was removed (the slice's revision has then moved).
+    /// </summary>
+    internal bool RemoveEmptiedRowsParallelSafe(int slot)
+    {
+        if ((uint)slot >= (uint)_stateCount) return false;
+        var offset = _stateOffsets[slot];
+        var count = _stateCounts[slot];
+        var kept = 0;
+        while (kept < count && _size[offset + kept] > 0) kept++;
+        if (kept == count) return false;
+        for (var i = kept + 1; i < count; i++)
+        {
+            if (_size[offset + i] <= 0) continue;
+            CopyRow(offset + kept, offset + i);
+            kept++;
+        }
+        ApplyLiveCountDeltaParallelSafe(UpdateStateSliceCountParallelSafe(slot, kept));
+        return true;
     }
 
     internal void CompactIfHighSlackPublic() => CompactIfHighSlack();
@@ -369,29 +403,113 @@ public sealed class PopulationSoA
     /// <summary>Materialize a state's SoA slice into <paramref name="destination"/> (reusing list instance).</summary>
     internal void MaterializeIntoList(int slot, List<PopulationGroup> destination)
     {
-        destination.Clear();
-        if ((uint)slot >= (uint)_stateCount) return;
+        if ((uint)slot >= (uint)_stateCount) { destination.Clear(); return; }
         var offset = _stateOffsets[slot];
         var count = _stateCounts[slot];
-        if (count <= 0) return;
-        if (destination.Capacity < count) destination.Capacity = count;
-        for (var i = 0; i < count; i++)
+        if (count <= 0) { destination.Clear(); return; }
+
+        var existingCount = destination.Count;
+        if (existingCount == 0)
         {
-            var idx = offset + i;
-            var packed = _classAndSector[idx];
-            destination.Add(new PopulationGroup
+            if (destination.Capacity < count) destination.Capacity = count;
+            for (var i = 0; i < count; i++)
             {
-                Class = UnpackClass(packed),
-                Sector = UnpackSector(packed),
-                Culture = GetCulture(_cultureId[idx]),
-                Religion = GetReligion(_religionId[idx]),
-                Profession = GetProfession(_professionId[idx]),
-                Size = _size[idx],
-                Employment = _employment[idx],
-                Wealth = _wealth[idx],
-                StandardOfLiving = _standardOfLiving[idx],
-                Radicalism = _radicalism[idx]
-            });
+                var idx = offset + i;
+                var packed = _classAndSector[idx];
+                destination.Add(new PopulationGroup
+                {
+                    Class = UnpackClass(packed),
+                    Sector = UnpackSector(packed),
+                    Culture = GetCulture(_cultureId[idx]),
+                    Religion = GetReligion(_religionId[idx]),
+                    Profession = GetProfession(_professionId[idx]),
+                    Size = _size[idx],
+                    Employment = _employment[idx],
+                    Wealth = _wealth[idx],
+                    StandardOfLiving = _standardOfLiving[idx],
+                    Radicalism = _radicalism[idx]
+                });
+            }
+            return;
+        }
+
+        // Preserve existing PopulationGroup instances whose identity matches so callers (or
+        // long-lived UI/test handles) continue seeing live updates after SoA flush/re-exposure.
+        var existing = System.Buffers.ArrayPool<PopulationGroup>.Shared.Rent(existingCount);
+        for (var i = 0; i < existingCount; i++) existing[i] = destination[i];
+        destination.Clear();
+        if (destination.Capacity < count) destination.Capacity = count;
+        try
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var idx = offset + i;
+                var packed = _classAndSector[idx];
+                var socialClass = UnpackClass(packed);
+                var sector = UnpackSector(packed);
+                var culture = GetCulture(_cultureId[idx]);
+                var religion = GetReligion(_religionId[idx]);
+                var profession = GetProfession(_professionId[idx]);
+
+                PopulationGroup matched = null;
+                if (i < existingCount && existing[i] is { } atSame &&
+                    atSame.Class == socialClass && atSame.Sector == sector &&
+                    string.Equals(atSame.Culture, culture, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(atSame.Religion, religion, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(atSame.Profession, profession, StringComparison.OrdinalIgnoreCase))
+                {
+                    matched = atSame;
+                    existing[i] = null;
+                }
+                else
+                {
+                    for (var j = 0; j < existingCount; j++)
+                    {
+                        var cand = existing[j];
+                        if (cand is null || cand.Class != socialClass || cand.Sector != sector) continue;
+                        if (!string.Equals(cand.Culture, culture, StringComparison.OrdinalIgnoreCase) ||
+                            !string.Equals(cand.Religion, religion, StringComparison.OrdinalIgnoreCase) ||
+                            !string.Equals(cand.Profession, profession, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        matched = cand;
+                        existing[j] = null;
+                        break;
+                    }
+                }
+
+                if (matched is not null)
+                {
+                    matched.Culture = culture;
+                    matched.Religion = religion;
+                    matched.Profession = profession;
+                    matched.Size = _size[idx];
+                    matched.Employment = _employment[idx];
+                    matched.Wealth = _wealth[idx];
+                    matched.StandardOfLiving = _standardOfLiving[idx];
+                    matched.Radicalism = _radicalism[idx];
+                    destination.Add(matched);
+                }
+                else
+                {
+                    destination.Add(new PopulationGroup
+                    {
+                        Class = socialClass,
+                        Sector = sector,
+                        Culture = culture,
+                        Religion = religion,
+                        Profession = profession,
+                        Size = _size[idx],
+                        Employment = _employment[idx],
+                        Wealth = _wealth[idx],
+                        StandardOfLiving = _standardOfLiving[idx],
+                        Radicalism = _radicalism[idx]
+                    });
+                }
+            }
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<PopulationGroup>.Shared.Return(existing, clearArray: true);
         }
     }
 

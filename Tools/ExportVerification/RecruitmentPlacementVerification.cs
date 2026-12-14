@@ -125,6 +125,10 @@ public partial class ExportVerification
 
     private async Task VerifyRecruitmentPlacement(DealOrForceGame game)
     {
+        // Province picking can still work on a grey sphere with no political map attached.
+        var globe = game.FindChild("PoliticalGlobe", true, false) as MeshInstance3D;
+        Check(globe?.GetActiveMaterial(0) is ShaderMaterial { Shader: not null },
+            "the globe used for map recruitment has its political shader attached");
         var c = game.VerificationWorld; c.IsPaused = true;
         var player = c.NationByTag("RUS"); c.ConfigureSinglePlayer(player.Id);
         var other = c.NationByTag("USA");

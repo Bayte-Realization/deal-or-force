@@ -117,7 +117,7 @@ internal static class SavePopulationTable
         for (var i = 0; i < soa.Count; i++)
         {
             if (map[i] <= 0 || cul[i] >= cultureCount || rel[i] >= religionCount || pro[i] >= professionCount)
-                throw new InvalidDataException("Population table references an invalid state or string table id.");
+                throw new InvalidDataException($"Population table references an invalid state or string table id (row={i}/{soa.Count}, map={map[i]}, cul={cul[i]}/{cultureCount}, rel={rel[i]}/{religionCount}, pro={pro[i]}/{professionCount}).");
             if (!float.IsFinite(emp[i]) || !float.IsFinite(wlth[i]) ||
                 !float.IsFinite(sol[i]) || !float.IsFinite(rad[i]))
                 throw new InvalidDataException("Population table contains a non-finite number.");

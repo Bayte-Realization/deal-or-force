@@ -68,9 +68,18 @@ public partial class DealOrForceGame
         foreach (var (m, btn) in _recruitmentModeButtons)
             StyleButton(btn, m == _recruitmentMode);
 
-        // Update stockpile dashboard
+        if (_recruitmentPages["depots"].Visible) RefreshRecruitmentDepots(player);
+        if (_recruitmentPages["army"].Visible) RefreshRecruitmentCatalogue(player);
+        if (_recruitmentPages["navy"].Visible) RefreshRecruitmentNavalSection(player);
+        if (_recruitmentPages["contractors"].Visible) RefreshContractors();
+        if (_recruitmentPages["queue"].Visible) RefreshRecruitmentQueue(player);
+        RefreshRecruitmentQuote();
+        FitRecruitmentWorkbench();
+    }
+
+    private void RefreshRecruitmentDepots(Nation player)
+    {
         if (_recruitmentDepotLabels.Count == 0) BuildRecruitmentDepotRows();
-        FitRecruitmentDepotReading();
         foreach (var goodId in StrategicStockpiles.TrackedGoods)
         {
             var have = StrategicStockpiles.Peek(_campaign, player, goodId);
@@ -91,7 +100,10 @@ public partial class DealOrForceGame
             value.AddThemeColorOverride("font_color", Ui.Colour(token));
             ((Control)caption.GetParent()).TooltipText = Ui.Tip(tip);
         }
+    }
 
+    private void RefreshRecruitmentCatalogue(Nation player)
+    {
         // A warmed catalogue survives quantity, posture, tab and daily refreshes.
         var liveTemplates = _recruitmentTemplates.ToHashSet(StringComparer.Ordinal);
         foreach (var stale in _recruitmentCardButtons.Keys.Where(id => !liveTemplates.Contains(id)).ToArray())
@@ -126,12 +138,20 @@ public partial class DealOrForceGame
             _recruitmentTemplateCards.MoveChild(cardBtn, idx);
         }
         FilterRecruitmentTemplates();
+    }
 
+    // Slider ticks only change the bill. Keep the catalogue, layouts and other tabs out of this path.
+    private void RefreshRecruitmentQuote()
+    {
+        if (_recruitmentLayer is not { Visible: true } || _campaign?.Player is not { } player ||
+            player.Id != _recruitmentViewer) return;
         var selectedRegionId = _recruitmentRegion.GetSelectedId();
         var selectedState = _campaign.States.Find(s => s.MapIndex == selectedRegionId);
         var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, selectedState, _recruitmentMode);
         var queueCap = RecruitmentSystem.DynamicQueueCap(_campaign, player, _recruitmentMode);
         var activeBatches = _campaign.Recruitment.Count(o => o.NationId == player.Id);
+        _recruitmentPageButtons["queue"].Text = Loc.Format("Training queue ({0}/{1})", activeBatches, queueCap);
+        if (!_recruitmentPages["army"].Visible) return;
 
         _updatingRecruitmentCount = true;
         _recruitmentCount.MaxValue = maxBatch;
@@ -192,12 +212,10 @@ public partial class DealOrForceGame
         _recruitmentSubmit.TooltipText = Ui.Tip(submitCaption);
         _recruitmentSubmit.Disabled = reason.Length > 0;
         _recruitmentOnMap.Disabled = !RecruitmentSystem.Enabled(_campaign) || _recruitmentTemplates.Length == 0;
+    }
 
-        if (_recruitmentPages["navy"].Visible) RefreshRecruitmentNavalSection(player);
-        if (_recruitmentPages["contractors"].Visible) RefreshContractors();
-        _recruitmentPageButtons["queue"].Text = Loc.Format("Training queue ({0}/{1})", activeBatches, queueCap);
-        FitRecruitmentWorkbench();
-
+    private void RefreshRecruitmentQueue(Nation player)
+    {
         var queueState = _recruitmentViewer + ":" + string.Join(";", _campaign.Recruitment.Where(o => o.NationId == _recruitmentViewer)
             .Select(o => $"{o.Id}:{o.TrainedDays}:{o.Mode}:{RecruitmentSystem.DeploymentProvince(_campaign, o.NationId, o.StateMapIndex)}"));
         if (queueState == _recruitmentQueueState || InterfaceInteractionGuard.Busy(_recruitmentQueue)) return;

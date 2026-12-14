@@ -370,7 +370,7 @@ internal sealed class ShellWorkPanelView
         var inboxCount = _mode == DossierMode.Country && player is not null && player.Id == _targetNationId
             ? (_ctx.GetIncomingDiplomaticCount is not null && (_ctx.CanReadCampaignLive?.Invoke() == true || hs is null)
                 ? Math.Max(0, _ctx.GetIncomingDiplomaticCount())
-                : hs.IncomingDiplomaticCount)
+                : hs?.IncomingDiplomaticCount ?? 0)
             : 0;
         var observerMode = _ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
         var compactFlag = _profile?.Compact == true ? 1 : 0;
