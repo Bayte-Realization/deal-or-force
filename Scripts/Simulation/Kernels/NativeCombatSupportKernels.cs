@@ -81,6 +81,28 @@ public static class NativeCombatSupportKernels
         float* stateSol,
         float* stateRad);
 
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    private static extern unsafe int dof_combat_frontage_step_v1(
+        uint battleCount,
+        float* atkOffence,
+        float* defProtection,
+        float* defOffence,
+        float* atkProtection,
+        float* atkTacticOrg,
+        float* defTacticOrg,
+        float* atkCollapseMult,
+        float* defCollapseMult,
+        float* guerrillaCover,
+        float baseOrgDamage,
+        float minOrgDamage,
+        float maxOrgDamage,
+        float maxOrgLossRatio,
+        float guerrillaAmbush,
+        float* outPressureDef,
+        float* outPressureAtk,
+        float* outDefOrgLoss,
+        float* outAtkOrgLoss);
+
     public static bool CombatLineProfile(
         ReadOnlySpan<float> divisions,
         ReadOnlySpan<float> hardness,
@@ -557,6 +579,134 @@ public static class NativeCombatSupportKernels
         {
             stateSol[i] = M.Lerp(stateSol[i], nationSol[i], 0.04f);
             stateRad[i] = M.Clamp01(stateRad[i] + weeklyRadDelta[i] + cycleRad[i]);
+        }
+    }
+
+    public static bool CombatFrontageStepBatch(
+        ReadOnlySpan<float> atkOffence,
+        ReadOnlySpan<float> defProtection,
+        ReadOnlySpan<float> defOffence,
+        ReadOnlySpan<float> atkProtection,
+        ReadOnlySpan<float> atkTacticOrg,
+        ReadOnlySpan<float> defTacticOrg,
+        ReadOnlySpan<float> atkCollapseMult,
+        ReadOnlySpan<float> defCollapseMult,
+        ReadOnlySpan<float> guerrillaCover,
+        float baseOrgDamage,
+        float minOrgDamage,
+        float maxOrgDamage,
+        float maxOrgLossRatio,
+        float guerrillaAmbush,
+        Span<float> outPressureDef,
+        Span<float> outPressureAtk,
+        Span<float> outDefOrgLoss,
+        Span<float> outAtkOrgLoss)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeCombatFrontageStepBatch(
+                atkOffence, defProtection, defOffence, atkProtection,
+                atkTacticOrg, defTacticOrg, atkCollapseMult, defCollapseMult, guerrillaCover,
+                baseOrgDamage, minOrgDamage, maxOrgDamage, maxOrgLossRatio, guerrillaAmbush,
+                outPressureDef, outPressureAtk, outDefOrgLoss, outAtkOrgLoss))
+        {
+            return true;
+        }
+        ManagedCombatFrontageStepBatch(
+            atkOffence, defProtection, defOffence, atkProtection,
+            atkTacticOrg, defTacticOrg, atkCollapseMult, defCollapseMult, guerrillaCover,
+            baseOrgDamage, minOrgDamage, maxOrgDamage, maxOrgLossRatio, guerrillaAmbush,
+            outPressureDef, outPressureAtk, outDefOrgLoss, outAtkOrgLoss);
+        return false;
+    }
+
+    public static unsafe bool TryNativeCombatFrontageStepBatch(
+        ReadOnlySpan<float> atkOffence,
+        ReadOnlySpan<float> defProtection,
+        ReadOnlySpan<float> defOffence,
+        ReadOnlySpan<float> atkProtection,
+        ReadOnlySpan<float> atkTacticOrg,
+        ReadOnlySpan<float> defTacticOrg,
+        ReadOnlySpan<float> atkCollapseMult,
+        ReadOnlySpan<float> defCollapseMult,
+        ReadOnlySpan<float> guerrillaCover,
+        float baseOrgDamage,
+        float minOrgDamage,
+        float maxOrgDamage,
+        float maxOrgLossRatio,
+        float guerrillaAmbush,
+        Span<float> outPressureDef,
+        Span<float> outPressureAtk,
+        Span<float> outDefOrgLoss,
+        Span<float> outAtkOrgLoss)
+    {
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
+        var n = atkOffence.Length;
+        if (n == 0) return true;
+        if (defProtection.Length < n || defOffence.Length < n || atkProtection.Length < n ||
+            atkTacticOrg.Length < n || defTacticOrg.Length < n || atkCollapseMult.Length < n ||
+            defCollapseMult.Length < n || guerrillaCover.Length < n ||
+            outPressureDef.Length < n || outPressureAtk.Length < n ||
+            outDefOrgLoss.Length < n || outAtkOrgLoss.Length < n)
+            return false;
+
+        fixed (float* pAo = atkOffence)
+        fixed (float* pDp = defProtection)
+        fixed (float* pDo = defOffence)
+        fixed (float* pAp = atkProtection)
+        fixed (float* pAt = atkTacticOrg)
+        fixed (float* pDt = defTacticOrg)
+        fixed (float* pAc = atkCollapseMult)
+        fixed (float* pDc = defCollapseMult)
+        fixed (float* pGc = guerrillaCover)
+        fixed (float* pPd = outPressureDef)
+        fixed (float* pPa = outPressureAtk)
+        fixed (float* pDoOut = outDefOrgLoss)
+        fixed (float* pAoOut = outAtkOrgLoss)
+        {
+            return dof_combat_frontage_step_v1(
+                (uint)n, pAo, pDp, pDo, pAp, pAt, pDt, pAc, pDc, pGc,
+                baseOrgDamage, minOrgDamage, maxOrgDamage, maxOrgLossRatio, guerrillaAmbush,
+                pPd, pPa, pDoOut, pAoOut) == 0;
+        }
+    }
+
+    public static void ManagedCombatFrontageStepBatch(
+        ReadOnlySpan<float> atkOffence,
+        ReadOnlySpan<float> defProtection,
+        ReadOnlySpan<float> defOffence,
+        ReadOnlySpan<float> atkProtection,
+        ReadOnlySpan<float> atkTacticOrg,
+        ReadOnlySpan<float> defTacticOrg,
+        ReadOnlySpan<float> atkCollapseMult,
+        ReadOnlySpan<float> defCollapseMult,
+        ReadOnlySpan<float> guerrillaCover,
+        float baseOrgDamage,
+        float minOrgDamage,
+        float maxOrgDamage,
+        float maxOrgLossRatio,
+        float guerrillaAmbush,
+        Span<float> outPressureDef,
+        Span<float> outPressureAtk,
+        Span<float> outDefOrgLoss,
+        Span<float> outAtkOrgLoss)
+    {
+        var n = atkOffence.Length;
+        var exch = MathF.Max(1.0f, maxOrgLossRatio);
+        for (var i = 0; i < n; i++)
+        {
+            var dpDen = MathF.Max(0.01f, defProtection[i]);
+            var apDen = MathF.Max(0.01f, atkProtection[i]);
+            var pd = Math.Clamp(atkOffence[i] / dpDen, 0.05f, 14.0f);
+            var pa = Math.Clamp(defOffence[i] / apDen, 0.05f, 14.0f);
+            var dRaw = Math.Clamp((baseOrgDamage * MathF.Sqrt(pd)) * atkTacticOrg[i], minOrgDamage, maxOrgDamage) * defCollapseMult[i];
+            var aRaw = Math.Clamp((baseOrgDamage * MathF.Sqrt(pa)) * defTacticOrg[i], minOrgDamage, maxOrgDamage) * atkCollapseMult[i];
+            aRaw *= 1.0f + guerrillaAmbush * guerrillaCover[i];
+            var aCap = MathF.Min(aRaw, dRaw * exch);
+            var dCap = MathF.Min(dRaw, aCap * exch);
+            outPressureDef[i] = pd;
+            outPressureAtk[i] = pa;
+            outDefOrgLoss[i] = dCap;
+            outAtkOrgLoss[i] = aCap;
         }
     }
 }

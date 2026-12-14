@@ -460,19 +460,43 @@ public static partial class AiStatecraft
                 CampaignDiplomacy.AtWar(campaign, buyer.Id, owner.Id)) continue;
             if (!owner.IsHuman && Ultimatum.ProtectsHomelandSale(campaign, owner, state)) continue;
             long ourPeople = 0;
-            var groups = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.PopulationGroups);
-            string lastCulture = null;
-            var lastPrimary = false;
-            for (var gi = 0; gi < groups.Length; gi++)
+            if (state.TryGetUnexposedSoASlice(out var popSoa, out var popOffset, out var popCount))
             {
-                var group = groups[gi];
-                if (group.Size <= 0 || group.Culture is null) continue;
-                if (!ReferenceEquals(group.Culture, lastCulture))
+                var sizes = popSoa.RawSize;
+                var cultures = popSoa.RawCultureId;
+                ushort lastCid = 0;
+                var lastPrimary = false;
+                var end = popOffset + popCount;
+                for (var gi = popOffset; gi < end; gi++)
                 {
-                    lastCulture = group.Culture;
-                    lastPrimary = DemographyCatalog.IsPrimary(buyer.Tag, lastCulture);
+                    var sz = sizes[gi];
+                    var cid = cultures[gi];
+                    if (sz <= 0 || cid == 0) continue;
+                    if (cid != lastCid)
+                    {
+                        lastCid = cid;
+                        var cname = popSoa.GetCulture(cid);
+                        lastPrimary = !string.IsNullOrEmpty(cname) && DemographyCatalog.IsPrimary(buyer.Tag, cname);
+                    }
+                    if (lastPrimary) ourPeople += sz;
                 }
-                if (lastPrimary) ourPeople += group.Size;
+            }
+            else
+            {
+                var groups = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.PopulationGroups);
+                string lastCulture = null;
+                var lastPrimary = false;
+                for (var gi = 0; gi < groups.Length; gi++)
+                {
+                    var group = groups[gi];
+                    if (group.Size <= 0 || group.Culture is null) continue;
+                    if (!ReferenceEquals(group.Culture, lastCulture))
+                    {
+                        lastCulture = group.Culture;
+                        lastPrimary = DemographyCatalog.IsPrimary(buyer.Tag, lastCulture);
+                    }
+                    if (lastPrimary) ourPeople += group.Size;
+                }
             }
             var share = ourPeople / (float)state.Population;
             var recovery = recoveryEnabled &&

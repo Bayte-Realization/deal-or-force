@@ -116,7 +116,7 @@ if ($wantWin64) {
         # Baseline x86-64 SSE2 with runtime AVX2 feature dispatch avoids illegal instructions on older CPUs.
         # The C runtime is linked in: Godot and .NET ship without VCRUNTIME140.dll, so a library that
         # imports it loads on a developer's machine and silently not on a player's.
-        $env:RUSTFLAGS = '-C target-feature=+crt-static'
+        $env:RUSTFLAGS = '-C target-feature=+crt-static -C llvm-args=-fp-contract=off'
         & cargo build --release --manifest-path $manifestPath --target x86_64-pc-windows-msvc
         if ($LASTEXITCODE -ne 0) { throw "Win64 cargo build failed (exit $LASTEXITCODE)." }
     }
@@ -183,7 +183,7 @@ if ($wantLinux) {
     $prevRustFlags = $env:RUSTFLAGS
     try {
         # Baseline x86-64 with runtime AVX2 dispatch, as on Windows; the soname is the file name.
-        $env:RUSTFLAGS = '-C link-arg=-Wl,-soname,libdof_kernels.so'
+        $env:RUSTFLAGS = '-C link-arg=-Wl,-soname,libdof_kernels.so -C llvm-args=-fp-contract=off'
         & cargo build --release --manifest-path $manifestPath --target x86_64-unknown-linux-gnu
         if ($LASTEXITCODE -ne 0) { throw "Linux cargo build failed (exit $LASTEXITCODE)." }
     }
@@ -244,12 +244,12 @@ if ($wantArm64 -or $wantX86_64) {
         }
 
         try {
-            $env:RUSTFLAGS = ''
+            Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
             [Environment]::SetEnvironmentVariable($linkerVar, $job.Clang)
             [Environment]::SetEnvironmentVariable($arVar, $llvmAr)
             [Environment]::SetEnvironmentVariable($ccVar, $job.Clang)
-            # Enforce Android 15/16 16KB ELF PT_LOAD alignment + explicit DT_SONAME.
-            [Environment]::SetEnvironmentVariable($flagsVar, '-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libdof_kernels.so')
+            # Enforce Android 15/16 16KB ELF PT_LOAD alignment + explicit DT_SONAME + strict IEEE-754 non-FMA parity.
+            [Environment]::SetEnvironmentVariable($flagsVar, '-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libdof_kernels.so -C llvm-args=-fp-contract=off')
 
             & cargo build --release --manifest-path $manifestPath --target $job.RustTarget
             if ($LASTEXITCODE -ne 0) { throw "Android $($job.Abi) cargo build failed (exit $LASTEXITCODE)." }
@@ -259,7 +259,8 @@ if ($wantArm64 -or $wantX86_64) {
             [Environment]::SetEnvironmentVariable($arVar, $savedEnv.Ar)
             [Environment]::SetEnvironmentVariable($flagsVar, $savedEnv.Flags)
             [Environment]::SetEnvironmentVariable($ccVar, $savedEnv.Cc)
-            $env:RUSTFLAGS = $savedEnv.RustFlags
+            if ($null -eq $savedEnv.RustFlags) { Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue }
+            else { $env:RUSTFLAGS = $savedEnv.RustFlags }
         }
 
         $rawSo = Join-Path $targetRoot "$($job.RustTarget)\release\libdof_kernels.so"

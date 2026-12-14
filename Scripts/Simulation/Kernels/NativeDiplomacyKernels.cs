@@ -77,6 +77,24 @@ public static partial class NativeDiplomacyKernels
 
     [LibraryImport(NativeKernelsLoader.LibraryName)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_dip_ai_pair_score_batch_v1(
+        uint pairCount,
+        float* opinion,
+        float* strengthRatio,
+        float* tradeDep,
+        float* threat,
+        float* blocBias,
+        byte* flags,
+        float wOpinion,
+        float wThreat,
+        float wTrade,
+        float wBloc,
+        float wBorder,
+        float* outAllyScore,
+        float* outRivalScore);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static unsafe partial int dof_dip_partner_eval_batch_v1(
         uint partnerCount,
         float* opinion,
@@ -650,5 +668,111 @@ public static partial class NativeDiplomacyKernels
                outGeopolitics.Length >= n &&
                outOpinion.Length >= n &&
                outFear.Length >= n;
+    }
+
+    public static bool AiPairScoreBatch(
+        ReadOnlySpan<float> opinion,
+        ReadOnlySpan<float> strengthRatio,
+        ReadOnlySpan<float> tradeDep,
+        ReadOnlySpan<float> threat,
+        ReadOnlySpan<float> blocBias,
+        ReadOnlySpan<byte> flags,
+        float wOpinion,
+        float wThreat,
+        float wTrade,
+        float wBloc,
+        float wBorder,
+        Span<float> outAllyScore,
+        Span<float> outRivalScore)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeAiPairScoreBatch(
+                opinion, strengthRatio, tradeDep, threat, blocBias, flags,
+                wOpinion, wThreat, wTrade, wBloc, wBorder,
+                outAllyScore, outRivalScore))
+        {
+            return true;
+        }
+        ManagedAiPairScoreBatch(
+            opinion, strengthRatio, tradeDep, threat, blocBias, flags,
+            wOpinion, wThreat, wTrade, wBloc, wBorder,
+            outAllyScore, outRivalScore);
+        return false;
+    }
+
+    public static unsafe bool TryNativeAiPairScoreBatch(
+        ReadOnlySpan<float> opinion,
+        ReadOnlySpan<float> strengthRatio,
+        ReadOnlySpan<float> tradeDep,
+        ReadOnlySpan<float> threat,
+        ReadOnlySpan<float> blocBias,
+        ReadOnlySpan<byte> flags,
+        float wOpinion,
+        float wThreat,
+        float wTrade,
+        float wBloc,
+        float wBorder,
+        Span<float> outAllyScore,
+        Span<float> outRivalScore)
+    {
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
+        var n = opinion.Length;
+        if (n == 0) return true;
+        if (strengthRatio.Length < n || tradeDep.Length < n || threat.Length < n ||
+            blocBias.Length < n || flags.Length < n || outAllyScore.Length < n || outRivalScore.Length < n)
+            return false;
+
+        fixed (float* pOp = opinion)
+        fixed (float* pSr = strengthRatio)
+        fixed (float* pTd = tradeDep)
+        fixed (float* pTh = threat)
+        fixed (float* pBb = blocBias)
+        fixed (byte* pFl = flags)
+        fixed (float* pAl = outAllyScore)
+        fixed (float* pRv = outRivalScore)
+        {
+            return dof_dip_ai_pair_score_batch_v1(
+                (uint)n, pOp, pSr, pTd, pTh, pBb, pFl,
+                wOpinion, wThreat, wTrade, wBloc, wBorder, pAl, pRv) == 0;
+        }
+    }
+
+    public static void ManagedAiPairScoreBatch(
+        ReadOnlySpan<float> opinion,
+        ReadOnlySpan<float> strengthRatio,
+        ReadOnlySpan<float> tradeDep,
+        ReadOnlySpan<float> threat,
+        ReadOnlySpan<float> blocBias,
+        ReadOnlySpan<byte> flags,
+        float wOpinion,
+        float wThreat,
+        float wTrade,
+        float wBloc,
+        float wBorder,
+        Span<float> outAllyScore,
+        Span<float> outRivalScore)
+    {
+        var n = opinion.Length;
+        for (var i = 0; i < n; i++)
+        {
+            var f = flags[i];
+            var border = (f & 1) != 0 ? 1.0f : 0.0f;
+            var mutualRival = (f & 2) != 0 ? 0.25f : 0.0f;
+            var atWar = (f & 4) != 0;
+
+            var opNorm = Clamp(opinion[i] / 100.0f, -1.0f, 1.0f);
+            var thClamped = Clamp(threat[i], 0.0f, 2.0f);
+            var sr = Clamp(strengthRatio[i], 0.0f, 4.0f);
+            var td = Clamp01(tradeDep[i]);
+            var bb = Clamp(blocBias[i], -1.0f, 1.0f);
+
+            var ally = atWar
+                ? -1.0f
+                : Clamp((opNorm * wOpinion + td * wTrade + bb * wBloc) + (thClamped * (wThreat * 0.5f) + mutualRival + border * wBorder * 0.25f), -1.0f, 2.0f);
+            var rival = Clamp(((-opNorm) * wOpinion + thClamped * wThreat + border * wBorder) - (bb * wBloc + td * wTrade + MathF.Abs(sr - 1.0f) * 0.15f), -1.0f, 2.0f);
+
+            outAllyScore[i] = ally;
+            outRivalScore[i] = rival;
+        }
     }
 }

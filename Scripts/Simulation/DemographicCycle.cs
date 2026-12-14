@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 using ZeroAlloc.Collections;
 
 namespace DealOrForce.Simulation;
@@ -236,16 +239,32 @@ public static class DemographicCycle
 
         campaign.NationsByMapIndex();
         if (campaign.Nations.Count > 0) campaign.HasOwnedLand(campaign.Nations[0]);
+        var soa = campaign.Population;
+        soa.EnsureBound(states);
+        soa.FlushExposedStates(states);
         var kinTable = KinTable(campaign);
         var nationsByMap = campaign.NationsByMapIndex();
         var shield = PopulationFolding.Enabled(campaign) ? PopulationFolding.Prepare(campaign) : null;
         var useParallel = DeterministicParallel.Enabled(campaign);
         var anyChanged = false;
         var dueCount = dueStates.Count;
-        // A whole-step caller (a replay, the bench, a client catching up) has no frame to hand
-        // back, so the day's due regions go to the workers as one loop: one wake-up of the pool
-        // instead of one per batch. A bounded step keeps its batches and its budget checks.
+        ConcurrentQueue<(int Slot, PopulationSoA.PendingSoaRow[] Rows)> overflows = null;
         var batchSize = Campaign.IsUnboundedStep ? Math.Max(UnboundedStageRegions, dueCount) : StageRegions;
+
+        void CommitOverflowsAndDelta(int liveDelta)
+        {
+            if (liveDelta != 0) soa.ApplyLiveCountDelta(liveDelta);
+            if (overflows is null || overflows.IsEmpty) return;
+            var list = new List<(int Slot, PopulationSoA.PendingSoaRow[] Rows)>(overflows.Count);
+            while (overflows.TryDequeue(out var item)) list.Add(item);
+            list.Sort(static (a, b) => a.Slot.CompareTo(b.Slot));
+            for (var oi = 0; oi < list.Count; oi++)
+            {
+                soa.ReplaceStateSliceFromRows(list[oi].Slot, list[oi].Rows);
+                soa.MarkStateModifiedBySoa(list[oi].Slot);
+            }
+            soa.CompactIfHighSlackPublic();
+        }
 
         for (var first = 0; first < dueCount; first += batchSize)
         {
@@ -253,6 +272,7 @@ public static class DemographicCycle
             var last = Math.Min(first + batchSize, dueCount);
             var batchAppliedNative = false;
             var batchLen = last - first;
+            var batchLiveDelta = 0;
             if (batchLen >= 16 &&
                 !DemographyRulesHook.IsCustomInstalled &&
                 Kernels.NativeKernelsLoader.EnableEconomyDemoDefault &&
@@ -297,22 +317,27 @@ public static class DemographicCycle
                         var bOld = scratch.OutOld;
                         if (active >= DeterministicParallel.MinItems && useParallel)
                         {
+                            overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                             DeterministicParallel.ForRange(campaign, 0, active, (from, to) =>
                             {
+                                var localDelta = 0;
                                 for (var k = from; k < to; k++)
                                 {
                                     var state = bStates[k];
                                     state.LastDemographyDay = state.LastHouseholdReviewDay;
                                     state.YoungShare = bYoung[k];
                                     state.OldShare = bOld[k];
-                                    if (MoveCultures(campaign, state, shield, kinTable, nationsByMap))
+                                    if (MoveCulturesSoA(campaign, state, soa, shield, kinTable, nationsByMap, ref localDelta, overflows))
                                         MovementRules.MarkPeopleStateDirty(campaign, state);
                                 }
+                                if (localDelta != 0) Interlocked.Add(ref batchLiveDelta, localDelta);
                             });
+                            CommitOverflowsAndDelta(batchLiveDelta);
                             anyChanged = true;
                         }
                         else
                         {
+                            overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                             for (var k = 0; k < active; k++)
                             {
                                 var state = bStates[k];
@@ -320,9 +345,10 @@ public static class DemographicCycle
                                 anyChanged = true;
                                 state.YoungShare = bYoung[k];
                                 state.OldShare = bOld[k];
-                                if (MoveCultures(campaign, state, shield, kinTable, nationsByMap))
+                                if (MoveCulturesSoA(campaign, state, soa, shield, kinTable, nationsByMap, ref batchLiveDelta, overflows))
                                     MovementRules.MarkPeopleStateDirty(campaign, state);
                             }
+                            CommitOverflowsAndDelta(batchLiveDelta);
                         }
                     }
                 }
@@ -336,8 +362,10 @@ public static class DemographicCycle
 
             if (last - first >= DeterministicParallel.MinItems && useParallel)
             {
+                overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                 DeterministicParallel.ForRange(campaign, first, last, (from, to) =>
                 {
+                    var localDelta = 0;
                     for (var index = from; index < to; index++)
                     {
                         var state = dueStates[index];
@@ -352,14 +380,17 @@ public static class DemographicCycle
                             out var nextYoungShare, out var nextOldShare, out _);
                         state.YoungShare = nextYoungShare;
                         state.OldShare = nextOldShare;
-                        if (MoveCultures(campaign, state, shield, kinTable, nationsByMap))
+                        if (MoveCulturesSoA(campaign, state, soa, shield, kinTable, nationsByMap, ref localDelta, overflows))
                             MovementRules.MarkPeopleStateDirty(campaign, state);
                     }
+                    if (localDelta != 0) Interlocked.Add(ref batchLiveDelta, localDelta);
                 });
+                CommitOverflowsAndDelta(batchLiveDelta);
                 anyChanged = true;
             }
             else
             {
+                overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                 for (var index = first; index < last; index++)
                 {
                     var state = dueStates[index];
@@ -375,11 +406,13 @@ public static class DemographicCycle
                         out var nextYoungShare, out var nextOldShare, out _);
                     state.YoungShare = nextYoungShare;
                     state.OldShare = nextOldShare;
-                    if (MoveCultures(campaign, state, shield, kinTable, nationsByMap))
+                    if (MoveCulturesSoA(campaign, state, soa, shield, kinTable, nationsByMap, ref batchLiveDelta, overflows))
                         MovementRules.MarkPeopleStateDirty(campaign, state);
                 }
+                CommitOverflowsAndDelta(batchLiveDelta);
             }
         }
+        soa.CompactIfHighSlackPublic();
         dueStates.Clear();
         if (anyChanged) Aggregate(campaign);
     }
@@ -391,240 +424,318 @@ public static class DemographicCycle
     /// and then be relabelled as its largest minority, so the refugees of South Sudan and Congo
     /// became Ganda in Uganda and Ganda appeared all over Tanzania - five points a year.
     /// </summary>
-    private sealed class CoalesceInterner
-    {
-        private readonly Dictionary<string, int> _byRef = new(ReferenceEqualityComparer.Instance);
-        private readonly Dictionary<string, int> _byText = new(StringComparer.OrdinalIgnoreCase);
-
-        public int Count => _byText.Count;
-
-        public void Reset()
-        {
-            _byRef.Clear();
-            _byText.Clear();
-        }
-
-        public int GetOrAdd(string value)
-        {
-            if (_byRef.TryGetValue(value, out var id)) return id;
-            if (!_byText.TryGetValue(value, out id))
-            {
-                id = _byText.Count;
-                _byText[value] = id;
-            }
-            if (_byRef.Count < 32768) _byRef[value] = id;
-            return id;
-        }
-    }
-
     private sealed class CoalesceScratch
     {
-        public readonly CoalesceInterner Cultures = new();
-        public readonly CoalesceInterner Faiths = new();
-        public readonly CoalesceInterner Trades = new();
-        public readonly Dictionary<long, int> ExactHosts = new(64);
-        public readonly Dictionary<long, int> PairBest = new(32);
-        public readonly List<long> GroupPairs = new(64);
+        public readonly Dictionary<ulong, int> ExactHosts = new(64);
+        public readonly Dictionary<uint, int> PairBest = new(32);
+        public readonly List<int> GroupPairs = new(64);
         public readonly Dictionary<string, long> PeopleHere = new(StringComparer.OrdinalIgnoreCase);
+        public readonly List<PopulationSoA.PendingSoaRow> Appended = new(8);
+        public readonly List<int> TargetIndices = new(16);
+        public ushort[] WorkCul = new ushort[256];
+        public ushort[] WorkRel = new ushort[256];
+        public ushort[] WorkPro = new ushort[256];
+        public byte[] WorkCs = new byte[256];
+        public long[] WorkSize = new long[256];
+        public float[] WorkEmp = new float[256];
+        public float[] WorkWlth = new float[256];
+        public float[] WorkSol = new float[256];
+        public float[] WorkRad = new float[256];
+
+        public void EnsureWorkCapacity(int n)
+        {
+            if (n <= WorkCul.Length) return;
+            var cap = Math.Max(n, WorkCul.Length * 2);
+            WorkCul = new ushort[cap];
+            WorkRel = new ushort[cap];
+            WorkPro = new ushort[cap];
+            WorkCs = new byte[cap];
+            WorkSize = new long[cap];
+            WorkEmp = new float[cap];
+            WorkWlth = new float[cap];
+            WorkSol = new float[cap];
+            WorkRad = new float[cap];
+        }
     }
 
     [ThreadStatic] private static CoalesceScratch _coalesceScratch;
     private static CoalesceScratch ThreadScratch => _coalesceScratch ??= new CoalesceScratch();
 
-    private static void MergeGroupWeighted(PopulationGroup host, PopulationGroup gone)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void MergeArraysWeighted(
+        long[] sizeArr, float[] emp, float[] wlth, float[] sol, float[] rad,
+        int hostIdx, int goneIdx)
     {
-        var total = host.Size + gone.Size;
+        var hostSize = sizeArr[hostIdx];
+        var goneSize = sizeArr[goneIdx];
+        var total = hostSize + goneSize;
         if (total > 0)
         {
-            var share = gone.Size / (double)total;
-            host.Employment = (float)(host.Employment + (gone.Employment - host.Employment) * share);
-            host.Wealth = (float)(host.Wealth + (gone.Wealth - host.Wealth) * share);
-            host.StandardOfLiving = (float)(host.StandardOfLiving + (gone.StandardOfLiving - host.StandardOfLiving) * share);
-            host.Radicalism = (float)(host.Radicalism + (gone.Radicalism - host.Radicalism) * share);
+            var share = goneSize / (double)total;
+            emp[hostIdx] = (float)(emp[hostIdx] + (emp[goneIdx] - emp[hostIdx]) * share);
+            wlth[hostIdx] = (float)(wlth[hostIdx] + (wlth[goneIdx] - wlth[hostIdx]) * share);
+            sol[hostIdx] = (float)(sol[hostIdx] + (sol[goneIdx] - sol[hostIdx]) * share);
+            rad[hostIdx] = (float)(rad[hostIdx] + (rad[goneIdx] - rad[hostIdx]) * share);
         }
-        host.Size = total;
-        gone.Size = 0;
+        sizeArr[hostIdx] = total;
+        sizeArr[goneIdx] = 0;
     }
 
-    private static void MoveCultures(Campaign campaign, ScenarioState state, PopulationFolding.Shield shield) =>
-        MoveCultures(campaign, state, shield, KinTable(campaign), campaign.NationsByMapIndex());
-
-    private static bool MoveCultures(Campaign campaign, ScenarioState state, PopulationFolding.Shield shield,
-        KinCache kinTable, Dictionary<int, Nation> nationsByMap)
+    private static bool MoveCulturesSoA(
+        Campaign campaign, ScenarioState state, PopulationSoA soa, PopulationFolding.Shield shield,
+        KinCache kinTable, Dictionary<int, Nation> nationsByMap,
+        ref int liveDelta, ConcurrentQueue<(int Slot, PopulationSoA.PendingSoaRow[] Rows)> overflows)
     {
-        var groups = state.PopulationGroups;
-        if (groups.Count == 0 || state.Population <= 0) return false;
-        var changed = Assimilate(campaign, state, groups, kinTable, nationsByMap);
+        if (!soa.TryGetStateSliceByMapIndex(state.MapIndex, out var slot, out var offset, out var count) ||
+            count == 0 || state.Population <= 0)
+            return false;
 
-        // First coalesce exact-key duplicate cohorts ((Class, Sector, Culture, Religion, Profession))
-        // and, when Count > 16, fold tiny (<= 250) profession/class splinters into the largest
-        // group of the exact same (Culture, Religion) in O(N) while preserving exact population
-        // and population-weighted metrics (Employment, Wealth, StandardOfLiving, Radicalism).
-        var count = groups.Count;
-        if (count > 1)
+        var scratch = ThreadScratch;
+        scratch.Appended.Clear();
+        var changed = AssimilateSoA(campaign, state, soa, offset, count, kinTable, nationsByMap, scratch);
+
+        if (scratch.Appended.Count == 0)
         {
-            var scratch = ThreadScratch;
-            var cultureIds = scratch.Cultures;
-            var faithIds = scratch.Faiths;
-            var tradeIds = scratch.Trades;
-            if (cultureIds.Count >= 16384) cultureIds.Reset();
-            if (faithIds.Count >= 16384) faithIds.Reset();
-            if (tradeIds.Count >= 16384) tradeIds.Reset();
+            var cul = soa.RawCultureId;
+            var rel = soa.RawReligionId;
+            var pro = soa.RawProfessionId;
+            var cs = soa.RawClassAndSector;
+            var sizeArr = soa.RawSize;
+            var emp = soa.RawEmployment;
+            var wlth = soa.RawWealth;
+            var sol = soa.RawStandardOfLiving;
+            var rad = soa.RawRadicalism;
 
-            var checkMicro = false;
-            if (count > 16)
+            if (count > 1)
+                changed |= CoalesceSoAArrays(cul, rel, pro, cs, sizeArr, emp, wlth, sol, rad, offset, count, scratch);
+
+            var live = count;
+            if (shield is not null &&
+                PopulationFolding.FoldSliceArrays(campaign, state, shield, PopulationFolding.PeoplesTurn(campaign, state), soa,
+                    cul, rel, pro, cs, sizeArr, emp, wlth, sol, rad, offset, count, out var foldedLive))
             {
-                for (var i = 0; i < count; i++)
-                {
-                    if ((uint)(groups[i].Size - 1) < 250u) { checkMicro = true; break; }
-                }
+                live = foldedLive;
+                changed = true;
             }
-            changed |= checkMicro
-                ? CoalesceWithMicro(groups, count, scratch)
-                : CoalesceExactOnly(groups, count, scratch);
+            else
+            {
+                live = CompactSliceInPlace(cul, rel, pro, cs, sizeArr, emp, wlth, sol, rad, offset, count);
+                if (live < count) changed = true;
+            }
+
+            if (changed)
+            {
+                liveDelta += soa.UpdateStateSliceCountParallelSafe(slot, live);
+                soa.MarkStateModifiedBySoa(slot);
+            }
+            return changed;
         }
 
-        // And the slivers a century of migration leaves, into their nearest kin (PopulationFolding).
-        if (shield is not null) PopulationFolding.FoldRegion(campaign, state, shield, PopulationFolding.PeoplesTurn(campaign, state));
-        // A group everybody has left or assimilated out of is nobody. Kept, they piled up -
-        // every migration and every assimilation leaves its emptied group behind - and every
-        // weekly walk over the region's people walked them too.
-        var write = 0;
-        for (var i = 0; i < groups.Count; i++)
-            if (groups[i].Size > 0) groups[write++] = groups[i];
-        if (write < groups.Count)
+        // Rare path: Assimilate synthesized counterpart cohorts; copy into thread work buffer, coalesce + fold, then store back.
+        var total = count + scratch.Appended.Count;
+        scratch.EnsureWorkCapacity(total);
+        Array.Copy(soa.RawCultureId, offset, scratch.WorkCul, 0, count);
+        Array.Copy(soa.RawReligionId, offset, scratch.WorkRel, 0, count);
+        Array.Copy(soa.RawProfessionId, offset, scratch.WorkPro, 0, count);
+        Array.Copy(soa.RawClassAndSector, offset, scratch.WorkCs, 0, count);
+        Array.Copy(soa.RawSize, offset, scratch.WorkSize, 0, count);
+        Array.Copy(soa.RawEmployment, offset, scratch.WorkEmp, 0, count);
+        Array.Copy(soa.RawWealth, offset, scratch.WorkWlth, 0, count);
+        Array.Copy(soa.RawStandardOfLiving, offset, scratch.WorkSol, 0, count);
+        Array.Copy(soa.RawRadicalism, offset, scratch.WorkRad, 0, count);
+        for (var a = 0; a < scratch.Appended.Count; a++)
         {
-            groups.RemoveRange(write, groups.Count - write);
-            changed = true;
+            var row = scratch.Appended[a];
+            var idx = count + a;
+            scratch.WorkCul[idx] = row.CultureId;
+            scratch.WorkRel[idx] = row.ReligionId;
+            scratch.WorkPro[idx] = row.ProfessionId;
+            scratch.WorkCs[idx] = row.ClassAndSector;
+            scratch.WorkSize[idx] = row.Size;
+            scratch.WorkEmp[idx] = row.Employment;
+            scratch.WorkWlth[idx] = row.Wealth;
+            scratch.WorkSol[idx] = row.StandardOfLiving;
+            scratch.WorkRad[idx] = row.Radicalism;
         }
-        return changed;
+        scratch.Appended.Clear();
+
+        if (total > 1)
+            CoalesceSoAArrays(scratch.WorkCul, scratch.WorkRel, scratch.WorkPro, scratch.WorkCs, scratch.WorkSize,
+                scratch.WorkEmp, scratch.WorkWlth, scratch.WorkSol, scratch.WorkRad, 0, total, scratch);
+
+        int finalLive;
+        if (shield is not null &&
+            PopulationFolding.FoldSliceArrays(campaign, state, shield, PopulationFolding.PeoplesTurn(campaign, state), soa,
+                scratch.WorkCul, scratch.WorkRel, scratch.WorkPro, scratch.WorkCs, scratch.WorkSize,
+                scratch.WorkEmp, scratch.WorkWlth, scratch.WorkSol, scratch.WorkRad, 0, total, out finalLive))
+        {
+            // FoldSliceArrays already compacted dead rows into 0..finalLive.
+        }
+        else
+        {
+            finalLive = CompactSliceInPlace(scratch.WorkCul, scratch.WorkRel, scratch.WorkPro, scratch.WorkCs,
+                scratch.WorkSize, scratch.WorkEmp, scratch.WorkWlth, scratch.WorkSol, scratch.WorkRad, 0, total);
+        }
+
+        if (finalLive <= soa.GetStateCapacity(slot))
+        {
+            Array.Copy(scratch.WorkCul, 0, soa.RawCultureId, offset, finalLive);
+            Array.Copy(scratch.WorkRel, 0, soa.RawReligionId, offset, finalLive);
+            Array.Copy(scratch.WorkPro, 0, soa.RawProfessionId, offset, finalLive);
+            Array.Copy(scratch.WorkCs, 0, soa.RawClassAndSector, offset, finalLive);
+            Array.Copy(scratch.WorkSize, 0, soa.RawSize, offset, finalLive);
+            Array.Copy(scratch.WorkEmp, 0, soa.RawEmployment, offset, finalLive);
+            Array.Copy(scratch.WorkWlth, 0, soa.RawWealth, offset, finalLive);
+            Array.Copy(scratch.WorkSol, 0, soa.RawStandardOfLiving, offset, finalLive);
+            Array.Copy(scratch.WorkRad, 0, soa.RawRadicalism, offset, finalLive);
+            liveDelta += soa.UpdateStateSliceCountParallelSafe(slot, finalLive);
+            soa.MarkStateModifiedBySoa(slot);
+        }
+        else
+        {
+            var packed = new PopulationSoA.PendingSoaRow[finalLive];
+            for (var i = 0; i < finalLive; i++)
+            {
+                packed[i] = new PopulationSoA.PendingSoaRow
+                {
+                    CultureId = scratch.WorkCul[i],
+                    ReligionId = scratch.WorkRel[i],
+                    ProfessionId = scratch.WorkPro[i],
+                    ClassAndSector = scratch.WorkCs[i],
+                    Size = scratch.WorkSize[i],
+                    Employment = scratch.WorkEmp[i],
+                    Wealth = scratch.WorkWlth[i],
+                    StandardOfLiving = scratch.WorkSol[i],
+                    Radicalism = scratch.WorkRad[i]
+                };
+            }
+            liveDelta += soa.UpdateStateSliceCountParallelSafe(slot, 0);
+            overflows.Enqueue((slot, packed));
+        }
+        return true;
     }
 
-    private static bool CoalesceExactOnly(List<PopulationGroup> groups, int count, CoalesceScratch scratch)
+    private static int CompactSliceInPlace(
+        ushort[] cul, ushort[] rel, ushort[] pro, byte[] cs, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int count)
     {
-        var cultureIds = scratch.Cultures;
-        var faithIds = scratch.Faiths;
-        var tradeIds = scratch.Trades;
+        var write = 0;
+        for (var i = 0; i < count; i++)
+        {
+            if (sizeArr[offset + i] <= 0) continue;
+            if (write != i)
+            {
+                var dst = offset + write;
+                var src = offset + i;
+                cul[dst] = cul[src];
+                rel[dst] = rel[src];
+                pro[dst] = pro[src];
+                cs[dst] = cs[src];
+                sizeArr[dst] = sizeArr[src];
+                emp[dst] = emp[src];
+                wlth[dst] = wlth[src];
+                sol[dst] = sol[src];
+                rad[dst] = rad[src];
+            }
+            write++;
+        }
+        return write;
+    }
+
+    private static bool CoalesceSoAArrays(
+        ushort[] cul, ushort[] rel, ushort[] pro, byte[] cs, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int count, CoalesceScratch scratch)
+    {
+        var checkMicro = false;
+        if (count > 16)
+        {
+            for (var i = 0; i < count; i++)
+                if ((uint)(sizeArr[offset + i] - 1) < 250u) { checkMicro = true; break; }
+        }
+        return checkMicro
+            ? CoalesceWithMicroSoA(cul, rel, pro, cs, sizeArr, emp, wlth, sol, rad, offset, count, scratch)
+            : CoalesceExactOnlySoA(cul, rel, pro, cs, sizeArr, emp, wlth, sol, rad, offset, count, scratch);
+    }
+
+    private static bool CoalesceExactOnlySoA(
+        ushort[] cul, ushort[] rel, ushort[] pro, byte[] cs, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int count, CoalesceScratch scratch)
+    {
         var exactHosts = scratch.ExactHosts;
         exactHosts.Clear();
-        string lastCulture = null, lastFaith = null, lastTrade = null;
-        int cultureId = -1, faithId = -1, tradeId = -1;
         var merged = false;
 
         for (var i = 0; i < count; i++)
         {
-            var g = groups[i];
-            if (g.Size <= 0) continue;
-
-            var cName = g.Culture ?? "";
-            if (cultureId < 0 || !ReferenceEquals(cName, lastCulture))
+            var idx = offset + i;
+            if (sizeArr[idx] <= 0) continue;
+            var exactKey = ((ulong)cul[idx] << 40) | ((ulong)rel[idx] << 24) | ((ulong)pro[idx] << 8) | cs[idx];
+            if (exactHosts.TryGetValue(exactKey, out var hostIdx))
             {
-                lastCulture = cName;
-                cultureId = cultureIds.GetOrAdd(cName);
+                MergeArraysWeighted(sizeArr, emp, wlth, sol, rad, hostIdx, idx);
+                merged = true;
+                continue;
             }
-            var rName = g.Religion ?? "";
-            if (faithId < 0 || !ReferenceEquals(rName, lastFaith))
-            {
-                lastFaith = rName;
-                faithId = faithIds.GetOrAdd(rName);
-            }
-            var pName = g.Profession ?? "";
-            if (tradeId < 0 || !ReferenceEquals(pName, lastTrade))
-            {
-                lastTrade = pName;
-                tradeId = tradeIds.GetOrAdd(pName);
-            }
-
-            if (cultureId < 65535 && faithId < 65535 && tradeId < 65535)
-            {
-                var exactKey = ((long)cultureId << 40) | ((long)faithId << 24) | ((long)tradeId << 8) |
-                               (((long)(int)g.Class & 0xF) << 4) | ((long)(int)g.Sector & 0xF);
-                if (exactHosts.TryGetValue(exactKey, out var hostIdx))
-                {
-                    MergeGroupWeighted(groups[hostIdx], g);
-                    merged = true;
-                    continue;
-                }
-                exactHosts[exactKey] = i;
-            }
+            exactHosts[exactKey] = idx;
         }
         return merged;
     }
 
-    private static bool CoalesceWithMicro(List<PopulationGroup> groups, int count, CoalesceScratch scratch)
+    private static bool CoalesceWithMicroSoA(
+        ushort[] cul, ushort[] rel, ushort[] pro, byte[] cs, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int count, CoalesceScratch scratch)
     {
-        var cultureIds = scratch.Cultures;
-        var faithIds = scratch.Faiths;
-        var tradeIds = scratch.Trades;
         var exactHosts = scratch.ExactHosts;
         var pairBest = scratch.PairBest;
         var groupPairs = scratch.GroupPairs;
         exactHosts.Clear();
         pairBest.Clear();
         groupPairs.Clear();
-
-        string lastCulture = null, lastFaith = null, lastTrade = null;
-        int cultureId = -1, faithId = -1, tradeId = -1;
         var merged = false;
 
         for (var i = 0; i < count; i++)
         {
-            var g = groups[i];
-            if (g.Size <= 0)
+            var idx = offset + i;
+            var sz = sizeArr[idx];
+            if (sz <= 0)
             {
-                groupPairs.Add(-1L);
+                groupPairs.Add(-1);
                 continue;
             }
 
-            var cName = g.Culture ?? "";
-            if (cultureId < 0 || !ReferenceEquals(cName, lastCulture))
+            var c = cul[idx];
+            var r = rel[idx];
+            var exactKey = ((ulong)c << 40) | ((ulong)r << 24) | ((ulong)pro[idx] << 8) | cs[idx];
+            if (exactHosts.TryGetValue(exactKey, out var hostIdx))
             {
-                lastCulture = cName;
-                cultureId = cultureIds.GetOrAdd(cName);
+                MergeArraysWeighted(sizeArr, emp, wlth, sol, rad, hostIdx, idx);
+                merged = true;
+                groupPairs.Add(-1);
+                continue;
             }
-            var rName = g.Religion ?? "";
-            if (faithId < 0 || !ReferenceEquals(rName, lastFaith))
-            {
-                lastFaith = rName;
-                faithId = faithIds.GetOrAdd(rName);
-            }
-            var pName = g.Profession ?? "";
-            if (tradeId < 0 || !ReferenceEquals(pName, lastTrade))
-            {
-                lastTrade = pName;
-                tradeId = tradeIds.GetOrAdd(pName);
-            }
+            exactHosts[exactKey] = idx;
 
-            // Pack full 5-tuple cohort identity when indices fit cleanly (always true per state).
-            if (cultureId < 65535 && faithId < 65535 && tradeId < 65535)
-            {
-                var exactKey = ((long)cultureId << 40) | ((long)faithId << 24) | ((long)tradeId << 8) |
-                               (((long)(int)g.Class & 0xF) << 4) | ((long)(int)g.Sector & 0xF);
-                if (exactHosts.TryGetValue(exactKey, out var hostIdx))
-                {
-                    MergeGroupWeighted(groups[hostIdx], g);
-                    merged = true;
-                    groupPairs.Add(-1L);
-                    continue;
-                }
-                exactHosts[exactKey] = i;
-            }
-
-            var pairKey = ((long)cultureId << 20) | (uint)faithId;
-            groupPairs.Add(pairKey);
-            if (!pairBest.TryGetValue(pairKey, out var bestIdx) || g.Size > groups[bestIdx].Size)
-                pairBest[pairKey] = i;
+            var pairKey = ((uint)c << 16) | r;
+            groupPairs.Add((int)pairKey);
+            if (!pairBest.TryGetValue(pairKey, out var bestIdx) || sz > sizeArr[bestIdx])
+                pairBest[pairKey] = idx;
         }
 
         for (var i = 0; i < count; i++)
         {
-            var tiny = groups[i];
-            if (tiny.Size <= 0 || tiny.Size > 250) continue;
-            var pairKey = groupPairs[i];
-            if (pairKey < 0 || !pairBest.TryGetValue(pairKey, out var hostIdx) || hostIdx == i) continue;
-            var host = groups[hostIdx];
-            if (host.Size <= tiny.Size) continue;
-            MergeGroupWeighted(host, tiny);
+            var idx = offset + i;
+            var sz = sizeArr[idx];
+            if (sz <= 0 || sz > 250) continue;
+            var pairRaw = groupPairs[i];
+            if (pairRaw == -1) continue;
+            var pairKey = (uint)pairRaw;
+            if (!pairBest.TryGetValue(pairKey, out var hostIdx) || hostIdx == idx) continue;
+            if (sizeArr[hostIdx] <= sz) continue;
+            MergeArraysWeighted(sizeArr, emp, wlth, sol, rad, hostIdx, idx);
             merged = true;
         }
         return merged;
@@ -703,68 +814,58 @@ public static class DemographicCycle
 
     // The groups of the region that are already counted under the people everyone is shifting
     // towards, in the region's own order. One per thread: regions are worked side by side.
-    [ThreadStatic] private static List<PopulationGroup> _targetGroups;
-
-    /// <summary>
-    /// Assimilation: a minority adopts the culture around it - the country's own where the
-    /// country's people are a real part of the region, the local majority's where they are not.
-    /// Its people keep their profession, their class and their faith: what changes is the
-    /// language they are counted under.
-    ///
-    /// The rate is a year's share of the minority, and it used to be applied at every weekly
-    /// review - twenty-seven per cent a year, so every minority on the map was gone inside a
-    /// decade and the regions that should stay contested (Russians in Latvia, Hungarians in
-    /// Transylvania, Albanians in North Macedonia) became one people. It is now scaled to the
-    /// review and weighed by what actually decides it:
-    ///   - kinship: a people of the same family shifts twice as readily, one of another faith
-    ///     at four tenths the rate;
-    ///   - size: a minority that is a large share of its region keeps its schools, its press and
-    ///     its marriages - half of a region shifts at half the rate, and none ever stops wholly;
-    ///   - schooling: literacy is where a state's language is taught, and anger is where it is
-    ///     refused (radicalism);
-    ///   - a living kin state keeps a people's own media and schools going;
-    ///   - and the country's policy, the modifier key "assimilation".
-    /// A people the country counts among its own (Belgium's Flemish and Walloons) is not
-    /// assimilated into another of them.
-    /// </summary>
-    private static bool Assimilate(Campaign campaign, ScenarioState state, List<PopulationGroup> groups,
-        KinCache kinTable, Dictionary<int, Nation> nationsByMap)
+    private static bool AssimilateSoA(
+        Campaign campaign, ScenarioState state, PopulationSoA soa, int offset, int count,
+        KinCache kinTable, Dictionary<int, Nation> nationsByMap, CoalesceScratch scratch)
     {
         var defines = campaign.Defines;
         var annual = defines.DemographyAssimilationAnnual;
-        if (annual <= 0f || groups.Count < 2) return false;
+        if (annual <= 0f || count < 2) return false;
         var owner = nationsByMap.GetValueOrDefault(state.NationMapIndex);
         if (owner is null) return false;
         var interval = Math.Clamp(defines.EconomyTickDays, 1, 365) / 365f;
         var population = Math.Max(1L, state.Population);
 
-        // Fast-path homogeneous regions (all positive groups share the exact same Culture reference):
-        // avoid touching PeopleHere at all when there is no second culture in the state.
-        string run = null;
+        var cIds = soa.RawCultureId;
+        var rIds = soa.RawReligionId;
+        var pIds = soa.RawProfessionId;
+        var csArr = soa.RawClassAndSector;
+        var sizeArr = soa.RawSize;
+        var empArr = soa.RawEmployment;
+        var wlthArr = soa.RawWealth;
+        var solArr = soa.RawStandardOfLiving;
+        var radArr = soa.RawRadicalism;
+
+        // Fast-path homogeneous regions using ushort CultureId without string decoding.
+        var hasRun = false;
+        ushort runCid = 0;
         long runPeople = 0;
         var peoplePopulated = false;
-        var count = groups.Count;
         for (var i = 0; i < count; i++)
         {
-            var group = groups[i];
-            if (group.Size <= 0 || string.IsNullOrEmpty(group.Culture)) continue;
-            if (ReferenceEquals(group.Culture, run)) { runPeople += group.Size; continue; }
-            if (run is not null)
+            var idx = offset + i;
+            var sz = sizeArr[idx];
+            var cid = cIds[idx];
+            if (sz <= 0 || cid == 0) continue;
+            if (hasRun && cid == runCid) { runPeople += sz; continue; }
+            if (hasRun)
             {
                 if (!peoplePopulated)
                 {
                     PeopleHere.Clear();
                     peoplePopulated = true;
                 }
-                CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, run, out _) += runPeople;
+                CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, soa.GetCulture(runCid), out _) += runPeople;
             }
-            run = group.Culture;
-            runPeople = group.Size;
+            hasRun = true;
+            runCid = cid;
+            runPeople = sz;
         }
         if (!peoplePopulated) return false;
-        if (run is not null)
-            CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, run, out _) += runPeople;
+        if (hasRun)
+            CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, soa.GetCulture(runCid), out _) += runPeople;
         if (PeopleHere.Count < 2) return false;
+
         string majority = null;
         long majorityPeople = 0;
         foreach (var (culture, people) in PeopleHere)
@@ -779,81 +880,127 @@ public static class DemographicCycle
                      PeopleHere.GetValueOrDefault(national) >= population * defines.DemographyAssimilationNationalShare
             ? national
             : majority;
+        var targetCid = soa.InternCulture(target);
         var targetFamily = DemographyCatalog.Culture(target)?.Group ?? "";
         var targetFaiths = DemographyCatalog.FaithOf(target);
         var ownerPrimary = DemographyCatalog.PrimarySet(owner.Tag);
         var schooling = Math.Clamp(0.5f + state.Literacy, 0.5f, 1.5f);
-        // Angry people do not take the language of the state they are angry with.
         var calm = Math.Clamp(1f - state.Radicalism, 0.05f, 1f);
         var policy = NationalModifiers.FactorSlot(owner, NationalModifiers.SlotAssimilation);
 
-        // Built for today by the stage, on its own thread, before the regions were handed out.
-        string lastCulture = null;
+        var hasLastCid = false;
+        ushort lastCid = 0;
         var stays = false;
         float kin = 1f, size = 1f;
         var hasKin = false;
-        string lastReligion = null;
-        var religionRead = false;
+        var hasLastRid = false;
+        ushort lastRid = 0;
         var faith = 1f;
-        List<PopulationGroup> targetGroups = null;
+        var targetPrepared = false;
+        var targetIndices = scratch.TargetIndices;
+        var appended = scratch.Appended;
         var changed = false;
 
         for (var i = 0; i < count; i++)
         {
-            var group = groups[i];
-            if (group.Size <= 0 || string.IsNullOrEmpty(group.Culture)) continue;
-            if (!ReferenceEquals(group.Culture, lastCulture))
+            var idx = offset + i;
+            var sz = sizeArr[idx];
+            var cid = cIds[idx];
+            if (sz <= 0 || cid == 0) continue;
+            if (!hasLastCid || cid != lastCid)
             {
-                lastCulture = group.Culture;
-                stays = ReferenceEquals(lastCulture, target) ||
-                        string.Equals(lastCulture, target, StringComparison.OrdinalIgnoreCase) ||
-                        (ownerPrimary is not null && ownerPrimary.Contains(lastCulture));
+                hasLastCid = true;
+                lastCid = cid;
+                var cName = soa.GetCulture(cid);
+                stays = cid == targetCid ||
+                        string.Equals(cName, target, StringComparison.OrdinalIgnoreCase) ||
+                        (ownerPrimary is not null && ownerPrimary.Contains(cName));
                 if (!stays)
                 {
-                    var family = DemographyCatalog.Culture(lastCulture)?.Group ?? "";
+                    var family = DemographyCatalog.Culture(cName)?.Group ?? "";
                     kin = family.Length > 0 && (ReferenceEquals(family, targetFamily) ||
                         string.Equals(family, targetFamily, StringComparison.OrdinalIgnoreCase)) ? 2f : 1f;
-                    size = Math.Clamp(1f - PeopleHere.GetValueOrDefault(lastCulture) / (float)population, 0.2f, 1f);
-                    hasKin = HasKinState(campaign, kinTable, owner, lastCulture);
+                    size = Math.Clamp(1f - PeopleHere.GetValueOrDefault(cName) / (float)population, 0.2f, 1f);
+                    hasKin = HasKinState(campaign, kinTable, owner, cName);
                 }
             }
             if (stays) continue;
-            if (!religionRead || !ReferenceEquals(group.Religion, lastReligion))
+            var rid = rIds[idx];
+            if (!hasLastRid || rid != lastRid)
             {
-                religionRead = true;
-                lastReligion = group.Religion;
-                faith = SharesFaith(lastReligion, targetFaiths) ? 1f : 0.4f;
+                hasLastRid = true;
+                lastRid = rid;
+                faith = SharesFaith(soa.GetReligion(rid), targetFaiths) ? 1f : 0.4f;
             }
             var rate = annual * interval * kin * faith * size * schooling * calm * (hasKin ? 0.6f : 1f) * policy;
-            var moved = Math.Min(group.Size, (long)Math.Round(group.Size * (double)rate));
-            if (moved <= 0 && rate > 0f && group.Size <= 10)
-                moved = Math.Min(group.Size, group.Size <= 3 ? group.Size : 1L);
+            var moved = Math.Min(sz, (long)Math.Round(sz * (double)rate));
+            if (moved <= 0 && rate > 0f && sz <= 10)
+                moved = Math.Min(sz, sz <= 3 ? sz : 1L);
             if (moved <= 0) continue;
-            group.Size -= moved;
+            sizeArr[idx] = sz - moved;
             changed = true;
-            if (targetGroups is null)
+            if (!targetPrepared)
             {
-                // Who they join is looked for among the groups already counted under that people
-                // (every one of them, emptied or not, in the region's order) instead of among the
-                // whole region for every group that shifts.
-                targetGroups = _targetGroups ??= new List<PopulationGroup>();
-                targetGroups.Clear();
-                string seen = null;
-                var seenIsTarget = false;
+                targetPrepared = true;
+                targetIndices.Clear();
                 for (var ci = 0; ci < count; ci++)
                 {
-                    var candidate = groups[ci];
-                    if (candidate.Culture is null) continue;
-                    if (!ReferenceEquals(candidate.Culture, seen))
-                    {
-                        seen = candidate.Culture;
-                        seenIsTarget = ReferenceEquals(seen, target) ||
-                                       string.Equals(seen, target, StringComparison.OrdinalIgnoreCase);
-                    }
-                    if (seenIsTarget) targetGroups.Add(candidate);
+                    var candIdx = offset + ci;
+                    var ccid = cIds[candIdx];
+                    if (ccid == targetCid || string.Equals(soa.GetCulture(ccid), target, StringComparison.OrdinalIgnoreCase))
+                        targetIndices.Add(candIdx);
                 }
             }
-            Counterpart(groups, targetGroups, group, target).Size += moved;
+
+            var likeCs = csArr[idx];
+            var likeClass = likeCs & 0x0F;
+            var likeSector = likeCs >> 4;
+            var likePro = pIds[idx];
+            var matchedIdx = -1;
+            for (var ti = 0; ti < targetIndices.Count; ti++)
+            {
+                var candIdx = targetIndices[ti];
+                if ((csArr[candIdx] & 0x0F) == likeClass && (csArr[candIdx] >> 4) == likeSector &&
+                    rIds[candIdx] == rid && pIds[candIdx] == likePro)
+                {
+                    matchedIdx = candIdx;
+                    break;
+                }
+            }
+            if (matchedIdx >= 0)
+            {
+                sizeArr[matchedIdx] += moved;
+                continue;
+            }
+            var matchedAppended = -1;
+            var spanApp = CollectionsMarshal.AsSpan(appended);
+            for (var ai = 0; ai < spanApp.Length; ai++)
+            {
+                ref readonly var ar = ref spanApp[ai];
+                if ((ar.ClassAndSector & 0x0F) == likeClass && (ar.ClassAndSector >> 4) == likeSector &&
+                    ar.ReligionId == rid && ar.ProfessionId == likePro)
+                {
+                    matchedAppended = ai;
+                    break;
+                }
+            }
+            if (matchedAppended >= 0)
+            {
+                spanApp[matchedAppended].Size += moved;
+                continue;
+            }
+            appended.Add(new PopulationSoA.PendingSoaRow
+            {
+                CultureId = targetCid,
+                ReligionId = rid,
+                ProfessionId = likePro,
+                ClassAndSector = likeCs,
+                Size = moved,
+                Employment = empArr[idx],
+                Wealth = wlthArr[idx],
+                StandardOfLiving = solArr[idx],
+                Radicalism = radArr[idx]
+            });
         }
         return changed;
     }
@@ -867,39 +1014,6 @@ public static class DemographicCycle
             if (ReferenceEquals(r, religion) || string.Equals(r, religion, StringComparison.OrdinalIgnoreCase)) return true;
         }
         return false;
-    }
-
-    /// <summary>
-    /// The group of the given culture doing what this one does, made if there is none.
-    /// <paramref name="ofCulture"/> is the region's groups of that culture in the region's order;
-    /// a group made here joins both lists.
-    /// </summary>
-    private static PopulationGroup Counterpart(List<PopulationGroup> groups, List<PopulationGroup> ofCulture,
-        PopulationGroup like, string culture)
-    {
-        // The two integer tests first: they are what most candidates fail on, and asking them
-        // before the two case-blind string comparisons changes nothing about which group is the
-        // first to pass all four. Indexed, so the list's enumerator is not touched per call.
-        var likeClass = like.Class;
-        var likeSector = like.Sector;
-        var likeReligion = like.Religion;
-        var likeProfession = like.Profession;
-        for (var i = 0; i < ofCulture.Count; i++)
-        {
-            var group = ofCulture[i];
-            if (group.Class == likeClass && group.Sector == likeSector &&
-                (ReferenceEquals(group.Religion, likeReligion) || string.Equals(group.Religion, likeReligion, StringComparison.OrdinalIgnoreCase)) &&
-                (ReferenceEquals(group.Profession, likeProfession) || string.Equals(group.Profession, likeProfession, StringComparison.OrdinalIgnoreCase))) return group;
-        }
-        var created = new PopulationGroup
-        {
-            Class = like.Class, Sector = like.Sector, Culture = culture, Religion = like.Religion,
-            Profession = like.Profession, Size = 0, Employment = like.Employment, Wealth = like.Wealth,
-            StandardOfLiving = like.StandardOfLiving, Radicalism = like.Radicalism
-        };
-        groups.Add(created);
-        ofCulture.Add(created);
-        return created;
     }
 
     /// <summary>

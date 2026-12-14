@@ -47,9 +47,11 @@ static class SaveContainerTests
         {
             var h = SaveContainer.ReadHeader(header);
             Check(h.Version == SaveContainer.ContainerVersion && h.FormatVersion == SaveSystem.FormatVersion &&
-                  h.Sections.Length == 2 && h.Sections.All(s => s.Codec == SaveContainer.BrotliCodec && s.Level == 1) &&
-                  h.Find(SaveContainer.GraphSection) is not null && h.Find(SaveContainer.HistorySection) is not null,
-                "the header names the container version, format version, two Brotli quality-1 sections");
+                  h.Sections.Length == 3 && h.Sections.All(s => s.Codec == SaveContainer.BrotliCodec && s.Level == 1) &&
+                  h.Find(SaveContainer.GraphSection) is not null &&
+                  h.Find(SaveContainer.HistorySection) is not null &&
+                  h.Find(SaveContainer.PopulationSection) is not null,
+                "the header names the container version, format version, three Brotli quality-1 sections");
             Check(h.Sections.Sum(s => s.StoredLength) + h.Length == framed.Length, "section lengths add up to the file");
         }
         Check(saved.Checksum.Length == 64 && saved.CompressedBytes == framed.Length, "the save reports its checksum and size");

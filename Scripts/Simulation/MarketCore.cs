@@ -1136,6 +1136,22 @@ public static class MarketSystem
     internal static float WorkersAvailable(ScenarioState state)
     {
         const float WorkingAgeShare = 0.62f;
+        if (state.TryGetUnexposedSoASlice(out var soa, out var offset, out var count))
+        {
+            if (count == 0) return state.Population / 1_000_000f * WorkingAgeShare;
+            var sizes = soa.RawSize;
+            var emp = soa.RawEmployment;
+            var cs = soa.RawClassAndSector;
+            var end = offset + count;
+            var sum = 0f;
+            for (var i = offset; i < end; i++)
+            {
+                var participation = PopulationSoA.IsUpper(cs[i]) != 0 ? 0.15f : 1f;
+                sum += sizes[i] / 1_000_000f * WorkingAgeShare * emp[i] * participation;
+            }
+            return sum;
+        }
+
         var groups = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.PopulationGroups);
         if (groups.Length == 0) return state.Population / 1_000_000f * WorkingAgeShare;
 

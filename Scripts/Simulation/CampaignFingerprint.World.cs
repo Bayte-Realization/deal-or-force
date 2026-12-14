@@ -120,6 +120,9 @@ public static partial class CampaignFingerprint
         MixScenarioCalendarAndMeta(campaign, ref hash);
         MixWorldSituations(campaign, ref hash);
         DiseasesAndDisasters.WriteFingerprint(campaign, ref hash);
+        campaign.EraNorms.WriteFingerprint(ref hash);
+        campaign.Characters.WriteFingerprint(ref hash);
+        campaign.EditorSchema.WriteFingerprint(ref hash);
     }
 
     private static void MixWorldSituations(Campaign campaign, ref ulong hash)

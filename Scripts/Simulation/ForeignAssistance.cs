@@ -178,7 +178,58 @@ public static partial class ForeignAssistance
     private sealed class DonorReviewScratch
     {
         public readonly List<Nation> Donors = new();
+        public readonly HashSet<int> PendingRequesters = new();
+        public readonly HashSet<long> PendingPairs = new();
+        public readonly HashSet<long> CooldownPairs = new();
+        public int ActivePendingCount;
+        public int ReservedCooldownCount;
+
+        public void BuildIndexes(Campaign c)
+        {
+            PendingRequesters.Clear();
+            PendingPairs.Clear();
+            CooldownPairs.Clear();
+            ActivePendingCount = 0;
+            ReservedCooldownCount = 0;
+            var elapsed = c.ElapsedDays;
+            var requests = c.AssistanceRequests;
+            for (var i = 0; i < requests.Count; i++)
+            {
+                var r = requests[i];
+                if (r.State != ForeignAssistanceState.Pending) continue;
+                ActivePendingCount++;
+                PendingRequesters.Add(r.RequesterId);
+                PendingPairs.Add(PairKey(r.RequesterId, r.DonorId));
+                if (r.ExpiresDay > elapsed) PendingPairs.Add(PairKey(r.DonorId, r.RequesterId));
+            }
+            var cooldowns = c.AssistanceCooldowns;
+            for (var i = 0; i < cooldowns.Count; i++)
+            {
+                var x = cooldowns[i];
+                if (x.ReadyOnDay > elapsed)
+                {
+                    CooldownPairs.Add(PairKey(x.RequesterId, x.DonorId));
+                    ReservedCooldownCount++;
+                }
+                else
+                {
+                    // CooldownReserved: expired cooldowns still count if a request (any state) exists for (Req, Donor)
+                    for (var ri = 0; ri < requests.Count; ri++)
+                    {
+                        var rr = requests[ri];
+                        if (rr.State == ForeignAssistanceState.Pending &&
+                            rr.RequesterId == x.RequesterId && rr.DonorId == x.DonorId)
+                        {
+                            ReservedCooldownCount++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    private static long PairKey(int a, int b) => ((long)a << 32) | (uint)b;
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, DonorReviewScratch> DonorReviewScratches = new();
 
@@ -187,50 +238,78 @@ public static partial class ForeignAssistance
     /// <summary>The same donor review, yielded between batches of requesters.</summary>
     internal static IEnumerable<int> ReviewDonorsStages(Campaign c, int cadence, float threshold)
     {
-        List<Nation> donors = null;
+        if (!Enabled(c)) yield break;
+        var scratch = DonorReviewScratches.GetOrCreateValue(c);
+        scratch.BuildIndexes(c);
+        if (scratch.ActivePendingCount >= MaxActiveRequests || scratch.ReservedCooldownCount >= MaxCooldowns) yield break;
+
+        var donors = scratch.Donors;
+        donors.Clear();
+        var maxShare = float.IsFinite(c.Defines.AidMaxShareOfTreasury) && c.Defines.AidMaxShareOfTreasury >= 0
+            ? Math.Min(1d, c.Defines.AidMaxShareOfTreasury) : 0d;
+        var reserveShare = float.IsFinite(c.Defines.AiAidReserveOfGdp) && c.Defines.AiAidReserveOfGdp >= 0
+            ? (double)c.Defines.AiAidReserveOfGdp : double.NaN;
+        if (maxShare <= 0d || !double.IsFinite(reserveShare)) yield break;
+
+        for (var ni = 0; ni < c.Nations.Count; ni++)
+        {
+            var d = c.Nations[ni];
+            if (d is null || (d.Population <= 0 && d.Movement is null) ||
+                !float.IsFinite(d.Treasury) || !float.IsFinite(d.Gdp) || d.Gdp < 0 || d.Treasury <= 0.01f)
+                continue;
+            var cap = Math.Min((double)d.Treasury * maxShare, (double)d.Treasury - (double)d.Gdp * reserveShare);
+            if (cap >= 0.01d) donors.Add(d);
+        }
+        if (donors.Count == 0) yield break;
+        if (donors.Count > 1) donors.Sort(CompareNationId);
+
         var reviewed = 0;
         for (var idx = 0; idx < c.Nations.Count; idx++)
         {
+            if (scratch.ActivePendingCount >= MaxActiveRequests || scratch.ReservedCooldownCount >= MaxCooldowns) break;
             if (++reviewed % 8 == 0 || Campaign.StageOverdue()) yield return 0;
             var requester = c.Nations[idx];
             if (!Delegation.ComputerRuns(requester, Delegation.Diplomacy) || requester.Population <= 0 || requester.Movement is not null) continue;
             if (((long)c.ElapsedDays + requester.Id) % cadence != 0) continue;
-            var hasPending = false;
-            for (var rIdx = 0; rIdx < c.AssistanceRequests.Count; rIdx++)
-                if (c.AssistanceRequests[rIdx].RequesterId == requester.Id && c.AssistanceRequests[rIdx].State == ForeignAssistanceState.Pending)
-                { hasPending = true; break; }
-            if (hasPending) continue;
+            if (scratch.PendingRequesters.Contains(requester.Id)) continue;
             var amount = (double)requester.Gdp * c.Defines.AidShareOfRecipientGdp;
             if (!double.IsFinite(amount) || amount < .01 || amount > float.MaxValue) continue;
             var warId = -1;
-            var liveWars = Warfare.LiveWars(c);
-            for (var wi = 0; wi < liveWars.Count; wi++)
+            if (c.Caches.IsNationAtWar(c, requester.Id))
             {
-                var w = liveWars[wi];
-                if (!w.Ended && w.Involves(requester.Id) && (warId < 0 || w.Id < warId)) warId = w.Id;
+                var liveWars = Warfare.LiveWars(c);
+                for (var wi = 0; wi < liveWars.Count; wi++)
+                {
+                    var w = liveWars[wi];
+                    if (!w.Ended && w.Involves(requester.Id) && (warId < 0 || w.Id < warId)) warId = w.Id;
+                }
             }
             // Same predicate as the live payment assessment: without need, no
             // donor can accept. Avoid constructing every impossible assessment.
             if (!HasCurrentNeed(c, requester, warId >= 0)) continue;
             Nation best = null; var bestScore = float.NegativeInfinity;
-            if (donors is null)
-            {
-                donors = DonorReviewScratches.GetOrCreateValue(c).Donors;
-                donors.Clear();
-                for (var ni = 0; ni < c.Nations.Count; ni++) donors.Add(c.Nations[ni]);
-                donors.Sort(CompareNationId);
-            }
             // The requester's war is the same for every donor: found once, not once per donor.
-            var requesterWar = FindWar(c, requester.Id, warId);
+            var requesterWar = warId >= 0 ? FindWar(c, requester.Id, warId) : null;
             for (var di = 0; di < donors.Count; di++)
             {
                 var donor = donors[di];
-                if (donor.Id == requester.Id || donor.Population <= 0 || donor.Treasury <= donor.Gdp * c.Defines.AiAidReserveOfGdp) continue;
-                var assessment = CanSubmit(c, requester.Id, donor.Id, (float)amount, warId, warResolved: true, resolvedWar: requesterWar);
+                if (donor.Id == requester.Id || donor.Treasury <= donor.Gdp * c.Defines.AiAidReserveOfGdp) continue;
+                var pairKey = PairKey(requester.Id, donor.Id);
+                if (scratch.PendingPairs.Contains(pairKey) || scratch.CooldownPairs.Contains(pairKey)) continue;
+                var assessment = CanSubmitWithPrecheckedState(
+                    c, requester.Id, donor.Id, (float)amount, warId,
+                    warResolved: true, resolvedWar: requesterWar,
+                    pairPending: false, donorOnCooldown: false,
+                    activePendingCount: scratch.ActivePendingCount,
+                    reservedCooldownCount: scratch.ReservedCooldownCount);
                 if (!assessment.Allowed || assessment.Willingness < threshold || assessment.Willingness <= bestScore) continue;
                 best = donor; bestScore = assessment.Willingness;
             }
-            if (best is not null) Submit(c, requester.Id, best.Id, (float)amount, warId);
+            if (best is not null)
+            {
+                Submit(c, requester.Id, best.Id, (float)amount, warId);
+                scratch.BuildIndexes(c);
+            }
         }
     }
     public const int MaxActiveRequests = 16, MaxHistory = 32, MaxCooldowns = 1024;
@@ -260,7 +339,6 @@ public static partial class ForeignAssistance
     {
         var assessment = Assess(c, requesterId, donorId, amount, warId, warResolved, resolvedWar);
         if (!assessment.Allowed) return assessment;
-        string refusal = null;
         var requests = c.AssistanceRequests;
         var cooldowns = c.AssistanceCooldowns;
         var elapsed = c.ElapsedDays;
@@ -276,38 +354,54 @@ public static partial class ForeignAssistance
                 ((r.RequesterId == requesterId && r.DonorId == donorId) || (r.RequesterId == donorId && r.DonorId == requesterId)))
                 pairPending = true;
         }
-        if (pairPending)
+        var donorOnCooldown = false;
+        var reservedCount = 0;
+        if (!pairPending)
         {
-            refusal = "A request between these countries already awaits a reply.";
-        }
-        else
-        {
-            var donorOnCooldown = false;
             for (var i = 0; i < cooldowns.Count; i++)
             {
                 var x = cooldowns[i];
                 if (x.RequesterId == requesterId && x.DonorId == donorId && x.ReadyOnDay > elapsed)
-                { donorOnCooldown = true; break; }
+                    donorOnCooldown = true;
+                if (CooldownReserved(c, x)) reservedCount++;
             }
-            if (donorOnCooldown)
-            {
-                refusal = "This donor was asked recently. Wait before asking again.";
-            }
-            else if (activePendingCount >= MaxActiveRequests ||
-                c.NationById(donorId).IsHuman && Incoming(c, donorId) + DealNegotiations.Incoming(c, donorId) >= Math.Clamp(c.Defines.DealInboxLimit, 1, 16))
-            {
-                refusal = "The diplomatic request inbox is full. Wait for a reply.";
-            }
-            else
-            {
-                var reservedCount = 0;
-                for (var i = 0; i < cooldowns.Count; i++)
-                    if (CooldownReserved(c, cooldowns[i])) reservedCount++;
-                if (reservedCount >= MaxCooldowns)
-                    refusal = "The assistance request ledger is full. Wait for earlier requests to clear.";
-                else if (c.NextAssistanceRequestId <= 0 || c.NextAssistanceRequestId == int.MaxValue)
-                    refusal = "No further assistance request numbers are available.";
-            }
+        }
+        return FinishCanSubmit(c, donorId, assessment, pairPending, donorOnCooldown, activePendingCount, reservedCount);
+    }
+
+    private static ForeignAssistanceAssessment CanSubmitWithPrecheckedState(
+        Campaign c, int requesterId, int donorId, float amount, int warId,
+        bool warResolved, StrategicWar resolvedWar,
+        bool pairPending, bool donorOnCooldown, int activePendingCount, int reservedCooldownCount)
+    {
+        var assessment = Assess(c, requesterId, donorId, amount, warId, warResolved, resolvedWar);
+        return !assessment.Allowed ? assessment : FinishCanSubmit(c, donorId, assessment, pairPending, donorOnCooldown, activePendingCount, reservedCooldownCount);
+    }
+
+    private static ForeignAssistanceAssessment FinishCanSubmit(Campaign c, int donorId, ForeignAssistanceAssessment assessment,
+        bool pairPending, bool donorOnCooldown, int activePendingCount, int reservedCount)
+    {
+        string refusal = null;
+        if (pairPending)
+        {
+            refusal = "A request between these countries already awaits a reply.";
+        }
+        else if (donorOnCooldown)
+        {
+            refusal = "This donor was asked recently. Wait before asking again.";
+        }
+        else if (activePendingCount >= MaxActiveRequests ||
+            c.NationById(donorId).IsHuman && Incoming(c, donorId) + DealNegotiations.Incoming(c, donorId) >= Math.Clamp(c.Defines.DealInboxLimit, 1, 16))
+        {
+            refusal = "The diplomatic request inbox is full. Wait for a reply.";
+        }
+        else if (reservedCount >= MaxCooldowns)
+        {
+            refusal = "The assistance request ledger is full. Wait for earlier requests to clear.";
+        }
+        else if (c.NextAssistanceRequestId <= 0 || c.NextAssistanceRequestId == int.MaxValue)
+        {
+            refusal = "No further assistance request numbers are available.";
         }
         return refusal is null ? assessment : assessment with { Allowed = false, Reason = refusal };
     }
@@ -476,12 +570,7 @@ public static partial class ForeignAssistance
             (relation?.GuaranteedBy(donor.Id) == true ? .3f : 0) +
             (requester.OverlordId == donor.Id && !string.IsNullOrEmpty(requester.SubjectType) ? .3f : 0) +
             (Math.Clamp(donor.Stability, 0, 1) - .5f) * .1f;
-        var liveWars = Warfare.LiveWars(c);
-        for (var wi = 0; wi < liveWars.Count; wi++)
-        {
-            var w = liveWars[wi];
-            if (!w.Ended && w.Involves(donor.Id)) { score -= .3f; break; }
-        }
+        if (c.Caches.IsNationAtWar(c, donor.Id)) score -= .3f;
         if (war is not null)
         {
             if (war.AttackerId != requester.Id) score += .15f;

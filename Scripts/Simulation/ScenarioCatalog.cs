@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
 using CommunityToolkit.HighPerformance.Buffers;
 
 namespace DealOrForce.Simulation;
@@ -67,7 +69,105 @@ public sealed partial class ScenarioState
     public float SecessionPressure;
 
     public float Urbanization;
-    public readonly List<PopulationGroup> PopulationGroups = new();
+
+    [JsonIgnore, NonSerialized] private List<PopulationGroup> _populationGroups = new();
+    [JsonIgnore, NonSerialized] internal PopulationSoA _populationSoa;
+    [JsonIgnore, NonSerialized] internal int _populationSoaSlot = -1;
+    [JsonIgnore, NonSerialized] internal int _populationMaterializedRev = -1;
+    [ThreadStatic] internal static bool SuppressPopulationGroupsJson;
+    private static readonly List<PopulationGroup> EmptyPopulationGroups = new(0);
+
+    /// <summary>
+    /// Population cohorts in this region. Lazily materialized from <see cref="Campaign.Population"/>
+    /// when attached, so binary I/O, weekly demography, and folding stay allocation-free while
+    /// legacy and UI callers see the authoritative list transparently.
+    /// </summary>
+    [JsonInclude]
+    public List<PopulationGroup> PopulationGroups => GetPopulationGroups();
+
+    [JsonIgnore]
+    public int PopulationGroupCount =>
+        _populationSoa is not null && _populationSoaSlot >= 0 && Volatile.Read(ref _populationMaterializedRev) != _populationSoa.GetStateRevision(_populationSoaSlot)
+            ? _populationSoa.GetStateGroupCount(_populationSoaSlot)
+            : _populationGroups.Count;
+
+    private List<PopulationGroup> GetPopulationGroups()
+    {
+        if (SuppressPopulationGroupsJson) return EmptyPopulationGroups;
+        var owner = _populationSoa;
+        var slot = _populationSoaSlot;
+        if (owner is null || slot < 0) return _populationGroups;
+
+        var rev = owner.GetStateRevision(slot);
+        if (Volatile.Read(ref _populationMaterializedRev) != rev)
+        {
+            lock (_populationGroups)
+            {
+                rev = owner.GetStateRevision(slot);
+                if (_populationMaterializedRev != rev)
+                {
+                    owner.MaterializeIntoList(slot, _populationGroups);
+                    Volatile.Write(ref _populationMaterializedRev, rev);
+                }
+            }
+        }
+        owner.MarkStateExposed(slot);
+        return _populationGroups;
+    }
+
+    internal bool IsBoundToPopulationSoa(PopulationSoA owner, int slot) =>
+        ReferenceEquals(_populationSoa, owner) && _populationSoaSlot == slot;
+
+    internal bool HasDetachedOrStaleGroups(int currentRevision) =>
+        Volatile.Read(ref _populationMaterializedRev) != currentRevision;
+
+    internal int RawOrMaterializedGroupCountForImport(PopulationSoA owner) =>
+        ReferenceEquals(_populationSoa, owner) && _populationSoaSlot >= 0 &&
+        Volatile.Read(ref _populationMaterializedRev) != owner.GetStateRevision(_populationSoaSlot)
+            ? owner.GetStateGroupCount(_populationSoaSlot)
+            : _populationGroups.Count;
+
+    internal List<PopulationGroup> ReadRawListUnchecked() => _populationGroups;
+
+    internal bool TryGetUnexposedSoASlice(out PopulationSoA soa, out int offset, out int count)
+    {
+        soa = _populationSoa;
+        var slot = _populationSoaSlot;
+        if (soa is not null && slot >= 0 && !soa.IsStateExposed(slot) &&
+            soa.TryGetStateSlice(slot, out offset, out count))
+        {
+            return true;
+        }
+        offset = 0;
+        count = 0;
+        return false;
+    }
+
+    internal void AttachPopulationSoa(PopulationSoA owner, int slot, int materializedRev)
+    {
+        _populationSoa = owner;
+        _populationSoaSlot = slot;
+        Volatile.Write(ref _populationMaterializedRev, materializedRev);
+        if (materializedRev < 0) _populationGroups.Clear();
+    }
+
+    internal void SetMaterializedRevision(int rev) => Volatile.Write(ref _populationMaterializedRev, rev);
+
+    internal void DetachPopulationForBinaryWrite()
+    {
+        _populationSoa = null;
+        _populationSoaSlot = -1;
+        Volatile.Write(ref _populationMaterializedRev, -1);
+        _populationGroups = new List<PopulationGroup>(0);
+    }
+
+    internal void DetachPopulationWithList(List<PopulationGroup> isolatedCopy)
+    {
+        _populationSoa = null;
+        _populationSoaSlot = -1;
+        Volatile.Write(ref _populationMaterializedRev, -1);
+        _populationGroups = isolatedCopy ?? new List<PopulationGroup>(0);
+    }
     public readonly Dictionary<BuildingKind, int> Buildings = new();
     /// <summary>Geological/agricultural potential consumed by the live market simulation.</summary>
     public readonly Dictionary<Commodity, float> ResourceDeposits = new();
@@ -203,6 +303,7 @@ public static class ScenarioCatalog
 
         SeedHistoryAndMilitary(campaign, playerTag, Phase);
         CalibrateAndCaptureEconomy(campaign, Phase);
+        campaign.Population.BindAndImportFromStates(campaign.States);
         return campaign;
     }
 

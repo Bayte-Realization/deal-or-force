@@ -70,7 +70,7 @@ internal sealed class ProtectorIndex
     private sealed class EdgeList
     {
         public Dictionary<long, DiplomaticRelation> RelationsRef;
-        public int AllianceRevision, StanceVersion, MutationVersion, MoveRevision;
+        public int AllianceRevision, StanceVersion, MutationVersion, RelationsCount;
         public DiplomaticRelation[] Rows;
         public int Count;
     }
@@ -104,7 +104,7 @@ internal sealed class ProtectorIndex
                 AllianceRevision = c.AllianceRevision,
                 StanceVersion = DiplomaticRelation.AllianceStanceVersion,
                 MutationVersion = DiplomaticRelation.ProtectorMutationVersion,
-                MoveRevision = c.RelationMoveRevision
+                RelationsCount = c.Relations.Count
             };
             _edgeBuffer ^= 1;
             var buffer = _edgeBuffers[_edgeBuffer];
@@ -132,7 +132,7 @@ internal sealed class ProtectorIndex
         list.AllianceRevision == c.AllianceRevision &&
         list.StanceVersion == DiplomaticRelation.AllianceStanceVersion &&
         list.MutationVersion == DiplomaticRelation.ProtectorMutationVersion &&
-        list.MoveRevision == c.RelationMoveRevision;
+        c.Relations.Count >= list.RelationsCount;
 
     private readonly object _gate = new();
     private volatile Snapshot _snapshot;
