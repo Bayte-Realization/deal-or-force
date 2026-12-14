@@ -1,11 +1,51 @@
-// Deal or Force - экран титров и подпись в углу.
-//
-// `brand.title` - ключ, а не английская фраза, и это нарочно: название игры одинаково
-// на всех языках. Мод, переименовывающий игру, меняет одну эту строку.
+// Deal or Force - титры и атрибуция.
+// Сохраняй brand.title, Bayte Realization, Kamil Suleymanov и (Bayte_R).
 {
   "Credits": "Титры",
   "brand.title": "Deal or Force",
   "© {0} Bayte Realization": "© {0} Bayte Realization",
   "Made by": "В разработке участвовали",
-  "Bayte Realization (Kamil Suleymanov)": "Bayte Realization (Камиль Сулейманов)"
+  "Bayte Realization (Kamil Suleymanov)": "Bayte Realization (Камиль Сулейманов)",
+  "credits.subtitle": "Deal or Force · Bayte Realization · Открытый код и открытые данные",
+  "credits.tab.all": "Все разделы",
+  "credits.tab.studio_ai": "Студия и ИИ",
+  "credits.tab.engine": "Движок и код",
+  "credits.tab.art_data": "Графика, шрифты и данные",
+  "credits.footer_notices": "Полные тексты лицензий и атрибуции поставляются в game/THIRD_PARTY_NOTICES.md и game/gfx/CREDITS.md.",
+  "credits.sec.studio": "Студия и автор",
+  "credits.badge.gpl": "GNU GPL v3.0+",
+  "credits.studio.lead": "Bayte Realization · Камиль Сулейманов / Kamil Suleymanov (Bayte_R)",
+  "credits.studio.body": "Ведущий разработчик и автор: Камиль Сулейманов / Kamil Suleymanov (Bayte_R), основатель Bayte Realization.",
+  "credits.license.body": "Распространяется по лицензии GNU General Public License v3.0 или более поздней версии (LICENSE и LICENSE-EXCEPTIONS.md).",
+  "credits.sec.ai": "Разработка с участием ИИ",
+  "credits.badge.ai": "Под управлением автора",
+  "credits.ai.body": "Программирование, рефакторинг, локализация на 12 языков, проверка качества и часть инструментов графики и звука созданы при участии систем ИИ (Claude, Gemini / Antigravity, OpenAI Codex, Creative Claw) под постоянным руководством, архитектурой, тестированием и творческим контролем Камиля Сулейманова / Kamil Suleymanov (Bayte_R).",
+  "credits.sec.engine": "Движок, среды выполнения и языки",
+  "credits.badge.runtime": "MIT / BSD-3 / Rust",
+  "credits.eng.godot": "Отрисовка в реальном времени, сцена, интерфейс, звук и сборка под платформы (Juan Linietsky, Ariel Manzur и сообщество).",
+  "credits.eng.jolt": "Физическая подсистема (Jorrit Rouwe, Mikael Hermansson и контрибьюторы).",
+  "credits.eng.dotnet": "Управляемая среда C# / .NET 10 и настольный лаунчер WPF (Microsoft и .NET Foundation).",
+  "credits.eng.fsharp": "Функциональные модули правил, скомпилированные в ядро симуляции (Don Syme, Microsoft и F# Software Foundation).",
+  "credits.eng.rust": "Нативные детерминированные SIMD-ядра симуляции в native/dof_kernels на языке Rust.",
+  "credits.eng.tracy": "Профилировщик кадров и тиков для профилировочных сборок (Bartosz Taudul и clibequilibrium).",
+  "credits.eng.langkit": "Опциональные адаптеры языков для модов и разработчиков (gdext, gdext-nim, godot-luau-script, odin-godot, godot-jvm, lua-gdextension, godot-sandbox, gdzig, graphics.gd, py4godot).",
+  "credits.sec.libraries": "Библиотеки и инструменты редактора",
+  "credits.badge.oss": "Открытые лицензии",
+  "credits.lib.managed_title": "Библиотеки среды .NET",
+  "credits.lib.mit_desc": "Высокопроизводительные буферы, SIMD-агрегация, потокобезопасное кэширование, R-деревья, сжатие сохранений LZ4, YAML-моды и хэширование.",
+  "credits.lib.apache_desc": "Сжатые битовые индексы и читаемая диагностика стека вызовов.",
+  "credits.lib.editor_title": "Плагины редактора и инструментарий",
+  "credits.sec.data": "Типографика, картография, флаги и открытые исторические данные",
+  "credits.badge.open_data": "Открытые наборы данных",
+  "credits.data.fonts": "Основная антиква интерфейса (Frank Grießhammer / Adobe) и встроенные многоязычные шрифты.",
+  "credits.data.maps": "Базовая геометрия карты, реки, озёра, города, рельеф освещения, высоты и батиметрия.",
+  "credits.data.globcover": "Глобальная классификация типов земного покрова для растра местности.",
+  "credits.data.ohm_wd": "Векторные ориентиры исторических границ и структурированные метаданные эпох и должностей.",
+  "credits.data.maddison": "Адаптированные ряды исторического ВВП на душу населения и численности (Bolt & van Zanden).",
+  "credits.data.unwpp": "Адаптированные демографические данные (1950–2024); ООН не выступает спонсором и не одобряет данное ПО.",
+  "credits.data.worldbank": "Адаптированные макроиндикаторы экономики, урбанизации, грамотности и военных расходов.",
+  "credits.data.hyde": "Исторические коридоры плотности населения и расселения XVII–XX вв.",
+  "credits.data.acda": "Публичные данные правительства США о численности вооружённых сил на 1985–1986 гг.",
+  "credits.data.basemaps": "Опорные исторические слои границ для сценариев 1619 и 1854 гг.",
+  "credits.data.flags": "632 флага с авторами и лицензиями подробно перечислены в game/gfx/CREDITS.md."
 }

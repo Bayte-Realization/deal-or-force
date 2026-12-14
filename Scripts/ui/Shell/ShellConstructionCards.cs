@@ -186,7 +186,24 @@ internal static class ShellConstructionCards
         effectLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         effectLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         col.AddChild(effectLbl);
-        card.TooltipText = Ui.Tip(fullTip);
+        var roi = ConstructionRoiHelper.Evaluate(world, nation, targetState, kind);
+        if (!string.IsNullOrEmpty(roi.CompactLine))
+        {
+            var roiLbl = new Label
+            {
+                Text = roi.CompactLine,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                MouseFilter = Control.MouseFilterEnum.Pass,
+                TooltipText = Ui.Tip(roi.DetailedTip)
+            };
+            roiLbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
+            roiLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+            roiLbl.AddThemeColorOverride("font_color", Ui.Colour(
+                !string.IsNullOrEmpty(roi.BottleneckNote) ? "state.warning" :
+                roi.HasMarketValue ? "state.positive" : "shell.paper_faint"));
+            col.AddChild(roiLbl);
+        }
+        card.TooltipText = Ui.Tip(string.IsNullOrEmpty(roi.DetailedTip) ? fullTip : fullTip + "\n\n" + roi.DetailedTip);
 
         BuildCardActionRow(ctx, col, world, nation, targetState, kind, id, cost, standingHere, observer, isTouch, actions);
         return card;

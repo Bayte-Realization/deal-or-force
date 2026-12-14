@@ -462,6 +462,7 @@ public partial class DealOrForceGame : Control
     private bool _bgHudRefreshDue;
     private ulong _lastBgLiveReadMsec;
     private int _deferredFencedReadFrames;
+    private readonly CampaignHudThrottle _hudThrottle = new();
 
     private SmoothTimeMode ActiveSmoothTimeMode() =>
         SmoothTimePacer.ResolveMode(
@@ -1331,7 +1332,7 @@ public partial class DealOrForceGame : Control
         Built("globe", () =>
         {
             _globe = new GlobePresentation();
-            _globe.HasMapPlacementTool = () => _placingBuilding is not null || _placingRecruitmentTemplate is not null;
+            _globe.HasMapPlacementTool = () => _placingBuilding is not null || _placingRecruitmentTemplate is not null || _nuclearMapPickArmed;
             _globe.IsMapCovered = () => _isLoading || IsInstanceValid(_campaignFaultCanvas) ||
                 EvaluateAnyShellModalOpen() && _pickerLayer is not { Visible: true };
             _modLoader.SetCrossoverPresentation = enabled => _globe.SetCrossoverPresentation(enabled);
@@ -1891,6 +1892,7 @@ public partial class DealOrForceGame : Control
 
     private void OnCountryPicked(GlobePick pick)
     {
+        if (TryNuclearMapPick(pick)) return;
         if (TryConstructionMapPick(pick)) return;
         if (TryRecruitmentMapPick(pick)) return;
         PlayStrategicCue("map_select");
@@ -2131,6 +2133,7 @@ public partial class DealOrForceGame : Control
             EnsureScreen("peace_offer", BuildPeaceOfferInterface);
             RefreshPeaceOfferInterface();
         }
+        if (IsNewShellActive) RefreshNegotiationNotifications(allowShellRefresh: false);
         if (IsNewShellActive) RefreshNewShell();
 
         var fastForward = !_campaign.IsPaused && _speed >= 7;
@@ -2138,7 +2141,7 @@ public partial class DealOrForceGame : Control
         if (fastForward)
         {
             var nowMsec = Time.GetTicksMsec();
-            var minGapMsec = refreshPolicy.FastHudRefreshGapMs;
+            var minGapMsec = _hudThrottle.ComputeMinGap(true, (ulong)refreshPolicy.FastHudRefreshGapMs);
             if (_lastFastHudRefreshMsec != 0 && nowMsec - _lastFastHudRefreshMsec < minGapMsec)
             {
                 if (!IsNewShellActive) RefreshDatePlate(player);
@@ -2194,29 +2197,30 @@ public partial class DealOrForceGame : Control
                 RefreshStrategicHud();
             }
         }
-        RefreshBattleDossier();
-        if (_ledgerLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_ledgerLayer)) RefreshLedger();
-        RefreshRecruitment();
-        if (_stateAffairsLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_stateAffairsLayer)) RefreshStateAffairs();
-        // These are retained labels/buttons: updating them does not destroy numeric input.
-        if (_sovereignFinanceLayer is { Visible: true }) RefreshSovereignFinanceWorkspace();
-        if (_warLedgerLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_warLedgerLayer)) RefreshWarLedger();
-        if (_diplomacyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_diplomacyLayer)) RefreshDiplomacyScreen();
-        if (_policyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_policyLayer)) RefreshPolicyWorkspace();
-        if (_doctrineLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_doctrineLayer)) RefreshDoctrineScreen();
-        if (_conflictsLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_conflictsLayer)) RefreshConflictsScreen();
-        if (_tradeScreenLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_tradeScreenLayer)) RefreshTradeScreen();
-        if (_productionLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_productionLayer)) RefreshProductionScreen();
-        if (_supportLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_supportLayer)) RefreshSupportScreen();
-        if (_formationBar is { Visible: true } && !InterfaceInteractionGuard.Busy(_formationBar)) RefreshFormationBar();
-        if (_researchLayer is { Visible: true }) RefreshResearchScreen();
-        if (_armyPanel is { Visible: true }) RefreshArmyPanel();
-        else if (_sidePanel.Visible && _openScreen is "Wars" or "Military" or "Economy" or "Nation" or "Decisions" or "Laws" &&
-                 SideScreenDue())
+        var heavyModalDue = !fastForward || !_hudThrottle.ShouldThrottle(true, Time.GetTicksMsec());
+        if (heavyModalDue)
         {
-            var scroll = _dossierScroll.ScrollVertical;
-            RefreshSideScreenContents(_openScreen);
-            Callable.From(() => { if (_dossierScroll is not null) _dossierScroll.ScrollVertical = scroll; }).CallDeferred();
+            RefreshBattleDossier();
+            if (_ledgerLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_ledgerLayer)) RefreshLedger();
+            RefreshRecruitment();
+            if (_stateAffairsLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_stateAffairsLayer)) RefreshStateAffairs();
+            if (_sovereignFinanceLayer is { Visible: true }) RefreshSovereignFinanceWorkspace();
+            if (_warLedgerLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_warLedgerLayer)) RefreshWarLedger();
+            if (_diplomacyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_diplomacyLayer)) RefreshDiplomacyScreen();
+            if (_policyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_policyLayer)) RefreshPolicyWorkspace();
+            if (_doctrineLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_doctrineLayer)) RefreshDoctrineScreen();
+            if (_conflictsLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_conflictsLayer)) RefreshConflictsScreen();
+            if (_tradeScreenLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_tradeScreenLayer)) RefreshTradeScreen();
+            if (_productionLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_productionLayer)) RefreshProductionScreen();
+            if (_supportLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_supportLayer)) RefreshSupportScreen();
+            if (_researchLayer is { Visible: true }) RefreshResearchScreen();
+            if (_armyPanel is { Visible: true }) RefreshArmyPanel();
+            else if (_sidePanel.Visible && _openScreen is "Wars" or "Military" or "Economy" or "Nation" or "Decisions" or "Laws" && SideScreenDue())
+            {
+                var scroll = _dossierScroll.ScrollVertical;
+                RefreshSideScreenContents(_openScreen);
+                Callable.From(() => { if (_dossierScroll is not null) _dossierScroll.ScrollVertical = scroll; }).CallDeferred();
+            }
         }
     }
 
@@ -2304,7 +2308,7 @@ public partial class DealOrForceGame : Control
         return layer;
     }
 
-    private enum PanelSurface
+    internal enum PanelSurface
     {
         Dossier,
         Command,
@@ -2322,27 +2326,18 @@ public partial class DealOrForceGame : Control
     }
 
 
-    private static (string Sprite, string Shipped, bool Strip) PanelSpriteAsset(PanelSurface surface)
-    {
-        var command = surface is PanelSurface.Command or PanelSurface.CommandStrip;
-        var strip = surface == PanelSurface.CommandStrip;
-        var sprite = strip ? "panel_command_strip" : command ? "panel_command_frame" : "panel_dossier";
-        return (sprite, $"res://game/gfx/interface/panels/{sprite}.png", strip);
-    }
+    private static (string Sprite, string Shipped, bool Strip) PanelSpriteAsset(PanelSurface surface) =>
+        CampaignChromeRenderer.PanelSpriteAsset(surface);
 
     private PanelContainer TexturedPanel(Node parent, PanelSurface surface = PanelSurface.Dossier)
     {
-        var panel = new PanelContainer
-        {
-            ClipContents = true
-        };
+        var panel = new PanelContainer { ClipContents = true };
         var inCampaign = _hudLayer is not null && (parent == _hudLayer || _hudLayer.IsAncestorOf(parent));
         panel.SetMeta("skin_panel_surface", (int)surface);
         panel.SetMeta("skin_campaign_surface", inCampaign);
         panel.AddThemeStyleboxOverride("panel", PanelStyle(surface, inCampaign));
         parent.AddChild(panel);
         var (sprite, shipped, _) = PanelSpriteAsset(surface);
-        // A brass plate carries the shell's linen and nothing else, exactly as Economy does.
         var plate = IsShellPlate(surface, inCampaign) && SpriteCatalog.TextureOf(sprite, shipped).Equals(shipped, StringComparison.OrdinalIgnoreCase);
         var finish = plate ? null : AtlasSurfaceSkin.Attach(panel, surface is PanelSurface.Command or PanelSurface.CommandStrip
             ? AtlasSurfaceSkin.Level.Instrument : AtlasSurfaceSkin.Level.Document);
@@ -2358,150 +2353,42 @@ public partial class DealOrForceGame : Control
         else ChromePlateArt.AttachSurfaceTexture(panel, panelSurfaceKind);
         if (!inCampaign)
         {
-            var edge = new Panel
-            {
-                Name = "ShellEdge",
-                MouseFilter = MouseFilterEnum.Ignore,
-                FocusMode = FocusModeEnum.None
-            };
+            var edge = new Panel { Name = "ShellEdge", MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None };
             edge.AddThemeStyleboxOverride("panel", ShellEdgeStyle());
             panel.AddChild(edge);
             panel.MoveChild(edge, 1);
             if (surface is PanelSurface.Modal or PanelSurface.Dossier &&
                 panel.GetNodeOrNull<MenuChromeBrassFrame>("MenuChromeBrassFrame") is null)
-            {
                 panel.AddChild(new MenuChromeBrassFrame { Name = "MenuChromeBrassFrame" });
-            }
         }
         panel.Resized += panel.QueueRedraw;
         panel.Draw += () =>
         {
-            if (panel.Size.X <= 8f || plate) return;
-            // A panel in a material carries its own light (MaterialStyles); one light, applied once.
-            if (panel.HasMeta(MaterialStyles.MaterialMeta)) return;
+            if (panel.Size.X <= 8f || plate || panel.HasMeta(MaterialStyles.MaterialMeta)) return;
             var modal = surface == PanelSurface.Modal;
-            // Depth rather than a flat fill: a faint light falling from the top edge and fading out
-            // by mid-panel, the way every engine's default window reads as a lit surface. One quad,
-            // drawn only when the panel is resized or restyled.
             var top = Ui.Colour("text.body", modal ? 0.055f : 0.035f);
-            var clear = new Color(top, 0f);
+            var clear = top with { A = 0f };
             var fall = MathF.Min(panel.Size.Y * 0.45f, 260f);
             panel.DrawPolygon(
                 new[] { new Vector2(1f, 1f), new Vector2(panel.Size.X - 1f, 1f), new Vector2(panel.Size.X - 1f, fall), new Vector2(1f, fall) },
                 new[] { top, top, clear, clear });
-            var light = Ui.Colour(modal ? "button.primary_border" : "text.body", modal ? 0.16f : 0.08f);
-            panel.DrawLine(new Vector2(4f, 1.5f), new Vector2(panel.Size.X - 4f, 1.5f), light, 1f, true);
+            panel.DrawLine(new Vector2(4f, 1.5f), new Vector2(panel.Size.X - 4f, 1.5f),
+                Ui.Colour(modal ? "button.primary_border" : "text.body", modal ? 0.16f : 0.08f), 1f, true);
         };
-        // Windows arrive rather than appear: a short fade and a few pixels of lift whenever the
-        // panel becomes visible, whichever layer or button showed it.
         if (surface is PanelSurface.Modal or PanelSurface.Dossier)
             panel.VisibilityChanged += () => AnimateArrival(panel);
         return panel;
     }
 
-    /// <summary>The arrival of a window: 140 ms of fade and lift, skipped when motion is turned down.</summary>
-    private static void AnimateArrival(Control panel)
-    {
-        if (!panel.IsVisibleInTree() || !panel.IsInsideTree()) return;
-        if (Ui.Metric("ui.motion", 1f) <= 0f) return;
-        if (panel.HasMeta("arrival_tween") && panel.GetMeta("arrival_tween").AsGodotObject() is Tween running && running.IsValid())
-            running.Kill();
-        panel.Modulate = new Color(1f, 1f, 1f, 0f);
-        // A window drawn smaller to fit its room (WindowFit) arrives at that size, from its corner: the
-        // lift used to end at full size and undo the fit, and the window stood past a phone's screen.
-        var rest = WindowFit.RestingScale(panel);
-        panel.PivotOffset = rest < 1f ? Vector2.Zero : panel.Size * 0.5f;
-        panel.Scale = new Vector2(rest * 0.985f, rest * 0.985f);
-        var tween = panel.CreateTween().SetParallel().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
-        tween.TweenProperty(panel, "modulate:a", 1f, 0.14f);
-        tween.TweenProperty(panel, "scale", new Vector2(rest, rest), 0.16f);
-        panel.SetMeta("arrival_tween", tween);
-    }
-
-    private VBoxContainer PanelRows(PanelContainer panel, int horizontal, int vertical, int separation)
-    {
-        // A short canvas (a phone, a large interface size) gets two thirds of the frame's margins and
-        // at most 7 between rows: 16 pixels above and below every page and 9-10 between its rows were
-        // drawn at a monitor's proportions on a screen with 720 pixels of height.
-        if (InterfaceScale.CompactCanvas)
-        {
-            horizontal = (int)MathF.Round(horizontal * 0.67f);
-            vertical = (int)MathF.Round(vertical * 0.6f);
-            separation = Math.Min(separation, 7);
-        }
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", horizontal);
-        margin.AddThemeConstantOverride("margin_right", horizontal);
-        margin.AddThemeConstantOverride("margin_top", vertical);
-        margin.AddThemeConstantOverride("margin_bottom", vertical);
-        panel.AddChild(margin);
-
-        var rows = new VBoxContainer();
-        rows.AddThemeConstantOverride("separation", separation);
-        margin.AddChild(rows);
-        return rows;
-    }
-
-    /// <summary>
-    /// A column that scrolls inside a window's rows: it fills the window while its content is shorter,
-    /// and scrolls once it is longer, so nothing is cut off at the bottom of a small screen. For a
-    /// window whose header stays put and whose body is taller than a phone (the scenario workshop,
-    /// production): everything added to the returned column scrolls, the header above it does not.
-    /// </summary>
-    private static VBoxContainer ScrollingRowsIn(VBoxContainer rows, string name)
-    {
-        var scroll = new ScrollContainer
-        {
-            Name = name + "Scroll",
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        };
-        rows.AddChild(scroll);
-        var content = new VBoxContainer { Name = name + "ScrollRows", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        content.AddThemeConstantOverride("separation", rows.GetThemeConstant("separation"));
-        scroll.AddChild(content);
-        return content;
-    }
-
-    private VBoxContainer ScrollablePanelRows(PanelContainer panel, int horizontal, int vertical, int separation)
-    {
-        var scroll = new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
-            FollowFocus = true
-        };
-        scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        panel.AddChild(scroll);
-
-        var margin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        margin.AddThemeConstantOverride("margin_left", horizontal);
-        margin.AddThemeConstantOverride("margin_right", horizontal);
-        margin.AddThemeConstantOverride("margin_top", vertical);
-        margin.AddThemeConstantOverride("margin_bottom", vertical);
-        scroll.AddChild(margin);
-
-        var rows = new VBoxContainer
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(320, 0)
-        };
-        rows.AddThemeConstantOverride("separation", separation);
-        margin.AddChild(rows);
-        return rows;
-    }
-
-    private MarginContainer Margin(Container parent, int horizontal, int vertical)
-    {
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", horizontal);
-        margin.AddThemeConstantOverride("margin_right", horizontal);
-        margin.AddThemeConstantOverride("margin_top", vertical);
-        margin.AddThemeConstantOverride("margin_bottom", vertical);
-        parent.AddChild(margin);
-        return margin;
-    }
+    private static void AnimateArrival(Control panel) => CampaignChromeRenderer.AnimateArrival(panel);
+    private VBoxContainer PanelRows(PanelContainer panel, int horizontal, int vertical, int separation) =>
+        CampaignChromeRenderer.PanelRows(panel, horizontal, vertical, separation);
+    private static VBoxContainer ScrollingRowsIn(VBoxContainer rows, string name) =>
+        CampaignChromeRenderer.ScrollingRowsIn(rows, name);
+    private VBoxContainer ScrollablePanelRows(PanelContainer panel, int horizontal, int vertical, int separation) =>
+        CampaignChromeRenderer.ScrollablePanelRows(panel, horizontal, vertical, separation);
+    private MarginContainer Margin(Container parent, int horizontal, int vertical) =>
+        CampaignChromeRenderer.Margin(parent, horizontal, vertical);
 
     /// <summary>Localised text helper. Every static caption in the UI goes through Title
     /// or ActionButton, so translating the game is these two lookups rather than 300 call
@@ -2636,57 +2523,34 @@ public partial class DealOrForceGame : Control
     /// passed as the fallback, so a mod that removes a declaration loses its own override
     /// rather than leaving the player with an empty frame.
     /// </summary>
-    private static Texture2D Art(string sprite, string shipped)
-    {
-        var path = SpriteCatalog.TextureOf(sprite, shipped);
-        // A new mod good may not have artwork yet. Keep its name and controls usable
-        // instead of emitting loader errors on every refresh of the production line.
-        return !string.IsNullOrWhiteSpace(path) && ResourceLoader.Exists(path)
-            ? GD.Load<Texture2D>(path) : null;
-    }
+    private static Texture2D Art(string sprite, string shipped) => CampaignChromeRenderer.Art(sprite, shipped);
+    private static Color ArtColour(string sprite, string token) => CampaignChromeRenderer.ArtColour(sprite, token);
+    private static void ReserveButtonIconSpace(Button button) => CampaignChromeRenderer.ReserveButtonIconSpace(button);
+    private const string LocSourceMeta = CampaignChromeRenderer.LocSourceMeta;
+    private const string LocAppliedMeta = CampaignChromeRenderer.LocAppliedMeta;
+    private const string LocUpperMeta = CampaignChromeRenderer.LocUpperMeta;
+    private const string LocHintMeta = CampaignChromeRenderer.LocHintMeta;
+    private const string LocTipMeta = CampaignChromeRenderer.LocTipMeta;
+    private const string LocTipAppliedMeta = CampaignChromeRenderer.LocTipAppliedMeta;
 
-    private static Color ArtColour(string sprite, string token)
-    {
-        var target = Ui.Colour(token);
-        var reference = Color.FromString(SpriteCatalog.Get(sprite).SourceColour ?? "", Colors.White);
-        return new Color(target.R / reference.R, target.G / reference.G, target.B / reference.B, target.A);
-    }
-
-    private Button ActionButton(string text, System.Action callback, float width, float height,
-        bool primary = false, string iconPath = "")
+    private Button ActionButton(string text, System.Action callback, float width, float height, bool primary = false, string iconPath = "")
     {
         if (string.IsNullOrWhiteSpace(iconPath))
         {
             var role = CampaignUiCatalog.ActionIcon(text);
-            if (role.Length > 0)
-                iconPath = SpriteCatalog.TextureOf("icon_" + role, $"res://game/gfx/interface/icons/icon_{role}.png");
+            if (role.Length > 0) iconPath = SpriteCatalog.TextureOf("icon_" + role, $"res://game/gfx/interface/icons/icon_{role}.png");
         }
-        // A window's close cross is the one button every screen has, and on a phone the 38x32 it is
-        // drawn at elsewhere is a third of a fingertip. One rule here instead of seventy edits. Only
-        // a window's own cross (asked for at least 30x28): the small crosses inside a list row or a
-        // tight header, 22-26 pixels, would turn every row they sit in into a 64-pixel one.
         if (text == "×" && width >= 30f && height >= 28f && Platform.PlatformProfile.Current?.IsTouchPrimary == true)
         {
             var side = Platform.PlatformProfile.Current.RecommendedCloseButtonPx;
-            width = MathF.Max(width, side);
-            height = MathF.Max(height, side);
+            width = MathF.Max(width, side); height = MathF.Max(height, side);
         }
-        var button = new Button
-        {
-            Text = Tr(text),
-            CustomMinimumSize = new Vector2(width, height)
-        };
+        var button = new Button { Text = Tr(text), CustomMinimumSize = new Vector2(width, height) };
         if (!string.IsNullOrWhiteSpace(iconPath) && ResourceLoader.Exists(iconPath))
         {
             button.Icon = GD.Load<Texture2D>(iconPath);
             button.ExpandIcon = true;
-            // The art is stored far larger than any button draws it - a picture that is
-            // downsampled looks right, and one that is stretched does not - so the button
-            // has to be told how much room the icon may have. Without this the whole 256
-            // pixels arrive and the caption is pushed off the screen, which is exactly what
-            // happened the first time the icons stopped being vectors.
-            var room = (int)Mathf.Clamp(height * 0.62f, 14f, 28f);
-            button.AddThemeConstantOverride("icon_max_width", room);
+            button.AddThemeConstantOverride("icon_max_width", (int)Mathf.Clamp(height * 0.62f, 14f, 28f));
         }
         button.SetMeta(LocSourceMeta, text);
         button.SetMeta(LocAppliedMeta, button.Text);
@@ -2697,59 +2561,9 @@ public partial class DealOrForceGame : Control
             button.SetMeta("icon_caption_minimum", true);
             ReserveButtonIconSpace(button);
         }
-        button.Pressed += () =>
-        {
-            PlayStrategicCue("ui_select");
-            callback();
-        };
+        button.Pressed += () => { PlayStrategicCue("ui_select"); callback(); };
         return button;
     }
-
-    // ExpandIcon intentionally excludes the image from Godot's minimum size. A natural-
-    // width HBox button otherwise fits only its caption and silently shrinks the icon away.
-    private static void ReserveButtonIconSpace(Button button)
-    {
-        var caption = button.GetThemeFont("font").GetStringSize(button.Text,
-            fontSize: button.GetThemeFontSize("font_size")).X;
-        var padding = button.GetThemeStylebox("normal").GetMinimumSize().X;
-        button.CustomMinimumSize = new Vector2(Mathf.Ceil(caption + padding +
-            button.GetThemeConstant("icon_max_width") + button.GetThemeConstant("h_separation")),
-            button.CustomMinimumSize.Y);
-    }
-
-    /// <summary>
-    /// Node metadata key holding a caption's untranslated English source. Translating in
-    /// place would lose it, and then a second language switch would have nothing left to
-    /// translate from - so the source travels with the widget.
-    /// </summary>
-    private const string LocSourceMeta = "loc_source";
-
-    /// <summary>
-    /// The translated text this widget was last given. A caption whose text has since been
-    /// rewritten at runtime - a live figure, a status line, the language button itself -
-    /// must not be dragged back to its creation-time wording by a language switch, so the
-    /// refresh only touches widgets still showing exactly what it last wrote.
-    /// </summary>
-    private const string LocAppliedMeta = "loc_applied";
-
-    /// <summary>
-    /// Marks a caption the interface shows in capitals. The shouting has to happen
-    /// after the lookup rather than before it: a caption uppercased at the call site
-    /// stores the shouted spelling as the string to translate from, and no table has a
-    /// row under that name.
-    /// </summary>
-    private const string LocUpperMeta = "loc_upper";
-
-    /// <summary>
-    /// A tooltip's untranslated source, and the translation last written from it.
-    ///
-    /// Captions have two factories they all pass through, and so keep their source for
-    /// free; tooltips are written straight onto a control from a hundred places. The
-    /// ones that matter here are the ones built once when the game starts - the top bar
-    /// and the screen buttons - because everything else is rewritten on the next refresh
-    /// anyway, in whatever language is current by then.
-    /// </summary>
-    private const string LocHintMeta = "loc_hint";
 
     /// <summary>
     /// Give a text field a placeholder that survives a change of language. The sweep
@@ -2762,9 +2576,6 @@ public partial class DealOrForceGame : Control
         field.PlaceholderText = Tr(source);
         return field;
     }
-
-    private const string LocTipMeta = "loc_tip";
-    private const string LocTipAppliedMeta = "loc_tip_applied";
 
     /// <summary>Give a control a tooltip that survives a change of language.</summary>
     private static T Tip<T>(T control, string source) where T : Control
@@ -2830,52 +2641,7 @@ public partial class DealOrForceGame : Control
             RefreshAgendaLanguage();
     }
 
-    private static void RefreshLocalisedText(Node node)
-    {
-        if (node is Control page && page.HasMeta("loc_tab") && page.GetParent() is TabContainer tabs)
-            tabs.SetTabTitle(tabs.GetTabIdxFromControl(page), Tr(page.GetMeta("loc_tab").AsString()));
-        if (node.HasMeta(LocSourceMeta))
-        {
-            var source = node.GetMeta(LocSourceMeta).AsString();
-            var applied = node.HasMeta(LocAppliedMeta) ? node.GetMeta(LocAppliedMeta).AsString() : null;
-            var translated = Tr(source);
-            if (node.HasMeta(LocUpperMeta)) translated = translated.ToUpper(Loc.Culture);
-
-            switch (node)
-            {
-                case Button button when applied is null || button.Text == applied:
-                    button.Text = translated;
-                    if (button.HasMeta("icon_caption_minimum")) ReserveButtonIconSpace(button);
-                    node.SetMeta(LocAppliedMeta, translated);
-                    break;
-                case Label label when applied is null || label.Text == applied:
-                    label.Text = translated;
-                    node.SetMeta(LocAppliedMeta, translated);
-                    break;
-            }
-        }
-
-        if (node is LineEdit field && node.HasMeta(LocHintMeta))
-            field.PlaceholderText = Tr(node.GetMeta(LocHintMeta).AsString());
-
-        if (node is Control control && node.HasMeta(LocTipMeta))
-        {
-            var applied = node.HasMeta(LocTipAppliedMeta)
-                ? node.GetMeta(LocTipAppliedMeta).AsString()
-                : null;
-            // Same discipline as a caption: a tooltip rewritten since must not be dragged
-            // back to the wording it was created with.
-            if (applied is null || control.TooltipText == applied)
-            {
-                var help = Tr(node.GetMeta(LocTipMeta).AsString());
-                control.TooltipText = Ui.Tip(node.HasMeta("loc_tip_heading")
-                    ? Tr(node.GetMeta("loc_tip_heading").AsString()) + "\n" + help : help);
-                node.SetMeta(LocTipAppliedMeta, control.TooltipText);
-            }
-        }
-
-        foreach (var child in node.GetChildren()) RefreshLocalisedText(child);
-    }
+    private static void RefreshLocalisedText(Node node) => CampaignChromeRenderer.RefreshLocalisedTextTree(node);
 
     /// <summary>
     /// Paint one button as ordinary or accented. Split out of button construction because
@@ -3029,100 +2795,12 @@ public partial class DealOrForceGame : Control
         button.SetMeta("skin_button_applied", button.GetThemeColor("font_color"));
     }
 
-    /// <summary>Whether a panel is drawn as the new shell's brass plate: a document or modal window inside a campaign.</summary>
-    private static bool IsShellPlate(PanelSurface surface, bool inCampaign) =>
-        inCampaign && surface is PanelSurface.Dossier or PanelSurface.Modal;
-
-    private static readonly System.Collections.Generic.Dictionary<(bool, int, bool), StyleBox> ButtonPlates = new();
-
-    /// <summary>
-    /// The shell's button plates for every button the game builds: umber for an ordinary button,
-    /// brass for the primary one, the state shown by lighting the plate (hover a touch brighter,
-    /// pressed darker, disabled faded) - the buttons of Economy and the region panel, now everyone's.
-    /// Null when the art is missing, and the flat face below is used.
-    /// </summary>
-    private static StyleBox ButtonPlate(bool primary, int state, bool narrow)
-    {
-        if (ButtonPlates.TryGetValue((primary, state, narrow), out var cached)) return cached;
-        var pad = narrow ? 4 : 12;
-        if (SharedChromeKit.NineSlice(primary ? "button_brass_cta_9s" : "button_umber_9s", 8, pad, 4, pad, 4,
-                "shell.plate_bottom", "shell.engrave", 3) is not StyleBoxTexture source) return null;
-        var face = (StyleBoxTexture)source.Duplicate();
-        face.ModulateColor = state switch
-        {
-            1 => new Color(1.16f, 1.13f, 1.06f),
-            2 => new Color(0.80f, 0.78f, 0.74f),
-            3 => new Color(1f, 1f, 1f, 0.55f),
-            _ => Colors.White
-        };
-        ButtonPlates[(primary, state, narrow)] = face;
-        return face;
-    }
-
-    private static StyleBox ButtonStyle(bool primary, int state, bool iconOnly = false, bool narrow = false, bool rounded = false)
-    {
-        // A round button keeps its round face; every other one is a shell plate.
-        if (!rounded && ButtonPlate(primary, state, narrow) is { } plate) return plate;
-        var fill = Ui.Colour(state switch
-        {
-            1 => primary ? "button.primary_fill_hover" : "button.fill_hover",
-            2 => primary ? "button.primary_fill_pressed" : "button.fill_pressed",
-            3 => "button.fill_disabled",
-            _ => primary ? "button.primary_fill" : "button.fill"
-        });
-        var edge = primary && state == 3
-            ? Ui.Colour("button.primary_border", 0.38f)
-            : Ui.Colour(state switch
-            {
-                1 => "button.border_hover",
-                2 => "button.border_pressed",
-                3 => "button.border_disabled",
-                _ => primary ? "button.primary_border" : "button.border"
-            });
-        var style = new StyleBoxFlat
-        {
-            BgColor = fill,
-            BorderColor = edge,
-            ContentMarginLeft = narrow ? 4 : 12,
-            ContentMarginRight = narrow ? 4 : 12,
-            ContentMarginTop = 4,
-            ContentMarginBottom = 4
-        };
-        style.SetBorderWidthAll(1);
-        style.SetCornerRadiusAll(rounded ? 8 : 3);
-        return InstrumentMaterials.Face(style, state == 2, state == 3);
-    }
-
-    private StyleBox PanelStyle(PanelSurface surface, bool inCampaign = false)
-    {
-        var command = surface is PanelSurface.Command or PanelSurface.CommandStrip;
-        var (sprite, shipped, strip) = PanelSpriteAsset(surface);
-        var path = SpriteCatalog.TextureOf(sprite, shipped);
-        if (path.Equals(shipped, StringComparison.OrdinalIgnoreCase))
-        {
-            var padX = strip ? 6 : surface == PanelSurface.Modal ? 8 : 4;
-            var padY = strip ? 4 : surface == PanelSurface.Modal ? 8 : 4;
-            // Every window of a campaign is the new shell's brass plate, the frame Economy and the
-            // region panel are built in; the instrument surfaces over the map keep their own. A mod
-            // that ships its own panel picture still gets it (the branch below).
-            if (IsShellPlate(surface, inCampaign))
-                return SharedChromeKit.NineSlice("plate_brass_9s", 16, padX, padY, padX, padY, "shell.body_top", "shell.brass_hi", 3);
-            return MenuChromeTheme.ModalPlateBox(padX, padY);
-        }
-        var textureMargin = strip ? 20f : command ? 48f : 28f;
-        var contentHorizontal = strip ? 6f : command ? 28f : surface == PanelSurface.Modal ? 14f : 6f;
-        var contentVertical = strip ? 4f : command ? 22f : surface == PanelSurface.Modal ? 12f : 4f;
-        return new StyleBoxTexture
-        {
-            Texture = Art(sprite, shipped),
-            TextureMarginLeft = textureMargin,
-            TextureMarginTop = textureMargin,
-            TextureMarginRight = textureMargin,
-            TextureMarginBottom = textureMargin,
-            ContentMarginLeft = contentHorizontal,
-            ContentMarginTop = contentVertical,
-            ContentMarginRight = contentHorizontal,
-            ContentMarginBottom = contentVertical
-        };
-    }
+    private static bool IsShellPlate(PanelSurface surface, bool inCampaign) => CampaignChromeRenderer.IsShellPlate(surface, inCampaign);
+    private static StyleBox ButtonPlate(bool primary, int state, bool narrow) => CampaignChromeRenderer.ButtonPlate(primary, state, narrow);
+    private static StyleBox ButtonStyle(bool primary, int state, bool iconOnly = false, bool narrow = false, bool rounded = false) =>
+        CampaignChromeRenderer.ButtonStyle(primary, state, iconOnly, narrow, rounded);
+    private StyleBox PanelStyle(PanelSurface surface, bool inCampaign = false) =>
+        CampaignChromeRenderer.PanelStyle(surface, inCampaign,
+            SharedChromeKit.NineSlice("plate_brass_9s", 16, surface == PanelSurface.Modal ? 8 : 4, surface == PanelSurface.Modal ? 8 : 4,
+                surface == PanelSurface.Modal ? 8 : 4, surface == PanelSurface.Modal ? 8 : 4, "shell.body_top", "shell.brass_hi", 3));
 }

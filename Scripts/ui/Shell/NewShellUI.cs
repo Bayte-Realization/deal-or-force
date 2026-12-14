@@ -151,6 +151,9 @@ public partial class DealOrForceGame
         ctx.RefreshAll = () => { Refresh(); RefreshNewShell(force: true); };
         ctx.OpenDealInbox = OpenDealInbox;
         ctx.GetIncomingDiplomaticCount = CountIncomingDiplomaticInbox;
+        ctx.CanReadCampaignLive = () => _campaign is not null && (!_simRunner.IsActive || !ReferenceEquals(_simRunner.Campaign, _campaign) || _campaign.AccessGate.IsHeldByCurrentThread);
+        ctx.OpenNuclearStrikeTarget = (targetNation, targetRegion, targetArmy) =>
+            OpenNuclearStrikeReview(targetArmy is null, targetNation, targetRegion, targetArmy);
         ctx.DelegatePortfolio = DelegatePortfolio;
         ctx.OpenDoctrineScreen = OpenDoctrineScreen;
         ctx.OpenDiplomacyFor = nation =>

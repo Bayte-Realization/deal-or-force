@@ -365,4 +365,21 @@ internal static class ShellCornerTelemetry
         if (warnRule)
             statusRule.Color = Ui.Colour(figColorTok == "shell.state.negative_text" ? "shell.state.negative" : "shell.state.warning", 0.85f);
     }
+
+    public static string BuildTreasuryTooltip(Campaign world, Nation player, float treasury, float balance)
+    {
+        if (player is null) return "";
+        var sb = BorrowSb();
+        sb.Append(Loc.Get("Treasury")).Append(DealOrForce.Simulation.Loc.Colon).Append(Fmt.MoneyExact(treasury));
+        var data = BudgetBreakdownAdapter.ReadBreakdown(world, player);
+        var rev = data.PlannedDiffers ? data.PlannedRevenue : data.SettledRevenue;
+        var exp = data.PlannedDiffers ? data.PlannedExpenses : data.SettledExpenses;
+        sb.Append('\n').Append(Loc.Get("Income")).Append(DealOrForce.Simulation.Loc.Colon)
+          .Append(Fmt.MoneyExact(rev)).Append('/').Append(Loc.Get("week"));
+        sb.Append('\n').Append(Loc.Get("Expenses")).Append(DealOrForce.Simulation.Loc.Colon)
+          .Append(Fmt.MoneyExact(exp)).Append('/').Append(Loc.Get("week"));
+        sb.Append('\n').Append(Loc.Get("Balance")).Append(DealOrForce.Simulation.Loc.Colon)
+          .Append(Fmt.MoneyDelta(balance)).Append('/').Append(Loc.Get("week"));
+        return sb.ToString();
+    }
 }

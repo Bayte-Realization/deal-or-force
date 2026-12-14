@@ -1,12 +1,51 @@
-// Deal or Force - the credits screen and the mark in the corner.
-//
-// `brand.title` is a key rather than an English sentence on purpose: the game's name
-// is the same name in every language, and keying it by its own text would invite a
-// translator to translate it. A mod renaming the game changes this one row.
+// Deal or Force - credits and attribution.
+// Keep brand.title untranslated; preserve Bayte Realization, Kamil Suleymanov, and (Bayte_R).
 {
   "Credits": "Credits",
   "brand.title": "Deal or Force",
   "© {0} Bayte Realization": "© {0} Bayte Realization",
   "Made by": "Made by",
-  "Bayte Realization (Kamil Suleymanov)": "Bayte Realization (Kamil Suleymanov)"
+  "Bayte Realization (Kamil Suleymanov)": "Bayte Realization (Kamil Suleymanov)",
+  "credits.subtitle": "Deal or Force · Bayte Realization · Open Source & Open Data",
+  "credits.tab.all": "All",
+  "credits.tab.studio_ai": "Studio & AI",
+  "credits.tab.engine": "Engine & Code",
+  "credits.tab.art_data": "Art, Fonts & Data",
+  "credits.footer_notices": "Full licences and attributions ship in game/THIRD_PARTY_NOTICES.md and game/gfx/CREDITS.md.",
+  "credits.sec.studio": "Studio & Author",
+  "credits.badge.gpl": "GNU GPL v3.0+",
+  "credits.studio.lead": "Bayte Realization · Kamil Suleymanov (Bayte_R)",
+  "credits.studio.body": "Lead Developer & Creator: Kamil Suleymanov (Bayte_R), Founder of Bayte Realization.",
+  "credits.license.body": "Licensed under GNU General Public License v3.0 or later (LICENSE and LICENSE-EXCEPTIONS.md).",
+  "credits.sec.ai": "AI-Assisted Development",
+  "credits.badge.ai": "Human-Directed",
+  "credits.ai.body": "Programming, refactoring, 12-language localization, QA checks, and selected art/audio tooling were built in collaboration with AI systems (Claude, Gemini / Antigravity, OpenAI Codex, Creative Claw) under continuous human direction, system architecture, testing, and creative control by Kamil Suleymanov (Bayte_R).",
+  "credits.sec.engine": "Engine, Runtimes & Languages",
+  "credits.badge.runtime": "MIT / BSD-3 / Rust",
+  "credits.eng.godot": "Real-time rendering, scene tree, UI layout, audio, and multi-platform export (Juan Linietsky, Ariel Manzur & contributors).",
+  "credits.eng.jolt": "Deterministic rigid-body physics integration (Jorrit Rouwe, Mikael Hermansson & contributors).",
+  "credits.eng.dotnet": "Managed C# 13 / .NET 10 runtime and desktop WPF launcher (Microsoft & .NET Foundation).",
+  "credits.eng.fsharp": "Functional rule engines compiled into the simulation core (Don Syme, Microsoft & F# Software Foundation).",
+  "credits.eng.rust": "Native deterministic SIMD simulation kernels in native/dof_kernels compiled with Rust.",
+  "credits.eng.tracy": "Real-time frame & tick profiler hooks used in profiling builds (Bartosz Taudul & clibequilibrium).",
+  "credits.eng.langkit": "Optional developer/modding language bindings (gdext, gdext-nim, godot-luau-script, odin-godot, godot-jvm, lua-gdextension, godot-sandbox, gdzig, graphics.gd, py4godot).",
+  "credits.sec.libraries": "Libraries & Editor Tooling",
+  "credits.badge.oss": "Open Source",
+  "credits.lib.managed_title": "Managed Runtime Libraries",
+  "credits.lib.mit_desc": "High-throughput spans, LINQ vectorization, concurrent caches, spatial R-trees, LZ4 save compression, YAML mods & hashing.",
+  "credits.lib.apache_desc": "Compressed bitset indexing and readable async stack traces.",
+  "credits.lib.editor_title": "Editor & Toolchain Addons",
+  "credits.sec.data": "Typography, Cartography, Flags & Historical Open Data",
+  "credits.badge.open_data": "Open & Commercial Data",
+  "credits.data.fonts": "Primary UI serif family by Frank Grießhammer / Adobe alongside bundled multilingual fallback typefaces.",
+  "credits.data.maps": "Base map geometry, rivers, lakes, cities, relief lighting, elevation & bathymetry rasters.",
+  "credits.data.globcover": "Global land-cover raster classification compiled into terrain bands (credit required).",
+  "credits.data.ohm_wd": "Vector historical border references and structured Q-ID / title / office metadata.",
+  "credits.data.maddison": "Adapted historical GDP per capita & long-run population series (Bolt & van Zanden).",
+  "credits.data.unwpp": "Adapted demographic series (1950–2024); the United Nations does not endorse this software.",
+  "credits.data.worldbank": "Adapted macroeconomic, urbanization, literacy & defence expenditure indicators.",
+  "credits.data.hyde": "Historical population & settlement density corridors across early modern and industrial eras.",
+  "credits.data.acda": "U.S. federal public-domain active armed forces & naval strength reference (1985–1986).",
+  "credits.data.basemaps": "Historical border reference polygons for early scenario benchmarks (1619 & 1854).",
+  "credits.data.flags": "632 attributed flag files listed individually in game/gfx/CREDITS.md."
 }

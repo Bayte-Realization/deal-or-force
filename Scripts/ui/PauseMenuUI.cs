@@ -17,6 +17,7 @@ public partial class DealOrForceGame
     private Label _pauseDateLabel = null!;
     private Label _pauseRankBadge = null!;
     private Label _pauseWarBadge = null!;
+    private CreditsModalView _pauseCreditsView;
 
     private void BuildPauseMenu()
     {
@@ -151,6 +152,8 @@ public partial class DealOrForceGame
             helpRow.AddChild(handbook);
             helpRow.AddChild(find);
         }
+
+        AddPauseAction(rows, null, PauseWellAction("Credits", OpenPauseCredits, PauseTouch ? 0 : 330));
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));
 
@@ -416,15 +419,36 @@ public partial class DealOrForceGame
             openWars > 0 ? MenuChromeTheme.Warning : MenuChromeTheme.PaperFaint);
     }
 
+    private void OpenPauseCredits()
+    {
+        if (_pauseMenuLayer is null) return;
+        _pauseCreditsView ??= CreditsModalView.Create(_pauseMenuLayer, PauseTouch, ClosePauseCredits);
+        if (_pausePanel is not null) _pausePanel.Visible = false;
+        _pauseCreditsView.Show();
+    }
+
+    private void ClosePauseCredits()
+    {
+        _pauseCreditsView?.Hide();
+        if (_pausePanel is not null) _pausePanel.Visible = true;
+    }
+
     private void HidePauseMenu()
     {
+        if (_pauseCreditsView is { IsVisible: true })
+        {
+            ClosePauseCredits();
+            return;
+        }
         if (_pauseMenuLayer is not null) _pauseMenuLayer.Visible = false;
         if (IsNewShellActive) SyncNewShellModalState();
     }
 
     private void ReturnToMainMenu()
     {
-        HidePauseMenu();
+        ClosePauseCredits();
+        if (_pauseMenuLayer is not null) _pauseMenuLayer.Visible = false;
+        if (IsNewShellActive) SyncNewShellModalState();
         ShowMainMenu();
     }
 }

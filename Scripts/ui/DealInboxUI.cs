@@ -37,17 +37,22 @@ public partial class DealOrForceGame
     // Asked on every interface refresh, by the date plate and again by the shell's inbox bar. Four of its parts walked
     // every relation in the world, one of them building a list only to count it; they are one walk now
     // (RelationPapersIncoming). The answer is kept for the rest of the frame unless the inbox moved or the hour turned.
-    // Not across frames: an answer to an agreement, an assistance or an arms request does not move DealInboxRevision.
-    private (ulong Frame, int Day, long Hours, int Relations, int Revision, int Player) _inboxCountKey;
+    // Not across frames: agreements, assistance, arms, and leases do not move DealInboxRevision.
+    private Campaign _inboxCountCampaign;
+    private (ulong Frame, int Day, long Hours, int Relations, int Revision, int Offers, int Ultimatums, int Assist, int Arms, int Leases, int Pid) _inboxCountKey;
     private int _inboxCount;
+
+    internal void InvalidateInboxCountCache() => _inboxCountCampaign = null;
 
     internal int CountIncomingDiplomaticInbox()
     {
         if (_observerMode || _campaign?.Player is null) return 0;
         var pid = _campaign.Player.Id;
         var key = (Engine.GetProcessFrames(), _campaign.ElapsedDays, _campaign.ElapsedHours, _campaign.Relations.Count,
-            _campaign.DealInboxRevision, pid);
-        if (key == _inboxCountKey) return _inboxCount;
+            _campaign.DealInboxRevision, _campaign.DealOffers.Count, _campaign.UltimatumPapers.Count,
+            _campaign.AssistanceRequests.Count, _campaign.ArmsShipmentRequests.Count, _campaign.LeaseOffers.Count, pid);
+        if (ReferenceEquals(_inboxCountCampaign, _campaign) && key == _inboxCountKey) return _inboxCount;
+        _inboxCountCampaign = _campaign;
         _inboxCountKey = key;
         return _inboxCount = DealNegotiations.Incoming(_campaign, pid)
             + ForeignAssistance.Incoming(_campaign, pid)
@@ -531,6 +536,8 @@ public partial class DealOrForceGame
         var command = new AnswerUltimatumCommand { IssuerId = player.Id, PaperId = id, Reply = reply };
         _campaign.Commands.Enqueue(command);
         _campaign.Commands.ApplyAll(_campaign);
+        InvalidateInboxCountCache();
+        _shell?.MarkInboxAndAlertsDirty();
         ForceDiplomacyRefresh();
         Refresh();
         _dealInboxMessage = _networkConnected && !_networkIsHost
@@ -544,6 +551,8 @@ public partial class DealOrForceGame
         if (_observerMode || _campaign?.Player is not { } player) return;
         var command = new RespondDealCommand { IssuerId = player.Id, OfferId = id, Reply = reply };
         _campaign.Commands.Enqueue(command); _campaign.Commands.ApplyAll(_campaign);
+        InvalidateInboxCountCache();
+        _shell?.MarkInboxAndAlertsDirty();
         ForceDiplomacyRefresh(); Refresh();
         _dealInboxMessage = _networkConnected && !_networkIsHost
             ? Tr("Answer sent to the host. Awaiting confirmation.") : command.Outcome.Note;

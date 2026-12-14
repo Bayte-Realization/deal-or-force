@@ -83,6 +83,8 @@ internal sealed class ShellContext
     public Action RefreshAll { get; set; }
     public Action OpenDealInbox { get; set; }
     public Func<int> GetIncomingDiplomaticCount { get; set; }
+    public Func<bool> CanReadCampaignLive { get; set; }
+    public Action<Nation, ScenarioState, Army> OpenNuclearStrikeTarget { get; set; }
     public Action<string, bool> DelegatePortfolio { get; set; }
     public Action OpenDoctrineScreen { get; set; }
     public Action<Nation> OpenDiplomacyFor { get; set; }

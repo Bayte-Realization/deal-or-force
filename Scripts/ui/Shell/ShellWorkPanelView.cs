@@ -368,7 +368,10 @@ internal sealed class ShellWorkPanelView
                     staffMask |= 1 << i;
         var hs = _ctx.HudSnapshot is { Version: > 0 } snap && snap.PlayerId >= 0 ? snap : null;
         var inboxCount = _mode == DossierMode.Country && player is not null && player.Id == _targetNationId
-            ? (hs is not null ? hs.IncomingDiplomaticCount : (_ctx.GetIncomingDiplomaticCount?.Invoke() ?? 0)) : 0;
+            ? (_ctx.GetIncomingDiplomaticCount is not null && (_ctx.CanReadCampaignLive?.Invoke() == true || hs is null)
+                ? Math.Max(0, _ctx.GetIncomingDiplomaticCount())
+                : hs.IncomingDiplomaticCount)
+            : 0;
         var observerMode = _ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
         var compactFlag = _profile?.Compact == true ? 1 : 0;
         var prestigeSig = _mode == DossierMode.Country ? (int)MathF.Round((world.NationById(_targetNationId) ?? world.Player)?.Prestige ?? 0f) : 0;

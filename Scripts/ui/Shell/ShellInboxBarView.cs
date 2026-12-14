@@ -168,7 +168,9 @@ internal sealed class ShellInboxBarView
         if (wasHidden) _container.Visible = true;
 
         var hs = _ctx.HudSnapshot is { Version: > 0 } snap && snap.PlayerId >= 0 ? snap : null;
-        var count = Math.Max(0, hs is not null ? hs.IncomingDiplomaticCount : (_ctx.GetIncomingDiplomaticCount?.Invoke() ?? 0));
+        var count = _ctx.GetIncomingDiplomaticCount is not null && (_ctx.CanReadCampaignLive?.Invoke() == true || hs is null)
+            ? Math.Max(0, _ctx.GetIncomingDiplomaticCount())
+            : Math.Max(0, hs is not null ? hs.IncomingDiplomaticCount : (_ctx.GetIncomingDiplomaticCount?.Invoke() ?? 0));
         var lang = Loc.Language;
         var changed = wasHidden || _lastCount != count || _lastLang != lang;
         if (!changed) return false;

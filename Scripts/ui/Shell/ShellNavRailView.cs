@@ -362,7 +362,9 @@ internal sealed class ShellNavRailView
         }
         else if (hs is not null)
         {
-            incomingDeals = hs.IncomingDiplomaticCount;
+            incomingDeals = _ctx.GetIncomingDiplomaticCount is not null && _ctx.CanReadCampaignLive?.Invoke() == true
+                ? Math.Max(0, _ctx.GetIncomingDiplomaticCount())
+                : hs.IncomingDiplomaticCount;
             pendingEvents = hs.PendingEventCount;
             researchIdle = hs.PlayerResearchEmpty;
             idleArmies = hs.PlayerIdleArmies;
