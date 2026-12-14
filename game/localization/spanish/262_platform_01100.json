@@ -1,0 +1,7 @@
+{
+  "platform.disclaimer.sensitive_events.title": "Aviso del simulador sandbox histórico y geopolítico",
+  "platform.disclaimer.sensitive_events.body": "Deal or Force es un simulador sandbox estratégico histórico y geopolítico neutral. Sus escenarios, eventos, diplomacia y mecánicas de conflicto son abstracciones procedimentales destinadas estrictamente al juego estratégico y la exploración histórica, y no promueven violencia, odio ni agendas políticas reales.",
+  "platform.disclaimer.sensitive_events.summary": "Simulador sandbox estratégico histórico y geopolítico neutral.",
+  "platform.disclaimer.sensitive_events.accept": "Entendido, continuar",
+  "platform.memory.low_ram_preset_applied": "Se han seleccionado automáticamente el mapa compacto y el ritmo móvil para optimizar el uso de memoria."
+}

@@ -25,7 +25,10 @@ static class GpuAtlasContractTests
             "canonical full shader source loads cleanly from game/shaders/globe_map.gdshader");
         Check(!Regex.IsMatch(full, @"textureQueryLod\s*\(") && full.Contains("dFdx(texels)") && full.Contains("dFdy(texels)"),
             "full atlas seam calculation also avoids the reproduced unsupported call");
-        var globe = File.ReadAllText(Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts", "gfx", "GlobePresentation.cs"));
+        var gfxDir = Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts", "gfx");
+        var globeFiles = Directory.GetFiles(gfxDir, "GlobePresentation*.cs");
+        Array.Sort(globeFiles, StringComparer.Ordinal);
+        var globe = string.Concat(Array.ConvertAll(globeFiles, File.ReadAllText));
         Check(!globe.Contains("shader_type spatial;", StringComparison.Ordinal) &&
             globe.Contains("LoadGlobeShaderSource()", StringComparison.Ordinal),
             "GlobePresentation loads the extracted shader rather than keeping a duplicate inline literal");
@@ -47,12 +50,16 @@ static class GpuAtlasContractTests
         Check(packed.Contains("terrain_tiles") && packed.Contains("terrain_coverage") && packed.Contains("relief_height") &&
             packed.Contains("river_contour") && packed.Contains("ocean_depth") && packed.Contains("water_ripple_strength"),
             "terrain, smoothed boundaries, relief, rivers, sea depth and water motion remain in the packed shader");
-        Check(PackedMapShader.Lookups.Count == 16 && PackedMapShader.Ids.Count == 3 &&
+        Check(PackedMapShader.Lookups.Count == 18 && PackedMapShader.Ids.Count == 1 &&
             PackedMapShader.Layer(PackedMapShader.Lookups, "fog_visibility") == 11 &&
+            PackedMapShader.Layer(PackedMapShader.Lookups, "province_to_region_lut") == 16 &&
+            PackedMapShader.Layer(PackedMapShader.Lookups, "province_to_nation_lut") == 17 &&
             PackedMapShader.Layer(PackedMapShader.Lookups, "unknown") == -1,
             "upload and sampling share one explicit stable layer layout");
         Check(!packed.Contains("sampler2D ids") && !packed.Contains("texture(map_texture,") &&
-            !Regex.IsMatch(packed, @"textureSize\(\s*(nation_ids|province_ids|region_ids)"),
+            !Regex.IsMatch(packed, @"textureSize\(\s*(nation_ids|region_ids)\b") &&
+            !Regex.IsMatch(packed, @"textureSize\(\s*province_ids\s*,") &&
+            packed.Contains("textureSize(packed_ids, 0).xy", StringComparison.Ordinal),
             "generic ID helpers and dimension queries address the same lossless array");
         foreach (var name in PackedMapShader.Lookups)
             Check(!Regex.IsMatch(packed, @"texture\(\s*" + name + @"\s*,"), "no obsolete standalone lookup sample: " + name);

@@ -171,6 +171,7 @@ public sealed class PlatformProfile
     public const float PhoneMinTouchTargetDp = 48f;
     public const float TabletMinTouchTargetDp = 44f;
     public const float DesktopMinTargetPx = 32f;
+    public const int CompactFastMobileMemoryThresholdMb = 6144;
 
     public static PlatformProfile DesktopDefault { get; } = Evaluate(new PlatformSnapshot(
         OsName: "Windows",
@@ -210,6 +211,11 @@ public sealed class PlatformProfile
     public bool ShouldUseCompactTextureBudget { get; }
     public int RecommendedIdleFpsCap { get; }
     public int RecommendedActiveFpsCap { get; }
+    public int SystemMemoryMb { get; }
+    /// <summary>True on Android / Google Play builds where the neutral historical &amp; geopolitical sandbox disclaimer must be shown.</summary>
+    public bool SensitiveEventsDisclaimerRequired => IsAndroid;
+    /// <summary>True on Android devices with &lt;= 6 GB physical RAM (or unreported RAM) that should default to world_compact + fast_mobile on first launch.</summary>
+    public bool PreferCompactAndFastMobileOnFirstBoot => IsAndroid && SystemMemoryMb <= CompactFastMobileMemoryThresholdMb;
     // Up to 64 canvas pixels on a phone: 32 dp on the S22, where a pixel is half a dp. It was 52 (26 dp),
     // and most windows drew their cross at 38x32 regardless - 16 dp, a third of a fingertip.
     public float RecommendedCloseButtonPx => IsTouchPrimary ? Math.Clamp(MinimumTouchTargetPx * 0.92f, 42f, 64f) : 32f;
@@ -232,7 +238,8 @@ public sealed class PlatformProfile
         bool isExternalWorkerModSupported,
         bool shouldUseCompactTextureBudget,
         int recommendedIdleFpsCap,
-        int recommendedActiveFpsCap)
+        int recommendedActiveFpsCap,
+        int systemMemoryMb)
     {
         FormFactor = formFactor;
         IsAndroid = isAndroid;
@@ -252,6 +259,7 @@ public sealed class PlatformProfile
         ShouldUseCompactTextureBudget = shouldUseCompactTextureBudget;
         RecommendedIdleFpsCap = recommendedIdleFpsCap;
         RecommendedActiveFpsCap = recommendedActiveFpsCap;
+        SystemMemoryMb = Math.Max(0, systemMemoryMb);
     }
 
     public static PlatformProfile Evaluate(PlatformSnapshot snapshot)
@@ -360,7 +368,54 @@ public sealed class PlatformProfile
             isExternalWorkerModSupported: isDesktop,
             shouldUseCompactTextureBudget: compactTextures,
             recommendedIdleFpsCap: isMobile ? 30 : 60,
-            recommendedActiveFpsCap: isMobile ? 60 : 0);
+            recommendedActiveFpsCap: isMobile ? 60 : 0,
+            systemMemoryMb: snapshot.SystemMemoryMb);
+    }
+
+    /// <summary>
+    /// Returns true on first launch on Android devices with &lt;= 6 GB physical RAM when the player has not
+    /// already persisted an explicit choice.
+    /// </summary>
+    public static bool ShouldAutoSelectCompactFastMobile(PlatformProfile profile, bool hasExplicitPlayerChoice) =>
+        profile is { PreferCompactAndFastMobileOnFirstBoot: true } && !hasExplicitPlayerChoice;
+
+    /// <summary>
+    /// Resolves recommended first-launch preset keys for Android devices with &lt;= 6 GB physical RAM without
+    /// ever overriding an explicit player choice stored in settings.
+    /// </summary>
+    public static bool TryResolveFirstLaunchCompactFastPreset(
+        PlatformProfile profile,
+        bool hasExplicitMapPackChoice,
+        bool hasExplicitTempoChoice,
+        out string mapPackId,
+        out string tempoPreset,
+        out string hoursPerTick,
+        out string economyTickDays,
+        out string aiCalmCadence)
+    {
+        mapPackId = null;
+        tempoPreset = null;
+        hoursPerTick = null;
+        economyTickDays = null;
+        aiCalmCadence = null;
+        if (profile is not { PreferCompactAndFastMobileOnFirstBoot: true })
+            return false;
+
+        var any = false;
+        if (!hasExplicitMapPackChoice)
+        {
+            mapPackId = "world_compact";
+            any = true;
+        }
+        if (!hasExplicitTempoChoice)
+        {
+            tempoPreset = "fast_mobile";
+            hoursPerTick = "12";
+            economyTickDays = "14";
+            aiCalmCadence = "30";
+            any = true;
+        }
+        return any;
     }
 
     public static float ComputeDiagonalInches(int widthPx, int heightPx, float dpi)

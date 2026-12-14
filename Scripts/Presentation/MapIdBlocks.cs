@@ -96,7 +96,99 @@ public static class MapIdBlocks
 
     private const string NothingKnown = "vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }";
 
-    /// <summary>The full map's program reading <see cref="Layer"/>; a program without the line is left as it is.</summary>
+    /// <summary>
+    /// Computes the reduced (~1 MB) quantized R8 block marks directly from <paramref name="provinces"/>
+    /// plus compact province lookup tables without ever allocating full-res region or nation rasters.
+    /// Every coarse block is 255 iff every source 4x4 window inside it shares one province, 128 iff
+    /// every source window shares one initial nation, and 0 otherwise.
+    /// </summary>
+    public static byte[] ReducedLayerFromProvinces(
+        byte[] provinces,
+        ushort[] provinceToRegion,
+        ushort[] provinceToNation,
+        int width,
+        int height,
+        int blockScale,
+        out int blockWidth,
+        out int blockHeight)
+    {
+        blockScale = Math.Max(1, blockScale);
+        blockWidth = Math.Max(1, width / blockScale);
+        blockHeight = Math.Max(1, height / blockScale);
+        if (provinces is null || provinceToRegion is null || provinceToNation is null ||
+            width < 4 || height < 4 || provinces.Length != width * height * 2)
+            return null;
+
+        var shared = new byte[width * height];
+        Parallel.For(0, height - 1, y =>
+        {
+            var row = y * width;
+            var nextRow = (y + 1) * width;
+            for (var x = 0; x < width; x++)
+            {
+                var right = x + 1 == width ? 0 : x + 1;
+                var pa = ReadProv(provinces, row + x);
+                var pb = ReadProv(provinces, row + right);
+                var pc = ReadProv(provinces, nextRow + x);
+                var pd = ReadProv(provinces, nextRow + right);
+                if (pa == pb && pa == pc && pa == pd)
+                {
+                    shared[row + x] = SameNation | SameEverything;
+                    continue;
+                }
+                var na = pa < provinceToNation.Length ? provinceToNation[pa] : (ushort)0;
+                var nb = pb < provinceToNation.Length ? provinceToNation[pb] : (ushort)0;
+                var nc = pc < provinceToNation.Length ? provinceToNation[pc] : (ushort)0;
+                var nd = pd < provinceToNation.Length ? provinceToNation[pd] : (ushort)0;
+                if (na != nb || na != nc || na != nd) continue;
+
+                var ra = pa < provinceToRegion.Length ? provinceToRegion[pa] : (ushort)0;
+                var rb = pb < provinceToRegion.Length ? provinceToRegion[pb] : (ushort)0;
+                var rc = pc < provinceToRegion.Length ? provinceToRegion[pc] : (ushort)0;
+                var rd = pd < provinceToRegion.Length ? provinceToRegion[pd] : (ushort)0;
+                shared[row + x] = ra == rb && ra == rc && ra == rd ? (byte)(SameNation | SameEverything) : SameNation;
+            }
+        });
+
+        var blocks = new byte[blockWidth * blockHeight];
+        var bW = blockWidth;
+        Parallel.For(0, blockHeight, by =>
+        {
+            var y0 = by * blockScale;
+            var y1 = Math.Min(height, y0 + blockScale);
+            for (var bx = 0; bx < bW; bx++)
+            {
+                var x0 = bx * blockScale;
+                var x1 = Math.Min(width, x0 + blockScale);
+                var combined = SameNation | SameEverything;
+                for (var y = y0; y < y1 && combined != 0; y++)
+                {
+                    if (y < 1 || y + 2 >= height) { combined = 0; break; }
+                    for (var x = x0; x < x1 && combined != 0; x++)
+                    {
+                        var left = x == 0 ? width - 1 : x - 1;
+                        var right = x + 1 == width ? 0 : x + 1;
+                        for (var ry = y - 1; ry <= y + 1; ry++)
+                        {
+                            var r = ry * width;
+                            combined &= shared[r + left] & shared[r + x] & shared[r + right];
+                        }
+                    }
+                }
+                blocks[by * bW + bx] = (combined & SameEverything) != 0 ? (byte)255
+                    : (combined & SameNation) != 0 ? (byte)128 : (byte)0;
+            }
+        });
+        return blocks;
+    }
+
+    private static ushort ReadProv(byte[] provinces, int cell)
+    {
+        var off = cell * 2;
+        return (ushort)(provinces[off] | (provinces[off + 1] << 8));
+    }
+
+    /// <summary>The full map's program reading reduced <see cref="Layer"/>; a program without the line is left as it is.</summary>
     public static string ReadLayer(string code)
     {
         var at = code?.IndexOf(NothingKnown, StringComparison.Ordinal) ?? -1;
@@ -104,9 +196,9 @@ public static class MapIdBlocks
 uniform float id_block_ready = 0.0;
 vec2 id_block(vec2 cell, vec2 size) {
     if (id_block_ready < 0.5) return vec2(0.0);
-    float mark = texelFetch(id_block_map, ivec2(int(mod(cell.x, size.x)), int(clamp(cell.y, 0.0, size.y - 1.0))), 0).r;
+    float mark = texture(id_block_map, vec2(fract((cell.x + 0.5) / size.x), clamp((cell.y + 0.5) / size.y, 0.0, 1.0))).r;
     if (mark < 0.25) return vec2(0.0);
-    return vec2(id_at(nation_ids, cell, size), mark > 0.75 ? 2.0 : 1.0);
+    return vec2(0.0, mark > 0.75 ? 2.0 : 1.0);
 }" + code[(at + NothingKnown.Length)..];
     }
 

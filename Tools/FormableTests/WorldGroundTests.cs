@@ -689,9 +689,11 @@ public static class WorldGroundTests
     {
         var full = Source("game", "shaders", "globe_map.gdshader");
         var layer = PackedMapShader.Layer(PackedMapShader.Lookups, WorldGround.Uniform);
-        Check(layer == PackedMapShader.Lookups.Count - WorldGround.Cities && layer == 12 && PackedMapShader.Layer(PackedMapShader.Lookups, "fog_visibility") == 11 &&
+        Check(layer == 12 && PackedMapShader.Layer(PackedMapShader.Lookups, "fog_visibility") == 11 &&
+              PackedMapShader.Layer(PackedMapShader.Lookups, "province_to_region_lut") == 16 &&
+              PackedMapShader.Layer(PackedMapShader.Lookups, "province_to_nation_lut") == 17 &&
               WorldGround.Uniforms.Select((uniform, k) => PackedMapShader.Layer(PackedMapShader.Lookups, uniform) == 12 + k).All(ok => ok) && WorldGround.Uniforms[0] == WorldGround.Uniform,
-            "the world's tables are the last four layers of the lookups, after every layer that was there");
+            "the world's tables stay at lookup layers 12..15 alongside compact province LUTs");
         var wrapped = MapColorSpaceShader.Build(full);
         foreach (var (name, code) in new[]
                  {

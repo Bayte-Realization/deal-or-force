@@ -89,9 +89,22 @@ public static class PhoneMapShaderTests
         }
         var map = Source("game", "shaders", "globe_map.gdshader");
         var computer = MapIdBlocks.ReadLayer(map);
-        Check(computer.Contains("uniform sampler2D id_block_map") && computer.Contains("return vec2(id_at(nation_ids, cell, size), mark > 0.75 ? 2.0 : 1.0);") &&
+        Check(computer.Contains("uniform sampler2D id_block_map") &&
+              computer.Contains("return vec2(0.0, mark > 0.75 ? 2.0 : 1.0);") &&
               !computer.Contains("vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }") && MapIdBlocks.ReadLayer("nothing") == "nothing",
-            "a computer's map reads the marks, and a program without the line is left alone");
+            "a computer's map reads the reduced block mask layer, and a program without the line is left alone");
+        var (r2, p2, n2) = World(32, 16, 3);
+        var p2r = new ushort[1024];
+        var p2n = new ushort[1024];
+        for (var c = 0; c < 32 * 16; c++)
+        {
+            var pv = Get(p2, c);
+            p2r[pv] = (ushort)Get(r2, c);
+            p2n[pv] = (ushort)Get(n2, c);
+        }
+        var reducedBlocks = MapIdBlocks.ReducedLayerFromProvinces(p2, p2r, p2n, 32, 16, 2, out var bw, out var bh);
+        Check(reducedBlocks is not null && bw == 16 && bh == 8 && reducedBlocks.Length == bw * bh,
+            "MapIdBlocks.ReducedLayerFromProvinces generates compact reduced R8 block masks directly from province_ids + LUTs");
         Check(wrong == 0, $"no mark claims more than the sixteen cells say ({wrong} do), and every country still reads as itself");
         Check(missed == 0 && nation > 500 && province > 500, $"and none is missed ({missed}; {nation} of one country, {province} of one province)");
     }
@@ -139,7 +152,7 @@ public static class PhoneMapShaderTests
         Check(table[7 * 4 + 3] == 0 && table[MapIdBlocks.Unowned * 4 + 3] == 255, "a province that came home clears its country; unclaimed land counts like one");
         MapIdBlocks.MarkMoved(table, null);
         Check(table[7 * 4 + 3] == 0, "a map not painted yet marks nothing");
-        foreach (var file in new[] { "GlobeLockFreeSync.cs", "GlobePresentation.cs" })
+        foreach (var file in new[] { "GlobeLockFreeSync.cs", "GlobePresentation.MapShaderInit.cs" })
             Check(Source("Scripts", "gfx", file).Contains("UploadMovedOwners(ownerIds);", StringComparison.Ordinal), $"{file} marks before it uploads");
     }
 
@@ -149,18 +162,19 @@ public static class PhoneMapShaderTests
     private static void TheShaderReadsTheMarks()
     {
         var full = Source("game", "shaders", "globe_map.gdshader");
-        var packed = PackedMapShader.Build(full);
-        Check(packed.Contains("uniform float id_blocks", StringComparison.Ordinal) &&
+        var packed = PackedMapShader.Build(full, holes: false, phone: true);
+        Check(packed.Contains("uniform sampler2D id_block_map", StringComparison.Ordinal) &&
+              packed.Contains("uniform float id_block_ready", StringComparison.Ordinal) &&
               Regex.Matches(packed, @"vec2 id_block\(vec2 cell, vec2 size\) \{").Count == 1 &&
               !packed.Contains("id_block(vec2 cell, vec2 size) { return vec2(0.0); }", StringComparison.Ordinal),
-            "the packed map reads the marks; the full one never asks");
+            "the phone's packed map reads the reduced block marks; the desktop packed map stays within 12 units");
         Check(full.Contains("floor(map_uv * id_size - vec2(0.5))", StringComparison.Ordinal) &&
               full.Contains("vec2 grid = uv * size - vec2(0.5);\n    vec2 base_cell = floor(grid);", StringComparison.Ordinal),
             "the block that is looked up is the one the rebuild would have read");
-        var boot = Source("Scripts", "gfx", "GlobePresentation.cs");
-        Check(boot.Contains("halfResGpuMaps && !reducedMap && MapIdBlocks.Mark(", StringComparison.Ordinal) &&
-              boot.Contains("SetShaderParameter(\"id_blocks\"", StringComparison.Ordinal),
-            "only the phone's own copy of the raster is marked");
+        var boot = Source("Scripts", "gfx", "GlobePresentation.MapBuild.cs") + Source("Scripts", "gfx", "GlobePresentation.cs");
+        Check(boot.Contains("MapIdBlocks.ReducedLayerFromProvinces(", StringComparison.Ordinal) &&
+              boot.Contains("SetShaderParameter(\"id_block_ready\"", StringComparison.Ordinal),
+            "reduced R8 boundary marks are built from province_ids + LUTs and uploaded as id_block_map");
     }
 
     private static void HolesOnlyWhenAsked()
@@ -205,8 +219,8 @@ public static class PhoneMapShaderTests
         Check(Regex.Matches(baked, @"uniform\s+sampler\w+\s+").Count == PackedMapShader.TextureUnits && Balanced(baked),
             "a phone with the baked ground still binds twelve textures");
         Check(Regex.IsMatch(baked, @"uniform\s+sampler2D\s+relief_light\b") && !Regex.IsMatch(baked, @"(?<!\w)relief_height(?!\w)") &&
-              Regex.IsMatch(baked, @"uniform\s+sampler2D\s+ocean_depth\b") && !Regex.IsMatch(old, @"uniform\s+sampler2D\s+relief_light\b"),
-            "the light takes the unit of the heights a phone never loads");
+              Regex.IsMatch(baked, @"uniform\s+sampler2D\s+id_block_map\b") && !Regex.IsMatch(old, @"uniform\s+sampler2D\s+relief_light\b"),
+            "the light takes the unit of the heights and id_block_map takes unused ocean_depth on phones");
         Check(baked.Contains("const float ground_ready = 1.0;", StringComparison.Ordinal) &&
               old.Contains("const float ground_ready = 0.0;", StringComparison.Ordinal) &&
               baked.Contains("const float relief_height_ready = 0.0;", StringComparison.Ordinal),

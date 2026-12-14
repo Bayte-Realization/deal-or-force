@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode diffuse_burley, cull_back;
 uniform sampler2D political_map : source_color, filter_linear_mipmap_anisotropic;
-uniform sampler2D region_ids : filter_nearest;
 uniform sampler2D province_ids : filter_nearest;
-uniform sampler2D nation_ids : filter_nearest;
+uniform sampler2D province_to_region_lut : filter_nearest, repeat_disable;
+uniform sampler2D province_to_nation_lut : filter_nearest, repeat_disable;
+uniform float mobile_fast_shader = 0.0;
 uniform sampler2D hydrology_map : filter_linear, repeat_enable;
 // Where the nearest river's real course lies from each texel (RG, 16ths of a texel from 128) and
 // that river's importance (B, 0 = none near). Read texel by texel, never filtered.
@@ -214,6 +215,22 @@ vec4 nation_paint(float nation) {
     float low = mod(nation, 256.0);
     float high = floor(nation / 256.0);
     return texture(nation_palette, (vec2(low, high) + vec2(0.5)) / 256.0);
+}
+vec2 province_lut_uv(float province) {
+    return (vec2(mod(province, 256.0), floor(province / 256.0)) + vec2(0.5)) / 256.0;
+}
+vec4 nation_lut_entry(float province) {
+    return province > 0.5 ? texture(province_to_nation_lut, province_lut_uv(province)) : vec4(0.0);
+}
+float region_of(float province) {
+    if (province < 0.5) return 0.0;
+    vec4 encoded = texture(province_to_region_lut, province_lut_uv(province));
+    return floor(encoded.r * 255.0 + 0.5) + floor(encoded.g * 255.0 + 0.5) * 256.0;
+}
+float nation_of(float province) {
+    if (province < 0.5) return 0.0;
+    vec4 encoded = texture(province_to_nation_lut, province_lut_uv(province));
+    return floor(encoded.r * 255.0 + 0.5) + floor(encoded.g * 255.0 + 0.5) * 256.0;
 }
 
 /// A number between zero and one that depends only on where you are, and looks like nothing.
@@ -491,87 +508,116 @@ float boundary_coverage(sampler2D ids, vec2 uv, bool smooth_edges, out float nea
     return coverage;
 }
 
-/// The country a map cell belongs to NOW. The id map was drawn from the authored world and is
-/// never rewritten - it is sixteen million cells - so a province a peace signed over still
-/// says its old owner in it. Everything drawn off the country id (the border stroke, the
-/// highlighted country, the map modes) goes through this instead, and a province whose owner
-/// has moved answers with its new one.
+/// The country a map cell belongs to NOW. Derived directly from the lossless province_ids
+/// raster via the compact 256x256 province_to_nation_lut (updated incrementally on ownership
+/// changes), eliminating the redundant 5760x2880 region_ids and nation_ids textures.
 float nation_at(vec2 cell, vec2 size) {
-    float nation = id_at(nation_ids, cell, size);
-    if (nation < 0.5 || owners_moved < 0.5) return nation;
     float province = id_at(province_ids, cell, size);
-    if (province < 0.5) return nation;
-    float low = mod(province, 256.0);
-    float high = floor(province / 256.0);
-    vec4 moved = texture(province_owner_ids, (vec2(low, high) + vec2(0.5)) / 256.0);
-    return moved.b > 0.5 ? floor(moved.r * 255.0 + 0.5) + floor(moved.g * 255.0 + 0.5) * 256.0 : nation;
+    return nation_of(province);
 }
 
-/// boundary_coverage, for countries: the same reconstruction, read through nation_at.
-vec4 nation_row(vec2 cell, vec2 size) {
-    return vec4(nation_at(cell + vec2(-1.0, 0.0), size), nation_at(cell, size),
-                nation_at(cell + vec2(1.0, 0.0), size), nation_at(cell + vec2(2.0, 0.0), size));
-}
-
-float nation_at_cached(vec2 cell, vec2 size, inout float cache_prov, inout float cache_moved_flag, inout float cache_moved_owner) {
-    float nation = id_at(nation_ids, cell, size);
-    if (nation < 0.5 || owners_moved < 0.5) return nation;
+float nation_at_cached(vec2 cell, vec2 size, inout float cache_prov, inout float cache_nation) {
     float province = id_at(province_ids, cell, size);
-    if (province < 0.5) return nation;
+    if (province < 0.5) return 0.0;
     if (abs(province - cache_prov) >= 0.5) {
-        float low = mod(province, 256.0);
-        float high = floor(province / 256.0);
-        vec4 moved = texture(province_owner_ids, (vec2(low, high) + vec2(0.5)) / 256.0);
         cache_prov = province;
-        cache_moved_flag = moved.b;
-        cache_moved_owner = floor(moved.r * 255.0 + 0.5) + floor(moved.g * 255.0 + 0.5) * 256.0;
+        cache_nation = nation_of(province);
     }
-    return cache_moved_flag > 0.5 ? cache_moved_owner : nation;
+    return cache_nation;
 }
 
-vec4 nation_row_cached(vec2 cell, vec2 size, inout float cp, inout float cmf, inout float cmo) {
-    return vec4(nation_at_cached(cell + vec2(-1.0, 0.0), size, cp, cmf, cmo),
-                nation_at_cached(cell, size, cp, cmf, cmo),
-                nation_at_cached(cell + vec2(1.0, 0.0), size, cp, cmf, cmo),
-                nation_at_cached(cell + vec2(2.0, 0.0), size, cp, cmf, cmo));
+vec4 nation_row_cached(vec2 cell, vec2 size, inout float cp, inout float cn) {
+    return vec4(nation_at_cached(cell + vec2(-1.0, 0.0), size, cp, cn),
+                nation_at_cached(cell, size, cp, cn),
+                nation_at_cached(cell + vec2(1.0, 0.0), size, cp, cn),
+                nation_at_cached(cell + vec2(2.0, 0.0), size, cp, cn));
 }
 
-/// What is known beforehand about the four by four cells a boundary is rebuilt from: the country they
-/// all belong to (x), and whether they share only that (y = 1) or province and region as well (2).
-/// Nothing is known (0) as it is written here. The packed Compatibility build's country raster carries the marks,
-/// and a computer has them in a layer of their own (MapIdBlocks): each swaps this body for its own read, so keep the
-/// line spelt exactly as it is.
+float region_at_cached(vec2 cell, vec2 size, inout float cache_prov, inout float cache_region) {
+    float province = id_at(province_ids, cell, size);
+    if (province < 0.5) return 0.0;
+    if (abs(province - cache_prov) >= 0.5) {
+        cache_prov = province;
+        cache_region = region_of(province);
+    }
+    return cache_region;
+}
+
+vec4 region_row_cached(vec2 cell, vec2 size, inout float cp, inout float cr) {
+    return vec4(region_at_cached(cell + vec2(-1.0, 0.0), size, cp, cr),
+                region_at_cached(cell, size, cp, cr),
+                region_at_cached(cell + vec2(1.0, 0.0), size, cp, cr),
+                region_at_cached(cell + vec2(2.0, 0.0), size, cp, cr));
+}
+
+/// What is known beforehand about the four by four cells a boundary is rebuilt from: 0 (nothing known),
+/// 1 (all share initial nation) or 2 (all share one province). Keep the signature exact (PhoneMapShader / MapIdBlocks).
 vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }
-
-/// The country a cell belongs to now, from the two ids the rasters were drawn with (see nation_at).
-float nation_now(float nation, float province) {
-    if (owners_moved < 0.5 || nation < 0.5 || province < 0.5) return nation;
-    vec4 moved = texture(province_owner_ids, (vec2(mod(province, 256.0), floor(province / 256.0)) + vec2(0.5)) / 256.0);
-    return moved.b > 0.5 ? floor(moved.r * 255.0 + 0.5) + floor(moved.g * 255.0 + 0.5) * 256.0 : nation;
-}
 
 /// The same for countries - and, the sea being a country id like any other here, for every
 /// shore on the map as well.
 float nation_coverage(vec2 uv, bool smooth_edges, out float near_id, out float other_id, out float reach) {
-    vec2 size = vec2(textureSize(nation_ids, 0));
+    vec2 size = vec2(textureSize(province_ids, 0));
     vec2 grid = uv * size - vec2(0.5);
     vec2 base_cell = floor(grid);
     vec2 f = grid - base_cell;
     float cp = -1.0;
-    float cmf = 0.0;
-    float cmo = 0.0;
+    float cn = 0.0;
 
     if (smooth_edges) {
-        return resolve_block(nation_row_cached(base_cell + vec2(0.0, -1.0), size, cp, cmf, cmo),
-                             nation_row_cached(base_cell, size, cp, cmf, cmo),
-                             nation_row_cached(base_cell + vec2(0.0, 1.0), size, cp, cmf, cmo),
-                             nation_row_cached(base_cell + vec2(0.0, 2.0), size, cp, cmf, cmo),
+        return resolve_block(nation_row_cached(base_cell + vec2(0.0, -1.0), size, cp, cn),
+                             nation_row_cached(base_cell, size, cp, cn),
+                             nation_row_cached(base_cell + vec2(0.0, 1.0), size, cp, cn),
+                             nation_row_cached(base_cell + vec2(0.0, 2.0), size, cp, cn),
                              f, near_id, other_id, reach);
     }
-    float i00 = nation_at_cached(base_cell, size, cp, cmf, cmo);
-    float i10 = nation_at_cached(base_cell + vec2(1.0, 0.0), size, cp, cmf, cmo);
-    float i01 = nation_at_cached(base_cell + vec2(0.0, 1.0), size, cp, cmf, cmo);
-    float i11 = nation_at_cached(base_cell + vec2(1.0, 1.0), size, cp, cmf, cmo);
+    float i00 = nation_at_cached(base_cell, size, cp, cn);
+    float i10 = nation_at_cached(base_cell + vec2(1.0, 0.0), size, cp, cn);
+    float i01 = nation_at_cached(base_cell + vec2(0.0, 1.0), size, cp, cn);
+    float i11 = nation_at_cached(base_cell + vec2(1.0, 1.0), size, cp, cn);
+
+    float w00 = (1.0 - f.x) * (1.0 - f.y);
+    float w10 = f.x * (1.0 - f.y);
+    float w01 = (1.0 - f.x) * f.y;
+    float w11 = f.x * f.y;
+
+    near_id = f.x < 0.5 ? (f.y < 0.5 ? i00 : i01) : (f.y < 0.5 ? i10 : i11);
+
+    float coverage = 0.0;
+    coverage += abs(i00 - near_id) < 0.5 ? w00 : 0.0;
+    coverage += abs(i10 - near_id) < 0.5 ? w10 : 0.0;
+    coverage += abs(i01 - near_id) < 0.5 ? w01 : 0.0;
+    coverage += abs(i11 - near_id) < 0.5 ? w11 : 0.0;
+
+    other_id = near_id;
+    float claim = 0.0;
+    if (abs(i00 - near_id) >= 0.5 && w00 > claim) { claim = w00; other_id = i00; }
+    if (abs(i10 - near_id) >= 0.5 && w10 > claim) { claim = w10; other_id = i10; }
+    if (abs(i01 - near_id) >= 0.5 && w01 > claim) { claim = w01; other_id = i01; }
+    if (abs(i11 - near_id) >= 0.5 && w11 > claim) { claim = w11; other_id = i11; }
+    reach = abs(coverage - 0.5);
+    return coverage;
+}
+
+float region_coverage(vec2 uv, bool smooth_edges, out float near_id, out float other_id, out float reach) {
+    vec2 size = vec2(textureSize(province_ids, 0));
+    vec2 grid = uv * size - vec2(0.5);
+    vec2 base_cell = floor(grid);
+    vec2 f = grid - base_cell;
+    float cp = -1.0;
+    float cr = 0.0;
+
+    if (smooth_edges) {
+        return resolve_block(region_row_cached(base_cell + vec2(0.0, -1.0), size, cp, cr),
+                             region_row_cached(base_cell, size, cp, cr),
+                             region_row_cached(base_cell + vec2(0.0, 1.0), size, cp, cr),
+                             region_row_cached(base_cell + vec2(0.0, 2.0), size, cp, cr),
+                             f, near_id, other_id, reach);
+    }
+    float i00 = region_at_cached(base_cell, size, cp, cr);
+    float i10 = region_at_cached(base_cell + vec2(1.0, 0.0), size, cp, cr);
+    float i01 = region_at_cached(base_cell + vec2(0.0, 1.0), size, cp, cr);
+    float i11 = region_at_cached(base_cell + vec2(1.0, 1.0), size, cp, cr);
 
     float w00 = (1.0 - f.x) * (1.0 - f.y);
     float w10 = f.x * (1.0 - f.y);
@@ -1121,7 +1167,7 @@ void fragment() {
     //
     // Faded out as the camera pulls back: once a texel is smaller than a pixel the wander
     // would only be a way of making small islands flicker.
-    vec2 id_size = vec2(textureSize(nation_ids, 0));
+    vec2 id_size = vec2(textureSize(province_ids, 0));
     float id_span = max(length(uv_fwidth * id_size), 0.0001);
     // How wide a screen pixel is, measured in coverage. A coverage field crosses from one
     // to zero over about a texel, so a pixel that spans `id_span` texels spans about that
@@ -1139,18 +1185,22 @@ void fragment() {
     // minus a half and a half, in no units at all, so each of the three can scale it into
     // its own texels and they all end up wandering the same way. Computed three times it
     // cost forty hashes a pixel; computed once it costs sixteen.
+    bool fast_mobile = mobile_fast_shader > 0.5;
+    bool fast_mid_far = fast_mobile && (id_span > 0.45 || paper_mix > 0.35 || province_detail < 0.25);
     vec2 map_drift = vec2(0.0);
     bool need_ground_drift = false;
     vec2 map_uv = UV;
     if (map_smoothing > 0.5) {
-        // At 2.6 cells to a pixel the wander below has faded to nothing.
-        bool need_map_wander = id_span < 2.6;
-        bool need_terrain_drift = terrain_ready > 0.5 && !(atlas_look > 0.5 && paper_mix > 0.999 && terrain_mode < 0.5);
-        if (need_map_wander) {
-            map_drift = vec2(grain(UV * id_size * 0.9), grain(UV * id_size * 0.9 + 71.3));
-            map_uv = UV + map_drift * id_wander_texels * (1.0 - smoothstep(0.8, 2.6, id_span)) / id_size;
+        if (!(fast_mobile && id_span > 0.75)) {
+            // At 2.6 cells to a pixel the wander below has faded to nothing.
+            bool need_map_wander = id_span < 2.6;
+            bool need_terrain_drift = terrain_ready > 0.5 && !(atlas_look > 0.5 && paper_mix > 0.999 && terrain_mode < 0.5);
+            if (need_map_wander) {
+                map_drift = vec2(grain(UV * id_size * 0.9), grain(UV * id_size * 0.9 + 71.3));
+                map_uv = UV + map_drift * id_wander_texels * (1.0 - smoothstep(0.8, 2.6, id_span)) / id_size;
+            }
+            need_ground_drift = need_terrain_drift && !need_map_wander;
         }
-        need_ground_drift = need_terrain_drift && !need_map_wander;
     }
 
     // Far away the authored raster is right: a screen pixel covers many map texels and what
@@ -1186,17 +1236,33 @@ void fragment() {
     bool deep_ocean_fast = frontier_ready > 0.5 && frontier_cells_all > 3.5 && political_smooth.a < 0.001 && province < 0.5;
     vec2 id_here = id_block(floor(map_uv * id_size - vec2(0.5)), id_size);
     bool one_province = id_here.y > 1.5;
-    // One country as drawn is one country still where none of its land has changed hands: the table
-    // of moved provinces says so in its spare byte, at the country's own number (MapIdBlocks.MarkMoved).
-    bool one_nation = id_here.y > 0.5 && (owners_moved < 0.5 || texture(province_owner_ids,
-        (vec2(mod(id_here.x, 256.0), floor(id_here.x / 256.0)) + vec2(0.5)) / 256.0).a < 0.5);
+    // One country as drawn is one country still where neither this province nor any province of
+    // that nation moved (MapIdBlocks.MarkMoved + province_to_nation_lut moved bit).
+    bool one_nation = false;
+    if (id_here.y > 0.5 && !one_province) {
+        if (owners_moved < 0.5) {
+            one_nation = true;
+        } else {
+            vec4 nlut = nation_lut_entry(province);
+            if (nlut.b < 0.5) {
+                float base_nat = floor(nlut.r * 255.0 + 0.5) + floor(nlut.g * 255.0 + 0.5) * 256.0;
+                one_nation = base_nat > 0.5
+                    ? texture(province_owner_ids, province_lut_uv(base_nat)).a < 0.5
+                    : (province < 0.5);
+            }
+        }
+    }
     if (one_province || one_nation) {
         // What the rebuild would have answered, without its sixteen reads.
-        near_nation = one_nation ? id_here.x : nation_now(id_here.x, province);
+        near_nation = nation_of(province);
         other_nation = near_nation;
         nation_reach = smooth_edges ? 1.5 : 0.5;
+    } else if (fast_mobile && id_span > 1.35 && detail_mix < 0.15) {
+        near_nation = nation_of(province);
+        other_nation = near_nation;
+        nation_reach = 0.5;
     } else if (!deep_ocean_fast) {
-        nation_cover = nation_coverage(map_uv, smooth_edges, near_nation, other_nation, nation_reach);
+        nation_cover = nation_coverage(map_uv, smooth_edges && !fast_mid_far, near_nation, other_nation, nation_reach);
     }
     float nation_aa = id_aa;
     float nation_share = smoothstep(0.5 - nation_aa, 0.5 + nation_aa, nation_cover);
@@ -1480,7 +1546,11 @@ void fragment() {
                 ground *= mix(1.0, clamp(grain_ratio, 0.6, 1.5), min(terrain_detail * 1.35, 0.6) * province_detail * (1.0 - terrain_polar));
             }
         } else if (!paper_only && political.a > 0.001) {
-            float near_slot;
+            float near_slot = 0.0;
+            if (fast_mid_far) {
+                near_slot = slot_at(terrain_surface, floor(vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0)) * terrain_size), terrain_size);
+                ground = texture(terrain_tiles, vec3(terrain_uv, near_slot)).rgb;
+            } else {
             float other_slot;
             float slot_cover = terrain_coverage(terrain_surface, terrain_lookup, smooth_edges && quality_tier < 0.5, near_slot, other_slot);
             float slot_band = max(terrain_blend_texels * 0.30, slot_span);
@@ -1514,6 +1584,7 @@ void fragment() {
                         : texture(terrain_tiles, vec3(terrain_polar_uv, polar_slot)).rgb;
                 }
                 ground = mix(ground, polar_ground, terrain_polar);
+            }
             }
             // Close-up micro-grain detail: DesktopHigh only (quality_tier < 0.5).
             // Painterly softened scale under political ink so flatlands stay silky; full tactile crispness in bare terrain modes.
@@ -1770,7 +1841,29 @@ void fragment() {
             same_tile = all(equal(tile, river_fetch_cell(river_cell + ivec2(1), river_map_size) / RIVER_TILE_SIDE));
             if (same_tile) shared_origin = river_atlas_origin(tile, river_map_size, river_storage_size);
         }
-        if (!same_tile || shared_origin.x >= 0) {
+        if (!(fast_mobile && river_texel_px > 1.65) && (!same_tile || shared_origin.x >= 0)) {
+            if (fast_mobile && river_texel_px > 0.85) {
+                ivec2 at = ivec2(round(river_point));
+                ivec2 fetch = river_fetch_cell(at, river_map_size);
+                bool ok = true;
+                if (river_packed) {
+                    ivec2 tile = fetch / RIVER_TILE_SIDE;
+                    ivec2 origin = same_tile ? shared_origin : river_atlas_origin(tile, river_map_size, river_storage_size);
+                    if (origin.x < 0) ok = false;
+                    else fetch = origin + fetch - tile * RIVER_TILE_SIDE;
+                }
+                if (ok) {
+                    vec4 entry = texelFetch(river_centre_map, fetch, 0);
+                    if (entry.b > 0.0) {
+                        vec2 course = vec2(at) + (entry.rg * 255.0 - 128.0) / 16.0;
+                        float river_heading = entry.a * PI;
+                        vec2 river_dir = vec2(cos(river_heading), sin(river_heading));
+                        vec2 river_away = river_point - course;
+                        river_centre = abs(river_dir.x * river_away.y - river_dir.y * river_away.x);
+                        river_importance = entry.b;
+                    }
+                }
+            } else
             for (int ry = 0; ry < 2; ry++) {
                 for (int rx = 0; rx < 2; rx++) {
                     ivec2 at = river_cell + ivec2(rx, ry);
@@ -1874,15 +1967,16 @@ void fragment() {
     float region_edge = 0.0;
     float region_line_weight = detail_mix * region_border_opacity * (1.0 - step(0.5, terrain_mode));
     bool need_region_bounds = political.a > 0.001 &&
+        !(fast_mobile && id_span > 0.85 && selection_active < 0.5) &&
         ((id_span < 1.65 && region_line_weight > 0.06) || (selection_active > 0.5 && selected_region_live < 0.5));
     if (need_region_bounds) {
         if (one_province) {
-            near_region = map_id(region_ids, map_uv);
+            near_region = region_of(province);
             other_region_id = near_region;
             region_cover = 1.0;
             region_reach = smooth_edges && quality_tier < 0.5 ? 1.5 : 0.5;
         } else {
-            region_cover = boundary_coverage(region_ids, map_uv, smooth_edges && quality_tier < 0.5, near_region, other_region_id, region_reach);
+            region_cover = region_coverage(map_uv, smooth_edges && !fast_mobile && quality_tier < 0.5, near_region, other_region_id, region_reach);
         }
         // The picked region's edge (23 November 2026, round 2): about two pixels of solid ink on
         // the region's own side of the boundary, clearly heavier than a country border. The
@@ -1900,7 +1994,8 @@ void fragment() {
     float province_distance = 100.0;
     float province_edge = 0.0;
     float province_halo = 0.0;
-    bool need_province_bounds = political.a > 0.001 && (
+    bool need_province_bounds = political.a > 0.001 &&
+        !(fast_mobile && id_span > 0.85 && selection_active < 0.5 && front.r <= 0.002 && occupation_mask(live_control) < 0.5 && lease_mask(live_control) < 0.5) && (
         province_detail > 0.15 ||
         selection_active > 0.5 ||
         front.r > 0.002 ||
@@ -1910,7 +2005,7 @@ void fragment() {
         if (one_province) {
             province_reach = smooth_edges && (quality_tier < 0.5 || id_span < 1.15) ? 1.5 : 0.5;
         } else {
-            province_cover = boundary_coverage(province_ids, map_uv, smooth_edges && (quality_tier < 0.5 || id_span < 1.15), near_province, other_province_id, province_reach);
+            province_cover = boundary_coverage(province_ids, map_uv, smooth_edges && !fast_mid_far && (quality_tier < 0.5 || id_span < 1.15), near_province, other_province_id, province_reach);
         }
         province_distance = province_reach / province_aa;
         float province_width = mix(border_pixels, province_border_pixels, province_detail);
@@ -2207,14 +2302,16 @@ void fragment() {
                 vec2 cities = vec2(0.0);
                 if (world.a > 0.004) {
                     cities = city_light(world.gb, world.a, UV, sun_cos, pixel_km);
-                    vec4 second = texture(province_city2, resource_uv);
-                    if (second.b > 0.004) {
-                        cities += city_light(second.rg, second.b, UV, sun_cos, pixel_km);
-                        vec4 third = texture(province_city3, resource_uv);
-                        if (third.b > 0.004) {
-                            cities += city_light(third.rg, third.b, UV, sun_cos, pixel_km);
-                            vec4 fourth = texture(province_city4, resource_uv);
-                            if (fourth.b > 0.004) cities += city_light(fourth.rg, fourth.b, UV, sun_cos, pixel_km);
+                    if (!fast_mid_far) {
+                        vec4 second = texture(province_city2, resource_uv);
+                        if (second.b > 0.004) {
+                            cities += city_light(second.rg, second.b, UV, sun_cos, pixel_km);
+                            vec4 third = texture(province_city3, resource_uv);
+                            if (third.b > 0.004) {
+                                cities += city_light(third.rg, third.b, UV, sun_cos, pixel_km);
+                                vec4 fourth = texture(province_city4, resource_uv);
+                                if (fourth.b > 0.004) cities += city_light(fourth.rg, fourth.b, UV, sun_cos, pixel_km);
+                            }
                         }
                     }
                 }

@@ -297,7 +297,7 @@ static class MapBootCacheTests
             $"all {gcHits} GCSettings sites guarded for Android/iOS + PlatformNotSupportedException");
 
         // 2. ReducedMap & mobile fast-load contracts in GlobePresentation, GlobeTerrain, DealOrForceGame.
-        var globeSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePresentation.cs"));
+        var globeSrc = ReadGlobePresentationAll(scriptsDir);
         Check(globeSrc.Contains("if (!reducedMap)", StringComparison.Ordinal),
             "GlobePresentation skips HydrologySurfaceData on ReducedMap");
         Check(globeSrc.Contains("Parallel.For(0, politicalHeight", StringComparison.Ordinal),
@@ -437,7 +437,7 @@ static class MapBootCacheTests
             if (r8[i] != rgb8[i * 3]) r8Exact = false;
         Check(r8Exact, "HydrologySurfaceData.BuildLakeSdf R8 matches channel 0 of Build() bit-for-bit");
 
-        var globeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.cs"));
+        var globeSrc = ReadGlobePresentationAll(Path.Combine(root, "Scripts"));
         Check(globeSrc.Contains("Image.Format.R8, result.HydrologyPixels", StringComparison.Ordinal) &&
               globeSrc.Contains("PictureWaters.LakeSdf", StringComparison.Ordinal),
             "GlobePresentation uploads R8 hydrology_map via PictureWaters, which falls back to BuildLakeSdf");
@@ -604,7 +604,7 @@ static class MapBootCacheTests
               !setupSrc.Contains("0.78f", StringComparison.Ordinal),
             "GlobePresentation.Setup caps mobile SubViewport long edge at 1600/2400, uses Msaa2X on High and native 1.0f MobileMedium / 0.82f / 0.50f MobileEffectiveRenderScale bounds");
 
-        var globeSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePresentation.cs"));
+        var globeSrc = ReadGlobePresentationAll(scriptsDir);
         Check(globeSrc.Contains("TryReadHydrology(", StringComparison.Ordinal) &&
               globeSrc.Contains("TryWriteHydrology(", StringComparison.Ordinal) &&
               globeSrc.Contains("CurrentShaderQualityTier() < 0.5f", StringComparison.Ordinal),
@@ -800,10 +800,10 @@ static class MapBootCacheTests
               weatherSrc.Contains("Has(\"map_clouds\")", StringComparison.Ordinal),
             "GlobeWeather defaults CloudsShown to false on IsTouchPrimary while respecting player settings");
 
-        var globeSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePresentation.cs"));
+        var globeSrc = ReadGlobePresentationAll(scriptsDir);
         Check(globeSrc.Contains("TryReadPoliticalRasters(", StringComparison.Ordinal) &&
               globeSrc.Contains("TryWritePoliticalRasters(", StringComparison.Ordinal) &&
-              globeSrc.Contains("UnpackLittleEndianUShorts(", StringComparison.Ordinal) &&
+              globeSrc.Contains("BuildFrontierHoldersFromProvinceIds(", StringComparison.Ordinal) &&
               globeSrc.Contains("_routeVisualAccumulator", StringComparison.Ordinal) &&
               globeSrc.Contains("Speed: >= 7", StringComparison.Ordinal) &&
               globeSrc.Contains("Speed: >= 8", StringComparison.Ordinal) &&
@@ -840,6 +840,13 @@ static class MapBootCacheTests
         Check(visualStyleSrc.Contains("relief_displacement", StringComparison.Ordinal) &&
               globeShaderSrc.Contains("relief_displacement", StringComparison.Ordinal),
             "Desktop PC 3D heightmap relief_displacement remains 100% intact");
+    }
+
+    private static string ReadGlobePresentationAll(string scriptsDir)
+    {
+        var files = Directory.GetFiles(Path.Combine(scriptsDir, "gfx"), "GlobePresentation*.cs");
+        Array.Sort(files, StringComparer.Ordinal);
+        return string.Concat(Array.ConvertAll(files, File.ReadAllText));
     }
 
     private static string FindRepoRoot()

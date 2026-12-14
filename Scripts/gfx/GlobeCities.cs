@@ -1358,21 +1358,25 @@ public sealed partial class GlobePresentation
     private int TakeLabelRoom(Vector2 screen, float mark, float textWidth, float textHeight, int city, out Rect2 room)
     {
         room = default;
-        // The mark and the name beside it, with a little air around both.
-        var width = mark + 5f + textWidth + 4f;
-        var top = screen.Y - textHeight * 0.62f;
-        var right = new Rect2(screen.X - mark * 0.5f - 2f, top, width, textHeight * 1.24f);
-        var left = new Rect2(screen.X + mark * 0.5f + 2f - width, top, width, textHeight * 1.24f);
+        // The mark and the name beside it, with clearance past outline and glyph descenders.
+        var horizontalGap = MathF.Max(5f, 3.5f + textHeight * 0.14f);
+        var halfGlyphHeight = textHeight * 0.72f + textHeight * 0.14f;
+        var fullTextHeight = MathF.Max(textHeight * 1.48f, halfGlyphHeight * 2f);
+        var width = mark + horizontalGap + textWidth + 6f;
+        var top = screen.Y - halfGlyphHeight;
+        var right = new Rect2(screen.X - mark * 0.5f - 2f, top, width, fullTextHeight);
+        var left = new Rect2(screen.X + mark * 0.5f + 2f - width, top, width, fullTextHeight);
         var clearOfLetters = _countryLetterBoxes.Count > 0;
         if (Free(right)) { _cityTaken.Add(room = right); return 1; }
         if (Free(left)) { _cityTaken.Add(room = left); return -1; }
-        // Above and below: the name centred over the mark, the box reaching down (or up) to
-        // take the mark in too.
+        // Above and below: centred horizontally over the mark, clearing descenders ('g', 'y', 'p', 'q')
+        // plus outline cleanly past the dot's outer edge (BUG_HUNT #26).
+        var verticalGap = MathF.Max(4f, textHeight * 0.30f);
         var half = Math.Max(textWidth * 0.5f + 4f, mark * 0.5f + 2f);
-        var tall = textHeight * 1.24f + mark * 0.5f + 2f;
-        var above = new Rect2(screen.X - half, screen.Y + mark * 0.5f + 2f - tall - textHeight * 0.1f, half * 2f, tall + textHeight * 0.1f);
+        var totalHeight = fullTextHeight + verticalGap + mark + 2f;
+        var above = new Rect2(screen.X - half, screen.Y - mark * 0.5f - verticalGap - fullTextHeight, half * 2f, totalHeight);
         if (Free(above)) { _cityTaken.Add(room = above); return 2; }
-        var below = new Rect2(screen.X - half, screen.Y - mark * 0.5f - 2f, half * 2f, tall + textHeight * 0.1f);
+        var below = new Rect2(screen.X - half, screen.Y - mark * 0.5f - 2f, half * 2f, totalHeight);
         if (Free(below)) { _cityTaken.Add(room = below); return -2; }
         // Every side lies on a country's name. A capital still has to be read; a town can wait for a
         // closer look.
@@ -1513,16 +1517,30 @@ public sealed partial class GlobePresentation
     /// <summary>The name set on the side <see cref="TakeLabelRoom"/> found for it.</summary>
     private static void SetLabelSide(CityPin pin, int side, float mark, int fontSize, float textPixels)
     {
-        var toPixels = fontSize / textPixels;
+        var toPixels = fontSize / MathF.Max(textPixels, 0.001f);
+        var scaleToScreen = textPixels / Math.Max(1, fontSize);
+        var outlineScreen = Math.Max(0, pin.CachedOutlineSize) * scaleToScreen;
+        var fontHeightScreen = (pin.CachedFont is not null ? pin.CachedFont.GetHeight(fontSize) : fontSize * 1.42f) * scaleToScreen;
+        // Account for true line ascent/descent height (VerticalAlignment.Center) plus outline so
+        // descenders like 'g' in "Pyongyang" never intersect the city dot at close zoom (BUG_HUNT #26).
+        var halfTextHeightScreen = MathF.Max(fontHeightScreen * 0.5f, textPixels * 0.72f) + outlineScreen;
         var align = side switch
         {
             1 => HorizontalAlignment.Left,
             -1 => HorizontalAlignment.Right,
             _ => HorizontalAlignment.Center
         };
-        var offset = Math.Abs(side) == 1
-            ? new Vector2(side * (mark * 0.5f + 4f) * toPixels, 0f)
-            : new Vector2(0f, Math.Sign(side) * (mark * 0.5f + 2f + textPixels * 0.62f) * toPixels);
+        Vector2 offset;
+        if (Math.Abs(side) == 1)
+        {
+            var horizontalGapScreen = MathF.Max(5f, 3.5f + outlineScreen);
+            offset = new Vector2(side * (mark * 0.5f + horizontalGapScreen) * toPixels, 0f);
+        }
+        else
+        {
+            var verticalGapScreen = MathF.Max(4f, textPixels * 0.30f);
+            offset = new Vector2(0f, Math.Sign(side) * (mark * 0.5f + verticalGapScreen + halfTextHeightScreen) * toPixels);
+        }
         SetPinAlignment(pin, align, offset);
     }
 

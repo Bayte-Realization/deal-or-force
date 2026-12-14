@@ -896,7 +896,8 @@ public sealed partial class GlobePresentation
             var scale = isTouchPrimary
                 ? MobileEffectiveRenderScale(value)
                 : Mathf.Clamp(value, 0.25f, 2f);
-            _restRenderScale = scale;
+            _baseRestRenderScale = scale;
+            _restRenderScale = _touchDragRenderScaleActive ? ComputeTouchDragRenderScale(scale) : scale;
             ApplyRenderScale();
             // Mobile Vulkan uses Bilinear filtering only (FSR1/FSR2 are Forward+ desktop); desktop Vulkan allows FSR1/FSR2.
             var isCompat = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
