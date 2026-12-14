@@ -524,10 +524,7 @@ public static class DemographicCycle
             }
 
             if (changed)
-            {
                 liveDelta += soa.UpdateStateSliceCountParallelSafe(slot, live);
-                soa.MarkStateModifiedBySoa(slot);
-            }
             return changed;
         }
 
@@ -589,7 +586,6 @@ public static class DemographicCycle
             Array.Copy(scratch.WorkSol, 0, soa.RawStandardOfLiving, offset, finalLive);
             Array.Copy(scratch.WorkRad, 0, soa.RawRadicalism, offset, finalLive);
             liveDelta += soa.UpdateStateSliceCountParallelSafe(slot, finalLive);
-            soa.MarkStateModifiedBySoa(slot);
         }
         else
         {

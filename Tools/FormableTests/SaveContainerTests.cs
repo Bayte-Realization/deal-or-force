@@ -87,6 +87,16 @@ static class SaveContainerTests
                 using (var zip = new BrotliStream(output, level, true)) zip.Write(plain);
                 variants["bdf2_" + level.ToString().ToLowerInvariant()] = output.ToArray();
             }
+        using (var output = new MemoryStream())
+        {
+            SaveContainer.Write(output, s => s.Write(plain), campaign.History.Export(), SaveContainer.BrotliCodec, 1, SaveSystem.FormatVersion);
+            var bytes2 = output.ToArray();
+            using var h2Stream = new MemoryStream(bytes2);
+            var h2 = SaveContainer.ReadHeader(h2Stream);
+            Check(h2.Sections.Length == 2 && h2.Find(SaveContainer.PopulationSection) is null,
+                "legacy 2-section BDF3 contains only GraphSection and HistorySection");
+            variants["bdf3_two_sections"] = bytes2;
+        }
         foreach (var (name, bytes) in variants)
         {
             File.WriteAllBytes(Path.Combine(folder, name + ".dofsave"), bytes);

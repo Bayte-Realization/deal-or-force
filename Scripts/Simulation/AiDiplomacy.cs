@@ -39,7 +39,6 @@ public sealed partial class Defines
 
 public static partial class AiStatecraft
 {
-    [ThreadStatic] private static List<(Nation Friend, float Opinion)> _friendlyPairsScratch;
     [ThreadStatic] private static HashSet<int> _touchingRegionsScratch;
     private static HashSet<int> TouchingRegions => _touchingRegionsScratch ??= new();
 

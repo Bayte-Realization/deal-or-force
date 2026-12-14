@@ -297,7 +297,7 @@ public sealed class PopulationSoA
         newCount = Math.Clamp(newCount, 0, _stateCapacities[slot]);
         for (var z = offset + newCount; z < offset + oldCount; z++) ClearDeadRow(z);
         _stateCounts[slot] = newCount;
-        _stateExposed[slot] = 0;
+        Volatile.Write(ref _stateExposed[slot], 0);
         Interlocked.Increment(ref _stateRevisions[slot]);
         return newCount - oldCount;
     }
@@ -823,18 +823,18 @@ public sealed class PopulationSoA
         _stateCounts[slot] = newCount;
         if (mutatedBySoa)
         {
-            _stateExposed[slot] = 0;
-            _stateRevisions[slot] = ++_globalRevision;
+            Volatile.Write(ref _stateExposed[slot], 0);
+            Volatile.Write(ref _stateRevisions[slot], Interlocked.Increment(ref _globalRevision));
         }
         CompactIfHighSlack();
     }
 
-    /// <summary>Mark a state's slice as modified in-place by an SoA kernel or pass.</summary>
+    /// <summary>Mark a state's slice as modified in-place by an SoA kernel or pass (thread-safe).</summary>
     public void MarkStateModifiedBySoa(int slot)
     {
         if ((uint)slot >= (uint)_stateCount) return;
-        _stateExposed[slot] = 0;
-        _stateRevisions[slot] = ++_globalRevision;
+        Volatile.Write(ref _stateExposed[slot], 0);
+        Volatile.Write(ref _stateRevisions[slot], Interlocked.Increment(ref _globalRevision));
     }
 
     /// <summary>Append a new group row to <paramref name="slot"/>, relocating only that state's slice if needed.</summary>
@@ -1025,7 +1025,6 @@ public sealed class PopulationSoA
         }
 
         var cursor = 0;
-        var map = new Dictionary<int, int>(_stateCount);
         snap.EnsureStateArrays(_stateCount, Math.Max(0, _stateSlotByMapIndex.Length - 1));
         snap._stateCount = _stateCount;
         Array.Fill(snap._stateSlotByMapIndex, -1);

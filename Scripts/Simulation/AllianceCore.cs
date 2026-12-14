@@ -181,54 +181,87 @@ public static class AllianceSystem
 
     private sealed class OfferIndex
     {
+        private sealed class OfferSnapshot
+        {
+            public readonly Dictionary<long, DiplomaticRelation> RelRef;
+            public readonly int RelCount, Elapsed, OfferDays, MutVersion, LocalMut;
+            public readonly Dictionary<int, Nation> BestByTarget;
+
+            public OfferSnapshot(
+                Dictionary<long, DiplomaticRelation> relRef,
+                int relCount, int elapsed, int offerDays, int mutVersion, int localMut,
+                Dictionary<int, Nation> bestByTarget)
+            {
+                RelRef = relRef;
+                RelCount = relCount;
+                Elapsed = elapsed;
+                OfferDays = offerDays;
+                MutVersion = mutVersion;
+                LocalMut = localMut;
+                BestByTarget = bestByTarget;
+            }
+        }
+
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, OfferIndex> Cache = new();
-        private Dictionary<long, DiplomaticRelation> _relRef;
-        private int _relCount = -1;
-        private int _elapsed = int.MinValue;
-        private int _offerDays = -1;
-        private int _mutVersion = -1;
-        private readonly Dictionary<int, Nation> _bestByTarget = new(32);
+        private readonly object _gate = new();
+        private volatile OfferSnapshot _snapshot;
+        private int _localMutVersion;
 
         public static Nation FindOfferedTo(Campaign campaign, Nation target)
         {
             var idx = Cache.GetOrCreateValue(campaign);
-            idx.EnsureFresh(campaign);
-            return idx._bestByTarget.TryGetValue(target.Id, out var found) ? found : null;
+            var snap = idx.EnsureFresh(campaign);
+            return snap.BestByTarget.TryGetValue(target.Id, out var found) ? found : null;
         }
 
         internal static void MarkMutated(Campaign campaign)
         {
             if (campaign is not null && Cache.TryGetValue(campaign, out var idx))
-                idx._mutVersion = -1;
+                System.Threading.Interlocked.Increment(ref idx._localMutVersion);
         }
 
-        private void EnsureFresh(Campaign c)
+        private static bool IsFresh(OfferSnapshot s, Campaign c, int offerDays, int mutVer, int localMut) =>
+            s is not null &&
+            ReferenceEquals(s.RelRef, c.Relations) &&
+            s.RelCount == c.Relations.Count &&
+            s.Elapsed == c.ElapsedDays &&
+            s.OfferDays == offerDays &&
+            s.MutVersion == mutVer &&
+            s.LocalMut == localMut;
+
+        private OfferSnapshot EnsureFresh(Campaign c)
         {
             var offerDays = c.Defines.AllianceOfferDays;
-            if (ReferenceEquals(_relRef, c.Relations) &&
-                _relCount == c.Relations.Count &&
-                _elapsed == c.ElapsedDays &&
-                _offerDays == offerDays &&
-                _mutVersion == DiplomaticRelation.ProtectorMutationVersion)
+            var mutVer = DiplomaticRelation.ProtectorMutationVersion;
+            var localMut = System.Threading.Volatile.Read(ref _localMutVersion);
+            var current = _snapshot;
+            if (IsFresh(current, c, offerDays, mutVer, localMut))
+                return current;
+
+            lock (_gate)
             {
-                return;
+                offerDays = c.Defines.AllianceOfferDays;
+                mutVer = DiplomaticRelation.ProtectorMutationVersion;
+                localMut = System.Threading.Volatile.Read(ref _localMutVersion);
+                current = _snapshot;
+                if (IsFresh(current, c, offerDays, mutVer, localMut))
+                    return current;
+
+                var bestByTarget = new Dictionary<int, Nation>(8);
+                foreach (var rel in c.Relations.Values)
+                {
+                    if (rel.AllianceOfferedBy <= 0 || Expired(c, rel)) continue;
+                    var targetId = rel.A == rel.AllianceOfferedBy ? rel.B : (rel.B == rel.AllianceOfferedBy ? rel.A : -1);
+                    if (targetId < 0 || targetId == rel.AllianceOfferedBy) continue;
+                    var sender = c.NationById(rel.AllianceOfferedBy);
+                    if (sender is null) continue;
+                    if (!bestByTarget.TryGetValue(targetId, out var cur) || sender.Id < cur.Id)
+                        bestByTarget[targetId] = sender;
+                }
+                var built = new OfferSnapshot(c.Relations, c.Relations.Count, c.ElapsedDays, offerDays, mutVer, localMut, bestByTarget);
+                _snapshot = built;
+                return built;
             }
-            _bestByTarget.Clear();
-            foreach (var rel in c.Relations.Values)
-            {
-                if (rel.AllianceOfferedBy <= 0 || Expired(c, rel)) continue;
-                var targetId = rel.A == rel.AllianceOfferedBy ? rel.B : (rel.B == rel.AllianceOfferedBy ? rel.A : -1);
-                if (targetId < 0 || targetId == rel.AllianceOfferedBy) continue;
-                var sender = c.NationById(rel.AllianceOfferedBy);
-                if (sender is null) continue;
-                if (!_bestByTarget.TryGetValue(targetId, out var cur) || sender.Id < cur.Id)
-                    _bestByTarget[targetId] = sender;
-            }
-            _relRef = c.Relations;
-            _relCount = c.Relations.Count;
-            _elapsed = c.ElapsedDays;
-            _offerDays = offerDays;
-            _mutVersion = DiplomaticRelation.ProtectorMutationVersion;
         }
     }
 
