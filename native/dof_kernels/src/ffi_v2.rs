@@ -416,6 +416,142 @@ pub unsafe extern "C" fn dof_political_cohorts_drift_v1(
     }
 }
 
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_graph_hierarchical_path_v1(
+    graph: *const DofProvinceGraph,
+    scratch: *mut DofGraphScratch,
+    province_to_state: *const u16,
+    province_count: u32,
+    region_count: u32,
+    controllers: *const u16,
+    passable_bits: *const u64,
+    passable_word_count: u32,
+    own_map_index: u16,
+    start_prov: i32,
+    goal_prov: i32,
+    allow_water: u8,
+    weighted_km: u8,
+    out_path: *mut i32,
+    out_capacity: u32,
+    out_len: *mut u32,
+    out_cost: *mut f32,
+) -> i32 {
+    if graph.is_null()
+        || scratch.is_null()
+        || province_to_state.is_null()
+        || controllers.is_null()
+        || out_path.is_null()
+        || out_len.is_null()
+        || out_cost.is_null()
+    {
+        return -1;
+    }
+    let pw = passable_word_count as usize;
+    if pw > 0 && passable_bits.is_null() {
+        return -1;
+    }
+    let pcnt = province_count as usize;
+    let bits = if pw > 0 { std::slice::from_raw_parts(passable_bits, pw) } else { &[] };
+    match graph::hierarchical_path(
+        &*graph,
+        &mut *scratch,
+        std::slice::from_raw_parts(province_to_state, pcnt),
+        region_count as usize,
+        std::slice::from_raw_parts(controllers, pcnt),
+        bits,
+        own_map_index,
+        start_prov,
+        goal_prov,
+        allow_water != 0,
+        weighted_km != 0,
+        std::slice::from_raw_parts_mut(out_path, out_capacity as usize),
+        &mut *out_cost,
+    ) {
+        Ok(len) => {
+            *out_len = len as u32;
+            0
+        }
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_graph_front_candidates_v1(
+    graph: *const DofProvinceGraph,
+    controllers: *const u16,
+    controller_count: u32,
+    friendly_bits: *const u64,
+    friendly_word_count: u32,
+    foreign_map_index: u16,
+    out_candidates: *mut i32,
+    out_capacity: u32,
+    out_count: *mut u32,
+) -> i32 {
+    if graph.is_null() || controllers.is_null() || out_candidates.is_null() || out_count.is_null() {
+        return -1;
+    }
+    let fw = friendly_word_count as usize;
+    if fw > 0 && friendly_bits.is_null() {
+        return -1;
+    }
+    let fbits = if fw > 0 { std::slice::from_raw_parts(friendly_bits, fw) } else { &[] };
+    match graph::front_candidates(
+        &*graph,
+        std::slice::from_raw_parts(controllers, controller_count as usize),
+        fbits,
+        foreign_map_index,
+        std::slice::from_raw_parts_mut(out_candidates, out_capacity as usize),
+    ) {
+        Ok(cnt) => {
+            *out_count = cnt as u32;
+            0
+        }
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_graph_supply_reach_batch_v1(
+    army_count: u32,
+    army_flags: *const u8,
+    army_hop_dist: *const i32,
+    hub_capacity: *const f32,
+    hub_demand: *const f32,
+    max_hop: i32,
+    hop_falloff: f32,
+    cut_off_floor: f32,
+    out_supply_reach: *mut f32,
+) -> i32 {
+    let n = army_count as usize;
+    if n == 0 {
+        return 0;
+    }
+    if army_flags.is_null()
+        || army_hop_dist.is_null()
+        || hub_capacity.is_null()
+        || hub_demand.is_null()
+        || out_supply_reach.is_null()
+    {
+        return -1;
+    }
+    match graph::supply_reach_batch(
+        std::slice::from_raw_parts(army_flags, n),
+        std::slice::from_raw_parts(army_hop_dist, n),
+        std::slice::from_raw_parts(hub_capacity, n),
+        std::slice::from_raw_parts(hub_demand, n),
+        max_hop,
+        hop_falloff,
+        cut_off_floor,
+        std::slice::from_raw_parts_mut(out_supply_reach, n),
+    ) {
+        Ok(()) => 0,
+        Err(c) => c,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

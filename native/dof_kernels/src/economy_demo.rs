@@ -2480,6 +2480,722 @@ unsafe fn vital_rates_neon(
     i
 }
 
+/// Aggregates per-state labor supply and population-weighted metrics directly over
+/// `PopulationSoA` flat columns using SIMD lane reduction preserving exact scalar order.
+#[allow(clippy::too_many_arguments)]
+pub fn prepare_soa_batch(
+    state_map_index: &[i32],
+    class_and_sector: &[u8],
+    size: &[i64],
+    employment: &[f32],
+    wealth: &[f32],
+    sol: &[f32],
+    radicalism: &[f32],
+    state_map_to_dense: &[i32],
+    workforce_share: f32,
+    upper_weight: f32,
+    out_upper_labor: &mut [f32],
+    out_worker_labor: &mut [f32],
+    out_emp_w: &mut [f32],
+    out_wealth_w: &mut [f32],
+    out_sol_w: &mut [f32],
+    out_rad_w: &mut [f32],
+    out_total_pop: &mut [i64],
+    out_group_count: &mut [i32],
+) -> Result<usize, i32> {
+    let n = state_map_index.len();
+    let sc = out_total_pop.len();
+    if class_and_sector.len() < n
+        || size.len() < n
+        || employment.len() < n
+        || wealth.len() < n
+        || sol.len() < n
+        || radicalism.len() < n
+    {
+        return Err(-2);
+    }
+    if out_upper_labor.len() < sc
+        || out_worker_labor.len() < sc
+        || out_emp_w.len() < sc
+        || out_wealth_w.len() < sc
+        || out_sol_w.len() < sc
+        || out_rad_w.len() < sc
+        || out_group_count.len() < sc
+    {
+        return Err(-3);
+    }
+    out_upper_labor[..sc].fill(0.0);
+    out_worker_labor[..sc].fill(0.0);
+    out_emp_w[..sc].fill(0.0);
+    out_wealth_w[..sc].fill(0.0);
+    out_sol_w[..sc].fill(0.0);
+    out_rad_w[..sc].fill(0.0);
+    out_total_pop[..sc].fill(0);
+    out_group_count[..sc].fill(0);
+    if n == 0 {
+        return Ok(0);
+    }
+
+    let dense_len = state_map_to_dense.len();
+    let wf64 = workforce_share as f64;
+    let mut active = 0usize;
+    let mut i = 0usize;
+
+    while i < n {
+        let m = state_map_index[i];
+        if m < 0 || (m as usize) >= dense_len {
+            i += 1;
+            continue;
+        }
+        let slot_i = state_map_to_dense[m as usize];
+        if slot_i < 0 || (slot_i as usize) >= sc {
+            i += 1;
+            continue;
+        }
+        let slot = slot_i as usize;
+
+        // Fast scan across contiguous run belonging to the same state `m`.
+        let run_start = i;
+        while i < n && state_map_index[i] == m {
+            i += 1;
+        }
+
+        let mut j = run_start;
+        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+        {
+            if std::arch::is_x86_feature_detected!("avx2") && i - j >= 8 {
+                j = unsafe {
+                    prepare_soa_run_avx2(
+                        j,
+                        i,
+                        class_and_sector,
+                        size,
+                        employment,
+                        wealth,
+                        sol,
+                        radicalism,
+                        wf64,
+                        upper_weight,
+                        &mut out_upper_labor[slot],
+                        &mut out_worker_labor[slot],
+                        &mut out_emp_w[slot],
+                        &mut out_wealth_w[slot],
+                        &mut out_sol_w[slot],
+                        &mut out_rad_w[slot],
+                        &mut out_total_pop[slot],
+                        &mut out_group_count[slot],
+                        &mut active,
+                    )
+                };
+            }
+        }
+        #[cfg(target_arch = "aarch64")]
+        {
+            if std::arch::is_aarch64_feature_detected!("neon") && i - j >= 4 {
+                j = unsafe {
+                    prepare_soa_run_neon(
+                        j,
+                        i,
+                        class_and_sector,
+                        size,
+                        employment,
+                        wealth,
+                        sol,
+                        radicalism,
+                        wf64,
+                        upper_weight,
+                        &mut out_upper_labor[slot],
+                        &mut out_worker_labor[slot],
+                        &mut out_emp_w[slot],
+                        &mut out_wealth_w[slot],
+                        &mut out_sol_w[slot],
+                        &mut out_rad_w[slot],
+                        &mut out_total_pop[slot],
+                        &mut out_group_count[slot],
+                        &mut active,
+                    )
+                };
+            }
+        }
+
+        while j < i {
+            let sz = size[j];
+            if sz <= 0 {
+                j += 1;
+                continue;
+            }
+            active += 1;
+            out_total_pop[slot] += sz;
+            out_group_count[slot] += 1;
+
+            let aw = ((sz as f64) * wf64) as f32 * 1e-6f32;
+            if (class_and_sector[j] & 0x0F) == 2 {
+                out_upper_labor[slot] += aw * upper_weight;
+            } else {
+                out_worker_labor[slot] += aw;
+            }
+            let w = sz as f32;
+            out_emp_w[slot] += employment[j] * w;
+            out_wealth_w[slot] += wealth[j] * w;
+            out_sol_w[slot] += sol[j] * w;
+            out_rad_w[slot] += radicalism[j] * w;
+            j += 1;
+        }
+    }
+
+    Ok(active)
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn prepare_soa_run_avx2(
+    mut j: usize,
+    end: usize,
+    cs: &[u8],
+    size: &[i64],
+    emp: &[f32],
+    wealth: &[f32],
+    sol: &[f32],
+    rad: &[f32],
+    wf64: f64,
+    upper_weight: f32,
+    up_lab: &mut f32,
+    wk_lab: &mut f32,
+    ew: &mut f32,
+    ww: &mut f32,
+    sw: &mut f32,
+    rw: &mut f32,
+    pop_sum: &mut i64,
+    grp_cnt: &mut i32,
+    active: &mut usize,
+) -> usize {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::*;
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::*;
+
+    let mut ew_buf = [0.0f32; 8];
+    let mut ww_buf = [0.0f32; 8];
+    let mut sw_buf = [0.0f32; 8];
+    let mut rw_buf = [0.0f32; 8];
+    let mut aw_buf = [0.0f32; 8];
+    let c_1e6 = _mm256_set1_ps(1e-6f32);
+
+    while j + 8 <= end {
+        let mut all_pos = true;
+        let mut wf_pre = [0.0f32; 8];
+        let mut sz_f = [0.0f32; 8];
+        for k in 0..8 {
+            let sz = size[j + k];
+            if sz <= 0 {
+                all_pos = false;
+                break;
+            }
+            wf_pre[k] = ((sz as f64) * wf64) as f32;
+            sz_f[k] = sz as f32;
+        }
+        if !all_pos {
+            break;
+        }
+
+        let w_v = _mm256_loadu_ps(sz_f.as_ptr());
+        let aw_v = _mm256_mul_ps(_mm256_loadu_ps(wf_pre.as_ptr()), c_1e6);
+        let e_v = _mm256_mul_ps(_mm256_loadu_ps(emp.as_ptr().add(j)), w_v);
+        let wl_v = _mm256_mul_ps(_mm256_loadu_ps(wealth.as_ptr().add(j)), w_v);
+        let s_v = _mm256_mul_ps(_mm256_loadu_ps(sol.as_ptr().add(j)), w_v);
+        let r_v = _mm256_mul_ps(_mm256_loadu_ps(rad.as_ptr().add(j)), w_v);
+
+        _mm256_storeu_ps(aw_buf.as_mut_ptr(), aw_v);
+        _mm256_storeu_ps(ew_buf.as_mut_ptr(), e_v);
+        _mm256_storeu_ps(ww_buf.as_mut_ptr(), wl_v);
+        _mm256_storeu_ps(sw_buf.as_mut_ptr(), s_v);
+        _mm256_storeu_ps(rw_buf.as_mut_ptr(), r_v);
+
+        for k in 0..8 {
+            *active += 1;
+            *pop_sum += size[j + k];
+            *grp_cnt += 1;
+            if (cs[j + k] & 0x0F) == 2 {
+                *up_lab += aw_buf[k] * upper_weight;
+            } else {
+                *wk_lab += aw_buf[k];
+            }
+            *ew += ew_buf[k];
+            *ww += ww_buf[k];
+            *sw += sw_buf[k];
+            *rw += rw_buf[k];
+        }
+        j += 8;
+    }
+    j
+}
+
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn prepare_soa_run_neon(
+    mut j: usize,
+    end: usize,
+    cs: &[u8],
+    size: &[i64],
+    emp: &[f32],
+    wealth: &[f32],
+    sol: &[f32],
+    rad: &[f32],
+    wf64: f64,
+    upper_weight: f32,
+    up_lab: &mut f32,
+    wk_lab: &mut f32,
+    ew: &mut f32,
+    ww: &mut f32,
+    sw: &mut f32,
+    rw: &mut f32,
+    pop_sum: &mut i64,
+    grp_cnt: &mut i32,
+    active: &mut usize,
+) -> usize {
+    use std::arch::aarch64::*;
+
+    let mut ew_buf = [0.0f32; 4];
+    let mut ww_buf = [0.0f32; 4];
+    let mut sw_buf = [0.0f32; 4];
+    let mut rw_buf = [0.0f32; 4];
+    let mut aw_buf = [0.0f32; 4];
+    let c_1e6 = vdupq_n_f32(1e-6f32);
+
+    while j + 4 <= end {
+        let mut all_pos = true;
+        let mut wf_pre = [0.0f32; 4];
+        let mut sz_f = [0.0f32; 4];
+        for k in 0..4 {
+            let sz = size[j + k];
+            if sz <= 0 {
+                all_pos = false;
+                break;
+            }
+            wf_pre[k] = ((sz as f64) * wf64) as f32;
+            sz_f[k] = sz as f32;
+        }
+        if !all_pos {
+            break;
+        }
+
+        let w_v = vld1q_f32(sz_f.as_ptr());
+        let aw_v = vmulq_f32(vld1q_f32(wf_pre.as_ptr()), c_1e6);
+        let e_v = vmulq_f32(vld1q_f32(emp.as_ptr().add(j)), w_v);
+        let wl_v = vmulq_f32(vld1q_f32(wealth.as_ptr().add(j)), w_v);
+        let s_v = vmulq_f32(vld1q_f32(sol.as_ptr().add(j)), w_v);
+        let r_v = vmulq_f32(vld1q_f32(rad.as_ptr().add(j)), w_v);
+
+        vst1q_f32(aw_buf.as_mut_ptr(), aw_v);
+        vst1q_f32(ew_buf.as_mut_ptr(), e_v);
+        vst1q_f32(ww_buf.as_mut_ptr(), wl_v);
+        vst1q_f32(sw_buf.as_mut_ptr(), s_v);
+        vst1q_f32(rw_buf.as_mut_ptr(), r_v);
+
+        for k in 0..4 {
+            *active += 1;
+            *pop_sum += size[j + k];
+            *grp_cnt += 1;
+            if (cs[j + k] & 0x0F) == 2 {
+                *up_lab += aw_buf[k] * upper_weight;
+            } else {
+                *wk_lab += aw_buf[k];
+            }
+            *ew += ew_buf[k];
+            *ww += ww_buf[k];
+            *sw += sw_buf[k];
+            *rw += rw_buf[k];
+        }
+        j += 4;
+    }
+    j
+}
+
+/// Aggregates full per-state demographic & class totals directly over `PopulationSoA` columns.
+#[allow(clippy::too_many_arguments)]
+pub fn aggregate_soa_states(
+    state_map_index: &[i32],
+    class_and_sector: &[u8],
+    size: &[i64],
+    employment: &[f32],
+    wealth: &[f32],
+    sol: &[f32],
+    radicalism: &[f32],
+    state_map_to_dense: &[i32],
+    workforce_share: f32,
+    out_total_pop: &mut [i64],
+    out_total_workforce: &mut [i64],
+    out_emp_w: &mut [f64],
+    out_wealth_w: &mut [f64],
+    out_sol_w: &mut [f64],
+    out_rad_w: &mut [f64],
+    out_lower_pop: &mut [i64],
+    out_middle_pop: &mut [i64],
+    out_upper_pop: &mut [i64],
+    out_group_count: &mut [i32],
+) -> Result<usize, i32> {
+    let n = state_map_index.len();
+    let sc = out_total_pop.len();
+    if class_and_sector.len() < n
+        || size.len() < n
+        || employment.len() < n
+        || wealth.len() < n
+        || sol.len() < n
+        || radicalism.len() < n
+    {
+        return Err(-2);
+    }
+    if out_total_workforce.len() < sc
+        || out_emp_w.len() < sc
+        || out_wealth_w.len() < sc
+        || out_sol_w.len() < sc
+        || out_rad_w.len() < sc
+        || out_lower_pop.len() < sc
+        || out_middle_pop.len() < sc
+        || out_upper_pop.len() < sc
+        || out_group_count.len() < sc
+    {
+        return Err(-3);
+    }
+
+    out_total_pop[..sc].fill(0);
+    out_total_workforce[..sc].fill(0);
+    out_emp_w[..sc].fill(0.0);
+    out_wealth_w[..sc].fill(0.0);
+    out_sol_w[..sc].fill(0.0);
+    out_rad_w[..sc].fill(0.0);
+    out_lower_pop[..sc].fill(0);
+    out_middle_pop[..sc].fill(0);
+    out_upper_pop[..sc].fill(0);
+    out_group_count[..sc].fill(0);
+
+    let dense_len = state_map_to_dense.len();
+    let wf64 = workforce_share as f64;
+    let mut active = 0usize;
+
+    for i in 0..n {
+        let m = state_map_index[i];
+        if m < 0 || (m as usize) >= dense_len {
+            continue;
+        }
+        let slot_i = state_map_to_dense[m as usize];
+        if slot_i < 0 || (slot_i as usize) >= sc {
+            continue;
+        }
+        let slot = slot_i as usize;
+        let sz = size[i];
+        if sz <= 0 {
+            continue;
+        }
+        active += 1;
+        out_total_pop[slot] += sz;
+        out_total_workforce[slot] += ((sz as f64) * wf64).round_ties_even() as i64;
+        out_group_count[slot] += 1;
+
+        match class_and_sector[i] & 0x0F {
+            0 => out_lower_pop[slot] += sz,
+            1 => out_middle_pop[slot] += sz,
+            2 => out_upper_pop[slot] += sz,
+            _ => {}
+        }
+
+        let d_sz = sz as f64;
+        out_emp_w[slot] += (employment[i] as f64) * d_sz;
+        out_wealth_w[slot] += (wealth[i] as f64) * d_sz;
+        out_sol_w[slot] += (sol[i] as f64) * d_sz;
+        out_rad_w[slot] += (radicalism[i] as f64) * d_sz;
+    }
+
+    Ok(active)
+}
+
+/// Applies batched weekly SoA demography growth and needs/wealth/radicalism drift cleanly.
+#[allow(clippy::too_many_arguments)]
+pub fn run_soa_demography(
+    state_map_index: &[i32],
+    size: &mut [i64],
+    wealth: &mut [f32],
+    sol: &mut [f32],
+    radicalism: &mut [f32],
+    state_map_to_dense: &[i32],
+    state_growth_rates: &[f64],
+    state_wealth_drift: &[f32],
+    state_sol_target: &[f32],
+    state_rad_drift: &[f32],
+    dt_years: f32,
+) -> Result<(i64, usize), i32> {
+    let n = state_map_index.len();
+    let sc = state_growth_rates.len();
+    if size.len() < n
+        || wealth.len() < n
+        || sol.len() < n
+        || radicalism.len() < n
+        || state_wealth_drift.len() < sc
+        || state_sol_target.len() < sc
+        || state_rad_drift.len() < sc
+    {
+        return Err(-2);
+    }
+    if n == 0 {
+        return Ok((0, 0));
+    }
+
+    let dt = clamp01_f32(dt_years);
+    let blend = m_min_f32(1.0f32, dt * 2.0f32);
+    let dt64 = dt as f64;
+    let dense_len = state_map_to_dense.len();
+    let mut total_pop = 0i64;
+    let mut mutated = 0usize;
+    let mut i = 0usize;
+
+    while i < n {
+        let m = state_map_index[i];
+        if m < 0 || (m as usize) >= dense_len {
+            i += 1;
+            continue;
+        }
+        let slot_i = state_map_to_dense[m as usize];
+        if slot_i < 0 || (slot_i as usize) >= sc {
+            i += 1;
+            continue;
+        }
+        let slot = slot_i as usize;
+        let run_start = i;
+        while i < n && state_map_index[i] == m {
+            i += 1;
+        }
+
+        let rate = state_growth_rates[slot];
+        let w_step = state_wealth_drift[slot] * dt;
+        let sol_t = state_sol_target[slot];
+        let r_step = state_rad_drift[slot] * dt;
+
+        let mut j = run_start;
+        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+        {
+            if std::arch::is_x86_feature_detected!("avx2") && i - j >= 8 {
+                j = unsafe {
+                    run_soa_demography_run_avx2(
+                        j,
+                        i,
+                        size,
+                        wealth,
+                        sol,
+                        radicalism,
+                        rate,
+                        dt64,
+                        w_step,
+                        sol_t,
+                        blend,
+                        r_step,
+                        &mut total_pop,
+                        &mut mutated,
+                    )
+                };
+            }
+        }
+        #[cfg(target_arch = "aarch64")]
+        {
+            if std::arch::is_aarch64_feature_detected!("neon") && i - j >= 4 {
+                j = unsafe {
+                    run_soa_demography_run_neon(
+                        j,
+                        i,
+                        size,
+                        wealth,
+                        sol,
+                        radicalism,
+                        rate,
+                        dt64,
+                        w_step,
+                        sol_t,
+                        blend,
+                        r_step,
+                        &mut total_pop,
+                        &mut mutated,
+                    )
+                };
+            }
+        }
+
+        while j < i {
+            let mut sz = size[j];
+            if sz <= 0 {
+                j += 1;
+                continue;
+            }
+            if rate != 0.0 {
+                let next_sz = (((sz as f64) * (1.0f64 + rate * dt64)).round_ties_even() as i64).max(0);
+                if next_sz != sz {
+                    size[j] = next_sz;
+                    sz = next_sz;
+                }
+            }
+            total_pop += sz;
+            wealth[j] = clamp_f32(wealth[j] + w_step, 0.0f32, 10.0f32);
+            sol[j] = clamp01_f32(sol[j] + (sol_t - sol[j]) * blend);
+            radicalism[j] = clamp01_f32(radicalism[j] + r_step);
+            mutated += 1;
+            j += 1;
+        }
+    }
+
+    Ok((total_pop, mutated))
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn run_soa_demography_run_avx2(
+    mut j: usize,
+    end: usize,
+    size: &mut [i64],
+    wealth: &mut [f32],
+    sol: &mut [f32],
+    rad: &mut [f32],
+    rate: f64,
+    dt64: f64,
+    w_step: f32,
+    sol_t: f32,
+    blend: f32,
+    r_step: f32,
+    total_pop: &mut i64,
+    mutated: &mut usize,
+) -> usize {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::*;
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::*;
+    use crate::simd::x86_avx2::{clamp, clamp01};
+
+    let zero = _mm256_setzero_ps();
+    let ten = _mm256_set1_ps(10.0f32);
+    let ws_v = _mm256_set1_ps(w_step);
+    let st_v = _mm256_set1_ps(sol_t);
+    let bl_v = _mm256_set1_ps(blend);
+    let rs_v = _mm256_set1_ps(r_step);
+    let factor = 1.0f64 + rate * dt64;
+
+    while j + 8 <= end {
+        let mut all_pos = true;
+        for k in 0..8 {
+            if size[j + k] <= 0 {
+                all_pos = false;
+                break;
+            }
+        }
+        if !all_pos {
+            break;
+        }
+        if rate != 0.0 {
+            for k in 0..8 {
+                let sz = size[j + k];
+                let nsz = (((sz as f64) * factor).round_ties_even() as i64).max(0);
+                if nsz != sz {
+                    size[j + k] = nsz;
+                }
+                *total_pop += nsz;
+            }
+        } else {
+            for k in 0..8 {
+                *total_pop += size[j + k];
+            }
+        }
+
+        let w0 = _mm256_loadu_ps(wealth.as_ptr().add(j));
+        let w1 = clamp(_mm256_add_ps(w0, ws_v), zero, ten);
+        _mm256_storeu_ps(wealth.as_mut_ptr().add(j), w1);
+
+        let s0 = _mm256_loadu_ps(sol.as_ptr().add(j));
+        let s1 = clamp01(_mm256_add_ps(s0, _mm256_mul_ps(_mm256_sub_ps(st_v, s0), bl_v)));
+        _mm256_storeu_ps(sol.as_mut_ptr().add(j), s1);
+
+        let r0 = _mm256_loadu_ps(rad.as_ptr().add(j));
+        let r1 = clamp01(_mm256_add_ps(r0, rs_v));
+        _mm256_storeu_ps(rad.as_mut_ptr().add(j), r1);
+
+        *mutated += 8;
+        j += 8;
+    }
+    j
+}
+
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn run_soa_demography_run_neon(
+    mut j: usize,
+    end: usize,
+    size: &mut [i64],
+    wealth: &mut [f32],
+    sol: &mut [f32],
+    rad: &mut [f32],
+    rate: f64,
+    dt64: f64,
+    w_step: f32,
+    sol_t: f32,
+    blend: f32,
+    r_step: f32,
+    total_pop: &mut i64,
+    mutated: &mut usize,
+) -> usize {
+    use std::arch::aarch64::*;
+    use crate::simd::arm64_neon::{clamp, clamp01};
+
+    let zero = vdupq_n_f32(0.0f32);
+    let ten = vdupq_n_f32(10.0f32);
+    let ws_v = vdupq_n_f32(w_step);
+    let st_v = vdupq_n_f32(sol_t);
+    let bl_v = vdupq_n_f32(blend);
+    let rs_v = vdupq_n_f32(r_step);
+    let factor = 1.0f64 + rate * dt64;
+
+    while j + 4 <= end {
+        let mut all_pos = true;
+        for k in 0..4 {
+            if size[j + k] <= 0 {
+                all_pos = false;
+                break;
+            }
+        }
+        if !all_pos {
+            break;
+        }
+        if rate != 0.0 {
+            for k in 0..4 {
+                let sz = size[j + k];
+                let nsz = (((sz as f64) * factor).round_ties_even() as i64).max(0);
+                if nsz != sz {
+                    size[j + k] = nsz;
+                }
+                *total_pop += nsz;
+            }
+        } else {
+            for k in 0..4 {
+                *total_pop += size[j + k];
+            }
+        }
+
+        let w0 = vld1q_f32(wealth.as_ptr().add(j));
+        let w1 = clamp(vaddq_f32(w0, ws_v), zero, ten);
+        vst1q_f32(wealth.as_mut_ptr().add(j), w1);
+
+        let s0 = vld1q_f32(sol.as_ptr().add(j));
+        let s1 = clamp01(vaddq_f32(s0, vmulq_f32(vsubq_f32(st_v, s0), bl_v)));
+        vst1q_f32(sol.as_mut_ptr().add(j), s1);
+
+        let r0 = vld1q_f32(rad.as_ptr().add(j));
+        let r1 = clamp01(vaddq_f32(r0, rs_v));
+        vst1q_f32(rad.as_mut_ptr().add(j), r1);
+
+        *mutated += 4;
+        j += 4;
+    }
+    j
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2674,5 +3390,71 @@ mod tests {
         assert_eq!(round_ties_even_i64(2, 0.5, 0.5), 0);
         assert_eq!(round_ties_even_i64(6, 0.5, 0.5), 2);
         assert_eq!(round_ties_even_i64(10, 0.5, 0.5), 2);
+    }
+
+    #[test]
+    fn soa_prepare_aggregate_demography_match_scalar() {
+        let n = 23usize;
+        let sm: Vec<i32> = (0..n).map(|i| if i < 11 { 1 } else if i < 20 { 2 } else { 3 }).collect();
+        let cs: Vec<u8> = (0..n).map(|i| ((i % 3) as u8) | (((i % 4) as u8) << 4)).collect();
+        let sz_init: Vec<i64> = (0..n).map(|i| 10_000 + (i as i64) * 1_234).collect();
+        let emp: Vec<f32> = (0..n).map(|i| 0.5 + (i % 5) as f32 * 0.08).collect();
+        let wl_init: Vec<f32> = (0..n).map(|i| 0.2 + (i % 7) as f32 * 0.1).collect();
+        let sl_init: Vec<f32> = (0..n).map(|i| 0.3 + (i % 6) as f32 * 0.1).collect();
+        let rd_init: Vec<f32> = (0..n).map(|i| (i % 5) as f32 * 0.07).collect();
+        let dense = [-1, 0, 1, 2];
+
+        let (mut ul, mut wk, mut ew, mut ww, mut sw, mut rw) =
+            (vec![0f32; 3], vec![0f32; 3], vec![0f32; 3], vec![0f32; 3], vec![0f32; 3], vec![0f32; 3]);
+        let (mut tp, mut gc) = (vec![0i64; 3], vec![0i32; 3]);
+        let act = prepare_soa_batch(
+            &sm, &cs, &sz_init, &emp, &wl_init, &sl_init, &rd_init, &dense, 0.62, 0.15,
+            &mut ul, &mut wk, &mut ew, &mut ww, &mut sw, &mut rw, &mut tp, &mut gc,
+        ).unwrap();
+        assert_eq!(act, n);
+
+        let (mut ul_s, mut wk_s, mut ew_s, mut ww_s, mut sw_s, mut rw_s) =
+            (vec![0f32; 3], vec![0f32; 3], vec![0f32; 3], vec![0f32; 3], vec![0f32; 3], vec![0f32; 3]);
+        for i in 0..n {
+            let slot = dense[sm[i] as usize] as usize;
+            let aw = ((sz_init[i] as f64) * 0.62f64) as f32 * 1e-6f32;
+            if (cs[i] & 0x0F) == 2 { ul_s[slot] += aw * 0.15; } else { wk_s[slot] += aw; }
+            let w = sz_init[i] as f32;
+            ew_s[slot] += emp[i] * w;
+            ww_s[slot] += wl_init[i] * w;
+            sw_s[slot] += sl_init[i] * w;
+            rw_s[slot] += rd_init[i] * w;
+        }
+        assert_f32_bit_exact(&ul, &ul_s, "soa.ul");
+        assert_f32_bit_exact(&wk, &wk_s, "soa.wk");
+        assert_f32_bit_exact(&ew, &ew_s, "soa.ew");
+        assert_f32_bit_exact(&ww, &ww_s, "soa.ww");
+        assert_f32_bit_exact(&sw, &sw_s, "soa.sw");
+        assert_f32_bit_exact(&rw, &rw_s, "soa.rw");
+
+        let mut sz_n = sz_init.clone();
+        let mut wl_n = wl_init.clone();
+        let mut sl_n = sl_init.clone();
+        let mut rd_n = rd_init.clone();
+        let gr = [0.02f64, -0.01f64, 0.0f64];
+        let wd = [0.5f32, -0.3f32, 0.1f32];
+        let st = [0.8f32, 0.4f32, 0.6f32];
+        let rdd = [0.1f32, 0.2f32, -0.1f32];
+        let (tot, mut_cnt) = run_soa_demography(
+            &sm, &mut sz_n, &mut wl_n, &mut sl_n, &mut rd_n, &dense, &gr, &wd, &st, &rdd, 7.0 / 365.0,
+        ).unwrap();
+        assert_eq!(mut_cnt, n);
+        assert!(tot > 0);
+        for i in 0..n {
+            let slot = dense[sm[i] as usize] as usize;
+            let dt = 7.0f32 / 365.0f32;
+            let blend = (dt * 2.0f32).min(1.0f32);
+            let ew_f = clamp_f32(wl_init[i] + wd[slot] * dt, 0.0, 10.0);
+            let es_f = clamp01_f32(sl_init[i] + (st[slot] - sl_init[i]) * blend);
+            let er_f = clamp01_f32(rd_init[i] + rdd[slot] * dt);
+            assert_eq!(wl_n[i].to_bits(), ew_f.to_bits());
+            assert_eq!(sl_n[i].to_bits(), es_f.to_bits());
+            assert_eq!(rd_n[i].to_bits(), er_f.to_bits());
+        }
     }
 }

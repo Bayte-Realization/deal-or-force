@@ -65,9 +65,10 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 8 (256): incremental dirty-rect raster plate/frontier & mipmaps
 ///   bit 9 (512): wartime CSR border/occupation/vision & political cohorts kernels
 ///   bit 10 (1024): combat, support & economy batched SIMD kernels
+///   bit 11 (2048): PopulationSoA batch, two-level hierarchy, trade/market/combat/diplomacy wide migration
 #[no_mangle]
 pub extern "C" fn dof_kernels_capabilities() -> u32 {
-    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32;
+    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32;
     let simd = dof_kernels_simd_level();
     if simd == 2 {
         caps |= 16;
@@ -1772,6 +1773,504 @@ pub unsafe extern "C" fn dof_econ_state_week_post_v1(
         std::slice::from_raw_parts(cycle_rad, n),
         std::slice::from_raw_parts_mut(state_sol, n),
         std::slice::from_raw_parts_mut(state_rad, n),
+    ) {
+        Ok(()) => 0,
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_econ_prepare_soa_batch_v1(
+    row_count: u32,
+    state_count: u32,
+    state_map_index: *const i32,
+    class_and_sector: *const u8,
+    size: *const i64,
+    employment: *const f32,
+    wealth: *const f32,
+    sol: *const f32,
+    radicalism: *const f32,
+    state_map_to_dense: *const i32,
+    dense_len: u32,
+    workforce_share: f32,
+    upper_weight: f32,
+    out_upper_labor: *mut f32,
+    out_worker_labor: *mut f32,
+    out_emp_w: *mut f32,
+    out_wealth_w: *mut f32,
+    out_sol_w: *mut f32,
+    out_rad_w: *mut f32,
+    out_total_pop: *mut i64,
+    out_group_count: *mut i32,
+    out_active_rows: *mut u32,
+) -> i32 {
+    let sc = state_count as usize;
+    if sc == 0 {
+        if !out_active_rows.is_null() {
+            *out_active_rows = 0;
+        }
+        return 0;
+    }
+    if out_upper_labor.is_null()
+        || out_worker_labor.is_null()
+        || out_emp_w.is_null()
+        || out_wealth_w.is_null()
+        || out_sol_w.is_null()
+        || out_rad_w.is_null()
+        || out_total_pop.is_null()
+        || out_group_count.is_null()
+    {
+        return -1;
+    }
+    let n = row_count as usize;
+    let dl = dense_len as usize;
+    if n > 0
+        && (state_map_index.is_null()
+            || class_and_sector.is_null()
+            || size.is_null()
+            || employment.is_null()
+            || wealth.is_null()
+            || sol.is_null()
+            || radicalism.is_null()
+            || (dl > 0 && state_map_to_dense.is_null()))
+    {
+        return -1;
+    }
+    let sm = if n > 0 { std::slice::from_raw_parts(state_map_index, n) } else { &[] };
+    let cs = if n > 0 { std::slice::from_raw_parts(class_and_sector, n) } else { &[] };
+    let sz = if n > 0 { std::slice::from_raw_parts(size, n) } else { &[] };
+    let em = if n > 0 { std::slice::from_raw_parts(employment, n) } else { &[] };
+    let wl = if n > 0 { std::slice::from_raw_parts(wealth, n) } else { &[] };
+    let sl = if n > 0 { std::slice::from_raw_parts(sol, n) } else { &[] };
+    let rd = if n > 0 { std::slice::from_raw_parts(radicalism, n) } else { &[] };
+    let ds = if dl > 0 { std::slice::from_raw_parts(state_map_to_dense, dl) } else { &[] };
+    match economy_demo::prepare_soa_batch(
+        sm, cs, sz, em, wl, sl, rd, ds, workforce_share, upper_weight,
+        std::slice::from_raw_parts_mut(out_upper_labor, sc),
+        std::slice::from_raw_parts_mut(out_worker_labor, sc),
+        std::slice::from_raw_parts_mut(out_emp_w, sc),
+        std::slice::from_raw_parts_mut(out_wealth_w, sc),
+        std::slice::from_raw_parts_mut(out_sol_w, sc),
+        std::slice::from_raw_parts_mut(out_rad_w, sc),
+        std::slice::from_raw_parts_mut(out_total_pop, sc),
+        std::slice::from_raw_parts_mut(out_group_count, sc),
+    ) {
+        Ok(active) => {
+            if !out_active_rows.is_null() {
+                *out_active_rows = active as u32;
+            }
+            0
+        }
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_demo_aggregate_soa_states_v1(
+    row_count: u32,
+    state_count: u32,
+    state_map_index: *const i32,
+    class_and_sector: *const u8,
+    size: *const i64,
+    employment: *const f32,
+    wealth: *const f32,
+    sol: *const f32,
+    radicalism: *const f32,
+    state_map_to_dense: *const i32,
+    dense_len: u32,
+    workforce_share: f32,
+    out_total_pop: *mut i64,
+    out_total_workforce: *mut i64,
+    out_emp_w: *mut f64,
+    out_wealth_w: *mut f64,
+    out_sol_w: *mut f64,
+    out_rad_w: *mut f64,
+    out_lower_pop: *mut i64,
+    out_middle_pop: *mut i64,
+    out_upper_pop: *mut i64,
+    out_group_count: *mut i32,
+    out_active_rows: *mut u32,
+) -> i32 {
+    let sc = state_count as usize;
+    if sc == 0 {
+        if !out_active_rows.is_null() {
+            *out_active_rows = 0;
+        }
+        return 0;
+    }
+    if out_total_pop.is_null()
+        || out_total_workforce.is_null()
+        || out_emp_w.is_null()
+        || out_wealth_w.is_null()
+        || out_sol_w.is_null()
+        || out_rad_w.is_null()
+        || out_lower_pop.is_null()
+        || out_middle_pop.is_null()
+        || out_upper_pop.is_null()
+        || out_group_count.is_null()
+    {
+        return -1;
+    }
+    let n = row_count as usize;
+    let dl = dense_len as usize;
+    if n > 0
+        && (state_map_index.is_null()
+            || class_and_sector.is_null()
+            || size.is_null()
+            || employment.is_null()
+            || wealth.is_null()
+            || sol.is_null()
+            || radicalism.is_null()
+            || (dl > 0 && state_map_to_dense.is_null()))
+    {
+        return -1;
+    }
+    let sm = if n > 0 { std::slice::from_raw_parts(state_map_index, n) } else { &[] };
+    let cs = if n > 0 { std::slice::from_raw_parts(class_and_sector, n) } else { &[] };
+    let sz = if n > 0 { std::slice::from_raw_parts(size, n) } else { &[] };
+    let em = if n > 0 { std::slice::from_raw_parts(employment, n) } else { &[] };
+    let wl = if n > 0 { std::slice::from_raw_parts(wealth, n) } else { &[] };
+    let sl = if n > 0 { std::slice::from_raw_parts(sol, n) } else { &[] };
+    let rd = if n > 0 { std::slice::from_raw_parts(radicalism, n) } else { &[] };
+    let ds = if dl > 0 { std::slice::from_raw_parts(state_map_to_dense, dl) } else { &[] };
+    match economy_demo::aggregate_soa_states(
+        sm, cs, sz, em, wl, sl, rd, ds, workforce_share,
+        std::slice::from_raw_parts_mut(out_total_pop, sc),
+        std::slice::from_raw_parts_mut(out_total_workforce, sc),
+        std::slice::from_raw_parts_mut(out_emp_w, sc),
+        std::slice::from_raw_parts_mut(out_wealth_w, sc),
+        std::slice::from_raw_parts_mut(out_sol_w, sc),
+        std::slice::from_raw_parts_mut(out_rad_w, sc),
+        std::slice::from_raw_parts_mut(out_lower_pop, sc),
+        std::slice::from_raw_parts_mut(out_middle_pop, sc),
+        std::slice::from_raw_parts_mut(out_upper_pop, sc),
+        std::slice::from_raw_parts_mut(out_group_count, sc),
+    ) {
+        Ok(active) => {
+            if !out_active_rows.is_null() {
+                *out_active_rows = active as u32;
+            }
+            0
+        }
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_demo_run_soa_demography_v1(
+    row_count: u32,
+    state_count: u32,
+    state_map_index: *const i32,
+    size: *mut i64,
+    wealth: *mut f32,
+    sol: *mut f32,
+    radicalism: *mut f32,
+    state_map_to_dense: *const i32,
+    dense_len: u32,
+    state_growth_rates: *const f64,
+    state_wealth_drift: *const f32,
+    state_sol_target: *const f32,
+    state_rad_drift: *const f32,
+    dt_years: f32,
+    out_total_world_pop: *mut i64,
+    out_mutated_rows: *mut u32,
+) -> i32 {
+    let n = row_count as usize;
+    let sc = state_count as usize;
+    if n == 0 || sc == 0 {
+        if !out_total_world_pop.is_null() {
+            *out_total_world_pop = 0;
+        }
+        if !out_mutated_rows.is_null() {
+            *out_mutated_rows = 0;
+        }
+        return 0;
+    }
+    let dl = dense_len as usize;
+    if state_map_index.is_null()
+        || size.is_null()
+        || wealth.is_null()
+        || sol.is_null()
+        || radicalism.is_null()
+        || (dl > 0 && state_map_to_dense.is_null())
+        || state_growth_rates.is_null()
+        || state_wealth_drift.is_null()
+        || state_sol_target.is_null()
+        || state_rad_drift.is_null()
+    {
+        return -1;
+    }
+    let ds = if dl > 0 { std::slice::from_raw_parts(state_map_to_dense, dl) } else { &[] };
+    match economy_demo::run_soa_demography(
+        std::slice::from_raw_parts(state_map_index, n),
+        std::slice::from_raw_parts_mut(size, n),
+        std::slice::from_raw_parts_mut(wealth, n),
+        std::slice::from_raw_parts_mut(sol, n),
+        std::slice::from_raw_parts_mut(radicalism, n),
+        ds,
+        std::slice::from_raw_parts(state_growth_rates, sc),
+        std::slice::from_raw_parts(state_wealth_drift, sc),
+        std::slice::from_raw_parts(state_sol_target, sc),
+        std::slice::from_raw_parts(state_rad_drift, sc),
+        dt_years,
+    ) {
+        Ok((total, mut_cnt)) => {
+            if !out_total_world_pop.is_null() {
+                *out_total_world_pop = total;
+            }
+            if !out_mutated_rows.is_null() {
+                *out_mutated_rows = mut_cnt as u32;
+            }
+            0
+        }
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_trade_route_matrix_batch_v1(
+    affinity_matrix: *const f32,
+    affinity_len: u32,
+    affinity_stride: u32,
+    buyer_count: u32,
+    buyer_affinity_row: *const i32,
+    buyer_deficit: *mut f32,
+    buyer_max_price: *const f32,
+    seller_count: u32,
+    seller_affinity_col: *const i32,
+    seller_cap: *mut f32,
+    seller_prices: *const f32,
+    sellers_per_good: u32,
+    out_buyer_bought: *mut f32,
+    out_route_buyer: *mut i32,
+    out_route_seller: *mut i32,
+    out_route_volume: *mut f32,
+    out_route_capacity: u32,
+    out_route_count: *mut u32,
+) -> i32 {
+    let bc = buyer_count as usize;
+    let sc = seller_count as usize;
+    if bc == 0 || sc == 0 {
+        if !out_route_count.is_null() {
+            *out_route_count = 0;
+        }
+        return 0;
+    }
+    if affinity_matrix.is_null()
+        || buyer_affinity_row.is_null()
+        || buyer_deficit.is_null()
+        || buyer_max_price.is_null()
+        || seller_affinity_col.is_null()
+        || seller_cap.is_null()
+        || seller_prices.is_null()
+        || out_buyer_bought.is_null()
+        || out_route_buyer.is_null()
+        || out_route_seller.is_null()
+        || out_route_volume.is_null()
+        || out_route_count.is_null()
+    {
+        return -1;
+    }
+    let rcap = out_route_capacity as usize;
+    match trade::route_matrix_batch(
+        std::slice::from_raw_parts(affinity_matrix, affinity_len as usize),
+        affinity_stride as usize,
+        std::slice::from_raw_parts(buyer_affinity_row, bc),
+        std::slice::from_raw_parts(seller_affinity_col, sc),
+        std::slice::from_raw_parts_mut(buyer_deficit, bc),
+        std::slice::from_raw_parts(buyer_max_price, bc),
+        std::slice::from_raw_parts_mut(seller_cap, sc),
+        std::slice::from_raw_parts(seller_prices, sc),
+        sellers_per_good as usize,
+        std::slice::from_raw_parts_mut(out_buyer_bought, bc),
+        std::slice::from_raw_parts_mut(out_route_buyer, rcap),
+        std::slice::from_raw_parts_mut(out_route_seller, rcap),
+        std::slice::from_raw_parts_mut(out_route_volume, rcap),
+    ) {
+        Ok(cnt) => {
+            *out_route_count = cnt as u32;
+            0
+        }
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_market_weekly_supply_demand_v1(
+    good_count: u32,
+    nation_count: u32,
+    nation_stride: u32,
+    base_price: *const f32,
+    demand: *const f32,
+    production: *const f32,
+    imports: *const f32,
+    price: *const f32,
+    out_scarcity_ratio: *mut f32,
+    out_unmet_demand: *mut f32,
+    out_price_pressure: *mut f32,
+) -> i32 {
+    let gc = good_count as usize;
+    let nc = nation_count as usize;
+    let ns = nation_stride as usize;
+    if gc == 0 || nc == 0 {
+        return 0;
+    }
+    if ns < nc {
+        return -2;
+    }
+    let total = match gc.checked_mul(ns) {
+        Some(t) => t,
+        None => return -2,
+    };
+    if base_price.is_null()
+        || demand.is_null()
+        || production.is_null()
+        || imports.is_null()
+        || price.is_null()
+        || out_scarcity_ratio.is_null()
+        || out_unmet_demand.is_null()
+        || out_price_pressure.is_null()
+    {
+        return -1;
+    }
+    match market::weekly_supply_demand_batch(
+        gc,
+        nc,
+        ns,
+        std::slice::from_raw_parts(base_price, gc),
+        std::slice::from_raw_parts(demand, total),
+        std::slice::from_raw_parts(production, total),
+        std::slice::from_raw_parts(imports, total),
+        std::slice::from_raw_parts(price, total),
+        std::slice::from_raw_parts_mut(out_scarcity_ratio, total),
+        std::slice::from_raw_parts_mut(out_unmet_demand, total),
+        std::slice::from_raw_parts_mut(out_price_pressure, total),
+    ) {
+        Ok(()) => 0,
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_combat_frontage_step_v1(
+    battle_count: u32,
+    atk_offence: *const f32,
+    def_protection: *const f32,
+    def_offence: *const f32,
+    atk_protection: *const f32,
+    atk_tactic_org: *const f32,
+    def_tactic_org: *const f32,
+    atk_collapse_mult: *const f32,
+    def_collapse_mult: *const f32,
+    guerrilla_cover: *const f32,
+    base_org_damage: f32,
+    min_org_damage: f32,
+    max_org_damage: f32,
+    max_org_loss_ratio: f32,
+    guerrilla_ambush: f32,
+    out_pressure_def: *mut f32,
+    out_pressure_atk: *mut f32,
+    out_def_org_loss: *mut f32,
+    out_atk_org_loss: *mut f32,
+) -> i32 {
+    let n = battle_count as usize;
+    if n == 0 {
+        return 0;
+    }
+    if atk_offence.is_null()
+        || def_protection.is_null()
+        || def_offence.is_null()
+        || atk_protection.is_null()
+        || atk_tactic_org.is_null()
+        || def_tactic_org.is_null()
+        || atk_collapse_mult.is_null()
+        || def_collapse_mult.is_null()
+        || guerrilla_cover.is_null()
+        || out_pressure_def.is_null()
+        || out_pressure_atk.is_null()
+        || out_def_org_loss.is_null()
+        || out_atk_org_loss.is_null()
+    {
+        return -1;
+    }
+    match combat_support::combat_frontage_step_batch(
+        std::slice::from_raw_parts(atk_offence, n),
+        std::slice::from_raw_parts(def_protection, n),
+        std::slice::from_raw_parts(def_offence, n),
+        std::slice::from_raw_parts(atk_protection, n),
+        std::slice::from_raw_parts(atk_tactic_org, n),
+        std::slice::from_raw_parts(def_tactic_org, n),
+        std::slice::from_raw_parts(atk_collapse_mult, n),
+        std::slice::from_raw_parts(def_collapse_mult, n),
+        std::slice::from_raw_parts(guerrilla_cover, n),
+        base_org_damage,
+        min_org_damage,
+        max_org_damage,
+        max_org_loss_ratio,
+        guerrilla_ambush,
+        std::slice::from_raw_parts_mut(out_pressure_def, n),
+        std::slice::from_raw_parts_mut(out_pressure_atk, n),
+        std::slice::from_raw_parts_mut(out_def_org_loss, n),
+        std::slice::from_raw_parts_mut(out_atk_org_loss, n),
+    ) {
+        Ok(()) => 0,
+        Err(c) => c,
+    }
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_dip_ai_pair_score_batch_v1(
+    pair_count: u32,
+    opinion: *const f32,
+    strength_ratio: *const f32,
+    trade_dep: *const f32,
+    threat: *const f32,
+    bloc_bias: *const f32,
+    flags: *const u8,
+    w_opinion: f32,
+    w_threat: f32,
+    w_trade: f32,
+    w_bloc: f32,
+    w_border: f32,
+    out_ally_score: *mut f32,
+    out_rival_score: *mut f32,
+) -> i32 {
+    let n = pair_count as usize;
+    if n == 0 {
+        return 0;
+    }
+    if opinion.is_null()
+        || strength_ratio.is_null()
+        || trade_dep.is_null()
+        || threat.is_null()
+        || bloc_bias.is_null()
+        || flags.is_null()
+        || out_ally_score.is_null()
+        || out_rival_score.is_null()
+    {
+        return -1;
+    }
+    match diplomacy::ai_pair_score_batch(
+        std::slice::from_raw_parts(opinion, n),
+        std::slice::from_raw_parts(strength_ratio, n),
+        std::slice::from_raw_parts(trade_dep, n),
+        std::slice::from_raw_parts(threat, n),
+        std::slice::from_raw_parts(bloc_bias, n),
+        std::slice::from_raw_parts(flags, n),
+        w_opinion,
+        w_threat,
+        w_trade,
+        w_bloc,
+        w_border,
+        std::slice::from_raw_parts_mut(out_ally_score, n),
+        std::slice::from_raw_parts_mut(out_rival_score, n),
     ) {
         Ok(()) => 0,
         Err(c) => c,

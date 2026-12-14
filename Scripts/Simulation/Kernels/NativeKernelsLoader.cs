@@ -41,6 +41,7 @@ public static partial class NativeKernelsLoader
     public const uint CapIncrementalRaster = 1u << 8;
     public const uint CapWartimeGraph = 1u << 9;
     public const uint CapEconCombat = 1u << 10;
+    public const uint CapWideMigration = 1u << 11;
 
     /// <summary>Allows differential and fallback tests to force the pure-C# path cleanly in-process.</summary>
     public static volatile bool SimulateUnavailableForTests;
@@ -67,6 +68,7 @@ public static partial class NativeKernelsLoader
     public static readonly bool EnableWartimeGraphDefault = ReadEnvFlag("DOF_NATIVE_WARTIME_GRAPH", defaultValue: true);
     public static readonly bool EnablePoliticalCohortsDefault = ReadEnvFlag("DOF_NATIVE_POLITICAL_COHORTS", defaultValue: true);
     public static bool EnableEconCombatDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_ECON_COMBAT", defaultValue: true);
+    public static bool EnableWideMigrationDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_WIDE_MIGRATION", defaultValue: true);
 
     public static bool IsAvailable
     {

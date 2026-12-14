@@ -21,6 +21,79 @@ public static partial class NativeEconomyDemoKernels
 
     [LibraryImport(NativeKernelsLoader.LibraryName)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_econ_prepare_soa_batch_v1(
+        uint rowCount,
+        uint stateCount,
+        int* stateMapIndex,
+        byte* classAndSector,
+        long* size,
+        float* employment,
+        float* wealth,
+        float* sol,
+        float* radicalism,
+        int* stateMapToDense,
+        uint denseLen,
+        float workforceShare,
+        float upperWeight,
+        float* outUpperLabor,
+        float* outWorkerLabor,
+        float* outEmpW,
+        float* outWealthW,
+        float* outSolW,
+        float* outRadW,
+        long* outTotalPop,
+        int* outGroupCount,
+        uint* outActiveRows);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_demo_aggregate_soa_states_v1(
+        uint rowCount,
+        uint stateCount,
+        int* stateMapIndex,
+        byte* classAndSector,
+        long* size,
+        float* employment,
+        float* wealth,
+        float* sol,
+        float* radicalism,
+        int* stateMapToDense,
+        uint denseLen,
+        float workforceShare,
+        long* outTotalPop,
+        long* outTotalWorkforce,
+        double* outEmpW,
+        double* outWealthW,
+        double* outSolW,
+        double* outRadW,
+        long* outLowerPop,
+        long* outMiddlePop,
+        long* outUpperPop,
+        int* outGroupCount,
+        uint* outActiveRows);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_demo_run_soa_demography_v1(
+        uint rowCount,
+        uint stateCount,
+        int* stateMapIndex,
+        long* size,
+        float* wealth,
+        float* sol,
+        float* radicalism,
+        int* stateMapToDense,
+        uint denseLen,
+        double* stateGrowthRates,
+        float* stateWealthDrift,
+        float* stateSolTarget,
+        float* stateRadDrift,
+        float dtYears,
+        long* outTotalWorldPop,
+        uint* outMutatedRows);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static unsafe partial int dof_demo_step_cohorts_batch_v1(
         uint count,
         float* population,
@@ -853,5 +926,545 @@ public static partial class NativeEconomyDemoKernels
                 if (wantRd) outReviewDeaths[i] = Math.Min(pop[i] + rb, (long)Math.Round(pop[i] * (double)death * interval));
             }
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Wave 2 SoA batch kernels over PopulationSoA contiguous arrays.
+    // -------------------------------------------------------------------------
+
+    /// <summary>
+    /// Aggregates per-state labor supply and population-weighted metrics directly over
+    /// <see cref="PopulationSoA"/> without materializing managed <see cref="PopulationGroup"/> lists.
+    /// Returns the number of live cohort rows processed.
+    /// </summary>
+    public static int PrepareSoAEconomyBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        Span<float> outStateUpperLabor,
+        Span<float> outStateWorkerLabor,
+        Span<float> outStateEmployedWeighted,
+        Span<float> outStateWealthWeighted,
+        Span<float> outStateSolWeighted,
+        Span<float> outStateRadWeighted,
+        Span<long> outStateTotalPop,
+        Span<int> outStateGroupCount,
+        float workforceShare = 0.62f,
+        float upperWeight = 0.15f)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativePrepareSoAEconomyBatch(
+                population,
+                stateMapToDenseSlot,
+                outStateUpperLabor,
+                outStateWorkerLabor,
+                outStateEmployedWeighted,
+                outStateWealthWeighted,
+                outStateSolWeighted,
+                outStateRadWeighted,
+                outStateTotalPop,
+                outStateGroupCount,
+                workforceShare,
+                upperWeight,
+                out var nativeActive))
+        {
+            return nativeActive;
+        }
+        return ManagedPrepareSoAEconomyBatch(
+            population,
+            stateMapToDenseSlot,
+            outStateUpperLabor,
+            outStateWorkerLabor,
+            outStateEmployedWeighted,
+            outStateWealthWeighted,
+            outStateSolWeighted,
+            outStateRadWeighted,
+            outStateTotalPop,
+            outStateGroupCount,
+            workforceShare,
+            upperWeight);
+    }
+
+    public static unsafe bool TryNativePrepareSoAEconomyBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        Span<float> outStateUpperLabor,
+        Span<float> outStateWorkerLabor,
+        Span<float> outStateEmployedWeighted,
+        Span<float> outStateWealthWeighted,
+        Span<float> outStateSolWeighted,
+        Span<float> outStateRadWeighted,
+        Span<long> outStateTotalPop,
+        Span<int> outStateGroupCount,
+        float workforceShare,
+        float upperWeight,
+        out int outActiveRows)
+    {
+        outActiveRows = 0;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || population is null)
+            return false;
+
+        var sc = outStateTotalPop.Length;
+        if (outStateUpperLabor.Length < sc || outStateWorkerLabor.Length < sc ||
+            outStateEmployedWeighted.Length < sc || outStateWealthWeighted.Length < sc ||
+            outStateSolWeighted.Length < sc || outStateRadWeighted.Length < sc ||
+            outStateGroupCount.Length < sc)
+            return false;
+
+        var n = population.Count;
+        if (n <= 0 || sc <= 0)
+        {
+            outStateUpperLabor.Clear();
+            outStateWorkerLabor.Clear();
+            outStateEmployedWeighted.Clear();
+            outStateWealthWeighted.Clear();
+            outStateSolWeighted.Clear();
+            outStateRadWeighted.Clear();
+            outStateTotalPop.Clear();
+            outStateGroupCount.Clear();
+            return true;
+        }
+
+        uint active = 0;
+        fixed (int* pMap = population.StateMapIndex)
+        fixed (byte* pCs = population.ClassAndSector)
+        fixed (long* pSz = population.Size)
+        fixed (float* pEmp = population.Employment)
+        fixed (float* pWl = population.Wealth)
+        fixed (float* pSol = population.StandardOfLiving)
+        fixed (float* pRad = population.Radicalism)
+        fixed (int* pDense = stateMapToDenseSlot)
+        fixed (float* pUp = outStateUpperLabor)
+        fixed (float* pWk = outStateWorkerLabor)
+        fixed (float* pEw = outStateEmployedWeighted)
+        fixed (float* pWw = outStateWealthWeighted)
+        fixed (float* pSw = outStateSolWeighted)
+        fixed (float* pRw = outStateRadWeighted)
+        fixed (long* pTp = outStateTotalPop)
+        fixed (int* pGc = outStateGroupCount)
+        {
+            var status = dof_econ_prepare_soa_batch_v1(
+                (uint)n, (uint)sc,
+                pMap, pCs, pSz, pEmp, pWl, pSol, pRad,
+                pDense, (uint)stateMapToDenseSlot.Length,
+                workforceShare, upperWeight,
+                pUp, pWk, pEw, pWw, pSw, pRw, pTp, pGc, &active);
+            if (status != 0) return false;
+        }
+        outActiveRows = (int)active;
+        return true;
+    }
+
+    public static int ManagedPrepareSoAEconomyBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        Span<float> outStateUpperLabor,
+        Span<float> outStateWorkerLabor,
+        Span<float> outStateEmployedWeighted,
+        Span<float> outStateWealthWeighted,
+        Span<float> outStateSolWeighted,
+        Span<float> outStateRadWeighted,
+        Span<long> outStateTotalPop,
+        Span<int> outStateGroupCount,
+        float workforceShare = 0.62f,
+        float upperWeight = 0.15f)
+    {
+        outStateUpperLabor.Clear();
+        outStateWorkerLabor.Clear();
+        outStateEmployedWeighted.Clear();
+        outStateWealthWeighted.Clear();
+        outStateSolWeighted.Clear();
+        outStateRadWeighted.Clear();
+        outStateTotalPop.Clear();
+        outStateGroupCount.Clear();
+
+        if (population is null || population.Count <= 0) return 0;
+
+        var n = population.Count;
+        var map = population.StateMapIndex;
+        var cs = population.ClassAndSector;
+        var size = population.Size;
+        var emp = population.Employment;
+        var wlth = population.Wealth;
+        var sol = population.StandardOfLiving;
+        var rad = population.Radicalism;
+
+        var active = 0;
+        for (var i = 0; i < n; i++)
+        {
+            var m = map[i];
+            if ((uint)m >= (uint)stateMapToDenseSlot.Length) continue;
+            var slot = stateMapToDenseSlot[m];
+            if ((uint)slot >= (uint)outStateTotalPop.Length) continue;
+            var sz = size[i];
+            if (sz <= 0) continue;
+
+            active++;
+            outStateTotalPop[slot] += sz;
+            outStateGroupCount[slot]++;
+
+            var activeWorkforce = (float)(sz * (double)workforceShare) * 1e-6f;
+            var isUpper = PopulationSoA.IsUpper(cs[i]) != 0;
+            if (isUpper)
+                outStateUpperLabor[slot] += activeWorkforce * upperWeight;
+            else
+                outStateWorkerLabor[slot] += activeWorkforce;
+
+            var w = (float)sz;
+            outStateEmployedWeighted[slot] += emp[i] * w;
+            outStateWealthWeighted[slot] += wlth[i] * w;
+            outStateSolWeighted[slot] += sol[i] * w;
+            outStateRadWeighted[slot] += rad[i] * w;
+        }
+        return active;
+    }
+
+    /// <summary>
+    /// Aggregates full per-state demographic &amp; class totals directly from <see cref="PopulationSoA"/>.
+    /// Returns the number of live cohort rows processed.
+    /// </summary>
+    public static int AggregatePopulationByStateBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        Span<long> outTotalPop,
+        Span<long> outTotalWorkforce,
+        Span<double> outWeightedEmployment,
+        Span<double> outWeightedWealth,
+        Span<double> outWeightedSol,
+        Span<double> outWeightedRadicalism,
+        Span<long> outLowerPop,
+        Span<long> outMiddlePop,
+        Span<long> outUpperPop,
+        Span<int> outGroupCount,
+        float workforceShare = 0.62f)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeAggregatePopulationByStateBatch(
+                population,
+                stateMapToDenseSlot,
+                outTotalPop,
+                outTotalWorkforce,
+                outWeightedEmployment,
+                outWeightedWealth,
+                outWeightedSol,
+                outWeightedRadicalism,
+                outLowerPop,
+                outMiddlePop,
+                outUpperPop,
+                outGroupCount,
+                workforceShare,
+                out var nativeActive))
+        {
+            return nativeActive;
+        }
+        return ManagedAggregatePopulationByStateBatch(
+            population,
+            stateMapToDenseSlot,
+            outTotalPop,
+            outTotalWorkforce,
+            outWeightedEmployment,
+            outWeightedWealth,
+            outWeightedSol,
+            outWeightedRadicalism,
+            outLowerPop,
+            outMiddlePop,
+            outUpperPop,
+            outGroupCount,
+            workforceShare);
+    }
+
+    public static unsafe bool TryNativeAggregatePopulationByStateBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        Span<long> outTotalPop,
+        Span<long> outTotalWorkforce,
+        Span<double> outWeightedEmployment,
+        Span<double> outWeightedWealth,
+        Span<double> outWeightedSol,
+        Span<double> outWeightedRadicalism,
+        Span<long> outLowerPop,
+        Span<long> outMiddlePop,
+        Span<long> outUpperPop,
+        Span<int> outGroupCount,
+        float workforceShare,
+        out int outActiveRows)
+    {
+        outActiveRows = 0;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || population is null)
+            return false;
+
+        var sc = outTotalPop.Length;
+        if (outTotalWorkforce.Length < sc || outWeightedEmployment.Length < sc ||
+            outWeightedWealth.Length < sc || outWeightedSol.Length < sc ||
+            outWeightedRadicalism.Length < sc || outLowerPop.Length < sc ||
+            outMiddlePop.Length < sc || outUpperPop.Length < sc ||
+            outGroupCount.Length < sc)
+            return false;
+
+        var n = population.Count;
+        if (n <= 0 || sc <= 0)
+        {
+            outTotalPop.Clear();
+            outTotalWorkforce.Clear();
+            outWeightedEmployment.Clear();
+            outWeightedWealth.Clear();
+            outWeightedSol.Clear();
+            outWeightedRadicalism.Clear();
+            outLowerPop.Clear();
+            outMiddlePop.Clear();
+            outUpperPop.Clear();
+            outGroupCount.Clear();
+            return true;
+        }
+
+        uint active = 0;
+        fixed (int* pMap = population.StateMapIndex)
+        fixed (byte* pCs = population.ClassAndSector)
+        fixed (long* pSz = population.Size)
+        fixed (float* pEmp = population.Employment)
+        fixed (float* pWl = population.Wealth)
+        fixed (float* pSol = population.StandardOfLiving)
+        fixed (float* pRad = population.Radicalism)
+        fixed (int* pDense = stateMapToDenseSlot)
+        fixed (long* pTp = outTotalPop)
+        fixed (long* pTw = outTotalWorkforce)
+        fixed (double* pEw = outWeightedEmployment)
+        fixed (double* pWw = outWeightedWealth)
+        fixed (double* pSw = outWeightedSol)
+        fixed (double* pRw = outWeightedRadicalism)
+        fixed (long* pLo = outLowerPop)
+        fixed (long* pMd = outMiddlePop)
+        fixed (long* pUp = outUpperPop)
+        fixed (int* pGc = outGroupCount)
+        {
+            var status = dof_demo_aggregate_soa_states_v1(
+                (uint)n, (uint)sc,
+                pMap, pCs, pSz, pEmp, pWl, pSol, pRad,
+                pDense, (uint)stateMapToDenseSlot.Length,
+                workforceShare,
+                pTp, pTw, pEw, pWw, pSw, pRw, pLo, pMd, pUp, pGc, &active);
+            if (status != 0) return false;
+        }
+        outActiveRows = (int)active;
+        return true;
+    }
+
+    public static int ManagedAggregatePopulationByStateBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        Span<long> outTotalPop,
+        Span<long> outTotalWorkforce,
+        Span<double> outWeightedEmployment,
+        Span<double> outWeightedWealth,
+        Span<double> outWeightedSol,
+        Span<double> outWeightedRadicalism,
+        Span<long> outLowerPop,
+        Span<long> outMiddlePop,
+        Span<long> outUpperPop,
+        Span<int> outGroupCount,
+        float workforceShare = 0.62f)
+    {
+        outTotalPop.Clear();
+        outTotalWorkforce.Clear();
+        outWeightedEmployment.Clear();
+        outWeightedWealth.Clear();
+        outWeightedSol.Clear();
+        outWeightedRadicalism.Clear();
+        outLowerPop.Clear();
+        outMiddlePop.Clear();
+        outUpperPop.Clear();
+        outGroupCount.Clear();
+
+        if (population is null || population.Count <= 0) return 0;
+
+        var n = population.Count;
+        var map = population.StateMapIndex;
+        var cs = population.ClassAndSector;
+        var size = population.Size;
+        var emp = population.Employment;
+        var wlth = population.Wealth;
+        var sol = population.StandardOfLiving;
+        var rad = population.Radicalism;
+
+        var active = 0;
+        for (var i = 0; i < n; i++)
+        {
+            var m = map[i];
+            if ((uint)m >= (uint)stateMapToDenseSlot.Length) continue;
+            var slot = stateMapToDenseSlot[m];
+            if ((uint)slot >= (uint)outTotalPop.Length) continue;
+            var sz = size[i];
+            if (sz <= 0) continue;
+
+            active++;
+            outTotalPop[slot] += sz;
+            outTotalWorkforce[slot] += (long)Math.Round(sz * (double)workforceShare);
+            outGroupCount[slot]++;
+
+            var sc = PopulationSoA.UnpackClass(cs[i]);
+            if (sc == SocialClass.Lower) outLowerPop[slot] += sz;
+            else if (sc == SocialClass.Middle) outMiddlePop[slot] += sz;
+            else if (sc == SocialClass.Upper) outUpperPop[slot] += sz;
+
+            var dSize = (double)sz;
+            outWeightedEmployment[slot] += emp[i] * dSize;
+            outWeightedWealth[slot] += wlth[i] * dSize;
+            outWeightedSol[slot] += sol[i] * dSize;
+            outWeightedRadicalism[slot] += rad[i] * dSize;
+        }
+        return active;
+    }
+
+    /// <summary>
+    /// Applies deterministic weekly demography growth and needs/wealth/SoL/radicalism drift
+    /// directly across all live rows of <see cref="PopulationSoA"/>.
+    /// Returns the count of mutated rows and total surviving population.
+    /// </summary>
+    public static int RunPopulationDemographyBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        ReadOnlySpan<double> stateGrowthRates,
+        ReadOnlySpan<float> stateWealthDrift,
+        ReadOnlySpan<float> stateSolTarget,
+        ReadOnlySpan<float> stateRadDrift,
+        float dtYears,
+        out long outTotalWorldPopulation,
+        out int outMutatedRows)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeRunPopulationDemographyBatch(
+                population,
+                stateMapToDenseSlot,
+                stateGrowthRates,
+                stateWealthDrift,
+                stateSolTarget,
+                stateRadDrift,
+                dtYears,
+                out outTotalWorldPopulation,
+                out outMutatedRows))
+        {
+            return outMutatedRows;
+        }
+        return ManagedRunPopulationDemographyBatch(
+            population,
+            stateMapToDenseSlot,
+            stateGrowthRates,
+            stateWealthDrift,
+            stateSolTarget,
+            stateRadDrift,
+            dtYears,
+            out outTotalWorldPopulation,
+            out outMutatedRows);
+    }
+
+    public static unsafe bool TryNativeRunPopulationDemographyBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        ReadOnlySpan<double> stateGrowthRates,
+        ReadOnlySpan<float> stateWealthDrift,
+        ReadOnlySpan<float> stateSolTarget,
+        ReadOnlySpan<float> stateRadDrift,
+        float dtYears,
+        out long outTotalWorldPopulation,
+        out int outMutatedRows)
+    {
+        outTotalWorldPopulation = 0;
+        outMutatedRows = 0;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || population is null)
+            return false;
+
+        var sc = stateGrowthRates.Length;
+        if (stateWealthDrift.Length < sc || stateSolTarget.Length < sc || stateRadDrift.Length < sc)
+            return false;
+
+        var n = population.Count;
+        if (n <= 0 || sc <= 0) return true;
+
+        long total = 0;
+        uint mutated = 0;
+        fixed (int* pMap = population.StateMapIndex)
+        fixed (long* pSz = population.Size)
+        fixed (float* pWl = population.Wealth)
+        fixed (float* pSol = population.StandardOfLiving)
+        fixed (float* pRad = population.Radicalism)
+        fixed (int* pDense = stateMapToDenseSlot)
+        fixed (double* pGr = stateGrowthRates)
+        fixed (float* pWd = stateWealthDrift)
+        fixed (float* pSt = stateSolTarget)
+        fixed (float* pRd = stateRadDrift)
+        {
+            var status = dof_demo_run_soa_demography_v1(
+                (uint)n, (uint)sc,
+                pMap, pSz, pWl, pSol, pRad,
+                pDense, (uint)stateMapToDenseSlot.Length,
+                pGr, pWd, pSt, pRd,
+                dtYears,
+                &total, &mutated);
+            if (status != 0) return false;
+        }
+
+        for (var s = 0; s < population.StateCount; s++) population.MarkStateModifiedBySoa(s);
+        outTotalWorldPopulation = total;
+        outMutatedRows = (int)mutated;
+        return true;
+    }
+
+    public static int ManagedRunPopulationDemographyBatch(
+        PopulationSoA population,
+        ReadOnlySpan<int> stateMapToDenseSlot,
+        ReadOnlySpan<double> stateGrowthRates,
+        ReadOnlySpan<float> stateWealthDrift,
+        ReadOnlySpan<float> stateSolTarget,
+        ReadOnlySpan<float> stateRadDrift,
+        float dtYears,
+        out long outTotalWorldPopulation,
+        out int outMutatedRows)
+    {
+        outTotalWorldPopulation = 0;
+        outMutatedRows = 0;
+        if (population is null || population.Count <= 0) return 0;
+
+        var n = population.Count;
+        var map = population.StateMapIndex;
+        var size = population.Size;
+        var wealth = population.Wealth;
+        var sol = population.StandardOfLiving;
+        var rad = population.Radicalism;
+
+        var dt = Math.Clamp(dtYears, 0f, 1f);
+        var blend = Math.Min(1f, dt * 2f);
+        var mutated = 0;
+        long totalPop = 0;
+        for (var i = 0; i < n; i++)
+        {
+            var m = map[i];
+            if ((uint)m >= (uint)stateMapToDenseSlot.Length) continue;
+            var slot = stateMapToDenseSlot[m];
+            if ((uint)slot >= (uint)stateGrowthRates.Length) continue;
+            var sz = size[i];
+            if (sz <= 0) continue;
+
+            var rate = stateGrowthRates[slot];
+            if (rate != 0d)
+            {
+                var nextSz = Math.Max(0L, (long)Math.Round(sz * (1d + rate * dt)));
+                if (nextSz != sz) { size[i] = nextSz; sz = nextSz; }
+            }
+            totalPop += sz;
+
+            var nextW = Math.Clamp(wealth[i] + stateWealthDrift[slot] * dt, 0f, 10f);
+            var targetSol = stateSolTarget[slot];
+            var nextSol = Math.Clamp(sol[i] + (targetSol - sol[i]) * blend, 0f, 1f);
+            var nextRad = Math.Clamp(rad[i] + stateRadDrift[slot] * dt, 0f, 1f);
+
+            wealth[i] = nextW;
+            sol[i] = nextSol;
+            rad[i] = nextRad;
+            mutated++;
+        }
+
+        for (var s = 0; s < population.StateCount; s++) population.MarkStateModifiedBySoa(s);
+        outTotalWorldPopulation = totalPop;
+        outMutatedRows = mutated;
+        return mutated;
     }
 }

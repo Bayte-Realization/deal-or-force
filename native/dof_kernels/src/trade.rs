@@ -602,6 +602,135 @@ unsafe fn compute_affinity_row_neon(
     si
 }
 
+/// Allocates top-K eligible sellers per buyer cleanly across precomputed affinity scores
+/// with strict deterministic `(score desc, seat asc)` tie-breaking, deducting `seller_cap`
+/// and updating buyer imports in-place.
+#[allow(clippy::too_many_arguments)]
+pub fn route_matrix_batch(
+    affinity_matrix: &[f32],
+    affinity_stride: usize,
+    buyer_affinity_row: &[i32],
+    seller_affinity_col: &[i32],
+    buyer_deficit: &mut [f32],
+    buyer_max_price: &[f32],
+    seller_cap: &mut [f32],
+    seller_prices: &[f32],
+    sellers_per_good: usize,
+    out_buyer_bought: &mut [f32],
+    out_route_buyer: &mut [i32],
+    out_route_seller: &mut [i32],
+    out_route_volume: &mut [f32],
+) -> Result<usize, i32> {
+    let b_cnt = buyer_deficit.len();
+    let s_cnt = seller_cap.len();
+    if buyer_affinity_row.len() < b_cnt
+        || buyer_max_price.len() < b_cnt
+        || seller_affinity_col.len() < s_cnt
+        || seller_prices.len() < s_cnt
+    {
+        return Err(-2);
+    }
+    if out_buyer_bought.len() < b_cnt
+        || out_route_buyer.len() != out_route_seller.len()
+        || out_route_buyer.len() != out_route_volume.len()
+    {
+        return Err(-3);
+    }
+    out_buyer_bought[..b_cnt].fill(0.0f32);
+    if b_cnt == 0 || s_cnt == 0 || sellers_per_good == 0 {
+        return Ok(0);
+    }
+
+    let cap_k = sellers_per_good.min(s_cnt);
+    let mut ranked_seats: Vec<i32> = Vec::with_capacity(cap_k);
+    let mut ranked_scores: Vec<f32> = Vec::with_capacity(cap_k);
+    let mut routes_written = 0usize;
+
+    for bi in 0..b_cnt {
+        let mut def = buyer_deficit[bi];
+        if def <= 0.0001f32 {
+            continue;
+        }
+        let a_row = buyer_affinity_row[bi];
+        if a_row < 0 {
+            continue;
+        }
+        let row_base = (a_row as usize) * affinity_stride;
+        if row_base + affinity_stride > affinity_matrix.len() {
+            return Err(-2);
+        }
+        let row_scores = &affinity_matrix[row_base..row_base + affinity_stride];
+        let max_price = buyer_max_price[bi];
+
+        ranked_seats.clear();
+        ranked_scores.clear();
+
+        for si in 0..s_cnt {
+            if seller_cap[si] <= 0.0001f32 || seller_prices[si] > max_price {
+                continue;
+            }
+            let a_col = seller_affinity_col[si];
+            if a_col < 0 || (a_col as usize) >= row_scores.len() {
+                continue;
+            }
+            let sc = row_scores[a_col as usize];
+            if sc <= 0.0001f32 {
+                continue;
+            }
+
+            // Insert deterministically: higher score first, smaller seat index on tie.
+            let mut pos = ranked_scores.len();
+            for idx in 0..ranked_scores.len() {
+                if sc > ranked_scores[idx]
+                    || (sc == ranked_scores[idx] && (si as i32) < ranked_seats[idx])
+                {
+                    pos = idx;
+                    break;
+                }
+            }
+            if ranked_scores.len() < cap_k {
+                ranked_seats.insert(pos, si as i32);
+                ranked_scores.insert(pos, sc);
+            } else if pos < cap_k {
+                ranked_seats.pop();
+                ranked_scores.pop();
+                ranked_seats.insert(pos, si as i32);
+                ranked_scores.insert(pos, sc);
+            }
+        }
+
+        for r in 0..ranked_seats.len() {
+            if def <= 0.0001f32 {
+                break;
+            }
+            let si = ranked_seats[r] as usize;
+            let cap = seller_cap[si];
+            if cap <= 0.0001f32 {
+                continue;
+            }
+            let take = if def < cap { def } else { cap };
+            if take <= 0.0001f32 {
+                continue;
+            }
+            seller_cap[si] = cap - take;
+            def -= take;
+            out_buyer_bought[bi] += take;
+            if routes_written < out_route_buyer.len() {
+                out_route_buyer[routes_written] = bi as i32;
+                out_route_seller[routes_written] = si as i32;
+                out_route_volume[routes_written] = take;
+            }
+            routes_written += 1;
+        }
+        buyer_deficit[bi] = def;
+    }
+
+    if routes_written > out_route_buyer.len() {
+        return Err(-3);
+    }
+    Ok(routes_written)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -683,5 +812,29 @@ mod tests {
                 assert_eq!(out[idx].to_bits(), expected.to_bits(), "b={b}, s={s}");
             }
         }
+    }
+
+    #[test]
+    fn route_matrix_allocates_deterministically() {
+        let aff = [0.2f32, 1.5, 0.8, 0.5, 1.5, 0.9];
+        let b_row = [0i32, 1];
+        let s_col = [0i32, 1, 2];
+        let mut b_def = [10.0f32, 8.0];
+        let b_max = [20.0f32, 15.0];
+        let mut s_cap = [12.0f32, 6.0, 20.0];
+        let s_pr = [10.0f32, 12.0, 14.0];
+        let mut bought = [0.0f32; 2];
+        let (mut rb, mut rs, mut rv) = ([0i32; 8], [0i32; 8], [0.0f32; 8]);
+        let cnt = route_matrix_batch(
+            &aff, 3, &b_row, &s_col, &mut b_def, &b_max, &mut s_cap, &s_pr, 2,
+            &mut bought, &mut rb, &mut rs, &mut rv,
+        )
+        .unwrap();
+        assert_eq!(cnt, 3);
+        assert_eq!(bought[0].to_bits(), 10.0f32.to_bits());
+        assert_eq!(bought[1].to_bits(), 8.0f32.to_bits());
+        assert_eq!((rb[0], rs[0], rv[0]), (0, 1, 6.0));
+        assert_eq!((rb[1], rs[1], rv[1]), (0, 2, 4.0));
+        assert_eq!((rb[2], rs[2], rv[2]), (1, 2, 8.0));
     }
 }

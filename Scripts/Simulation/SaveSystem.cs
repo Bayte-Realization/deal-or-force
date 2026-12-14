@@ -319,7 +319,10 @@ public static partial class SaveSystem
         var history = ExtractAndValidateHistory(root, campaign, payload);
 
         using (SimProfiler.Measure("  save:snapshot"))
+        {
+            payload.OmitStatePopulationGroupsInGraph = !text;
             payload.Isolate(campaign);
+        }
         return new PreparedSave(root, slot, payload, history, metadata, text, campaign.Defines.SaveCompressionThorough);
     }
 
@@ -1126,13 +1129,16 @@ public static partial class SaveSystem
         history ??= own;
         payload.History = new Dictionary<int, List<NationHistorySample>>();
         SaveStringTable.Use(payload.StringTable);
+        var prevSuppress = ScenarioState.SuppressPopulationGroupsJson;
+        if (payload.PopulationSoaSnapshot is not null) ScenarioState.SuppressPopulationGroupsJson = true;
         try
         {
             return SaveContainer.Write(file, graph => JsonSerializer.Serialize(graph, payload, JsonOptions),
-                history, codec, level, FormatVersion);
+                history, payload.PopulationSoaSnapshot, codec, level, FormatVersion);
         }
         finally
         {
+            ScenarioState.SuppressPopulationGroupsJson = prevSuppress;
             payload.History = own;
             SaveStringTable.InternIds = interned;
         }
@@ -1145,9 +1151,10 @@ public static partial class SaveSystem
         using (var scan = SaveContainer.OpenGraph(file, header, leaveOpen: true))
             SaveStringTable.Use(SaveStringTableScanner.Read(scan));
         file.Position = start;
-        var (payload, history) = SaveContainer.Read(file, header,
+        var (payload, history, population) = SaveContainer.ReadWithPopulation(file, header,
             graph => JsonSerializer.Deserialize<CampaignSave>(graph, JsonOptions));
         payload.History = history;
+        payload.PopulationSoaSnapshot = population;
         return payload;
     }
 
@@ -1321,6 +1328,12 @@ public static partial class SaveSystem
         /// <summary>Chapters of event chains still to come (EventChains); absent when there are none.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<ScheduledCampaignEvent> ScheduledEvents;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public EraNormsSaveData EraNorms;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public CharacterPoolSaveData CharacterPool;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<SchemaOverrideRecord> SchemaOverrides;
         public bool NoHumanAuthority;
         public Dictionary<string, string> Settings = new();
         public bool IsPaused;
@@ -1333,6 +1346,8 @@ public static partial class SaveSystem
         public List<int> HumanSeats = new();
         public List<Nation> Nations = new();
         public List<ScenarioState> States = new();
+        [JsonIgnore, NonSerialized] internal PopulationSoA PopulationSoaSnapshot;
+        [JsonIgnore, NonSerialized] internal bool OmitStatePopulationGroupsInGraph;
         public List<Army> Armies = new();
         public List<RecruitmentOrder> Recruitment = new();
         public int NextRecruitmentId = 1;
@@ -1413,6 +1428,8 @@ public static partial class SaveSystem
 
         internal static CampaignSave Capture(Campaign campaign, string modFingerprint, bool includeRelations)
         {
+            campaign.Population.EnsureBound(campaign.States);
+            campaign.Population.FlushExposedStates(campaign.States);
             var save = CaptureCoreHeader(campaign, modFingerprint);
             PopulateCapturedCollections(save, campaign, includeRelations);
             return save;
@@ -1442,7 +1459,9 @@ public static partial class SaveSystem
             NextGrandProjectId = campaign.GrandProjects.Count > 0 || campaign.NextGrandProjectId > 1 ? campaign.NextGrandProjectId : 0,
             WorldSituations = campaign.WorldSituations.Count > 0 ? global::DealOrForce.Simulation.WorldSituations.CaptureSave(campaign) : null,
             NextSituationId = campaign.WorldSituations.Count > 0 || campaign.NextSituationId > 1 ? campaign.NextSituationId : 0,
-            StringTable = SaveStringTable.BuildForStates(campaign.States, campaign.Nations),
+            StringTable = campaign.Population.IsBound
+                ? campaign.Population.BuildSaveStringTable(campaign.Nations)
+                : SaveStringTable.BuildForStates(campaign.States, campaign.Nations),
             ScenarioRules = campaign.ScenarioId != "2024" ? DefinesLayers.ForSave(campaign) : null,
             ScenarioTerritories = new Dictionary<string, int[]>(campaign.ScenarioTerritories),
             Date = campaign.Date,
@@ -1453,6 +1472,9 @@ public static partial class SaveSystem
             CurseDrowned = campaign.CurseDrowned,
             ModState = campaign.ModState.Export(),
             ScheduledEvents = campaign.ScheduledEvents.Count > 0 ? campaign.ScheduledEvents.ToList() : null,
+            EraNorms = campaign.EraNorms.ExportForSave(),
+            CharacterPool = campaign.Characters.ExportForSave(),
+            SchemaOverrides = campaign.EditorSchema.ExportForSave(),
             NoHumanAuthority = campaign.HumanSeats.Count == 0 && HasNoHumanNation(campaign.Nations),
             Settings = new Dictionary<string, string>(campaign.Settings),
             FeatureDefaults = new Dictionary<string, bool>(campaign.Defines.Features),
@@ -1480,6 +1502,7 @@ public static partial class SaveSystem
         {
             save.Nations = new List<Nation>(campaign.Nations);
             save.States = new List<ScenarioState>(campaign.States);
+            save.PopulationSoaSnapshot = campaign.Population.CloneCompactDataOnly();
             save.Armies = new List<Army>(campaign.Armies);
             save.Recruitment = new List<RecruitmentOrder>(campaign.Recruitment);
             save.NextRecruitmentId = campaign.NextRecruitmentId;
@@ -1624,6 +1647,15 @@ public static partial class SaveSystem
                 SaveSnapshotCloner.IsolateDictionaryValues(ScenarioTerritories, visited);
                 SaveSnapshotCloner.IsolateListElements(Nations, visited);
                 SaveSnapshotCloner.IsolateListElements(States, visited);
+                if (OmitStatePopulationGroupsInGraph)
+                {
+                    for (var i = 0; i < States.Count; i++) States[i].DetachPopulationForBinaryWrite();
+                }
+                else if (PopulationSoaSnapshot is not null)
+                {
+                    for (var i = 0; i < States.Count; i++)
+                        States[i].DetachPopulationWithList(PopulationSoaSnapshot.MaterializeStateList(States[i].MapIndex));
+                }
                 SaveSnapshotCloner.IsolateListElements(Armies, visited);
                 SaveSnapshotCloner.IsolateListElements(Recruitment, visited);
                 SaveSnapshotCloner.IsolateListElements(SupportFormations, visited);
@@ -1736,6 +1768,10 @@ public static partial class SaveSystem
         {
             Replace(campaign.Nations, Nations);
             Replace(campaign.States, States);
+            if (PopulationSoaSnapshot is not null)
+                campaign.Population.AdoptFrom(PopulationSoaSnapshot, campaign.States);
+            else
+                campaign.Population.BindAndImportFromStates(campaign.States);
             Replace(campaign.Armies, Armies);
             Replace(campaign.Recruitment, Recruitment);
             campaign.NextRecruitmentId = Math.Max(NextRecruitmentId, campaign.Recruitment.Count == 0 ? 1 : campaign.Recruitment.AsValueEnumerable().Max(static o => o.Id) + 1);
@@ -1813,6 +1849,9 @@ public static partial class SaveSystem
             campaign.ModState.Import(ModState);
             campaign.ScheduledEvents.Clear();
             if (ScheduledEvents is not null) campaign.ScheduledEvents.AddRange(ScheduledEvents.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.EventId)));
+            campaign.EraNorms.RestoreFromSave(EraNorms);
+            campaign.Characters.RestoreFromSave(CharacterPool);
+            campaign.EditorSchema.RestoreFromSave(SchemaOverrides);
             foreach (var (id, value) in Settings) campaign.Settings[id] = value;
             if (DestroyedProvinces is not null) campaign.DestroyedProvinces.UnionWith(DestroyedProvinces);
             if (CrossoverScars is not null) campaign.CrossoverScars.UnionWith(CrossoverScars);

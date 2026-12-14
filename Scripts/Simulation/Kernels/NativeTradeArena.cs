@@ -81,6 +81,28 @@ public sealed partial class NativeTradeArena
         float* outAffinity,
         uint outStride);
 
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_trade_route_matrix_batch_v1(
+        float* affinityMatrix,
+        uint affinityLen,
+        uint affinityStride,
+        uint buyerCount,
+        int* buyerAffinityRow,
+        float* buyerDeficit,
+        float* buyerMaxPrice,
+        uint sellerCount,
+        int* sellerAffinityCol,
+        float* sellerCap,
+        float* sellerPrices,
+        uint sellersPerGood,
+        float* outBuyerBought,
+        int* outRouteBuyer,
+        int* outRouteSeller,
+        float* outRouteVolume,
+        uint outRouteCapacity,
+        uint* outRouteCount);
+
     public static NativeTradeArena? ForCampaign(Campaign? campaign, int maxSlots = 4096)
     {
         if (campaign is null || !NativeKernelsLoader.IsAvailable) return null;
@@ -187,5 +209,189 @@ public sealed partial class NativeTradeArena
                     pOut, (uint)outStride) == 0;
             }
         }
+    }
+
+    /// <summary>Batched top-K deterministic trade route clearing with managed IEEE-754 parity fallback.</summary>
+    public static bool RouteMatrixBatch(
+        ReadOnlySpan<float> affinityMatrix,
+        int affinityStride,
+        ReadOnlySpan<int> buyerAffinityRow,
+        ReadOnlySpan<int> sellerAffinityCol,
+        Span<float> buyerDeficit,
+        ReadOnlySpan<float> buyerMaxPrice,
+        Span<float> sellerCap,
+        ReadOnlySpan<float> sellerPrices,
+        int sellersPerGood,
+        Span<float> outBuyerBought,
+        Span<int> outRouteBuyer,
+        Span<int> outRouteSeller,
+        Span<float> outRouteVolume,
+        out int outRouteCount)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeRouteMatrixBatch(
+                affinityMatrix, affinityStride, buyerAffinityRow, sellerAffinityCol,
+                buyerDeficit, buyerMaxPrice, sellerCap, sellerPrices, sellersPerGood,
+                outBuyerBought, outRouteBuyer, outRouteSeller, outRouteVolume, out outRouteCount))
+        {
+            return true;
+        }
+        ManagedRouteMatrixBatch(
+            affinityMatrix, affinityStride, buyerAffinityRow, sellerAffinityCol,
+            buyerDeficit, buyerMaxPrice, sellerCap, sellerPrices, sellersPerGood,
+            outBuyerBought, outRouteBuyer, outRouteSeller, outRouteVolume, out outRouteCount);
+        return false;
+    }
+
+    public static unsafe bool TryNativeRouteMatrixBatch(
+        ReadOnlySpan<float> affinityMatrix,
+        int affinityStride,
+        ReadOnlySpan<int> buyerAffinityRow,
+        ReadOnlySpan<int> sellerAffinityCol,
+        Span<float> buyerDeficit,
+        ReadOnlySpan<float> buyerMaxPrice,
+        Span<float> sellerCap,
+        ReadOnlySpan<float> sellerPrices,
+        int sellersPerGood,
+        Span<float> outBuyerBought,
+        Span<int> outRouteBuyer,
+        Span<int> outRouteSeller,
+        Span<float> outRouteVolume,
+        out int outRouteCount)
+    {
+        outRouteCount = 0;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
+
+        var bc = buyerDeficit.Length;
+        var sc = sellerCap.Length;
+        if (bc == 0 || sc == 0 || sellersPerGood <= 0)
+        {
+            outBuyerBought[..Math.Min(bc, outBuyerBought.Length)].Clear();
+            return true;
+        }
+        if (affinityStride <= 0 || buyerAffinityRow.Length < bc || buyerMaxPrice.Length < bc ||
+            sellerAffinityCol.Length < sc || sellerPrices.Length < sc || outBuyerBought.Length < bc ||
+            outRouteBuyer.Length != outRouteSeller.Length || outRouteBuyer.Length != outRouteVolume.Length)
+        {
+            return false;
+        }
+
+        uint count = 0;
+        fixed (float* pAff = affinityMatrix)
+        fixed (int* pBrow = buyerAffinityRow)
+        fixed (float* pBdef = buyerDeficit)
+        fixed (float* pBmax = buyerMaxPrice)
+        fixed (int* pScol = sellerAffinityCol)
+        fixed (float* pScap = sellerCap)
+        fixed (float* pSp = sellerPrices)
+        fixed (float* pBought = outBuyerBought)
+        fixed (int* pRb = outRouteBuyer)
+        fixed (int* pRs = outRouteSeller)
+        fixed (float* pRv = outRouteVolume)
+        {
+            var status = dof_trade_route_matrix_batch_v1(
+                pAff, (uint)affinityMatrix.Length, (uint)affinityStride,
+                (uint)bc, pBrow, pBdef, pBmax,
+                (uint)sc, pScol, pScap, pSp, (uint)sellersPerGood,
+                pBought, pRb, pRs, pRv, (uint)outRouteBuyer.Length, &count);
+            if (status != 0) return false;
+        }
+        outRouteCount = (int)count;
+        return true;
+    }
+
+    public static void ManagedRouteMatrixBatch(
+        ReadOnlySpan<float> affinityMatrix,
+        int affinityStride,
+        ReadOnlySpan<int> buyerAffinityRow,
+        ReadOnlySpan<int> sellerAffinityCol,
+        Span<float> buyerDeficit,
+        ReadOnlySpan<float> buyerMaxPrice,
+        Span<float> sellerCap,
+        ReadOnlySpan<float> sellerPrices,
+        int sellersPerGood,
+        Span<float> outBuyerBought,
+        Span<int> outRouteBuyer,
+        Span<int> outRouteSeller,
+        Span<float> outRouteVolume,
+        out int outRouteCount)
+    {
+        var bc = buyerDeficit.Length;
+        var sc = sellerCap.Length;
+        outBuyerBought[..bc].Clear();
+        outRouteCount = 0;
+        if (bc == 0 || sc == 0 || sellersPerGood <= 0) return;
+
+        var capK = Math.Min(sellersPerGood, sc);
+        Span<int> seats = capK <= 64 ? stackalloc int[capK] : new int[capK];
+        Span<float> scores = capK <= 64 ? stackalloc float[capK] : new float[capK];
+        var routesWritten = 0;
+
+        for (var bi = 0; bi < bc; bi++)
+        {
+            var def = buyerDeficit[bi];
+            if (def <= 0.0001f) continue;
+            var aRow = buyerAffinityRow[bi];
+            if (aRow < 0) continue;
+            var rowBase = aRow * affinityStride;
+            if (rowBase + affinityStride > affinityMatrix.Length)
+                throw new ArgumentException("Affinity matrix out of bounds.");
+
+            var maxPrice = buyerMaxPrice[bi];
+            var rLen = 0;
+            for (var si = 0; si < sc; si++)
+            {
+                if (sellerCap[si] <= 0.0001f || sellerPrices[si] > maxPrice) continue;
+                var aCol = sellerAffinityCol[si];
+                if ((uint)aCol >= (uint)affinityStride) continue;
+                var scVal = affinityMatrix[rowBase + aCol];
+                if (scVal <= 0.0001f) continue;
+
+                var pos = rLen;
+                for (var idx = 0; idx < rLen; idx++)
+                {
+                    if (scVal > scores[idx] || (scVal == scores[idx] && si < seats[idx]))
+                    {
+                        pos = idx;
+                        break;
+                    }
+                }
+                if (rLen < capK)
+                {
+                    for (var mv = rLen; mv > pos; mv--) { seats[mv] = seats[mv - 1]; scores[mv] = scores[mv - 1]; }
+                    seats[pos] = si;
+                    scores[pos] = scVal;
+                    rLen++;
+                }
+                else if (pos < capK)
+                {
+                    for (var mv = capK - 1; mv > pos; mv--) { seats[mv] = seats[mv - 1]; scores[mv] = scores[mv - 1]; }
+                    seats[pos] = si;
+                    scores[pos] = scVal;
+                }
+            }
+
+            for (var r = 0; r < rLen; r++)
+            {
+                if (def <= 0.0001f) break;
+                var si = seats[r];
+                var cap = sellerCap[si];
+                if (cap <= 0.0001f) continue;
+                var take = def < cap ? def : cap;
+                if (take <= 0.0001f) continue;
+                sellerCap[si] = cap - take;
+                def -= take;
+                outBuyerBought[bi] += take;
+                if (routesWritten < outRouteBuyer.Length)
+                {
+                    outRouteBuyer[routesWritten] = bi;
+                    outRouteSeller[routesWritten] = si;
+                    outRouteVolume[routesWritten] = take;
+                }
+                routesWritten++;
+            }
+            buyerDeficit[bi] = def;
+        }
+        outRouteCount = routesWritten;
     }
 }

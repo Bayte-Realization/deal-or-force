@@ -150,6 +150,9 @@ public static class PopulationFolding
     /// </summary>
     internal static Shield Prepare(Campaign campaign)
     {
+        var soa = campaign.Population;
+        soa.EnsureBound(campaign.States);
+        soa.FlushExposedStates(campaign.States);
         var shield = Shields.GetValue(campaign, static _ => new Shield());
         if (shield.Day == campaign.ElapsedDays && shield.Regions == campaign.States.Count) return shield;
         shield.Day = campaign.ElapsedDays;
@@ -208,41 +211,43 @@ public static class PopulationFolding
     private static void CountWorld(Campaign campaign, Dictionary<string, (long People, long Largest, int Anchor)> world, int part)
     {
         world.Clear();
+        var soa = campaign.Population;
         var count = campaign.States.Count;
         var end = (int)((part + 1L) * count / WorldParts);
+        var cIds = soa.RawCultureId;
+        var sizes = soa.RawSize;
         for (var index = (int)((long)part * count / WorldParts); index < end; index++)
         {
-            var groups = campaign.States[index]?.PopulationGroups;
-            if (groups is null) continue;
-            // Neighbouring groups hold the same name object: a run is added up before the table
-            // is asked (the same trick as DemographicCycle.Assimilate).
-            string run = null;
+            if (!soa.TryGetStateSlice(index, out var off, out var len) || len == 0) continue;
+            var mapIndex = campaign.States[index].MapIndex;
+            // Neighbouring groups hold the same culture id: accumulate runs cleanly without allocating strings.
+            var hasRun = false;
+            ushort runId = 0;
+            string runName = null;
             long people = 0, largest = 0;
-            for (var g = 0; g <= groups.Count; g++)
+            for (var g = 0; g <= len; g++)
             {
-                var group = g < groups.Count ? groups[g] : null;
-                if (group is not null && (group.Size <= 0 || group.Culture is null)) continue;
-                if (group is not null && ReferenceEquals(group.Culture, run))
+                var sz = g < len ? sizes[off + g] : 0L;
+                var cid = g < len ? cIds[off + g] : (ushort)0;
+                if (g < len && sz <= 0) continue;
+                if (g < len && hasRun && cid == runId)
                 {
-                    people += group.Size;
-                    if (group.Size > largest) largest = group.Size;
+                    people += sz;
+                    if (sz > largest) largest = sz;
                     continue;
                 }
-                if (run is not null)
+                if (hasRun && runName is not null)
                 {
-                    ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(world, run, out var known);
+                    ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(world, runName, out var known);
                     if (!known) entry.Anchor = -1;
                     entry.People += people;
-                    // The first region to hold the largest group keeps the anchor: regions are
-                    // walked in the campaign's order, so this is the same on every machine. The
-                    // anchor is the region's map index, because that is what FoldRegion holds it
-                    // against; the place in this list is another number, and with it the
-                    // exemption fell on whichever region happened to carry that number.
-                    if (largest > entry.Largest) { entry.Largest = largest; entry.Anchor = campaign.States[index].MapIndex; }
+                    if (largest > entry.Largest) { entry.Largest = largest; entry.Anchor = mapIndex; }
                 }
-                if (group is null) break;
-                run = group.Culture;
-                people = largest = group.Size;
+                if (g >= len) break;
+                hasRun = true;
+                runId = cid;
+                runName = soa.GetCulture(cid);
+                people = largest = sz;
             }
         }
     }
@@ -274,8 +279,8 @@ public static class PopulationFolding
     {
         public const int RetainedCapacity = 256;
 
-        public readonly Dictionary<string, int> Cultures = new(StringComparer.OrdinalIgnoreCase);
-        public readonly Dictionary<string, int> Faiths = new(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<ushort, int> Cultures = new();
+        public readonly Dictionary<ushort, int> Faiths = new();
         public readonly Dictionary<long, int> Pairs = new();
         public readonly List<string> CultureNames = new();
         // By group: its size as the region came in, its pair, the next group of the same pair.
@@ -347,19 +352,28 @@ public static class PopulationFolding
         if (!Enabled(campaign)) return 0;
         campaign.NationsByMapIndex();
         var shield = Prepare(campaign);
+        var soa = campaign.Population;
         var before = campaign.FoldedGroups;
-        foreach (var state in campaign.States)
+        var states = campaign.States;
+        for (var slot = 0; slot < states.Count; slot++)
         {
+            var state = states[slot];
             if (state is null || state.Unclaimed || state.Population <= 0) continue;
-            if (FoldRegion(campaign, state, shield)) state.PopulationGroups.RemoveAll(static group => group.Size <= 0);
+            if (!soa.TryGetStateSlice(slot, out var offset, out var count) || count == 0) continue;
+            if (FoldSliceArrays(campaign, state, shield, peoplesToo: true, soa,
+                    soa.RawCultureId, soa.RawReligionId, soa.RawProfessionId, soa.RawClassAndSector,
+                    soa.RawSize, soa.RawEmployment, soa.RawWealth, soa.RawStandardOfLiving, soa.RawRadicalism,
+                    offset, count, out var live))
+            {
+                var delta = soa.UpdateStateSliceCountParallelSafe(slot, live);
+                soa.ApplyLiveCountDelta(delta);
+                soa.MarkStateModifiedBySoa(slot);
+            }
         }
+        soa.CompactIfHighSlackPublic();
         return (int)(campaign.FoldedGroups - before);
     }
 
-    /// <summary>
-    /// One region's slivers folded. Emptied groups are left in the list with nobody in them for
-    /// the caller to drop (DemographicCycle.MoveCultures does that anyway). True if any group was.
-    /// </summary>
     /// <summary>
     /// Whether this is the week a region's slivers of a faith and of a people are looked at
     /// (Defines.FoldPeopleEveryWeeks): one week in so many, and a different one for each region,
@@ -376,24 +390,50 @@ public static class PopulationFolding
     /// <param name="peoplesToo">False in a week that is not this region's turn: only trades are folded.</param>
     internal static bool FoldRegion(Campaign campaign, ScenarioState state, Shield shield, bool peoplesToo = true)
     {
+        if (campaign is null || state is null) return false;
+        var soa = campaign.Population;
+        soa.EnsureBound(campaign.States);
+        var slot = soa.GetStateSlotByMapIndex(state.MapIndex);
+        if (slot < 0) return false;
+        soa.FlushExposedState(slot, state);
+        if (!soa.TryGetStateSlice(slot, out var offset, out var count) || count == 0) return false;
+        if (!FoldSliceArrays(campaign, state, shield, peoplesToo, soa,
+                soa.RawCultureId, soa.RawReligionId, soa.RawProfessionId, soa.RawClassAndSector,
+                soa.RawSize, soa.RawEmployment, soa.RawWealth, soa.RawStandardOfLiving, soa.RawRadicalism,
+                offset, count, out var live))
+            return false;
+        var delta = soa.UpdateStateSliceCountParallelSafe(slot, live);
+        soa.ApplyLiveCountDelta(delta);
+        soa.MarkStateModifiedBySoa(slot);
+        return true;
+    }
+
+    internal static bool FoldSliceArrays(
+        Campaign campaign, ScenarioState state, Shield shield, bool peoplesToo, PopulationSoA soa,
+        ushort[] cul, ushort[] rel, ushort[] pro, byte[] cs, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int count, out int outNewCount)
+    {
+        outNewCount = count;
         var defines = campaign.Defines;
-        var groups = state.PopulationGroups;
-        var count = groups.Count;
         if (count < Math.Max(2, defines.FoldMinRegionGroups)) return false;
 
         long population = 0, smallest = long.MaxValue;
         for (var i = 0; i < count; i++)
         {
-            var size = groups[i].Size;
-            if (size <= 0) continue;
-            population += size;
-            if (size < smallest) smallest = size;
+            var sz = sizeArr[offset + i];
+            if (sz <= 0) continue;
+            population += sz;
+            if (sz < smallest) smallest = sz;
         }
         if (population <= 0) return false;
-        // Both halves of a threshold must hold: few in number and a small share of this region.
-        var tradeLimit = Math.Min(TradeCap(defines), (long)(defines.FoldTradeSliverShare * (double)population));
+
+        // Tighten micro-trade folding in bloated regions (>=32 groups) cleanly without moving protected peoples.
+        var rawTradeLimit = Math.Min(TradeCap(defines), (long)(defines.FoldTradeSliverShare * (double)population));
+        var tradeLimit = count >= 32 && TradeCap(defines) > 0 ? Math.Max(rawTradeLimit, 64L) : rawTradeLimit;
         var peopleLimit = peoplesToo ? Math.Min(PeopleCap(defines), (long)(defines.FoldPeopleSliverShare * (double)population)) : 0;
-        if (smallest > tradeLimit && smallest > peopleLimit) return false;
+        const int MaxRegionPopulationGroups = 64;
+        if (smallest > tradeLimit && smallest > peopleLimit && count <= MaxRegionPopulationGroups) return false;
 
         var pooled = count > Scratch.RetainedCapacity;
         var s = pooled
@@ -404,31 +444,32 @@ public static class PopulationFolding
         {
             s.Cultures.Clear(); s.Faiths.Clear(); s.Pairs.Clear(); s.CultureNames.Clear();
             var pairs = 0;
-            string lastCulture = null, lastFaith = null;
+            ushort lastCid = ushort.MaxValue, lastRid = ushort.MaxValue;
             int cultureId = -1, faithId = -1;
             for (var i = 0; i < count; i++)
             {
-                var group = groups[i];
-                s.Size[i] = group.Size;
+                var idx = offset + i;
+                var sz = sizeArr[idx];
+                s.Size[i] = sz;
                 s.Next[i] = -1;
-                if (group.Size <= 0) { s.Pair[i] = -1; continue; }
-                if (cultureId < 0 || !ReferenceEquals(group.Culture, lastCulture))
+                if (sz <= 0) { s.Pair[i] = -1; continue; }
+                var cid = cul[idx];
+                if (cultureId < 0 || cid != lastCid)
                 {
-                    lastCulture = group.Culture;
-                    var name = lastCulture ?? "";
-                    if (!s.Cultures.TryGetValue(name, out cultureId))
+                    lastCid = cid;
+                    if (!s.Cultures.TryGetValue(cid, out cultureId))
                     {
-                        s.Cultures[name] = cultureId = s.Cultures.Count;
-                        s.CultureNames.Add(name);
+                        s.Cultures[cid] = cultureId = s.Cultures.Count;
+                        s.CultureNames.Add(soa.GetCulture(cid));
                         s.CultureTotal[cultureId] = 0;
                         s.CultureBest[cultureId] = -1;
                     }
                 }
-                if (faithId < 0 || !ReferenceEquals(group.Religion, lastFaith))
+                var rid = rel[idx];
+                if (faithId < 0 || rid != lastRid)
                 {
-                    lastFaith = group.Religion;
-                    var name = lastFaith ?? "";
-                    if (!s.Faiths.TryGetValue(name, out faithId)) s.Faiths[name] = faithId = s.Faiths.Count;
+                    lastRid = rid;
+                    if (!s.Faiths.TryGetValue(rid, out faithId)) s.Faiths[rid] = faithId = s.Faiths.Count;
                 }
                 var key = ((long)cultureId << 20) | (uint)faithId;
                 if (!s.Pairs.TryGetValue(key, out var pair))
@@ -443,54 +484,50 @@ public static class PopulationFolding
                 else s.Next[s.PairLast[pair]] = i;
                 s.PairLast[pair] = i;
                 s.Pair[i] = pair;
-                s.PairTotal[pair] += group.Size;
-                // The largest of the pair; of two the same size, the one that stands first.
-                if (group.Size > s.Size[s.PairBest[pair]]) s.PairBest[pair] = i;
-                s.CultureTotal[cultureId] += group.Size;
+                s.PairTotal[pair] += sz;
+                if (sz > s.Size[s.PairBest[pair]]) s.PairBest[pair] = i;
+                s.CultureTotal[cultureId] += sz;
             }
 
             var folded = 0;
             long tradePeople = 0, faithPeople = 0, culturePeople = 0;
 
-            // 1. Trades. Judged by the sizes the region came in with, so the answer does not depend
-            // on which sliver was met first; the largest of a pair never goes.
             if (tradeLimit > 0 && smallest <= tradeLimit)
             {
                 for (var i = 0; i < count; i++)
                 {
-                    var size = s.Size[i];
-                    if (size <= 0 || size > tradeLimit) continue;
+                    var sz = s.Size[i];
+                    if (sz <= 0 || sz > tradeLimit) continue;
                     var pair = s.Pair[i];
                     var best = s.PairBest[pair];
                     if (best == i) continue;
-                    var mine = groups[i];
-                    // Among those that are no sliver themselves: the largest of the same class in the
-                    // same sector, failing that of the same class, failing that the largest of all.
-                    // Ties go to the group that stands first.
+                    var myCs = cs[offset + i];
+                    var myClass = myCs & 0x0F;
+                    var mySector = myCs >> 4;
                     var host = -1;
                     var sameSector = -1;
                     for (var j = s.PairFirst[pair]; j >= 0; j = s.Next[j])
                     {
-                        if (j == i || s.Size[j] <= tradeLimit || groups[j].Class != mine.Class) continue;
+                        if (j == i || s.Size[j] <= tradeLimit) continue;
+                        var jCs = cs[offset + j];
+                        if ((jCs & 0x0F) != myClass) continue;
                         if (host < 0 || s.Size[j] > s.Size[host]) host = j;
-                        if (groups[j].Sector == mine.Sector && (sameSector < 0 || s.Size[j] > s.Size[sameSector])) sameSector = j;
+                        if ((jCs >> 4) == mySector && (sameSector < 0 || s.Size[j] > s.Size[sameSector])) sameSector = j;
                     }
                     if (sameSector >= 0) host = sameSector;
                     if (host < 0) host = best;
-                    Merge(groups[host], mine);
-                    tradePeople += size;
+                    MergeSoA(sizeArr, emp, wlth, sol, rad, offset + host, offset + i);
+                    tradePeople += sz;
                     folded++;
                 }
             }
 
-            // 2 and 3. A faith's last sliver of a people here, then a people's.
             if (peopleLimit > 0)
             {
                 var any = false;
                 for (var pair = 0; pair < pairs && !any; pair++) any = s.PairTotal[pair] <= peopleLimit;
                 if (any)
                 {
-                    // The largest pair of each people: where its faith-slivers go.
                     for (var pair = 0; pair < pairs; pair++)
                     {
                         var culture = s.PairCulture[pair];
@@ -503,13 +540,12 @@ public static class PopulationFolding
                         var into = s.CultureBest[s.PairCulture[pair]];
                         if (into == pair) continue;
                         var moved = s.PairTotal[pair];
-                        folded += Pour(groups, s, pair, into);
+                        folded += PourSoA(s, pro, cs, sizeArr, emp, wlth, sol, rad, offset, pair, into);
                         s.PairTotal[into] += moved;
                         s.PairTotal[pair] = 0;
                         faithPeople += moved;
                     }
 
-                    // Which peoples stay: the large, and those somebody here is for.
                     var owner = campaign.NationsByMapIndex().GetValueOrDefault(state.NationMapIndex);
                     shield.Movements.TryGetValue(state.MapIndex, out var movements);
                     shield.Homes.TryGetValue(state.MapIndex, out var homes);
@@ -537,9 +573,6 @@ public static class PopulationFolding
                     }
                     if (leaving)
                     {
-                        // Where a people that leaves goes: the largest pair of its faith among those
-                        // that stay, or the largest pair of all. Chosen before anyone is poured, so
-                        // the order of the pouring cannot change it.
                         var faiths = s.Faiths.Count;
                         for (var faith = 0; faith < faiths; faith++) s.FaithBest[faith] = -1;
                         var largest = -1;
@@ -555,13 +588,12 @@ public static class PopulationFolding
                             for (var culture = 0; culture < cultures; culture++)
                             {
                                 if (s.CultureKept[culture]) continue;
-                                // After step 2 the whole of it stands in its largest pair.
                                 var pair = s.CultureBest[culture];
                                 if (pair < 0 || s.PairTotal[pair] <= 0) continue;
                                 var into = s.FaithBest[s.PairFaith[pair]];
                                 if (into < 0) into = largest;
                                 var moved = s.PairTotal[pair];
-                                folded += Pour(groups, s, pair, into);
+                                folded += PourSoA(s, pro, cs, sizeArr, emp, wlth, sol, rad, offset, pair, into);
                                 culturePeople += moved;
                             }
                         }
@@ -569,24 +601,47 @@ public static class PopulationFolding
                 }
             }
 
-            // Asymptotic cap per region (128 groups): compact any surviving long-tail trade,
-            // faith, or non-immune secondary groups in O(n log n) while preserving normal diversity,
-            // headcount conservation, and anchor/movement immunity.
-            const int MaxRegionPopulationGroups = 128;
-            if (groups.Count > MaxRegionPopulationGroups &&
+            if (count > MaxRegionPopulationGroups &&
                 defines.FoldSliverGroups &&
                 (defines.FoldTradeSliverPeople > 0 || defines.FoldPeopleSliverPeople > 0))
             {
-                folded += CapRegionPopulationGroups(campaign, state, shield, groups, MaxRegionPopulationGroups,
+                folded += CapRegionPopulationGroupsSoA(campaign, state, shield, soa,
+                    cul, rel, sizeArr, emp, wlth, sol, rad, offset, count, MaxRegionPopulationGroups,
                     ref tradePeople, ref faithPeople, ref culturePeople);
             }
 
-            if (folded == 0) return false;
-            MovementRules.MarkPeopleStateDirty(campaign, state);
-            System.Threading.Interlocked.Add(ref campaign.FoldedGroups, folded);
-            System.Threading.Interlocked.Add(ref campaign.FoldedTradePeople, tradePeople);
-            System.Threading.Interlocked.Add(ref campaign.FoldedFaithPeople, faithPeople);
-            System.Threading.Interlocked.Add(ref campaign.FoldedCulturePeople, culturePeople);
+            // Compact emptied rows in place inside the region's slice.
+            var write = 0;
+            for (var i = 0; i < count; i++)
+            {
+                if (sizeArr[offset + i] <= 0) continue;
+                if (write != i)
+                {
+                    var dst = offset + write;
+                    var src = offset + i;
+                    cul[dst] = cul[src];
+                    rel[dst] = rel[src];
+                    pro[dst] = pro[src];
+                    cs[dst] = cs[src];
+                    sizeArr[dst] = sizeArr[src];
+                    emp[dst] = emp[src];
+                    wlth[dst] = wlth[src];
+                    sol[dst] = sol[src];
+                    rad[dst] = rad[src];
+                }
+                write++;
+            }
+            outNewCount = write;
+
+            if (folded == 0 && write == count) return false;
+            if (folded > 0)
+            {
+                MovementRules.MarkPeopleStateDirty(campaign, state);
+                System.Threading.Interlocked.Add(ref campaign.FoldedGroups, folded);
+                System.Threading.Interlocked.Add(ref campaign.FoldedTradePeople, tradePeople);
+                System.Threading.Interlocked.Add(ref campaign.FoldedFaithPeople, faithPeople);
+                System.Threading.Interlocked.Add(ref campaign.FoldedCulturePeople, culturePeople);
+            }
             return true;
         }
         finally
@@ -608,50 +663,52 @@ public static class PopulationFolding
     }
 
     [ThreadStatic] private static List<int> _capVictims;
-    [ThreadStatic] private static Dictionary<(string, string), int> _capPairBest;
-    [ThreadStatic] private static Dictionary<string, int> _capCultureBest;
-    [ThreadStatic] private static Dictionary<string, long> _capCultureTotal;
-    [ThreadStatic] private static Dictionary<string, bool> _capCultureProtected;
-    [ThreadStatic] private static Dictionary<string, int> _capFaithBest;
+    [ThreadStatic] private static Dictionary<uint, int> _capPairBest;
+    [ThreadStatic] private static Dictionary<ushort, int> _capCultureBest;
+    [ThreadStatic] private static Dictionary<ushort, long> _capCultureTotal;
+    [ThreadStatic] private static Dictionary<ushort, bool> _capCultureProtected;
+    [ThreadStatic] private static Dictionary<ushort, int> _capFaithBest;
 
-    private static int CapRegionPopulationGroups(Campaign campaign, ScenarioState state, Shield shield,
-        List<PopulationGroup> groups, int maxGroups,
+    private static int CapRegionPopulationGroupsSoA(
+        Campaign campaign, ScenarioState state, Shield shield, PopulationSoA soa,
+        ushort[] cul, ushort[] rel, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int count, int maxGroups,
         ref long tradePeople, ref long faithPeople, ref long culturePeople)
     {
         var live = 0;
-        for (var i = 0; i < groups.Count; i++)
-            if (groups[i].Size > 0) live++;
+        for (var i = 0; i < count; i++)
+            if (sizeArr[offset + i] > 0) live++;
         if (live <= maxGroups) return 0;
 
         var folded = 0;
-        var victims = _capVictims ??= new List<int>(groups.Count);
+        var victims = _capVictims ??= new List<int>(count);
 
         int CompareVictims(int a, int b)
         {
-            var sa = groups[a].Size;
-            var sb = groups[b].Size;
+            var sa = sizeArr[offset + a];
+            var sb = sizeArr[offset + b];
             var cmp = sa.CompareTo(sb);
             return cmp != 0 ? cmp : a.CompareTo(b);
         }
 
         // Phase A: O(n log n) — fold smallest trade splinters within the same (Culture, Religion) pair first.
-        var pairBest = _capPairBest ??= new Dictionary<(string, string), int>(PairIgnoreCaseComparer.Instance);
+        var pairBest = _capPairBest ??= new Dictionary<uint, int>();
         pairBest.Clear();
-        for (var i = 0; i < groups.Count; i++)
+        for (var i = 0; i < count; i++)
         {
-            var g = groups[i];
-            if (g.Size <= 0) continue;
-            var key = (g.Culture ?? "", g.Religion ?? "");
-            if (!pairBest.TryGetValue(key, out var cur) || g.Size > groups[cur].Size)
+            var sz = sizeArr[offset + i];
+            if (sz <= 0) continue;
+            var key = ((uint)cul[offset + i] << 16) | rel[offset + i];
+            if (!pairBest.TryGetValue(key, out var cur) || sz > sizeArr[offset + cur])
                 pairBest[key] = i;
         }
         victims.Clear();
-        for (var i = 0; i < groups.Count; i++)
+        for (var i = 0; i < count; i++)
         {
-            var g = groups[i];
-            if (g.Size <= 0) continue;
-            var host = pairBest[(g.Culture ?? "", g.Religion ?? "")];
-            if (i != host) victims.Add(i);
+            if (sizeArr[offset + i] <= 0) continue;
+            var key = ((uint)cul[offset + i] << 16) | rel[offset + i];
+            if (i != pairBest[key]) victims.Add(i);
         }
         if (victims.Count > 0)
         {
@@ -660,11 +717,10 @@ public static class PopulationFolding
             for (var vi = 0; vi < take; vi++)
             {
                 var idx = victims[vi];
-                var v = groups[idx];
-                var host = pairBest[(v.Culture ?? "", v.Religion ?? "")];
-                var size = v.Size;
-                Merge(groups[host], v);
-                tradePeople += size;
+                var sz = sizeArr[offset + idx];
+                var host = pairBest[((uint)cul[offset + idx] << 16) | rel[offset + idx]];
+                MergeSoA(sizeArr, emp, wlth, sol, rad, offset + host, offset + idx);
+                tradePeople += sz;
                 folded++;
                 live--;
             }
@@ -673,23 +729,21 @@ public static class PopulationFolding
         // Phase B: O(n log n) — fold smallest secondary faith splinters within the same Culture.
         if (live > maxGroups && campaign.Defines.FoldPeopleSliverPeople > 0)
         {
-            var cultureBest = _capCultureBest ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var cultureBest = _capCultureBest ??= new Dictionary<ushort, int>();
             cultureBest.Clear();
-            for (var i = 0; i < groups.Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                var g = groups[i];
-                if (g.Size <= 0) continue;
-                var key = g.Culture ?? "";
-                if (!cultureBest.TryGetValue(key, out var cur) || g.Size > groups[cur].Size)
-                    cultureBest[key] = i;
+                var sz = sizeArr[offset + i];
+                if (sz <= 0) continue;
+                var c = cul[offset + i];
+                if (!cultureBest.TryGetValue(c, out var cur) || sz > sizeArr[offset + cur])
+                    cultureBest[c] = i;
             }
             victims.Clear();
-            for (var i = 0; i < groups.Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                var g = groups[i];
-                if (g.Size <= 0) continue;
-                var host = cultureBest[g.Culture ?? ""];
-                if (i != host) victims.Add(i);
+                if (sizeArr[offset + i] <= 0) continue;
+                if (i != cultureBest[cul[offset + i]]) victims.Add(i);
             }
             if (victims.Count > 0)
             {
@@ -698,11 +752,10 @@ public static class PopulationFolding
                 for (var vi = 0; vi < take; vi++)
                 {
                     var idx = victims[vi];
-                    var v = groups[idx];
-                    var host = cultureBest[v.Culture ?? ""];
-                    var size = v.Size;
-                    Merge(groups[host], v);
-                    faithPeople += size;
+                    var sz = sizeArr[offset + idx];
+                    var host = cultureBest[cul[offset + idx]];
+                    MergeSoA(sizeArr, emp, wlth, sol, rad, offset + host, offset + idx);
+                    faithPeople += sz;
                     folded++;
                     live--;
                 }
@@ -718,26 +771,27 @@ public static class PopulationFolding
             var keep = Math.Max(0, campaign.Defines.FoldKeepCulturePeople);
             var ofPeople = Math.Clamp(campaign.Defines.FoldPeopleSliverOfPeople, 0f, 1f);
 
-            var cTotals = _capCultureTotal ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-            var cProtected = _capCultureProtected ??= new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-            var faithBest = _capFaithBest ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var cTotals = _capCultureTotal ??= new Dictionary<ushort, long>();
+            var cProtected = _capCultureProtected ??= new Dictionary<ushort, bool>();
+            var faithBest = _capFaithBest ??= new Dictionary<ushort, int>();
             cTotals.Clear();
             cProtected.Clear();
             faithBest.Clear();
 
             var largestIdx = -1;
             long largestSize = -1;
-            for (var i = 0; i < groups.Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                var g = groups[i];
-                if (g.Size <= 0) continue;
-                var cKey = g.Culture ?? "";
-                cTotals[cKey] = cTotals.GetValueOrDefault(cKey) + g.Size;
-                if (g.Size > largestSize) { largestSize = g.Size; largestIdx = i; }
+                var sz = sizeArr[offset + i];
+                if (sz <= 0) continue;
+                var cid = cul[offset + i];
+                cTotals[cid] = cTotals.GetValueOrDefault(cid) + sz;
+                if (sz > largestSize) { largestSize = sz; largestIdx = i; }
             }
 
-            foreach (var (cKey, totalInState) in cTotals)
+            foreach (var (cid, totalInState) in cTotals)
             {
+                var cKey = soa.GetCulture(cid);
                 var prot = string.IsNullOrEmpty(cKey) || Own(owner, cKey);
                 if (!prot && shield.World.TryGetValue(cKey, out var world))
                 {
@@ -755,20 +809,20 @@ public static class PopulationFolding
                 if (!prot && homes is not null)
                     for (var h = 0; h < homes.Count; h++)
                         if (Own(homes[h], cKey)) { prot = true; break; }
-                cProtected[cKey] = prot;
+                cProtected[cid] = prot;
             }
 
             victims.Clear();
-            for (var i = 0; i < groups.Count; i++)
+            for (var i = 0; i < count; i++)
             {
-                var g = groups[i];
-                if (g.Size <= 0) continue;
-                var prot = cProtected.GetValueOrDefault(g.Culture ?? "", true);
+                var sz = sizeArr[offset + i];
+                if (sz <= 0) continue;
+                var prot = cProtected.GetValueOrDefault(cul[offset + i], true);
                 if (prot)
                 {
-                    var rKey = g.Religion ?? "";
-                    if (!faithBest.TryGetValue(rKey, out var fb) || g.Size > groups[fb].Size)
-                        faithBest[rKey] = i;
+                    var r = rel[offset + i];
+                    if (!faithBest.TryGetValue(r, out var fb) || sz > sizeArr[offset + fb])
+                        faithBest[r] = i;
                 }
                 else if (i != largestIdx)
                 {
@@ -782,12 +836,12 @@ public static class PopulationFolding
                 var take = Math.Min(live - maxGroups, victims.Count);
                 for (var vi = 0; vi < take; vi++)
                 {
-                    var v = groups[victims[vi]];
-                    if (v.Size <= 0) continue;
-                    var host = faithBest.TryGetValue(v.Religion ?? "", out var fb) ? fb : largestIdx;
-                    var size = v.Size;
-                    Merge(groups[host], v);
-                    culturePeople += size;
+                    var idx = victims[vi];
+                    var sz = sizeArr[offset + idx];
+                    if (sz <= 0) continue;
+                    var host = faithBest.TryGetValue(rel[offset + idx], out var fb) ? fb : largestIdx;
+                    MergeSoA(sizeArr, emp, wlth, sol, rad, offset + host, offset + idx);
+                    culturePeople += sz;
                     folded++;
                     live--;
                 }
@@ -796,47 +850,52 @@ public static class PopulationFolding
         return folded;
     }
 
-    /// <summary>
-    /// Everyone of one pair into another: each group to the same trade and class there if it
-    /// still has anybody, otherwise the same class, otherwise the pair's largest group.
-    /// </summary>
-    private static int Pour(List<PopulationGroup> groups, Scratch s, int from, int into)
+    private static int PourSoA(
+        Scratch s, ushort[] pro, byte[] cs, long[] sizeArr,
+        float[] emp, float[] wlth, float[] sol, float[] rad,
+        int offset, int from, int into)
     {
         var poured = 0;
         for (var i = s.PairFirst[from]; i >= 0; i = s.Next[i])
         {
-            var mine = groups[i];
-            if (mine.Size <= 0) continue;
+            var sz = sizeArr[offset + i];
+            if (sz <= 0) continue;
+            var myClass = cs[offset + i] & 0x0F;
+            var myPro = pro[offset + i];
             var host = -1;
             var sameClass = -1;
             for (var j = s.PairFirst[into]; j >= 0; j = s.Next[j])
             {
-                var other = groups[j];
-                if (other.Size <= 0 || other.Class != mine.Class) continue;
-                if (string.Equals(other.Profession, mine.Profession, StringComparison.OrdinalIgnoreCase)) { host = j; break; }
-                if (sameClass < 0 || other.Size > groups[sameClass].Size) sameClass = j;
+                var jSz = sizeArr[offset + j];
+                if (jSz <= 0 || (cs[offset + j] & 0x0F) != myClass) continue;
+                if (pro[offset + j] == myPro) { host = j; break; }
+                if (sameClass < 0 || jSz > sizeArr[offset + sameClass]) sameClass = j;
             }
             if (host < 0) host = sameClass;
             if (host < 0) host = s.PairBest[into];
-            Merge(groups[host], mine);
+            MergeSoA(sizeArr, emp, wlth, sol, rad, offset + host, offset + i);
             poured++;
         }
         return poured;
     }
 
-    /// <summary>One count added to another, and what they carried weighted by how many carried it.</summary>
-    private static void Merge(PopulationGroup host, PopulationGroup gone)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void MergeSoA(
+        long[] sizeArr, float[] emp, float[] wlth, float[] sol, float[] rad,
+        int hostIdx, int goneIdx)
     {
-        var total = host.Size + gone.Size;
+        var hostSize = sizeArr[hostIdx];
+        var goneSize = sizeArr[goneIdx];
+        var total = hostSize + goneSize;
         if (total > 0)
         {
-            var share = gone.Size / (double)total;
-            host.Employment = (float)(host.Employment + (gone.Employment - host.Employment) * share);
-            host.Wealth = (float)(host.Wealth + (gone.Wealth - host.Wealth) * share);
-            host.StandardOfLiving = (float)(host.StandardOfLiving + (gone.StandardOfLiving - host.StandardOfLiving) * share);
-            host.Radicalism = (float)(host.Radicalism + (gone.Radicalism - host.Radicalism) * share);
+            var share = goneSize / (double)total;
+            emp[hostIdx] = (float)(emp[hostIdx] + (emp[goneIdx] - emp[hostIdx]) * share);
+            wlth[hostIdx] = (float)(wlth[hostIdx] + (wlth[goneIdx] - wlth[hostIdx]) * share);
+            sol[hostIdx] = (float)(sol[hostIdx] + (sol[goneIdx] - sol[hostIdx]) * share);
+            rad[hostIdx] = (float)(rad[hostIdx] + (rad[goneIdx] - rad[hostIdx]) * share);
         }
-        host.Size = total;
-        gone.Size = 0;
+        sizeArr[hostIdx] = total;
+        sizeArr[goneIdx] = 0;
     }
 }

@@ -165,6 +165,53 @@ public sealed partial class NativeProvinceGraph
 
     [LibraryImport(NativeKernelsLoader.LibraryName)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_graph_hierarchical_path_v1(
+        IntPtr graph,
+        IntPtr scratch,
+        ushort* provinceToState,
+        uint provinceCount,
+        uint regionCount,
+        ushort* controllers,
+        ulong* passableBits,
+        uint passableWordCount,
+        ushort ownMapIndex,
+        int startProv,
+        int goalProv,
+        byte allowWater,
+        byte weightedKm,
+        int* outPath,
+        uint outCapacity,
+        uint* outLen,
+        float* outCost);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_graph_front_candidates_v1(
+        IntPtr graph,
+        ushort* controllers,
+        uint controllerCount,
+        ulong* friendlyBits,
+        uint friendlyWordCount,
+        ushort foreignMapIndex,
+        int* outCandidates,
+        uint outCapacity,
+        uint* outCount);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_graph_supply_reach_batch_v1(
+        uint armyCount,
+        byte* armyFlags,
+        int* armyHopDist,
+        float* hubCapacity,
+        float* hubDemand,
+        int maxHop,
+        float hopFalloff,
+        float cutOffFloor,
+        float* outSupplyReach);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     private static unsafe partial int dof_graph_owner_components_v1(
         IntPtr graph,
         IntPtr scratch,
@@ -754,6 +801,183 @@ public sealed partial class NativeProvinceGraph
             GC.KeepAlive(_graph);
             GC.KeepAlive(ws.Scratch);
             return ok;
+        }
+    }
+
+    /// <summary>Two-level hierarchical pathfinding (coarse region CSR -> local province CSR refinement).</summary>
+    public unsafe bool TryHierarchicalPath(
+        ReadOnlySpan<ushort> provinceToState,
+        int regionCount,
+        ReadOnlySpan<ushort> controllers,
+        ReadOnlySpan<ulong> passableBits,
+        ushort ownMapIndex,
+        int startProv,
+        int goalProv,
+        bool allowWater,
+        bool weightedKm,
+        Span<int> outPath,
+        out int pathLength,
+        out float outCost)
+    {
+        pathLength = 0;
+        outCost = 0f;
+        if (!NativeKernelsLoader.EnableWideMigrationDefault ||
+            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) ||
+            _graph.IsInvalid || regionCount <= 0 ||
+            provinceToState.Length < _provinceCount || controllers.Length < _provinceCount)
+        {
+            return false;
+        }
+        var ws = _workspace.Value;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+
+        uint len = 0;
+        float cost = 0f;
+        fixed (ushort* pPts = provinceToState)
+        fixed (ushort* pCtrl = controllers)
+        fixed (ulong* pBits = passableBits)
+        fixed (int* pOut = outPath)
+        {
+            var status = dof_graph_hierarchical_path_v1(
+                _graph.DangerousGetHandle(),
+                ws.Scratch.DangerousGetHandle(),
+                pPts, (uint)_provinceCount, (uint)regionCount,
+                pCtrl, pBits, (uint)passableBits.Length, ownMapIndex,
+                startProv, goalProv,
+                allowWater ? (byte)1 : (byte)0,
+                weightedKm ? (byte)1 : (byte)0,
+                pOut, (uint)outPath.Length,
+                &len, &cost);
+            GC.KeepAlive(_graph);
+            GC.KeepAlive(ws.Scratch);
+            if (status != 0) return false;
+        }
+        pathLength = (int)len;
+        outCost = cost;
+        return true;
+    }
+
+    /// <summary>Native CSR border-candidate province scan matching <see cref="BorderFronts.Candidates"/>.</summary>
+    public unsafe bool TryFrontCandidates(
+        ReadOnlySpan<ushort> controllers,
+        ReadOnlySpan<ulong> friendlyBits,
+        ushort foreignMapIndex,
+        Span<int> outCandidates,
+        out int candidateCount)
+    {
+        candidateCount = 0;
+        if (!NativeKernelsLoader.EnableWideMigrationDefault ||
+            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) ||
+            _graph.IsInvalid || controllers.Length < _provinceCount)
+        {
+            return false;
+        }
+
+        uint count = 0;
+        fixed (ushort* pCtrl = controllers)
+        fixed (ulong* pBits = friendlyBits)
+        fixed (int* pOut = outCandidates)
+        {
+            var status = dof_graph_front_candidates_v1(
+                _graph.DangerousGetHandle(),
+                pCtrl, (uint)controllers.Length,
+                pBits, (uint)friendlyBits.Length,
+                foreignMapIndex,
+                pOut, (uint)outCandidates.Length, &count);
+            GC.KeepAlive(_graph);
+            if (status != 0) return false;
+        }
+        candidateCount = (int)count;
+        return true;
+    }
+
+    /// <summary>Batched supply reach factors with IEEE-754 parity and managed fallback.</summary>
+    public static bool SupplyReachBatch(
+        ReadOnlySpan<byte> armyFlags,
+        ReadOnlySpan<int> armyHopDist,
+        ReadOnlySpan<float> hubCapacity,
+        ReadOnlySpan<float> hubDemand,
+        int maxHop,
+        float hopFalloff,
+        float cutOffFloor,
+        Span<float> outSupplyReach)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeSupplyReachBatch(armyFlags, armyHopDist, hubCapacity, hubDemand, maxHop, hopFalloff, cutOffFloor, outSupplyReach))
+        {
+            return true;
+        }
+        ManagedSupplyReachBatch(armyFlags, armyHopDist, hubCapacity, hubDemand, maxHop, hopFalloff, cutOffFloor, outSupplyReach);
+        return false;
+    }
+
+    public static unsafe bool TryNativeSupplyReachBatch(
+        ReadOnlySpan<byte> armyFlags,
+        ReadOnlySpan<int> armyHopDist,
+        ReadOnlySpan<float> hubCapacity,
+        ReadOnlySpan<float> hubDemand,
+        int maxHop,
+        float hopFalloff,
+        float cutOffFloor,
+        Span<float> outSupplyReach)
+    {
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
+        var n = armyFlags.Length;
+        if (n == 0) return true;
+        if (armyHopDist.Length < n || hubCapacity.Length < n || hubDemand.Length < n || outSupplyReach.Length < n)
+            return false;
+
+        fixed (byte* pFlags = armyFlags)
+        fixed (int* pHop = armyHopDist)
+        fixed (float* pCap = hubCapacity)
+        fixed (float* pDem = hubDemand)
+        fixed (float* pOut = outSupplyReach)
+        {
+            return dof_graph_supply_reach_batch_v1(
+                (uint)n, pFlags, pHop, pCap, pDem, maxHop, hopFalloff, cutOffFloor, pOut) == 0;
+        }
+    }
+
+    public static void ManagedSupplyReachBatch(
+        ReadOnlySpan<byte> armyFlags,
+        ReadOnlySpan<int> armyHopDist,
+        ReadOnlySpan<float> hubCapacity,
+        ReadOnlySpan<float> hubDemand,
+        int maxHop,
+        float hopFalloff,
+        float cutOffFloor,
+        Span<float> outSupplyReach)
+    {
+        var n = armyFlags.Length;
+        if (armyHopDist.Length < n || hubCapacity.Length < n || hubDemand.Length < n || outSupplyReach.Length < n)
+            throw new ArgumentException("Mismatched span lengths for ManagedSupplyReachBatch.");
+        var maxHopF = (float)(maxHop < 1 ? 1 : maxHop);
+        var floor = cutOffFloor < 0f ? 0f : cutOffFloor;
+        for (var i = 0; i < n; i++)
+        {
+            var flags = armyFlags[i];
+            var hop = armyHopDist[i];
+            if ((flags & 0x02) != 0 || hop < 0)
+            {
+                outSupplyReach[i] = floor;
+                continue;
+            }
+            var distClamped = hop == 0 ? 0f : ((float)hop > maxHopF ? maxHopF : (float)hop);
+            var distTerm = 1.0f - (distClamped * hopFalloff);
+            var distFactor = distTerm < floor ? floor : distTerm;
+            var dem = hubDemand[i];
+            float capRatio;
+            if (dem <= 0.0001f)
+                capRatio = 1.0f;
+            else
+            {
+                var r = hubCapacity[i] / dem;
+                capRatio = r < 0.15f ? 0.15f : (r > 1.0f ? 1.0f : r);
+            }
+            var reach = distFactor * capRatio;
+            if ((flags & 0x04) != 0) reach += 0.15f;
+            if ((flags & 0x01) == 0) reach *= 0.75f;
+            outSupplyReach[i] = reach < floor ? floor : (reach > 1.0f ? 1.0f : reach);
         }
     }
 }

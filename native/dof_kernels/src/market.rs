@@ -874,6 +874,200 @@ unsafe fn clear_nations_row_neon(
     g
 }
 
+/// SIMD-batched weekly market supply/demand ratio and unmet demand evaluation
+/// across `good_count` x `nation_count` slots (`[good * nation_stride + nation_idx]`).
+#[allow(clippy::too_many_arguments)]
+pub fn weekly_supply_demand_batch(
+    good_count: usize,
+    nation_count: usize,
+    nation_stride: usize,
+    base_price: &[f32],
+    demand: &[f32],
+    production: &[f32],
+    imports: &[f32],
+    price: &[f32],
+    out_scarcity_ratio: &mut [f32],
+    out_unmet_demand: &mut [f32],
+    out_price_pressure: &mut [f32],
+) -> Result<(), i32> {
+    if nation_stride < nation_count {
+        return Err(-2);
+    }
+    if good_count == 0 || nation_count == 0 {
+        return Ok(());
+    }
+    let total = good_count.checked_mul(nation_stride).ok_or(-2)?;
+    if base_price.len() < good_count
+        || demand.len() < total
+        || production.len() < total
+        || imports.len() < total
+        || price.len() < total
+    {
+        return Err(-2);
+    }
+    if out_scarcity_ratio.len() < total
+        || out_unmet_demand.len() < total
+        || out_price_pressure.len() < total
+    {
+        return Err(-3);
+    }
+
+    for g in 0..good_count {
+        let off = g * nation_stride;
+        let bp = base_price[g].max(0.01f32);
+        let d_row = &demand[off..off + nation_count];
+        let p_row = &production[off..off + nation_count];
+        let i_row = &imports[off..off + nation_count];
+        let pr_row = &price[off..off + nation_count];
+        let out_sr = &mut out_scarcity_ratio[off..off + nation_count];
+        let out_ud = &mut out_unmet_demand[off..off + nation_count];
+        let out_pp = &mut out_price_pressure[off..off + nation_count];
+
+        let mut k = 0usize;
+        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+        {
+            if std::arch::is_x86_feature_detected!("avx2") && nation_count >= 8 {
+                k = unsafe {
+                    weekly_supply_demand_row_avx2(d_row, p_row, i_row, pr_row, bp, out_sr, out_ud, out_pp)
+                };
+            }
+        }
+        #[cfg(target_arch = "aarch64")]
+        {
+            if std::arch::is_aarch64_feature_detected!("neon") && nation_count >= 4 {
+                k = unsafe {
+                    weekly_supply_demand_row_neon(d_row, p_row, i_row, pr_row, bp, out_sr, out_ud, out_pp)
+                };
+            }
+        }
+
+        while k < nation_count {
+            let d = d_row[k];
+            let sup = p_row[k] + i_row[k];
+            let unmet = max0_f32(d - sup);
+            let denom = if sup > 0.001f32 { sup } else { 0.001f32 };
+            let ratio = if d <= 0.001f32 { 0.0f32 } else { clamp_f32(d / denom, 0.0f32, 4.0f32) };
+            let rel_price = pr_row[k] / bp;
+            let pressure = clamp_f32((ratio - 1.0f32) * 0.5f32 + (rel_price - 1.0f32) * 0.25f32, -1.0f32, 2.0f32);
+            out_sr[k] = ratio;
+            out_ud[k] = unmet;
+            out_pp[k] = pressure;
+            k += 1;
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn weekly_supply_demand_row_avx2(
+    d_row: &[f32],
+    p_row: &[f32],
+    i_row: &[f32],
+    pr_row: &[f32],
+    bp: f32,
+    out_sr: &mut [f32],
+    out_ud: &mut [f32],
+    out_pp: &mut [f32],
+) -> usize {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::*;
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::*;
+    use crate::simd::x86_avx2::{clamp, max0};
+
+    let n = d_row.len();
+    let zero = _mm256_setzero_ps();
+    let one = _mm256_set1_ps(1.0f32);
+    let two = _mm256_set1_ps(2.0f32);
+    let four = _mm256_set1_ps(4.0f32);
+    let neg1 = _mm256_set1_ps(-1.0f32);
+    let eps = _mm256_set1_ps(0.001f32);
+    let half = _mm256_set1_ps(0.5f32);
+    let quarter = _mm256_set1_ps(0.25f32);
+    let bp_v = _mm256_set1_ps(bp);
+
+    let mut k = 0usize;
+    while k + 8 <= n {
+        let d = _mm256_loadu_ps(d_row.as_ptr().add(k));
+        let sup = _mm256_add_ps(_mm256_loadu_ps(p_row.as_ptr().add(k)), _mm256_loadu_ps(i_row.as_ptr().add(k)));
+        let pr = _mm256_loadu_ps(pr_row.as_ptr().add(k));
+
+        let unmet = max0(_mm256_sub_ps(d, sup));
+        let sup_gt = _mm256_cmp_ps(sup, eps, _CMP_GT_OQ);
+        let denom = _mm256_blendv_ps(eps, sup, sup_gt);
+        let d_le = _mm256_cmp_ps(d, eps, _CMP_LE_OQ);
+        let ratio = _mm256_blendv_ps(clamp(_mm256_div_ps(d, denom), zero, four), zero, d_le);
+        let rel_p = _mm256_div_ps(pr, bp_v);
+        let raw_pp = _mm256_add_ps(
+            _mm256_mul_ps(_mm256_sub_ps(ratio, one), half),
+            _mm256_mul_ps(_mm256_sub_ps(rel_p, one), quarter),
+        );
+        let pressure = clamp(raw_pp, neg1, two);
+
+        _mm256_storeu_ps(out_sr.as_mut_ptr().add(k), ratio);
+        _mm256_storeu_ps(out_ud.as_mut_ptr().add(k), unmet);
+        _mm256_storeu_ps(out_pp.as_mut_ptr().add(k), pressure);
+        k += 8;
+    }
+    k
+}
+
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn weekly_supply_demand_row_neon(
+    d_row: &[f32],
+    p_row: &[f32],
+    i_row: &[f32],
+    pr_row: &[f32],
+    bp: f32,
+    out_sr: &mut [f32],
+    out_ud: &mut [f32],
+    out_pp: &mut [f32],
+) -> usize {
+    use std::arch::aarch64::*;
+    use crate::simd::arm64_neon::{clamp, max0};
+
+    let n = d_row.len();
+    let zero = vdupq_n_f32(0.0f32);
+    let one = vdupq_n_f32(1.0f32);
+    let two = vdupq_n_f32(2.0f32);
+    let four = vdupq_n_f32(4.0f32);
+    let neg1 = vdupq_n_f32(-1.0f32);
+    let eps = vdupq_n_f32(0.001f32);
+    let half = vdupq_n_f32(0.5f32);
+    let quarter = vdupq_n_f32(0.25f32);
+    let bp_v = vdupq_n_f32(bp);
+
+    let mut k = 0usize;
+    while k + 4 <= n {
+        let d = vld1q_f32(d_row.as_ptr().add(k));
+        let sup = vaddq_f32(vld1q_f32(p_row.as_ptr().add(k)), vld1q_f32(i_row.as_ptr().add(k)));
+        let pr = vld1q_f32(pr_row.as_ptr().add(k));
+
+        let unmet = max0(vsubq_f32(d, sup));
+        let sup_gt = vcgtq_f32(sup, eps);
+        let denom = vbslq_f32(sup_gt, sup, eps);
+        let d_le = vcleq_f32(d, eps);
+        let ratio = vbslq_f32(d_le, zero, clamp(vdivq_f32(d, denom), zero, four));
+        let rel_p = vdivq_f32(pr, bp_v);
+        let raw_pp = vaddq_f32(
+            vmulq_f32(vsubq_f32(ratio, one), half),
+            vmulq_f32(vsubq_f32(rel_p, one), quarter),
+        );
+        let pressure = clamp(raw_pp, neg1, two);
+
+        vst1q_f32(out_sr.as_mut_ptr().add(k), ratio);
+        vst1q_f32(out_ud.as_mut_ptr().add(k), unmet);
+        vst1q_f32(out_pp.as_mut_ptr().add(k), pressure);
+        k += 4;
+    }
+    k
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -927,6 +1121,35 @@ mod tests {
             assert_eq!(ma[ni].to_bits(), (1.0f32 - si).to_bits());
             assert_eq!(tb[ni].to_bits(), (s_tr * 0.35f32).to_bits());
             assert_eq!(ti[ni].to_bits(), (s_tf * 0.35f32).to_bits());
+        }
+    }
+
+    #[test]
+    fn weekly_supply_demand_simd_matches_scalar_bit_exact() {
+        let gc = 4usize;
+        let nc = 19usize;
+        let bp = [10.0f32, 20.0, 5.0, 12.0];
+        let total = gc * nc;
+        let dem: Vec<f32> = (0..total).map(|i| if i % 11 == 0 { 0.0 } else { 15.0 + (i as f32) * 2.1 }).collect();
+        let prod: Vec<f32> = (0..total).map(|i| (i as f32) * 1.4).collect();
+        let imp: Vec<f32> = (0..total).map(|i| (i % 5) as f32 * 3.0).collect();
+        let pr: Vec<f32> = (0..total).map(|i| 8.0 + (i % 9) as f32 * 2.0).collect();
+
+        let (mut sr, mut ud, mut pp) = (vec![0f32; total], vec![0f32; total], vec![0f32; total]);
+        weekly_supply_demand_batch(gc, nc, nc, &bp, &dem, &prod, &imp, &pr, &mut sr, &mut ud, &mut pp).unwrap();
+
+        for g in 0..gc {
+            for k in 0..nc {
+                let idx = g * nc + k;
+                let sup = prod[idx] + imp[idx];
+                let e_ud = max0_f32(dem[idx] - sup);
+                let denom = if sup > 0.001f32 { sup } else { 0.001f32 };
+                let e_sr = if dem[idx] <= 0.001f32 { 0.0f32 } else { clamp_f32(dem[idx] / denom, 0.0f32, 4.0f32) };
+                let e_pp = clamp_f32((e_sr - 1.0f32) * 0.5f32 + (pr[idx] / bp[g] - 1.0f32) * 0.25f32, -1.0f32, 2.0f32);
+                assert_eq!(sr[idx].to_bits(), e_sr.to_bits());
+                assert_eq!(ud[idx].to_bits(), e_ud.to_bits());
+                assert_eq!(pp[idx].to_bits(), e_pp.to_bits());
+            }
         }
     }
 }

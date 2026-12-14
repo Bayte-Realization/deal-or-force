@@ -148,12 +148,13 @@ public static class AllianceSystem
     {
         var found = new List<Nation>();
         if (campaign is null || nation is null) return found;
-        foreach (var other in campaign.Nations)
+        var ids = campaign.Caches.Protectors.AlliesOf(campaign, nation.Id);
+        for (var i = 0; i < ids.Length; i++)
         {
-            if (other.Id == nation.Id) continue;
-            var relation = CampaignDiplomacy.Peek(campaign, nation.Id, other.Id);
-            if (relation is { Stance: DiplomaticStance.Allied }) found.Add(other);
+            var other = campaign.NationById(ids[i]);
+            if (other is not null && other.Id != nation.Id) found.Add(other);
         }
+        if (found.Count > 1) found.Sort(static (a, b) => a.Id.CompareTo(b.Id));
         return found;
     }
 
@@ -161,14 +162,12 @@ public static class AllianceSystem
     internal static int AllyCount(Campaign campaign, Nation nation)
     {
         if (campaign is null || nation is null) return 0;
+        var ids = campaign.Caches.Protectors.AlliesOf(campaign, nation.Id);
         var count = 0;
-        var nations = campaign.Nations;
-        for (var i = 0; i < nations.Count; i++)
+        for (var i = 0; i < ids.Length; i++)
         {
-            var other = nations[i];
-            if (other.Id == nation.Id) continue;
-            var relation = CampaignDiplomacy.Peek(campaign, nation.Id, other.Id);
-            if (relation is { Stance: DiplomaticStance.Allied }) count++;
+            var id = ids[i];
+            if (id != nation.Id && campaign.NationById(id) is not null) count++;
         }
         return count;
     }
@@ -177,15 +176,93 @@ public static class AllianceSystem
     public static Nation OfferedTo(Campaign campaign, Nation nation)
     {
         if (campaign is null || nation is null) return null;
-        foreach (var other in campaign.Nations)
+        return OfferIndex.FindOfferedTo(campaign, nation);
+    }
+
+    private sealed class OfferIndex
+    {
+        private sealed class OfferSnapshot
         {
-            if (other.Id == nation.Id) continue;
-            var relation = CampaignDiplomacy.Peek(campaign, nation.Id, other.Id);
-            if (relation is null || relation.AllianceOfferedBy != other.Id) continue;
-            if (Expired(campaign, relation)) continue;
-            return other;
+            public readonly Dictionary<long, DiplomaticRelation> RelRef;
+            public readonly int RelCount, Elapsed, OfferDays, MutVersion, LocalMut;
+            public readonly Dictionary<int, Nation> BestByTarget;
+
+            public OfferSnapshot(
+                Dictionary<long, DiplomaticRelation> relRef,
+                int relCount, int elapsed, int offerDays, int mutVersion, int localMut,
+                Dictionary<int, Nation> bestByTarget)
+            {
+                RelRef = relRef;
+                RelCount = relCount;
+                Elapsed = elapsed;
+                OfferDays = offerDays;
+                MutVersion = mutVersion;
+                LocalMut = localMut;
+                BestByTarget = bestByTarget;
+            }
         }
-        return null;
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, OfferIndex> Cache = new();
+        private readonly object _gate = new();
+        private volatile OfferSnapshot _snapshot;
+        private int _localMutVersion;
+
+        public static Nation FindOfferedTo(Campaign campaign, Nation target)
+        {
+            var idx = Cache.GetOrCreateValue(campaign);
+            var snap = idx.EnsureFresh(campaign);
+            return snap.BestByTarget.TryGetValue(target.Id, out var found) ? found : null;
+        }
+
+        internal static void MarkMutated(Campaign campaign)
+        {
+            if (campaign is not null && Cache.TryGetValue(campaign, out var idx))
+                System.Threading.Interlocked.Increment(ref idx._localMutVersion);
+        }
+
+        private static bool IsFresh(OfferSnapshot s, Campaign c, int offerDays, int mutVer, int localMut) =>
+            s is not null &&
+            ReferenceEquals(s.RelRef, c.Relations) &&
+            s.RelCount == c.Relations.Count &&
+            s.Elapsed == c.ElapsedDays &&
+            s.OfferDays == offerDays &&
+            s.MutVersion == mutVer &&
+            s.LocalMut == localMut;
+
+        private OfferSnapshot EnsureFresh(Campaign c)
+        {
+            var offerDays = c.Defines.AllianceOfferDays;
+            var mutVer = DiplomaticRelation.ProtectorMutationVersion;
+            var localMut = System.Threading.Volatile.Read(ref _localMutVersion);
+            var current = _snapshot;
+            if (IsFresh(current, c, offerDays, mutVer, localMut))
+                return current;
+
+            lock (_gate)
+            {
+                offerDays = c.Defines.AllianceOfferDays;
+                mutVer = DiplomaticRelation.ProtectorMutationVersion;
+                localMut = System.Threading.Volatile.Read(ref _localMutVersion);
+                current = _snapshot;
+                if (IsFresh(current, c, offerDays, mutVer, localMut))
+                    return current;
+
+                var bestByTarget = new Dictionary<int, Nation>(8);
+                foreach (var rel in c.Relations.Values)
+                {
+                    if (rel.AllianceOfferedBy <= 0 || Expired(c, rel)) continue;
+                    var targetId = rel.A == rel.AllianceOfferedBy ? rel.B : (rel.B == rel.AllianceOfferedBy ? rel.A : -1);
+                    if (targetId < 0 || targetId == rel.AllianceOfferedBy) continue;
+                    var sender = c.NationById(rel.AllianceOfferedBy);
+                    if (sender is null) continue;
+                    if (!bestByTarget.TryGetValue(targetId, out var cur) || sender.Id < cur.Id)
+                        bestByTarget[targetId] = sender;
+                }
+                var built = new OfferSnapshot(c.Relations, c.Relations.Count, c.ElapsedDays, offerDays, mutVer, localMut, bestByTarget);
+                _snapshot = built;
+                return built;
+            }
+        }
     }
 
     private static bool Expired(Campaign campaign, DiplomaticRelation relation) =>
@@ -316,16 +393,10 @@ public static class AllianceSystem
         why?.Add(Loc.Get("Their standing in our society"), image);
 
         // An alliance with a country already at war is a war, and everybody knows it.
-        var wars = Warfare.LiveWars(campaign);
-        for (var index = 0; index < wars.Count; index++)
+        if (campaign.Caches.IsNationAtWar(campaign, asking.Id))
         {
-            var war = wars[index];
-            if (!war.Ended && war.Involves(asking.Id))
-            {
-                willingness -= defines.AllianceWarPenalty;
-                why?.Add("They are already fighting", -defines.AllianceWarPenalty);
-                break;
-            }
+            willingness -= defines.AllianceWarPenalty;
+            why?.Add("They are already fighting", -defines.AllianceWarPenalty);
         }
 
         // What they are worth as a friend, and what we are worth to them. A small country
@@ -559,6 +630,7 @@ public static class AllianceSystem
         {
             relation.AllianceOfferedBy = proposer.Id;
             relation.AllianceOfferedDay = campaign.ElapsedDays;
+            OfferIndex.MarkMutated(campaign);
             campaign.MarkStrategicChange();
             answer = $"{target.Name} will consider it.";
             DiagnosticLogs.Write("simulation",
@@ -595,6 +667,7 @@ public static class AllianceSystem
         var relation = CampaignDiplomacy.Get(campaign, answering.Id, proposer.Id);
         relation.AllianceOfferedBy = 0;
         relation.AllianceOfferedDay = -9999;
+        OfferIndex.MarkMutated(campaign);
         relation.LastActionDay = campaign.ElapsedDays;
 
         if (!accept)
@@ -615,6 +688,7 @@ public static class AllianceSystem
         relation.Stance = DiplomaticStance.Allied;
         relation.AllianceOfferedBy = 0;
         relation.AllianceOfferedDay = -9999;
+        OfferIndex.MarkMutated(campaign);
         relation.AllianceSinceDay = campaign.ElapsedDays;
         relation.AllianceCohesion = 0.75f;
         relation.AllianceStrainedDays = 0;

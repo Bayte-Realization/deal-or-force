@@ -1,0 +1,11 @@
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "llvm-args=-fp-contract=off"]
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-Wl,-soname,libdof_kernels.so", "-C", "llvm-args=-fp-contract=off"]
+
+[target.aarch64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384", "-C", "link-arg=-Wl,-soname,libdof_kernels.so", "-C", "llvm-args=-fp-contract=off"]
+
+[target.x86_64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384", "-C", "link-arg=-Wl,-soname,libdof_kernels.so", "-C", "llvm-args=-fp-contract=off"]

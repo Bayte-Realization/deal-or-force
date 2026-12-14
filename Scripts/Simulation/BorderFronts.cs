@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -17,6 +18,38 @@ public static class BorderFronts
         var control = campaign.ProvinceController ?? map.ProvinceToNation;
         var friendly = MilitaryAccess.Controllers(campaign, nationId);
         friendly.Remove((ushort)other.MapIndex);
+
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) &&
+            NativeProvinceGraph.ForMap(map) is { } nativeGraph)
+        {
+            var maxCode = 0;
+            foreach (var code in friendly)
+                if (code > maxCode) maxCode = code;
+            var words = (maxCode >> 6) + 1;
+            var bits = _friendlyBits;
+            if (bits is null || bits.Length < words)
+                bits = _friendlyBits = new ulong[Math.Max(words, 64)];
+            var cands = _candidateScratch;
+            if (cands is null || cands.Length < map.ProvinceCount + 1)
+                cands = _candidateScratch = new int[map.ProvinceCount + 1];
+
+            foreach (var code in friendly)
+                bits[code >> 6] |= 1UL << (code & 63);
+            try
+            {
+                if (nativeGraph.TryFrontCandidates(control, bits.AsSpan(0, words), (ushort)other.MapIndex, cands, out var count))
+                {
+                    for (var i = 0; i < count; i++) result.Add(cands[i]);
+                    return result;
+                }
+            }
+            finally
+            {
+                Array.Clear(bits, 0, words);
+            }
+        }
+
         // The friendly controllers as a flat mask: the walk over the whole map asks it once per
         // province, and a hash lookup there cost more than the rest of the walk together.
         var mask = _friendlyMask ??= new bool[ushort.MaxValue + 1];
@@ -44,6 +77,8 @@ public static class BorderFronts
     }
 
     [ThreadStatic] private static bool[] _friendlyMask;
+    [ThreadStatic] private static ulong[] _friendlyBits;
+    [ThreadStatic] private static int[] _candidateScratch;
 
     public static int ForeignAt(Campaign campaign, int nationId, int province)
     {

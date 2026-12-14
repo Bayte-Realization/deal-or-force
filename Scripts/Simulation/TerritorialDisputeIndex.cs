@@ -8,6 +8,79 @@ internal sealed partial class CampaignCaches
 {
     private TerritorialDisputeIndex _territorialDisputes;
     public TerritorialDisputeIndex TerritorialDisputes => LazyInitializer.EnsureInitialized(ref _territorialDisputes)!;
+
+    private AtWarIndex _atWar;
+    private AtWarIndex AtWar => LazyInitializer.EnsureInitialized(ref _atWar)!;
+
+    /// <summary>Lock-free O(1) check whether <paramref name="nationId"/> is currently in any active war.</summary>
+    public bool IsNationAtWar(Campaign campaign, int nationId) =>
+        campaign is not null && nationId >= 0 && AtWar.Contains(campaign, nationId);
+}
+
+internal sealed class AtWarIndex
+{
+    private sealed class Snapshot
+    {
+        public readonly IReadOnlyList<StrategicWar> LiveWarsRef;
+        public readonly bool[] Dense;
+        public readonly HashSet<int> Overflow;
+
+        public Snapshot(IReadOnlyList<StrategicWar> liveWarsRef, bool[] dense, HashSet<int> overflow)
+        {
+            LiveWarsRef = liveWarsRef;
+            Dense = dense;
+            Overflow = overflow;
+        }
+    }
+
+    private readonly object _gate = new();
+    private volatile Snapshot _snapshot;
+
+    public bool Contains(Campaign campaign, int nationId)
+    {
+        var live = Warfare.LiveWars(campaign);
+        if (live.Count == 0) return false;
+        var snap = _snapshot;
+        if (snap is null || !ReferenceEquals(snap.LiveWarsRef, live))
+            snap = Rebuild(campaign, live);
+        if ((uint)nationId < (uint)snap.Dense.Length) return snap.Dense[nationId];
+        return snap.Overflow is not null && snap.Overflow.Contains(nationId);
+    }
+
+    private Snapshot Rebuild(Campaign campaign, IReadOnlyList<StrategicWar> live)
+    {
+        lock (_gate)
+        {
+            var snap = _snapshot;
+            if (snap is not null && ReferenceEquals(snap.LiveWarsRef, live)) return snap;
+
+            var nations = campaign.Nations;
+            var denseSize = Math.Min(65536, Math.Max(nations.Count + 64, 256));
+            for (var i = 0; i < nations.Count; i++)
+            {
+                var id = nations[i].Id;
+                if ((uint)id < 65536u && id >= denseSize) denseSize = id + 1;
+            }
+            var dense = new bool[denseSize];
+            HashSet<int> overflow = null;
+            for (var wi = 0; wi < live.Count; wi++)
+            {
+                var w = live[wi];
+                if (w is null || w.Ended) continue;
+                foreach (var a in w.Side(true)) Mark(a, dense, ref overflow);
+                foreach (var d in w.Side(false)) Mark(d, dense, ref overflow);
+            }
+            snap = new Snapshot(live, dense, overflow);
+            _snapshot = snap;
+            return snap;
+        }
+    }
+
+    private static void Mark(int id, bool[] dense, ref HashSet<int> overflow)
+    {
+        if ((uint)id < (uint)dense.Length) dense[id] = true;
+        else if (id >= 0) (overflow ??= new HashSet<int>()).Add(id);
+    }
 }
 
 /// <summary>
@@ -37,13 +110,25 @@ internal sealed class TerritorialDisputeIndex
     private int _elapsedDays = int.MinValue;
     private int _ownershipRevision = -1;
     private int _regionLayoutRevision = -1;
-    private int _strategicRevision = -1;
     private int _nationsCount = -1;
     private int _statesCount = -1;
     private int _homelandsCount = -1;
+    private int _coreClaimTotal = -1;
 
     private static long PairKey(int claimantId, int holderId) =>
         ((long)claimantId << 32) | (uint)holderId;
+
+    private static int ComputeCoreClaimTotal(Campaign campaign)
+    {
+        var states = campaign.States;
+        var total = 0;
+        for (var i = 0; i < states.Count; i++)
+        {
+            var s = states[i];
+            if (s is not null) total += s.CoreTags.Count + s.Claims.Count;
+        }
+        return total;
+    }
 
     public void WarmForTick(Campaign campaign)
     {
@@ -51,10 +136,10 @@ internal sealed class TerritorialDisputeIndex
         if (_elapsedDays == campaign.ElapsedDays &&
             _ownershipRevision == campaign.OwnershipRevision &&
             _regionLayoutRevision == campaign.RegionLayoutRevision &&
-            _strategicRevision == campaign.StrategicRevision &&
             _nationsCount == campaign.Nations.Count &&
             _statesCount == campaign.States.Count &&
-            _homelandsCount == campaign.Homelands.Count)
+            _homelandsCount == campaign.Homelands.Count &&
+            _coreClaimTotal == ComputeCoreClaimTotal(campaign))
         {
             _active = true;
             return;
@@ -77,7 +162,6 @@ internal sealed class TerritorialDisputeIndex
         _elapsedDays == campaign.ElapsedDays &&
         _ownershipRevision == campaign.OwnershipRevision &&
         _regionLayoutRevision == campaign.RegionLayoutRevision &&
-        _strategicRevision == campaign.StrategicRevision &&
         _nationsCount == campaign.Nations.Count &&
         _statesCount == campaign.States.Count &&
         _homelandsCount == campaign.Homelands.Count;
@@ -198,10 +282,10 @@ internal sealed class TerritorialDisputeIndex
         _elapsedDays = campaign.ElapsedDays;
         _ownershipRevision = campaign.OwnershipRevision;
         _regionLayoutRevision = campaign.RegionLayoutRevision;
-        _strategicRevision = campaign.StrategicRevision;
         _nationsCount = nations.Count;
         _statesCount = states.Count;
         _homelandsCount = campaign.Homelands.Count;
+        _coreClaimTotal = ComputeCoreClaimTotal(campaign);
     }
 
     private static List<int> CreatePooled(List<List<int>> pool)

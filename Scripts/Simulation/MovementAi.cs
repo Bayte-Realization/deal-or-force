@@ -490,12 +490,8 @@ public static class MovementAi
 
     [ThreadStatic] private static List<(float Score, int Order, ScenarioState Region)> _hospitalCandidates;
 
-    private static bool InAnyLiveWar(Campaign campaign, int nationId)
-    {
-        foreach (var war in Warfare.LiveWars(campaign))
-            if (war.Involves(nationId)) return true;
-        return false;
-    }
+    private static bool InAnyLiveWar(Campaign campaign, int nationId) =>
+        campaign is not null && campaign.Caches.IsNationAtWar(campaign, nationId);
 
     /// <summary>How many recognition searches walked every country. A hit on the relation index does not.</summary>
     internal static int CountryWalks { get; private set; }

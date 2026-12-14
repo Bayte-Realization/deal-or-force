@@ -3,7 +3,7 @@
 //! `CombatCore`, `SupportCore`, and `EconomyCore` hot loops.
 
 use crate::distance::great_circle_km;
-use crate::simd::{clamp01_f32, lerp_clamped_f32, m_max_f32, m_min_f32, max0_f32};
+use crate::simd::{clamp01_f32, clamp_f32, lerp_clamped_f32, m_max_f32, m_min_f32, max0_f32};
 
 /// Bit-exact `CombatCore.ComputeLineProfile` across `count` line formations.
 pub fn combat_line_profile(
@@ -1504,6 +1504,262 @@ unsafe fn econ_state_week_post_neon(
     i
 }
 
+/// Bit-exact SIMD battle frontage/pressure and bounded organisation-loss step matching `CombatCore`.
+#[allow(clippy::too_many_arguments)]
+pub fn combat_frontage_step_batch(
+    atk_offence: &[f32],
+    def_protection: &[f32],
+    def_offence: &[f32],
+    atk_protection: &[f32],
+    atk_tactic_org: &[f32],
+    def_tactic_org: &[f32],
+    atk_collapse_mult: &[f32],
+    def_collapse_mult: &[f32],
+    guerrilla_cover: &[f32],
+    base_org_damage: f32,
+    min_org_damage: f32,
+    max_org_damage: f32,
+    max_org_loss_ratio: f32,
+    guerrilla_ambush: f32,
+    out_pressure_def: &mut [f32],
+    out_pressure_atk: &mut [f32],
+    out_def_org_loss: &mut [f32],
+    out_atk_org_loss: &mut [f32],
+) -> Result<(), i32> {
+    let n = atk_offence.len();
+    if def_protection.len() < n
+        || def_offence.len() < n
+        || atk_protection.len() < n
+        || atk_tactic_org.len() < n
+        || def_tactic_org.len() < n
+        || atk_collapse_mult.len() < n
+        || def_collapse_mult.len() < n
+        || guerrilla_cover.len() < n
+    {
+        return Err(-2);
+    }
+    if out_pressure_def.len() < n
+        || out_pressure_atk.len() < n
+        || out_def_org_loss.len() < n
+        || out_atk_org_loss.len() < n
+    {
+        return Err(-3);
+    }
+    if n == 0 {
+        return Ok(());
+    }
+
+    let exch = m_max_f32(1.0f32, max_org_loss_ratio);
+    let mut i = 0usize;
+
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    {
+        if std::arch::is_x86_feature_detected!("avx2") && n >= 8 {
+            i = unsafe {
+                combat_frontage_step_avx2(
+                    atk_offence,
+                    def_protection,
+                    def_offence,
+                    atk_protection,
+                    atk_tactic_org,
+                    def_tactic_org,
+                    atk_collapse_mult,
+                    def_collapse_mult,
+                    guerrilla_cover,
+                    base_org_damage,
+                    min_org_damage,
+                    max_org_damage,
+                    exch,
+                    guerrilla_ambush,
+                    out_pressure_def,
+                    out_pressure_atk,
+                    out_def_org_loss,
+                    out_atk_org_loss,
+                )
+            };
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if std::arch::is_aarch64_feature_detected!("neon") && n >= 4 {
+            i = unsafe {
+                combat_frontage_step_neon(
+                    atk_offence,
+                    def_protection,
+                    def_offence,
+                    atk_protection,
+                    atk_tactic_org,
+                    def_tactic_org,
+                    atk_collapse_mult,
+                    def_collapse_mult,
+                    guerrilla_cover,
+                    base_org_damage,
+                    min_org_damage,
+                    max_org_damage,
+                    exch,
+                    guerrilla_ambush,
+                    out_pressure_def,
+                    out_pressure_atk,
+                    out_def_org_loss,
+                    out_atk_org_loss,
+                )
+            };
+        }
+    }
+
+    while i < n {
+        let pd = clamp_f32(atk_offence[i] / m_max_f32(0.01f32, def_protection[i]), 0.05f32, 14.0f32);
+        let pa = clamp_f32(def_offence[i] / m_max_f32(0.01f32, atk_protection[i]), 0.05f32, 14.0f32);
+        let d_raw = clamp_f32((base_org_damage * pd.sqrt()) * atk_tactic_org[i], min_org_damage, max_org_damage)
+            * def_collapse_mult[i];
+        let mut a_raw = clamp_f32((base_org_damage * pa.sqrt()) * def_tactic_org[i], min_org_damage, max_org_damage)
+            * atk_collapse_mult[i];
+        a_raw *= 1.0f32 + guerrilla_ambush * guerrilla_cover[i];
+        let a_cap = m_min_f32(a_raw, d_raw * exch);
+        let d_cap = m_min_f32(d_raw, a_cap * exch);
+
+        out_pressure_def[i] = pd;
+        out_pressure_atk[i] = pa;
+        out_def_org_loss[i] = d_cap;
+        out_atk_org_loss[i] = a_cap;
+        i += 1;
+    }
+    Ok(())
+}
+
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[target_feature(enable = "avx2")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn combat_frontage_step_avx2(
+    atk_off: &[f32],
+    def_prot: &[f32],
+    def_off: &[f32],
+    atk_prot: &[f32],
+    atk_tact: &[f32],
+    def_tact: &[f32],
+    atk_col: &[f32],
+    def_col: &[f32],
+    guer: &[f32],
+    base_org: f32,
+    min_org: f32,
+    max_org: f32,
+    exch: f32,
+    guer_amb: f32,
+    out_pd: &mut [f32],
+    out_pa: &mut [f32],
+    out_do: &mut [f32],
+    out_ao: &mut [f32],
+) -> usize {
+    #[cfg(target_arch = "x86")]
+    use std::arch::x86::*;
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::*;
+    use crate::simd::x86_avx2::{clamp, m_max, m_min};
+
+    let n = atk_off.len();
+    let one = _mm256_set1_ps(1.0f32);
+    let eps = _mm256_set1_ps(0.01f32);
+    let p_lo = _mm256_set1_ps(0.05f32);
+    let p_hi = _mm256_set1_ps(14.0f32);
+    let base_v = _mm256_set1_ps(base_org);
+    let min_v = _mm256_set1_ps(min_org);
+    let max_v = _mm256_set1_ps(max_org);
+    let exch_v = _mm256_set1_ps(exch);
+    let ga_v = _mm256_set1_ps(guer_amb);
+
+    let mut i = 0usize;
+    while i + 8 <= n {
+        let pd = clamp(_mm256_div_ps(_mm256_loadu_ps(atk_off.as_ptr().add(i)), m_max(eps, _mm256_loadu_ps(def_prot.as_ptr().add(i)))), p_lo, p_hi);
+        let pa = clamp(_mm256_div_ps(_mm256_loadu_ps(def_off.as_ptr().add(i)), m_max(eps, _mm256_loadu_ps(atk_prot.as_ptr().add(i)))), p_lo, p_hi);
+
+        let d_raw = _mm256_mul_ps(
+            clamp(_mm256_mul_ps(_mm256_mul_ps(base_v, _mm256_sqrt_ps(pd)), _mm256_loadu_ps(atk_tact.as_ptr().add(i))), min_v, max_v),
+            _mm256_loadu_ps(def_col.as_ptr().add(i)),
+        );
+        let mut a_raw = _mm256_mul_ps(
+            clamp(_mm256_mul_ps(_mm256_mul_ps(base_v, _mm256_sqrt_ps(pa)), _mm256_loadu_ps(def_tact.as_ptr().add(i))), min_v, max_v),
+            _mm256_loadu_ps(atk_col.as_ptr().add(i)),
+        );
+        let amb_mul = _mm256_add_ps(one, _mm256_mul_ps(ga_v, _mm256_loadu_ps(guer.as_ptr().add(i))));
+        a_raw = _mm256_mul_ps(a_raw, amb_mul);
+
+        let a_cap = m_min(a_raw, _mm256_mul_ps(d_raw, exch_v));
+        let d_cap = m_min(d_raw, _mm256_mul_ps(a_cap, exch_v));
+
+        _mm256_storeu_ps(out_pd.as_mut_ptr().add(i), pd);
+        _mm256_storeu_ps(out_pa.as_mut_ptr().add(i), pa);
+        _mm256_storeu_ps(out_do.as_mut_ptr().add(i), d_cap);
+        _mm256_storeu_ps(out_ao.as_mut_ptr().add(i), a_cap);
+        i += 8;
+    }
+    i
+}
+
+#[cfg(target_arch = "aarch64")]
+#[target_feature(enable = "neon")]
+#[allow(clippy::too_many_arguments)]
+unsafe fn combat_frontage_step_neon(
+    atk_off: &[f32],
+    def_prot: &[f32],
+    def_off: &[f32],
+    atk_prot: &[f32],
+    atk_tact: &[f32],
+    def_tact: &[f32],
+    atk_col: &[f32],
+    def_col: &[f32],
+    guer: &[f32],
+    base_org: f32,
+    min_org: f32,
+    max_org: f32,
+    exch: f32,
+    guer_amb: f32,
+    out_pd: &mut [f32],
+    out_pa: &mut [f32],
+    out_do: &mut [f32],
+    out_ao: &mut [f32],
+) -> usize {
+    use std::arch::aarch64::*;
+    use crate::simd::arm64_neon::{clamp, m_max, m_min};
+
+    let n = atk_off.len();
+    let one = vdupq_n_f32(1.0f32);
+    let eps = vdupq_n_f32(0.01f32);
+    let p_lo = vdupq_n_f32(0.05f32);
+    let p_hi = vdupq_n_f32(14.0f32);
+    let base_v = vdupq_n_f32(base_org);
+    let min_v = vdupq_n_f32(min_org);
+    let max_v = vdupq_n_f32(max_org);
+    let exch_v = vdupq_n_f32(exch);
+    let ga_v = vdupq_n_f32(guer_amb);
+
+    let mut i = 0usize;
+    while i + 4 <= n {
+        let pd = clamp(vdivq_f32(vld1q_f32(atk_off.as_ptr().add(i)), m_max(eps, vld1q_f32(def_prot.as_ptr().add(i)))), p_lo, p_hi);
+        let pa = clamp(vdivq_f32(vld1q_f32(def_off.as_ptr().add(i)), m_max(eps, vld1q_f32(atk_prot.as_ptr().add(i)))), p_lo, p_hi);
+
+        let d_raw = vmulq_f32(
+            clamp(vmulq_f32(vmulq_f32(base_v, vsqrtq_f32(pd)), vld1q_f32(atk_tact.as_ptr().add(i))), min_v, max_v),
+            vld1q_f32(def_col.as_ptr().add(i)),
+        );
+        let mut a_raw = vmulq_f32(
+            clamp(vmulq_f32(vmulq_f32(base_v, vsqrtq_f32(pa)), vld1q_f32(def_tact.as_ptr().add(i))), min_v, max_v),
+            vld1q_f32(atk_col.as_ptr().add(i)),
+        );
+        let amb_mul = vaddq_f32(one, vmulq_f32(ga_v, vld1q_f32(guer.as_ptr().add(i))));
+        a_raw = vmulq_f32(a_raw, amb_mul);
+
+        let a_cap = m_min(a_raw, vmulq_f32(d_raw, exch_v));
+        let d_cap = m_min(d_raw, vmulq_f32(a_cap, exch_v));
+
+        vst1q_f32(out_pd.as_mut_ptr().add(i), pd);
+        vst1q_f32(out_pa.as_mut_ptr().add(i), pa);
+        vst1q_f32(out_do.as_mut_ptr().add(i), d_cap);
+        vst1q_f32(out_ao.as_mut_ptr().add(i), a_cap);
+        i += 4;
+    }
+    i
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1650,6 +1906,40 @@ mod tests {
             sr2[i] = clamp01_f32((sr2[i] + wr[i]) + cr[i]);
             assert_eq!(ss1[i].to_bits(), ss2[i].to_bits());
             assert_eq!(sr1[i].to_bits(), sr2[i].to_bits());
+        }
+    }
+
+    #[test]
+    fn combat_frontage_step_simd_matches_scalar_bit_exact() {
+        let n = 19usize;
+        let ao: Vec<f32> = (0..n).map(|i| 40.0 + (i as f32) * 7.5).collect();
+        let dp: Vec<f32> = (0..n).map(|i| 30.0 + ((i * 3) % 7) as f32 * 8.0).collect();
+        let doff: Vec<f32> = (0..n).map(|i| 25.0 + ((i * 5) % 9) as f32 * 4.5).collect();
+        let ap: Vec<f32> = (0..n).map(|i| 35.0 + (i as f32) * 3.2).collect();
+        let at: Vec<f32> = (0..n).map(|i| 0.8 + (i % 4) as f32 * 0.12).collect();
+        let dt: Vec<f32> = (0..n).map(|i| 0.9 + (i % 3) as f32 * 0.1).collect();
+        let ac: Vec<f32> = (0..n).map(|i| if i % 6 == 0 { 1.4 } else { 1.0 }).collect();
+        let dc: Vec<f32> = (0..n).map(|i| if i % 5 == 0 { 1.35 } else { 1.0 }).collect();
+        let gr: Vec<f32> = (0..n).map(|i| (i % 4) as f32 * 0.2).collect();
+
+        let (mut pd, mut pa, mut do_, mut ao_) = (vec![0f32; n], vec![0f32; n], vec![0f32; n], vec![0f32; n]);
+        combat_frontage_step_batch(
+            &ao, &dp, &doff, &ap, &at, &dt, &ac, &dc, &gr,
+            0.08, 0.015, 0.25, 3.0, 0.22,
+            &mut pd, &mut pa, &mut do_, &mut ao_,
+        ).unwrap();
+
+        for i in 0..n {
+            let e_pd = clamp_f32(ao[i] / m_max_f32(0.01f32, dp[i]), 0.05f32, 14.0f32);
+            let e_pa = clamp_f32(doff[i] / m_max_f32(0.01f32, ap[i]), 0.05f32, 14.0f32);
+            let d_raw = clamp_f32((0.08f32 * e_pd.sqrt()) * at[i], 0.015f32, 0.25f32) * dc[i];
+            let a_raw = (clamp_f32((0.08f32 * e_pa.sqrt()) * dt[i], 0.015f32, 0.25f32) * ac[i]) * (1.0f32 + 0.22f32 * gr[i]);
+            let a_cap = m_min_f32(a_raw, d_raw * 3.0f32);
+            let d_cap = m_min_f32(d_raw, a_cap * 3.0f32);
+            assert_eq!(pd[i].to_bits(), e_pd.to_bits());
+            assert_eq!(pa[i].to_bits(), e_pa.to_bits());
+            assert_eq!(ao_[i].to_bits(), a_cap.to_bits());
+            assert_eq!(do_[i].to_bits(), d_cap.to_bits());
         }
     }
 }

@@ -68,9 +68,10 @@ static class NativeKernelParityTests
                     NativeKernelsLoader.CapMarket |
                     NativeKernelsLoader.CapDistance |
                     NativeKernelsLoader.CapRenderPrep |
-                    NativeKernelsLoader.CapEconomyDemo;
+                    NativeKernelsLoader.CapEconomyDemo |
+                    NativeKernelsLoader.CapWideMigration;
                 Check(NativeKernelsLoader.HasCapability(expectedCaps),
-                    "all v1 diplomacy/market/distance/render-prep/economy-demo capabilities reported");
+                    "all v1 + wide migration capabilities reported");
             }
             else if (requireNative)
             {
@@ -91,6 +92,7 @@ static class NativeKernelParityTests
             VerifyPackProvinceOverlaysParity(nativeAvailable);
             VerifyPoliticalPlatePaintParity(nativeAvailable);
             VerifyEconomyDemoParity(nativeAvailable);
+            VerifyWideMigrationParity(nativeAvailable);
             VerifyFallbackAndShapeGuards(nativeAvailable);
             if (nativeAvailable) VerifyZeroManagedAllocations();
         }
@@ -1037,5 +1039,238 @@ static class NativeKernelParityTests
         }
 
         Console.WriteLine("PASS native kernel parity: economy & demography kernels bit-exact (StepCohorts, Aggregate, HouseholdGroups, VitalRates, CampaignFingerprint)");
+    }
+
+    private static void VerifyWideMigrationParity(bool nativeAvailable)
+    {
+        var prevWide = NativeKernelsLoader.EnableWideMigrationDefault;
+        try
+        {
+            var rng = new Random(20261214);
+            int[] sizes = { 0, 1, 3, 7, 8, 9, 15, 16, 17, 67, 131 };
+
+            // 1. WeeklySupplyDemandBatch bit-exact parity
+            foreach (int nc in sizes)
+            {
+                const int gc = 5;
+                int stride = nc == 0 ? 1 : nc + 3;
+                int total = gc * stride;
+                var bp = new float[gc];
+                var dem = new float[total];
+                var prod = new float[total];
+                var imp = new float[total];
+                var pr = new float[total];
+                for (int g = 0; g < gc; g++) bp[g] = 1f + g * 2.5f;
+                for (int i = 0; i < total; i++)
+                {
+                    dem[i] = (float)(rng.NextDouble() * 80.0);
+                    prod[i] = (float)(rng.NextDouble() * 75.0);
+                    imp[i] = (float)(rng.NextDouble() * 20.0);
+                    pr[i] = (float)(0.5 + rng.NextDouble() * 12.0);
+                }
+
+                var csSr = new float[total]; var csUd = new float[total]; var csPp = new float[total];
+                NativeMarketKernels.ManagedWeeklySupplyDemandBatch(gc, nc, stride, bp, dem, prod, imp, pr, csSr, csUd, csPp);
+                if (nativeAvailable)
+                {
+                    var rsSr = new float[total]; var rsUd = new float[total]; var rsPp = new float[total];
+                    Check(NativeMarketKernels.TryNativeWeeklySupplyDemandBatch(gc, nc, stride, bp, dem, prod, imp, pr, rsSr, rsUd, rsPp),
+                        $"TryNativeWeeklySupplyDemandBatch({nc})");
+                    CheckBitExact(csSr, rsSr, $"WeeklySupplyDemand.sr({nc})");
+                    CheckBitExact(csUd, rsUd, $"WeeklySupplyDemand.ud({nc})");
+                    CheckBitExact(csPp, rsPp, $"WeeklySupplyDemand.pp({nc})");
+                }
+            }
+
+            // 2. CombatFrontageStepBatch bit-exact parity
+            foreach (int n in sizes)
+            {
+                var ao = new float[n]; var dp = new float[n]; var doff = new float[n]; var ap = new float[n];
+                var at = new float[n]; var dt = new float[n]; var ac = new float[n]; var dc = new float[n];
+                var gc = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    ao[i] = (float)(2.0 + rng.NextDouble() * 40.0);
+                    dp[i] = (float)(rng.NextDouble() * 35.0);
+                    doff[i] = (float)(1.0 + rng.NextDouble() * 30.0);
+                    ap[i] = (float)(rng.NextDouble() * 32.0);
+                    at[i] = (float)(0.7 + rng.NextDouble() * 0.7);
+                    dt[i] = (float)(0.7 + rng.NextDouble() * 0.7);
+                    ac[i] = 1.0f + (i % 4 == 0 ? 0.4f : 0f);
+                    dc[i] = 1.0f + (i % 3 == 0 ? 0.35f : 0f);
+                    gc[i] = (i % 5 == 0) ? (float)rng.NextDouble() : 0f;
+                }
+                var cPd = new float[n]; var cPa = new float[n]; var cDo = new float[n]; var cAo = new float[n];
+                NativeCombatSupportKernels.ManagedCombatFrontageStepBatch(ao, dp, doff, ap, at, dt, ac, dc, gc, 0.08f, 0.01f, 0.35f, 3.0f, 0.25f, cPd, cPa, cDo, cAo);
+                if (nativeAvailable)
+                {
+                    var rPd = new float[n]; var rPa = new float[n]; var rDo = new float[n]; var rAo = new float[n];
+                    Check(NativeCombatSupportKernels.TryNativeCombatFrontageStepBatch(ao, dp, doff, ap, at, dt, ac, dc, gc, 0.08f, 0.01f, 0.35f, 3.0f, 0.25f, rPd, rPa, rDo, rAo),
+                        $"TryNativeCombatFrontageStepBatch({n})");
+                    CheckBitExact(cPd, rPd, $"CombatFrontage.pd({n})");
+                    CheckBitExact(cPa, rPa, $"CombatFrontage.pa({n})");
+                    CheckBitExact(cDo, rDo, $"CombatFrontage.do({n})");
+                    CheckBitExact(cAo, rAo, $"CombatFrontage.ao({n})");
+                }
+            }
+
+            // 3. AiPairScoreBatch bit-exact parity
+            foreach (int n in sizes)
+            {
+                var op = new float[n]; var sr = new float[n]; var td = new float[n];
+                var th = new float[n]; var bb = new float[n]; var fl = new byte[n];
+                for (int i = 0; i < n; i++)
+                {
+                    op[i] = (float)(rng.NextDouble() * 200.0 - 100.0);
+                    sr[i] = (float)(rng.NextDouble() * 4.5);
+                    td[i] = (float)(rng.NextDouble() * 1.2);
+                    th[i] = (float)(rng.NextDouble() * 2.3);
+                    bb[i] = (float)(rng.NextDouble() * 2.2 - 1.1);
+                    fl[i] = (byte)(i & 7);
+                }
+                var cAl = new float[n]; var cRv = new float[n];
+                NativeDiplomacyKernels.ManagedAiPairScoreBatch(op, sr, td, th, bb, fl, 0.45f, 0.35f, 0.30f, 0.25f, 0.40f, cAl, cRv);
+                if (nativeAvailable)
+                {
+                    var rAl = new float[n]; var rRv = new float[n];
+                    Check(NativeDiplomacyKernels.TryNativeAiPairScoreBatch(op, sr, td, th, bb, fl, 0.45f, 0.35f, 0.30f, 0.25f, 0.40f, rAl, rRv),
+                        $"TryNativeAiPairScoreBatch({n})");
+                    CheckBitExact(cAl, rAl, $"AiPairScore.ally({n})");
+                    CheckBitExact(cRv, rRv, $"AiPairScore.rival({n})");
+                }
+            }
+
+            // 4. SupplyReachBatch bit-exact parity
+            {
+                const int n = 37;
+                var fl = new byte[n]; var hop = new int[n]; var cap = new float[n]; var dem = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    fl[i] = (byte)((i % 2) | ((i % 9 == 0 ? 1 : 0) << 1) | ((i % 4 == 0 ? 1 : 0) << 2));
+                    hop[i] = (i % 7 == 0) ? -1 : (i % 10);
+                    cap[i] = (float)(1.0 + rng.NextDouble() * 20.0);
+                    dem[i] = (i % 6 == 0) ? 0f : (float)(0.5 + rng.NextDouble() * 20.0);
+                }
+                var cSr = new float[n];
+                NativeProvinceGraph.ManagedSupplyReachBatch(fl, hop, cap, dem, 8, 0.1f, 0.2f, cSr);
+                if (nativeAvailable)
+                {
+                    var rSr = new float[n];
+                    Check(NativeProvinceGraph.TryNativeSupplyReachBatch(fl, hop, cap, dem, 8, 0.1f, 0.2f, rSr),
+                        "TryNativeSupplyReachBatch");
+                    CheckBitExact(cSr, rSr, "SupplyReachBatch");
+                }
+            }
+
+            // 5. RouteMatrixBatch bit-exact parity
+            {
+                const int bc = 6; const int stride = 8;
+                var aff = new float[bc * stride];
+                for (int i = 0; i < aff.Length; i++) aff[i] = (float)(0.1 + rng.NextDouble() * 3.0);
+                int[] bRow = { 0, 1, 2, 3, 4, 5 };
+                int[] sCol = { 0, 1, 2, 3, 4 };
+                float[] bDef0 = { 12f, 20f, 0f, 15f, 8f, 30f };
+                float[] bMax = { 10f, 12f, 8f, 15f, 6f, 20f };
+                float[] sCap0 = { 10f, 15f, 10f, 18f, 25f };
+                float[] sPrc = { 7f, 9f, 11f, 14f, 8f };
+
+                var cDef = (float[])bDef0.Clone(); var cCap = (float[])sCap0.Clone();
+                var cBought = new float[bc]; var cRb = new int[64]; var cRs = new int[64]; var cRv = new float[64];
+                NativeTradeArena.ManagedRouteMatrixBatch(aff, stride, bRow, sCol, cDef, bMax, cCap, sPrc, 3, cBought, cRb, cRs, cRv, out int cCnt);
+
+                if (nativeAvailable)
+                {
+                    var rDef = (float[])bDef0.Clone(); var rCap = (float[])sCap0.Clone();
+                    var rBought = new float[bc]; var rRb = new int[64]; var rRs = new int[64]; var rRv = new float[64];
+                    Check(NativeTradeArena.TryNativeRouteMatrixBatch(aff, stride, bRow, sCol, rDef, bMax, rCap, sPrc, 3, rBought, rRb, rRs, rRv, out int rCnt),
+                        "TryNativeRouteMatrixBatch");
+                    Check(cCnt == rCnt, $"RouteMatrix.count {rCnt} == {cCnt}");
+                    CheckBitExact(cBought, rBought, "RouteMatrix.bought");
+                    CheckBitExact(cDef, rDef, "RouteMatrix.def");
+                    CheckBitExact(cCap, rCap, "RouteMatrix.cap");
+                    CheckBitExact(cRv.AsSpan(0, cCnt), rRv.AsSpan(0, rCnt), "RouteMatrix.vol");
+                    for (int i = 0; i < cCnt; i++)
+                    {
+                        Check(cRb[i] == rRb[i] && cRs[i] == rRs[i], $"RouteMatrix.pair[{i}]");
+                    }
+                }
+            }
+
+            // 6. PopulationSoA Prepare / Aggregate / Demography bit-exact parity
+            {
+                var pop = new DealOrForce.Simulation.PopulationSoA();
+                var s0 = new DealOrForce.Simulation.ScenarioState { MapIndex = 1, Id = "S1", Population = 1_000_000 };
+                var s1 = new DealOrForce.Simulation.ScenarioState { MapIndex = 3, Id = "S3", Population = 2_000_000 };
+                s0.ReadRawListUnchecked().Add(new DealOrForce.Simulation.PopulationGroup { Culture = "c1", Religion = "r1", Profession = "laborers", Class = DealOrForce.Simulation.SocialClass.Lower, Sector = DealOrForce.Simulation.Sector.Agriculture, Size = 650_000, Employment = 0.85f, Wealth = 1.2f, StandardOfLiving = 0.45f, Radicalism = 0.08f });
+                s0.ReadRawListUnchecked().Add(new DealOrForce.Simulation.PopulationGroup { Culture = "c2", Religion = "r1", Profession = "capitalists", Class = DealOrForce.Simulation.SocialClass.Upper, Sector = DealOrForce.Simulation.Sector.Ownership, Size = 350_000, Employment = 0.95f, Wealth = 4.2f, StandardOfLiving = 0.85f, Radicalism = 0.02f });
+                s1.ReadRawListUnchecked().Add(new DealOrForce.Simulation.PopulationGroup { Culture = "c1", Religion = "r2", Profession = "engineers", Class = DealOrForce.Simulation.SocialClass.Middle, Sector = DealOrForce.Simulation.Sector.Industry, Size = 2_000_000, Employment = 0.90f, Wealth = 2.5f, StandardOfLiving = 0.65f, Radicalism = 0.04f });
+                pop.BindAndImportFromStates(new[] { s0, s1 });
+
+                var dense = new[] { -1, 0, -1, 1 };
+                var csUp = new float[2]; var csWk = new float[2]; var csEw = new float[2]; var csWw = new float[2];
+                var csSw = new float[2]; var csRw = new float[2]; var csTp = new long[2]; var csGc = new int[2];
+                int csAct = NativeEconomyDemoKernels.ManagedPrepareSoAEconomyBatch(pop, dense, csUp, csWk, csEw, csWw, csSw, csRw, csTp, csGc);
+
+                var csATp = new long[2]; var csATw = new long[2]; var csAE = new double[2]; var csAW = new double[2];
+                var csAS = new double[2]; var csAR = new double[2]; var csLo = new long[2]; var csMd = new long[2]; var csUpP = new long[2]; var csAGc = new int[2];
+                int csAAct = NativeEconomyDemoKernels.ManagedAggregatePopulationByStateBatch(pop, dense, csATp, csATw, csAE, csAW, csAS, csAR, csLo, csMd, csUpP, csAGc);
+
+                if (nativeAvailable)
+                {
+                    var rsUp = new float[2]; var rsWk = new float[2]; var rsEw = new float[2]; var rsWw = new float[2];
+                    var rsSw = new float[2]; var rsRw = new float[2]; var rsTp = new long[2]; var rsGc = new int[2];
+                    Check(NativeEconomyDemoKernels.TryNativePrepareSoAEconomyBatch(pop, dense, rsUp, rsWk, rsEw, rsWw, rsSw, rsRw, rsTp, rsGc, 0.62f, 0.15f, out int rsAct),
+                        "TryNativePrepareSoAEconomyBatch");
+                    Check(csAct == rsAct, "PrepareSoAEconomyBatch active");
+                    CheckBitExact(csUp, rsUp, "PrepareSoA.upper");
+                    CheckBitExact(csWk, rsWk, "PrepareSoA.worker");
+                    CheckBitExact(csEw, rsEw, "PrepareSoA.emp");
+                    CheckBitExact(csWw, rsWw, "PrepareSoA.wealth");
+                    CheckBitExact(csSw, rsSw, "PrepareSoA.sol");
+                    CheckBitExact(csRw, rsRw, "PrepareSoA.rad");
+                    Check(csTp[0] == rsTp[0] && csTp[1] == rsTp[1], "PrepareSoA.pop");
+                    Check(csGc[0] == rsGc[0] && csGc[1] == rsGc[1], "PrepareSoA.groups");
+
+                    var rsATp = new long[2]; var rsATw = new long[2]; var rsAE = new double[2]; var rsAW = new double[2];
+                    var rsAS = new double[2]; var rsAR = new double[2]; var rsLo = new long[2]; var rsMd = new long[2]; var rsUpP = new long[2]; var rsAGc = new int[2];
+                    Check(NativeEconomyDemoKernels.TryNativeAggregatePopulationByStateBatch(pop, dense, rsATp, rsATw, rsAE, rsAW, rsAS, rsAR, rsLo, rsMd, rsUpP, rsAGc, 0.62f, out int rsAAct),
+                        "TryNativeAggregatePopulationByStateBatch");
+                    Check(csAAct == rsAAct, "AggregateSoA active");
+                    for (int s = 0; s < 2; s++)
+                    {
+                        Check(csATp[s] == rsATp[s] && csATw[s] == rsATw[s], $"AggSoA.tot[{s}]");
+                        Check(csLo[s] == rsLo[s] && csMd[s] == rsMd[s] && csUpP[s] == rsUpP[s], $"AggSoA.class[{s}]");
+                        Check(BitConverter.DoubleToInt64Bits(csAE[s]) == BitConverter.DoubleToInt64Bits(rsAE[s]), $"AggSoA.emp[{s}]");
+                        Check(BitConverter.DoubleToInt64Bits(csAW[s]) == BitConverter.DoubleToInt64Bits(rsAW[s]), $"AggSoA.wealth[{s}]");
+                        Check(BitConverter.DoubleToInt64Bits(csAS[s]) == BitConverter.DoubleToInt64Bits(rsAS[s]), $"AggSoA.sol[{s}]");
+                        Check(BitConverter.DoubleToInt64Bits(csAR[s]) == BitConverter.DoubleToInt64Bits(rsAR[s]), $"AggSoA.rad[{s}]");
+                    }
+
+                    // RunPopulationDemographyBatch parity between native and managed clone
+                    var popCopy = pop.CloneCompactDataOnly(new[] { s0, s1 });
+                    double[] gr = { 0.02, -0.01 };
+                    float[] wd = { 0.15f, -0.08f };
+                    float[] st = { 0.65f, 0.50f };
+                    float[] rd = { -0.02f, 0.04f };
+                    NativeEconomyDemoKernels.ManagedRunPopulationDemographyBatch(popCopy, dense, gr, wd, st, rd, 7f / 365f, out long csTot, out int csMut);
+                    Check(NativeEconomyDemoKernels.TryNativeRunPopulationDemographyBatch(pop, dense, gr, wd, st, rd, 7f / 365f, out long rsTot, out int rsMut),
+                        "TryNativeRunPopulationDemographyBatch");
+                    Check(csTot == rsTot && csMut == rsMut, $"RunSoADemography tot/mut ({rsTot}=={csTot}, {rsMut}=={csMut})");
+                    for (int i = 0; i < pop.Count; i++)
+                    {
+                        Check(pop.Size[i] == popCopy.Size[i], $"RunSoADemo.size[{i}]");
+                        Check(BitConverter.SingleToInt32Bits(pop.Wealth[i]) == BitConverter.SingleToInt32Bits(popCopy.Wealth[i]), $"RunSoADemo.w[{i}]");
+                        Check(BitConverter.SingleToInt32Bits(pop.StandardOfLiving[i]) == BitConverter.SingleToInt32Bits(popCopy.StandardOfLiving[i]), $"RunSoADemo.sol[{i}]");
+                        Check(BitConverter.SingleToInt32Bits(pop.Radicalism[i]) == BitConverter.SingleToInt32Bits(popCopy.Radicalism[i]), $"RunSoADemo.rad[{i}]");
+                    }
+                }
+            }
+
+            Console.WriteLine("PASS native kernel parity: wide migration kernels bit-exact (WeeklySupplyDemand, CombatFrontageStep, AiPairScore, SupplyReach, RouteMatrix, PopulationSoA)");
+        }
+        finally
+        {
+            NativeKernelsLoader.EnableWideMigrationDefault = prevWide;
+        }
     }
 }

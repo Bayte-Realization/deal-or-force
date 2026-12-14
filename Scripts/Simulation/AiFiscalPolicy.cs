@@ -31,9 +31,7 @@ public static class AiFiscalPolicy
     {
         if (c is null || n is null) return false;
         if (AiStatecraft.TryGetAtWarFast(c, n.Id, out var fastAtWar)) return fastAtWar;
-        foreach (var war in Warfare.LiveWars(c))
-            if (!war.Ended && war.Involves(n.Id)) return true;
-        return false;
+        return c.Caches.IsNationAtWar(c, n.Id);
     }
 
     public static AiFiscalAssessment Assess(Campaign c, Nation n, float reserveOfGdp)

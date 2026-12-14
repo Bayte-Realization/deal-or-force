@@ -47,9 +47,11 @@ static class SaveContainerTests
         {
             var h = SaveContainer.ReadHeader(header);
             Check(h.Version == SaveContainer.ContainerVersion && h.FormatVersion == SaveSystem.FormatVersion &&
-                  h.Sections.Length == 2 && h.Sections.All(s => s.Codec == SaveContainer.BrotliCodec && s.Level == 1) &&
-                  h.Find(SaveContainer.GraphSection) is not null && h.Find(SaveContainer.HistorySection) is not null,
-                "the header names the container version, format version, two Brotli quality-1 sections");
+                  h.Sections.Length == 3 && h.Sections.All(s => s.Codec == SaveContainer.BrotliCodec && s.Level == 1) &&
+                  h.Find(SaveContainer.GraphSection) is not null &&
+                  h.Find(SaveContainer.HistorySection) is not null &&
+                  h.Find(SaveContainer.PopulationSection) is not null,
+                "the header names the container version, format version, three Brotli quality-1 sections");
             Check(h.Sections.Sum(s => s.StoredLength) + h.Length == framed.Length, "section lengths add up to the file");
         }
         Check(saved.Checksum.Length == 64 && saved.CompressedBytes == framed.Length, "the save reports its checksum and size");
@@ -85,6 +87,16 @@ static class SaveContainerTests
                 using (var zip = new BrotliStream(output, level, true)) zip.Write(plain);
                 variants["bdf2_" + level.ToString().ToLowerInvariant()] = output.ToArray();
             }
+        using (var output = new MemoryStream())
+        {
+            SaveContainer.Write(output, s => s.Write(plain), campaign.History.Export(), SaveContainer.BrotliCodec, 1, SaveSystem.FormatVersion);
+            var bytes2 = output.ToArray();
+            using var h2Stream = new MemoryStream(bytes2);
+            var h2 = SaveContainer.ReadHeader(h2Stream);
+            Check(h2.Sections.Length == 2 && h2.Find(SaveContainer.PopulationSection) is null,
+                "legacy 2-section BDF3 contains only GraphSection and HistorySection");
+            variants["bdf3_two_sections"] = bytes2;
+        }
         foreach (var (name, bytes) in variants)
         {
             File.WriteAllBytes(Path.Combine(folder, name + ".dofsave"), bytes);

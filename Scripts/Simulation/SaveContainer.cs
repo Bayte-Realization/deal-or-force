@@ -65,6 +65,7 @@ internal static class SaveContainer
 
     public const byte GraphSection = 1;
     public const byte HistorySection = 2;
+    public const byte PopulationSection = 3;
 
     /// <summary>Codec ids are part of the file format and are never reused.</summary>
     public const byte StoredCodec = 0;
@@ -161,11 +162,16 @@ internal static class SaveContainer
     /// the lengths and the checksum. Returns the file's length and the checksum as hex.
     /// </summary>
     public static (long Bytes, string Checksum) Write(Stream file, Action<Stream> writeGraph,
-        Dictionary<int, List<NationHistorySample>> history, byte codecId, int level, ushort formatVersion)
+        Dictionary<int, List<NationHistorySample>> history, byte codecId, int level, ushort formatVersion) =>
+        Write(file, writeGraph, history, population: null, codecId, level, formatVersion);
+
+    public static (long Bytes, string Checksum) Write(Stream file, Action<Stream> writeGraph,
+        Dictionary<int, List<NationHistorySample>> history, PopulationSoA population, byte codecId, int level, ushort formatVersion)
     {
         var codec = CodecFor(codecId);
         var start = file.Position;
-        var sectionCount = 2;
+        var hasPopulation = population is not null;
+        var sectionCount = hasPopulation ? 3 : 2;
         var headerLength = FixedHeaderLength + sectionCount * SectionEntryLength;
         var header = new byte[headerLength];
         file.Write(header);
@@ -183,6 +189,17 @@ internal static class SaveContainer
             writer.Flush();
             buffered.Flush();
         }));
+        if (hasPopulation)
+        {
+            entries.Add(WriteSection(file, bodyHash, codec, level, PopulationSection, raw =>
+            {
+                using var buffered = new BufferedStream(raw, 64 * 1024);
+                using var writer = new BinaryWriter(buffered, System.Text.Encoding.UTF8, leaveOpen: true);
+                SavePopulationTable.Write(writer, population);
+                writer.Flush();
+                buffered.Flush();
+            }));
+        }
 
         "BDF3"u8.CopyTo(header);
         BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(4), (ushort)headerLength);
@@ -285,24 +302,38 @@ internal static class SaveContainer
     public static (T Graph, Dictionary<int, List<NationHistorySample>> History) Read<T>(Stream file, Header header,
         Func<Stream, T> readGraph)
     {
+        var (graph, history, _) = ReadWithPopulation(file, header, readGraph);
+        return (graph, history);
+    }
+
+    public static (T Graph, Dictionary<int, List<NationHistorySample>> History, PopulationSoA Population) ReadWithPopulation<T>(
+        Stream file, Header header, Func<Stream, T> readGraph)
+    {
         using var bodyHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         T graph = default;
         Dictionary<int, List<NationHistorySample>> history = null;
+        PopulationSoA population = null;
         file.Position = header.Sections.Length > 0 ? header.Sections[0].Offset : header.Length;
         foreach (var section in header.Sections)
         {
             file.Position = section.Offset;
             var stored = new CountingStream(file, bodyHash, writable: false, limit: section.StoredLength);
-            if (section.Kind is GraphSection or HistorySection)
+            if (section.Kind is GraphSection or HistorySection or PopulationSection)
             {
                 using var expanded = CodecFor(section.Codec).Decompress(stored);
                 var raw = new CountingStream(expanded, null, writable: false, limit: long.MaxValue);
                 if (section.Kind == GraphSection) graph = readGraph(raw);
-                else
+                else if (section.Kind == HistorySection)
                 {
                     using var buffered = new BufferedStream(raw, 64 * 1024);
                     using var reader = new BinaryReader(buffered, System.Text.Encoding.UTF8, leaveOpen: true);
                     history = SaveHistoryTable.Read(reader);
+                }
+                else
+                {
+                    using var buffered = new BufferedStream(raw, 64 * 1024);
+                    using var reader = new BinaryReader(buffered, System.Text.Encoding.UTF8, leaveOpen: true);
+                    population = SavePopulationTable.Read(reader);
                 }
                 raw.Drain();
                 if (raw.Count != section.RawLength)
@@ -318,7 +349,7 @@ internal static class SaveContainer
         if (!expected.AsSpan().SequenceEqual(header.Checksum))
             throw new InvalidDataException("Save checksum mismatch; the file may be incomplete or corrupted.");
         if (graph is null) throw new InvalidDataException("The save has no campaign section.");
-        return (graph, history ?? new Dictionary<int, List<NationHistorySample>>());
+        return (graph, history ?? new Dictionary<int, List<NationHistorySample>>(), population);
     }
 
     private sealed class StoredCodecImpl : ICodec

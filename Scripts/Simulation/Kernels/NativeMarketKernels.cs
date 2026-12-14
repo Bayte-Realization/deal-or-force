@@ -58,6 +58,21 @@ public static partial class NativeMarketKernels
         float* outWeeklyTradeBalance,
         float* outWeeklyTariffIncome);
 
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_market_weekly_supply_demand_v1(
+        uint goodCount,
+        uint nationCount,
+        uint nationStride,
+        float* basePrice,
+        float* demand,
+        float* production,
+        float* imports,
+        float* price,
+        float* outScarcityRatio,
+        float* outUnmetDemand,
+        float* outPricePressure);
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float Clamp(float v, float lo, float hi)
         => v < lo ? lo : (v > hi ? hi : v);
@@ -490,6 +505,109 @@ public static partial class NativeMarketKernels
             outMarketAccess[ni] = 1.0f - shortageIdx;
             outWeeklyTradeBalance[ni] = trade * marketTradeShare;
             outWeeklyTariffIncome[ni] = tariffs * marketTradeShare;
+        }
+    }
+
+    /// <summary>Computes batched scarcity ratios, unmet demand, and price pressure across goods x nations.</summary>
+    public static bool WeeklySupplyDemandBatch(
+        int goodCount,
+        int nationCount,
+        int nationStride,
+        ReadOnlySpan<float> basePrice,
+        ReadOnlySpan<float> demand,
+        ReadOnlySpan<float> production,
+        ReadOnlySpan<float> imports,
+        ReadOnlySpan<float> price,
+        Span<float> outScarcityRatio,
+        Span<float> outUnmetDemand,
+        Span<float> outPricePressure)
+    {
+        if (NativeKernelsLoader.EnableWideMigrationDefault &&
+            TryNativeWeeklySupplyDemandBatch(
+                goodCount, nationCount, nationStride,
+                basePrice, demand, production, imports, price,
+                outScarcityRatio, outUnmetDemand, outPricePressure))
+        {
+            return true;
+        }
+        ManagedWeeklySupplyDemandBatch(
+            goodCount, nationCount, nationStride,
+            basePrice, demand, production, imports, price,
+            outScarcityRatio, outUnmetDemand, outPricePressure);
+        return false;
+    }
+
+    public static unsafe bool TryNativeWeeklySupplyDemandBatch(
+        int goodCount,
+        int nationCount,
+        int nationStride,
+        ReadOnlySpan<float> basePrice,
+        ReadOnlySpan<float> demand,
+        ReadOnlySpan<float> production,
+        ReadOnlySpan<float> imports,
+        ReadOnlySpan<float> price,
+        Span<float> outScarcityRatio,
+        Span<float> outUnmetDemand,
+        Span<float> outPricePressure)
+    {
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
+        if (goodCount <= 0 || nationCount <= 0) return true;
+        if (nationStride < nationCount) return false;
+        var total = (long)goodCount * nationStride;
+        if (total > int.MaxValue || basePrice.Length < goodCount ||
+            demand.Length < total || production.Length < total || imports.Length < total || price.Length < total ||
+            outScarcityRatio.Length < total || outUnmetDemand.Length < total || outPricePressure.Length < total)
+            return false;
+
+        fixed (float* pBp = basePrice)
+        fixed (float* pDem = demand)
+        fixed (float* pProd = production)
+        fixed (float* pImp = imports)
+        fixed (float* pPr = price)
+        fixed (float* pSr = outScarcityRatio)
+        fixed (float* pUd = outUnmetDemand)
+        fixed (float* pPp = outPricePressure)
+        {
+            return dof_market_weekly_supply_demand_v1(
+                (uint)goodCount, (uint)nationCount, (uint)nationStride,
+                pBp, pDem, pProd, pImp, pPr, pSr, pUd, pPp) == 0;
+        }
+    }
+
+    public static void ManagedWeeklySupplyDemandBatch(
+        int goodCount,
+        int nationCount,
+        int nationStride,
+        ReadOnlySpan<float> basePrice,
+        ReadOnlySpan<float> demand,
+        ReadOnlySpan<float> production,
+        ReadOnlySpan<float> imports,
+        ReadOnlySpan<float> price,
+        Span<float> outScarcityRatio,
+        Span<float> outUnmetDemand,
+        Span<float> outPricePressure)
+    {
+        if (nationStride < nationCount) throw new ArgumentException("nationStride < nationCount");
+        if (goodCount <= 0 || nationCount <= 0) return;
+
+        for (var g = 0; g < goodCount; g++)
+        {
+            var off = g * nationStride;
+            var bp = basePrice[g] >= 0.01f ? basePrice[g] : 0.01f;
+            for (var k = 0; k < nationCount; k++)
+            {
+                var idx = off + k;
+                var d = demand[idx];
+                var sup = production[idx] + imports[idx];
+                var unmet = Max0(d - sup);
+                var denom = sup > 0.001f ? sup : 0.001f;
+                var ratio = d <= 0.001f ? 0f : Clamp(d / denom, 0f, 4f);
+                var relPrice = price[idx] / bp;
+                var pressure = Clamp((ratio - 1f) * 0.5f + (relPrice - 1f) * 0.25f, -1f, 2f);
+                outScarcityRatio[idx] = ratio;
+                outUnmetDemand[idx] = unmet;
+                outPricePressure[idx] = pressure;
+            }
         }
     }
 }

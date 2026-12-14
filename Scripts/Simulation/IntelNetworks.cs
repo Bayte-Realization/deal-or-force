@@ -65,13 +65,7 @@ public static class IntelNetworks
     public static float CounterIntelligence(Campaign c, Nation target)
     {
         var authority = M.Clamp01(PoliticsCore.IdeologyOf(target).Authority);
-        var atWar = 0f;
-        var liveWars = Warfare.LiveWars(c);
-        for (var i = 0; i < liveWars.Count; i++)
-        {
-            var w = liveWars[i];
-            if (!w.Ended && w.Involves(target.Id)) { atWar = 0.15f; break; }
-        }
+        var atWar = c is not null && target is not null && c.Caches.IsNationAtWar(c, target.Id) ? 0.15f : 0f;
         return M.Clamp01(0.20f + 0.40f * authority + atWar + 0.15f * M.Clamp01(target.Stability));
     }
 
