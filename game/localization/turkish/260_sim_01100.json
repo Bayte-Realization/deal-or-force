@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "Lübnan Kurtuluş Cephesi",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "Şam Üçlü Anlaşması'nın çökmesinin ardından Şuf, Trablusşam ve Bekaa'yı elinde tutarak Beyrut'taki Cumhurbaşkanı Gemayel hükümetiyle savaşan Dürzi İlerici Sosyalist Partisi, Emel milisleri ve Suriye destekli müttefik gruplar; Hizbullah ise güneyde gerilla savaşı yürütüyor.",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1 Ocak 1854. Kırım Savaşı, Avrupa Uyumu ve erken demiryolu sanayileşmesi.",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1 Ocak 1619. Bohemya İsyanı ve Otuz Yıl Savaşları'nın ilk seferleri.",
+  "roi.bottleneck.no_water": "Kıyı veya ulaşıma elverişli su yolu erişimi yok",
+  "roi.bottleneck.war_damage": "Ağır savaş hasarı üretimi düşürüyor",
+  "roi.bottleneck.input_shortage": "{0} kıtlığı üretimi yavaşlatıyor",
+  "roi.bottleneck.labour_shortage": "İşgücü açığı kapasiteyi atıl bırakıyor",
+  "roi.bottleneck.overstacked": "Aşırı yığılma ve yetersiz altyapı marjinal getiriyi azaltıyor",
+  "nuc.refuse.invalid_region": "Seçilen bölge geçerli bir nükleer hedef değil.",
+  "nuc.refuse.own_territory": "İşgal edilmemiş kendi toprağımız hedef alınamaz.",
+  "nuc.refuse.invalid_army": "Seçilen askerî birlik hedef alınamaz.",
+  "nuc.refuse.own_forces": "Kendi birliklerimize nükleer saldırı emri verilemez.",
+  "nuc.refuse.peacetime_confirmation": "Barış zamanı önleyici saldırı açık savaş onayı gerektirir.",
+  "nuc.refuse.no_strategic_warheads": "Hazır durumda stratejik savaş başlığı yok.",
+  "nuc.refuse.no_tactical_warheads": "Konuşlandırmaya hazır taktik savaş başlığı yok.",
+  "Cannot declare war on target.": "Hedefe savaş ilan edilemiyor.",
+  "chronicle.nuclear_intercepted": "{0} hava ve füze savunma ağları {3} üzerindeki nükleer saldırının %{2} kısmını önledi.",
+  "chronicle.nuclear_umbrella_retaliation": "{0}, nükleer şemsiyesi altındaki {3} savunması için {1} hedefine anında nükleer misilleme başlattı."
+}

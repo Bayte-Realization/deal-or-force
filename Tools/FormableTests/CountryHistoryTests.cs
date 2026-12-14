@@ -57,6 +57,19 @@ static class CountryHistoryTests
             "and how its people live and where");
         Check(afg.TradePolicy == TradePolicy.StrategicAutarky, "and which way it trades");
 
+        var kor = c.NationByTag("KOR");
+        Check(kor is not null, "South Korea exists in 2024");
+        foreach (var lineId in new[] { "income_tax", "corporate_tax", "value_added_tax", "payroll_levy", "resource_royalties", "state_enterprise" })
+        {
+            var taxLine = BudgetCore.Find(lineId);
+            Check(taxLine is not null && BudgetCore.RateOf(kor, taxLine) > 0f,
+                $"BUG_HUNT #24: 2024 KOR starts with non-zero {lineId} ({BudgetCore.RateOf(kor, taxLine):P1})");
+        }
+        Apply("{ \"AFG\": { \"corporate_tax\": 0.22, \"policy_rates\": { \"value_added_tax\": 0.12 } } }");
+        Check(MathF.Abs(BudgetCore.RateOf(afg, BudgetCore.Find("corporate_tax")) - 0.22f) < 0.001f &&
+              MathF.Abs(BudgetCore.RateOf(afg, BudgetCore.Find("value_added_tax")) - 0.12f) < 0.001f,
+            "history countries reads direct tax lines and policy_rates into BudgetCore");
+
         // A rate past the end of its range is brought back to it, which is the whole of the check
         // the loader does: a mod saying 90 % tax has a reason, and the reason is not a crash.
         Apply("{ \"AFG\": { \"tax_rate\": 9.0 } }");
@@ -101,6 +114,8 @@ static class CountryHistoryTests
         var accepted = new HashSet<string>(StringComparer.Ordinal)
         {
             "treasury", "public_debt", "credit_confidence", "gdp", "population", "tax_rate",
+            "corporate_tax", "value_added_tax", "payroll_levy", "resource_royalties", "state_enterprise",
+            "welfare", "education", "health_care", "infrastructure", "research", "policy_rates",
             "military_spending", "literacy", "urbanisation", "agriculture", "standard_of_living",
             "stability", "war_support", "manpower", "trade_policy", "government", "ideology",
             "primary_cultures",

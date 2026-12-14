@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "लेबनानी मुक्ति मोर्चा",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "दमिश्क त्रिपक्षीय समझौते के टूटने के बाद शुफ़, त्रिपोली और बेक़ा पर नियंत्रण रखने वाले द्रुज़ प्रोग्रेसिव सोशलिस्ट पार्टी, अमल मिलिशिया और सीरिया समर्थित गुट, जो बेरूत में राष्ट्रपति जेमायल की सरकार से लड़ रहे हैं जबकि हिज़बुल्लाह दक्षिण में गुरिल्ला युद्ध चला रहा है।",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1 जनवरी 1854। क्रीमिया युद्ध, यूरोपीय संतुलन व्यवस्था और प्रारंभिक रेलवे औद्योगीकरण।",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1 जनवरी 1619। बोहेमिया विद्रोह और तीस वर्षीय युद्ध के शुरुआती अभियान।",
+  "roi.bottleneck.no_water": "तटीय या नौगम्य जलमार्ग की पहुँच नहीं",
+  "roi.bottleneck.war_damage": "गंभीर युद्ध क्षति उत्पादन घटा रही है",
+  "roi.bottleneck.input_shortage": "{0} की कमी उत्पादन धीमा कर रही है",
+  "roi.bottleneck.labour_shortage": "श्रम की कमी से क्षमता खाली पड़ी है",
+  "roi.bottleneck.overstacked": "अत्यधिक संकेंद्रण और कमजोर बुनियादी ढाँचा सीमांत प्रतिफल घटाते हैं",
+  "nuc.refuse.invalid_region": "चयनित क्षेत्र वैध परमाणु लक्ष्य नहीं है।",
+  "nuc.refuse.own_territory": "अपने अप्रभावित भूभाग को निशाना नहीं बनाया जा सकता।",
+  "nuc.refuse.invalid_army": "चयनित सैन्य टुकड़ी को निशाना नहीं बनाया जा सकता।",
+  "nuc.refuse.own_forces": "अपनी ही सेना पर परमाणु हमले का आदेश नहीं दिया जा सकता।",
+  "nuc.refuse.peacetime_confirmation": "शांतिकालीन पूर्वव्यापी हमले के लिए स्पष्ट युद्ध पुष्टि आवश्यक है।",
+  "nuc.refuse.no_strategic_warheads": "तैनाती के लिए कोई रणनीतिक वारहेड उपलब्ध नहीं है।",
+  "nuc.refuse.no_tactical_warheads": "तैनाती के लिए कोई सामरिक वारहेड तैयार नहीं है।",
+  "Cannot declare war on target.": "लक्ष्य पर युद्ध की घोषणा नहीं की जा सकती।",
+  "chronicle.nuclear_intercepted": "{0} की वायु व मिसाइल रक्षा प्रणाली ने {3} के ऊपर परमाणु हमले के {2}% हिस्से को रोक दिया।",
+  "chronicle.nuclear_umbrella_retaliation": "{0} ने {3} की परमाणु छत्र सुरक्षा के तहत {1} के विरुद्ध तत्काल परमाणु जवाबी हमला किया।"
+}

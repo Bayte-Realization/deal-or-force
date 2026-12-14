@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "Frente de Salvação Libanesa",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "O Partido Socialista Progressista druso, a milícia Amal e facções apoiadas pela Síria que controlam o Xufe, Trípoli e o Beca após o colapso do Acordo Tripartido de Damasco, combatendo o governo do presidente Gemayel em Beirute enquanto o Hezbollah trava uma guerrilha no sul.",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1 de janeiro de 1854. A Guerra da Crimeia, o Concerto da Europa e a industrialização ferroviária inicial.",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1 de janeiro de 1619. A Revolta da Boêmia e as campanhas iniciais da Guerra dos Trinta Anos.",
+  "roi.bottleneck.no_water": "Sem acesso costeiro ou vias navegáveis",
+  "roi.bottleneck.war_damage": "Danos severos de guerra reduzem a produção",
+  "roi.bottleneck.input_shortage": "A escassez de {0} desacelera a produção",
+  "roi.bottleneck.labour_shortage": "Falta de mão de obra deixa capacidade ociosa",
+  "roi.bottleneck.overstacked": "Excesso de concentração e pouca infraestrutura reduzem o retorno marginal",
+  "nuc.refuse.invalid_region": "A região selecionada não é um alvo nuclear válido.",
+  "nuc.refuse.own_territory": "Não é possível atingir nosso próprio território não ocupado.",
+  "nuc.refuse.invalid_army": "A formação militar selecionada não pode ser alvo.",
+  "nuc.refuse.own_forces": "Não é possível ordenar um ataque nuclear às nossas próprias forças.",
+  "nuc.refuse.peacetime_confirmation": "Um ataque preventivo em tempo de paz requer confirmação explícita de guerra.",
+  "nuc.refuse.no_strategic_warheads": "Nenhuma ogiva estratégica disponível em prontidão.",
+  "nuc.refuse.no_tactical_warheads": "Nenhuma ogiva tática pronta para emprego.",
+  "Cannot declare war on target.": "Não é possível declarar guerra ao alvo.",
+  "chronicle.nuclear_intercepted": "As defesas antiaérea e antimíssil de {0} interceptam {2}% do ataque nuclear sobre {3}.",
+  "chronicle.nuclear_umbrella_retaliation": "{0} lança retaliação nuclear imediata contra {1} sob seu guarda-chuva de defesa para {3}."
+}

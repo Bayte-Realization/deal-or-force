@@ -32,7 +32,15 @@
   // province it kills, the ruin it leaves, the war support it takes from the struck, the tension
   // it adds with everybody not allied, and the year the world spends at the brink afterwards.
   "NuclearStrikeCost": 25,
-  "NuclearStrikeCooldownDays": 365,
+  "NuclearStrikeCooldownDays": 10,
+  "NuclearTacticalStrikeCooldownDays": 10,
+  "NuclearStrategicStrikeCooldownDays": 25,
+  "NuclearTacticalInitialStockpile": 12,
+  "NuclearStrategicInitialStockpile": 6,
+  "NuclearWarheadRegenDays": 30,
+  "NuclearAbmMaxIntercept": 0.65,
+  "NuclearPreemptiveNotoriety": 35,
+  "NuclearPreemptiveWitnessFloor": 0.75,
   "NuclearStrikeLoss": 0.6,
   "NuclearStrikeRuin": 0.5,
   "NuclearStrikeWarSupport": 0.3,

@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "Libanesische Rettungsfront",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "Die drusische Sozialistische Fortschrittspartei, die Amal-Miliz und von Syrien unterstützte Fraktionen, die nach dem Scheitern des Dreiparteienabkommens von Damaskus den Schuf, Tripolis und die Bekaa-Ebene gegen Präsident Gemayels Regierung in Beirut halten, während die Hisbollah im Süden einen Guerillakrieg führt.",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1. Januar 1854. Der Krimkrieg, das Europäische Konzert und die frühe Eisenbahnindustrialisierung.",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1. Januar 1619. Der Böhmische Aufstand und die ersten Feldzüge des Dreißigjährigen Krieges.",
+  "roi.bottleneck.no_water": "Kein Zugang zu Küste oder schiffbaren Gewässern",
+  "roi.bottleneck.war_damage": "Schwere Kriegsschäden verringern die Produktion",
+  "roi.bottleneck.input_shortage": "Mangel an {0} bremst die Produktion",
+  "roi.bottleneck.labour_shortage": "Arbeitskräftemangel lässt Kapazitäten ungenutzt",
+  "roi.bottleneck.overstacked": "Überkonzentration und schwache Infrastruktur mindern den Grenzertrag",
+  "nuc.refuse.invalid_region": "Die ausgewählte Region ist kein gültiges Nuklearziel.",
+  "nuc.refuse.own_territory": "Eigenes unbesetztes Gebiet kann nicht angegriffen werden.",
+  "nuc.refuse.invalid_army": "Der ausgewählte Verband kann nicht als Ziel gewählt werden.",
+  "nuc.refuse.own_forces": "Eigene Streitkräfte können nicht nuklear angegriffen werden.",
+  "nuc.refuse.peacetime_confirmation": "Ein Präventivschlag in Friedenszeiten erfordert eine ausdrückliche Kriegsbestätigung.",
+  "nuc.refuse.no_strategic_warheads": "Keine strategischen Sprengköpfe einsatzbereit.",
+  "nuc.refuse.no_tactical_warheads": "Keine taktischen Sprengköpfe einsatzbereit.",
+  "Cannot declare war on target.": "Diesem Ziel kann kein Krieg erklärt werden.",
+  "chronicle.nuclear_intercepted": "Flugabwehr- und Raketenabwehrsysteme von {0} fangen {2}% des Nuklearschlags über {3} ab.",
+  "chronicle.nuclear_umbrella_retaliation": "{0} startet einen sofortigen nuklearen Gegenschlag gegen {1} zum Schutz von {3}."
+}

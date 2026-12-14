@@ -2,5 +2,10 @@
 // prohibit public debt: debt interest is in the ordinary budget; only overdue bills,
 // a debt workout and a runway shorter than this buffer defer discretionary spending.
 {
-  "AiFiscalReserveWeeks": 8
+  "AiFiscalReserveWeeks": 8,
+  "StaffHealthTarget": 0.035,
+  "StaffInfrastructureTarget": 0.032,
+  "StaffResearchTarget": 0.018,
+  "StaffResearchMatureTarget": 0.030,
+  "StaffMonthlyMoves": 12
 }

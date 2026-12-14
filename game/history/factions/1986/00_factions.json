@@ -1067,6 +1067,76 @@
       "claims_state": true,
       "date": "1986-01-13",
       "takes_state_on": "1986-01-24"
+    },
+    {
+      "id": "lbn_salvation_front",
+      "tag": "LNF",
+      "name": "Lebanese Salvation Front",
+      "parent": "LBN",
+      "colour": "#9e3b33",
+      "description": "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.",
+      "capital": "Baalbek",
+      "capital_at": [
+        36.2,
+        34.0
+      ],
+      "government": "provisional_government",
+      "ideology": "social_democracy",
+      "peoples": [
+        "arab_levantine"
+      ],
+      "areas": [
+        [
+          [
+            35.9,
+            33.7
+          ],
+          [
+            36.6,
+            33.7
+          ],
+          [
+            36.6,
+            34.4
+          ],
+          [
+            35.9,
+            34.4
+          ]
+        ]
+      ],
+      "except": [
+        [
+          [
+            35.30,
+            33.80
+          ],
+          [
+            35.72,
+            33.80
+          ],
+          [
+            35.72,
+            34.05
+          ],
+          [
+            35.30,
+            34.05
+          ]
+        ]
+      ],
+      "relation": "war",
+      "war_name": "Lebanese Civil War",
+      "fighters": 7000,
+      "militia": 2,
+      "stability": 0.45,
+      "war_support": 0.85,
+      "claims_state": false,
+      "date": "1986-01-02",
+      "patrons": [
+        "SYR",
+        "IRN"
+      ]
     }
   ],
   "sponsorships": [

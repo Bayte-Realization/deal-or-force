@@ -1326,9 +1326,61 @@ public static partial class TerritorialTopology
         return hash;
     }
 
-    /// <summary>Heal detached 1–2 province border slivers deterministically without changing <c>compiled.json</c>.</summary>
-    public static IReadOnlyList<SliverHealSummary> ApplyProvinceSliverHealing(ProvinceTopology topology) =>
-        HealBorderSlivers(topology);
+    /// <summary>Heal detached 1–2 province border slivers and known island state mislabels deterministically without changing <c>compiled.json</c>.</summary>
+    public static IReadOnlyList<SliverHealSummary> ApplyProvinceSliverHealing(ProvinceTopology topology)
+    {
+        var baseHeals = HealBorderSlivers(topology);
+        return ApplyGanghwaIslandStateRepair(topology, baseHeals);
+    }
+
+    /// <summary>
+    /// BUG_HUNT #30: Ganghwa Island (province 20893, ~37.78N, 126.41E) is painted as South Korea
+    /// in ownership.csv but sits inside North Hwanghae (KP-06) in the baked binary state raster.
+    /// Reassign it on topology load to South Korea's Gyeonggi/Incheon region (KR-41) without
+    /// altering WorldMapSource.States or compiled.json RegionFingerprint.
+    /// </summary>
+    private static IReadOnlyList<SliverHealSummary> ApplyGanghwaIslandStateRepair(
+        ProvinceTopology topology,
+        IReadOnlyList<SliverHealSummary> baseHeals)
+    {
+        if (topology is null || topology.ProvinceCount < 500) return baseHeals;
+        var kp06 = StateIndexByIso("KP-06");
+        var kr41 = StateIndexByIso("KR-41");
+        if (kp06 == 0 || kr41 == 0) return baseHeals;
+
+        var states = topology.ProvinceToState;
+        var nations = topology.ProvinceToNation;
+        var count = Math.Min(topology.ProvinceCount, Math.Min(states.Length - 1, nations.Length - 1));
+
+        // Resolve South Korea's / Gyeonggi's nation index from KR-41 on the attached topology so
+        // this works deterministically in 2024, 1986, and historical eras without hardcoding map indices.
+        ushort kr41Owner = 0;
+        for (var q = 1; q <= count; q++)
+        {
+            if (topology.IsWater(q) || states[q] != kr41 || nations[q] == 0) continue;
+            kr41Owner = nations[q];
+            break;
+        }
+        if (kr41Owner == 0) return baseHeals;
+
+        List<SliverHealSummary> combined = null;
+        for (var p = 1; p <= count; p++)
+        {
+            if (topology.IsWater(p) || states[p] != kp06 || nations[p] != kr41Owner) continue;
+            var (lat, lon) = topology.CenterOf(p);
+            var isStandardGanghwa = topology.ProvinceCount >= 30_000 && p == 20893;
+            var inGanghwaBox = lat is >= 37.55f and <= 38.05f && lon is >= 126.15f and <= 126.65f;
+            if (!isStandardGanghwa && !inGanghwaBox) continue;
+
+            states[p] = kr41;
+            combined ??= new List<SliverHealSummary>(baseHeals);
+            combined.Add(new SliverHealSummary(p, nations[p], kp06, nations[p], kr41, lat, lon));
+        }
+
+        if (combined is null) return baseHeals;
+        topology.InvalidateStateProvinces();
+        return combined;
+    }
 
     private static ushort StateIndexByIso(string iso)
     {

@@ -2,6 +2,11 @@
   "KOR": {
     "treasury": 184.7997,
     "tax_rate": 0.20,
+    "corporate_tax": 0.18,
+    "value_added_tax": 0.10,
+    "payroll_levy": 0.09,
+    "resource_royalties": 0.02,
+    "state_enterprise": 0.05,
     "military_spending": 0.06,
     "trade_policy": "OpenMarkets",
     "literacy": 0.98,

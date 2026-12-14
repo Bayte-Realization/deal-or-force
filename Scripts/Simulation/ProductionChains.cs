@@ -125,7 +125,25 @@ public static class ProductionChains
     {
         public readonly int[] Factors;
         public readonly float Weight;
-        public Term(int[] factors, float weight) { Factors = factors; Weight = weight; }
+        public readonly bool IsIntermediateInput;
+        public Term(int[] factors, float weight)
+        {
+            Factors = factors;
+            Weight = weight;
+            IsIntermediateInput = false;
+            for (var i = 0; i < factors.Length; i++)
+            {
+                var slot = factors[i];
+                if (slot >= FixedSlots ||
+                    slot == SlotExtractionEfficiency ||
+                    slot == SlotTimberYield ||
+                    slot == SlotProductionCapacity)
+                {
+                    IsIntermediateInput = true;
+                    break;
+                }
+            }
+        }
 
         public float Of(float[] slots)
         {
@@ -614,6 +632,7 @@ public static class ProductionChains
         if (nation is not null && nation.ActiveProductionMethods is { Count: > 0 })
             gross += ProductionMethods.ApplyRegionMethodDeltas(nation, state, outputFactor, defines);
         state.RegionalOutputValue = gross;
+        state.RegionalIntermediateBurn = ComputeIntermediateBurn(Regional, nation, slots);
     }
 
     /// <summary>
@@ -641,7 +660,8 @@ public static class ProductionChains
 
         var hasMethods = nation is not null && nation.ActiveProductionMethods is { Count: > 0 };
         foreach (var kind in UsedBuildingsRaw)
-            slots[FixedSlots + BuildingKinds + kind] = Count((BuildingKind)kind);
+            slots[FixedSlots + BuildingKinds + kind] = EconomyValueAdded.EffectiveBuildingUnits(
+                state, (BuildingKind)kind, Count((BuildingKind)kind), _defines);
         foreach (var kind in UsedBuildingsStaffed)
         {
             var methodFactor = hasMethods ? ProductionMethods.EffectiveOutputFactor(nation, (BuildingKind)kind) : 1f;
@@ -650,17 +670,21 @@ public static class ProductionChains
         foreach (var commodity in UsedDeposits)
             slots[DepositSlot(commodity)] = state.ResourceDeposits.GetValueOrDefault(commodity);
 
-        // Read straight from the region rather than from the table, because the two
-        // compound factors below are built out of them whether or not any recipe named them.
-        var infrastructure = (float)Count(BuildingKind.Infrastructure);
-        var extraction = (float)Count(BuildingKind.ExtractionIndustry);
+        // Read straight from the region (with regional diminishing returns) rather than from the table,
+        // because the two compound factors below are built out of them whether or not any recipe named them.
+        var infrastructure = EconomyValueAdded.EffectiveBuildingUnits(
+            state, BuildingKind.Infrastructure, Count(BuildingKind.Infrastructure), _defines);
+        var extraction = EconomyValueAdded.EffectiveBuildingUnits(
+            state, BuildingKind.ExtractionIndustry, Count(BuildingKind.ExtractionIndustry), _defines);
+        var agriculture = EconomyValueAdded.EffectiveBuildingUnits(
+            state, BuildingKind.Agriculture, Count(BuildingKind.Agriculture), _defines);
         var extractionMethod = hasMethods
             ? ProductionMethods.EffectiveOutputFactor(nation, BuildingKind.ExtractionIndustry)
             : 1f;
         slots[SlotExtractionEfficiency] =
             (0.32f + extraction * 0.72f * extractionMethod + infrastructure * 0.11f) * outputFactor;
         slots[SlotTimberYield] =
-            0.55f + Count(BuildingKind.Agriculture) * outputFactor * 0.06f +
+            0.55f + agriculture * outputFactor * 0.06f +
             extraction * 0.20f;
     }
 
@@ -726,6 +750,45 @@ public static class ProductionChains
         // A need it also buys is already on the bill; name it once.
         needs.RemoveAll(good => uses.Exists(entry => entry.Good == good));
         return MathF.Max(0f, value);
+    }
+
+    /// <summary>
+    /// Weekly market value of intermediate inputs burned by one additional building in this region
+    /// (excluding household final demand terms). Strictly read-only for <see cref="ConstructionRoiEstimate"/>.
+    /// </summary>
+    public static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor)
+    {
+        if (nation is null || state is null || (int)kind >= BuildingKinds) return 0f;
+        var before = new float[SlotCount];
+        var after = new float[SlotCount];
+        FillRegion(before, nation, state, outputFactor, null);
+        FillRegion(after, nation, state, outputFactor, kind);
+        var burnBefore = ComputeIntermediateBurn(Regional, nation, before);
+        var burnAfter = ComputeIntermediateBurn(Regional, nation, after);
+        return MathF.Max(0f, burnAfter - burnBefore);
+    }
+
+    private static float ComputeIntermediateBurn(List<Recipe> recipes, Nation nation, float[] slots)
+    {
+        if (nation is null || recipes.Count == 0) return 0f;
+        var burn = 0f;
+        for (var i = 0; i < recipes.Count; i++)
+        {
+            var recipe = recipes[i];
+            if (recipe.Demand.Length == 0) continue;
+            if (!nation.Market.TryGetValue(recipe.Good, out var quote)) continue;
+            var price = MathF.Max(0f, quote.Price);
+            if (price <= 0f) continue;
+            var units = 0f;
+            for (var ti = 0; ti < recipe.Demand.Length; ti++)
+            {
+                var term = recipe.Demand[ti];
+                if (term.IsIntermediateInput)
+                    units += MathF.Max(0f, term.Of(slots));
+            }
+            burn += units * price;
+        }
+        return MathF.Max(0f, burn);
     }
 
     private static void Accumulate(List<(Commodity Good, float Amount)> list, Commodity good, float amount)

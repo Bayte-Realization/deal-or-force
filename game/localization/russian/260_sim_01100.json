@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "Ливанский фронт спасения",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "Прогрессивно-социалистическая партия друзов, ополчение «Амаль» и поддерживаемые Сирией группировки, удерживающие Шуф, Триполи и долину Бекаа после краха Дамасского трёхстороннего соглашения в войне против правительства президента Жмайеля в Бейруте, пока «Хезболла» ведёт партизанскую борьбу на юге.",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1 января 1854 года. Крымская война, Европейский концерт и ранняя железнодорожная индустриализация.",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1 января 1619 года. Чешское восстание и первые кампании Тридцатилетней войны.",
+  "roi.bottleneck.no_water": "Нет выхода к морю или судоходной воде",
+  "roi.bottleneck.war_damage": "Сильные военные разрушения снижают выпуск",
+  "roi.bottleneck.input_shortage": "Нехватка ресурса ({0}) тормозит производство",
+  "roi.bottleneck.labour_shortage": "Дефицит рабочей силы оставляет мощности без персонала",
+  "roi.bottleneck.overstacked": "Чрезмерная концентрация и слабая инфраструктура снижают отдачу",
+  "nuc.refuse.invalid_region": "Выбранный регион не является допустимой ядерной целью.",
+  "nuc.refuse.own_territory": "Нельзя нанести ядерный удар по собственной незанятой территории.",
+  "nuc.refuse.invalid_army": "Выбранное воинское соединение нельзя выбрать целью.",
+  "nuc.refuse.own_forces": "Нельзя отдать приказ о ядерном ударе по собственным войскам.",
+  "nuc.refuse.peacetime_confirmation": "Упреждающий удар в мирное время требует явного подтверждения объявления войны.",
+  "nuc.refuse.no_strategic_warheads": "Нет боеготовых стратегических боезарядов.",
+  "nuc.refuse.no_tactical_warheads": "Нет тактических ядерных боезарядов в готовности.",
+  "Cannot declare war on target.": "Невозможно объявить войну выбранной стране.",
+  "chronicle.nuclear_intercepted": "Системы ПВО и ПРО {0} перехватывают {2}% ядерного удара над регионом {3}.",
+  "chronicle.nuclear_umbrella_retaliation": "{0} наносит немедленный ответный ядерный удар по {1}, защищая {3} ядерным зонтиком."
+}

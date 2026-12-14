@@ -103,12 +103,14 @@ public static class HouseholdEconomy
         if (c is null || n is null || s is null) return;
         ReviewCore(c, n, s, annualConditions,
             Supply(n, Commodity.Food), Supply(n, Commodity.Energy), Supply(n, Commodity.Pharmaceuticals),
-            IsNationAtWar(c, n.Id), MarketSystem.JobsDemanded(s));
+            IsNationAtWar(c, n.Id),
+            EconomyValueAdded.AdaptiveStaffingJobs(c, n, s, MarketSystem.JobsDemanded(s)));
     }
 
     internal static void ReviewFast(Campaign c, Nation n, ScenarioState s, float annualConditions,
         float food, float energy, float medicine, bool atWar) =>
-        ReviewCore(c, n, s, annualConditions, food, energy, medicine, atWar, MarketSystem.JobsDemanded(s));
+        ReviewCore(c, n, s, annualConditions, food, energy, medicine, atWar,
+            EconomyValueAdded.AdaptiveStaffingJobs(c, n, s, MarketSystem.JobsDemanded(s)));
 
     internal static bool ReviewGroupsForBatch(Campaign c, Nation n, ScenarioState s, float annualConditions,
         float food, float energy, float medicine, float buildingJobs)

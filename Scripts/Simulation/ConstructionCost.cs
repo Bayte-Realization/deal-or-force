@@ -107,8 +107,17 @@ public static class ConstructionCost
     /// scale (ConstructionCostScale), price level, modifiers.
     /// </summary>
     public static float Of(Campaign campaign, Nation nation, BuildingKind kind) =>
+        Of(campaign, nation, null, kind);
+
+    /// <summary>
+    /// State-aware construction price factoring regional wage/development tier, historical era scale,
+    /// and over-stacking congestion on top of <see cref="Of(Campaign, Nation, BuildingKind)"/>.
+    /// </summary>
+    public static float Of(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind) =>
         BuildingCatalog.Get(kind).Cost * CostScale(campaign) * PriceLevel(campaign, nation) *
-        (nation is null ? 1f : NationalModifiers.Factor(nation, "construction_cost"));
+        (nation is null ? 1f : NationalModifiers.Factor(nation, "construction_cost")) *
+        EconomyValueAdded.EraCostScale(campaign) *
+        EconomyValueAdded.RegionalDevelopmentCostFactor(campaign, nation, state, kind);
 
     /// <summary>The catalogue price scale (ConstructionCostScale), 1 when unset or not a positive number.</summary>
     public static float CostScale(Campaign campaign)
@@ -140,6 +149,9 @@ public static class ConstructionCost
     /// </summary>
     public static float WeeklyPayment(Campaign campaign, Nation nation, BuildingKind kind) =>
         Of(campaign, nation, kind) / WorkDays(campaign, nation, kind) * Pace(campaign, nation) * 7f;
+
+    public static float WeeklyPayment(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind) =>
+        Of(campaign, nation, state, kind) / WorkDays(campaign, nation, kind) * Pace(campaign, nation) * 7f;
 
     /// <summary>How many economies of the reference size this one is, at least 1.</summary>
     public static float Size(Campaign campaign, Nation nation)

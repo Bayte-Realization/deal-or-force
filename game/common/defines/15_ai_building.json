@@ -15,11 +15,11 @@
 //
 // Every file in this folder is read in name order and later files win.
 {
-  "AiBuildShortage": 0.9,
-  "AiBuildShortagesConsidered": 3,
+  "AiBuildShortage": 0.93,
+  "AiBuildShortagesConsidered": 5,
   "AiMineDeposit": 0.5,
   "AiBuildWorldGlut": 1.4,
   // Short of hands - filling less than this share of its jobs - a country builds for its
   // shortages and puts up no factory just to have one.
-  "AiBuildLabourFloor": 0.95
+  "AiBuildLabourFloor": 0.92
 }

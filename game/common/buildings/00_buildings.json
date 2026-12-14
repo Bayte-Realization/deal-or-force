@@ -38,7 +38,7 @@
     "cost": 1.80,
     "days": 300,
     "capacity_gain": 0.05,
-    "jobs": 0,
+    "jobs": 0.30,
     "description": "Raises literacy here and productivity nationwide, speeds research and keeps the educated from emigrating. Makes no goods."
   },
   "Hospital": {
@@ -46,7 +46,7 @@
     "cost": 1.55,
     "days": 260,
     "capacity_gain": 0.05,
-    "jobs": 0,
+    "jobs": 0.35,
     "description": "Lowers the death rate here while there is medicine to give, and lifts local living standards for a while. Uses pharmaceuticals."
   },
   "Barracks": {
@@ -136,7 +136,7 @@
     "cost": 1.70,
     "days": 200,
     "capacity_gain": 0.18,
-    "jobs": 0.20,
+    "jobs": 0.25,
     "description": "Widens how far across the sea this country trades, and adds a few slipways and depot space. Makes no goods."
   },
   "RailNetwork": {
@@ -144,7 +144,7 @@
     "cost": 1.95,
     "days": 215,
     "capacity_gain": 0.30,
-    "jobs": 0.25,
+    "jobs": 0.30,
     "description": "Widens how far overland this country trades and carries army supply to the hubs here, a little over half what infrastructure does."
   },
   "ResearchLab": {
@@ -152,7 +152,7 @@
     "cost": 2.30,
     "days": 320,
     "capacity_gain": 0.06,
-    "jobs": 0.15,
+    "jobs": 0.28,
     "description": "Speeds research, makes medicine and keeps scientists from emigrating. Uses electronics, chips and components."
   }
 }

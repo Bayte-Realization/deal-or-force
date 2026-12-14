@@ -1,0 +1,383 @@
+using System;
+using System.Collections.Generic;
+
+namespace DealOrForce.Simulation;
+
+public sealed partial class Defines
+{
+    /// <summary>When true, GDP converges toward net commodity value-added plus Services/Infrastructure/Knowledge value-added.</summary>
+    public bool OrganicValueAddedGdpEnabled { get; set; } = true;
+
+    /// <summary>Smooth floor share of gross commodity output retained by net commodity value-added during severe input shocks.</summary>
+    public float CommodityValueAddedFloorShare { get; set; } = 0.24f;
+
+    /// <summary>Global scale multiplier on explicit regional Services/Infrastructure/Knowledge value-added.</summary>
+    public float ServicesSectorScale { get; set; } = 1.0f;
+
+    /// <summary>When true, building cost, staffing batch size, upkeep, and regional marginal returns scale by era &amp; regional development.</summary>
+    public bool AdaptiveBuildingScaleEnabled { get; set; } = true;
+
+    /// <summary>Minimum marginal output efficiency retained when over-stacking identical buildings in un-urbanized or infra-starved regions.</summary>
+    public float BuildingDiminishingReturnsFloor { get; set; } = 0.15f;
+
+    /// <summary>Weekly maintenance/upkeep burn weight per building catalogue cost unit scaled by era &amp; regional development.</summary>
+    public float BuildingUpkeepBurnWeight { get; set; } = 0.022f;
+
+    public float EraBaselineProductivity1619 { get; set; } = 0.35f;
+    public float EraBaselineProductivity1854 { get; set; } = 0.58f;
+    public float EraBaselineProductivity1986 { get; set; } = 0.88f;
+    public float EraBaselineProductivity2024 { get; set; } = 1.00f;
+
+    public float EraConstructionCostScale1619 { get; set; } = 0.14f;
+    public float EraConstructionCostScale1854 { get; set; } = 0.32f;
+    public float EraConstructionCostScale1986 { get; set; } = 0.72f;
+    public float EraConstructionCostScale2024 { get; set; } = 1.00f;
+}
+
+/// <summary>
+/// Organic value-added GDP, Services/Infrastructure/Knowledge output, and adaptive regional/era
+/// building scaling. Pure Simulation logic: zero Godot dependencies, deterministic across threads.
+/// </summary>
+public static class EconomyValueAdded
+{
+    private static int CampaignYear(Campaign campaign)
+    {
+        if (campaign is null) return 2024;
+        if (campaign.Date.Year > 0) return campaign.Date.Year;
+        return campaign.Defines?.StartYear > 0 ? campaign.Defines.StartYear : 2024;
+    }
+
+    private static float InterpolateByEra(int year, float v1619, float v1854, float v1986, float v2024, float post2024Slope = 0f, float post2024Cap = 0f)
+    {
+        if (year <= 1619) return v1619;
+        if (year < 1854) return M.Lerp(v1619, v1854, (year - 1619f) / (1854f - 1619f));
+        if (year < 1986) return M.Lerp(v1854, v1986, (year - 1854f) / (1986f - 1854f));
+        if (year < 2024) return M.Lerp(v1986, v2024, (year - 1986f) / (2024f - 1986f));
+        if (year == 2024 || post2024Slope <= 0f) return v2024;
+        return v2024 + MathF.Min(post2024Cap, (year - 2024f) * post2024Slope);
+    }
+
+    /// <summary>Era productivity multiplier anchored smoothly across 1619 -> 1854 -> 1986 -> 2024.</summary>
+    public static float EraProductivityScale(Campaign campaign)
+    {
+        var d = campaign?.Defines;
+        if (d is null) return 1f;
+        return MathF.Max(0.15f, InterpolateByEra(
+            CampaignYear(campaign),
+            d.EraBaselineProductivity1619,
+            d.EraBaselineProductivity1854,
+            d.EraBaselineProductivity1986,
+            d.EraBaselineProductivity2024,
+            post2024Slope: 0.004f,
+            post2024Cap: 0.25f));
+    }
+
+    /// <summary>Era nominal construction cost multiplier (exact 1.0 at 2024 so 2024 baselines keep parity).</summary>
+    public static float EraCostScale(Campaign campaign)
+    {
+        var d = campaign?.Defines;
+        if (d is null || !d.AdaptiveBuildingScaleEnabled) return 1f;
+        return MathF.Max(0.05f, InterpolateByEra(
+            CampaignYear(campaign),
+            d.EraConstructionCostScale1619,
+            d.EraConstructionCostScale1854,
+            d.EraConstructionCostScale1986,
+            d.EraConstructionCostScale2024));
+    }
+
+    private static float RegionDevelopmentScore(ScenarioState state)
+    {
+        if (state is null) return 0.45f;
+        return 0.45f * M.Clamp01(state.Urbanization) +
+               0.35f * M.Clamp01(state.StandardOfLiving) +
+               0.20f * M.Clamp01(state.Literacy);
+    }
+
+    private static float RegionRawCostFactor(ScenarioState state)
+    {
+        if (state is null) return 1f;
+        var dev = RegionDevelopmentScore(state);
+        return M.Clamp(0.76f + 0.56f * dev, 0.76f, 1.32f);
+    }
+
+    /// <summary>
+    /// Regional development &amp; wage tier construction cost factor.
+    /// For a single-region nation, state-specific and nation-average factors agree identically.
+    /// Includes a gentle over-stacking congestion surcharge only once existing buildings exceed the regional soft cap.
+    /// </summary>
+    public static float RegionalDevelopmentCostFactor(Campaign campaign, Nation nation, ScenarioState state, BuildingKind? kind = null)
+    {
+        if (campaign?.Defines is not { AdaptiveBuildingScaleEnabled: true }) return 1f;
+
+        var nationAvg = 1f;
+        ScenarioState[] states = Array.Empty<ScenarioState>();
+        if (campaign is not null && nation is not null)
+        {
+            states = campaign.StatesOf(nation);
+            if (states.Length > 0)
+            {
+                double weighted = 0d;
+                double totalWeight = 0d;
+                for (var i = 0; i < states.Length; i++)
+                {
+                    var s = states[i];
+                    var w = Math.Max(0.05d, s.Population / 1_000_000d);
+                    weighted += RegionRawCostFactor(s) * w;
+                    totalWeight += w;
+                }
+                if (totalWeight > 0d) nationAvg = (float)(weighted / totalWeight);
+            }
+        }
+
+        if (state is null) return nationAvg;
+
+        // If the nation has at most one region (common in historical/test worlds), match the national factor cleanly
+        // unless buildings already crowd beyond the regional soft cap.
+        var factor = states.Length <= 1
+            ? nationAvg
+            : RegionRawCostFactor(state);
+
+        if (kind is { } building)
+        {
+            var existing = state.Buildings.GetValueOrDefault(building);
+            var softCap = RegionBuildingSoftCap(state, building);
+            if (existing > softCap)
+            {
+                var excess = existing - softCap;
+                factor *= 1f + MathF.Min(0.65f, excess / MathF.Max(4f, softCap) * 0.25f);
+            }
+        }
+        return M.Clamp(factor, 0.72f, 2.0f);
+    }
+
+    /// <summary>Adaptive staffing batch multiplier adjusting jobs demanded by era &amp; regional development tier.</summary>
+    public static float AdaptiveStaffingScale(Campaign campaign, Nation nation, ScenarioState state)
+    {
+        if (campaign?.Defines is not { AdaptiveBuildingScaleEnabled: true } || state is null) return 1f;
+        var era = EraProductivityScale(campaign);
+        var eraFactor = 0.78f + 0.22f * era; // 1.0 at 2024 baseline
+        var urban = M.Clamp01(state.Urbanization);
+        var infra = state.Buildings.GetValueOrDefault(BuildingKind.Infrastructure) +
+                    0.5f * state.Buildings.GetValueOrDefault(BuildingKind.RailNetwork);
+        var devFactor = 0.90f + 0.14f * urban + 0.04f * MathF.Min(1f, infra / 4f);
+        return M.Clamp(eraFactor * devFactor, 0.72f, 1.15f);
+    }
+
+    public static float AdaptiveStaffingJobs(Campaign campaign, Nation nation, ScenarioState state, float rawJobs)
+    {
+        if (rawJobs <= 0f) return 0f;
+        return rawJobs * AdaptiveStaffingScale(campaign, nation, state);
+    }
+
+    /// <summary>
+    /// Regional soft cap before over-stacking identical buildings hits diminishing marginal returns.
+    /// Infrastructure &amp; urbanization widen regional absorptive capacity cleanly.
+    /// </summary>
+    public static float RegionBuildingSoftCap(ScenarioState state, BuildingKind kind)
+    {
+        if (state is null) return 6f;
+        var popM = MathF.Max(0.25f, state.Population / 1_000_000f);
+        var urban = Math.Clamp(state.Urbanization, 0.05f, 1f);
+        var infra = state.Buildings.GetValueOrDefault(BuildingKind.Infrastructure) +
+                    0.5f * state.Buildings.GetValueOrDefault(BuildingKind.RailNetwork);
+
+        return kind switch
+        {
+            BuildingKind.Infrastructure or BuildingKind.RailNetwork =>
+                MathF.Max(5f, 5.0f + MathF.Sqrt(popM) * 4.5f),
+            BuildingKind.Agriculture =>
+                MathF.Max(4f, 4.0f + MathF.Sqrt(popM) * (5.5f - 2.0f * urban) + infra * 1.5f),
+            BuildingKind.ExtractionIndustry =>
+                MathF.Max(4f, 3.5f + MathF.Sqrt(popM) * 3.0f + infra * 2.5f),
+            _ =>
+                MathF.Max(3f, 3.0f + MathF.Sqrt(popM) * (2.5f + 5.0f * urban) + infra * 2.5f)
+        };
+    }
+
+    /// <summary>
+    /// Smooth C1 concave effective building count after diminishing returns past <see cref="RegionBuildingSoftCap"/>.
+    /// Preserves strictly positive marginal output down to <see cref="Defines.BuildingDiminishingReturnsFloor"/>.
+    /// </summary>
+    public static float EffectiveBuildingUnits(ScenarioState state, BuildingKind kind, int countOverride = -1, Defines defines = null)
+    {
+        var count = countOverride >= 0 ? countOverride : state?.Buildings.GetValueOrDefault(kind) ?? 0;
+        if (count <= 0) return 0f;
+        if (state is null || (defines is not null && !defines.AdaptiveBuildingScaleEnabled)) return count;
+
+        var softCap = RegionBuildingSoftCap(state, kind);
+        if (count <= softCap) return count;
+
+        var floor = Math.Clamp(defines?.BuildingDiminishingReturnsFloor ?? 0.15f, 0.05f, 1f);
+        var excess = count - softCap;
+        var capScale = MathF.Max(1.5f, softCap * 0.55f);
+        return softCap + (1f - floor) * capScale * MathF.Log(1f + excess / capScale) + floor * excess;
+    }
+
+    /// <summary>Marginal effectiveness of adding the next unit of <paramref name="kind"/> in <paramref name="state"/> (0..1].</summary>
+    public static float MarginalBuildingFactor(ScenarioState state, BuildingKind kind, int countOverride = -1, Defines defines = null)
+    {
+        if (state is null) return 1f;
+        var count = countOverride >= 0 ? countOverride : state.Buildings.GetValueOrDefault(kind);
+        var next = EffectiveBuildingUnits(state, kind, count + 1, defines);
+        var curr = EffectiveBuildingUnits(state, kind, count, defines);
+        return Math.Clamp(next - curr, 0.05f, 1f);
+    }
+
+    /// <summary>Weekly building maintenance burn in internal value-added units, scaled by era, regional wage tier, and over-stacking crowding.</summary>
+    public static float BuildingWeeklyUpkeepOutputUnits(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind, int countOverride = -1)
+    {
+        if (state is null) return 0f;
+        var count = countOverride >= 0 ? countOverride : state.Buildings.GetValueOrDefault(kind);
+        if (count <= 0) return 0f;
+        var def = BuildingCatalog.Get(kind);
+        var burnWeight = MathF.Max(0f, campaign?.Defines?.BuildingUpkeepBurnWeight ?? 0.022f);
+        if (burnWeight <= 0f) return 0f;
+
+        var eraScale = EraProductivityScale(campaign);
+        var devFactor = campaign?.Defines is { AdaptiveBuildingScaleEnabled: true }
+            ? RegionRawCostFactor(state)
+            : 1f;
+        var softCap = RegionBuildingSoftCap(state, kind);
+        var crowding = count > softCap ? 1f + MathF.Min(1.25f, (count - softCap) / MathF.Max(2f, softCap) * 0.5f) : 1f;
+        return count * def.Cost * burnWeight * eraScale * devFactor * crowding;
+    }
+
+    public static float RegionWeeklyBuildingUpkeep(Campaign campaign, Nation nation, ScenarioState state)
+    {
+        if (state is null || state.Buildings.Count == 0) return 0f;
+        var total = 0f;
+        foreach (var (kind, count) in state.Buildings)
+        {
+            if (count <= 0) continue;
+            total += BuildingWeeklyUpkeepOutputUnits(campaign, nation, state, kind, count);
+        }
+        return total;
+    }
+
+    /// <summary>Smoothly floored net commodity value-added = max_smooth(floor * gross, gross - intermediateBurn).</summary>
+    public static float SmoothNetCommodityValueAdded(float grossOutput, float intermediateBurn, Defines defines)
+    {
+        if (grossOutput <= 0f || !float.IsFinite(grossOutput)) return 0f;
+        var burn = MathF.Max(0f, float.IsFinite(intermediateBurn) ? intermediateBurn : 0f);
+        var floorShare = Math.Clamp(defines?.CommodityValueAddedFloorShare ?? 0.24f, 0.05f, 0.85f);
+        var floorVal = grossOutput * floorShare;
+        var excess = (grossOutput - burn) - floorVal;
+        var smoothEps = grossOutput * 0.08f;
+        var smoothExcess = 0.5f * (excess + MathF.Sqrt(excess * excess + smoothEps * smoothEps));
+        return Math.Clamp(floorVal + smoothExcess, 0f, grossOutput);
+    }
+
+    private static float PolicyFundingFactor(Nation nation, string lineId, float referenceRate, float fallbackRate)
+    {
+        if (nation is null || referenceRate <= 0f) return 1f;
+        var line = BudgetCore.Find(lineId);
+        var rate = line is not null
+            ? BudgetCore.RateOf(nation, line)
+            : nation.PolicyRates.GetValueOrDefault(lineId, fallbackRate);
+        return M.Clamp(rate / referenceRate, 0f, 1.5f);
+    }
+
+    /// <summary>
+    /// Explicit weekly Services / Infrastructure / Knowledge value-added for one region
+    /// (in internal weekly VA units before Nation.OutputScale).
+    /// </summary>
+    public static float RegionServicesValueAdded(Campaign campaign, Nation nation, ScenarioState state, BuildingKind? plusOne = null)
+    {
+        if (nation is null || state is null || state.Unclaimed || state.Population <= 0) return 0f;
+        var d = campaign?.Defines;
+        var servicesScale = MathF.Max(0f, d?.ServicesSectorScale ?? 1f);
+        if (servicesScale <= 0f) return 0f;
+
+        var staffing = Math.Clamp(nation.EmployedShare > 0f ? nation.EmployedShare : 1f, 0.25f, 1f);
+        var prod = Math.Clamp(nation.Productivity > 0f ? nation.Productivity : 1f, 0.25f, 4f);
+        var eraScale = EraProductivityScale(campaign);
+        var worked = campaign is not null ? HeldRegions.WorkedAt(campaign, nation, state) : 1f;
+        var warFactor = campaign is not null ? WarDamage.OutputFactor(campaign, nation, state) : 1f;
+        var stabilityFactor = 0.85f + 0.15f * M.Clamp01(nation.Stability);
+        var multiplier = staffing * prod * eraScale * worked * warFactor * stabilityFactor * servicesScale;
+
+        int Count(BuildingKind kind) => state.Buildings.GetValueOrDefault(kind) + (plusOne == kind ? 1 : 0);
+        float Eff(BuildingKind kind) => EffectiveBuildingUnits(state, kind, Count(kind), d);
+
+        var eduFund = 0.70f + 0.30f * PolicyFundingFactor(nation, "education", 0.045f, nation.EducationSpending);
+        var healthFund = 0.70f + 0.30f * PolicyFundingFactor(nation, "health_care", 0.030f, 0.030f);
+        var infraFund = 0.75f + 0.25f * PolicyFundingFactor(nation, "infrastructure", 0.025f, 0.025f);
+        var researchFund = 0.70f + 0.30f * PolicyFundingFactor(nation, "research", 0.015f, 0.015f);
+
+        var lit = M.Clamp01(state.Literacy);
+        var sol = M.Clamp01(state.StandardOfLiving);
+        var urban = M.Clamp01(state.Urbanization);
+        var popM = MathF.Max(0f, state.Population / 1_000_000f);
+
+        var portYield = campaign is not null ? Waterfront.Yield(campaign, state.MapIndex, BuildingKind.Port) : 1f;
+
+        var civicBuildingsVa =
+            Eff(BuildingKind.Infrastructure) * 0.22f * infraFund +
+            Eff(BuildingKind.University) * (0.24f + 0.12f * lit) * eduFund +
+            Eff(BuildingKind.Hospital) * 0.20f * healthFund +
+            Eff(BuildingKind.ResearchLab) * (0.28f + 0.14f * lit) * researchFund +
+            Eff(BuildingKind.Port) * portYield * 0.22f * infraFund +
+            Eff(BuildingKind.RailNetwork) * 0.25f * infraFund;
+
+        // Urban commerce, finance, legal/ownership & local services workforce
+        var urbanWorkforceVa = popM * urban * (0.75f + 0.85f * sol + 0.55f * lit) * 0.90f;
+
+        return MathF.Max(0f, (civicBuildingsVa + urbanWorkforceVa) * multiplier);
+    }
+
+    /// <summary>
+    /// Computes national organic weekly value-added (net commodity VA + Services/Infrastructure/Knowledge VA)
+    /// and stamps <see cref="ScenarioState.RegionalValueAdded"/> across the country's regions.
+    /// </summary>
+    public static float ComputeNationWeeklyValueAdded(
+        Campaign campaign,
+        Nation nation,
+        out float netCommodityValueAdded,
+        out float servicesValueAdded,
+        out float intermediateBurn,
+        bool updateRegionalStamp = true)
+    {
+        netCommodityValueAdded = 0f;
+        servicesValueAdded = 0f;
+        intermediateBurn = 0f;
+        if (campaign is null || nation is null) return 0f;
+
+        var states = HeldRegions.EconomyOf(campaign, nation, refresh: false);
+        var grossCommodity = MathF.Max(0f, nation.GrossOutput);
+        var regionGrossSum = 0f;
+        var burnSum = 0f;
+        var servicesSum = 0f;
+
+        for (var i = 0; i < states.Count; i++)
+        {
+            var state = states[i];
+            regionGrossSum += MathF.Max(0f, state.RegionalOutputValue);
+            burnSum += MathF.Max(0f, state.RegionalIntermediateBurn) + RegionWeeklyBuildingUpkeep(campaign, nation, state);
+            servicesSum += RegionServicesValueAdded(campaign, nation, state);
+        }
+
+        intermediateBurn = burnSum;
+        netCommodityValueAdded = SmoothNetCommodityValueAdded(grossCommodity, burnSum, campaign.Defines);
+        servicesValueAdded = servicesSum;
+
+        if (updateRegionalStamp && states.Count > 0)
+        {
+            for (var i = 0; i < states.Count; i++)
+            {
+                var state = states[i];
+                var share = regionGrossSum > 1e-5f
+                    ? MathF.Max(0f, state.RegionalOutputValue) / regionGrossSum
+                    : 1f / states.Count;
+                state.RegionalValueAdded = netCommodityValueAdded * share + RegionServicesValueAdded(campaign, nation, state);
+            }
+        }
+
+        var total = netCommodityValueAdded + servicesValueAdded;
+        if (total <= 1e-6f && grossCommodity > 0f)
+        {
+            netCommodityValueAdded = grossCommodity;
+            return grossCommodity;
+        }
+        return total;
+    }
+}

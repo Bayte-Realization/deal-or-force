@@ -1,0 +1,21 @@
+{
+  "Lebanese Salvation Front": "黎巴嫩救国阵线",
+  "The Druze Progressive Socialist Party, Amal militia and allied Syrian-backed factions holding the Chouf, Tripoli and the Bekaa after the collapse of the Damascus Tripartite Agreement, fighting President Gemayel's government in Beirut while Hezbollah wages a guerrilla war in the south.": "在大马士革三方协议破裂后，德鲁兹进步社会党、阿迈勒民兵及叙利亚支持的派系控制着舒夫、的黎波里和贝卡谷地，与贝鲁特的杰马耶勒政府作战，同时真主党在南部展开游击战。",
+  "1 January 1854. The Crimean War, the Concert of Europe, and early railway industrialization.": "1854年1月1日。克里米亚战争、欧洲协调体系与早期铁路工业化。",
+  "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.": "1619年1月1日。波希米亚起义与三十年战争初期战役。",
+  "roi.bottleneck.no_water": "缺乏海岸线或可通航水域条件",
+  "roi.bottleneck.war_damage": "严重战争破坏正在削减产出",
+  "roi.bottleneck.input_shortage": "{0}短缺导致生产放缓",
+  "roi.bottleneck.labour_shortage": "劳动力短缺导致产能闲置",
+  "roi.bottleneck.overstacked": "过度集中与基础设施不足降低了边际收益",
+  "nuc.refuse.invalid_region": "所选地区不是有效的核打击目标。",
+  "nuc.refuse.own_territory": "无法核打击我方未被占领的领土。",
+  "nuc.refuse.invalid_army": "所选军事部队无法作为打击目标。",
+  "nuc.refuse.own_forces": "无法下令对我方部队实施核打击。",
+  "nuc.refuse.peacetime_confirmation": "和平时期先发制人打击需要明确确认宣战。",
+  "nuc.refuse.no_strategic_warheads": "当前没有处于战备状态的战略核弹头。",
+  "nuc.refuse.no_tactical_warheads": "当前没有可供部署的战术核弹头。",
+  "Cannot declare war on target.": "无法向该目标宣战。",
+  "chronicle.nuclear_intercepted": "{0}的防空反导系统在{3}上空拦截了{2}%的核打击威力。",
+  "chronicle.nuclear_umbrella_retaliation": "{0}依据对{3}的核保护伞承诺，立即向{1}发动核报复打击。"
+}
