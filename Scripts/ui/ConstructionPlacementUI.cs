@@ -113,6 +113,7 @@ public partial class DealOrForceGame
 
     private bool HandleConstructionPlacementInput(InputEvent input)
     {
+        if (HandleNuclearMapPickInput(input)) return true;
         if (_placingBuilding is null || !IsInstanceValid(_constructionPlacement)) return false;
         // _Input supplies viewport coordinates even when the window/UI is scaled.
         // Keep the event position instead of repeatedly querying desktop mouse state.

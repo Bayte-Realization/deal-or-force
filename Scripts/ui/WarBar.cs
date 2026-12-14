@@ -60,6 +60,22 @@ public partial class WarBar : Control
         QueueRedraw();
     }
 
+    /// <summary>
+    /// Fills 0..100% from the left edge based on absolute signed ratio (used by Opinion bars so
+    /// -100 fills the full bar width instead of stopping at 50%).
+    /// </summary>
+    public void Magnitude(float signedRatio, Color positive, Color negative)
+    {
+        var ratio = Mathf.Clamp(signedRatio, -1f, 1f);
+        var length = Mathf.Abs(ratio);
+        Segments.Clear();
+        Segments.Add((length, ratio >= 0f ? positive : negative));
+        Marker = -1f;
+        CentreTick = false;
+        _start = 0f;
+        QueueRedraw();
+    }
+
     /// <summary>Shares of a whole, left to right; what is not shared is left as the track.</summary>
     public void Shares(params (float Share, Color Colour)[] shares)
     {

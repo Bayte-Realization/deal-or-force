@@ -259,8 +259,12 @@ public partial class DealOrForceGame
             var outlookTip = Tr(definition.Description) +
                              (string.IsNullOrEmpty(outlook.Text) ? "" : "\n\n" +
                               (hasRegion ? "" : Simulation.Loc.Format("In {0}, the capital:", where.DisplayName) + "\n") + outlook.Text);
-            var gist = Title(string.IsNullOrEmpty(outlook.Summary) ? Tr(definition.Description) : outlook.Summary, 12,
+            var roi = ConstructionRoiHelper.Evaluate(_campaign, player, where, kind);
+            var gistSummary = string.IsNullOrEmpty(outlook.Summary) ? Tr(definition.Description) : outlook.Summary;
+            var gist = Title(string.IsNullOrEmpty(roi.CompactLine) ? gistSummary : gistSummary + "\n" + roi.CompactLine, 12,
                 Ui.Colour("text.body_soft"));
+            if (!string.IsNullOrEmpty(roi.CompactLine))
+                outlookTip = string.IsNullOrEmpty(roi.DetailedTip) ? outlookTip : outlookTip + "\n\n" + roi.DetailedTip;
             gist.AutowrapMode = TextServer.AutowrapMode.Off;
             gist.ClipText = true;
             gist.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -425,7 +429,7 @@ public partial class DealOrForceGame
             var bar = new ProgressBar { MinValue = 0, MaxValue = 100, Value = quote.Satisfaction * 100,
                 ShowPercentage = false, CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore };
             bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Ui.Colour(quote.IsShortage ? "state.warning" : "state.positive"), ContentMarginTop = 2, ContentMarginBottom = 2 });
-            bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("0c1720") });
+            bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Ui.Colour("surface.inset") });
             rows.AddChild(bar);
             var flow = Title(Simulation.Loc.Format("Output {0:0.#} · demand {1:0.#} · net {2:+0.#;-0.#;0}", quote.Production, quote.Demand, quote.Net),
                 12, Ui.Colour("text.caption"));

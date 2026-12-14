@@ -14,7 +14,7 @@ permits unrestricted reuse of the project's own artwork and audio as stated in
 
 ## Engine, Physics & .NET Runtimes
 
-### Godot Engine 4.8 (`Godot.NET.Sdk/4.8.0-rc.1`)
+### Godot Engine 4.8-stable (`Godot.NET.Sdk/4.8.0`)
 - **Authors**: Juan Linietsky, Ariel Manzur, and the Godot Engine contributors
 - **Website**: https://godotengine.org · https://github.com/godotengine/godot
 - **Licence**: MIT License (`Copyright (c) 2014-present Godot Engine contributors`, `Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur`)
@@ -137,6 +137,10 @@ SOFTWARE.
 - `System.IO.Hashing` 11.0.0, `System.Numerics.Tensors` 11.0.0, `Microsoft.IO.RecyclableMemoryStream` 4.0.1 — `Copyright © Microsoft Corporation` (MIT)
 - `Equativ.RoaringBitmaps` 0.1.6 — `Equativ.RoaringBitmaps Contributors` (Apache-2.0: https://github.com/equativ/Equativ.RoaringBitmaps/blob/main/LICENSE)
 - `Ben.Demystifier` 0.4.1 — `Ben Adams` (Apache-2.0: https://licenses.nuget.org/Apache-2.0)
+
+### Native Rust SIMD Kernels (`native/dof_kernels`)
+- `dof_kernels` native shared library (`native/dof_kernels`, loaded via `NativeKernels.cs`) accelerates hot deterministic market, demographic, terrain-flow, and economy batch passes with fallback to pure C# when unavailable.
+- Rust compiler & standard library (`rustc` / `core` / `std`, dual-licensed `MIT OR Apache-2.0`, https://github.com/rust-lang/rust/blob/master/COPYRIGHT); Deal or Force kernel source is licensed under `GNU GPL v3.0-or-later`.
 
 ---
 
@@ -425,6 +429,23 @@ the figures.
 Preserve each bundled font/library's copyright and licence notices. Excluding `addons/`
 from Git does not change the licences of locally installed plugins. Godot is MIT-licensed.
 Local workspace editor plugins under `addons/` include `Fennara` (MIT), `LimboAI` (MIT, Serhii Snitsaruk & contributors), `GodotSteam` (MIT, GP Garcia, Chris Ridenour & contributors), `Dialogue Manager` (MIT, Nathan Hoad & contributors), `Ezcha Network` (MIT, Ezcha LLC), `Lit` (MIT, Shawn Deprey / Fading Lantern Games), `Scalable Vector Shapes 2D` (`curved_lines_2d`, MIT), `Script-IDE` (MIT, Marius Hanl), `Godot AI` (MIT), `GDQuest GDScript Formatter` (MIT), `Little Camera Preview` (`anthonyec.camera_preview`), `Godot Asset Placer`, `Kanban Tasks`, `Orca`, `@icons`, `Godot MCP Pro`, `Godot MCP Toolkit`, `GD-Sync`, and `Ziva Agent` (proprietary local editor plugin). Release builds omit editor plugins and the experimental native Luau adapter unless explicitly requested.
+
+---
+
+## Historical Scenarios, Demographics & Borders (Commercial / Google Play Attribution)
+
+Historical scenarios (`1986`, `1854`, `1619`), long-term demographic/macro corridors, and character registers rely strictly on commercially compatible open datasets and public facts. Non-commercial datasets (`CShapes 2.0`, `SIPRI`, `Correlates of War`, `Polity5`, `Clio-Infra`) are excluded from shipping builds.
+
+| Dataset | Scope | Licence & Attribution | Terms & Notes |
+|---|---|---|---|
+| **OpenHistoricalMap** | Historical border polygons (`1619`, `1854`, `1986`) | **CC0 1.0 Public Domain Dedication** (`openhistoricalmap.org/copyright`) | Core vector geometry filtered clear of `license=*` / ODbL/raster tiles |
+| **Wikidata** | Structured dates, historical titles, office terms, Q-IDs | **CC0 1.0 Public Domain Dedication** (`wikidata.org`) | Structured entity statements/IDs only; no Wikipedia article prose or Commons portraits |
+| **Maddison Project Database 2023** | Historical GDP per capita & population (`1619`, `1854`, `1986`, corridors) | **CC BY 4.0 International** (Bolt & van Zanden, University of Groningen) | Adapted into campaign scenario figures with required author attribution |
+| **UN World Population Prospects 2024** | National & global demographics (`1950–2024`, `1986` scenario) | `Copyright © 2024 by United Nations`, **CC BY 3.0 IGO** (`creativecommons.org/licenses/by/3.0/igo/`) | Adapted for campaign figures and age/growth curves; UN does not endorse this software |
+| **World Bank Open Data / WDI** | Macro indicators, urbanization, literacy & defence figures (`1960–2024`, `1986`) | **CC BY 4.0 International** (`datacatalog.worldbank.org/public-licenses`) | Adapted macro profiles with attribution; subject to standard World Bank portal disclaimer |
+| **HYDE v3.5** | Historical population & land-use weights (`1600–2000`) | **CC BY 4.0 International** (Copernicus Land Change Lab, Utrecht University) | Regional demographic & urbanization corridor reference, adapted |
+| **US Govt ACDA — WMEAT 1987** | Regular armed force strengths (`1985–1986`) & public naval registers | **Public Domain (`17 U.S.C. § 105`)** (U.S. Federal Government work) | Unrestricted historical public military strength figures for `1986` |
+| **`aourednik/historical-basemaps`** | Reference historical boundary overlays (`1600`, `1815`, `1880`) | **GNU General Public License v3.0 (`GPL-3.0`)** | Used alongside OpenHistoricalMap & Natural Earth; compatible with GPL-3.0 release |
 
 ---
 

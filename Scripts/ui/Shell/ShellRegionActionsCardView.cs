@@ -48,6 +48,7 @@ internal static class ShellRegionActionsCardView
             added += AppendForeignArrangementActions(ctx, content, feedbackLabel, world, player, owner, state, isTouch, btnH, onRefresh);
             added += AppendKinStatecraftActions(ctx, content, feedbackLabel, world, player, owner, state, btnH, onRefresh);
             added += AppendMovementActions(ctx, content, feedbackLabel, world, player, state, isOwn: false, btnH, onRefresh);
+            added += AppendNuclearStrikeAction(ctx, content, world, player, owner, state, isTouch, btnH);
         }
 
         if (added == 0)
@@ -573,5 +574,37 @@ internal static class ShellRegionActionsCardView
         if (feedbackLabel is null || !GodotObject.IsInstanceValid(feedbackLabel)) return;
         feedbackLabel.Text = text ?? "";
         feedbackLabel.Visible = !string.IsNullOrEmpty(text);
+    }
+
+    private static int AppendNuclearStrikeAction(
+        ShellContext ctx, VBoxContainer parent, Campaign world, Nation player, Nation owner, ScenarioState state, bool isTouch, int btnH)
+    {
+        if (owner is null || owner.Id == player.Id || owner.Movement is { Landless: true } ||
+            !NuclearPosture.Active(world) || !NuclearPosture.IsHolder(world, player) ||
+            (ctx.IsObserverMode?.Invoke() ?? false))
+        {
+            return 0;
+        }
+
+        parent.AddChild(MakeSubLabel(ctx, Loc.Get("ui.nuc.sec.deterrence"), "shell.paper_muted"));
+        var flow = CreateButtonFlow();
+        var atWar = NuclearTargetingHelper.IsAtWarWith(world, player.Id, owner.Id);
+        var tip = atWar
+            ? Loc.Format("ui.nuc.btn.region_strike_war_tip", state.DisplayName, owner.DisplayName)
+            : Loc.Format("ui.nuc.btn.region_strike_peace_tip", state.DisplayName, owner.DisplayName);
+        var btn = MakeActionButton(
+            ctx,
+            Loc.Get("ui.nuc.btn.region_strike"),
+            "",
+            tip,
+            isTouch,
+            btnH,
+            confirmKey: "",
+            primary: false,
+            onClick: () => ctx.OpenNuclearStrikeTarget?.Invoke(owner, state, null));
+        btn.Name = "ShellRegionNuclearStrikeButton";
+        flow.AddChild(btn);
+        parent.AddChild(flow);
+        return 1;
     }
 }

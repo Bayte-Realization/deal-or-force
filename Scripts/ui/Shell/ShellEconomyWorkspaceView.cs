@@ -42,6 +42,7 @@ internal sealed class ShellEconomyWorkspaceView
     private Control _balanceMeter;
     private Label _forecastNoteLabel;
     private Label _treasuryReportLabel;
+    private ShellEconomyBreakdownCard.CardNodes _breakdownCard;
     private Label _gpCardStatusLabel;
     private VBoxContainer _shortagesBox;
 
@@ -327,55 +328,27 @@ internal sealed class ShellEconomyWorkspaceView
         h.AddThemeConstantOverride("separation", 6);
         rowPanel.AddChild(h);
 
-        var nameBtn = new Button
-        {
-            Text = "▸ " + Loc.Get(line.Name), CustomMinimumSize = new Vector2(116, 0),
-            Alignment = HorizontalAlignment.Left, ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(Loc.Get(line.Name)),
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
-        };
+        var nameBtn = new Button { Text = "▸ " + Loc.Get(line.Name), CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0), Alignment = HorizontalAlignment.Left, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(Loc.Get(line.Name)), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
         nameBtn.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
         nameBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.engrave", 1, 2, 4, 1, 4, 1));
-        nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        nameBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        // The column is as wide as the line's name in this language needs, up to a ceiling: "Impôt sur le
-        // revenu" was cut to "Impôt sur le reve…" at the English-sized 116.
-        nameBtn.CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0);
-        var lineId = line.Id;
-        nameBtn.Pressed += () => { _focusedLineId = _focusedLineId == lineId ? "" : lineId; Refresh(); };
+        nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans")); nameBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12)); nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        var lineId = line.Id; nameBtn.Pressed += () => { _focusedLineId = _focusedLineId == lineId ? "" : lineId; Refresh(); };
         h.AddChild(nameBtn);
-
-        var slider = new HSlider
-        {
-            MinValue = line.Minimum, MaxValue = line.Maximum, Step = 0.005,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            CustomMinimumSize = new Vector2(76, 20), Scrollable = false
-        };
+        var sideScaleMax = SideSliderMax(line.Side);
+        var slider = new HSlider { MinValue = 0f, MaxValue = MathF.Max(line.Maximum, sideScaleMax), Step = 0.005, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(76, 20), Scrollable = false };
+        slider.Draw += () => DrawCapTick(slider, line.Maximum);
         slider.ValueChanged += val => OnRateChanged(lineId, (float)val);
         h.AddChild(slider);
-
         var rateLbl = new Label { CustomMinimumSize = new Vector2(46, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        rateLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        rateLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        rateLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        rateLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); rateLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12)); rateLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         h.AddChild(rateLbl);
-
         var moneyLbl = new Label { CustomMinimumSize = new Vector2(60, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        moneyLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        moneyLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-        moneyLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        moneyLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); moneyLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11)); moneyLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         h.AddChild(moneyLbl);
-
-        var quick = new HBoxContainer { Visible = false, ClipContents = true };
-        quick.AddThemeConstantOverride("separation", 4);
-        AddQuickDeltaChip(quick, "−5%", () => StepRate(line, -0.05f));
-        AddQuickDeltaChip(quick, "+5%", () => StepRate(line, +0.05f));
-        AddQuickDeltaChip(quick, "25%", () => SetFractionRate(line, 0.25f));
-        AddQuickDeltaChip(quick, "50%", () => SetFractionRate(line, 0.50f));
-        AddQuickDeltaChip(quick, "75%", () => SetFractionRate(line, 0.75f));
+        var quick = new HBoxContainer { Visible = false, ClipContents = true }; quick.AddThemeConstantOverride("separation", 4);
+        AddQuickDeltaChip(quick, "−5%", () => StepRate(line, -0.05f)); AddQuickDeltaChip(quick, "+5%", () => StepRate(line, +0.05f));
+        AddQuickDeltaChip(quick, "25%", () => SetFractionRate(line, 0.25f)); AddQuickDeltaChip(quick, "50%", () => SetFractionRate(line, 0.50f)); AddQuickDeltaChip(quick, "75%", () => SetFractionRate(line, 0.75f));
         wrap.AddChild(quick);
-
         parent.AddChild(wrap);
         _lineNodes[line.Id] = new BudgetRowNodes { Line = line, NameBtn = nameBtn, Slider = slider, RateLabel = rateLbl, MoneyLabel = moneyLbl, QuickBar = quick };
     }
@@ -405,12 +378,21 @@ internal sealed class ShellEconomyWorkspaceView
     private void OnRateChanged(string lineId, float value)
     {
         if (_syncingSliders || ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false)) return;
-        if (_ctx.World?.Player is not { } n) return;
-        _ctx.World.Commands.Enqueue(new SetPolicyRateCommand { IssuerId = n.Id, LineId = lineId, Value = value });
+        if (_ctx.World?.Player is not { } n || BudgetCore.Find(lineId) is not { } line) return;
+        var clamped = Math.Clamp(value, line.Minimum, line.Maximum);
+        if (MathF.Abs(clamped - value) > 0.0001f && _lineNodes.TryGetValue(lineId, out var rowNode))
+        {
+            _syncingSliders = true;
+            rowNode.Slider.SetValueNoSignal(clamped);
+            _syncingSliders = false;
+        }
+        _ctx.World.Commands.Enqueue(new SetPolicyRateCommand { IssuerId = n.Id, LineId = lineId, Value = clamped });
         _ctx.World.Commands.ApplyAll(_ctx.World);
         Refresh();
         _ctx.RefreshAll?.Invoke();
     }
+    private static float SideSliderMax(BudgetSide side) { var m = 0f; foreach (var l in BudgetCore.FiscalLines) if (l.Side == side && l.Maximum > m) m = l.Maximum; return m > 0.01f ? m : 1f; }
+    private static void DrawCapTick(HSlider s, float cap) { var max = (float)s.MaxValue; if (cap >= max - 0.001f || s.Size.X < 12f) return; var x = (cap - (float)s.MinValue) / MathF.Max(0.001f, max - (float)s.MinValue) * s.Size.X; s.DrawLine(new Vector2(x, 2f), new Vector2(x, s.Size.Y - 2f), Ui.Colour("shell.brass_hi", 0.7f), 1.5f); }
 
     private void BuildRightSummaryColumn(VBoxContainer rightCol)
     {
@@ -446,6 +428,9 @@ internal sealed class ShellEconomyWorkspaceView
         _treasuryReportLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         _treasuryReportLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         rightCol.AddChild(_treasuryReportLabel);
+
+        rightCol.AddChild(BuildSectionRule(Loc.Get("ui.eco.breakdown_title"), out _));
+        _breakdownCard = ShellEconomyBreakdownCard.Build(_ctx, rightCol);
 
         _gpCardStatusLabel = ShellEconomyCharts.BuildGrandProjectsCtaCard(_ctx, rightCol);
 
@@ -584,12 +569,6 @@ internal sealed class ShellEconomyWorkspaceView
         return h;
     }
 
-    /// <summary>
-    /// The workspace's titles, tabs and buttons are read from the tables once, when it is built.
-    /// A language chosen after that (the settings window, a tour that switches language) left
-    /// them in the old one - "Where spending goes" under a French interface - so the workspace
-    /// is built again, in the language now read, the next time it opens.
-    /// </summary>
     private void RebuildForLanguage()
     {
         if (_layer is null || _builtLanguage == Loc.Language) return;
@@ -745,6 +724,7 @@ internal sealed class ShellEconomyWorkspaceView
             _forecastNoteLabel.Text += "\n" + Loc.Format("shell.ws.eco.at_current_rates_fmt", Fmt.MoneyDelta(reading.PlannedBalance));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
+        ShellEconomyBreakdownCard.Refresh(_ctx, _breakdownCard, world, n, compact: true);
 
         _gpCardStatusLabel.Text = gpActive + gpDone > 0
             ? Loc.Format("shell.ws.eco.gp_cta_active_fmt", gpActive, gpDone)

@@ -41,6 +41,7 @@ public partial class DealOrForceGame
 
     private void OnArmyPicked(Army army)
     {
+        if (TryNuclearArmyPick(army)) return;
         if (!_hudLayer.Visible || !ArmyInteraction.CanSelect(_campaign, army)) return;
         CancelConstructionPlacement();
         CloseFleetPanel();

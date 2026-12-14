@@ -34,6 +34,7 @@ public partial class DealOrForceGame
     private VBoxContainer _armyAssaultReadiness;
     private Label _armyAssaultReadinessText;
     private Button _armyDisbandButton;
+    private Button _armyNuclearStrikeButton;
     private ulong _disbandArmedUntil;
 
     private void DisbandSelectedDivisions()
@@ -223,6 +224,12 @@ public partial class DealOrForceGame
         var autoFront = ArmyIconButton("", AutoDeployFront, 56, 36, false, "auto_deploy");
         ArmyCommandTip(autoFront, "Auto-deploy", "Spread the selection across unique sectors of the active front.");
         plans.AddChild(autoFront);
+
+        _armyNuclearStrikeButton = ActionButton(Tr("ui.nuc.btn.tactical"), OpenTacticalNuclearFromArmyPanel, 134, 36, false);
+        _armyNuclearStrikeButton.Name = "ArmyTacticalNuclearStrike";
+        _armyNuclearStrikeButton.Visible = false;
+        _armyNuclearStrikeButton.TooltipText = Ui.Tip(Tr("ui.nuc.btn.tactical_tip"));
+        plans.AddChild(_armyNuclearStrikeButton);
 
         // ---- posture & reinforcement priority ----
         doctrinePage.AddChild(Title("POSTURE", (int)Ui.Metric("ui.font.micro", 10), Ui.Colour("text.caption"), upper: true));
@@ -512,9 +519,43 @@ public partial class DealOrForceGame
         RefreshAssaultReadiness(divisions);
 
         _armyRosterHint.Visible = mine && !readingDoctrine;
+        if (IsInstanceValid(_armyNuclearStrikeButton))
+            _armyNuclearStrikeButton.Visible = player is not null && !observing && !readingDoctrine &&
+                                               NuclearPosture.Active(_campaign) && NuclearPosture.IsHolder(_campaign, player);
         foreach (var (order, button) in _armyOrderButtons) { button.Disabled = !mine; StyleButton(button, mine && divisions.All(army => army.OrderKind == order)); }
         foreach (var (stance, button) in _armyStanceButtons) { button.Disabled = !mine; StyleButton(button, mine && divisions.All(army => army.Stance == stance)); }
         ApplyArmyPriorityButtonStates();
         RefreshPlanningBar();
+    }
+
+    private void OpenTacticalNuclearFromArmyPanel()
+    {
+        if (_campaign?.Player is not { } player) return;
+        var lead = _selectedArmy ?? _selectedArmies.FirstOrDefault();
+        if (lead is null)
+        {
+            OpenNuclearStrikeReview(false);
+            return;
+        }
+
+        var owner = _campaign.NationById(lead.NationId);
+        if (owner is not null && owner.Id != player.Id)
+        {
+            var region = NuclearTargetingHelper.ResolveProvinceRegion(_campaign, lead.ProvinceId);
+            OpenNuclearStrikeReview(false, owner, region, lead);
+            return;
+        }
+
+        // Player army selected: find any war opponent army in the same battle/province or closest active target.
+        var enemyArmy = _campaign.Armies.FirstOrDefault(a =>
+            a.NationId != player.Id && a.ProvinceId == lead.ProvinceId &&
+            NuclearTargetingHelper.IsAtWarWith(_campaign, player.Id, a.NationId));
+        var enemyNation = enemyArmy is not null
+            ? _campaign.NationById(enemyArmy.NationId)
+            : NuclearPosture.Targets(_campaign, player).FirstOrDefault();
+        var enemyRegion = enemyArmy is not null
+            ? NuclearTargetingHelper.ResolveProvinceRegion(_campaign, enemyArmy.ProvinceId)
+            : null;
+        OpenNuclearStrikeReview(false, enemyNation, enemyRegion, enemyArmy);
     }
 }

@@ -750,7 +750,7 @@ public partial class DealOrForceGame
         var strengthBox = new VBoxContainer { CustomMinimumSize = new Vector2(92, 0), MouseFilter = MouseFilterEnum.Ignore };
         strengthBox.AddThemeConstantOverride("separation", 1);
         top.AddChild(strengthBox);
-        var track = new ColorRect { Color = new Color(1, 1, 1, 0.08f), CustomMinimumSize = new Vector2(92, 5), MouseFilter = MouseFilterEnum.Ignore };
+        var track = new ColorRect { Color = Ui.Colour("surface.line", 0.35f), CustomMinimumSize = new Vector2(92, 5), MouseFilter = MouseFilterEnum.Ignore };
         strengthBox.AddChild(track);
         row.StrengthFill = new ColorRect { Color = Ui.Colour("state.positive"), MouseFilter = MouseFilterEnum.Ignore };
         row.StrengthFill.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -1147,7 +1147,7 @@ public partial class DealOrForceGame
                 name.AutowrapMode = TextServer.AutowrapMode.Off;
                 name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 box.AddChild(name);
-                var track = new ColorRect { Color = new Color(1, 1, 1, 0.08f), CustomMinimumSize = new Vector2(74, 5), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+                var track = new ColorRect { Color = Ui.Colour("surface.line", 0.35f), CustomMinimumSize = new Vector2(74, 5), SizeFlagsVertical = SizeFlags.ShrinkCenter };
                 box.AddChild(track);
                 var progress = new ColorRect { Color = Ui.Colour("state.positive") };
                 progress.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

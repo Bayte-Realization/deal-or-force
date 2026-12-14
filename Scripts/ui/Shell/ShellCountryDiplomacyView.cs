@@ -91,7 +91,9 @@ internal static class ShellCountryDiplomacyView
 
         if (!observing)
         {
-            var inboxCount = ctx.GetIncomingDiplomaticCount?.Invoke() ?? 0;
+            var inboxCount = ctx.CanReadCampaignLive?.Invoke() == true && ctx.GetIncomingDiplomaticCount is not null
+                ? Math.Max(0, ctx.GetIncomingDiplomaticCount())
+                : (ctx.GetIncomingDiplomaticCount?.Invoke() ?? 0);
             var inboxBtn = new Button
             {
                 Name = "ShellDossierInboxButton",
@@ -151,15 +153,13 @@ internal static class ShellCountryDiplomacyView
             var sz = opBar.Size;
             if (sz.X <= 8f || sz.Y <= 2f) return;
             opBar.DrawRect(new Rect2(0, 2, sz.X, sz.Y - 4), Ui.Colour("shell.well"));
-            var mid = sz.X * 0.5f;
-            if (MathF.Abs(clampedOp) > 0.005f)
+            var mag = MathF.Abs(clampedOp);
+            if (mag > 0.005f)
             {
-                var w = MathF.Abs(clampedOp) * mid;
-                var x = clampedOp >= 0f ? mid : mid - w;
-                opBar.DrawRect(new Rect2(x, 2, w, sz.Y - 4),
+                var w = mag * sz.X;
+                opBar.DrawRect(new Rect2(0, 2, w, sz.Y - 4),
                     Ui.Colour(clampedOp >= 0f ? "shell.state.positive" : "shell.state.negative"));
             }
-            opBar.DrawLine(new Vector2(mid, 0), new Vector2(mid, sz.Y), Ui.Colour("shell.paper_muted"), 1.4f);
             opBar.DrawRect(new Rect2(0, 2, sz.X, sz.Y - 4), Ui.Colour("shell.engrave"), filled: false, width: 1f);
         };
         card.AddChild(opBar);

@@ -583,14 +583,14 @@ internal sealed class ShellCornerView
         if (_resourceReadout is { } previous && previous.Equals(readout)) return;
         _resourceReadout = readout;
 
-        if (CellDirty("Treasury", HashCode.Combine(trVal, balVal, openScreen == "Economy", lang)))
+        if (CellDirty("Treasury", HashCode.Combine(trVal, balVal, player.Gdp, dayVal, openScreen == "Economy", lang)))
         {
             var (trFig, trUnit) = ShellCornerTelemetry.SplitMoney(trVal);
             var balDelta = ShellCornerTelemetry.MoneyDelta(MathF.Abs(balVal));
             var trDeltaTxt = MathF.Abs(balVal) >= 0.0005f ? (balVal >= 0 ? "▲ " : "▼ ") + balDelta : "";
             UpdateCell("Treasury", trFig, trUnit, trVal < 0.05f ? "shell.state.negative_text" : "shell.paper",
                 trDeltaTxt, balVal >= 0 ? "shell.state.positive" : "shell.state.negative",
-                $"{Loc.Get("Treasury")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(trVal)}\n{Loc.Get("Balance")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyDelta(balVal)}/{Loc.Get("week")}", openScreen == "Economy");
+                ShellCornerTelemetry.BuildTreasuryTooltip(world, player, trVal, balVal), openScreen == "Economy");
         }
         if (CellDirty("Manpower", HashCode.Combine(manVal, hs?.ReinforcementCapacity ?? player.ReinforcementCapacity, armyCnt, dayVal, openScreen == "Military", lang)))
         {

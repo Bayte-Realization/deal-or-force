@@ -19,6 +19,8 @@ public partial class DealOrForceGame
     private StrategicLineChart _ledgerLineB = null!;
     private StrategicBarChart _ledgerBarsA = null!;
     private StrategicBarChart _ledgerBarsB = null!;
+    private VBoxContainer _ledgerEconomyBreakdownHost = null!;
+    private ShellEconomyBreakdownCard.CardNodes _ledgerEconomyBreakdown;
     private string _ledgerTab = "Overview";
     private int _ledgerViewedNationId = -1;
     private string _ledgerTabsLanguage = "";
@@ -41,7 +43,7 @@ public partial class DealOrForceGame
 
         var shade = new ColorRect
         {
-            Color = new Color(0.015f, 0.026f, 0.041f, 0.72f),
+            Color = Ui.Colour("surface.overlay", 0.80f),
             MouseFilter = MouseFilterEnum.Stop
         };
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -142,7 +144,20 @@ public partial class DealOrForceGame
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
         rows.AddChild(gridScroll);
-        gridScroll.AddChild(grid);
+        var gridStack = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        gridStack.AddThemeConstantOverride("separation", 9);
+        gridScroll.AddChild(gridStack);
+        gridStack.AddChild(grid);
+        _ledgerEconomyBreakdownHost = new VBoxContainer
+        {
+            Name = "LedgerEconomyBreakdownHost",
+            Visible = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        _ledgerEconomyBreakdownHost.AddThemeConstantOverride("separation", 4);
+        _ledgerEconomyBreakdownHost.AddChild(Title(Tr("ui.eco.breakdown_title"), 12, Ui.Colour("text.caption"), upper: true));
+        _ledgerEconomyBreakdown = ShellEconomyBreakdownCard.Build(null, _ledgerEconomyBreakdownHost, "LedgerEconomyBreakdownCard");
+        gridStack.AddChild(_ledgerEconomyBreakdownHost);
         grid.VisibilityChanged += () => gridScroll.Visible = grid.Visible;
         _ledgerGrid = grid;
         BuildStrategicReports(rows);
@@ -317,6 +332,8 @@ public partial class DealOrForceGame
             ApplyLedgerButtonState(button, tab == _ledgerTab);
 
         MarkLedgerEvents(nation, days);
+        if (_ledgerEconomyBreakdownHost is not null)
+            _ledgerEconomyBreakdownHost.Visible = _ledgerTab == "Economy";
 
         switch (_ledgerTab)
         {
@@ -411,6 +428,8 @@ public partial class DealOrForceGame
             .Select(kind => new StrategicBarEntry(BuildingCatalog.Get(kind).Name,
                 states.Sum(state => state.Buildings.GetValueOrDefault(kind)), BuildingColor(kind))).ToArray(),
             StrategicChartFormat.Number);
+        if (_ledgerEconomyBreakdown is not null)
+            ShellEconomyBreakdownCard.Refresh(null, _ledgerEconomyBreakdown, _campaign, nation);
     }
 
     private void ShowLedgerMarket(Nation nation, IReadOnlyList<NationHistorySample> samples, IReadOnlyList<int> days)

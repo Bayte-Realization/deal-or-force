@@ -115,10 +115,12 @@ public sealed partial class StrategicLineChart : Control
         // exported ledger screenshot showed as one unreadable smear.
         var legendHeight = rows * legendLine + 8f;
         const float captionHeight = 40f;
-        _plot = new Rect2(58, 56, MathF.Max(40, Size.X - 74),
+        var hasSeries = _days.Count > 0 && _series.Count > 0 && _series.Any(series => series.Values.Count > 0);
+        var calloutGutter = hasSeries && Size.X >= 210f ? 62f : 16f;
+        _plot = new Rect2(58, 56, MathF.Max(40, Size.X - 58f - calloutGutter),
             MathF.Max(36, Size.Y - 64f - legendHeight - captionHeight));
         DrawStyleBox(InstrumentMaterials.Meter("surface.inset", inset: true), _plot);
-        if (_days.Count == 0 || _series.Count == 0 || _series.All(series => series.Values.Count == 0))
+        if (!hasSeries)
         {
             DrawString(font, _plot.GetCenter(), DealOrForce.Simulation.Loc.Get("History will appear after the first simulation week."),
                 HorizontalAlignment.Center, -1, 12, Ui.Colour("text.hint"));
@@ -160,10 +162,11 @@ public sealed partial class StrategicLineChart : Control
         }
 
         var fillAlpha = _series.Count == 1 ? 0.14f : 0.07f;
+        var callouts = new List<(float DesiredY, string Text, Color Color)>(_series.Count);
         foreach (var series in _series)
         {
             var count = Math.Min(_days.Count, series.Values.Count);
-            var areaColor = new Color(series.Color.R, series.Color.G, series.Color.B, fillAlpha);
+            var areaColor = series.Color with { A = fillAlpha };
             for (var index = 1; index < count; index++)
             {
                 var before = Point(index - 1, count, series.Values[index - 1], minimum, maximum);
@@ -182,6 +185,7 @@ public sealed partial class StrategicLineChart : Control
                 var latest = Point(count - 1, count, series.Values[count - 1], minimum, maximum);
                 DrawCircle(latest, 4.5f, Ui.Colour("surface.inset"));
                 DrawCircle(latest, 3.0f, series.Color);
+                callouts.Add((latest.Y, Format(series.Values[count - 1], _format, decimals), series.Color));
             }
             // One reading is not an empty chart. A three-pixel dot in a field this size reads as
             // nothing at all, so a lone value is drawn as what it is: a marker big enough to see,
@@ -197,6 +201,7 @@ public sealed partial class StrategicLineChart : Control
                     Format(series.Values[0], _format, decimals), HorizontalAlignment.Left, -1, 11, series.Color);
             }
         }
+        DrawEndpointCallouts(PresentationFonts.Tabular(), callouts);
 
         DrawMarks(font);
 
@@ -246,6 +251,27 @@ public sealed partial class StrategicLineChart : Control
     /// which thing. Nothing is written across the plot: two events a week apart would otherwise
     /// overprint each other, and the reader would be reading a fog of captions.
     /// </summary>
+    private void DrawEndpointCallouts(Font tabFont, List<(float DesiredY, string Text, Color Color)> callouts)
+    {
+        if (callouts is null || callouts.Count == 0 || Size.X < 210f) return;
+        callouts.Sort((a, b) => a.DesiredY.CompareTo(b.DesiredY));
+        const float minGap = 15f;
+        var lastY = _plot.Position.Y + 6f - minGap;
+        var labelX = _plot.End.X + 4f;
+        var maxLabelW = MathF.Max(34f, Size.X - labelX - 4f);
+        var bg = Ui.Colour("surface.inset", 0.92f);
+        foreach (var (desiredY, text, color) in callouts)
+        {
+            var y = Math.Clamp(MathF.Max(desiredY, lastY + minGap), _plot.Position.Y + 8f, _plot.End.Y - 4f);
+            lastY = y;
+            DrawLine(new Vector2(_plot.End.X - 2f, desiredY), new Vector2(labelX, y - 3f), color with { A = 0.55f }, 1f);
+            var w = MathF.Min(maxLabelW, tabFont.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 6f);
+            DrawRect(new Rect2(labelX, y - 10f, w, 13f), bg);
+            DrawRect(new Rect2(labelX, y - 10f, w, 13f), color with { A = 0.65f }, filled: false, width: 1f);
+            DrawString(tabFont, new Vector2(labelX + 3f, y), text, HorizontalAlignment.Left, MathF.Max(20f, maxLabelW - 4f), 10, color);
+        }
+    }
+
     private void DrawMarks(Font font)
     {
         if (_marks.Count == 0) return;

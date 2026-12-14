@@ -503,16 +503,26 @@ public partial class DealOrForceGame
             ? _policyRevenueControls
             : _policyExpenseControls;
 
+        var sideMax = 0f;
+        foreach (var candidate in Simulation.BudgetCore.FiscalLines)
+            if (candidate.Side == line.Side && candidate.Maximum > sideMax) sideMax = candidate.Maximum;
         var slider = new HSlider
         {
-            MinValue = line.Minimum,
-            MaxValue = line.Maximum,
+            MinValue = 0f,
+            MaxValue = MathF.Max(line.Maximum, sideMax > 0.01f ? sideMax : line.Maximum),
             Step = 0.005,
             CustomMinimumSize = new Vector2(210, 26),
             // The wheel scrolls the screen. Seventeen sliders sit inside a scrolling panel,
             // and a wheel that changed the rate under the pointer meant a player reading
             // their way down the budget raised their own taxes on the way past.
             Scrollable = false
+        };
+        slider.Draw += () =>
+        {
+            var max = (float)slider.MaxValue;
+            if (line.Maximum >= max - 0.001f || slider.Size.X < 12f) return;
+            var x = (line.Maximum - (float)slider.MinValue) / MathF.Max(0.001f, max - (float)slider.MinValue) * slider.Size.X;
+            slider.DrawLine(new Vector2(x, 3f), new Vector2(x, slider.Size.Y - 3f), Ui.Colour("shell.brass_hi", 0.7f), 1.5f);
         };
         var id = line.Id;
         slider.ValueChanged += value => OnPolicyRateChanged(id, value);
@@ -524,16 +534,23 @@ public partial class DealOrForceGame
     private void OnPolicyRateChanged(string lineId, double value)
     {
         if (_updatingStateAffairs || ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
+        var line = Simulation.BudgetCore.Find(lineId);
+        var clamped = line is null ? (float)value : Math.Clamp((float)value, line.Minimum, line.Maximum);
+        if (line is not null && MathF.Abs(clamped - (float)value) > 0.0001f && _policySliders.TryGetValue(lineId, out var slider))
+        {
+            _updatingStateAffairs = true;
+            slider.SetValueNoSignal(clamped);
+            _updatingStateAffairs = false;
+        }
         _campaign.Commands.Enqueue(new Simulation.SetPolicyRateCommand
         {
             IssuerId = _campaign.Player.Id,
             LineId = lineId,
-            Value = (float)value
+            Value = clamped
         });
         _campaign.Commands.ApplyAll(_campaign);
-        var line = Simulation.BudgetCore.Find(lineId);
         _policyFeedback.Text = Simulation.Loc.Format("{0} set to {1}. The budget updates on the next economic week.",
-            Tr(line?.Name ?? lineId), value.ToString("P1", System.Globalization.CultureInfo.CurrentCulture));
+            Tr(line?.Name ?? lineId), clamped.ToString("P1", System.Globalization.CultureInfo.CurrentCulture));
         RefreshStateAffairs();
     }
 

@@ -70,27 +70,6 @@ public partial class DealOrForceGame
     private bool _diplomacyRelayoutQueued;
     private bool _diplomacySettledOnce;
 
-    /// <summary>One row of the country list, kept open so the list can move under it.</summary>
-    private sealed class DiplomacyRow
-    {
-        public Button Select;
-        public Control Flag;
-        public Label Name;
-        public Label Identity;
-        public Label Opinion;
-        public Label Stance;
-        public Nation Nation;
-    }
-
-    private enum DiplomacyFilter
-    {
-        All,
-        Allies,
-        Rivals,
-        AtWar,
-        Neighbours
-    }
-
     private DiplomacyFilter _diplomacyFilter = DiplomacyFilter.All;
     private readonly Dictionary<DiplomacyFilter, Button> _diplomacyFilterButtons = new();
     private readonly List<DiplomacyRow> _diplomacyRows = new();
@@ -228,6 +207,7 @@ public partial class DealOrForceGame
         AddDiplomacyFilter(filters, "Rivals", DiplomacyFilter.Rivals);
         AddDiplomacyFilter(filters, "At war", DiplomacyFilter.AtWar);
         AddDiplomacyFilter(filters, "Neighbours", DiplomacyFilter.Neighbours);
+        AddDiplomacyFilter(filters, "dip.filter.influence", DiplomacyFilter.Influence);
 
         // On a short canvas the count and the era stand over the list they count instead of across
         // the whole window: the page and the actions get the line back (a phone's dossier had 109
@@ -513,42 +493,8 @@ public partial class DealOrForceGame
 
     // ------------------------------------------------------------------ the list
 
-    /// <summary>
-    /// Whether a country belongs on the list at all. Neighbours is the one that has to be
-    /// asked for rather than scanned for, because "who is next to me" is a question about
-    /// the map, and the map's answer is cached on the other side of the diplomacy table.
-    /// </summary>
-    private bool DiplomacyListShows(Nation nation, HashSet<int> neighbours)
-    {
-        var player = _campaign.Player;
-        if (player is not null && nation.Id == player.Id) return false;
-        // Only a save from before the map source's reefs and glaciers stopped being made
-        // countries still carries one, and nobody can be written to there (CountryMerges).
-        if (Simulation.CountryMerges.IsLegacyEntry(_campaign, nation)) return false;
-        if (_diplomacyFilter == DiplomacyFilter.All) return true;
-        if (player is null)
-        {
-            return _diplomacyFilter switch
-            {
-                DiplomacyFilter.Allies => AllianceSystem.AlliesOf(_campaign, nation).Count > 0,
-                DiplomacyFilter.Rivals => _campaign.Wars.Any(w => !w.Ended && w.Involves(nation.Id)),
-                DiplomacyFilter.AtWar => _campaign.Wars.Any(w => !w.Ended && w.Involves(nation.Id)),
-                DiplomacyFilter.Neighbours => neighbours is not null && neighbours.Contains(nation.MapIndex),
-                _ => true
-            };
-        }
-        var relation = CampaignDiplomacy.Peek(_campaign, player.Id, nation.Id);
-        return _diplomacyFilter switch
-        {
-            DiplomacyFilter.Allies => relation is { Stance: DiplomaticStance.Allied } ||
-                                      AllianceSystem.AlliesOf(_campaign, nation).Contains(player),
-            DiplomacyFilter.Rivals => relation is { Stance: DiplomaticStance.Rival } ||
-                                      relation is { Stance: DiplomaticStance.AtWar },
-            DiplomacyFilter.AtWar => CampaignDiplomacy.AtWar(_campaign, player.Id, nation.Id),
-            DiplomacyFilter.Neighbours => neighbours.Contains(nation.MapIndex),
-            _ => true
-        };
-    }
+    private bool DiplomacyListShows(Nation nation, HashSet<int> neighbours) =>
+        DiplomacyListController.ShouldShowNation(_campaign, _campaign?.Player, nation, _diplomacyFilter, neighbours);
 
     private void RebuildDiplomacyList(bool force = false)
     {
@@ -577,7 +523,7 @@ public partial class DealOrForceGame
                         neighbours.Add(mapIndex);
             }
 
-            var matches = _campaign.Nations
+            var matchesQuery = _campaign.Nations
                 .Where(nation => DiplomacyListShows(nation, neighbours))
                 .Where(nation => query.Length == 0 ||
                                  nation.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
@@ -586,8 +532,11 @@ public partial class DealOrForceGame
                                  Simulation.StateIdentity.Caption(_campaign, nation, true)
                                      .Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                  Simulation.StateIdentity.Caption(_campaign, nation, false)
-                                     .Contains(query, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(nation => nation.Gdp)
+                                     .Contains(query, StringComparison.OrdinalIgnoreCase));
+            var matches = (_diplomacyFilter == DiplomacyFilter.Influence
+                ? matchesQuery.OrderByDescending(nation => DiplomacyDossierHelpers.InfluenceSortScore(_campaign, player, nation))
+                              .ThenByDescending(nation => nation.Gdp)
+                : matchesQuery.OrderByDescending(nation => nation.Gdp))
                 .ToArray();
 
             // Keep the warmed row pool through search/filter changes. Recreating hundreds
@@ -650,25 +599,7 @@ public partial class DealOrForceGame
         FitNegotiationTypography(_diplomacyLayer, full: true);
     }
 
-    /// <summary>
-    /// For the screens tour: what is wrong with the country list as drawn, or an empty string. After the first
-    /// open there are at least two rows, and every row's flag sits inside its own row's rectangle.
-    /// </summary>
-    internal string VerificationDiplomacyRowProblems()
-    {
-        var shown = _diplomacyRows.Where(row => row.Select.Visible && row.Nation is not null && row.Select.IsVisibleInTree()).ToList();
-        if (shown.Count < 2) return $"{shown.Count} row(s) on the list";
-        var problems = new List<string>();
-        foreach (var row in shown.Take(12))
-        {
-            var rowRect = row.Select.GetGlobalRect();
-            var flagRect = row.Flag.GetGlobalRect();
-            var centre = flagRect.GetCenter();
-            if (!rowRect.HasPoint(centre))
-                problems.Add($"{row.Nation.Tag}: flag at y={centre.Y:0} outside its row y={rowRect.Position.Y:0}..{rowRect.End.Y:0}");
-        }
-        return string.Join("; ", problems);
-    }
+    internal string VerificationDiplomacyRowProblems() => DiplomacyListController.VerificationProblems(_diplomacyRows);
 
     /// <summary>
     /// The country list's rows, made before the screen is first opened (PrebuildScreens): the
@@ -760,6 +691,12 @@ public partial class DealOrForceGame
         relationship.AddThemeConstantOverride("separation", 6);
         text.AddChild(relationship);
         relationship.AddChild(row.Stance);
+        row.InfluenceBadge = Title("", 10, Ui.Colour("state.info"));
+        row.InfluenceBadge.Name = "DiplomacyCountryInfluenceBadge";
+        row.InfluenceBadge.ClipText = true;
+        row.InfluenceBadge.AutowrapMode = TextServer.AutowrapMode.Off;
+        row.InfluenceBadge.Visible = false;
+        relationship.AddChild(row.InfluenceBadge);
         row.Opinion = Title("", 13, Ui.Colour("text.bright"));
         row.Opinion.Name = "DiplomacyCountryOpinion";
         Fixed(row.Opinion, 44);
@@ -828,34 +765,23 @@ public partial class DealOrForceGame
         row.Stance.TooltipText = truceRem > 0
             ? Ui.Tip(Simulation.Loc.Format("dyn.ui.truce_tip_fmt", truceRem, relation!.TruceUntil))
             : "";
-        ((Control)row.Stance.GetParent()).Visible = row.Stance.Text.Length > 0 || opinion != 0;
+        var (swayTxt, swayTok, swayTip) = DiplomacyDossierHelpers.BuildRowInfluenceBadge(_campaign, player, nation);
+        if (row.InfluenceBadge is not null)
+        {
+            row.InfluenceBadge.Visible = swayTxt.Length > 0;
+            if (swayTxt.Length > 0)
+            {
+                row.InfluenceBadge.Text = swayTxt;
+                row.InfluenceBadge.AddThemeColorOverride("font_color", Ui.Colour(swayTok));
+                row.InfluenceBadge.TooltipText = Ui.Tip(swayTip);
+            }
+        }
+        ((Control)row.Stance.GetParent()).Visible = row.Stance.Text.Length > 0 || opinion != 0 || swayTxt.Length > 0;
         StyleDiplomacyCountrySelection(row);
     }
 
-    // Use the label's shaped lines, not a separate font estimate: fallback glyphs,
-    // theme line spacing and the actual HBox width all affect the final height.
-    private static float ReserveWrappedLabelLines(Label label)
-    {
-        // Before its first layout a label is a few pixels wide and "wraps" into a line per word.
-        // Reserving that stretched the first row of the list to some 400 pixels, pushing every
-        // other country out of sight, until something happened to resize the name.
-        var lines = label.Size.X < 40f ? 1 : Math.Max(1, label.GetLineCount());
-        if (label.MaxLinesVisible > 0) lines = Math.Min(lines, label.MaxLinesVisible);
-        var height = Mathf.Ceil(Math.Max(14f, label.GetLineHeight()) * lines +
-            label.GetThemeConstant("line_spacing") * (lines - 1) + 2);
-        label.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, height);
-        return height;
-    }
-
-    private static void FitDiplomacyName(DiplomacyRow row)
-    {
-        ReserveWrappedLabelLines(row.Name);
-        ReserveWrappedLabelLines(row.Identity);
-        // Both the wrapped name AND identity line (plus flag/opinion) must fit.
-        // Reserving only the first label shrank a two-line row to 28 pixels.
-        var content = row.Name.GetParent().GetParent() as Control;
-        row.Select.CustomMinimumSize = new Vector2(0, Math.Max(44f, (content?.GetCombinedMinimumSize().Y ?? 38f) + 6f));
-    }
+    private static float ReserveWrappedLabelLines(Label label) => DiplomacyListController.ReserveWrappedLabelLines(label);
+    private static void FitDiplomacyName(DiplomacyRow row) => DiplomacyListController.FitDiplomacyName(row);
 
     // ------------------------------------------------------------------ the page
 
@@ -1207,6 +1133,7 @@ public partial class DealOrForceGame
             _diplomacyActionRows.Visible = false;
             aside.AddChild(Right(RowLabel(observing ? Tr("shell.obs.badge_world") : Tr("YOUR COUNTRY"), 11, Ui.Colour("text.accent"))));
             RefreshOwnDiplomacy(player, Field, Text, Giving, Bar);
+            DiplomacyInfluenceSection.Populate(_diplomacyDetailBody, _campaign, player, nation, isOwn: true, observing: observing, Text, Field, ForceDiplomacyRefresh);
             Society();
             return;
         }
@@ -1218,7 +1145,7 @@ public partial class DealOrForceGame
         aside.AddChild(Right(RowLabel("THEIR OPINION OF US", 10, Ui.Colour("text.caption"))));
         aside.AddChild(Right(Text(relation.Opinion.ToString("+0;-0;0"), 28, opinionColour)));
         var mood = Bar(8, 160);
-        mood.Lean(relation.Opinion / 100f, positive, negative);
+        mood.Magnitude(relation.Opinion / 100f, positive, negative);
         aside.AddChild(mood);
         var truceDaysRemaining = relation.TruceUntil > _campaign.ElapsedDays
             ? relation.TruceUntil - _campaign.ElapsedDays
@@ -1245,7 +1172,11 @@ public partial class DealOrForceGame
             AddDiplomacyDynamismField(player, nation, relation, truceDaysRemaining, Field, Text, Giving);
 
         // ---- what they are in: wars, blocs, backers, claims (DiplomacyStandingUI).
-        if (_diplomacyDossierPage == "Overview") AddWorldStanding(nation, Field, Text, Bar);
+        if (_diplomacyDossierPage == "Overview")
+        {
+            DiplomacyInfluenceSection.Populate(_diplomacyDetailBody, _campaign, player, nation, isOwn: false, observing: observing, Text, Field, ForceDiplomacyRefresh);
+            AddWorldStanding(nation, Field, Text, Bar);
+        }
 
         if (_diplomacyDossierPage == "Comparison")
         {
@@ -1381,15 +1312,16 @@ public partial class DealOrForceGame
         // ---- every tie between us, and what their trade is worth.
         if (_diplomacyDossierPage == "Relations")
         {
-        var ties = Field("TIES");
-        _diplomacyPactRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _diplomacyPactRows.AddThemeConstantOverride("separation", 5);
-        ties.AddChild(_diplomacyPactRows);
-        RefreshDiplomacyPacts(player, nation, relation, war is not null);
-        if (_diplomacyPactRows.GetChildCount() == 0)
-            _diplomacyPactRows.AddChild(Text(Tr("No treaty, no tie and no trade between us."), 12, Ui.Colour("text.muted")));
+            DiplomacyInfluenceSection.Populate(_diplomacyDetailBody, _campaign, player, nation, isOwn: false, observing: observing, Text, Field, ForceDiplomacyRefresh);
+            var ties = Field("TIES");
+            _diplomacyPactRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            _diplomacyPactRows.AddThemeConstantOverride("separation", 5);
+            ties.AddChild(_diplomacyPactRows);
+            RefreshDiplomacyPacts(player, nation, relation, war is not null);
+            if (_diplomacyPactRows.GetChildCount() == 0)
+                _diplomacyPactRows.AddChild(Text(Tr("No treaty, no tie and no trade between us."), 12, Ui.Colour("text.muted")));
 
-        Society();
+            Society();
         }
         RefreshDiplomacyActions(player, nation);
     }
@@ -1460,153 +1392,10 @@ public partial class DealOrForceGame
         return table;
     }
 
-    private void RefreshDiplomacyPacts(Nation player, Nation nation, DiplomaticRelation relation, bool atWar)
-    {
-        void Pact(string caption, string value, string colourToken = "text.bright")
-        {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 6);
-            _diplomacyPactRows.AddChild(row);
-            var label = Title(caption, 13, Ui.Colour("text.body_soft"));
-            Fixed(label, 150);
-            row.AddChild(label);
-            var figure = Title(value, 13, Ui.Colour(colourToken));
-            figure.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            figure.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            figure.ClipText = true;
-            figure.AutowrapMode = TextServer.AutowrapMode.Off;
-            row.AddChild(figure);
-        }
-
-        var rivalLine = AllyRivalShift.Line(_campaign, relation);
-        if (rivalLine.Length > 0)
-        {
-            var rivalNote = WrappedUltimatumText(rivalLine, 13);
-            rivalNote.Name = "AllyRivalReason";
-            _diplomacyPactRows.AddChild(rivalNote);
-        }
-
-        if (relation.TruceUntil > _campaign.ElapsedDays)
-        {
-            var rem = relation.TruceUntil - _campaign.ElapsedDays;
-            Pact(Simulation.Loc.Get("dyn.ui.truce_row_label"),
-                Simulation.Loc.Format("dyn.ui.truce_days_remaining_fmt", rem), "state.info");
-        }
-
-        var allies = AllianceSystem.AlliesOf(_campaign, nation);
-        if (relation.Stance == DiplomaticStance.Allied)
-        {
-            Pact(Tr("Alliance"), Tr("signed with you"), "state.positive");
-            var strained = relation.AllianceCohesion < _campaign.Defines.AllianceRuptureCohesion;
-            Pact(Tr("Alliance cohesion"), $"{relation.AllianceCohesion:P0} · " +
-                Tr(strained ? "At risk" : "Holding together"), strained ? "state.warning" : "state.positive");
-            var why = new Simulation.Breakdown();
-            AllianceMaintenance.Target(_campaign, relation, why);
-            var meter = new ProgressBar { MinValue = 0, MaxValue = 100,
-                Value = relation.AllianceCohesion * 100, ShowPercentage = false,
-                CustomMinimumSize = new Vector2(0, 12), MouseFilter = MouseFilterEnum.Stop };
-            meter.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Ui.Colour("surface.inset") });
-            meter.AddThemeStyleboxOverride("fill", new StyleBoxFlat
-                { BgColor = Ui.Colour(strained ? "state.warning" : "state.positive") });
-            meter.TooltipText = Ui.Tip(string.Join("\n", why.Entries.Select(e =>
-                $"{Tr(e.Source)}{DealOrForce.Simulation.Loc.Colon}{e.Value:+0%;-0%;0%}")));
-            _diplomacyPactRows.AddChild(meter);
-            var council = new PanelContainer { Name = "AllianceCouncil" };
-            council.AddThemeStyleboxOverride("panel", new StyleBoxFlat {
-                BgColor = Ui.Colour("surface.inset"), BorderColor = Ui.Colour("text.accent"),
-                BorderWidthLeft = 2, ContentMarginLeft = 10, ContentMarginRight = 10,
-                ContentMarginTop = 8, ContentMarginBottom = 8 });
-            _diplomacyPactRows.AddChild(council);
-            var agenda = new VBoxContainer(); agenda.AddThemeConstantOverride("separation", 6);
-            council.AddChild(agenda);
-            agenda.AddChild(Title(Tr("Alliance council"), 15, Ui.Colour("text.accent")));
-            var explanation = Title(Tr("Trust grows with every commitment kept."), 12, Ui.Colour("text.body_soft"));
-            explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            agenda.AddChild(explanation);
-            var ceiling = Title(Simulation.Loc.Format("Sustainable trust: {0:P0}", AllianceMaintenance.Target(_campaign, relation)), 12, Ui.Colour("text.body_soft"));
-            ceiling.TooltipText = meter.TooltipText; agenda.AddChild(ceiling);
-            if (AlliancePrograms.Active(relation))
-            {
-                var programme = AllianceProgramCatalog.Find(relation.AllianceProgram);
-                var sponsor = _campaign.NationById(relation.AllianceProgramSponsor);
-                var progress = Math.Clamp(_campaign.ElapsedDays - relation.AllianceProgramStarted, 0, relation.AllianceProgramDuration);
-                agenda.AddChild(Title(Tr(programme?.Name ?? relation.AllianceProgram), 13, Ui.Colour("text.accent")));
-                var terms = Title(Simulation.Loc.Format("Sponsor: {0} · {1}/{2} days · {3} per week",
-                    sponsor?.DisplayName ?? "—", progress, relation.AllianceProgramDuration, Fmt.Money(relation.AllianceProgramWeeklyCost)), 12, Ui.Colour("text.body_soft"));
-                terms.AutowrapMode = TextServer.AutowrapMode.WordSmart; agenda.AddChild(terms);
-                agenda.AddChild(new ProgressBar { MinValue = 0, MaxValue = Math.Max(1, relation.AllianceProgramDuration),
-                    Value = progress, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
-                if (!ObserverUiRules.IsObserving(_campaign, _observerMode) && sponsor?.Id == player.Id)
-                {
-                    var cancel = ActionButton(Tr("End contribution"), () =>
-                    {
-                        _campaign.Commands.Enqueue(new ReaffirmAllianceCommand { IssuerId = player.Id, TargetId = nation.Id, Cancel = true });
-                        _campaign.Commands.ApplyAll(_campaign); ForceDiplomacyRefresh();
-                    }, 0, 32, iconPath: "res://game/gfx/interface/icons/icon_plan_erase.png");
-                    cancel.TooltipText = Ui.Tip(Tr("Ending an unfulfilled promise costs trust. Past payments are not refunded."));
-                    agenda.AddChild(cancel);
-                }
-            }
-            else if (!ObserverUiRules.IsObserving(_campaign, _observerMode)) foreach (var programme in AllianceProgramCatalog.All)
-            {
-                var button = ActionButton(Tr(programme.Name), () =>
-                {
-                    _campaign.Commands.Enqueue(new ReaffirmAllianceCommand {
-                        IssuerId = player.Id, TargetId = nation.Id, ProgramId = programme.Id });
-                    _campaign.Commands.ApplyAll(_campaign); ForceDiplomacyRefresh();
-                }, 0, 34, iconPath: "res://game/gfx/interface/icons/icon_alliance_commitment.png");
-                button.Disabled = !AlliancePrograms.CanStart(_campaign, player, nation, programme.Id, out var refusal);
-                button.TooltipText = Ui.Tip(button.Disabled ? Tr(refusal) : Simulation.Loc.Format(
-                    "{0} days · {1} per week · up to {2:P0} earned trust. First payment now; trust arrives weekly. Only your treasury pays.",
-                    programme.DurationDays, Fmt.Money(AlliancePrograms.Cost(player, programme)), programme.TrustBudget));
-                agenda.AddChild(button);
-            }
-        }
-        if (AllianceSystem.OfferedTo(_campaign, nation) is { } offered && offered.Id == player.Id)
-            Pact(Tr("Alliance"), Tr("they have offered; answer it here"), "state.info");
-        // The same courtesy for the two offers that used to have no direction but one.
-        if (AgreementSystem.OfferedBy(_campaign, player, nation.Id, out var pendingKind))
-            Pact(pendingKind == AgreementKind.TradeAgreement ? Tr("Trade agreement") : Tr("Non-aggression pact"),
-                Tr("they have offered; answer it here, or decline it in the diplomatic inbox"), "state.info");
-        if (relation.GuaranteeRequestedBy == nation.Id && Guarantee.Pending(_campaign, relation))
-            Pact(Tr("Guarantee"), Tr("they have asked you to stand behind them"), "state.warning");
-        if (relation.NonAggressionPact)
-            Pact(Tr("Non-aggression pact"), Tr("signed with you"));
-        if (relation.GuaranteedBy(player.Id))
-            Pact(Tr("Guarantee"), Tr("you have promised to fight for them"), "state.info");
-        if (relation.GuaranteedBy(nation.Id))
-            Pact(Tr("Guaranteed by them"), Tr("they have promised to fight for you"), "state.positive");
-        if (relation.EmbargoBy(player.Id))
-            Pact(Tr("Embargo"), Tr("yours: nothing of theirs crosses your border"), "state.warning");
-        if (relation.EmbargoBy(nation.Id))
-            Pact(Tr("Embargo"), Tr("theirs: nothing of yours crosses theirs"), "state.warning");
-        // The countries in a tie by their flags, each one a click away.
-        void Members(string caption, IEnumerable<Nation> members)
-        {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 6);
-            _diplomacyPactRows.AddChild(row);
-            var label = Title(caption, 13, Ui.Colour("text.body_soft"));
-            Fixed(label, 150);
-            label.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-            row.AddChild(label);
-            row.AddChild(DiplomacyChips(members, ""));
-        }
-        if (allies.Count > 0)
-            Members(Tr("Allied to"), allies);
-        if (nation.AnswersTo(player.Id))
-            Pact(Tr("Answers to"), Tr("you") + " · " + nation.SubjectType);
-        var subjects = SubjectSystem.SubjectsOf(_campaign, nation);
-        if (subjects.Count > 0)
-            Members(Tr("Subjects"), subjects);
-
-        // What their trade is worth is the first thing a peace treaty weighs and the last
-        // thing the old screen ever showed.
-        var through = player.TradePartners.GetValueOrDefault(nation.Id);
-        if (through > 0.0001f)
-            Pact(Tr("Trade through them"), Simulation.Loc.Format("{0} a week · {1:P0} of all your trade",
-                Fmt.Money(through), player.TradeDependenceOn(nation.Id)));
-    }
+    private void RefreshDiplomacyPacts(Nation player, Nation nation, DiplomaticRelation relation, bool atWar) =>
+        DiplomacyDossierHelpers.PopulatePacts(_campaign, player, nation, relation, ObserverUiRules.IsObserving(_campaign, _observerMode),
+            _diplomacyPactRows, (t, s, c) => Title(t, s, c), Fixed, ActionButton, WrappedUltimatumText,
+            (m, n) => DiplomacyChips(m, n), ForceDiplomacyRefresh);
 
     // ------------------------------------------------------------------ the actions
 
@@ -1854,189 +1643,22 @@ public partial class DealOrForceGame
         ForceDiplomacyRefresh();
     }
 
-    private static string EraShellColorToken(GlobalEraRegime era) => era switch
-    {
-        GlobalEraRegime.RevisionistTide => "shell.state.negative_text",
-        GlobalEraRegime.ArmedDetente => "shell.state.info",
-        GlobalEraRegime.PostImperialTurbulence => "shell.state.warning_text",
-        _ => "shell.state.positive"
-    };
+    internal static void AddShellOverviewDynamismPills(ShellContext ctx, VBoxContainer dipStrip, Campaign world, Nation nation, bool isOwn) =>
+        DiplomacyDossierHelpers.AddShellOverviewDynamismPills(ctx, dipStrip, world, nation, isOwn);
 
-    internal static void AddShellOverviewDynamismPills(
-        ShellContext ctx, VBoxContainer dipStrip, Campaign world, Nation nation, bool isOwn)
-    {
-        var flow = ShellCountryDiplomacyView.MakeChipFlow(dipStrip);
-        var era = GeopoliticalCycle.CurrentEraRegime(world);
-        var eraName = Simulation.Loc.Get(EraDisplayKey(era));
-        void AddPill(string text, string tok, string tip)
-        {
-            var pill = ShellCountryDiplomacyView.MakeStatusPill(ctx, text, tok);
-            pill.TooltipText = Ui.Tip(tip);
-            flow.AddChild(pill);
-        }
-        AddPill($"{Simulation.Loc.Get("dyn.ui.global_era_label")}{DealOrForce.Simulation.Loc.Colon}{eraName}", EraShellColorToken(era),
-            Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
-        if (isOwn || world.Player is not { } player || player.Id == nation.Id) return;
+    internal static void AppendShellDiplomacyDynamismCard(ShellContext ctx, VBoxContainer bodyRows, Campaign world, Nation nation, bool isOwn) =>
+        DiplomacyDossierHelpers.AppendShellDiplomacyDynamismCard(ctx, bodyRows, world, nation, isOwn);
 
-        var rel = CampaignDiplomacy.Peek(world, player.Id, nation.Id);
-        if (rel is not null && rel.TruceUntil > world.ElapsedDays)
-        {
-            var rem = rel.TruceUntil - world.ElapsedDays;
-            AddPill(Simulation.Loc.Format("dyn.ui.truce_active_fmt", rem), "shell.state.info",
-                Simulation.Loc.Format("dyn.ui.truce_tip_fmt", rem, rel.TruceUntil));
-        }
-        var ourLost = CountLostHomeland(world, player, nation, out var ourLostNames);
-        if (ourLost > 0)
-            AddPill(Simulation.Loc.Format("dyn.ui.revanchism_badge_ours_fmt", ourLost), "shell.state.warning_text",
-                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_ours_fmt", ourLost), ourLost, ourLostNames));
-        var theirLost = CountLostHomeland(world, nation, player, out var theirLostNames);
-        if (theirLost > 0)
-            AddPill(Simulation.Loc.Format("dyn.ui.revanchism_badge_theirs_fmt", theirLost), "shell.state.negative_text",
-                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_theirs_fmt", theirLost), theirLost, theirLostNames));
-    }
+    internal static string EraDisplayKey(GlobalEraRegime era) => DiplomacyDossierHelpers.EraDisplayKey(era);
+    private static string EraModalColorToken(GlobalEraRegime era) => DiplomacyDossierHelpers.EraModalColorToken(era);
 
-    internal static void AppendShellDiplomacyDynamismCard(
-        ShellContext ctx, VBoxContainer bodyRows, Campaign world, Nation nation, bool isOwn)
-    {
-        if (bodyRows.FindChild("ShellDipContent", true, false) is not VBoxContainer dipContent) return;
-        var era = GeopoliticalCycle.CurrentEraRegime(world);
-        var eraName = Simulation.Loc.Get(EraDisplayKey(era));
-        var card = ShellCountryDossierView.MakeSectionCard(ctx, dipContent, "ShellDipDynamismCard", "icon_world",
-            Simulation.Loc.Get("dyn.ui.global_era_label"), eraName, EraShellColorToken(era));
-        if (card.GetParent<Control>() is { } panel)
-            panel.TooltipText = Ui.Tip(Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
-        if (isOwn || world.Player is not { } player || player.Id == nation.Id) return;
-
-        void AddNote(string text, string tok, string tip)
-        {
-            var lbl = ShellCountryDossierView.MakeLabel(ctx, text, "shell.sans", 11, tok);
-            lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            lbl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            lbl.MouseFilter = MouseFilterEnum.Pass;
-            lbl.TooltipText = Ui.Tip(tip);
-            card.AddChild(lbl);
-        }
-        var rel = CampaignDiplomacy.Peek(world, player.Id, nation.Id);
-        if (rel is not null && rel.TruceUntil > world.ElapsedDays)
-        {
-            var rem = rel.TruceUntil - world.ElapsedDays;
-            AddNote($"{Simulation.Loc.Get("dyn.ui.truce_row_label")}{DealOrForce.Simulation.Loc.Colon}{Simulation.Loc.Format("dyn.ui.truce_days_remaining_fmt", rem)}",
-                "shell.state.info", Simulation.Loc.Format("dyn.ui.truce_tip_fmt", rem, rel.TruceUntil));
-        }
-        var ourLost = CountLostHomeland(world, player, nation, out var ourNames);
-        if (ourLost > 0)
-            AddNote(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_we_claim_fmt", ourLost), ourLost, ourNames),
-                "shell.state.warning_text", Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_ours_fmt", ourLost), ourLost, ourNames));
-        var theirLost = CountLostHomeland(world, nation, player, out var theirNames);
-        if (theirLost > 0)
-            AddNote(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_they_claim_fmt", theirLost), theirLost, theirNames),
-                "shell.state.negative_text", Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_theirs_fmt", theirLost), theirLost, theirNames));
-    }
-
-    internal static string EraDisplayKey(GlobalEraRegime era) => era switch
-    {
-        GlobalEraRegime.RevisionistTide => "dyn.ui.era.revisionist_tide",
-        GlobalEraRegime.ArmedDetente => "dyn.ui.era.armed_detente",
-        GlobalEraRegime.PostImperialTurbulence => "dyn.ui.era.post_imperial_turbulence",
-        _ => "dyn.ui.era.multipolar_concert"
-    };
-
-    private static string EraModalColorToken(GlobalEraRegime era) => era switch
-    {
-        GlobalEraRegime.RevisionistTide => "state.negative",
-        GlobalEraRegime.ArmedDetente => "state.info",
-        GlobalEraRegime.PostImperialTurbulence => "state.warning",
-        _ => "state.positive"
-    };
-
-    /// <summary>
-    /// Counts homeland regions of <paramref name="claimant"/> currently governed by <paramref name="holder"/>
-    /// with zero LINQ or heap list allocations.
-    /// </summary>
-    internal static int CountLostHomeland(Campaign world, Nation claimant, Nation holder, out string sampleNames)
-    {
-        sampleNames = "";
-        if (world is null || claimant is null || holder is null || claimant.Id == holder.Id ||
-            holder.Population <= 0 || holder.AnswersTo(claimant.Id) || claimant.AnswersTo(holder.Id))
-            return 0;
-
-        var states = world.StatesOf(holder);
-        ScenarioState top0 = null, top1 = null, top2 = null;
-        var count = 0;
-        for (var i = 0; i < states.Length; i++)
-        {
-            var s = states[i];
-            if (s is null || s.Population <= 0 || s.NationMapIndex == claimant.MapIndex) continue;
-            if (TerritorialClaims.TitleOf(world, claimant, s) != TerritorialTitle.Homeland) continue;
-            count++;
-            if (top0 is null || s.Population > top0.Population || (s.Population == top0.Population && s.MapIndex < top0.MapIndex))
-            {
-                top2 = top1; top1 = top0; top0 = s;
-            }
-            else if (top1 is null || s.Population > top1.Population || (s.Population == top1.Population && s.MapIndex < top1.MapIndex))
-            {
-                top2 = top1; top1 = s;
-            }
-            else if (top2 is null || s.Population > top2.Population || (s.Population == top2.Population && s.MapIndex < top2.MapIndex))
-            {
-                top2 = s;
-            }
-        }
-        if (count == 0) return 0;
-
-        var joined = top0!.DisplayName;
-        if (top1 is not null) joined += ", " + top1.DisplayName;
-        if (top2 is not null) joined += ", " + top2.DisplayName;
-        sampleNames = count > 3
-            ? Simulation.Loc.Format("dyn.ui.revanchism_region_more_fmt", joined, count - 3)
-            : joined;
-        return count;
-    }
+    internal static int CountLostHomeland(Campaign world, Nation claimant, Nation holder, out string sampleNames) =>
+        DiplomacyDossierHelpers.CountLostHomeland(world, claimant, holder, out sampleNames);
 
     private void AddDiplomacyDynamismField(
-        Nation player,
-        Nation nation,
-        DiplomaticRelation relation,
-        int truceDaysRemaining,
-        Func<string, string, Color?, VBoxContainer> field,
-        Func<string, int, Color, Label> text,
-        Func<Label, Label> giving)
-    {
-        var ourLost = CountLostHomeland(_campaign, player, nation, out var ourNames);
-        var theirLost = CountLostHomeland(_campaign, nation, player, out var theirNames);
-        if (truceDaysRemaining <= 0 && ourLost == 0 && theirLost == 0) return;
-
-        var aside = truceDaysRemaining > 0
-            ? Simulation.Loc.Format("dyn.ui.truce_active_fmt", truceDaysRemaining)
-            : "";
-        var box = field(Simulation.Loc.Get("dyn.ui.revanchism_title"), aside, Ui.Colour("state.info"));
-
-        if (truceDaysRemaining > 0)
-        {
-            var truceLbl = giving(text(
-                Simulation.Loc.Format("dyn.ui.truce_tip_fmt", truceDaysRemaining, relation.TruceUntil),
-                12, Ui.Colour("state.info")));
-            box.AddChild(truceLbl);
-        }
-        if (ourLost > 0)
-        {
-            var ourLbl = giving(text(
-                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_we_claim_fmt", ourLost), ourLost, ourNames),
-                12, Ui.Colour("state.warning")));
-            ourLbl.MouseFilter = MouseFilterEnum.Pass;
-            ourLbl.TooltipText = Ui.Tip(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_ours_fmt", ourLost), ourLost, ourNames));
-            box.AddChild(ourLbl);
-        }
-        if (theirLost > 0)
-        {
-            var theirLbl = giving(text(
-                Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_they_claim_fmt", theirLost), theirLost, theirNames),
-                12, Ui.Colour("state.negative")));
-            theirLbl.MouseFilter = MouseFilterEnum.Pass;
-            theirLbl.TooltipText = Ui.Tip(Simulation.Loc.Format(Simulation.Plural.Key("dyn.ui.revanchism_tip_theirs_fmt", theirLost), theirLost, theirNames));
-            box.AddChild(theirLbl);
-        }
-    }
+        Nation player, Nation nation, DiplomaticRelation relation, int truceDaysRemaining,
+        Func<string, string, Color?, VBoxContainer> field, Func<string, int, Color, Label> text, Func<Label, Label> giving) =>
+        DiplomacyDossierHelpers.AddDiplomacyDynamismField(_campaign, player, nation, relation, truceDaysRemaining, field, text, giving);
 
     private void ConfirmOrProposeDeal()
     {

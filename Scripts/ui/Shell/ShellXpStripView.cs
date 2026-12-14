@@ -41,6 +41,7 @@ internal sealed class ShellXpStripView
         public string FallbackScreen;
         public PanelContainer Box;
         public TextureRect Icon;
+        public Label Caption;
         public Label Value;
         public Label Rate;
         public Control ProgressBar;
@@ -66,6 +67,7 @@ internal sealed class ShellXpStripView
         _strip = new PanelContainer
         {
             Name = "ShellXpStrip",
+            ClipContents = true,
             MouseFilter = Control.MouseFilterEnum.Stop
         };
         _strip.AddThemeStyleboxOverride("panel",
@@ -114,18 +116,20 @@ internal sealed class ShellXpStripView
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         box.AddChild(root);
 
+        var capKey = id switch { "Army" => "shell.xp.short.army", "Air" => "shell.xp.short.air", _ => "shell.xp.short.navy" };
         var line = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         line.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        line.OffsetLeft = 6f;
-        line.OffsetRight = -6f;
+        line.OffsetLeft = 3f;
+        line.OffsetTop = 1f;
+        line.OffsetRight = -3f;
         line.OffsetBottom = -4f;
-        line.AddThemeConstantOverride("separation", 5);
+        line.AddThemeConstantOverride("separation", 3);
         root.AddChild(line);
 
         var icon = new TextureRect
         {
             Texture = _ctx.Icon(iconName),
-            CustomMinimumSize = new Vector2(18, 18),
+            CustomMinimumSize = new Vector2(14, 14),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
@@ -135,10 +139,22 @@ internal sealed class ShellXpStripView
         line.AddChild(icon);
         cell.Icon = icon;
 
+        var caption = new Label
+        {
+            Text = Loc.Get(capKey),
+            VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.Off,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        caption.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
+        caption.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        caption.SetMeta("shell_xp_cap", capKey);
+        line.AddChild(caption);
+        cell.Caption = caption;
+
         var val = new Label
         {
             Text = "0",
-            CustomMinimumSize = new Vector2(30, 0),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Off,
@@ -305,13 +321,20 @@ internal sealed class ShellXpStripView
         var rect = ResolveStripRect(profile);
         ShellContext.PlaceRect(_strip, rect);
 
-        var iconSz = compact ? 14f : 18f;
-        var valFont = compact ? 13 : 15;
+        var narrow = rect.W < 252f;
+        var iconSz = compact ? (narrow ? 12f : 14f) : 16f;
+        var capFont = compact ? (narrow ? 9 : 10) : 11;
+        var valFont = compact ? (narrow ? 11 : 12) : 14;
         var rateFont = compact ? 10 : 11;
         for (var i = 0; i < _cells.Length; i++)
         {
             var c = _cells[i];
             c.Icon.CustomMinimumSize = new Vector2(iconSz, iconSz);
+            if (c.Caption is not null)
+            {
+                c.Caption.Visible = true;
+                c.Caption.AddThemeFontSizeOverride("font_size", Ui.ChromeText(capFont));
+            }
             c.Value.AddThemeFontSizeOverride("font_size", Ui.ChromeText(valFont));
             c.Rate.AddThemeFontSizeOverride("font_size", Ui.ChromeText(rateFont));
             c.Rate.Visible = !compact;
@@ -442,6 +465,11 @@ internal sealed class ShellXpStripView
             cell.LastCellSig = cellSig;
             var fig = Fmt.Number(current);
             var rateTxt = !compact && dailyGain >= 0.005f ? $"+{dailyGain.ToString("0.0#", CultureInfo.InvariantCulture)}" : "";
+            if (cell.Caption is not null && cell.Caption.HasMeta("shell_xp_cap"))
+            {
+                var capTxt = Loc.Get(cell.Caption.GetMeta("shell_xp_cap").AsString());
+                if (cell.Caption.Text != capTxt) cell.Caption.Text = capTxt;
+            }
             if (cell.Value.Text != fig) cell.Value.Text = fig;
             cell.Value.AddThemeColorOverride("font_color", Ui.Colour(ready ? "shell.state.positive" : "shell.paper"));
             if (cell.Rate.Text != rateTxt) cell.Rate.Text = rateTxt;

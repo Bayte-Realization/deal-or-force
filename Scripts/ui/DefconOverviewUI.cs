@@ -154,7 +154,7 @@ public partial class DealOrForceGame
             var strike = ActionButton("Plan strike on armed forces", () => ConfirmNuclearStrike(false), 0, 32);
             strike.Name = "Posture_strike";
             strike.Disabled = false; // Planning is available even when execution needs a higher alert.
-            strike.Modulate = strikeWhy.Length > 0 ? Colors.White : Ui.Colour("state.critical");
+            strike.Modulate = strikeWhy.Length > 0 ? Ui.Colour("text.bright") : Ui.Colour("state.critical");
             strike.TooltipText = Ui.Tip(strikeWhy.Length > 0 ? strikeWhy : Tr(answering ? AnswerHelp : StrikeHelp));
             acts.AddChild(strike);
 
@@ -164,7 +164,7 @@ public partial class DealOrForceGame
                 () => ConfirmNuclearStrike(true), 0, 32);
             cities.Name = "Posture_devastate";
             cities.Disabled = false;
-            cities.Modulate = citiesWhy.Length > 0 ? Colors.White : Ui.Colour("state.critical");
+            cities.Modulate = citiesWhy.Length > 0 ? Ui.Colour("text.bright") : Ui.Colour("state.critical");
             cities.TooltipText = Ui.Tip(citiesWhy.Length > 0 ? citiesWhy : Tr(CitiesHelp));
             acts.AddChild(cities);
         }
@@ -228,7 +228,7 @@ public partial class DealOrForceGame
     private Control DefconTag(string text, Color colour, string tip)
     {
         var panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = Ui.Tip(tip), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        var style = new StyleBoxFlat { BgColor = new Color(colour, 0.16f), BorderColor = colour, ContentMarginLeft = 7, ContentMarginRight = 7, ContentMarginTop = 2, ContentMarginBottom = 2 };
+        var style = new StyleBoxFlat { BgColor = colour with { A = 0.16f }, BorderColor = colour, ContentMarginLeft = 7, ContentMarginRight = 7, ContentMarginTop = 2, ContentMarginBottom = 2 };
         style.SetBorderWidthAll(1);
         style.SetCornerRadiusAll(3);
         panel.AddThemeStyleboxOverride("panel", style);

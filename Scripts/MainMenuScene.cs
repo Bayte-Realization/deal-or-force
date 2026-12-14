@@ -72,6 +72,8 @@ public partial class MainMenuScene : Control
 
     /// <summary>The menu itself, the credits and the options - one visible at a time.</summary>
     private PanelContainer _menu;
+    private CreditsModalView _creditsView;
+    private PanelContainer _sensitiveEventsNotice;
     private PanelContainer _creditsPanel;
     private Control _credits;
     private PanelContainer _settingsPanel;
@@ -420,7 +422,8 @@ public partial class MainMenuScene : Control
         AddChild(_modActions);
 
         BuildCopyright();
-        BuildCredits();
+        BuildSensitiveEventsNotice();
+        BuildCreditsModal();
         BuildSettings();
         BuildArchive();
         Resized += LayoutMainMenuChrome;
@@ -1015,15 +1018,61 @@ public partial class MainMenuScene : Control
 
     private void ShowCredits()
     {
-        if (_credits is null) return;
-        _credits.Visible = true;
+        if (_creditsView is { } view) view.Show();
+        else if (_credits is not null) _credits.Visible = true;
         if (_menu is not null) _menu.Visible = false;
     }
 
     private void HideCredits()
     {
+        _creditsView?.Hide();
         if (_credits is not null) _credits.Visible = false;
         if (_menu is not null) _menu.Visible = true;
+    }
+
+    private void BuildCreditsModal()
+    {
+        _creditsView = CreditsModalView.Create(this, IsMobileOrTouchPlatform, HideCredits);
+        _credits = _creditsView.Root;
+        _creditsPanel = _creditsView.Panel;
+    }
+
+    private void BuildSensitiveEventsNotice()
+    {
+        // WAVE2_HOOK: PlatformProfile.SensitiveEventsDisclaimerRequired — swap env fallback to PlatformProfile.Current?.SensitiveEventsDisclaimerRequired == true once Track B merges
+        var required = System.Environment.GetEnvironmentVariable("DOF_SENSITIVE_EVENTS_DISCLAIMER") == "1";
+        if (!required) return;
+
+        var notice = new PanelContainer
+        {
+            Name = "SensitiveEventsNotice",
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        notice.AddThemeStyleboxOverride("panel", MenuChromeTheme.GradientPlateBox(
+            MenuChromeTheme.PlateTop, MenuChromeTheme.PlateBottom, MenuChromeTheme.RuleLight,
+            borderThickness: 1, padLeft: 14, padTop: 8, padRight: 14, padBottom: 8));
+        var lbl = MenuCaption(Loc.Get("main_menu.sensitive_events_disclaimer"), 11, MenuChromeTheme.PaperDim);
+        lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        lbl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        lbl.HorizontalAlignment = HorizontalAlignment.Center;
+        notice.AddChild(lbl);
+        AddChild(notice);
+        _sensitiveEventsNotice = notice;
+    }
+
+    private void LayoutSensitiveEventsNotice(Vector2 view)
+    {
+        if (_sensitiveEventsNotice is null || !IsInstanceValid(_sensitiveEventsNotice)) return;
+        var w = Mathf.Clamp(view.X * 0.44f, 320f, 640f);
+        var x = IsMobileOrTouchPlatform
+            ? Mathf.Max(16f, view.X - w - 24f)
+            : Mathf.Max(390f, (view.X - w) * 0.5f);
+        _sensitiveEventsNotice.AnchorLeft = _sensitiveEventsNotice.AnchorRight = 0f;
+        _sensitiveEventsNotice.AnchorTop = _sensitiveEventsNotice.AnchorBottom = 1f;
+        _sensitiveEventsNotice.OffsetLeft = x;
+        _sensitiveEventsNotice.OffsetRight = Mathf.Min(view.X - 24f, x + w);
+        _sensitiveEventsNotice.OffsetBottom = IsMobileOrTouchPlatform ? -66f : -42f;
+        _sensitiveEventsNotice.OffsetTop = _sensitiveEventsNotice.OffsetBottom - 44f;
     }
 
     /// <summary>
@@ -1218,7 +1267,7 @@ public partial class MainMenuScene : Control
         if (!@event.IsActionPressed("ui_cancel")) return;
         if (_settings is { Visible: true }) HideSettings();
         else if (_archive is { Visible: true }) HideArchive();
-        else if (_credits is { Visible: true }) HideCredits();
+        else if (_creditsView is { IsVisible: true } || _credits is { Visible: true }) HideCredits();
         else return;
         GetViewport().SetInputAsHandled();
     }
@@ -1400,7 +1449,11 @@ public partial class MainMenuScene : Control
             _settingsPanel.OffsetBottom = halfH;
         }
 
-        if (_creditsPanel is not null)
+        if (_creditsView is not null)
+        {
+            _creditsView.Layout(view);
+        }
+        else if (_creditsPanel is not null)
         {
             var halfW = Mathf.Min(340f, (view.X - 48f) * 0.5f);
             var halfH = Mathf.Min(250f, (view.Y - 40f) * 0.5f);
@@ -1409,6 +1462,7 @@ public partial class MainMenuScene : Control
             _creditsPanel.OffsetTop = -halfH;
             _creditsPanel.OffsetBottom = halfH;
         }
+        LayoutSensitiveEventsNotice(view);
     }
 }
 
