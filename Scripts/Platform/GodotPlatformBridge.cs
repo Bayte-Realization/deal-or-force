@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime;
 using Godot;
 
 namespace DealOrForce.Platform;
@@ -12,6 +14,184 @@ namespace DealOrForce.Platform;
 public static class GodotPlatformBridge
 {
     private static bool _initialized;
+    private static readonly object LifecycleLock = new();
+    private static readonly List<Action> PauseAutosaveHandlers = new();
+    private static readonly List<Action<bool>> MemoryTrimHandlers = new();
+
+    /// <summary>
+    /// Registers an atomic pause-autosave callback invoked when the app is paused/backgrounded
+    /// (e.g. incoming call or Android home-switcher) so campaign progress is preserved safely.
+    /// </summary>
+    public static void RegisterPauseAutosaveHandler(Action handler)
+    {
+        if (handler is null) return;
+        lock (LifecycleLock)
+        {
+            if (!PauseAutosaveHandlers.Contains(handler))
+                PauseAutosaveHandlers.Add(handler);
+        }
+    }
+
+    /// <summary>Removes a previously registered pause-autosave callback.</summary>
+    public static void UnregisterPauseAutosaveHandler(Action handler)
+    {
+        if (handler is null) return;
+        lock (LifecycleLock)
+            PauseAutosaveHandlers.Remove(handler);
+    }
+
+    /// <summary>
+    /// Registers a transient texture/Image/buffer cache trim callback (<c>isLowMemory == true</c> on OS low-memory warning).
+    /// Wave 2 UI/flag/portrait/preview caches bind here so Android background Bitmap stays strictly below 200 MB.
+    /// </summary>
+    public static void RegisterMemoryTrimHandler(Action<bool> handler)
+    {
+        if (handler is null) return;
+        lock (LifecycleLock)
+        {
+            if (!MemoryTrimHandlers.Contains(handler))
+                MemoryTrimHandlers.Add(handler);
+        }
+    }
+
+    /// <summary>Removes a previously registered transient memory trim callback.</summary>
+    public static void UnregisterMemoryTrimHandler(Action<bool> handler)
+    {
+        if (handler is null) return;
+        lock (LifecycleLock)
+            MemoryTrimHandlers.Remove(handler);
+    }
+
+    /// <summary>
+    /// Invoked on <see cref="Node.NotificationApplicationPaused"/> / background transitions:
+    /// atomically runs registered pause-autosave handlers first, then trims heavy decoded map grids,
+    /// transient texture/Image caches, compacts LOH, and triggers non-blocking Gen-2 collection.
+    /// </summary>
+    public static void NotifyApplicationPaused()
+    {
+        Action[] handlers;
+        lock (LifecycleLock)
+            handlers = PauseAutosaveHandlers.ToArray();
+
+        for (var i = 0; i < handlers.Length; i++)
+        {
+            try
+            {
+                handlers[i]();
+            }
+            catch (Exception ex)
+            {
+                GD.PushWarning($"[platform] Pause autosave handler failed: {ex.Message}");
+            }
+        }
+
+        TrimBackgroundMemory(compactLoh: true, clearDecodedGrids: true, lowMemory: false);
+    }
+
+    /// <summary>
+    /// Invoked on <see cref="Node.NotificationOsMemoryWarning"/> / low-memory trim callbacks:
+    /// clears heavy decoded source grids, flushes transient texture caches, compacts LOH, and triggers non-blocking Gen-2 GC.
+    /// </summary>
+    public static void NotifyLowMemory()
+    {
+        TrimBackgroundMemory(compactLoh: true, clearDecodedGrids: true, lowMemory: true);
+    }
+
+    /// <summary>
+    /// Releases heavy decoded world grids and transient cached buffers to keep background RSS &amp; Bitmap memory
+    /// strictly within mobile Play limits.
+    /// </summary>
+    public static void TrimBackgroundMemory(bool compactLoh = true, bool clearDecodedGrids = true, bool lowMemory = false)
+    {
+        if (clearDecodedGrids)
+        {
+            try
+            {
+                DealOrForce.Simulation.WorldMapSource.ReleaseDecodedGrids();
+            }
+            catch (Exception ex)
+            {
+                GD.PushWarning($"[platform] ReleaseDecodedGrids failed during memory trim: {ex.Message}");
+            }
+        }
+
+        Action<bool>[] trimHandlers;
+        lock (LifecycleLock)
+            trimHandlers = MemoryTrimHandlers.ToArray();
+
+        for (var i = 0; i < trimHandlers.Length; i++)
+        {
+            try
+            {
+                trimHandlers[i](lowMemory);
+            }
+            catch (Exception ex)
+            {
+                GD.PushWarning($"[platform] Memory trim handler failed: {ex.Message}");
+            }
+        }
+
+        try
+        {
+            if (compactLoh && !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
+            {
+                try
+                {
+                    GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                }
+                catch (PlatformNotSupportedException)
+                {
+                }
+            }
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
+        }
+        catch (Exception ex)
+        {
+            GD.PushWarning($"[platform] Non-blocking Gen2 GC failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Applies first-launch <c>world_compact</c> + <c>fast_mobile</c> defaults on Android devices with &lt;= 6 GB RAM
+    /// without overriding any explicit saved player choice. Intended to run after <c>PlayerSettings.UseDirectory</c>.
+    /// </summary>
+    public static bool ApplyCompactFastFirstLaunchPresetIfUnset()
+    {
+        var profile = EnsureInitialized();
+        var hasMapPack = DealOrForce.Simulation.PlayerSettings.Has("map_pack");
+        var hasTempo = DealOrForce.Simulation.PlayerSettings.Has("sim_tempo_preset");
+        if (!PlatformProfile.TryResolveFirstLaunchCompactFastPreset(
+                profile, hasMapPack, hasTempo,
+                out var mapPackId, out var tempoPreset,
+                out var hoursPerTick, out var economyTickDays, out var aiCalmCadence))
+        {
+            return false;
+        }
+
+        var changed = false;
+        if (mapPackId is not null)
+        {
+            if (!DealOrForce.Simulation.MapCatalog.IsAvailable(mapPackId))
+                DealOrForce.Simulation.MapCatalog.RefreshCatalog();
+            if (DealOrForce.Simulation.MapCatalog.IsAvailable(mapPackId))
+            {
+                DealOrForce.Simulation.PlayerSettings.Set("map_pack", mapPackId);
+                changed = true;
+            }
+        }
+        if (tempoPreset is not null)
+        {
+            DealOrForce.Simulation.PlayerSettings.Set("sim_tempo_preset", tempoPreset);
+            if (!DealOrForce.Simulation.PlayerSettings.Has("hours_per_tick"))
+                DealOrForce.Simulation.PlayerSettings.Set("hours_per_tick", hoursPerTick);
+            if (!DealOrForce.Simulation.PlayerSettings.Has("economy_tick_days"))
+                DealOrForce.Simulation.PlayerSettings.Set("economy_tick_days", economyTickDays);
+            if (!DealOrForce.Simulation.PlayerSettings.Has("ai_calm_cadence"))
+                DealOrForce.Simulation.PlayerSettings.Set("ai_calm_cadence", aiCalmCadence);
+            changed = true;
+        }
+        return changed;
+    }
 
     /// <summary>Ensure <see cref="PlatformProfile.Current"/> reflects the running device.</summary>
     public static PlatformProfile EnsureInitialized(float logicalViewportHeight = 1080f)

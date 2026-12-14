@@ -53,6 +53,7 @@ public static class MobilePerfGfxTests
 
         CheckSourceAndShaderInvariants(root);
         CheckVramBudgetArithmetic();
+        VerifyTrackBLutFastShaderAndPlatformContracts(root);
 
         var gameDll = FindCompiledDealOrForceDll(root);
         if (gameDll is null)
@@ -94,11 +95,13 @@ public static class MobilePerfGfxTests
 
         var shaderPath = Path.Combine(root, "game", "shaders", "globe_map.gdshader");
         var shaderSrc = File.ReadAllText(shaderPath);
-        Check(shaderSrc.Contains("textureSize(nation_ids, 0)", StringComparison.Ordinal) &&
+        Check(shaderSrc.Contains("province_to_nation_lut", StringComparison.Ordinal) &&
               shaderSrc.Contains("textureSize(province_ids, 0)", StringComparison.Ordinal) &&
               shaderSrc.Contains("textureSize(hydrology_map, 0)", StringComparison.Ordinal) &&
-              shaderSrc.Contains("textureSize(terrain_surface, 0)", StringComparison.Ordinal),
-            "globe_map.gdshader dynamically queries textureSize(..., 0) for ID, hydrology, and terrain_surface samplers");
+              shaderSrc.Contains("textureSize(terrain_surface, 0)", StringComparison.Ordinal) &&
+              shaderSrc.Contains("uniform float mobile_fast_shader", StringComparison.Ordinal) &&
+              shaderSrc.Contains("bool fast_mid_far =", StringComparison.Ordinal),
+            "globe_map.gdshader derives nation/region via province_to_nation_lut, queries textureSize(..., 0), and provides mobile_fast_shader fast_mid_far path");
         Check(!Regex.IsMatch(shaderSrc, @"(?<!//[^\n]*)\b(?:5760|2880)\b"),
             "globe_map.gdshader contains no hardcoded 5760/2880 raster dimension");
         Check(shaderSrc.Contains("nation_at_cached", StringComparison.Ordinal) &&
@@ -135,8 +138,9 @@ public static class MobilePerfGfxTests
 
     private static void CheckVramBudgetArithmetic()
     {
-        // 5760x2880 raw map textures: 3x RG8 IDs (99.53 MB) + R8 hydrology (16.59 MB) + R8 terrain_surface (16.59 MB) = 132.71 MB
-        // Half-res 2880x1440 reduces these exact textures by 4x (33.18 MB raw, saving ~99.53 MB raw + driver staging).
+        // 5760x2880 raw map textures before LUT overhaul:
+        // 3x RG8 IDs (99.53 MB) + R8 hydrology (16.59 MB) + R8 terrain_surface (16.59 MB) = 132.71 MB.
+        // Half-res 2880x1440 reduces these exact textures by 4x (33.18 MB raw).
         long FullRg8Bytes(int w, int h, int layers) => (long)w * h * 2L * layers;
         long FullR8Bytes(int w, int h) => (long)w * h;
 
@@ -144,6 +148,88 @@ public static class MobilePerfGfxTests
         var mobileHalfBytes = FullRg8Bytes(2880, 1440, 3) + FullR8Bytes(2880, 1440) * 2;
         Check(mobileHalfBytes * 4 == desktopBytes,
             $"half-res 2880x1440 reduces core 5760x2880 GPU map buffers by exact 4x ({desktopBytes / 1048576.0:0.0} -> {mobileHalfBytes / 1048576.0:0.0} MB raw)");
+
+        // Track B LUT overhaul replaces region_ids + nation_ids with 2x 256x256 RGBA8 LUTs (0.50 MiB total),
+        // saving ~62.7 MiB raw on 5760x2880 and ~15.3 MiB on mobile half-res (2880x1440).
+        const long twoLutsBytes = 256L * 256L * 4L * 2L;
+        var savedDesktop = FullRg8Bytes(5760, 2880, 2) - twoLutsBytes;
+        var savedMobile = FullRg8Bytes(2880, 1440, 2) - twoLutsBytes;
+        Check(savedDesktop > 60L * 1048576L && savedMobile > 14L * 1048576L,
+            $"province LUT overhaul eliminates region_ids + nation_ids (saves {savedDesktop / 1048576.0:0.1} MiB desktop / {savedMobile / 1048576.0:0.1} MiB half-res mobile)");
+    }
+
+    private static void VerifyTrackBLutFastShaderAndPlatformContracts(string root)
+    {
+        var lowRamAndroid = PlatformProfile.Evaluate(new PlatformSnapshot(
+            OsName: "Android",
+            HasMobileFeature: true,
+            HasTouchscreen: true,
+            ScreenWidthPx: 1600,
+            ScreenHeightPx: 720,
+            ScreenDpi: 320f,
+            SafeAreaRawPx: SafeAreaInsets.Zero,
+            SystemMemoryMb: 4096,
+            IsLowEndGpu: false,
+            ViewportHeightLogical: 720f));
+        var flagshipAndroid = PlatformProfile.Evaluate(new PlatformSnapshot(
+            OsName: "Android",
+            HasMobileFeature: true,
+            HasTouchscreen: true,
+            ScreenWidthPx: 2340,
+            ScreenHeightPx: 1080,
+            ScreenDpi: 425f,
+            SafeAreaRawPx: SafeAreaInsets.Zero,
+            SystemMemoryMb: 8192,
+            IsLowEndGpu: false,
+            ViewportHeightLogical: 720f));
+
+        Check(PlatformProfile.CompactFastMobileMemoryThresholdMb == 6144 &&
+              !PlatformProfile.DesktopDefault.SensitiveEventsDisclaimerRequired &&
+              lowRamAndroid.SensitiveEventsDisclaimerRequired &&
+              lowRamAndroid.PreferCompactAndFastMobileOnFirstBoot &&
+              !flagshipAndroid.PreferCompactAndFastMobileOnFirstBoot,
+            "PlatformProfile enforces Android SensitiveEventsDisclaimerRequired and <= 6 GB first-boot compact/fast eligibility");
+
+        Check(PlatformProfile.TryResolveFirstLaunchCompactFastPreset(
+                  lowRamAndroid, hasExplicitMapPackChoice: false, hasExplicitTempoChoice: false,
+                  out var mapId, out var tempo, out var hpt, out var eco, out var calm) &&
+              mapId == "world_compact" && tempo == "fast_mobile" && hpt == "12" && eco == "14" && calm == "30",
+            "TryResolveFirstLaunchCompactFastPreset supplies world_compact + fast_mobile when unset on <= 6 GB Android");
+
+        Check(!PlatformProfile.TryResolveFirstLaunchCompactFastPreset(
+                  lowRamAndroid, hasExplicitMapPackChoice: true, hasExplicitTempoChoice: true,
+                  out mapId, out tempo, out _, out _, out _) &&
+              mapId is null && tempo is null &&
+              !PlatformProfile.TryResolveFirstLaunchCompactFastPreset(
+                  flagshipAndroid, hasExplicitMapPackChoice: false, hasExplicitTempoChoice: false,
+                  out _, out _, out _, out _, out _),
+            "TryResolveFirstLaunchCompactFastPreset never overrides explicit player choices and skips > 6 GB devices");
+
+        var gpFiles = Directory.GetFiles(Path.Combine(root, "Scripts", "gfx"), "GlobePresentation*.cs");
+        Array.Sort(gpFiles, StringComparer.Ordinal);
+        var gpSrc = string.Concat(Array.ConvertAll(gpFiles, File.ReadAllText));
+        Check(gpSrc.Contains("ComputeTouchDragRenderScale", StringComparison.Ordinal) &&
+              gpSrc.Contains("0.80f", StringComparison.Ordinal) &&
+              gpSrc.Contains("GodotPlatformBridge.NotifyApplicationPaused()", StringComparison.Ordinal) &&
+              gpSrc.Contains("GodotPlatformBridge.NotifyLowMemory()", StringComparison.Ordinal) &&
+              gpSrc.Contains("mobile_fast_shader", StringComparison.Ordinal),
+            "GlobePresentation wires 0.80x touch-drag render scale, mobile_fast_shader, and pause/low-memory hooks");
+
+        var bridgeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "Platform", "GodotPlatformBridge.cs"));
+        Check(bridgeSrc.Contains("RegisterPauseAutosaveHandler(Action handler)", StringComparison.Ordinal) &&
+              bridgeSrc.Contains("RegisterMemoryTrimHandler(Action<bool> handler)", StringComparison.Ordinal) &&
+              bridgeSrc.Contains("WorldMapSource.ReleaseDecodedGrids()", StringComparison.Ordinal),
+            "GodotPlatformBridge exposes pause-autosave/memory-trim registrations and releases decoded map grids");
+
+        var citiesSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeCities.cs"));
+        Check(citiesSrc.Contains("BUG_HUNT #26", StringComparison.Ordinal) &&
+              citiesSrc.Contains("var verticalGap = MathF.Max(4f, textHeight * 0.30f);", StringComparison.Ordinal),
+            "GlobeCities enforces vertical descender+outline clearance between label and dot (BUG_HUNT #26)");
+
+        var locRoot = Path.Combine(root, "game", "localization");
+        var langs = Directory.GetDirectories(locRoot);
+        Check(langs.Length == 12 && langs.All(d => File.Exists(Path.Combine(d, "262_platform_01100.json"))),
+            $"all {langs.Length} localization folders ship 262_platform_01100.json");
     }
 
     private static void VerifyRenderScalePolicy(Type globeType)

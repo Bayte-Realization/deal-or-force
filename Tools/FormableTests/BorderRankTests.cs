@@ -395,7 +395,8 @@ static class BorderRankTests
     private static void ShaderSources()
     {
         var scripts = Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts");
-        var globe = File.ReadAllText(Path.Combine(scripts, "gfx", "GlobePresentation.cs"));
+        var globe = string.Concat(Directory.EnumerateFiles(Path.Combine(scripts, "gfx"), "GlobePresentation*.cs")
+            .OrderBy(p => p).Select(File.ReadAllText));
         var full = MapShaderSource.LoadFull();
         Check(full.StartsWith("shader_type spatial;", StringComparison.Ordinal) && full.TrimEnd().EndsWith("}", StringComparison.Ordinal),
             "the full map shader is loaded from game/shaders/globe_map.gdshader");
@@ -405,10 +406,9 @@ static class BorderRankTests
             "full map: a country border is where the holder under the pixel differs from its neighbour's, and nothing else");
         var nationAt = full[full.IndexOf("float nation_at(vec2 cell, vec2 size) {", StringComparison.Ordinal)..];
         nationAt = nationAt[..nationAt.IndexOf("\n}", StringComparison.Ordinal)];
-        Check(nationAt.Contains("id_at(nation_ids, cell, size)") && nationAt.Contains("texture(province_owner_ids,") &&
-              nationAt.Contains("moved.b > 0.5"),
-            "full map: the holder is the raster's country unless the province's owner has moved (MapBorders.CurrentHolder)");
-        Check(full.Contains("nation_coverage(map_uv, smooth_edges, near_nation, other_nation, nation_reach)"),
+        Check(nationAt.Contains("id_at(province_ids, cell, size)") && nationAt.Contains("nation_of(province)"),
+            "full map: nation_at resolves each pixel's owner from province_ids via province_to_nation_lut + moved province_owner_ids (MapBorders.CurrentHolder)");
+        Check(full.Contains("nation_coverage(map_uv, smooth_edges && !fast_mid_far, near_nation, other_nation, nation_reach)"),
             "full map: the border's two sides are read through nation_at, not from a baked border layer");
 
         Check(!full.Contains("owner_shade") && !full.Contains("owner_paint") && !full.Contains("owner_color("),
@@ -460,7 +460,8 @@ static class BorderRankTests
         Check(safe.Contains("vec3 land = mix(paint.rgb, owner_.rgb, owner_.a);") && !safe.Contains("owner_.rgb * 0.82"),
             "safe map: moved land is painted by the plate like all other land; the table only bridges a stale plate");
         Check(safe.Contains("step(0.5, abs(owner_id - owner_at(at + dx)))") && safe.Contains("float owner_at(vec2 at)") &&
-              safe.Contains("texture(province_owner_ids, lookup(province_))"),
+              safe.Contains("texture(province_to_nation_lut, prov_entry)") &&
+              safe.Contains("texture(province_owner_ids, prov_entry)"),
             "safe map: a country border is where the current owner differs from a neighbour's");
         Check(safe.Contains("land = mix(land, country_border_color, national * country_border_opacity);") &&
               safe.Contains("provincial * (1.0 - national) * province_detail"),

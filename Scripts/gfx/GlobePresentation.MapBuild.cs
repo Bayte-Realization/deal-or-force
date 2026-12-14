@@ -1,0 +1,542 @@
+using static DealOrForce.TerritoryLabelLayout;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using Godot;
+using SourceEarthData = DealOrForce.Simulation.WorldMapSource;
+
+namespace DealOrForce;
+
+public sealed partial class GlobePresentation
+{
+    private static MapBuildResult BuildPoliticalMap(
+        Dictionary<int, uint> colors,
+        Simulation.MapPlateShades shades,
+        bool buildFrontier,
+        bool reducedMap,
+        bool lowMemoryMobile,
+        bool compactRivers,
+        string cacheDirectory,
+        string shippedCachePath,
+        string shippedHydrologyCachePath,
+        string shippedPoliticalRasterCachePath,
+        Action<string, int> reportProgress,
+        bool halfResGpuMaps = false)
+    {
+        var totalWatch = System.Diagnostics.Stopwatch.StartNew();
+        var stageWatch = new System.Diagnostics.Stopwatch();
+        double cacheIoMs = 0, topoMs = 0, hydroMs = 0, anchorMs = 0, pixelMs = 0, plateMs = 0;
+
+        ushort[] control = null;
+        var states = SourceEarthData.PeekStatesIfLoaded();
+        var sourceWidth = SourceEarthData.Width;
+        var sourceHeight = SourceEarthData.Height;
+        ulong regionFingerprint;
+        if (states is { Length: > 0 })
+        {
+            regionFingerprint = Simulation.MapRasterCatalog.RegionFingerprint(states);
+        }
+        else if (!Simulation.TerritorialTopology.TryPeekBootCacheRegionFingerprint(
+                     sourceWidth, sourceHeight, out regionFingerprint))
+        {
+            states = SourceEarthData.States;
+            regionFingerprint = Simulation.MapRasterCatalog.RegionFingerprint(states);
+        }
+
+        Simulation.ProvinceTopology provinces;
+        string provinceSource;
+        string hydrologySource;
+        Dictionary<int, TerritoryLabelAnchor> labelAnchors;
+        Dictionary<int, TerritoryLabelAnchor> regionAnchors;
+        IReadOnlyList<RiverLabelAnchor> riverAnchors;
+        byte[] hydrologyPixels = null;
+        byte[] riverCentrePixels = null;
+        bool cacheHit;
+        var hydroCacheHit = false;
+        var rasterCacheHit = false;
+
+        reportProgress?.Invoke("Checking map boot cache", 42);
+        stageWatch.Restart();
+        if (Simulation.MapBootCache.TryRead(
+                cacheDirectory, regionFingerprint, sourceWidth, sourceHeight,
+                out var cached, out var cacheReason, shippedCachePath))
+        {
+            cacheHit = true;
+            Simulation.MapRasterCatalog.ReleasePrefetch();
+            cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+            provinces = cached.Provinces;
+            provinceSource = cached.ProvinceSource;
+            hydrologySource = cached.HydrologySource;
+            labelAnchors = FromCachedAnchors(cached.CountryAnchors);
+            regionAnchors = FromCachedAnchors(cached.RegionAnchors);
+            riverAnchors = FromCachedRiverAnchors(cached.RiverAnchors);
+
+            if (!reducedMap && provinces.TerrainSurfaceSlots.Length != sourceWidth * sourceHeight)
+            {
+                stageWatch.Restart();
+                provinces.AttachTerrain();
+                topoMs += stageWatch.Elapsed.TotalMilliseconds;
+            }
+
+            if (!reducedMap)
+            {
+                reportProgress?.Invoke("Loading cached river and lake layers", 47);
+                stageWatch.Restart();
+                if (Simulation.MapBootCache.TryReadHydrology(
+                        cacheDirectory, regionFingerprint, MapWidth, MapHeight,
+                        out var cachedHydro, out _, shippedHydrologyCachePath))
+                {
+                    hydroCacheHit = true;
+                    hydrologyPixels = cachedHydro.LakeSdfR8;
+                    riverCentrePixels = cachedHydro.RiverCentreRgba8.Length > 0 ? cachedHydro.RiverCentreRgba8 : null;
+                    if (!string.IsNullOrWhiteSpace(cachedHydro.HydrologySource))
+                        hydrologySource = cachedHydro.HydrologySource;
+                    cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+                }
+                else
+                {
+                    reportProgress?.Invoke("Building river and lake layers", 47);
+                    var hydrology = Simulation.HydrologyCatalog.BuildRaster(sourceWidth, sourceHeight);
+                    hydrologySource = hydrology.Source;
+                    BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile, out hydrologyPixels, out riverCentrePixels);
+                    hydroMs += stageWatch.Elapsed.TotalMilliseconds;
+
+                    stageWatch.Restart();
+                    Simulation.MapBootCache.TryWriteHydrology(
+                        cacheDirectory, regionFingerprint, MapWidth, MapHeight,
+                        new Simulation.HydrologyBootCacheData
+                        {
+                            LakeSdfR8 = hydrologyPixels ?? Array.Empty<byte>(),
+                            RiverCentreRgba8 = riverCentrePixels ?? Array.Empty<byte>(),
+                            HydrologySource = hydrologySource ?? ""
+                        },
+                        out _);
+                    cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+                }
+            }
+        }
+        else
+        {
+            cacheHit = false;
+            cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+            states ??= SourceEarthData.States;
+            control = SourceEarthData.Control;
+
+            if (lowMemoryMobile)
+            {
+                reportProgress?.Invoke("Loading province topology", 44);
+                stageWatch.Restart();
+                if (!Simulation.MapRasterCatalog.TryBuildProvinceTopology(
+                        states, control, sourceWidth, sourceHeight, out provinces, out provinceSource))
+                    throw new InvalidDataException(
+                        $"game/map_data/provinces.png + definition.csv could not be loaded ({provinceSource}). " +
+                        "The base game never generates replacement province IDs at runtime; rebuild the data map with " +
+                        "Tools/MapDataCompiler or install a mod that supplies a complete raster pair.");
+                topoMs += stageWatch.Elapsed.TotalMilliseconds;
+
+                reportProgress?.Invoke("Building river and lake layers", 47);
+                stageWatch.Restart();
+                var hydrology = Simulation.HydrologyCatalog.BuildRaster(sourceWidth, sourceHeight);
+                hydrologySource = hydrology.Source;
+                provinces.AttachHydrology(hydrology);
+                if (!reducedMap)
+                {
+                    if (Simulation.MapBootCache.TryReadHydrology(
+                            cacheDirectory, regionFingerprint, MapWidth, MapHeight,
+                            out var cachedHydro, out _, shippedHydrologyCachePath))
+                    {
+                        hydroCacheHit = true;
+                        hydrologyPixels = cachedHydro.LakeSdfR8;
+                        riverCentrePixels = cachedHydro.RiverCentreRgba8.Length > 0 ? cachedHydro.RiverCentreRgba8 : null;
+                        if (!string.IsNullOrWhiteSpace(cachedHydro.HydrologySource))
+                            hydrologySource = cachedHydro.HydrologySource;
+                    }
+                    else
+                    {
+                        BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile: true, out hydrologyPixels, out riverCentrePixels);
+                    }
+                }
+                hydroMs += stageWatch.Elapsed.TotalMilliseconds;
+
+                reportProgress?.Invoke("Computing territory labels", 49);
+                stageWatch.Restart();
+                labelAnchors = BuildTerritoryLabelAnchors(control, sourceWidth, sourceHeight);
+                regionAnchors = BuildRegionAnchorsDownsampled(states, sourceWidth, sourceHeight);
+                riverAnchors = RiverLabelLayout.BuildAnchors(Simulation.HydrologyCatalog.RiverFeatures);
+                anchorMs += stageWatch.Elapsed.TotalMilliseconds;
+            }
+            else
+            {
+                reportProgress?.Invoke("Loading province topology", 44);
+                stageWatch.Restart();
+                var hydrologyWork = Task.Run(() => Simulation.HydrologyCatalog.BuildRaster(sourceWidth, sourceHeight));
+                var anchorWork = Task.Run(() => BuildTerritoryLabelAnchors(control, sourceWidth, sourceHeight));
+                var regionAnchorWork = Task.Run(() => BuildRegionAnchorsDownsampled(states, sourceWidth, sourceHeight));
+                var riverAnchorWork = Task.Run(() => RiverLabelLayout.BuildAnchors(Simulation.HydrologyCatalog.RiverFeatures));
+                if (!Simulation.MapRasterCatalog.TryBuildProvinceTopology(
+                        states, control, sourceWidth, sourceHeight, out provinces, out provinceSource))
+                    throw new InvalidDataException(
+                        $"game/map_data/provinces.png + definition.csv could not be loaded ({provinceSource}). " +
+                        "The base game never generates replacement province IDs at runtime; rebuild the data map with " +
+                        "Tools/MapDataCompiler or install a mod that supplies a complete raster pair.");
+                topoMs += stageWatch.Elapsed.TotalMilliseconds;
+
+                reportProgress?.Invoke("Building river and lake layers", 47);
+                stageWatch.Restart();
+                var hydrology = hydrologyWork.GetAwaiter().GetResult();
+                hydrologySource = hydrology.Source;
+                provinces.AttachHydrology(hydrology);
+                Task<byte[]> centreWork = null;
+                Task<byte[]> surfaceWork = null;
+                if (!reducedMap)
+                {
+                    centreWork = Task.Run(() => HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight,
+                        PictureWaters.Rivers(hydrology), lowMemoryMobile ? 6 : 9));
+                    surfaceWork = Task.Run(() => PictureWaters.LakeSdf(hydrology));
+                }
+
+                var anchorWatch = System.Diagnostics.Stopwatch.StartNew();
+                labelAnchors = anchorWork.GetAwaiter().GetResult();
+                regionAnchors = regionAnchorWork.GetAwaiter().GetResult();
+                riverAnchors = riverAnchorWork.GetAwaiter().GetResult();
+                anchorMs += anchorWatch.Elapsed.TotalMilliseconds;
+
+                if (surfaceWork is not null) hydrologyPixels = surfaceWork.GetAwaiter().GetResult();
+                if (centreWork is not null) riverCentrePixels = centreWork.GetAwaiter().GetResult();
+                hydroMs += stageWatch.Elapsed.TotalMilliseconds;
+            }
+
+            stageWatch.Restart();
+            var cacheBundle = new Simulation.MapBootCacheData
+            {
+                Provinces = provinces,
+                ProvinceSource = provinceSource,
+                HydrologySource = hydrologySource,
+                CountryAnchors = ToCachedAnchors(labelAnchors),
+                RegionAnchors = ToCachedAnchors(regionAnchors),
+                RiverAnchors = ToCachedRiverAnchors(riverAnchors),
+                HasTerrainSurfaceSlots = !reducedMap && provinces.TerrainSurfaceSlots.Length == sourceWidth * sourceHeight
+            };
+            Simulation.MapBootCache.TryWrite(
+                cacheDirectory, regionFingerprint, cacheBundle, out _, includeTerrainSurfaceSlots: !reducedMap);
+            if (!reducedMap && hydrologyPixels is not null)
+            {
+                Simulation.MapBootCache.TryWriteHydrology(
+                    cacheDirectory, regionFingerprint, MapWidth, MapHeight,
+                    new Simulation.HydrologyBootCacheData
+                    {
+                        LakeSdfR8 = hydrologyPixels,
+                        RiverCentreRgba8 = riverCentrePixels ?? Array.Empty<byte>(),
+                        HydrologySource = hydrologySource ?? ""
+                    },
+                    out _);
+            }
+            cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+        }
+
+        var seaTopology = provinces;
+        _ = Task.Run(() => { try { Simulation.SeaLanes.CoastalProvinces(seaTopology); } catch { } });
+        _ = Task.Run(() => { try { _ = Simulation.CityCatalog.All.Count; } catch { } });
+
+        var politicalWidth = MapWidth / PoliticalScale;
+        var politicalHeight = MapHeight / PoliticalScale;
+        ushort[] plateProvinces = null;
+        ushort[] plateHolders = null;
+        byte[] plateGeography = null;
+        byte[] plateClass = null;
+        byte[] provinceIds = null;
+
+        if (cacheHit)
+        {
+            reportProgress?.Invoke("Checking packed raster cache", 50);
+            stageWatch.Restart();
+            if (Simulation.MapBootCache.TryReadPoliticalRasters(
+                    cacheDirectory, regionFingerprint, MapWidth, MapHeight, PoliticalScale,
+                    out var cachedRasters, out _, shippedPoliticalRasterCachePath))
+            {
+                rasterCacheHit = true;
+                plateProvinces = cachedRasters.PlateProvinces;
+                plateHolders = cachedRasters.PlateHolders;
+                plateGeography = cachedRasters.PlateGeography;
+                plateClass = cachedRasters.PlateClass;
+                provinceIds = cachedRasters.ProvinceIds;
+                // region_ids & nation_ids are derived in-shader via compact 256x256 LUTs; cachedRasters drops out of scope cleanly.
+            }
+            cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+        }
+
+        ushort[] frontierAuthored = null;
+        if (rasterCacheHit)
+        {
+            if (buildFrontier && !lowMemoryMobile)
+                frontierAuthored = sourceWidth == MapWidth && sourceHeight == MapHeight
+                    ? BuildFrontierHoldersFromProvinceIds(provinceIds, provinces.ProvinceToNation)
+                    : SourceEarthData.Control;
+        }
+        else
+        {
+            states ??= SourceEarthData.States;
+            control ??= SourceEarthData.Control;
+            frontierAuthored = control;
+        }
+
+        Task<Image> frontierWork = (!lowMemoryMobile && buildFrontier && frontierAuthored is not null)
+            ? Task.Run(() => FrontierImage(frontierAuthored, provinces, provinces.ProvinceToNation, provinces.ProvinceToNation))
+            : null;
+
+        if (!rasterCacheHit)
+        {
+            plateProvinces = new ushort[politicalWidth * politicalHeight];
+            plateHolders = new ushort[politicalWidth * politicalHeight];
+            plateGeography = new byte[politicalWidth * politicalHeight];
+            plateClass = new byte[politicalWidth * politicalHeight];
+            provinceIds = new byte[MapWidth * MapHeight * 2];
+            var regionIds = lowMemoryMobile ? null : new byte[MapWidth * MapHeight * 2];
+            var nationIds = lowMemoryMobile ? null : new byte[MapWidth * MapHeight * 2];
+
+            reportProgress?.Invoke("Packing political map rasters", 51);
+            stageWatch.Restart();
+            var cellToProvince = provinces.CellToProvince;
+            var provinceToNation = provinces.ProvinceToNation;
+            var provinceToState = provinces.ProvinceToState;
+            var parallelOpts = new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Clamp(System.Environment.ProcessorCount / 2, 1, 4)
+            };
+            if (sourceWidth == MapWidth && sourceHeight == MapHeight)
+            {
+                Parallel.For(0, politicalHeight, parallelOpts, band =>
+                {
+                    var yStart = band * PoliticalScale;
+                    var yEnd = Math.Min(yStart + PoliticalScale, MapHeight);
+                    var plateRow = band * politicalWidth;
+                    for (var y = yStart; y < yEnd; y++)
+                    {
+                        var row = y * MapWidth;
+                        var southRow = (y + 1 < MapHeight ? y + 1 : MapHeight - 1) * MapWidth;
+                        var northRow = (y > 0 ? y - 1 : 0) * MapWidth;
+                        var idWrite = row * 2;
+                        for (var x = 0; x < MapWidth; x++, idWrite += 2)
+                        {
+                            var index = row + x;
+                            var provinceId = cellToProvince[index];
+                            var controlId = provinceId > 0 ? provinceToNation[provinceId] : control[index];
+                            var regionId = provinceId > 0 ? provinceToState[provinceId] : states[index];
+                            if (nationIds is not null)
+                            {
+                                nationIds[idWrite] = (byte)(controlId & 0xFF);
+                                nationIds[idWrite + 1] = (byte)((controlId >> 8) & 0xFF);
+                            }
+                            if (regionIds is not null)
+                            {
+                                regionIds[idWrite] = (byte)(regionId & 0xFF);
+                                regionIds[idWrite + 1] = (byte)((regionId >> 8) & 0xFF);
+                            }
+                            if (provinceId > 0)
+                            {
+                                provinceIds[idWrite] = (byte)(provinceId & 0xFF);
+                                provinceIds[idWrite + 1] = (byte)((provinceId >> 8) & 0xFF);
+                            }
+                            if (controlId == 0) continue;
+
+                            var east = row + (x + 1 == MapWidth ? 0 : x + 1);
+                            var west = row + (x == 0 ? MapWidth - 1 : x - 1);
+                            var south = southRow + x;
+                            var north = northRow + x;
+                            var shore = control[east] == 0 || control[west] == 0 || control[south] == 0 || control[north] == 0;
+                            var frontier = control[east] != controlId || control[west] != controlId ||
+                                control[south] != controlId || control[north] != controlId;
+                            var regionLine = states[east] != regionId || states[west] != regionId ||
+                                states[south] != regionId || states[north] != regionId;
+                            var cell = plateRow + (x / PoliticalScale);
+                            if (shore) plateGeography[cell] |= Simulation.PoliticalPlate.Coast;
+                            if (regionLine) plateGeography[cell] |= Simulation.PoliticalPlate.RegionLine;
+                            var cellClass = (byte)(frontier ? 3 : regionLine ? 2 : 1);
+                            if (cellClass <= plateClass[cell]) continue;
+                            plateClass[cell] = cellClass;
+                            plateProvinces[cell] = provinceId;
+                            plateHolders[cell] = controlId;
+                        }
+                    }
+                });
+            }
+            else
+            {
+                Parallel.For(0, politicalHeight, parallelOpts, band =>
+                {
+                    var yStart = band * PoliticalScale;
+                    var yEnd = Math.Min(yStart + PoliticalScale, MapHeight);
+                    var plateRow = band * politicalWidth;
+                    for (var y = yStart; y < yEnd; y++)
+                    {
+                        var sourceY = y * sourceHeight / MapHeight;
+                        var row = sourceY * sourceWidth;
+                        var southRow = Math.Min(sourceY + 1, sourceHeight - 1) * sourceWidth;
+                        var idWrite = y * MapWidth * 2;
+                        for (var x = 0; x < MapWidth; x++, idWrite += 2)
+                        {
+                            var sourceX = x * sourceWidth / MapWidth;
+                            var index = row + sourceX;
+                            var provinceId = cellToProvince[index];
+                            var controlId = provinceId > 0 ? provinceToNation[provinceId] : control[index];
+                            var regionId = provinceId > 0 ? provinceToState[provinceId] : states[index];
+                            if (nationIds is not null)
+                            {
+                                nationIds[idWrite] = (byte)(controlId & 0xFF);
+                                nationIds[idWrite + 1] = (byte)((controlId >> 8) & 0xFF);
+                            }
+                            if (regionIds is not null)
+                            {
+                                regionIds[idWrite] = (byte)(regionId & 0xFF);
+                                regionIds[idWrite + 1] = (byte)((regionId >> 8) & 0xFF);
+                            }
+                            if (provinceId > 0)
+                            {
+                                provinceIds[idWrite] = (byte)(provinceId & 0xFF);
+                                provinceIds[idWrite + 1] = (byte)((provinceId >> 8) & 0xFF);
+                            }
+                            if (controlId == 0) continue;
+
+                            var east = row + (sourceX + 1 == sourceWidth ? 0 : sourceX + 1);
+                            var west = row + (sourceX == 0 ? sourceWidth - 1 : sourceX - 1);
+                            var south = southRow + sourceX;
+                            var north = (sourceY == 0 ? row : row - sourceWidth) + sourceX;
+                            var shore = control[east] == 0 || control[west] == 0 || control[south] == 0 || control[north] == 0;
+                            var frontier = control[east] != controlId || control[west] != controlId ||
+                                control[south] != controlId || control[north] != controlId;
+                            var regionLine = states[east] != regionId || states[west] != regionId ||
+                                states[south] != regionId || states[north] != regionId;
+                            var cell = plateRow + (x / PoliticalScale);
+                            if (shore) plateGeography[cell] |= Simulation.PoliticalPlate.Coast;
+                            if (regionLine) plateGeography[cell] |= Simulation.PoliticalPlate.RegionLine;
+                            var cellClass = (byte)(frontier ? 3 : regionLine ? 2 : 1);
+                            if (cellClass <= plateClass[cell]) continue;
+                            plateClass[cell] = cellClass;
+                            plateProvinces[cell] = provinceId;
+                            plateHolders[cell] = controlId;
+                        }
+                    }
+                });
+            }
+            pixelMs = stageWatch.Elapsed.TotalMilliseconds;
+
+            if (regionIds is not null && nationIds is not null)
+            {
+                stageWatch.Restart();
+                Simulation.MapBootCache.TryWritePoliticalRasters(
+                    cacheDirectory, regionFingerprint, MapWidth, MapHeight, PoliticalScale,
+                    new Simulation.PoliticalRasterBootCacheData
+                    {
+                        PlateProvinces = plateProvinces,
+                        PlateHolders = plateHolders,
+                        PlateGeography = plateGeography,
+                        PlateClass = plateClass,
+                        RegionIds = regionIds,
+                        ProvinceIds = provinceIds,
+                        NationIds = nationIds
+                    },
+                    out _);
+                cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+            }
+        }
+
+        reportProgress?.Invoke("Painting strategic map plate", 53);
+        stageWatch.Restart();
+        var plateSource = new Simulation.PoliticalPlateSource
+        {
+            Width = politicalWidth,
+            Height = politicalHeight,
+            Provinces = plateProvinces,
+            Holders = plateHolders,
+            Geography = plateGeography
+        };
+        var plateOwners = (ushort[])provinces.ProvinceToNation.Clone();
+        var political = Simulation.PoliticalPlate.Paint(plateSource, plateOwners, plateOwners, colors, shades);
+        Image frontierImage = frontierWork is not null
+            ? FrontierImageOrNull(frontierWork)
+            : (lowMemoryMobile && buildFrontier && frontierAuthored is not null
+                ? FrontierImageOrNull(Task.Run(() => FrontierImage(frontierAuthored, provinces, provinces.ProvinceToNation, provinces.ProvinceToNation)))
+                : null);
+        plateMs = stageWatch.Elapsed.TotalMilliseconds;
+
+        if (provinces.ProvinceCount > ushort.MaxValue)
+            throw new InvalidOperationException($"Province count {provinces.ProvinceCount} exceeds the 16-bit map contract.");
+
+        var riverAtlas = compactRivers ? HydrologySurfaceData.PackRiverCentreline(riverCentrePixels, MapWidth, MapHeight) : null;
+        var riverPixelsOut = riverAtlas?.Pixels ?? riverCentrePixels;
+        var riverWidthOut = riverAtlas?.Width ?? MapWidth;
+        var riverHeightOut = riverAtlas?.Height ?? MapHeight;
+        var riverHeaderRows = riverAtlas?.HeaderRows ?? 0;
+
+        var gpuMapWidth = MapWidth;
+        var gpuMapHeight = MapHeight;
+        var gpuHydrologyWidth = MapWidth;
+        var gpuHydrologyHeight = MapHeight;
+        if (halfResGpuMaps)
+        {
+            DownsampleMobileGpuIdLayersHalfRes(
+                null, provinceIds, null, MapWidth, MapHeight,
+                out _, out provinceIds, out _,
+                out gpuMapWidth, out gpuMapHeight);
+            if (!reducedMap && hydrologyPixels is not null)
+            {
+                hydrologyPixels = DownsampleMobileHydrologyHalfRes(
+                    hydrologyPixels, MapWidth, MapHeight,
+                    out gpuHydrologyWidth, out gpuHydrologyHeight);
+            }
+            if (!reducedMap && riverAtlas is null && riverPixelsOut is not null &&
+                riverWidthOut == MapWidth && riverHeightOut == MapHeight)
+            {
+                riverPixelsOut = DownsampleMobileRiverCentreHalfRes(
+                    riverPixelsOut, riverWidthOut, riverHeightOut,
+                    out riverWidthOut, out riverHeightOut);
+            }
+        }
+
+        var idBlockW = 0;
+        var idBlockH = 0;
+        byte[] idBlockLayer = null;
+        if (!reducedMap && (halfResGpuMaps || RenderingServer.GetCurrentRenderingMethod() != "gl_compatibility"))
+        {
+            idBlockLayer = MapIdBlocks.ReducedLayerFromProvinces(
+                provinceIds, provinces.ProvinceToState, provinces.ProvinceToNation,
+                gpuMapWidth, gpuMapHeight, halfResGpuMaps ? 2 : 4, out idBlockW, out idBlockH);
+        }
+
+        GD.Print($"[dof-boot] map_worker total_ms={totalWatch.Elapsed.TotalMilliseconds:F0} cache_hit={cacheHit} hydro_cache={hydroCacheHit} raster_cache={rasterCacheHit} " +
+                 $"cache_io_ms={cacheIoMs:F0} topology_ms={topoMs:F0} hydrology_ms={hydroMs:F0} anchors_ms={anchorMs:F0} " +
+                 $"pixel_loop_ms={pixelMs:F0} plate_ms={plateMs:F0} reduced={reducedMap} mobile={lowMemoryMobile} half_res_gpu={halfResGpuMaps} gpu_map={gpuMapWidth}x{gpuMapHeight} id_blocks={idBlockW}x{idBlockH} ({cacheReason})");
+        GD.Print($"[dof-boot] river_texture_bytes={riverPixelsOut?.Length ?? 0} compact={riverAtlas.HasValue}");
+
+        return new MapBuildResult
+        {
+            PoliticalPixels = political,
+            PlateSource = plateSource,
+            PlateOwners = plateOwners,
+            FrontierAuthored = frontierAuthored,
+            Frontier = frontierImage,
+            ProvinceIds = provinceIds,
+            GpuMapWidth = gpuMapWidth,
+            GpuMapHeight = gpuMapHeight,
+            IdBlocks = idBlockLayer is not null,
+            IdBlockLayer = idBlockLayer,
+            IdBlockWidth = idBlockW,
+            IdBlockHeight = idBlockH,
+            HydrologyPixels = hydrologyPixels,
+            GpuHydrologyWidth = gpuHydrologyWidth,
+            GpuHydrologyHeight = gpuHydrologyHeight,
+            RiverCentrePixels = riverPixelsOut,
+            RiverTextureWidth = riverWidthOut,
+            RiverTextureHeight = riverHeightOut,
+            RiverAtlasHeaderRows = riverHeaderRows,
+            Provinces = provinces,
+            LabelAnchors = labelAnchors,
+            RegionAnchors = regionAnchors,
+            RiverAnchors = riverAnchors,
+            ProvinceRasterLoaded = true,
+            ProvinceSource = provinceSource,
+            HydrologySource = hydrologySource
+        };
+    }
+}

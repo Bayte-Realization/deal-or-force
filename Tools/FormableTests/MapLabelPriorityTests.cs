@@ -159,10 +159,13 @@ static class MapLabelPriorityTests
 
         var root = Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts", "gfx");
         var globe = File.ReadAllText(Path.Combine(root, "GlobePresentation.cs"));
+        var globeFiles = Directory.GetFiles(root, "GlobePresentation*.cs");
+        Array.Sort(globeFiles, StringComparer.Ordinal);
+        var globeAll = string.Concat(Array.ConvertAll(globeFiles, File.ReadAllText));
         var cities = File.ReadAllText(Path.Combine(root, "GlobeCities.cs"));
         var regions = File.ReadAllText(Path.Combine(root, "GlobeRegionLabels.cs"));
         var atmo = File.ReadAllText(Path.Combine(root, "GlobeAtmosphere.cs"));
-        Check(globe.Contains("BuildRegionAnchorsDownsampled") && globe.Contains("RiverLabelLayout.BuildAnchors"),
+        Check(globeAll.Contains("BuildRegionAnchorsDownsampled") && globeAll.Contains("RiverLabelLayout.BuildAnchors"),
             "region and river anchors build on worker threads inside BuildPoliticalMap");
         Check(cities.Contains("MapLabelPriority.OrderCityCandidates") && cities.Contains("PlaceRivers("),
             "city placement follows priority order and gives rivers lowest collision priority");

@@ -111,7 +111,8 @@ public sealed partial class GlobePresentation
                 .Replace("texture(fog_visibility,", "mist_visibility(")
                 .Replace("textureSize(province_ids, 0)", "textureSize(packed_ids, 0).xy")
                 .Replace("uvec3 scramble(",
-                    "vec4 mist_province(vec2 uv) { return texture(packed_ids, vec3(uv, 1.0)); }\n" +
+                    "vec4 mist_province(vec2 uv) { return texture(packed_ids, vec3(uv, " +
+                    PackedMapShader.Layer(PackedMapShader.Ids, "province_ids") + ".0)); }\n" +
                     "vec4 mist_visibility(vec2 uv) { return texture(packed_lookups, vec3(uv, 11.0)); }\nuvec3 scramble(");
         }
         _mistMaterial = new ShaderMaterial { Shader = new Shader { Code = mistCode }, RenderPriority = -21 };

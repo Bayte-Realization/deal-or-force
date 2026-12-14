@@ -46,7 +46,9 @@ public static class PhoneMapShader
             }
         }
         if (!holes) source = Swap(source, "if (center_front.a > 0.5) { discard; }", "");
-        return Swap(source, "vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }", IdBlock);
+        if (phone)
+            source = Swap(source, "vec2 id_block(vec2 cell, vec2 size) { return vec2(0.0); }", IdBlock);
+        return source;
     }
 
     /// <summary>What GlobeTerrain, GlobeVisualStyle and GlobePlatformHooks always tell the map of a phone
@@ -102,24 +104,17 @@ public static class PhoneMapShader
         return source[..at] + to + source[(at + from.Length)..];
     }
 
-    /// <summary>Any id layer, read: a country without the marks it may carry.</summary>
-    public const string PackedId = @"// 1 when the country layer carries the marks of MapIdBlocks in its two highest bits.
-uniform float id_blocks = 0.0;
-vec4 packed_id(float layer, vec2 uv) {
-    vec4 value = texture(packed_ids, vec3(uv, layer));
-    if (layer > 1.5 && id_blocks > 0.5) {
-        float high = mod(floor(value.g * 255.0 + 0.5), 64.0);
-        value.g = (high > 62.5 && value.r > 0.999 ? 255.0 : high) / 255.0;
-    }
-    return value;
+    /// <summary>Reads the single lossless RG8 province_ids layer from packed_ids.</summary>
+    public const string PackedId = @"vec4 packed_id(float layer, vec2 uv) {
+    return texture(packed_ids, vec3(uv, layer));
 }";
 
-    private const string IdBlock = @"vec2 id_block(vec2 cell, vec2 size) {
-    if (id_blocks < 0.5) return vec2(0.0);
-    vec2 uv = (cell + vec2(0.5)) / size;
-    vec2 value = floor(texture(packed_ids, vec3(fract(uv.x), clamp(uv.y, 0.0, 1.0), 2.0)).rg * 255.0 + 0.5);
-    float mark = floor(value.y / 64.0);
-    float high = value.y - mark * 64.0;
-    return vec2(high > 62.5 && value.x > 254.5 ? 65535.0 : value.x + high * 256.0, mark);
+    private const string IdBlock = @"uniform sampler2D id_block_map : filter_nearest, repeat_disable;
+uniform float id_block_ready = 0.0;
+vec2 id_block(vec2 cell, vec2 size) {
+    if (id_block_ready < 0.5) return vec2(0.0);
+    float mark = texture(id_block_map, vec2(fract((cell.x + 0.5) / size.x), clamp((cell.y + 0.5) / size.y, 0.0, 1.0))).r;
+    if (mark < 0.25) return vec2(0.0);
+    return vec2(0.0, mark > 0.75 ? 2.0 : 1.0);
 }";
 }

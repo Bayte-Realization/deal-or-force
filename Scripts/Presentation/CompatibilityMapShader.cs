@@ -11,8 +11,8 @@ public static class CompatibilityMapShader
 render_mode unshaded, cull_back;
 uniform sampler2D political_map : source_color, filter_linear_mipmap;
 uniform sampler2D province_ids : filter_nearest;
-uniform sampler2D nation_ids : filter_nearest;
-uniform sampler2D region_ids : filter_nearest;
+uniform sampler2D province_to_region_lut : filter_nearest, repeat_disable;
+uniform sampler2D province_to_nation_lut : filter_nearest, repeat_disable;
 uniform sampler2D province_control_colors : source_color, filter_nearest, repeat_disable;
 uniform sampler2D province_owner_colors : source_color, filter_nearest, repeat_disable;
 uniform sampler2D province_owner_ids : filter_nearest, repeat_disable;
@@ -50,11 +50,13 @@ vec2 lookup(float id) {
     return (vec2(mod(id, 256.0), floor(id / 256.0)) + 0.5) / 256.0;
 }
 float owner_at(vec2 at) {
-    float native_id = code_id(texture(nation_ids, at));
-    if (owners_moved < 0.5) return native_id;
     float province_ = code_id(texture(province_ids, at));
-    vec4 live = texture(province_owner_ids, lookup(province_));
-    return mix(native_id, code_id(live), step(0.5, live.b));
+    if (province_ < 0.5) return 0.0;
+    vec2 prov_entry = lookup(province_);
+    float base_id = code_id(texture(province_to_nation_lut, prov_entry));
+    if (owners_moved < 0.5) return base_id;
+    vec4 live = texture(province_owner_ids, prov_entry);
+    return mix(base_id, code_id(live), step(0.5, live.b));
 }
 void fragment() {
     vec2 at = vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0));
@@ -100,7 +102,7 @@ void fragment() {
     float planned = step(0.1, front_.b) * provincial;
     land = mix(land, vec3(0.90, 0.66, 0.22), planned * 0.75);
 
-    float region_ = code_id(texture(region_ids, at));
+    float region_ = province_ > 0.5 ? code_id(texture(province_to_region_lut, entry)) : 0.0;
     float selected_region = (1.0 - step(0.5, abs(region_ - selected_region_id))) * step(0.0, selected_region_id);
     selected_region = mix(selected_region, texture(selected_region_members, entry).r, step(0.5, selected_region_live));
     float selected = max(selected_region, (1.0 - step(0.5, abs(province_ - selected_province_id))) * step(0.0, selected_province_id));
