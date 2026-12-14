@@ -142,11 +142,7 @@ public static class MapIdBlocks
                 var nd = pd < provinceToNation.Length ? provinceToNation[pd] : (ushort)0;
                 if (na != nb || na != nc || na != nd) continue;
 
-                var ra = pa < provinceToRegion.Length ? provinceToRegion[pa] : (ushort)0;
-                var rb = pb < provinceToRegion.Length ? provinceToRegion[pb] : (ushort)0;
-                var rc = pc < provinceToRegion.Length ? provinceToRegion[pc] : (ushort)0;
-                var rd = pd < provinceToRegion.Length ? provinceToRegion[pd] : (ushort)0;
-                shared[row + x] = ra == rb && ra == rc && ra == rd ? (byte)(SameNation | SameEverything) : SameNation;
+                shared[row + x] = SameNation;
             }
         });
 

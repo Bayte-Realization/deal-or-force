@@ -105,6 +105,25 @@ public static class PhoneMapShaderTests
         var reducedBlocks = MapIdBlocks.ReducedLayerFromProvinces(p2, p2r, p2n, 32, 16, 2, out var bw, out var bh);
         Check(reducedBlocks is not null && bw == 16 && bh == 8 && reducedBlocks.Length == bw * bh,
             "MapIdBlocks.ReducedLayerFromProvinces generates compact reduced R8 block masks directly from province_ids + LUTs");
+        // Regression test (#1468): differing provinces inside the same region + same nation must emit <= 128 (SameNation), never 255 (one_province).
+        const int rw = 32, rh = 16;
+        var splitProv = new byte[rw * rh * 2];
+        for (var yy = 0; yy < rh; yy++)
+            for (var xx = 0; xx < rw; xx++)
+                Put(splitProv, yy * rw + xx, xx < 16 ? 10 : 11);
+        var splitP2R = new ushort[16];
+        var splitP2N = new ushort[16];
+        splitP2R[10] = 50; splitP2R[11] = 50;
+        splitP2N[10] = 100; splitP2N[11] = 100;
+        var splitBlocks = MapIdBlocks.ReducedLayerFromProvinces(splitProv, splitP2R, splitP2N, rw, rh, 2, out var sbw, out var sbh);
+        var midRow = 4 * sbw;
+        var seamsAllNationOnly = splitBlocks is not null &&
+            Enumerable.Range(1, sbh - 2).All(yy =>
+                splitBlocks[yy * sbw + 7] == 128 && splitBlocks[yy * sbw + 8] == 128 &&
+                splitBlocks[yy * sbw + 0] == 128 && splitBlocks[yy * sbw + 15] == 128);
+        Check(seamsAllNationOnly &&
+              splitBlocks![midRow + 3] == 255 && splitBlocks[midRow + 12] == 255,
+            "MapIdBlocks.ReducedLayerFromProvinces never writes 255 across differing provinces in the same region");
         Check(wrong == 0, $"no mark claims more than the sixteen cells say ({wrong} do), and every country still reads as itself");
         Check(missed == 0 && nation > 500 && province > 500, $"and none is missed ({missed}; {nation} of one country, {province} of one province)");
     }
