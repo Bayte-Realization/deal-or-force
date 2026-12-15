@@ -44,6 +44,15 @@ def check(style, texts, chars):
     before_path = FONTS / f"SourceSerif4-{style}.ttf"
     after_path = FONTS / f"{FAMILY}-{style}.ttf"
     a, b = TTFont(before_path), TTFont(after_path)
+    # A sub-two-unit straight edge on N used to draw an extra white
+    # rectangle for every occurrence in a country name on the 3D map.
+    n = b["glyf"][b.getBestCmap()[ord("N")]]
+    points = list(n.coordinates)
+    for i, (x, y) in enumerate(points):
+        j = (i + 1) % len(points)
+        if n.flags[i] & n.flags[j] & 1:
+            dx, dy = points[j][0] - x, points[j][1] - y
+            assert dx * dx + dy * dy >= 4, (style, "N", i, "MSDF sliver")
     assert b["name"].getDebugName(16) == FAMILY
     assert b["name"].getDebugName(17) == style
     old, new = a.getBestCmap(), b.getBestCmap()

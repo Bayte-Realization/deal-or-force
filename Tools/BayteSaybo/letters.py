@@ -503,10 +503,18 @@ class Drawing:
         if ch in "MмN":
             x = 108 + t / 2
             if ch == "N":
+                # Snap a near-coincident tip to the upright. A one-unit spur in
+                # SemiBold makes the map's distance field fill outside the N.
+                half = d * 1.12 / 2
+                start, end = x + 47, w - x - 33
+                edge = w - x + t * 1.15 / 2
+                tip = end + half
+                if abs(tip - edge) < 2:
+                    tip = edge
                 return join(
                     stem(x, wt=t * 1.15),
                     stem(w - x, wt=t * 1.15, bottom=False),
-                    leg(x + 47, h, w - x - 33, 0, d * 1.12),
+                    shape((start - half, h), (start + half, h), (tip, 0), (end - half, 0)),
                 )
             x = w * 0.16
             p = shape(
