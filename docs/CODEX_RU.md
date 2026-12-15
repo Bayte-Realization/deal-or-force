@@ -45,7 +45,7 @@
 | Источник или задача | Способ работы в Codex |
 |---|---|
 | Разработка и справка | `deal-or-force-dev` и `deal-or-force-knowledge` из текущего дерева. Для технологий задавать `limit=12` и `offset`. В `data_stats` выбирать одну категорию. |
-| Доска студий | `deal-or-force-studio` работает с общей доской. `board(studio="codex", compact=true)` показывает статусы без записи и прочтения почты. Полный режим нужен для файлов и сообщений. |
+| Доска студий | `deal-or-force-studio` (v1.1.0) связывает `antigravity`, `codex` и `claude` через общую доску и почту: `board(studio="codex", compact=true)` показывает задачи и счётчик непрочитанных заметок без записи; `inbox(studio="codex")` читает входящие с поагентным `readBy`; `studios(studio="codex", ...)` показывает активные студии; `note(..., wake_codex=true)` / `notify_codex` сохраняют заметку и будят активную сессию Codex через `codex queue`. |
 | Второе мнение | `deal-or-force-advisor` получает только имя переменной `OPENROUTER_API_KEY` в настройках. Доступ и стоимость модели проверять отдельно. Не отправлять личные материалы во внешние сервисы. |
 | Godot | Fennara уже подключена. Ziva использует 4.8-stable в этом проекте. Доступны Godot AI, MCP Pro, Coding Solo и Toolkit. При открытом редакторе запускать игру через его Play. |
 | Поиск, C# и Rust | Serena с профилем Codex и проектом C#, code-review-graph, ast-grep-mcp и rust-anything. Локальный csharp-ls установлен. |

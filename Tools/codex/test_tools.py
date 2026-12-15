@@ -63,7 +63,40 @@ class Tools(unittest.TestCase):
             self.assertNotIn("Past", body(active))
             self.assertIn("Past", body(all_tasks))
             self.assertNotIn("private", body(all_tasks))
+            self.assertIn("1 unread note(s) for codex", body(active))
             self.assertEqual(path.read_text(), original)
+
+    def test_studio_triad_inbox_readby_and_presence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "board.json"
+            env = dict(DOF_STUDIO_BOARD=str(path), DOF_STUDIO_NO_WAKE="1")
+            res = calls("studio-mcp", "studios", [
+                dict(studio="antigravity", branch="PortAlpha", summary="0.11.0.0 ready"),
+                dict(studio="codex", branch="PortAlpha", thread_id="01a27646-test", summary="online"),
+            ], **env)
+            self.assertIn("antigravity", body(res[1]))
+            self.assertIn("thread=01a27646-test", body(res[1]))
+
+            notes = calls("studio-mcp", "note", [
+                dict(studio="antigravity", to="all", text="Broadcast hello"),
+                dict(studio="antigravity", to="codex", text="Direct ping"),
+            ], **env)
+            self.assertIn("note left for all", body(notes[0]))
+            self.assertIn("note left for codex", body(notes[1]))
+
+            # Both codex and claude see the broadcast once; codex also sees the direct note.
+            in_codex_1, in_codex_2, in_claude_1, in_claude_2 = calls("studio-mcp", "inbox", [
+                dict(studio="codex"),
+                dict(studio="codex"),
+                dict(studio="claude"),
+                dict(studio="claude"),
+            ], **env)
+            self.assertIn("Broadcast hello", body(in_codex_1))
+            self.assertIn("Direct ping", body(in_codex_1))
+            self.assertIn("no unread notes for codex", body(in_codex_2))
+            self.assertIn("Broadcast hello", body(in_claude_1))
+            self.assertNotIn("Direct ping", body(in_claude_1))
+            self.assertIn("no unread notes for claude", body(in_claude_2))
 
     def test_page_technologies(self):
         full, page, end, bad = calls("game-mcp", "list_technologies",

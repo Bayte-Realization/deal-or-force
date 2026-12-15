@@ -56,7 +56,9 @@ beyond a published build.
 - Simulation stays independent of Godot. Use campaign commands, saves and fingerprints. Keep player and AI rules
   aligned. For UI, read `.agents/rules/atlas-interface.md` when available. Use theme tokens and check translations.
 - For local history, skills and MCP setup see `docs/CODEX_RU.md`. Prefer a narrow search, one relevant skill and
-  short log excerpts (about 4,000 characters). Use `board(studio="codex", compact=true)` for a read-only summary.
+  short log excerpts (about 4,000 characters). For 3-studio coordination (`antigravity`, `codex`, `claude`) via
+  `deal-or-force-studio`, use `board(studio="codex", compact=true)` (shows unread note counts without mutating the board),
+  `inbox(studio="codex")`, `studios(studio="codex", ...)` and `note`/`notify_codex`.
 - See `docs/AGENT_RUNBOOK.md` for commands, the screens tour, simulation checks, helper servers and skills.
   Read the relevant section before running a procedure. Use `Tools/dev.ps1` for the daily build and tests.
 - When the editor is open, use its Play via Godot MCP Pro. Never start a second project instance beside it.
