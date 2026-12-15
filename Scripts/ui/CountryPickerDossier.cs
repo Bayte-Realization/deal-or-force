@@ -249,6 +249,8 @@ internal sealed class CountryPickerDossier
                 // Long cabinet lines and names must remain readable without a mouse.
                 label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                // Wrapped labels that inherit the HUD's ellipsis can shrink to one pixel in a VBox.
+                label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
                 label.ClipText = false;
                 if (label.GetThemeFontSize("font_size") < Ui.Text(12))
                     label.AddThemeFontSizeOverride("font_size", Ui.Text(12));

@@ -12,6 +12,14 @@ public partial class ExportVerification
     {
         static void Click(Node parent, string name) =>
             ((Button)parent.FindChild(name, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+        void CheckLeaderLines(DealOrForceGame game, string bookmark)
+        {
+            var well = game.FindChild("PickerLeaderWell", true, false);
+            var lines = well?.FindChildren("*", "Label", true, false).OfType<Label>()
+                .Count(l => l.IsVisibleInTree() && !string.IsNullOrWhiteSpace(l.Text)
+                    && l.Size.X > 40 && l.Size.Y >= 9) ?? 0;
+            Check(lines >= 4, $"{bookmark} leader dossier has four readable lines (found {lines})");
+        }
         var tree = GetTree();
         var scenario = OS.GetEnvironment("DOF_VERIFY_BOOKMARK") switch
         { "1619" => "1619", "1854" => "1854", _ => "1986" };
@@ -40,6 +48,7 @@ public partial class ExportVerification
                     scenario + " opening seat has territory and residents");
                 game.VerificationOutlinePicker(player);
                 await Wait(1);
+                CheckLeaderLines(game, scenario);
                 await Capture("opening-" + scenario);
                 Click(game, "PickerBeginButton");
                 await Wait(1.4);
@@ -53,6 +62,7 @@ public partial class ExportVerification
             game.VerificationOutlinePicker(nation);
             globe.SetFlatMap(true);
             await Wait(.5);
+            CheckLeaderLines(game, scenario);
             foreach (var span in new[] { 56f, 27f })
             {
                 globe.VerificationFramePoland(span);
