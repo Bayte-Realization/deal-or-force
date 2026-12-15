@@ -103,7 +103,8 @@ public sealed partial class GlobePresentation
             var strength = new Label3D
             {
                 Name = "FleetHullCount",
-                Text = fleet.Hulls.ToString(), FontSize = 24, PixelSize = FleetTextPixelSize * _counterScale,
+                Text = fleet.Hulls.ToString(), Font = PresentationFonts.For("map.counters"),
+                FontSize = CounterFontSize(24), PixelSize = FleetTextPixelSize * _counterScale,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Disabled, FixedSize = false,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 OutlineSize = 7, Modulate = Ui.Colour("globe.label_province"), OutlineModulate = Ui.Colour("globe.label_province_outline"),

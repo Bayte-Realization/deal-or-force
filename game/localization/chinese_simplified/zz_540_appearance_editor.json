@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "地图与界面",
+  "studio.atlas.hint": "仅将修改项写入所选模组。重新加载模组即可查看地图。",
+  "studio.atlas.terrain": "地形与地图颜色",
+  "studio.atlas.colours": "界面配色",
+  "studio.atlas.revert": "撤销修改",
+  "studio.atlas.sample": "文字示例 · 1 250",
+  "studio.atlas.relief_shading": "地形阴影",
+  "studio.atlas.relief_strength": "坡度强度",
+  "studio.atlas.detail_strength": "地表细节",
+  "studio.atlas.political_opacity": "国家颜色不透明度",
+  "studio.atlas.relief_color_opacity": "地形颜色不透明度",
+  "studio.atlas.terrain_blend_texels": "地形混合"
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using DealOrForce.Simulation;
@@ -45,7 +46,7 @@ public partial class DealOrForceGame
             await operation();
             EnsureLoadingAlive();
             LogLoadingStage();
-            if (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true)
+            if (MainMenuScene.Wanted != MenuIntent.Scenarios && DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true)
                 PrebuildScreens();
             _globe?.SetViewportRenderingPaused(false);
             _loadingScreen.SetStage(_loadingHeading, "Ready", 100, "Loading advances as each stage is completed.");
@@ -115,6 +116,73 @@ public partial class DealOrForceGame
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) throw new OperationCanceledException();
     }
 
+    // Let the first layout and font uploads run under the opaque campaign cover.
+    // Yield to the map after each piece. Disposal also handles a short map wait,
+    // an error or cancellation. Never open a workspace, issue a command, change
+    // the selected nation or mark a tutorial step while preparing the controls.
+    private System.Collections.Generic.IEnumerable<int> PrepareCampaignWorkspaces()
+    {
+        if (_startupComplete || !_isLoading || _loadingCanvas is not { Visible: true } ||
+            _campaign is not { IsPaused: true, Player: not null } || _hudLayer is not { Visible: false } ||
+            _stateAffairsLayer is not null || _diplomacyLayer is not null) yield break;
+
+        EnsureScreen("state_affairs", BuildStateAffairsInterface);
+        yield return 0;
+        EnsureScreen("diplomacy", BuildDiplomacyScreen);
+        yield return 0;
+        var previousPartner = _diplomacySelectedId;
+        var previousResearch = _researchSelected;
+        try
+        {
+            _hudLayer.Show();
+            _stateAffairsLayer.Show();
+            RefreshStateAffairs();
+            yield return 0;
+            _stateAffairsLayer.Hide();
+            _diplomacyLayer.Show();
+            RebuildDiplomacyList();
+            yield return 0;
+            _diplomacySelectedId = DiplomacyDefaultPartner()?.Id ?? -1;
+            RefreshDiplomacyScreen();
+            yield return 0;
+            EnsureScreen("research", BuildResearchScreen);
+            yield return 0;
+            _diplomacyLayer.Hide();
+            _researchLayer.Show();
+            if (TechnologyCatalog.All.Count > 0) _researchSelected = TechnologyCatalog.All[0].Id;
+            RefreshResearchScreen();
+            yield return 0;
+        }
+        finally
+        {
+            _diplomacySelectedId = previousPartner;
+            _researchSelected = previousResearch;
+            _diplomacyPageKey = _diplomacyListSignature = "";
+            if (IsInstanceValid(_hudLayer)) _hudLayer.Hide();
+            if (IsInstanceValid(_stateAffairsLayer)) _stateAffairsLayer.Hide();
+            if (IsInstanceValid(_diplomacyLayer)) _diplomacyLayer.Hide();
+            if (IsInstanceValid(_researchLayer)) _researchLayer.Hide();
+        }
+
+        // Build hidden controls under the cover. Prices are rebound to the chosen
+        // country when the catalogue opens. No orders or tutorial steps are issued.
+        if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
+        yield return 0;
+        if (UnitTypeCatalog.All.Take(65).Count() <= 64)
+        {
+            BindRecruitmentTemplates("line_infantry");
+            RefreshRecruitmentCatalogue(_campaign.Player);
+        }
+        yield return 0;
+        EnsureScreen("trade", BuildTradeScreen);
+        yield return 0;
+        if (CommodityCatalog.Snapshot.AllGoods.Length <= 128) PrepareTradeRows(12);
+        yield return 0;
+        EnsureScreen("production", BuildProductionScreen);
+        yield return 0;
+        EnsureScreen("doctrine", BuildDoctrineScreen);
+    }
+
     private async Task WaitForMapPresentation()
     {
         _globe.LoadingInputBlocked = true;
@@ -127,9 +195,12 @@ public partial class DealOrForceGame
         var lastReportedStage = "";
         var lastReportedProgress = -1d;
         var lastChange = Time.GetTicksMsec();
+        using var preparation = PrepareCampaignWorkspaces().GetEnumerator();
+        var preparing = true;
         while (!_globe.IsMapPresentationReady)
         {
             if (!string.IsNullOrEmpty(_globe.MapLoadingError)) throw new InvalidOperationException(_globe.MapLoadingError);
+            if (preparing) preparing = preparation.MoveNext();
             var stage = _globe.MapLoadingStage;
             var progress = _globe.MapLoadingProgress;
             var now = Time.GetTicksMsec();
@@ -156,6 +227,17 @@ public partial class DealOrForceGame
                         "Close any other copy of the game that is running, then try again.");
                 await PresentLoadingFrameFast();
             }
+        }
+
+        // Cached phone maps sometimes finish before even the first trade row exists.
+        // Spend a bounded amount of the initial campaign load on the remaining pieces.
+        // Never delay an already prepared map, a scene reload or the scenario chooser.
+        if (preparing && _isMobileRuntime && !_startupComplete &&
+            Platform.PlatformProfile.Current?.GraphicsQualityTier == Platform.PlatformGraphicsTier.MobileMedium)
+        {
+            var started = Stopwatch.GetTimestamp();
+            while (Stopwatch.GetElapsedTime(started).TotalMilliseconds < 300 && preparation.MoveNext())
+                await PresentLoadingFrameFast();
         }
     }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -131,16 +132,28 @@ public sealed class PopulationSoA
     private ushort Intern(List<string> table, Dictionary<string, ushort> index, string value)
     {
         if (string.IsNullOrEmpty(value)) return 0;
-        lock (_stringGate)
-        {
-            if (index.TryGetValue(value, out var existing)) return existing;
-            if (table.Count >= ushort.MaxValue)
-                throw new InvalidOperationException("PopulationSoA string table overflow (>65534 distinct entries).");
-            var id = (ushort)table.Count;
-            table.Add(value);
-            index[value] = id;
-            return id;
-        }
+        lock (_stringGate) return InternLocked(table, index, value);
+    }
+
+    private static ushort InternLocked(List<string> table, Dictionary<string, ushort> index, string value)
+    {
+        if (index.TryGetValue(value, out var existing)) return existing;
+        if (table.Count >= ushort.MaxValue)
+            throw new InvalidOperationException("PopulationSoA string table overflow (>65534 distinct entries).");
+        var id = (ushort)table.Count;
+        table.Add(value);
+        index[value] = id;
+        return id;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ushort ResolveIdLocked(List<string> table, Dictionary<string, ushort> index, string value, ushort prior)
+    {
+        if (string.IsNullOrEmpty(value)) return 0;
+        // Most daily writes change only numbers. For saves with duplicate entries
+        // the index still has to canonicalize IDs to the first occurrence.
+        if (prior != 0 && table.Count == index.Count && StringMatches(table, prior, value)) return prior;
+        return InternLocked(table, index, value);
     }
 
     internal void SetStringTables(IReadOnlyList<string> cultures, IReadOnlyList<string> religions, IReadOnlyList<string> professions)
@@ -179,8 +192,13 @@ public sealed class PopulationSoA
     private void EnsureRowCapacity(int required)
     {
         if (required <= _size.Length) return;
-        var next = _size.Length == 0 ? InitialRowCapacity : _size.Length;
-        while (next < required) next *= 2;
+        // A relocation appends one state's rows. Leave room past the 1/8 slack
+        // compaction threshold without doubling all ten world-sized columns.
+        ResizeRows(Math.Max(required, Math.Max(InitialRowCapacity, _size.Length + _size.Length / 4)));
+    }
+
+    private void ResizeRows(int next)
+    {
         Array.Resize(ref _stateMapIndex, next);
         Array.Resize(ref _cultureId, next);
         Array.Resize(ref _religionId, next);
@@ -557,13 +575,31 @@ public sealed class PopulationSoA
         // Pull any dirty changes out before rebuilding the state slot layout.
         if (_stateCount > 0) FlushExposedStates(states);
 
+        // A split or reunion may reorder the states. Resolve each old slice
+        // before any slot is overwritten. Size and fill must use the same
+        // source, even if a stale managed list has more rows than the slice.
         var maxMap = 0;
         var totalRows = 0;
+        var sources = new (int Offset, int Count, int Revision)[states.Count];
         for (var i = 0; i < states.Count; i++)
         {
             var s = states[i];
             if (s.MapIndex > maxMap) maxMap = s.MapIndex;
-            totalRows += s.RawOrMaterializedGroupCountForImport(this);
+            int oldSlot = s._populationSoaSlot;
+            if (ReferenceEquals(s._populationSoa, this) && (uint)oldSlot < (uint)_stateCount &&
+                s.HasDetachedOrStaleGroups(_stateRevisions[oldSlot]))
+            {
+                sources[i] = (_stateOffsets[oldSlot], _stateCounts[oldSlot], _stateRevisions[oldSlot]);
+                totalRows += _stateCounts[oldSlot];
+            }
+            else
+            {
+                // A region brought over from another store uses different string IDs.
+                if (s._populationSoa is { } owner && !ReferenceEquals(owner, this))
+                    _ = s.PopulationGroups;
+                sources[i].Offset = -1;
+                totalRows += s.ReadRawListUnchecked().Count;
+            }
         }
 
         var nextStateMap = new int[totalRows];
@@ -590,11 +626,9 @@ public sealed class PopulationSoA
             if ((uint)mapIdx < (uint)_stateSlotByMapIndex.Length) _stateSlotByMapIndex[mapIdx] = slot;
 
             var start = cursor;
-            if (s.IsBoundToPopulationSoa(this, slot) && s.HasDetachedOrStaleGroups(_stateRevisions[slot]))
+            if (sources[slot].Offset >= 0)
             {
-                // Preserve existing SoA slice if state was already bound and never materialized.
-                var oldOffset = _stateOffsets[slot];
-                var oldCount = _stateCounts[slot];
+                var (oldOffset, oldCount, oldRevision) = sources[slot];
                 for (var j = 0; j < oldCount; j++)
                 {
                     var src = oldOffset + j;
@@ -613,6 +647,9 @@ public sealed class PopulationSoA
                 _stateOffsets[slot] = start;
                 _stateCounts[slot] = oldCount;
                 _stateCapacities[slot] = oldCount;
+                _stateRevisions[slot] = oldRevision;
+                if (!s.IsBoundToPopulationSoa(this, slot))
+                    s.AttachPopulationSoa(this, slot, -1);
                 _stateExposed[slot] = 0;
                 continue;
             }
@@ -807,8 +844,13 @@ public sealed class PopulationSoA
     public void FlushExposedStates(IReadOnlyList<ScenarioState> states)
     {
         if (states is null) return;
-        var limit = Math.Min(_stateCount, states.Count);
-        for (var s = 0; s < limit; s++)
+        FlushExposedRange(states, 0, states.Count);
+    }
+
+    internal void FlushExposedRange(IReadOnlyList<ScenarioState> states, int first, int endExclusive)
+    {
+        var limit = Math.Min(_stateCount, Math.Min(endExclusive, states.Count));
+        for (var s = first; s < limit; s++)
             if (_stateExposed[s] != 0)
                 FlushExposedState(s, states[s]);
     }
@@ -871,49 +913,41 @@ public sealed class PopulationSoA
         for (var i = 0; i < groups.Length; i++)
             if (groups[i] is not null) needed++;
 
-        if (needed <= oldCap)
+        // Keep old rows readable until the replacement is complete, including
+        // when this slice outgrows its space and moves to the tail.
+        var move = needed > oldCap;
+        var start = move ? _count : oldOffset;
+        if (move) EnsureRowCapacity(start + needed);
+        var dst = start;
+        lock (_stringGate)
         {
-            var write = oldOffset;
             for (var i = 0; i < groups.Length; i++)
             {
                 var g = groups[i];
                 if (g is null) continue;
-                WriteRow(write++, mapIndex, g);
+                var row = dst - start;
+                WriteRowLocked(dst++, mapIndex, g, row < oldCount ? oldOffset + row : -1);
             }
-            for (var z = write; z < oldOffset + oldCount; z++) ClearDeadRow(z);
-            _liveCount += needed - oldCount;
-            _stateCounts[slot] = needed;
-            _stateRevisions[slot] = ++_globalRevision;
-            CompactIfHighSlack();
-            return;
         }
-
-        // Relocate only this state's slice to tail; O(slice) instead of O(world).
-        for (var z = oldOffset; z < oldOffset + oldCount; z++) ClearDeadRow(z);
-        EnsureRowCapacity(_count + needed);
-        var start = _count;
-        var dst = start;
-        for (var i = 0; i < groups.Length; i++)
+        for (var z = move ? oldOffset : dst; z < oldOffset + oldCount; z++) ClearDeadRow(z);
+        if (move)
         {
-            var g = groups[i];
-            if (g is null) continue;
-            WriteRow(dst++, mapIndex, g);
+            _count = dst;
+            _stateOffsets[slot] = start;
+            _stateCapacities[slot] = needed;
         }
-        _count = dst;
         _liveCount += needed - oldCount;
-        _stateOffsets[slot] = start;
         _stateCounts[slot] = needed;
-        _stateCapacities[slot] = needed;
         _stateRevisions[slot] = ++_globalRevision;
         CompactIfHighSlack();
     }
 
-    private void WriteRow(int dst, int mapIndex, PopulationGroup g)
+    private void WriteRowLocked(int dst, int mapIndex, PopulationGroup g, int prior)
     {
         _stateMapIndex[dst] = mapIndex;
-        _cultureId[dst] = InternCulture(g.Culture);
-        _religionId[dst] = InternReligion(g.Religion);
-        _professionId[dst] = InternProfession(g.Profession);
+        _cultureId[dst] = ResolveIdLocked(_cultures, _cultureIndex, g.Culture, prior >= 0 ? _cultureId[prior] : (ushort)0);
+        _religionId[dst] = ResolveIdLocked(_religions, _religionIndex, g.Religion, prior >= 0 ? _religionId[prior] : (ushort)0);
+        _professionId[dst] = ResolveIdLocked(_professions, _professionIndex, g.Profession, prior >= 0 ? _professionId[prior] : (ushort)0);
         _classAndSector[dst] = PackClassAndSector(g.Class, g.Sector);
         _size[dst] = g.Size;
         _employment[dst] = g.Employment;
@@ -1011,7 +1045,8 @@ public sealed class PopulationSoA
         _stateExposed[slot] = 0;
         _stateRevisions[slot] = ++_globalRevision;
         CompactIfHighSlack();
-        return appended;
+        // Automatic compaction may have moved the appended row back into slot order.
+        return _stateOffsets[slot] + count;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1065,56 +1100,54 @@ public sealed class PopulationSoA
             if (monotonic && expected == _count) return;
         }
 
-        var n = _liveCount;
-        var nextMap = new int[n];
-        var nextCul = new ushort[n];
-        var nextRel = new ushort[n];
-        var nextPro = new ushort[n];
-        var nextCs = new byte[n];
-        var nextSize = new long[n];
-        var nextEmp = new float[n];
-        var nextWealth = new float[n];
-        var nextSol = new float[n];
-        var nextRad = new float[n];
+        // A grown state can be at the tail, ahead of still-live rows in slot
+        // order. Gather one full column before overwriting it. The largest
+        // element is a long, so one rental covers all ten numeric columns.
+        // Keep the existing growth room: allocating exact-length columns here
+        // forced a second full-world allocation on the very next relocation.
+        var buffer = ArrayPool<long>.Shared.Rent(_liveCount);
+        try
+        {
+            CompactColumn(_stateMapIndex, buffer);
+            CompactColumn(_cultureId, buffer);
+            CompactColumn(_religionId, buffer);
+            CompactColumn(_professionId, buffer);
+            CompactColumn(_classAndSector, buffer);
+            CompactColumn(_size, buffer);
+            CompactColumn(_employment, buffer);
+            CompactColumn(_wealth, buffer);
+            CompactColumn(_standardOfLiving, buffer);
+            CompactColumn(_radicalism, buffer);
+        }
+        finally { ArrayPool<long>.Shared.Return(buffer); }
 
         var cursor = 0;
         for (var s = 0; s < _stateCount; s++)
         {
-            var cnt = _stateCounts[s];
-            if (cnt <= 0)
-            {
-                _stateOffsets[s] = cursor;
-                _stateCapacities[s] = 0;
-                continue;
-            }
-            var oldOff = _stateOffsets[s];
-            Array.Copy(_stateMapIndex, oldOff, nextMap, cursor, cnt);
-            Array.Copy(_cultureId, oldOff, nextCul, cursor, cnt);
-            Array.Copy(_religionId, oldOff, nextRel, cursor, cnt);
-            Array.Copy(_professionId, oldOff, nextPro, cursor, cnt);
-            Array.Copy(_classAndSector, oldOff, nextCs, cursor, cnt);
-            Array.Copy(_size, oldOff, nextSize, cursor, cnt);
-            Array.Copy(_employment, oldOff, nextEmp, cursor, cnt);
-            Array.Copy(_wealth, oldOff, nextWealth, cursor, cnt);
-            Array.Copy(_standardOfLiving, oldOff, nextSol, cursor, cnt);
-            Array.Copy(_radicalism, oldOff, nextRad, cursor, cnt);
             _stateOffsets[s] = cursor;
-            _stateCapacities[s] = cnt;
-            cursor += cnt;
+            _stateCapacities[s] = _stateCounts[s];
+            cursor += _stateCounts[s];
         }
 
-        _stateMapIndex = nextMap;
-        _cultureId = nextCul;
-        _religionId = nextRel;
-        _professionId = nextPro;
-        _classAndSector = nextCs;
-        _size = nextSize;
-        _employment = nextEmp;
-        _wealth = nextWealth;
-        _standardOfLiving = nextSol;
-        _radicalism = nextRad;
         _count = cursor;
         _liveCount = cursor;
+        // Release genuinely excessive capacity after large-scale population folding.
+        if (_size.Length > InitialRowCapacity && cursor < _size.Length / 3)
+            ResizeRows(Math.Max(InitialRowCapacity, cursor + cursor / 4));
+    }
+
+    private void CompactColumn<T>(T[] column, long[] buffer) where T : unmanaged
+    {
+        var packed = MemoryMarshal.Cast<long, T>(buffer.AsSpan());
+        var cursor = 0;
+        for (var s = 0; s < _stateCount; s++)
+        {
+            var count = _stateCounts[s];
+            if (count == 0) continue;
+            column.AsSpan(_stateOffsets[s], count).CopyTo(packed.Slice(cursor, count));
+            cursor += count;
+        }
+        packed[..cursor].CopyTo(column);
     }
 
     /// <summary>

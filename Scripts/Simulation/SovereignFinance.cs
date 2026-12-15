@@ -287,7 +287,11 @@ public sealed class ManageDebtCommand : ICampaignCommand
             !MechanicFeatures.Allows(c, this)) return;
         SovereignFinance.NormalizeAccounts(c, n);
         if (Action == "borrow") SovereignFinance.Borrow(c, n, Amount);
-        else if (Action == "repay") SovereignFinance.Repay(n, Amount);
+        else if (Action == "repay")
+        {
+            float paid = SovereignFinance.Repay(n, Amount);
+            PoliticalMandates.RecordRepayment(c, n, paid);
+        }
         else if (Action == "arrears") SovereignFinance.PayArrears(n, Amount);
         else if (Action == "restructure") SovereignFinance.StartRestructuring(c, n);
         c.MarkStrategicChange();

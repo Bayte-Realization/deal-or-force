@@ -1410,6 +1410,21 @@ void fragment() {
         water = mix(water, water * 0.58, shore_edge * 0.38 * (1.0 - political.a));
         if (atlas_look > 0.5) {
             float sea_side = 1.0 - political.a;
+            // A continental wash printed beneath the surf. Two low-resolution
+            // alpha footprints of the existing plate follow islands, bays and
+            // modded coastlines even on phones with no bathymetric texture.
+            // Never use the country colours as depth or as a water tint.
+            vec2 chart_uv = vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0));
+            float chart_lod = max(1.0, log2(float(textureSize(political_map, 0).x) / 512.0));
+            float outer_bank = textureLod(political_map, chart_uv, chart_lod + 2.2).a;
+            float inner_bank = textureLod(political_map, chart_uv, chart_lod).a;
+            float wash = smoothstep(0.0, 0.54, outer_bank);
+            float shoal = smoothstep(0.01, 0.58, inner_bank);
+            float chart_weight = (1.0 - paper_mix) * sea_side;
+            vec3 ink_sea = water * vec3(0.58, 0.76, 1.03);
+            ink_sea = mix(ink_sea, look_sea_shelf * vec3(0.54, 0.93, 1.09), wash * 0.62);
+            ink_sea = mix(ink_sea, look_sea_coast * vec3(0.62, 1.08, 1.03), shoal * 0.65);
+            water = mix(water, ink_sea, chart_weight * (1.0 - 0.46 * ocean_depth_ready));
             float coast_drop = smoothstep(shore_band * 2.2, 0.0, abs(political.a - 0.5)) * sea_side;
             water = mix(water, look_coast_ink * 1.15, coast_drop * 0.24 * (1.0 - paper_mix * 0.5));
             float foam_fade = clamp(1.0 - id_span, 0.0, 1.0);
@@ -2153,6 +2168,16 @@ void fragment() {
     float country_wide_glow = (1.0 - smoothstep(border_pixels * 1.2, border_pixels * 8.5, cushion_pixels)) *
         cushion_gate * clamp(2.9 - pixel_texels * 0.80, 0.0, 1.0) * (1.0 - step(0.5, terrain_mode));
     vec3 saturated_nation = clamp(mix(vec3(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722))), political.rgb, 1.38) * 0.88, vec3(0.06), vec3(0.96));
+    // Keep analytic overlays literal. Warm the lit face of the political
+    // print, cool its shadow and let a little paper show through dense ink.
+    if (atlas_look > 0.5 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5) {
+        float tone = dot(base, vec3(0.2126, 0.7152, 0.0722));
+        float sunlit = smoothstep(0.062, 0.36, tone);
+        vec3 pigment = mix(vec3(tone), base, 1.075);
+        pigment *= mix(vec3(0.99, 1.04, 1.16), vec3(1.18, 1.12, 1.03), sunlit);
+        pigment += vec3(0.012, 0.014, 0.016) + sunlit * vec3(0.028, 0.019, 0.008);
+        base = mix(base, max(pigment, vec3(0.0)), political.a * (1.0 - paper_mix));
+    }
     vec3 cushioned = mix(base * 0.84, base * 0.34 + saturated_nation * 0.56, 0.62);
     base = mix(base, cushioned, country_cushion * max(detail_mix, 0.48) * political.a * 0.58);
     float frontier_quiet = ground_look ? 0.25 : 1.0;
@@ -2190,6 +2215,12 @@ void fragment() {
     // Full weight on the world map too: at 0.35 the frontier between two states was a hairline
     // under the province grid, and the strategic view lost the one line it is for.
     // One ink for every frontier: has_nation_border asks only whether the holder changes here.
+    // A slim reflected edge between the national ink and the print. The
+    // existing coverage field keeps its thickness stable at different zooms.
+    if (atlas_look > 0.5 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5) {
+        float bevel = country_inner_rim * political.a * (1.0 - paper_mix) * country_border_opacity;
+        base = mix(base, vec3(0.95, 0.85, 0.67), bevel * 0.14);
+    }
     base = mix(base, country_border_color,
         country_edge * max(detail_mix, country_border_far_weight) * political.a * country_border_opacity);
     if (atlas_look > 0.5)
@@ -2200,15 +2231,22 @@ void fragment() {
     // second idea of where a country ends - with a faint wash inside it so the outline reads
     // as a country rather than as a region that happens to be lit.
     float country_hit = step(0.0, highlighted_nation) * political.a;
-    float country_highlighted = (abs(near_nation - highlighted_nation) < 0.5 ? nation_cover
-        : abs(other_nation - highlighted_nation) < 0.5 ? (1.0 - nation_cover) : 0.0) * country_hit;
+    float picked_cover = abs(near_nation - highlighted_nation) < 0.5 ? nation_cover
+        : abs(other_nation - highlighted_nation) < 0.5 ? (1.0 - nation_cover) : 0.0;
+    float country_highlighted = picked_cover * country_hit;
     // Match Selected Region's crisp screen-pixel selection_ink outline and pale parchment interior
     // lift so an inspected country stays legible at every zoom on frontiers and coastlines.
     float selection_width = mix(1.0, look_selection_width, step(0.5, atlas_look));
     float highlight_px = selected_region_pixels * selection_width;
-    float highlight_edge = (1.0 - smoothstep(highlight_px, highlight_px + 0.8, nation_edge_pixels))
-        * has_nation_border
-        * (abs(near_nation - highlighted_nation) < 0.5 ? 1.0 : 0.0) * country_hit;
+    // Two edges need coverage. Clipping the outer side by a single owner ID
+    // produces steps even with a smooth distance field. The inner shoulder must
+    // fade before the 4x4 ID neighbourhood runs out of competing owners (1.5 cells).
+    // Reuse the existing votes, distances and frontier blend at zero extra reads.
+    float side_aa = clamp(nation_aa * 0.8, 0.015, 0.5);
+    float picked_side = smoothstep(0.5 - side_aa, 0.5 + side_aa, picked_cover);
+    float picked_reach = mix(1.0 - smoothstep(0.72, 1.5, nation_reach), 1.0, frontier_weight);
+    float highlight_edge = (1.0 - smoothstep(highlight_px - 0.35, highlight_px + 1.05, nation_edge_pixels))
+        * has_nation_border * picked_reach * picked_side * country_hit;
     // A line the player drew. Blue holds it, amber takes it, grey falls back to it.
     float plan = round(front.b * 4.0);
     vec3 plan_color = plan < 1.5 ? vec3(0.24, 0.56, 0.96)

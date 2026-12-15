@@ -88,7 +88,9 @@ public partial class DealOrForceGame
         ministryRow.AddThemeConstantOverride("separation", 12);
         body.AddChild(ministryRow);
         var ministry = StaffPortfolio(Delegation.Industry);
-        _productionDelegated = new CheckButton { Name = "IndustryMinistry", Text = Tr(ministry.Off) };
+        _productionDelegated = new CheckButton { Name = "IndustryMinistry", Text = Tr(ministry.Off),
+            CustomMinimumSize = new Vector2(0, StaffHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _productionDelegated.TooltipText = Ui.Tip(Tr(ministry.Tooltip));
         _productionDelegated.Toggled += delegated =>
         {
@@ -297,9 +299,9 @@ public partial class DealOrForceGame
         _productionSummary.Visible = false;
         var held = Delegation.Holds(player, Delegation.Industry);
         var ministry = StaffPortfolio(Delegation.Industry);
-        _productionDelegated.Disabled = observing || !ReferenceEquals(player, _campaign.Player);
+        _productionDelegated.Disabled = observing || !ReferenceEquals(player, _campaign.Player) || !Delegation.MayChange(_campaign);
         _productionDelegated.SetPressedNoSignal(held);
-        _productionDelegated.Text = Tr(held ? ministry.On : ministry.Off);
+        _productionDelegated.Text = StaffSwitchCaption(_campaign, held, ministry);
         _productionMinistryNote.Text = MinistryReports.Industry(player, _campaign.Defines.OutletEnabled);
         _productionMinistryNote.Visible = _productionMinistryNote.Text.Length > 0;
         foreach (var (pool, card) in _productionPoolCards)

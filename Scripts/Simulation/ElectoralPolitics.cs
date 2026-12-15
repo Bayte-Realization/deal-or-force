@@ -228,7 +228,9 @@ public static partial class ElectoralPolitics
         if (e.IncumbentName != executive.Name) e.IncumbentTerms = 0;
         e.IncumbentName = executive.Name;
         var ruling = PartyPolitics.RulingOf(n);
+        PoliticalCareers.Sync(c, n);
         var senior = PartyPolitics.Vote(c, n, e.Control, out var rulingVote);
+        PoliticalCareers.Result(c, n, senior, ruling);
         e.IncumbentVote = rulingVote;
         e.Round++; e.LastDay = c.ElapsedDays;
         n.NextElectionDay = c.ElapsedDays + Math.Max(1, Rulers.OfficeOf(n).TermDays);
@@ -242,10 +244,13 @@ public static partial class ElectoralPolitics
         else
         {
             PartyPolitics.Events[(int)PartyPolitics.PartyEvent.ElectionLost]++;
-            var candidate = Rulers.CandidatePool(c, n, 4).FirstOrDefault(p => p.Name != executive.Name);
-            e.Winner = candidate.Name ?? Rulers.GenerateName(n, e.Round + 3000, false, c.Seed, c);
-            e.WinnerTrait = candidate.TraitId ?? "reformer";
-            e.WinnerBirthYear = candidate.BirthYear != 0 ? candidate.BirthYear : c.Date.Year - 45;
+            if (!PoliticalCareers.Nominate(c, n, senior))
+            {
+                var candidate = Rulers.CandidatePool(c, n, 4).FirstOrDefault(p => p.Name != executive.Name);
+                e.Winner = candidate.Name ?? Rulers.GenerateName(n, e.Round + 3000, false, c.Seed, c);
+                e.WinnerTrait = candidate.TraitId ?? "reformer";
+                e.WinnerBirthYear = candidate.BirthYear != 0 ? candidate.BirthYear : c.Date.Year - 45;
+            }
             e.WinnerPartyId = senior.Id;
             e.TransferOnDay = c.ElapsedDays + Math.Clamp(c.Defines.ElectionHandoverDays, 1, 365);
             e.Result = "Opposition victory; handover pending";
@@ -295,6 +300,7 @@ public static partial class ElectoralPolitics
         {
             case ElectionAction.AcceptResult: Transfer(c, n); return;
             case ElectionAction.RefuseResult:
+                PoliticalCareers.Refused(c, n);
                 e.TransferOnDay = -1; e.Result = "Incumbent refused to leave"; e.WinnerPartyId = "";
                 e.DisputedUntilDay = c.ElapsedDays + 730; e.Control = Math.Min(1, e.Control + .08f);
                 Discontent(c, n, 1f); c.Chronicle.Record(c, "election_refused", n.Id, place: e.Winner);
@@ -349,6 +355,7 @@ public static partial class ElectoralPolitics
             if (!string.IsNullOrEmpty(e.WinnerPartyId) && PartyPolitics.ElectionsGovern(c, n)) PartyPolitics.FormGovernment(c, n, e.WinnerPartyId);
         }
         else Alternate(c, n);
+        PoliticalCareers.Sync(c, n);
         e.WinnerPartyId = "";
         NationalModifiers.Invalidate(n);
         c.Chronicle.Record(c, "election_transfer", n.Id, place: e.Winner); c.MarkStrategicChange();

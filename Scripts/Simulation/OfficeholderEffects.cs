@@ -184,6 +184,7 @@ public sealed class OfficeholderEffect
                 AppointedDay = nameNow == oldName && n.CabinetPeople.TryGetValue(Role, out var previous) ? previous.AppointedDay : c.ElapsedDays };
             n.LastCabinetChangeDay = c.ElapsedDays;
         }
+        if (state || government) PoliticalCareers.Sync(c, n);
         NationalModifiers.Invalidate(n); c.MarkStrategicChange();
     }
 

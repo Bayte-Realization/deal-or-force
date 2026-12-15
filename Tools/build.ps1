@@ -310,8 +310,7 @@ finally {
     $ErrorActionPreference = $previousPreference
     if ($exportExitCode -eq 0) {
         $checkedStage = Assert-BuildChild $stage
-        cmd /c ("rd /s /q `"{0}`"" -f $checkedStage) 2>$null
-        if (Test-Path -LiteralPath $checkedStage) { Remove-Item -LiteralPath $checkedStage -Recurse -Force -ErrorAction SilentlyContinue }
+        Remove-Item -LiteralPath $checkedStage -Recurse -Force -ErrorAction SilentlyContinue
         Write-Host "  isolated export staging removed" -ForegroundColor DarkGray
     } else {
         Write-Host "  isolated export project retained at $stage" -ForegroundColor DarkGray

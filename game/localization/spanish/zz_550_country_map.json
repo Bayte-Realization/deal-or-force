@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "Situar la capital en el mapa",
+  "editor.map.recipient": "Elegir destinatario en el mapa",
+  "editor.map.country": "Selecciona un país en el mapa para editarlo.",
+  "editor.map.toggle": "Selecciona una región para añadirla o quitarla. Vuelve a seleccionarla para deshacer el cambio.",
+  "editor.map.receive_hint": "Elige el país que recibirá las regiones.",
+  "editor.map.capital_hint": "Indica la ubicación de la capital en el mapa. Se conservará el nombre introducido.",
+  "editor.blank.new": "Mundo vacío",
+  "editor.blank.add_country": "Añadir país",
+  "editor.blank.add_region": "Añadir región",
+  "editor.blank.start": "Se conservarán el mapa y la fecha. Da nombre al primer país y a su región y pinta sus provincias en el mapa.",
+  "editor.blank.paint": "Antes de guardar, pinta al menos una provincia por región.",
+  "editor.blank.invalid": "Introduce ambos nombres y un código único de 3 a 8 letras latinas o dígitos. Empieza por una letra.",
+  "editor.blank.discard": "¿Crear un mundo vacío? Se perderán los cambios sin guardar de este borrador. Los escenarios guardados se conservarán.",
+  "editor.map.projection": "Globo / mapa"
+}

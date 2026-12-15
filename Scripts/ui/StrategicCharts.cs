@@ -89,7 +89,7 @@ public sealed partial class StrategicLineChart : Control
 
     public override void _Draw()
     {
-        var font = ThemeDB.FallbackFont;
+        var font = PresentationFonts.For("ui.charts");
         DrawStyleBox(InstrumentMaterials.Meter("surface.overlay", inset: true), new Rect2(Vector2.Zero, Size));
         DrawLine(new Vector2(1, 1), new Vector2(Size.X - 1, 1), Ui.Colour("surface.edge_top"), 1f);
         DrawRect(new Rect2(Vector2.Zero, Size), Ui.Colour("surface.line"), false, 1f);
@@ -392,7 +392,7 @@ public sealed partial class StrategicBarChart : Control
 
     public override void _Draw()
     {
-        var font = ThemeDB.FallbackFont;
+        var font = PresentationFonts.For("ui.charts");
         DrawStyleBox(InstrumentMaterials.Meter("surface.overlay", inset: true), new Rect2(Vector2.Zero, Size));
         DrawRect(new Rect2(Vector2.Zero, Size), Ui.Colour("surface.line"), false, 1f);
         DrawString(font, new Vector2(15, 24), _title, HorizontalAlignment.Left, -1, 16, Ui.Colour("text.accent"));

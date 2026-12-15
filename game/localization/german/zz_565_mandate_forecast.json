@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "Tilgung bis {0} des BIP möglich. Benötigt werden {1}.",
+  "mandate.outlook.deficit": "Über die Reserve hinaus sind nur {0} des BIP verfügbar. Nötig sind {1}.",
+  "mandate.outlook.prices": "Inflationsprognose bei jetzigem Kurs — {0}.",
+  "mandate.outlook.jobs": "Eine neue Fabrik passt in Budget und Zeitplan.",
+  "mandate.outlook.jobs_risk": "Geld oder Zeit für eine neue Fabrik könnten fehlen."
+}

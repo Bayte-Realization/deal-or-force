@@ -281,7 +281,8 @@ public static class FormableNations
     ///
     /// The comparison is the identity it still holds, not every province it has occupied.
     /// That identity is the bookmark ground of its tag, the ground of a state it has already
-    /// proclaimed, and the whole of a larger union it is already pursuing. A formable that
+    /// proclaimed, and the whole of a larger union it is already pursuing. An unfulfilled
+    /// project cannot veto a union that preserves and expands its actual heartland. A formable that
     /// covers that ground is the same country or a bigger one — a union, a restored greater
     /// state — and stays legal. A formable that leaves the heartland out, and is smaller by
     /// the land or by the people on it, is a great power taking a breakaway's name. A holder
@@ -304,6 +305,15 @@ public static class FormableNations
             ? cachedIdentity
             : CountryIdentity(campaign, nation, definition.Id);
         if (identity.Count == 0 || formable.IsSupersetOf(identity)) return false;
+        // A government may be pursuing a wider union when a different one becomes
+        // possible. Keep protection against a smaller name, a lateral renaming and
+        // generated restorations. The ordinary ownership, consent and cost checks
+        // still decide whether the larger country can actually be proclaimed.
+        if (string.IsNullOrEmpty(definition.Restores) && !string.IsNullOrEmpty(nation.ConsolidationProject))
+        {
+            var held = CountryIdentity(campaign, nation, definition.Id, includeProject: false);
+            if (held.Count > 0 && formable.IsProperSupersetOf(held)) return false;
+        }
         if (formable.Count < identity.Count) return true;
         return People(campaign, formable) < People(campaign, identity);
     }
@@ -351,7 +361,8 @@ public static class FormableNations
         return hash;
     }
 
-    internal static HashSet<int> CountryIdentity(Campaign campaign, Nation nation, string excludeDefinitionId = null)
+    internal static HashSet<int> CountryIdentity(Campaign campaign, Nation nation, string excludeDefinitionId = null,
+        bool includeProject = true)
     {
         if (campaign?.ProvinceMap is null || campaign.ProvinceController is null || nation is null)
             return new HashSet<int>();
@@ -362,8 +373,8 @@ public static class FormableNations
                          string.Equals(nation.FormedNationId, excludeDefinitionId, StringComparison.OrdinalIgnoreCase)
             ? nation.FormedNationId
             : "";
-        var key = (nation.Id, nation.MapIndex, nation.Tag ?? "", nation.FormedNationId ?? "",
-            nation.ConsolidationProject ?? "", excludeKey);
+        var project = includeProject ? nation.ConsolidationProject ?? "" : "";
+        var key = (nation.Id, nation.MapIndex, nation.Tag ?? "", nation.FormedNationId ?? "", project, excludeKey);
         var smallHash = map.ProvinceCount <= 256
             ? ComputeSmallMapHash(map.ProvinceToNation, campaign.ProvinceController, map.ProvinceCount)
             : 0UL;
@@ -408,8 +419,7 @@ public static class FormableNations
             else if (FormableRestorations.RestoredTag(nation.FormedNationId) is { } restored)
                 AddHeld(campaign, nation, FormableRestorations.Authored(campaign, restored), identity);
         }
-        if (!string.IsNullOrEmpty(nation.ConsolidationProject) &&
-            Find(campaign, nation.ConsolidationProject) is { } pursued)
+        if (project.Length > 0 && Find(campaign, project) is { } pursued)
             identity.UnionWith(PeacefulFormation.LandTerritory(campaign, pursued));
         if (identity.Count == 0)
         {

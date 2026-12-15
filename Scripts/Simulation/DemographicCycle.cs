@@ -181,7 +181,6 @@ public static class DemographicCycle
     // use larger batches to spread the worker hand-off cost over more regions.
     private const int StageRegions = 64;
     private const int UnboundedStageRegions = 256;
-    [ThreadStatic] private static List<ScenarioState> _dueStatesScratch;
     [ThreadStatic] private static CohortBatchScratch _cohortScratch;
 
     private sealed class CohortBatchScratch
@@ -224,8 +223,9 @@ public static class DemographicCycle
         var interval = Math.Clamp(defines.EconomyTickDays, 1, 365) / 365f;
         var states = campaign.States;
         var stateCount = states.Count;
-        var dueStates = _dueStatesScratch ??= new List<ScenarioState>(512);
-        dueStates.Clear();
+        // A suspended cycle can share its thread with another campaign, or resume on
+        // a different thread. Keep its work list with the iterator until disposal.
+        using var dueStates = new HeapPooledList<ScenarioState>(512);
         for (var index = 0; index < stateCount; index++)
         {
             var state = states[index];
@@ -236,12 +236,25 @@ public static class DemographicCycle
             }
         }
         if (dueStates.Count == 0) yield break;
+        if (Campaign.StageOverdue()) yield return 0;
 
         campaign.NationsByMapIndex();
         if (campaign.Nations.Count > 0) campaign.HasOwnedLand(campaign.Nations[0]);
         var soa = campaign.Population;
         soa.EnsureBound(states);
-        soa.FlushExposedStates(states);
+        if (Campaign.IsUnboundedStep)
+            soa.FlushExposedStates(states);
+        else
+        {
+            // A legacy list may require comparing every group. Only yield between
+            // complete regions, before the workers start reading population slices.
+            for (var first = 0; first < stateCount; first += StageRegions)
+            {
+                if (Campaign.StageOverdue()) yield return 0;
+                soa.FlushExposedRange(states, first, first + StageRegions);
+            }
+            if (Campaign.StageOverdue()) yield return 0;
+        }
         var kinTable = KinTable(campaign);
         var nationsByMap = campaign.NationsByMapIndex();
         var shield = PopulationFolding.Enabled(campaign) ? PopulationFolding.Prepare(campaign) : null;
@@ -268,7 +281,7 @@ public static class DemographicCycle
 
         for (var first = 0; first < dueCount; first += batchSize)
         {
-            if (first > 0 && Campaign.StageOverdue()) yield return 0;
+            if (Campaign.StageOverdue()) yield return 0;
             var last = Math.Min(first + batchSize, dueCount);
             var batchAppliedNative = false;
             var batchLen = last - first;
@@ -278,6 +291,7 @@ public static class DemographicCycle
                 Kernels.NativeKernelsLoader.EnableEconomyDemoDefault &&
                 Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconomyDemo))
             {
+                var tPackCoh = Kernels.KernelTelemetry.Begin();
                 var scratch = _cohortScratch ??= new CohortBatchScratch();
                 scratch.EnsureCapacity(batchLen);
                 var active = 0;
@@ -294,6 +308,7 @@ public static class DemographicCycle
                     scratch.Old[active] = state.OldShare;
                     active++;
                 }
+                Kernels.KernelTelemetry.EndPack(Kernels.KernelId.DemoStepCohorts, tPackCoh);
 
                 try
                 {
@@ -412,9 +427,13 @@ public static class DemographicCycle
                 CommitOverflowsAndDelta(batchLiveDelta);
             }
         }
+        if (Campaign.StageOverdue()) yield return 0;
         soa.CompactIfHighSlackPublic();
-        dueStates.Clear();
-        if (anyChanged) Aggregate(campaign);
+        if (anyChanged)
+        {
+            if (Campaign.StageOverdue()) yield return 0;
+            Aggregate(campaign);
+        }
     }
 
     /// <summary>
@@ -1077,9 +1096,13 @@ public static class DemographicCycle
         var refOld = campaign.Defines.DemographyReferenceOldShare;
 
         var nationCount = nations.Count;
-        if (Kernels.NativeKernelsLoader.EnableDemoAggregateDefault &&
-            Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconomyDemo))
+        if (!Kernels.NativeKernelsLoader.EnableDemoAggregateDefault)
         {
+            Kernels.KernelTelemetry.RecordFallback(Kernels.KernelId.DemoAggregateNations, Kernels.KernelFallbackReason.FlagDisabled, 0, nationCount);
+        }
+        else if (Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconomyDemo))
+        {
+            var tPackAgg = Kernels.KernelTelemetry.Begin();
             var scratch = _aggregateScratch ??= new AggregateScratch();
             scratch.EnsureNations(nationCount);
             var offsets = scratch.StateOffsets;
@@ -1109,6 +1132,7 @@ public static class DemographicCycle
                     pos++;
                 }
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.DemoAggregateNations, tPackAgg);
 
             if (Kernels.NativeEconomyDemoKernels.TryAggregateNations(
                     nationCount,
@@ -1132,6 +1156,7 @@ public static class DemographicCycle
                     scratch.OutDeaths.AsSpan(0, nationCount),
                     scratch.OutMigration.AsSpan(0, nationCount)))
             {
+                var tApplyAgg = Kernels.KernelTelemetry.Begin();
                 for (var n = 0; n < nationCount; n++)
                 {
                     var nation = nations[n];
@@ -1144,6 +1169,7 @@ public static class DemographicCycle
                     nation.ReviewDeaths = scratch.OutDeaths[n];
                     nation.ReviewNetMigration = scratch.OutMigration[n];
                 }
+                Kernels.KernelTelemetry.EndApply(Kernels.KernelId.DemoAggregateNations, tApplyAgg);
                 return;
             }
         }

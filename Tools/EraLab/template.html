@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deal or Force · Смена эпох</title>
+<style>
+*{box-sizing:border-box}html{background:#101b22;color:#e8e4d7;font:16px/1.53 system-ui,sans-serif}
+body{margin:auto;max-width:1130px;padding:clamp(18px,4vw,48px)}
+header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+small,b,label{color:#e6c786;font-weight:550}small{font-size:12px;letter-spacing:1.75px}
+h1,h2,.num{font-family:Georgia,serif;font-weight:normal;line-height:1.12;margin:9px 0}
+h1{font-size:clamp(32px,4vw,55px)}h2{font-size:clamp(23px,2.4vw,30px)}.num{font-size:56px;color:#edce8c}
+p{margin:.5em 0;max-width:78ch}.sub,footer{color:#adbec4;font-size:14px}
+nav{margin:23px 0}label{flex:1;min-width:min(100%,285px)}
+select{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;background:#1a2b36;color:#f8f4e8;border:1px solid #536775;border-radius:4px;padding:11px 8px}
+input{width:100%;margin:12px 0;accent-color:#e6c786;cursor:ew-resize}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+article{border-top:2px solid #ac925e;background:#1b2b34;padding:21px 22px;min-width:0}
+article p{font-size:15px}article small{font-size:11px}aside{padding:10px 0 17px}
+.chart{margin-top:16px;background:#eee7d6;color:#293d43;padding:22px;border-radius:2px}
+.chart b{color:#13665b}.chart h2{margin-top:0}.key{font-size:14px;display:flex;gap:15px;flex-wrap:wrap}
+svg{display:block;width:100%;height:166px;margin:12px 0 0;overflow:visible}
+footer{padding-top:18px}progress{width:100%;height:10px;accent-color:#8bc4af;display:block;margin:14px 0}
+</style>
+<header><div><small>DEAL OR FORCE　·　ПРОЕКТ 0.11</small><h1>Как меняется эпоха</h1></div><div class="num" id="year"></div></header>
+<p class="sub">Эксперимент с вымышленной страной. Выберите условия и передвигайте год. Все даты на графике показывают конец года.</p>
+<nav>
+<label>Мировая обстановка
+<select id="world"><option>Рынки открываются</option><option>Блоки сохраняются</option><option>Блоки сохраняются, есть крайний срок</option></select></label>
+<label>Стратегия развития
+<select id="policy"><option>Сначала передовые порты</option><option>Связать с портами внутренние области</option></select></label>
+</nav>
+<aside><input type="range" min="1986" max="2024" value="1994" id="time" aria-label="Год"><div class="line sub"><span>1986</span><span>2005</span><span>2024</span></div></aside>
+<main aria-live="polite">
+<article><small>01　МИРОВЫЕ ПРАВИЛА</small><h2 id="era"></h2><progress id="blend" max="100"></progress><p id="why"></p><p class="sub" id="signs"></p></article>
+<article><small>02　ТЕХНОЛОГИИ СТРАНЫ</small><h2 id="country"></h2><progress id="know" max="100"></progress><p id="science"></p><p class="sub">Ступень растёт при освоении 60% взвешенного набора технологий. Уже полученные знания сохраняются.</p></article>
+<article><small>03　РЕШЕНИЕ ИГРОКА</small><h2 id="choice"></h2><p id="payoff"></p><p class="sub" id="ai"></p></article>
+</main>
+<div class="chart">
+<h2>Кто получил доступ к новой инфраструктуре</h2>
+<div class="key"><b id="port"></b><strong id="land" style="color:#9e4a29"></strong><span>Доля предприятий в регионе</span></div>
+<svg viewBox="0 0 1000 170" preserveAspectRatio="none" role="img" aria-label="Внедрение в портах и внутренних областях во времени">
+<path d="M0 5H1000M0 85H1000M0 165H1000" stroke="#cbc5b7" fill="none"/>
+<path id="gap" fill="#227567" opacity=".11"/><path id="l1" stroke="#13665b" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>
+<path id="l2" stroke="#9e4a29" stroke-dasharray="7 4" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>
+<path id="now" stroke="#25383e" vector-effect="non-scaling-stroke" stroke-width="1.5"/>
+</svg><div class="line"><span>1986</span><strong id="delta"></strong><span>2024</span></div>
+</div>
+<footer>Условная модель на 39 лет. Правила перехода рассчитаны в C# с недельным шагом. Сигналы, коэффициенты внедрения и подсказки для ИИ придуманы для опыта. Это не прогноз и не запись прохождения.</footer>
+<script>
+const runs=/*RUNS*/, el=id=>document.getElementById(id),set=(id,s)=>el(id).textContent=s;
+function render(){
+const mode=+el('world').selectedIndex,plan=+el('policy').selectedIndex,t=el('time').value-1986;
+const series=runs[mode*2+plan], [year,era,stage,blend,forced,signs,t8,t9,port,land]=series[t];
+set('year',year);set('era',['Поздняя холодная война','Глобализация','Многополярный мир'][era-7]);
+el('blend').value=blend;set('why',era===7?'Сохраняются блоковые ограничения. Для перехода нужны два мировых признака.':((forced&(1<<era))?'Сработал крайний срок. ':'Накопились два признака. ')+'Новые правила вошли в силу на '+blend+'%.');
+set('signs',era===9?'Последняя ступень этой модели.':(era===7?(signs?'Открытие рынков началось. Для перехода не хватает второго признака — международных связей.':'Мир ждёт открытия рынков и роста международных связей.'):(signs?'Новые центры силы появились. Их рынки пока зависимы.':'Следующий переход зависит от появления самостоятельных центров силы.')));
+set('country',['Отраслевая автоматизация','Связанные рынки','Цифровые платформы'][stage-7]);
+el('know').value=stage===7?t8:stage===8?t9:100;set('science',stage===9?'Доступна последняя ступень опыта.':'К следующей ступени освоено '+el('know').value+'% технологий.');
+let split=port-land;
+set('choice',stage===7?'Куда вложить первый капитал?':era===7?'Искать партнёра внутри блока':split>30?'Кого оставил позади порт?':'Расширять сеть поставщиков');
+set('payoff',stage===7?'Ускорить исследования в порту или заранее связать его с глубинкой. Сравните стратегии в 1994 и 2020 годах.':era===7?'Новые знания уже есть. Пока внешние рынки закрыты, предприятия медленнее принимают новые стандарты.':split>30?'Выгоды сосредоточены у моря. Субсидии на подключение предприятий внутри страны могут сократить разрыв.':'Связь с внутренними районами позволяет вовлечь в экспорт больше производителей.');
+set('ai',stage===7?'ИИ может обменять доступ к рынку на обучение.':era===7?'ИИ предложит совместный стандарт для соседей.':split>30?'ИИ предложит вложиться в транзит через соседний порт.':'ИИ предложит соглашение о взаимном доступе к рынкам.');
+set('port','Порты '+port+'%');set('land','Внутренние районы '+land+'%');set('delta','Разрыв '+split+' п. п.');
+const pts=j=>series.map((r,i)=>(1000*i/38)+','+(165-r[j]*1.6));
+for(const [id,d] of [['l1','M'+pts(8).join('L')],['l2','M'+pts(9).join('L')],['gap','M'+pts(8).concat(pts(9).reverse()).join('L')+'Z'],['now','M'+(1000*t/38)+' 0v170']])el(id).setAttribute('d',d);
+}
+for (const id of ['time','world','policy'])el(id).oninput=render;render()
+</script></html>

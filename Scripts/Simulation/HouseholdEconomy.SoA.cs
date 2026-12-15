@@ -72,6 +72,7 @@ public static partial class HouseholdEconomy
             Kernels.NativeKernelsLoader.EnableEconomyDemoDefault &&
             Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconomyDemo))
         {
+            var tPackHh = Kernels.KernelTelemetry.Begin();
             var scratch = _householdScratch ??= new HouseholdScratch();
             scratch.EnsureCapacity(count);
             for (var i = 0; i < count; i++)
@@ -86,6 +87,7 @@ public static partial class HouseholdEconomy
                 scratch.Sol[i] = sol[row];
                 scratch.Radicalism[i] = rad[row];
             }
+            Kernels.KernelTelemetry.EndHouseholdPack(tPackHh, fromSoa: true);
 
             if (Kernels.NativeEconomyDemoKernels.TryHouseholdGroups(
                     count,
@@ -117,6 +119,7 @@ public static partial class HouseholdEconomy
                     out var outStress,
                     out var livingSum))
             {
+                var tApplyHh = Kernels.KernelTelemetry.Begin();
                 s.NonBuildingJobs = outNonBuildingJobs;
                 s.EmploymentTarget = outEmpTarget;
                 s.BasicNeedsCoverage = outBasicNeeds;
@@ -130,6 +133,7 @@ public static partial class HouseholdEconomy
                     rad[row] = scratch.Radicalism[i];
                 }
                 s.StandardOfLiving = M.Lerp(s.StandardOfLiving, (float)(livingSum / s.Population), .08f);
+                Kernels.KernelTelemetry.EndApply(Kernels.KernelId.EconHouseholdGroups, tApplyHh);
                 handledGroups = true;
             }
         }

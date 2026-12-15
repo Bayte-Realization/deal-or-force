@@ -16,7 +16,9 @@ public partial class DealOrForceGame
 
     private void BuildRecruitmentWorkbench()
     {
-        _recruitmentLayer = FullLayer("Recruitment"); _hudLayer.AddChild(_recruitmentLayer);
+        _recruitmentLayer = FullLayer("Recruitment");
+        _recruitmentLayer.Hide();
+        _hudLayer.AddChild(_recruitmentLayer);
         var shade = new ColorRect { Color = Ui.Colour("surface.overlay"), MouseFilter = MouseFilterEnum.Stop };
         _recruitmentLayer.AddChild(shade); shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var panel = TexturedPanel(_recruitmentLayer); panel.Name = "RecruitmentWorkbench";

@@ -1,5 +1,7 @@
 # Deal or Force — Mod & Scenario Templates / Шаблоны модов и сценариев
 
+[Baltic atlas · Карта и интерфейс](atlas_style/README.md) — a small terrain and interface palette overlay / небольшой пример настройки рельефа и цветов.
+
 Folders inside `mods/_templates/` are skipped automatically by `ModLoader` (because `_templates` starts with `_`).
 Copy any template into `mods/<your_mod_id>/` (or `Documents/Bayte Realization/Deal or Force/mods/<your_mod_id>/`),
 set a unique lowercase `"id"` in `manifest.json`, and change `"enabled": true`.

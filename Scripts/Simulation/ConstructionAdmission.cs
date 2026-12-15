@@ -78,7 +78,12 @@ public static class BuildingRules
 
     public static string Refusal(Campaign c, Nation n, BuildingKind kind)
     {
-        if (!Rules.TryGetValue(Key(BuildingCatalog.IdOf(kind)), out var rule)) return "";
+        if (c?.HistoricalEra is { Continuous: true })
+        {
+            string reason = Availability.Refusal(c, n, Availability.Buildings, kind.ToString());
+            if (reason.Length > 0) return reason;
+        }
+        if (Rules.Count == 0 || !Rules.TryGetValue(Key(BuildingCatalog.IdOf(kind)), out var rule)) return "";
         if (!rule.Enabled) return Loc.Get("This building is disabled by the scenario.");
         var today = new HistoricalDate(c.Date.Year, c.Date.Month, c.Date.Day);
         if (rule.From is { } from && today.DayNumber < from.DayNumber)

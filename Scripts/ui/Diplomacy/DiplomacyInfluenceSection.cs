@@ -15,6 +15,8 @@ namespace DealOrForce;
 /// </summary>
 internal static class DiplomacyInfluenceSection
 {
+    internal readonly record struct PlayerSwaySummary(int ProgrammesRun, int SpheresHeld, float Load);
+
     private static int _programmesOpenFor = -1;
     private static readonly Dictionary<(int Target, int Kind), string> PartyChoice = new();
     private static readonly string[] SourceKeys =
@@ -24,28 +26,86 @@ internal static class DiplomacyInfluenceSection
         "shell.sway.source_identity", "shell.sway.source_esteem"
     };
 
+    internal static bool UseTouchTargets =>
+        DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true || InterfaceScale.CompactCanvas;
+
+    internal static float TouchButtonHeight(float desktopHeight) => UseTouchTargets ? 44f : desktopHeight;
+
+    internal static float WeeklyCreditFromSummary(Campaign world, SwayProgramme p, in PlayerSwaySummary summary)
+    {
+        if (world is null || p is null || !(p.PoliticalPoints > 0f)) return 0f;
+        return p.PoliticalPoints * (1f + MathF.Max(0f, world.Defines.SphereUpkeep) * summary.SpheresHeld);
+    }
+
+    /// <summary>
+    /// Computes active programmes, spheres held, and capacity load (plus optional outgoing stakes)
+    /// in a single scan of <see cref="ForeignSway.Held"/> instead of 3+ separate world scans.
+    /// </summary>
+    internal static PlayerSwaySummary ComputePlayerSummary(
+        Campaign world, int actorId, List<(Nation Target, SwayStake Stake)> outgoing = null)
+    {
+        outgoing?.Clear();
+        if (world is null || actorId < 0) return default;
+        var held = ForeignSway.Held(world).Of(actorId);
+        if (held is null || held.Count == 0) return default;
+        var programmes = 0;
+        var spheres = 0;
+        var load = 0f;
+        var thresholdsOn = ForeignSway.ThresholdsOn(world);
+        for (var i = 0; i < held.Count; i++)
+        {
+            var target = world.NationById(held[i]);
+            if (target is null) continue;
+            var stake = ForeignSway.StakeOf(target, actorId);
+            if (stake is not null)
+            {
+                if (stake.Programmes != 0)
+                    programmes += System.Numerics.BitOperations.PopCount((uint)stake.Programmes);
+                if (stake.Tier == 3)
+                    spheres++;
+                if (outgoing is not null && (stake.Stake >= 1f || stake.Programmes != 0))
+                    outgoing.Add((target, stake));
+            }
+            if (thresholdsOn)
+                load += ForeignSway.UpkeepOf(world, target, actorId);
+        }
+        return new PlayerSwaySummary(programmes, spheres, load);
+    }
+
     public static void Populate(
         VBoxContainer host, Campaign world, Nation player, Nation nation,
         bool isOwn, bool observing, Func<string, int, Color, Label> makeText,
-        Func<string, string, Color?, VBoxContainer> makeField, Action onMutated)
+        Func<string, string, Color?, VBoxContainer> makeField, Action onMutated,
+        Action fitNewRows = null, bool dedicatedPage = false,
+        Func<IEnumerable<Nation>, string, Func<Nation, string>, Control> makeChips = null)
     {
-        if (host is null || world is null || nation is null || !ForeignSway.Enabled(world)) return;
+        if (host is null || world is null || nation is null) return;
+        if (!ForeignSway.Enabled(world))
+        {
+            if (!dedicatedPage) return;
+            var disabledCard = makeField(Loc.Get("shell.sway.header").ToUpper(Loc.Culture), "", Ui.Colour("text.caption"));
+            disabledCard.AddChild(WrappedNote(Loc.Get("dip.influence.disabled"), Ui.Colour("text.muted"), 12));
+            return;
+        }
 
         if (isOwn)
         {
-            if (nation.SwayStakes is not { Count: > 0 } stakes) return;
-            var card = makeField(Loc.Get("shell.sway.foreign_header").ToUpper(Loc.Culture),
-                stakes.Count.ToString(CultureInfo.InvariantCulture), Ui.Colour("state.info"));
-            var sorted = new List<SwayStake>(stakes);
-            sorted.Sort((a, b) => a.Stake != b.Stake ? b.Stake.CompareTo(a.Stake) : a.Actor.CompareTo(b.Actor));
-            foreach (var stake in sorted) AddStakeRow(card, world, stake, mine: false, makeText);
+            PopulateOwn(world, nation, makeText, makeField, dedicatedPage, makeChips);
+            return;
+        }
+
+        if (!ForeignSway.IsCountry(world, nation))
+        {
+            if (!dedicatedPage) return;
+            var nonCountry = makeField(Loc.Get("shell.sway.header").ToUpper(Loc.Culture), "", Ui.Colour("text.caption"));
+            nonCountry.AddChild(WrappedNote(Loc.Get("dip.influence.movement_empty"), Ui.Colour("text.muted"), 12));
             return;
         }
 
         var list = nation.SwayStakes;
         var mine = player is null ? null : ForeignSway.StakeOf(nation, player.Id);
-        var hasProgrammes = !observing && player is not null && ForeignSway.ProgrammesOn(world) && ForeignSway.IsCountry(world, nation);
-        if (list is not { Count: > 0 } && mine is null && !hasProgrammes) return;
+        var hasProgrammes = !observing && player is not null && ForeignSway.ProgrammesOn(world);
+        if (!dedicatedPage && list is not { Count: > 0 } && mine is null && !hasProgrammes) return;
 
         var seesAll = observing || CampaignIntel.PlayerCanInspect(world, nation.Id);
         var largest = ForeignSway.Largest(nation);
@@ -67,7 +127,7 @@ internal static class DiplomacyInfluenceSection
 
         foreach (var stake in shown) AddStakeRow(section, world, stake, stake == mine, makeText);
         if (shown.Count == 0)
-            section.AddChild(makeText(Loc.Get("shell.sway.yours_none"), 12, Ui.Colour("text.muted")));
+            section.AddChild(WrappedNote(Loc.Get(player is null ? "dip.influence.no_stakes_yet" : "shell.sway.yours_none"), Ui.Colour("text.muted"), 12));
         if (!seesAll)
             section.AddChild(WrappedNote(Loc.Get("shell.sway.others_hidden"), Ui.Colour("text.caption"), 11));
 
@@ -86,7 +146,90 @@ internal static class DiplomacyInfluenceSection
         }
 
         if (hasProgrammes)
-            BuildProgrammesAndAsks(section, world, player, nation, mine, onMutated);
+            BuildProgrammesAndAsks(section, world, player, nation, mine, onMutated, fitNewRows, dedicatedPage);
+    }
+
+    private static void PopulateOwn(
+        Campaign world, Nation ownNation, Func<string, int, Color, Label> makeText,
+        Func<string, string, Color?, VBoxContainer> makeField, bool dedicatedPage,
+        Func<IEnumerable<Nation>, string, Func<Nation, string>, Control> makeChips)
+    {
+        var outgoing = new List<(Nation Target, SwayStake Stake)>();
+        var summary = ComputePlayerSummary(world, ownNation.Id, outgoing);
+        outgoing.Sort((a, b) =>
+        {
+            var aProg = a.Stake.Programmes != 0 ? 1 : 0;
+            var bProg = b.Stake.Programmes != 0 ? 1 : 0;
+            if (aProg != bProg) return bProg.CompareTo(aProg);
+            if (a.Stake.Tier != b.Stake.Tier) return b.Stake.Tier.CompareTo(a.Stake.Tier);
+            if (a.Stake.Stake != b.Stake.Stake) return b.Stake.Stake.CompareTo(a.Stake.Stake);
+            return a.Target.Id.CompareTo(b.Target.Id);
+        });
+
+        var places = ForeignSway.Places(ownNation);
+        var thresholdsOn = ForeignSway.ThresholdsOn(world);
+        var capacity = thresholdsOn ? ForeignSway.Capacity(world, ownNation) : 0f;
+        var outAside = thresholdsOn
+            ? $"{Fmt.Number(summary.Load, "0.#")} / {Fmt.Number(capacity, "0.#")}"
+            : $"{summary.ProgrammesRun}/{places}";
+        var outCard = makeField(Loc.Get("dip.influence.outgoing_header").ToUpper(Loc.Culture), outAside, Ui.Colour("state.info"));
+        outCard.AddChild(WrappedNote(
+            Loc.Format("shell.sway.places_fmt", summary.ProgrammesRun, places, summary.SpheresHeld),
+            Ui.Colour("text.body_soft"), 12));
+        if (thresholdsOn)
+        {
+            outCard.AddChild(WrappedNote(
+                Loc.Format("shell.sway.capacity_fmt", Fmt.Number(summary.Load, "0.#"), Fmt.Number(capacity, "0.#")),
+                Ui.Colour("text.caption"), 11));
+        }
+
+        if (outgoing.Count == 0)
+        {
+            outCard.AddChild(WrappedNote(Loc.Get("dip.influence.outgoing_none"), Ui.Colour("text.muted"), 12));
+        }
+        else if (makeChips is not null)
+        {
+            var limit = dedicatedPage ? outgoing.Count : Math.Min(outgoing.Count, 12);
+            var targets = new List<Nation>(limit);
+            var stakeByTarget = new Dictionary<int, SwayStake>(limit);
+            for (var i = 0; i < limit; i++)
+            {
+                targets.Add(outgoing[i].Target);
+                stakeByTarget[outgoing[i].Target.Id] = outgoing[i].Stake;
+            }
+            string Suffix(Nation t)
+            {
+                if (!stakeByTarget.TryGetValue(t.Id, out var st)) return "";
+                var pts = Fmt.Number(st.Stake, "0");
+                var tierPart = st.Tier >= 2 ? " · " + ShellCountrySwayView.TierName(st.Tier) : "";
+                var progCnt = st.Programmes == 0 ? 0 : System.Numerics.BitOperations.PopCount((uint)st.Programmes);
+                return progCnt > 0
+                    ? $" · {pts}{tierPart} ({progCnt})"
+                    : $" · {pts}{tierPart}";
+            }
+            outCard.AddChild(makeChips(targets, Loc.Get("dip.influence.outgoing_none"), Suffix));
+        }
+        else
+        {
+            foreach (var (target, stake) in outgoing)
+                outCard.AddChild(WrappedNote($"{target.DisplayName} ({target.Tag}) · {Fmt.Number(stake.Stake, "0")}", Ui.Colour("text.body_soft"), 12));
+        }
+
+        var stakes = ownNation.SwayStakes;
+        var foreignCount = stakes?.Count ?? 0;
+        var foreignCard = makeField(Loc.Get("shell.sway.foreign_header").ToUpper(Loc.Culture),
+            foreignCount.ToString(CultureInfo.InvariantCulture),
+            Ui.Colour(foreignCount > 0 ? "state.info" : "text.muted"));
+        if (stakes is { Count: > 0 })
+        {
+            var sorted = new List<SwayStake>(stakes);
+            sorted.Sort((a, b) => a.Stake != b.Stake ? b.Stake.CompareTo(a.Stake) : a.Actor.CompareTo(b.Actor));
+            foreach (var stake in sorted) AddStakeRow(foreignCard, world, stake, mine: false, makeText);
+        }
+        else
+        {
+            foreignCard.AddChild(WrappedNote(Loc.Get("dip.influence.foreign_none"), Ui.Colour("text.muted"), 12));
+        }
     }
 
     private static void AddStakeRow(VBoxContainer card, Campaign world, SwayStake stake, bool mine, Func<string, int, Color, Label> makeText)
@@ -143,30 +286,78 @@ internal static class DiplomacyInfluenceSection
     }
 
     private static void BuildProgrammesAndAsks(
-        VBoxContainer section, Campaign world, Nation player, Nation nation, SwayStake mine, Action onMutated)
+        VBoxContainer section, Campaign world, Nation player, Nation nation, SwayStake mine,
+        Action onMutated, Action fitNewRows, bool dedicatedPage)
     {
         var running = mine?.Programmes ?? 0;
         var count = System.Numerics.BitOperations.PopCount((uint)running);
-        var open = _programmesOpenFor == nation.Id;
+        var open = dedicatedPage || _programmesOpenFor == nation.Id;
         var toggle = StyleActionBtn("DiplomacySwayToggle",
             count > 0 ? Loc.Format("shell.sway.programmes_fmt", count) : Loc.Get("shell.sway.programmes_button"),
             disabled: false, primary: count > 0, tip: Loc.Get("shell.sway.programmes_hint"));
+        toggle.CustomMinimumSize = new Vector2(0, TouchButtonHeight(32f));
         section.AddChild(toggle);
 
         var list = new VBoxContainer { Name = "DiplomacySwayList", Visible = open, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         list.AddThemeConstantOverride("separation", 5);
         section.AddChild(list);
 
+        if (open) PopulateProgrammeRows(list, world, player, nation, mine, onMutated);
+
         var targetId = nation.Id;
         toggle.Pressed += () =>
         {
-            list.Visible = !list.Visible;
-            _programmesOpenFor = list.Visible ? targetId : -1;
+            if (list.Visible)
+            {
+                _programmesOpenFor = -1;
+                list.Visible = false;
+                return;
+            }
+
+            _programmesOpenFor = targetId;
+            if (list.GetChildCount() != 0)
+            {
+                list.Visible = true;
+                return;
+            }
+
+            // The dossier's read lock ended before this click. On contention let
+            // the normal guarded refresh handle the request using the open ID.
+            if (!world.TryEnterRead(0, true))
+            {
+                onMutated?.Invoke();
+                return;
+            }
+            try
+            {
+                if (!ReferenceEquals(world.Player, player) || world.ObserverMode ||
+                    !ForeignSway.ProgrammesOn(world) || !ForeignSway.IsCountry(world, nation))
+                {
+                    _programmesOpenFor = -1;
+                    return;
+                }
+                PopulateProgrammeRows(list, world, player, nation, ForeignSway.StakeOf(nation, player.Id), onMutated);
+            }
+            finally { world.ExitRead(); }
+            list.Visible = true;
+            fitNewRows?.Invoke();
         };
+    }
+
+    // Keep party selection, eligibility checks and their UI out of the collapsed
+    // path. In particular a dossier visit should not initialise every ask.
+    private static void PopulateProgrammeRows(
+        VBoxContainer list, Campaign world, Nation player, Nation nation, SwayStake mine, Action onMutated)
+    {
+        var targetId = nation.Id;
+        var running = mine?.Programmes ?? 0;
+        var summary = ComputePlayerSummary(world, player.Id);
+        var btnH = TouchButtonHeight(30f);
+        var partyW = UseTouchTargets ? 44f : 36f;
 
         var placesLine = WrappedNote(Loc.Format("shell.sway.places_fmt",
-            ForeignSway.ProgrammesRun(world, player.Id), ForeignSway.Places(player),
-            ForeignSway.SpheresHeld(world, player.Id)), Ui.Colour("text.caption"), 11);
+            summary.ProgrammesRun, ForeignSway.Places(player),
+            summary.SpheresHeld), Ui.Colour("text.caption"), 11);
         list.AddChild(placesLine);
 
         var d = world.Defines;
@@ -186,7 +377,7 @@ internal static class DiplomacyInfluenceSection
                 ? Loc.Format("shell.sway.price_once_fmt", Fmt.Money(ForeignSway.OneOffMoney(d, p, player, nation)),
                     on && mine is not null ? mine.InvestmentWeeksLeft : p.Weeks)
                 : Loc.Format("shell.sway.price_weekly_fmt", Fmt.Money(ForeignSway.WeeklyMoney(d, p, player, nation)),
-                    Fmt.Number(ForeignSway.WeeklyCredit(world, p, player.Id), "0.##"));
+                    Fmt.Number(WeeklyCreditFromSummary(world, p, summary), "0.##"));
             if (on)
                 priceTxt += mine is { UnpaidWeeks: > 0 } && !p.Timed
                     ? " · " + Loc.Format("shell.sway.unpaid_fmt", mine.UnpaidWeeks)
@@ -218,7 +409,8 @@ internal static class DiplomacyInfluenceSection
                     var key = (targetId, p.Index);
                     var nextBtn = StyleActionBtn("DiplomacySwayParty_" + p.Id, Loc.Get("shell.sway.party_next"),
                         disabled: false, primary: false, tip: Loc.Get("shell.sway.party_next_hint"));
-                    nextBtn.CustomMinimumSize = new Vector2(36, 28);
+                    nextBtn.CustomMinimumSize = new Vector2(partyW, btnH);
+                    nextBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                     nextBtn.Pressed += () => { _programmesOpenFor = targetId; PartyChoice[key] = nextParty; onMutated?.Invoke(); };
                     row.AddChild(nextBtn);
                 }
@@ -226,10 +418,13 @@ internal static class DiplomacyInfluenceSection
 
             var action = on ? SwayAction.Stop : SwayAction.Start;
             var refusal = ForeignSway.Refusal(world, player.Id, targetId, action, p.Id, partyId);
+            if (refusal.Length > 0)
+                col.AddChild(WrappedNote(refusal, Ui.Colour("state.warning"), 10));
             var btn = StyleActionBtn("DiplomacySwayProg_" + p.Id, Loc.Get(on ? "shell.sway.stop" : "shell.sway.start"),
                 disabled: refusal.Length > 0, primary: !on && refusal.Length == 0,
                 tip: refusal.Length > 0 ? refusal : ShellCountrySwayView.ProgrammeName(p));
-            btn.CustomMinimumSize = new Vector2(92, 28);
+            btn.CustomMinimumSize = new Vector2(92f, btnH);
+            btn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             var progId = p.Id;
             var capturedParty = partyId;
             btn.Pressed += () =>
@@ -245,14 +440,15 @@ internal static class DiplomacyInfluenceSection
         if (!ForeignSway.ThresholdsOn(world) || InfluenceAsks.All.Count == 0) return;
         list.AddChild(WrappedNote(Loc.Get("shell.sway.asks_header"), Ui.Colour("text.accent"), 12));
         list.AddChild(WrappedNote(Loc.Format("shell.sway.capacity_fmt",
-            Fmt.Number(ForeignSway.Load(world, player.Id), "0.#"),
+            Fmt.Number(summary.Load, "0.#"),
             Fmt.Number(ForeignSway.Capacity(world, player), "0.#")), Ui.Colour("text.caption"), 11));
 
         foreach (var ask in InfluenceAsks.All)
         {
             if (ask.AfterBackedCoupDays > 0) continue;
-            if (ask.Result != InfluenceAsk.Counterweight && ForeignSway.StakeOf(nation, player.Id) is null) continue;
-            if (InfluenceAsks.Check(world, player, nation, ask, out _) == InfluenceRefusal.Era) continue;
+            if (ask.Result != InfluenceAsk.Counterweight && mine is null) continue;
+            var status = InfluenceAsks.Check(world, player, nation, ask, out _);
+            if (status == InfluenceRefusal.Era) continue;
 
             var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
             row.AddThemeConstantOverride("separation", 6);
@@ -269,13 +465,19 @@ internal static class DiplomacyInfluenceSection
                 col.AddChild(WrappedNote(Loc.Format("shell.sway.readiness_fmt",
                     Fmt.Number(readiness, "0.00"), Fmt.Number(ask.MinReadiness, "0.00")),
                     Ui.Colour(readiness >= ask.MinReadiness ? "state.positive" : "text.caption"), 11));
+                var price = ShellCountrySwayView.RefusalPrice(ask);
+                if (price.Length > 0)
+                    col.AddChild(WrappedNote(Loc.Format("shell.sway.refusal_price_fmt", price), Ui.Colour("text.caption"), 10));
             }
 
-            var refusal = InfluenceAsks.Refusal(world, player.Id, targetId, ask.Id);
+            var refusal = status == InfluenceRefusal.None ? "" : InfluenceAsks.Refusal(world, player.Id, targetId, ask.Id);
+            if (refusal.Length > 0)
+                col.AddChild(WrappedNote(refusal, Ui.Colour("state.warning"), 10));
             var askBtn = StyleActionBtn("DiplomacySwayAsk_" + ask.Id, Loc.Get("shell.sway.ask_button"),
                 disabled: refusal.Length > 0, primary: refusal.Length == 0,
                 tip: refusal.Length > 0 ? refusal : ShellCountrySwayView.AskName(ask));
-            askBtn.CustomMinimumSize = new Vector2(92, 28);
+            askBtn.CustomMinimumSize = new Vector2(92f, btnH);
+            askBtn.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             var askId = ask.Id;
             askBtn.Pressed += () =>
             {

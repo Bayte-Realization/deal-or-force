@@ -597,10 +597,14 @@ public static class TradeNetwork
         var activeBuyers = work.ActiveBuyers;
         var affinityValues = work.AffinityValues;
 
-        if (Kernels.NativeKernelsLoader.EnableTradeDefault &&
-            Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
+        if (!Kernels.NativeKernelsLoader.EnableTradeDefault)
+        {
+            Kernels.KernelTelemetry.RecordFallback(Kernels.KernelId.TradeComputeAffinity, Kernels.KernelFallbackReason.FlagDisabled, 0, (long)activeBuyerCount * stride);
+        }
+        else if (Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
             Kernels.NativeTradeArena.ForCampaign(campaign, Math.Max(4096, Math.Max(activeBuyerCount, stride) + 64)) is { } arena)
         {
+            var tPackTradeAff = Kernels.KernelTelemetry.Begin();
             var neededPairs = activeBuyerCount * stride;
             if (work.NativeBuyerIds.Length < activeBuyerCount)
             {
@@ -655,6 +659,7 @@ public static class TradeNetwork
                     DeterministicParallel.ForRange(campaign, start, end, PackAffinityRows, minItems: 8);
                 if (end < activeBuyerCount && Campaign.StageOverdue()) yield return 0;
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.TradeComputeAffinity, tPackTradeAff);
 
             bool nativeOk;
             using (SimProfiler.Measure("    mkt:trade"))
@@ -1824,11 +1829,15 @@ public static class TradeNetwork
         var slots = work.DistanceSlots;
         if (!fullRebuild && dirty.Count == 0) yield break;
 
-        if (Kernels.NativeKernelsLoader.EnableTradeDefault &&
-            Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
+        if (!Kernels.NativeKernelsLoader.EnableTradeDefault)
+        {
+            Kernels.KernelTelemetry.RecordFallback(Kernels.KernelId.TradeUpdateDistances, Kernels.KernelFallbackReason.FlagDisabled, 0, trading.Count);
+        }
+        else if (Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
             trading.Count > 0 &&
             Kernels.NativeTradeArena.ForCampaign(campaign, Math.Max(4096, work.DistanceSlotCount + 64)) is { } arena)
         {
+            var tPackDist = Kernels.KernelTelemetry.Begin();
             var tCount = trading.Count;
             if (work.NativeDistSlotIds.Length < tCount)
             {
@@ -1865,6 +1874,7 @@ public static class TradeNetwork
                         work.NativeDirtyIndices[dirtyCount++] = k;
                 }
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.TradeUpdateDistances, tPackDist);
             bool ok;
             using (SimProfiler.Measure("    mkt:trade"))
             using (SimProfiler.Measure("      trade:distance"))

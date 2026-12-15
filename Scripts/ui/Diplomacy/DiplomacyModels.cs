@@ -24,4 +24,12 @@ internal sealed class DiplomacyRow
     public Label Opinion;
     public Label Stance;
     public Nation Nation;
+
+    // Cached layout shaping inputs so repeated repaint/comfort/resize passes skip redundant TextServer shaping.
+    public string LastFitName;
+    public string LastFitIdentity;
+    public string LastFitStance;
+    public bool LastFitStanceVisible;
+    public int LastFitWidthBucket = -1;
+    public int LastFitFontKey = -1;
 }

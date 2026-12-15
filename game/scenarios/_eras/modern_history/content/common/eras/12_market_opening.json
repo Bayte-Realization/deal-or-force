@@ -1,0 +1,16 @@
+{
+  "market_opening": {
+    "Electronics":  { "era": "cold_war",    "earlier": "ConsumerGoods",       "share": 0.30 },
+    "RareEarths":   { "era": "cold_war",    "earlier": "IndustrialMaterials", "share": 0.05 },
+    "Lithium":      { "era": "cold_war",    "earlier": "IndustrialMaterials", "share": 0.05 },
+    "Uranium":      { "era": "total_war",   "earlier": "Energy",              "share": 0.10 },
+    "Aluminium":    { "era": "imperialism", "earlier": "IndustrialMaterials", "share": 0.35 },
+    "Bauxite":      { "era": "imperialism", "earlier": "IronOre",             "share": 0.12 },
+    "NaturalGas":   { "era": "imperialism", "earlier": "Energy",              "share": 0.20 },
+    "Oil":          { "era": "imperialism", "earlier": "Energy",              "share": 0.25 },
+    "Phosphates":   { "era": "industrial",  "earlier": "Food",                "share": 0.05 },
+    "Fertiliser":   { "era": "industrial",  "earlier": "Food",                "share": 0.12 },
+    "Machinery":    { "era": "revolutions", "earlier": "IndustrialMaterials", "share": 0.25 },
+    "Chemicals":    { "era": "revolutions", "earlier": "ConsumerGoods",       "share": 0.10 }
+  }
+}

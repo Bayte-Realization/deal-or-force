@@ -19,7 +19,7 @@ $checks = @{
     'README.ru.md' = 'Версия \*\*PortAlpha ' + $expectedDisplay + '\*\*'
     'docs/BUILDING.md' = 'Current game release: \*\*PortAlpha ' + $expectedDisplay + '\*\*'
     'docs/BUILDING_RU.md' = 'Актуальный выпуск игры: \*\*PortAlpha ' + $expectedDisplay + '\*\*'
-    'Tools/Launcher/MainWindow.xaml.cs' = 'NewsReleaseChip\.Text = GameBuildInfo\.VersionLabel;'
+    'Tools/Launcher/MainWindow.xaml.cs' = 'VersionLabel\.Text = GameBuildInfo\.VersionLabel;'
 }
 foreach ($file in $checks.Keys | Sort-Object) {
     if ([IO.File]::ReadAllText((Join-Path $ProjectRoot $file)) -notmatch $checks[$file]) {

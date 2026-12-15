@@ -25,6 +25,12 @@ uint32_t dof_kernels_abi_version(void);
 uint32_t dof_kernels_simd_level(void);
 uint32_t dof_kernels_capabilities(void);
 
+/* Capability bit 13. Owner array contains count+1 entries, starts slot_count+1,
+ * IDs count. Zero return means success. Buffers must not overlap. */
+int32_t dof_scenario_territories_v1(
+    const uint16_t* owners, int32_t count, int32_t slot_count,
+    int32_t* starts, int32_t* ids);
+
 DofProvinceGraph* dof_graph_create_v1(
     uint32_t province_count,
     const uint32_t* csr_offsets,

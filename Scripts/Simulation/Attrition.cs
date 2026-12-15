@@ -477,9 +477,9 @@ public static class Attrition
                 : defines.ArmyRebuildIntervalDays;
             if ((campaign.ElapsedDays + nation.Id) % interval != 0) continue;
 
-            // A player who has taken the army's size into their own hands is left to it: no
-            // formation raised on their treasury, none stood down from under them.
-            if (nation.IsHuman && !Delegation.Holds(nation, Delegation.Army)) continue;
+            var mayRecruit = Delegation.ComputerRuns(nation, Delegation.Army);
+            var mayReduce = Delegation.ComputerRuns(nation, Delegation.Demobilisation);
+            if (!mayRecruit && !mayReduce) continue;
 
             // The establishment follows the country's own budget, and it follows it slowly:
             // an army is not raised or sent home in a fortnight, and a target that jumped
@@ -495,7 +495,7 @@ public static class Attrition
             var liveWars = Warfare.LiveWars(campaign);
             for (var wi = 0; wi < liveWars.Count; wi++)
                 if (!liveWars[wi].Ended && liveWars[wi].Involves(nation.Id)) { fighting = true; break; }
-            if (!nation.IsHuman && !fighting && strength > nation.EstablishedDivisions * defines.ArmyPeaceDisbandMargin)
+            if (mayReduce && !fighting && strength > nation.EstablishedDivisions * defines.ArmyPeaceDisbandMargin)
             {
                 var surplus = MathF.Max(1f, strength - nation.EstablishedDivisions);
                 var threatened = nation.WarPlanTargetId >= 0 || AiStatecraft.Threatened(campaign, nation);
@@ -505,6 +505,7 @@ public static class Attrition
                     continue;
                 }
             }
+            if (!mayRecruit) continue;
             // Over the wartime margin and not short of the front: do not raise further.
             if (fighting && strength > nation.EstablishedDivisions * defines.ArmyDisbandMargin &&
                 strength >= warNeed) continue;

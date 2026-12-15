@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace DealOrForce.Simulation;
 
@@ -29,6 +31,7 @@ public static class PlayerSettings
     private static readonly Dictionary<string, JsonElement> Values = new(StringComparer.Ordinal);
     private static string _directory;
     private static bool _loaded;
+    private static Task _pendingWrite = Task.CompletedTask;
 
     /// <summary>
     /// Where the file lives. Godot hands this in, because `user://` is the engine's idea and
@@ -37,6 +40,7 @@ public static class PlayerSettings
     /// </summary>
     public static void UseDirectory(string directory)
     {
+        FlushPendingWrites();
         var existed = !string.IsNullOrEmpty(directory) &&
                       File.Exists(System.IO.Path.Combine(directory, FileName));
         _directory = directory;
@@ -133,6 +137,13 @@ public static class PlayerSettings
 
     public static void Set(string key, string value) => Write(key, JsonSerializer.Serialize(value ?? ""));
 
+    // Called on the game thread like Set. Only the durable write of a detached snapshot
+    // runs on a worker, so marking a tutorial step never waits for the storage device.
+    public static void SetDeferred(string key, string value) =>
+        Write(key, JsonSerializer.Serialize(value ?? ""), defer: true);
+
+    public static void FlushPendingWrites() => _pendingWrite.GetAwaiter().GetResult();
+
     /// <summary>Forget one answer, so the option goes back to whatever the game defaults to.</summary>
     public static void Clear(string key)
     {
@@ -140,28 +151,47 @@ public static class PlayerSettings
         if (Values.Remove(key)) Save();
     }
 
-    private static void Write(string key, string json)
+    private static void Write(string key, string json, bool defer = false)
     {
         Load();
         try
         {
-            Values[key] = JsonDocument.Parse(json).RootElement.Clone();
+            using var document = JsonDocument.Parse(json);
+            Values[key] = document.RootElement.Clone();
         }
         catch (Exception exception)
         {
             DiagnosticLogs.Write("errors", $"SETTINGS_UNWRITABLE_VALUE key={key} error={exception.Message}");
             return;
         }
-        Save();
+        if (!defer)
+        {
+            Save();
+            return;
+        }
+
+        var path = Path;
+        if (path is null) return;
+        var directory = _directory;
+        var snapshot = new Dictionary<string, JsonElement>(Values, StringComparer.Ordinal);
+        _pendingWrite = _pendingWrite.ContinueWith(_ => SaveSnapshot(directory, path, snapshot),
+            CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
 
     private static void Save()
     {
         var path = Path;
         if (path is null) return;
+        // All writers share one .tmp file. An older snapshot must never supersede a Set or Clear.
+        FlushPendingWrites();
+        SaveSnapshot(_directory, path, Values);
+    }
+
+    private static void SaveSnapshot(string directory, string path, Dictionary<string, JsonElement> values)
+    {
         try
         {
-            Directory.CreateDirectory(_directory);
+            Directory.CreateDirectory(directory);
             // Written beside the file and moved over it. Written in place, a game killed in the middle (a
             // phone does that to a game in the background) or a full disk left an empty file, and every
             // setting the player had made was gone at the next start.
@@ -171,7 +201,7 @@ public static class PlayerSettings
                 using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
                 {
                     writer.WriteStartObject();
-                    foreach (var entry in Values)
+                    foreach (var entry in values)
                     {
                         writer.WritePropertyName(entry.Key);
                         entry.Value.WriteTo(writer);

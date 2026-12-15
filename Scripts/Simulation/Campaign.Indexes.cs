@@ -417,6 +417,11 @@ public sealed partial class Campaign
         if (politicalOverrides > 0) PoliticalOverridesApplied = politicalOverrides;
         // A scenario that brings its own world lays its own map over that: its regions to their owners,
         // the ground of the countries it does not have to their heirs, and its own province rows.
+        // In a complete historical partition an absent modern country is only
+        // a placeholder. Clear inherited gaps before applying the authored table.
+        var historicalGround = OwnWorld && _pendingProvinceOwner is null &&
+            ScenarioFlags?.Contains(ScenarioWorld.AuthoritativeProvinces) == true;
+        if (historicalGround) UnclaimedLand.ApplyToGround(this, topology, ProvinceController);
         if (_pendingProvinceOwner is null) ScenarioWorldBuilder.LayOnGround(this, topology, ProvinceController);
         // The regions a mod's new countries list for themselves, the more particular word than the political map.
         NewCountries.LayOnGround(this, topology, ProvinceController);
@@ -432,7 +437,7 @@ public sealed partial class Campaign
         // And where history says nobody owns the land, nobody does - whatever the raster
         // painted there. Before the region list is reconciled with the ground below, which
         // would otherwise hand the region straight back to the raster's owner.
-        UnclaimedLand.ApplyToGround(this, topology, ProvinceController);
+        if (!historicalGround) UnclaimedLand.ApplyToGround(this, topology, ProvinceController);
         // And where history says somebody else's troops hold a region, they do (Gaza).
         HeldGround.ApplyToGround(this, topology, ProvinceController);
         // And ground held by arrangement - Baikonur, Guantanamo - from the first look, not the first day.
@@ -490,7 +495,10 @@ public sealed partial class Campaign
         // before regions could be split heals here instead of staying wrong for ever.
         StatePartition.RepartitionWorld(this);
         StatePartition.Reunify(this);
-        opening?.KeepControlledFigures(this);
+        if (historicalGround && opening is not null)
+            EconomySystem.SettleHistoricalGround(this, topology);
+        else
+            opening?.KeepControlledFigures(this);
 
         if (savedTopologyMatches && RepairDiminishedRestorationsAfterAttach)
             FormableRestorations.RepairDiminishedIdentities(this);

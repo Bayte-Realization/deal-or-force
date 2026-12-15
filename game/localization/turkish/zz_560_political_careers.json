@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "Lidere güveni artırmak için hükûmetin sözünü yerine getirin.",
+  "careers.title": "Kişiler ve partiler",
+  "careers.leaders": "Siyasi kariyerler",
+  "careers.intro": "Parti liderlerini seçimlerde, iktidarda ve muhalefette izleyin. Rekabetçi seçimlerde lidere duyulan güven partinin oylarını etkiler.",
+  "careers.intro_mandate": "Hükûmet enflasyon, borç veya istihdam konusunda halka söz verebilir. Sonuç, lidere güveni ve iktidar partisinin birliğini etkiler.",
+  "careers.read_only": "Siyasi kariyerleri açmak için bir ülkenin yönetimini üstlenin ve devlet işlerine girin.",
+  "careers.enable": "Siyasi kariyerleri aç…",
+  "careers.confirm_body": "Siyasi kariyerler bu oyunun sonuna dek tüm ülkelerde etkin olur. Seçiminiz kayıt dosyalarında saklanır.",
+  "careers.confirm": "Bu oyun için aç",
+  "careers.await": "Henüz kayıtlı lider yok. İlk kayıtlar oyun içinde bir haftayı bulabilir.",
+  "careers.age": "Yaş {0}",
+  "careers.service": "Dönem {0}   ·   Görevde geçen gün {1}   ·   Zafer {2}   ·   Yenilgi {3}",
+  "careers.trust": "Lidere güven",
+  "careers.support": "Parti desteği",
+  "careers.cohesion": "Parti birliği",
+  "careers.vote": "Liderin partinin temel oy sayısına etkisi {0}. Bu göreli bir değişimdir.",
+  "careers.history": "Siyasi geçmiş",
+  "careers.no_history": "Henüz kayıtlı olay yok."
+}

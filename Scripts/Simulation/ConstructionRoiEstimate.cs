@@ -58,7 +58,7 @@ public static class ConstructionRoiEstimate
         var commodityVaDelta = (netCommodityAfter - netCommodityBefore) * scale;
 
         var servicesBefore = EconomyValueAdded.RegionServicesValueAdded(campaign, nation, state);
-        var servicesAfter = EconomyValueAdded.RegionServicesValueAdded(campaign, nation, state, plusOne: kind);
+        var servicesAfter = EconomyValueAdded.RegionServicesValueAdded(campaign, nation, state, kind, out var localStaffing);
         var servicesVaDelta = (servicesAfter - servicesBefore) * scale;
 
         var existing = state.Buildings.GetValueOrDefault(kind);
@@ -75,7 +75,7 @@ public static class ConstructionRoiEstimate
             ? MathF.Min(999f, cost / annualNet)
             : float.PositiveInfinity;
 
-        var bottleneck = DetectBottleneck(campaign, nation, state, kind, def, uses, needs, jobsCreated, diminishingFactor);
+        var bottleneck = DetectBottleneck(campaign, nation, state, kind, def, uses, needs, jobsCreated, localStaffing, diminishingFactor);
 
         return new ConstructionRoiResult(
             Building: kind,
@@ -101,6 +101,7 @@ public static class ConstructionRoiEstimate
         List<(Commodity Good, float Amount)> uses,
         List<Commodity> needs,
         float jobsCreated,
+        float localStaffing,
         float diminishingFactor)
     {
         if (def.NeedsWater && Waterfront.Yield(campaign, state.MapIndex, kind) < 0.25f)
@@ -130,7 +131,7 @@ public static class ConstructionRoiEstimate
         if (scarceGood is { } missing && worstSat < 0.72f)
             return Loc.Format("roi.bottleneck.input_shortage", Loc.Get(CommodityCatalog.Get(missing).Name));
 
-        if (jobsCreated > 0.01f && nation.EmployedShare > 0f && nation.EmployedShare < 0.72f)
+        if (jobsCreated > 0f && (localStaffing < 0.72f || nation.EmployedShare is > 0f and < 0.72f))
             return Loc.Get("roi.bottleneck.labour_shortage");
 
         if (diminishingFactor < 0.78f)

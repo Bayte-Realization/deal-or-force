@@ -9,8 +9,20 @@ that is written down.
 ## Flags from Wikimedia Commons
 
 Downloaded from Wikimedia Commons and resampled to the game's flag height.
-Only public-domain and free Creative Commons files were taken; anything
-else was skipped rather than used.
+The following rows document individual files. The conversion from SVG to PNG
+and scaling for the game are changes to the originals. Adapted images remain
+under the licence listed for each one. The licence for an image covers that
+image. This table is incomplete and is not a clearance of the entire pack.
+
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ·
+[CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) ·
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) ·
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) ·
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+For the three Cross of Burgundy conversions below we use the CC BY-SA 3.0
+option. See the [original and contributor history](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg#filehistory).
 
 | Game file | Commons file | Licence | Author |
 |---|---|---|---|
@@ -95,7 +107,7 @@ else was skipped rather than used.
 | `flag_culture_basque_nationalism.png` | [Flag of the Basque Country.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Basque_Country.svg) | CC BY-SA 2.5 | Daniele Schirmo aka Frankie688 |
 | `flag_culture_bassa.png` | [Flag of Grand Bassa County.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Grand_Bassa_County.svg) | Public domain | Original: Presidentially-appointed Grand Bassa County flag committee Vector: Fry1989 |
 | `flag_culture_batak.png` | [Flag of Batak RWB.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Batak_RWB.svg) | Public domain | Christian Advs Sltg |
-| `flag_culture_bavarian.png` | [Flag of Bavaria (lozengy).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bavaria_%28lozengy%29.svg) | Public domain | diese Datei: Jwnabd |
+| `flag_culture_bavarian.png` | [Flag of Bavaria (lozengy).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bavaria_%28lozengy%29.svg) | CC BY-SA 3.0 | Jwnabd (file artwork, official flag also identified as PD) |
 | `flag_culture_beja.png` | [Flag of the Beja Congress.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Beja_Congress.svg) | Public domain | MrPenguin20 |
 | `flag_culture_belizean.png` | [Flag of Belize.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Belize.svg) | Public domain | Caleb Moore |
 | `flag_culture_bemba.png` | [Flag of the Bemba people.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Bemba_people.svg) | Public domain | Vectorization: Mrmw |
@@ -291,7 +303,7 @@ else was skipped rather than used.
 | `flag_esp_absolute_monarchy.png` | [Flag of Spain (1785–1873, 1875–1931).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Spain_%281785%E2%80%931873%2C_1875%E2%80%931931%29.svg) | CC BY-SA 3.0 | previous version User:Ignaciogavira ; current version HansenBCN , designs from SanchoPanza |
 | `flag_esp_communism.png` | [Flag of the Communist Party of Spain (1930s).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Communist_Party_of_Spain_%281930s%29.svg) | CC0 | Partido Comunista de España Martufellon (vector) |
 | `flag_esp_socialism.png` | [Flag of the Second Spanish Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Second_Spanish_Republic.svg) | Public domain | Marcos Felipe &amp; Valadrem ; SanchoPanzaXXI |
-| `flag_esp_traditionalism.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | Public domain | Ningyou . |
+| `flag_esp_traditionalism.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | CC BY-SA 3.0 | Ningyou and contributors |
 | `flag_est_communism.png` | [Flag of the Estonian Soviet Socialist Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Estonian_Soviet_Socialist_Republic.svg) | Public domain | First-uploaded SVG file versions authored by Urmas , Nokka |
 | `flag_eth_1986.png` | [Flag of Ethiopia (1975-1987).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_(1975%E2%80%931987).svg) | Public domain | Johannes Rossel |
 | `flag_eth_absolute_monarchy.png` | [Flag of Ethiopia (1897-1936).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Ethiopia_%281897-1936%29.svg) | Public domain | Oren neu dag |
@@ -322,7 +334,7 @@ else was skipped rather than used.
 | `flag_formable_greater_somalia.png` | [Flag of Somalia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Somalia.svg) | Public domain | see upload history |
 | `flag_formable_gulf_union.png` | [Flag of the Cooperation Council for the Arab States of the Gulf.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Cooperation_Council_for_the_Arab_States_of_the_Gulf.svg) | Public domain | Rico Shen |
 | `flag_formable_iberia_greater.png` | [Flag of the Hispanicity.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Hispanicity.svg) | CC BY-SA 3.0 | Rastrojo |
-| `flag_formable_iberian_union.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | Public domain | Ningyou. |
+| `flag_formable_iberian_union.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | CC BY-SA 3.0 | Ningyou and contributors |
 | `flag_formable_indochinese_federation.png` | [Flag of French Indochina.svg](https://commons.wikimedia.org/wiki/File:Flag_of_French_Indochina.svg) | Public domain | noUSERname |
 | `flag_formable_italia_unita.png` | [Flag of Italy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg) | Public domain | See below. |
 | `flag_formable_kalmar_union.png` | [Flag of the Kalmar Union.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kalmar_Union.svg) | Public domain | ThrashedParanoid |
@@ -358,9 +370,9 @@ else was skipped rather than used.
 | `flag_formable_west_indies_federation.png` | [Flag of the West Indies Federation.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_West_Indies_Federation.svg) | Public domain | Stepshep |
 | `flag_formable_yugoslavia.png` | [Flag of Yugoslavia (1918–1941).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Yugoslavia_%281918%E2%80%931941%29.svg) | Public domain | Fibonacci |
 | `flag_formable_yugoslavia_communism.png` | [Flag of Yugoslavia (1946–1992).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Yugoslavia_%281946%E2%80%931992%29.svg) | Public domain | Flag designed by Đorđe Andrejević-Kun [3] SVG coding: Zscout370 |
-| `flag_fra_absolute_monarchy.png` | [Pavillon royal de la France.svg](https://commons.wikimedia.org/wiki/File:Pavillon_royal_de_la_France.svg) | CC BY-SA 3.0 | Oren neu dag ( talk ) |
+| `flag_fra_absolute_monarchy.png` | [Royal flag of France.svg](https://commons.wikimedia.org/wiki/File:Royal_flag_of_France.svg) | CC BY-SA 3.0 | Oren neu dag ( talk ) |
 | `flag_fra_provisional_government.png` | [Flag of Free France (1940-1944).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Free_France_(1940-1944).svg) | Public domain | See File history below for details. |
-| `flag_fra_traditionalism.png` | [Pavillon royal de la France.svg](https://commons.wikimedia.org/wiki/File:Pavillon_royal_de_la_France.svg) | CC BY-SA 3.0 | Oren neu dag ( talk ) |
+| `flag_fra_traditionalism.png` | [Royal flag of France.svg](https://commons.wikimedia.org/wiki/File:Royal_flag_of_France.svg) | CC BY-SA 3.0 | Oren neu dag ( talk ) |
 | `flag_frc.png` | [Flag of the FARC-EP.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_FARC-EP.svg) | CC BY-SA 3.0 | MrPenguin20 |
 | `flag_frt.png` | [Flag of FRETILIN (East Timor).svg](https://commons.wikimedia.org/wiki/File:Flag_of_FRETILIN_(East_Timor).svg) | Public domain | Thommy |
 | `flag_gbr_absolute_monarchy.png` | [Royal Standard of the United Kingdom.svg](https://commons.wikimedia.org/wiki/File:Royal_Standard_of_the_United_Kingdom.svg) | CC BY-SA 4.0 | Own work |
@@ -392,7 +404,7 @@ else was skipped rather than used.
 | `flag_ideology_socialism.png` | [Socialist red flag.svg](https://commons.wikimedia.org/wiki/File:Socialist_red_flag.svg) | Public domain | User:R-41 |
 | `flag_ideology_technocratic_rule.png` | [TechnocracyMonad.svg](https://commons.wikimedia.org/wiki/File:TechnocracyMonad.svg) | Public domain | Tsuruya |
 | `flag_ideology_theocratic_rule.png` | [Flag of the Papal States (1825-1870).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Papal_States_%281825-1870%29.svg) | CC BY-SA 3.0 | Tibetan Pop Rocks |
-| `flag_ideology_traditionalism.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | Public domain | Ningyou . |
+| `flag_ideology_traditionalism.png` | [Flag of Cross of Burgundy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cross_of_Burgundy.svg) | CC BY-SA 3.0 | Ningyou and contributors |
 | `flag_idn_absolute_monarchy.png` | [Majapahit fictitious flag.svg](https://commons.wikimedia.org/wiki/File:Majapahit_fictitious_flag.svg) | Public domain | Inayubhagya |
 | `flag_idn_communism.png` | [Flag of the Communist Party of Indonesia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Communist_Party_of_Indonesia.svg) | Public domain | PKI |
 | `flag_idn_theocratic_rule.png` | [Flag of Nahdlatul Ulama.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Nahdlatul_Ulama.svg) | Public domain | Nahdlatul Ulama |

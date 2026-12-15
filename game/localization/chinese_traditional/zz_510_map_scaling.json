@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "自動",
+  "map.upscale.help": "低於 100% 時，自動模式在 Forward+ 下使用 FSR 1，其他模式使用雙線性過濾。灰色選項需要其他算繪器、引擎版本或顯示卡。驅動模式下地圖維持 100%。請在驅動程式中開啟 RSR 或 NIS 並降低螢幕解析度。",
+  "map.upscale.driver": "驅動程式 · RSR / NIS",
+  "map.upscale.nis_strength": "NIS 銳利度",
+  "map.upscale.nis_help": "在電腦上，NIS 可將地圖從 50–100% 放大。文字和選單維持完整解析度。",
+  "map.upscale.unavailable": "目前的算繪器、引擎版本或顯示卡不支援。",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

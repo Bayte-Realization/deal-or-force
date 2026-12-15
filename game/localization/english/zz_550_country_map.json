@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "Place capital on map",
+  "editor.map.recipient": "Choose recipient on map",
+  "editor.map.country": "Select a country on the map to edit it.",
+  "editor.map.toggle": "Select a region to add it or remove it. Select it again to undo.",
+  "editor.map.receive_hint": "Select the country that will receive the regions.",
+  "editor.map.capital_hint": "Select the capital’s location on the map. Its name stays as entered.",
+  "editor.blank.new": "Blank world",
+  "editor.blank.add_country": "Add country",
+  "editor.blank.add_region": "Add region",
+  "editor.blank.start": "Keep the map and date. Name the first country and region, then paint their provinces on the map.",
+  "editor.blank.paint": "Paint at least one province in each region before saving.",
+  "editor.blank.invalid": "Enter both names and a unique code of 3–8 Latin letters or digits, starting with a letter.",
+  "editor.blank.discard": "Start a blank world? Creating it will discard unsaved changes to this draft. Saved scenarios stay intact.",
+  "editor.map.projection": "Globe / map"
+}

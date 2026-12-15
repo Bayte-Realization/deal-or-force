@@ -7,6 +7,8 @@ namespace DealOrForce;
 
 public partial class DealOrForceGame
 {
+    private ScenarioEntry _workshopEntry;
+
     private void OpenWhateverWasAskedFor()
     {
         var wanted = MainMenuScene.Wanted;
@@ -37,7 +39,11 @@ public partial class DealOrForceGame
             case MenuIntent.Multiplayer: OpenNetworkMultiplayer(); break;
             case MenuIntent.Scenarios:
                 _authorScenarioId = MainMenuScene.WantedScenarioId;
-                OpenScenarioLibrary();
+                var action = MainMenuScene.WantedScenarioAction;
+                var entry = _workshopEntry;
+                _workshopEntry = null;
+                if (action == ScenarioAction.Play) OpenScenarioLibrary();
+                else RunScenarioAction(action, entry, null);
                 break;
             case MenuIntent.Settings: ShowSettings(); break;
             // Opened directly - from the editor, or by a scene reload - so there is nothing

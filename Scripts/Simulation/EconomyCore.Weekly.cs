@@ -164,7 +164,7 @@ public static partial class EconomySystem
         nation.Productivity = M.Clamp(nation.Productivity * (1f + conditions / 52f), 0.15f, 4f);
 
         SecularCycle.Week(campaign, nation, atWar);
-        UpdateNationGdpFromProduction(campaign, nation);
+        UpdateNationGdpFromProduction(campaign, nation, states);
 
         var focusRadicalism = cabinet.Radicalism + government.Radicalism + ideology.Radicalism;
         var cycleRadicalism = (macroWave < -0.15f ? (-macroWave - 0.15f) * 0.0022f : 0f) + sclerosis * 0.0010f;
@@ -231,7 +231,7 @@ public static partial class EconomySystem
     // per-state RegionalIntermediateBurn / RegionalValueAdded) are read from buildings and markets, not from
     // cohorts, so they need no PopulationGroup; the cohort side of the week runs on PopulationSoA
     // (EconomyCore.SoA.cs, HouseholdEconomy.SoA.cs).
-    private static void UpdateNationGdpFromProduction(Campaign campaign, Nation nation)
+    private static void UpdateNationGdpFromProduction(Campaign campaign, Nation nation, ScenarioState[] states)
     {
         float commodityVa = 0f, servicesVa = 0f, burn = 0f;
         var weeklyVa = campaign.Defines.OrganicValueAddedGdpEnabled
@@ -245,7 +245,16 @@ public static partial class EconomySystem
             nation.WeeklyIntermediateBurn = burn;
         }
 
-        if (campaign.ElapsedDays < campaign.Defines.OutputSpinUpDays && weeklyVa > 0f && nation.Gdp > 0f)
+        ApplyWeeklyGdp(campaign, nation, states, weeklyVa);
+    }
+
+    internal static void ApplyWeeklyGdp(Campaign campaign, Nation nation, ScenarioState[] states, float weeklyVa)
+    {
+        // A residual market quote can survive even after the last home region
+        // stopped contributing. It cannot price the whole pre-transfer economy.
+        // Preserve the last usable scale and let GDP converge to actual output.
+        if (campaign.ElapsedDays < campaign.Defines.OutputSpinUpDays && weeklyVa > 0f && nation.Gdp > 0f &&
+            HasDomesticOutputBase(campaign, states))
         {
             var spun = nation.Gdp / (weeklyVa * 52d);
             if (double.IsFinite(spun) && spun > 0d && spun < float.MaxValue) nation.OutputScale = (float)spun;
@@ -257,6 +266,13 @@ public static partial class EconomySystem
         if (!double.IsFinite(target) || !double.IsFinite(next) || next > float.MaxValue || next < -float.MaxValue)
             throw new CampaignIntegrityException("country " + nation.Tag + ".Gdp from production");
         nation.Gdp = (float)Math.Max(0.01, next);
+    }
+
+    private static bool HasDomesticOutputBase(Campaign campaign, ScenarioState[] states)
+    {
+        foreach (var state in states)
+            if (!HeldRegions.Administered(campaign, state)) return true;
+        return false;
     }
 
     private readonly record struct EconomyNationPrep(
@@ -283,7 +299,6 @@ public static partial class EconomySystem
         public Nation[] VitalNations = Array.Empty<Nation>();
         public ScenarioState[] VitalStates = Array.Empty<ScenarioState>();
         public bool[] VitalAtWar = Array.Empty<bool>();
-        public int[] VitalWorkIndex = Array.Empty<int>();
         public float[] OutBirth = Array.Empty<float>();
         public float[] OutDeath = Array.Empty<float>();
         public float[] OutOldBurden = Array.Empty<float>();
@@ -307,7 +322,6 @@ public static partial class EconomySystem
             VitalNations = new Nation[cap];
             VitalStates = new ScenarioState[cap];
             VitalAtWar = new bool[cap];
-            VitalWorkIndex = new int[cap];
             OutBirth = new float[cap];
             OutDeath = new float[cap];
             OutOldBurden = new float[cap];
@@ -332,7 +346,12 @@ public static partial class EconomySystem
         using (SimProfiler.Measure("eco:states"))
         {
             var workCount = work.Count;
-            if (workCount >= 8 &&
+            var parallel = workCount >= DeterministicParallel.EffectiveMinItems(FlatStateParallelMin) &&
+                           DeterministicParallel.Enabled(campaign);
+            // The fused path still uses native household kernels. Only the later batch of
+            // vital rates and state updates is replaced by the existing per-region pass.
+            if (!(parallel && Kernels.NativeKernelsLoader.FuseRegionWeek) &&
+                workCount >= 8 &&
                 campaign.Defines.HouseholdDynamicsEnabled &&
                 Kernels.NativeKernelsLoader.EnableEconomyDemoDefault &&
                 Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconomyDemo))
@@ -340,24 +359,9 @@ public static partial class EconomySystem
                 var scratch = _flushScratch ??= new EconomyFlushBatchScratch();
                 scratch.EnsureCapacity(workCount);
 
-                if (workCount >= FlatStateParallelMin && DeterministicParallel.Enabled(campaign))
+                DeterministicParallel.ForRange(campaign, 0, workCount, (from, to) =>
                 {
-                    DeterministicParallel.ForRange(campaign, 0, workCount, (from, to) =>
-                    {
-                        for (var i = from; i < to; i++)
-                        {
-                            var (prepIdx, state) = work[i];
-                            var p = preps[prepIdx];
-                            scratch.HouseholdDone[i] = HouseholdEconomy.ReviewGroupsForBatch(
-                                campaign, p.Nation, state, p.AnnualGrowth,
-                                p.FoodSupply, p.EnergySupply, p.MedSupply,
-                                EconomyValueAdded.AdaptiveStaffingJobs(campaign, p.Nation, state, MarketSystem.JobsDemanded(state)));
-                        }
-                    }, minItems: FlatStateParallelMin);
-                }
-                else
-                {
-                    for (var i = 0; i < workCount; i++)
+                    for (var i = from; i < to; i++)
                     {
                         var (prepIdx, state) = work[i];
                         var p = preps[prepIdx];
@@ -366,7 +370,7 @@ public static partial class EconomySystem
                             p.FoodSupply, p.EnergySupply, p.MedSupply,
                             EconomyValueAdded.AdaptiveStaffingJobs(campaign, p.Nation, state, MarketSystem.JobsDemanded(state)));
                     }
-                }
+                }, minItems: FlatStateParallelMin);
 
                 var vitalCount = 0;
                 for (var i = 0; i < workCount; i++)
@@ -377,7 +381,6 @@ public static partial class EconomySystem
                     scratch.VitalNations[vitalCount] = p.Nation;
                     scratch.VitalStates[vitalCount] = state;
                     scratch.VitalAtWar[vitalCount] = p.AtWar;
-                    scratch.VitalWorkIndex[vitalCount] = i;
                     vitalCount++;
                 }
 
@@ -411,6 +414,7 @@ public static partial class EconomySystem
                     }
                 }
 
+                var tPackWeekPost = Kernels.KernelTelemetry.Begin();
                 for (var i = 0; i < workCount; i++)
                 {
                     var (prepIdx, state) = work[i];
@@ -424,6 +428,7 @@ public static partial class EconomySystem
                     scratch.CycleRad[i] = p.CycleRadicalism;
                     scratch.StateRad[i] = state.Radicalism;
                 }
+                Kernels.KernelTelemetry.EndPack(Kernels.KernelId.EconStateWeekPost, tPackWeekPost);
 
                 Kernels.NativeCombatSupportKernels.EconStateWeekPost(
                     scratch.NationSol.AsSpan(0, workCount),
@@ -432,6 +437,7 @@ public static partial class EconomySystem
                     scratch.StateSol.AsSpan(0, workCount),
                     scratch.StateRad.AsSpan(0, workCount));
 
+                var tApplyWeekPost = Kernels.KernelTelemetry.Begin();
                 for (var i = 0; i < workCount; i++)
                 {
                     var (prepIdx, state) = work[i];
@@ -441,34 +447,18 @@ public static partial class EconomySystem
                     MinorityPressure(campaign, p.Nation, state);
                     MovementRules.MarkPeopleStateDirty(campaign, state);
                 }
-
-                for (var pi = 0; pi < preps.Count; pi++)
-                    SettleNationBatchItem(campaign, preps[pi]);
-                return;
+                Kernels.KernelTelemetry.EndApply(Kernels.KernelId.EconStateWeekPost, tApplyWeekPost);
             }
-
-            if (workCount >= FlatStateParallelMin && DeterministicParallel.Enabled(campaign))
+            else
             {
                 DeterministicParallel.ForRange(campaign, 0, workCount, (from, to) =>
                 {
                     for (var i = from; i < to; i++)
                     {
                         var (prepIdx, state) = work[i];
-                        var p = preps[prepIdx];
-                        WeekState(campaign, p.Nation, p.AnnualGrowth, p.AtWar,
-                            p.WelfareRadicalism, p.FocusRadicalism, p.FoodSupply, p.EnergySupply, p.MedSupply, p.CycleRadicalism, state);
+                        WeekState(campaign, preps[prepIdx], state);
                     }
                 }, minItems: FlatStateParallelMin);
-            }
-            else
-            {
-                for (var i = 0; i < workCount; i++)
-                {
-                    var (prepIdx, state) = work[i];
-                    var p = preps[prepIdx];
-                    WeekState(campaign, p.Nation, p.AnnualGrowth, p.AtWar,
-                        p.WelfareRadicalism, p.FocusRadicalism, p.FoodSupply, p.EnergySupply, p.MedSupply, p.CycleRadicalism, state);
-                }
             }
 
             for (var pi = 0; pi < preps.Count; pi++)
@@ -533,12 +523,11 @@ public static partial class EconomySystem
         nation.WarSupport = settledWarSupport;
     }
 
-    private static void WeekState(Campaign campaign, Nation nation, float annualGrowth, bool atWar,
-        float welfareRadicalism, float focusRadicalism, float foodSupply, float energySupply, float medicineSupply,
-        float cycleRadicalism, ScenarioState state)
+    private static void WeekState(Campaign campaign, in EconomyNationPrep p, ScenarioState state)
     {
+        var nation = p.Nation;
         if (campaign.Defines.HouseholdDynamicsEnabled)
-            HouseholdEconomy.ReviewFast(campaign, nation, state, annualGrowth, foodSupply, energySupply, medicineSupply, atWar);
+            HouseholdEconomy.ReviewFast(campaign, nation, state, p.AnnualGrowth, p.FoodSupply, p.EnergySupply, p.MedSupply, p.AtWar);
         else
         {
             var hospital = state.Buildings.GetValueOrDefault(BuildingKind.Hospital);
@@ -547,8 +536,8 @@ public static partial class EconomySystem
         }
         state.StandardOfLiving = M.Lerp(state.StandardOfLiving, nation.StandardOfLiving, 0.04f);
         state.Radicalism = M.Clamp01(state.Radicalism +
-            RadicalismCore.WeeklyChange(campaign, nation, state, atWar, welfareRadicalism, focusRadicalism) +
-            cycleRadicalism);
+            RadicalismCore.WeeklyChange(campaign, nation, state, p.AtWar, p.WelfareRadicalism, p.FocusRadicalism) +
+            p.CycleRadicalism);
         MinorityPressure(campaign, nation, state);
         MovementRules.MarkPeopleStateDirty(campaign, state);
     }

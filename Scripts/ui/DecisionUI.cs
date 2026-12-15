@@ -247,7 +247,9 @@ public partial class DealOrForceGame
             if (d is { Id.Length: > 0 })
             {
                 var price = DecisionCatalog.Cost(nation, d);
-                _agendaCost.Text = Simulation.Loc.Format("Cost {0} · cooldown {1} days", Fmt.Money(price), d.CooldownDays);
+                _agendaCost.Text = d.Chapter is null
+                    ? Simulation.Loc.Format("Cost {0} · cooldown {1} days", Fmt.Money(price), d.CooldownDays)
+                    : Simulation.Loc.Format("early.price", Fmt.Money(price));
                 var resources = DecisionResources.PriceText(nation, d);
                 if (resources.Length > 0) _agendaCost.Text += "\n" + resources;
                 lines.AddRange(ScriptedEffects.PreviewForNation(_campaign, nation, d.Effect, price));

@@ -29,6 +29,9 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, Button> _governmentButtonById = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Button> _ideologyButtonById = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(string Id, Button Button, bool Religion)> _identityButtons = new();
+    private List<(string Id, float Share)> _identityFaiths, _identityCultures;
+    private string _identityLanguage;
+    private float _identityThreshold;
     private readonly Dictionary<string, (TextureRect Flag, Label Caption)> _politicsPreviews = new();
 
     private void BuildPoliticsControls(VBoxContainer rows)
@@ -78,8 +81,6 @@ public partial class DealOrForceGame
         _politicsFeedback = RowLabel("", 11, Ui.Colour("text.accent_dim"));
         _politicsFeedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_politicsFeedback);
-
-        BuildIdentityControls(rows);
     }
 
     // What the state says it is, over what its people are. The buttons are the country's own
@@ -87,6 +88,7 @@ public partial class DealOrForceGame
     // define asks for - and the secular answers, which need nobody's permission.
     private void BuildIdentityControls(VBoxContainer rows)
     {
+        _identityFaiths = _identityCultures = null;
         StateSection(rows, "STATE IDENTITY",
             "The faith the state declares and the people it declares itself of. A declaration " +
             "needs the group to live in the country in a share large enough to carry the name; " +
@@ -119,31 +121,7 @@ public partial class DealOrForceGame
             return;
         }
         _religionButtons.Visible = _cultureButtons.Visible = true;
-        ClearRuntimeChildren(_religionButtons);
-        ClearRuntimeChildren(_cultureButtons);
-        _identityButtons.Clear();
-
-        foreach (var (id, share) in Simulation.StateIdentity.ReligionChoices(_campaign, nation))
-        {
-            var captured = id;
-            var button = ActionButton(Simulation.StateIdentity.Name(id, true),
-                () => DeclareIdentity(captured, ""), 212, 38);
-            button.Name = "StateReligion_" + id;
-            button.TooltipText = Ui.Tip(Simulation.StateIdentity.IsSecular(id)
-                ? Tr("A secular answer needs no congregation: the state may always decline to have a church.")
-                : Simulation.Loc.Format("{0} of the country holds this faith.", Fmt.Percent(share)));
-            AddIdentityOption(_religionButtons, button, id, share, true);
-            _identityButtons.Add((id, button, true));
-        }
-
-        foreach (var (id, share) in Simulation.StateIdentity.Candidates(_campaign, nation, false).Take(8))
-        {
-            var captured = id;
-            var button = ActionButton(Simulation.DemographyCatalog.CultureName(id),
-                () => DeclareIdentity("", captured), 212, 38);
-            AddIdentityOption(_cultureButtons, button, id, share, false);
-            _identityButtons.Add((id, button, false));
-        }
+        RefreshIdentityChoices(nation);
 
         foreach (var (id, button, religion) in _identityButtons)
         {
@@ -174,6 +152,41 @@ public partial class DealOrForceGame
             : Simulation.Loc.Format("A declaration costs about {0} stability against the majority's grain, less with it; nothing may be declared again for {1} days.",
                 _campaign.Defines.StateIdentityStabilityCost.ToString("0%"), _campaign.Defines.StateIdentityCooldownDays);
         _identityFeedback.Text += "\n" + Tr("A declaration does not instantly convert residents. Beliefs change gradually; a declared worldview opposed by the population can fuel instability and civil-war opposition.");
+    }
+
+    // Buttons capture only IDs. A cooldown, budget change or new declaration updates
+    // availability below the same controls without rebuilding the entire grid.
+    private void RefreshIdentityChoices(Nation nation)
+    {
+        var faiths = Simulation.StateIdentity.ReligionChoices(_campaign, nation);
+        var cultures = Simulation.StateIdentity.Candidates(_campaign, nation, false);
+        if (cultures.Count > 8) cultures.RemoveRange(8, cultures.Count - 8);
+        if (_identityLanguage == Loc.Language && _identityThreshold == _campaign.Defines.StateIdentityShare &&
+            _identityFaiths is not null && _identityFaiths.SequenceEqual(faiths) &&
+            _identityCultures is not null && _identityCultures.SequenceEqual(cultures)) return;
+
+        ClearRuntimeChildren(_religionButtons);
+        ClearRuntimeChildren(_cultureButtons);
+        _identityButtons.Clear();
+        foreach (var (id, share) in faiths)
+        {
+            var button = ActionButton(Simulation.StateIdentity.Name(id, true),
+                () => DeclareIdentity(id, ""), 212, 38);
+            button.Name = "StateReligion_" + id;
+            AddIdentityOption(_religionButtons, button, id, share, true);
+            _identityButtons.Add((id, button, true));
+        }
+        foreach (var (id, share) in cultures)
+        {
+            var button = ActionButton(Simulation.DemographyCatalog.CultureName(id),
+                () => DeclareIdentity("", id), 212, 38);
+            AddIdentityOption(_cultureButtons, button, id, share, false);
+            _identityButtons.Add((id, button, false));
+        }
+        _identityLanguage = Loc.Language;
+        _identityThreshold = _campaign.Defines.StateIdentityShare;
+        _identityFaiths = faiths;
+        _identityCultures = cultures;
     }
 
     /// <summary>A choice with its exact share printed under it: the number a declaration
@@ -255,15 +268,16 @@ public partial class DealOrForceGame
                 Tr(ideology.Name), Tr(government.Name));
         _politicsSummary.Text = summary;
 
+        var currentFlag = FlagCatalog.Resolve(_campaign, nation);
         foreach (var (id, button) in _governmentButtonById)
         {
             ApplyLedgerButtonState(button, string.Equals(id, nation.Government, StringComparison.OrdinalIgnoreCase));
-            RefreshPoliticsOption(nation, button, "government:" + id, id, "");
+            RefreshPoliticsOption(nation, button, "government:" + id, id, "", currentFlag);
         }
         foreach (var (id, button) in _ideologyButtonById)
         {
             ApplyLedgerButtonState(button, string.Equals(id, nation.Ideology, StringComparison.OrdinalIgnoreCase));
-            RefreshPoliticsOption(nation, button, "ideology:" + id, "", id);
+            RefreshPoliticsOption(nation, button, "ideology:" + id, "", id, currentFlag);
         }
 
         if (settling > 0)
@@ -297,12 +311,12 @@ public partial class DealOrForceGame
         _politicsPreviews[key] = (flag, caption);
     }
 
-    private void RefreshPoliticsOption(Nation nation, Button button, string key, string government, string ideology)
+    private void RefreshPoliticsOption(Nation nation, Button button, string key, string government, string ideology, string currentFlag)
     {
         var sprite = FlagCatalog.ResolvePreview(_campaign, nation, government, ideology);
         var preview = _politicsPreviews[key];
         preview.Flag.Texture = FlagSpriteTexture(sprite);
-        var unchanged = sprite == FlagCatalog.Resolve(_campaign, nation);
+        var unchanged = sprite == currentFlag;
         var isCurrent = (government.Length > 0 && government == nation.Government) ||
                         (ideology.Length > 0 && ideology == nation.Ideology);
         // The card says what this option IS to the country before it says anything about its

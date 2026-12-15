@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Regions and coalition",
+  "regional_ui.search": "Find a region",
+  "regional_ui.employment": "Estimated employment",
+  "regional_ui.pending": "Regional reports are being prepared. The first political review usually takes place within a week.",
+  "regional_ui.reply": "Days to respond · {0}",
+  "regional_ui.review": "Days to review · {0}",
+  "regional_ui.partner": "Coalition partner",
+  "regional_ui.movement": "Local movement",
+  "regional_ui.trust": "Local view of government",
+  "regional_ui.history": "The chart needs two observations.",
+  "regional_ui.delta": "Change · {0} pp",
+  "regional_ui.months": "Readings · {0}",
+  "regional_ui.neutral": "0 is neutral"
+}

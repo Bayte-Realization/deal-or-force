@@ -64,6 +64,12 @@ public partial class MainMenuScene : Control
     public static string WantedModAction = "";
     internal static string WantedScenarioId { get; private set; } = "";
     private Control _scenarioChooser;
+    private string _selectedScenarioId = "";
+    private string _scenarioModRoot;
+    private System.Threading.Tasks.Task<IReadOnlyList<ScenarioEntry>> _pendingScenarios;
+    private bool _enteringScenario;
+    internal static DealOrForceGame.ScenarioAction WantedScenarioAction { get; private set; }
+    internal static string WantedAuthorRoot { get; private set; }
     private readonly ModLoader _menuMods = new();
     private MenuButton _modActions;
 
@@ -75,7 +81,6 @@ public partial class MainMenuScene : Control
     /// <summary>The menu itself, the credits and the options - one visible at a time.</summary>
     private PanelContainer _menu;
     private CreditsModalView _creditsView;
-    private PanelContainer _sensitiveEventsNotice;
     private PanelContainer _creditsPanel;
     private Control _credits;
     private PanelContainer _settingsPanel;
@@ -171,7 +176,7 @@ public partial class MainMenuScene : Control
         try
         {
             FontCatalog.Load();
-            if (PresentationFonts.For("ui.default") is { } face) AddThemeFontOverride("font", face);
+            _fontThemeRevision = PresentationFonts.ApplyTheme(this);
         }
         catch (Exception ex) { LogMenuError("FontCatalog.Load", ex); }
 
@@ -207,6 +212,7 @@ public partial class MainMenuScene : Control
         // The frame limit the player chose. It used to be applied only when the setting was
         // changed or the window lost focus, so a menu opened fresh ran uncapped - harmless over
         // a still picture, a hot graphics card over a turning planet.
+        if (!IsMobileOrTouchPlatform) DealOrForceGame.ApplyStartupWindowMode();
         ApplyMenuMaxFps();
         // The interface size too: the menu was drawn at 100% after every start whatever the player had
         // chosen, until a campaign applied it (the S22, 5 December 2026).
@@ -349,6 +355,7 @@ public partial class MainMenuScene : Control
 
         var btnNew = MenuAction("New campaign", ShowScenarioChooser,
             touch ? mainHeight : (hasSaves ? 38 : 48), !hasSaves);
+        btnNew.Name = "NewCampaign";
         ChromePlateArt.ApplyMenuButtonIcon(btnNew, "icon_menu_new");
         ways.AddChild(btnNew);
 
@@ -357,6 +364,7 @@ public partial class MainMenuScene : Control
         ways.AddChild(btnLoad);
 
         var btnScen = MenuAction("Scenarios / editor", ShowScenarioChooser, mainHeight);
+        btnScen.Name = "ScenariosEditor";
         ChromePlateArt.ApplyMenuButtonIcon(btnScen, "icon_menu_scenarios");
         ways.AddChild(btnScen);
 
@@ -426,7 +434,6 @@ public partial class MainMenuScene : Control
         AddChild(_modActions);
 
         BuildCopyright();
-        BuildSensitiveEventsNotice();
         BuildCreditsModal();
         BuildSettings();
         BuildArchive();
@@ -438,121 +445,124 @@ public partial class MainMenuScene : Control
         LogBootMilestone("main_menu_ready_done");
     }
 
-    /// <summary>Read manifests over the menu globe. World construction starts after selection.</summary>
-    private void ShowScenarioChooser()
+    private System.Threading.Tasks.Task<IReadOnlyList<ScenarioEntry>> ReadScenarioList()
+    {
+        var roots = _menuMods.Packages.Select(p => p.PhysicalRoot).ToArray();
+        var folder = Path.Combine(ScenarioWorkspace, "scenarios");
+        return System.Threading.Tasks.Task.Run(() => ScenarioLibrary.Discover(roots, folder));
+    }
+
+    /// <summary>Only the list of manifests is prepared ahead of navigation, never a campaign.</summary>
+    private async void ShowScenarioChooser()
     {
         if (_scenarioChooser is not null) return;
-        var entries = ScenarioLibrary.Discover(_menuMods.Packages.Select(p => p.PhysicalRoot),
-            Path.Combine(GamePaths.Mods, "editor_workspace", "scenarios"));
-        var touch = IsMobileOrTouchPlatform;
+        var started = Time.GetTicksUsec();
+        var root = ScenarioWorkspace;
+        var pending = _pendingScenarios ?? ReadScenarioList();
+        _pendingScenarios = null;
         var chooser = new Control { Name = "ScenarioChooser", MouseFilter = MouseFilterEnum.Stop };
         AddChild(chooser);
         chooser.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _scenarioChooser = chooser;
         _menu.Hide();
-        var panel = new PanelContainer { Name = "ScenarioMenuPlate" };
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 24, padY: 18);
+        var panel = new PanelContainer { Name = "ScenarioMenuPlate", ClipContents = true };
+        var compact = IsMobileOrTouchPlatform || chooser.Size.Y < 835;
+        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: compact ? 17 : 26, padY: compact ? 12 : 22);
         chooser.AddChild(panel);
         void Fit()
         {
             var size = chooser.Size;
-            var margin = Mathf.Clamp(size.X * .045f, 24f, 84f);
-            var width = Mathf.Min(Mathf.Clamp(size.X * .53f, 640f, 880f), size.X - 2 * margin);
-            var height = Mathf.Min(touch ? 560f : 596f, size.Y - (touch ? 28f : 72f));
+            var margin = Mathf.Clamp(size.X * .045f, 20f, 84f);
+            var width = Mathf.Min(Mathf.Clamp(size.X * .72f, 1030f, 1220f), size.X - 2 * margin);
+            var height = Mathf.Min(814f, size.Y - (compact ? 30f : 80f));
             panel.Size = new Vector2(width, height);
             panel.Position = new Vector2(margin, (size.Y - height) * .5f);
         }
         chooser.Resized += Fit;
         Fit();
         var rows = new VBoxContainer();
-        rows.AddThemeConstantOverride("separation", 12);
+        rows.AddThemeConstantOverride("separation", compact ? 6 : 11);
         panel.AddChild(rows);
         var header = new HBoxContainer();
+        header.AddThemeConstantOverride("separation", 14);
         rows.AddChild(header);
-        var caption = MenuCaption("Scenarios & workshop", 24, MenuChromeTheme.Paper, serif: true);
+        var caption = MenuCaption("Scenarios & workshop", compact ? 23 : 29, MenuChromeTheme.Paper, serif: true);
         caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         caption.HorizontalAlignment = HorizontalAlignment.Left;
         caption.ClipText = true;
         header.AddChild(caption);
-        var back = MenuAction("Back", HideScenarioChooser, touch ? 54 : 40);
-        back.CustomMinimumSize = new Vector2(112, back.CustomMinimumSize.Y);
+        var destination = MenuCaption("", 13, MenuChromeTheme.PaperDim);
+        destination.Text = compact ? Path.GetFileName(root) : Loc.Format("Editing mod: {0}", Path.GetFileName(root));
+        destination.CustomMinimumSize = new Vector2(compact ? 185 : 256, 0);
+        destination.ClipText = true;
+        destination.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        destination.TooltipText = root;
+        header.AddChild(destination);
+        var mod = MenuAction("Create / select mod", () =>
+            DealOrForceGame.ShowPackagePicker(chooser, root, GamePaths.Mods, chosen =>
+            {
+                _scenarioModRoot = chosen;
+                HideScenarioChooser();
+                ShowScenarioChooser();
+            }), compact ? 42 : 44);
+        mod.Name = "ChooseScenarioMod";
+        mod.CustomMinimumSize = new Vector2(188, mod.CustomMinimumSize.Y);
+        header.AddChild(mod);
+        var back = MenuAction("Back", HideScenarioChooser, compact ? 42 : 44);
+        back.Name = "ScenarioBack";
+        back.CustomMinimumSize = new Vector2(104, back.CustomMinimumSize.Y);
         header.AddChild(back);
         rows.AddChild(MenuChromeTheme.CreateEngravedRule("ScenarioHeaderRule", 1f));
-
-        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 18);
-        rows.AddChild(columns);
-        var list = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = .8f,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        columns.AddChild(list);
-        var choices = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        choices.AddThemeConstantOverride("separation", 8);
-        list.AddChild(choices);
-        var detail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.35f };
-        detail.AddThemeConstantOverride("separation", 12);
-        columns.AddChild(detail);
-        var picture = new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, CustomMinimumSize = new Vector2(0, 138) };
-        detail.AddChild(picture);
-        var title = MenuCaption("", 22, MenuChromeTheme.Paper, serif: true);
-        title.HorizontalAlignment = HorizontalAlignment.Left;
-        title.ClipText = true;
-        detail.AddChild(title);
-        var textScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        detail.AddChild(textScroll);
-        var description = MenuCaption("", 15, MenuChromeTheme.PaperDim);
-        description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        description.HorizontalAlignment = HorizontalAlignment.Left;
-        description.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        textScroll.AddChild(description);
-
-        ScenarioEntry selected = null;
-        var cards = new List<(ScenarioEntry Entry, Button Button)>();
-        var footer = new HBoxContainer();
-        footer.AddThemeConstantOverride("separation", 12);
-        rows.AddChild(footer);
-        var workshop = MenuAction("Scenarios / editor", () => Enter(MenuIntent.Scenarios, selected?.Id), touch ? 60 : 50);
-        var play = MenuAction("Choose country on map", () => Enter(MenuIntent.NewCampaign, selected.Id), touch ? 60 : 50, true);
-        play.Name = "StartSelectedScenario";
-        play.Disabled = entries.Count == 0;
-        foreach (var action in new[] { workshop, play })
+        IReadOnlyList<ScenarioEntry> entries;
+        try { entries = await pending; }
+        catch (Exception ex)
         {
-            action.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            action.ClipText = true;
-            footer.AddChild(action);
+            LogMenuError("ScenarioLibrary.Discover", ex);
+            if (IsInstanceValid(chooser) && _scenarioChooser == chooser)
+                rows.AddChild(MenuCaption("Could not open scenario", 16, MenuChromeTheme.Paper));
+            return;
         }
-        void Choose(ScenarioEntry entry)
-        {
-            selected = entry;
-            title.Text = Loc.Get(entry.Name);
-            description.Text = Loc.Get(entry.Description);
-            picture.Texture = DealOrForceGame.ScenarioPicture(entry.Id);
-            picture.Visible = picture.Texture is not null;
-            foreach (var (item, button) in cards)
-                MenuChromeTheme.StyleWellButton(button, selected: item == entry, fontSize: 16);
-        }
-        foreach (var entry in entries)
-        {
-            var card = MenuAction(entry.Name, () => Choose(entry), touch ? 68 : 60);
-            card.ClipText = true;
-            card.TooltipText = Loc.Get(entry.Name);
-            choices.AddChild(card);
-            cards.Add((entry, card));
-        }
-        if (entries.Count > 0) Choose(entries[0]);
-        else
-        {
-            picture.Hide();
-            title.Text = Loc.Get("Scenarios / editor");
-            description.Text = Loc.Get("Create / select mod");
-        }
+        if (!IsInstanceValid(chooser) || _scenarioChooser != chooser || !chooser.IsInsideTree()) return;
+        DealOrForceGame.BuildScenarioBrowser(rows, entries, _selectedScenarioId, id => _selectedScenarioId = id,
+            (action, entry, error) =>
+            {
+                if (_enteringScenario) return;
+                if (action is DealOrForceGame.ScenarioAction.Studio or DealOrForceGame.ScenarioAction.Flag
+                    or DealOrForceGame.ScenarioAction.Content or DealOrForceGame.ScenarioAction.Layout)
+                {
+                    OpenFrontWorkshop(action, entry, root, error);
+                    return;
+                }
+                if (action is DealOrForceGame.ScenarioAction.EditFile or DealOrForceGame.ScenarioAction.Map)
+                {
+                    if (entry is null) return;
+                    if (!EditorNeedsCodeMods())
+                    {
+                        OpenMenuMapEditor(entry, root, action == DealOrForceGame.ScenarioAction.Map, error);
+                        return;
+                    }
+                    // Executable mods require the campaign's host. A generated scenario
+                    // has no file to update, so edit a copy of that selected world.
+                    if (entry.WorldFile.Length == 0) action = DealOrForceGame.ScenarioAction.Map;
+                    GD.Print($"[scenario-editor] route=mod-host source={entry.Id} action={action}");
+                }
+                _enteringScenario = true;
+                WantedScenarioAction = action;
+                WantedAuthorRoot = action is DealOrForceGame.ScenarioAction.EditFile or DealOrForceGame.ScenarioAction.Map
+                    ? root : _scenarioModRoot;
+                Enter(action == DealOrForceGame.ScenarioAction.Play ? MenuIntent.NewCampaign : MenuIntent.Scenarios,
+                    entry?.Id ?? "");
+            }, null, entries.Count > 0, compact, editGenerated: true);
+        GD.Print($"[scenario-menu] entries={entries.Count} build_us={Time.GetTicksUsec() - started}");
     }
 
     private void HideScenarioChooser()
     {
         if (_scenarioChooser is null) return;
         _scenarioChooser.Hide();
+        // A newly selected workspace can reopen the chooser in this same frame.
+        // Release the stable node name before Godot queues the old tree for deletion.
+        RemoveChild(_scenarioChooser);
         _scenarioChooser.QueueFree();
         _scenarioChooser = null;
         _menu.Show();
@@ -1009,6 +1019,16 @@ public partial class MainMenuScene : Control
     public override void _Notification(int what)
     {
         base._Notification(what);
+        // The standalone menu has no campaign globe to receive these notifications.
+        // Release previews left over from a previous campaign without touching saves.
+        if ((what == NotificationApplicationPaused || what == NotificationOsMemoryWarning) &&
+            IsMobileOrTouchPlatform && IsInsideTree())
+        {
+            var pressure = what == NotificationOsMemoryWarning;
+            DealOrForceGame.ReleaseUiPreviewCaches(pressure);
+            GodotPlatformBridge.TrimBackgroundMemory(lowMemory: pressure);
+            return;
+        }
         if (what == NotificationApplicationFocusOut)
         {
             var chosen = SettingsCatalog.Chosen("background_fps");
@@ -1042,59 +1062,24 @@ public partial class MainMenuScene : Control
         _creditsPanel = _creditsView.Panel;
     }
 
-    private void BuildSensitiveEventsNotice()
-    {
-        // Store builds (Android) show the sandbox notice; DOF_SENSITIVE_EVENTS_DISCLAIMER=1 forces it on
-        // any platform (screenshots, review builds) and =0 hides it.
-        var forced = System.Environment.GetEnvironmentVariable("DOF_SENSITIVE_EVENTS_DISCLAIMER");
-        var required = forced == "1" ||
-                       (forced != "0" && GodotPlatformBridge.EnsureInitialized().SensitiveEventsDisclaimerRequired);
-        if (!required) return;
-
-        var notice = new PanelContainer
-        {
-            Name = "SensitiveEventsNotice",
-            MouseFilter = MouseFilterEnum.Ignore
-        };
-        notice.AddThemeStyleboxOverride("panel", MenuChromeTheme.GradientPlateBox(
-            MenuChromeTheme.PlateTop, MenuChromeTheme.PlateBottom, MenuChromeTheme.RuleLight,
-            borderThickness: 1, padLeft: 14, padTop: 8, padRight: 14, padBottom: 8));
-        var lbl = MenuCaption("platform.disclaimer.sensitive_events.summary", 11, MenuChromeTheme.PaperDim);
-        lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        lbl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        lbl.HorizontalAlignment = HorizontalAlignment.Center;
-        notice.AddChild(lbl);
-        AddChild(notice);
-        _sensitiveEventsNotice = notice;
-    }
-
-    private void LayoutSensitiveEventsNotice(Vector2 view)
-    {
-        if (_sensitiveEventsNotice is null || !IsInstanceValid(_sensitiveEventsNotice)) return;
-        var w = Mathf.Clamp(view.X * 0.44f, 320f, 640f);
-        var x = IsMobileOrTouchPlatform
-            ? Mathf.Max(16f, view.X - w - 24f)
-            : Mathf.Max(390f, (view.X - w) * 0.5f);
-        _sensitiveEventsNotice.AnchorLeft = _sensitiveEventsNotice.AnchorRight = 0f;
-        _sensitiveEventsNotice.AnchorTop = _sensitiveEventsNotice.AnchorBottom = 1f;
-        _sensitiveEventsNotice.OffsetLeft = x;
-        _sensitiveEventsNotice.OffsetRight = Mathf.Min(view.X - 24f, x + w);
-        _sensitiveEventsNotice.OffsetBottom = IsMobileOrTouchPlatform ? -66f : -42f;
-        _sensitiveEventsNotice.OffsetTop = _sensitiveEventsNotice.OffsetBottom - 44f;
-    }
-
     /// <summary>
     /// The same caption watch the campaign runs, over the menu and the settings screen it
     /// now opens inside itself. Debug builds only - see <see cref="LayoutAudit.Watch"/>.
     /// </summary>
+    private int _fontThemeRevision;
+
     public override void _Process(double delta)
     {
+        if (_fontThemeRevision != PresentationFonts.Revision)
+            _fontThemeRevision = PresentationFonts.ApplyTheme(this);
         LayoutAudit.Watch(this, delta);
         TickCompatShaderPrewarm();
     }
 
     public override void _ExitTree()
     {
+        _cancelMenuMapLoad?.Invoke();
+        if (_menuMapEditor is not null) RestoreMenuCatalogs();
         CleanupCompatShaderPrewarm();
         StartupIntro.ReleaseWarmResources();
         if (_bootLogger is not null)
@@ -1273,7 +1258,10 @@ public partial class MainMenuScene : Control
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!@event.IsActionPressed("ui_cancel")) return;
-        if (_scenarioChooser is not null) HideScenarioChooser();
+        if (_frontWorkshop is not null) return;
+        if (_menuMapEditor is not null) CloseMenuMapEditor();
+        else if (_cancelMenuMapLoad is not null) _cancelMenuMapLoad();
+        else if (_scenarioChooser is not null) HideScenarioChooser();
         else if (_settings is { Visible: true }) HideSettings();
         else if (_archive is { Visible: true }) HideArchive();
         else if (_creditsView is { IsVisible: true } || _credits is { Visible: true }) HideCredits();
@@ -1299,6 +1287,8 @@ public partial class MainMenuScene : Control
     {
         Wanted = MenuIntent.None;
         WantedScenarioId = "";
+        WantedAuthorRoot = null;
+        WantedScenarioAction = default;
         WantedSlot = "";
         WantedModAction = "";
         tree?.ChangeSceneToFile(MenuScene);
@@ -1323,6 +1313,7 @@ public partial class MainMenuScene : Control
     private void RefreshModFrontendMenu()
     {
         _menuMods.Discover();
+        _pendingScenarios = ReadScenarioList();
         // Content captions only: no assemblies, workers or servers run on this screen.
         foreach (var package in _menuMods.Packages.Where(p => !p.IsContentPack))
             Loc.LoadDirectory(System.IO.Path.Combine(package.PhysicalRoot, "localization"), package.Errors);
@@ -1452,7 +1443,6 @@ public partial class MainMenuScene : Control
             _creditsPanel.OffsetTop = -halfH;
             _creditsPanel.OffsetBottom = halfH;
         }
-        LayoutSensitiveEventsNotice(view);
     }
 }
 

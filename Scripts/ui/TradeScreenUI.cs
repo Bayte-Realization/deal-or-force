@@ -39,6 +39,7 @@ public partial class DealOrForceGame
     private sealed class TradeScreenRow
     {
         public Button Select;
+        public HBoxContainer Figures;
         public TextureRect Icon;
         public Label Name;
         public Label Made;
@@ -74,8 +75,12 @@ public partial class DealOrForceGame
     private Label[] _tradeCoverLines = Array.Empty<Label>();
     private readonly List<TradeScreenRow> _tradeScreenRows = new();
     private readonly List<TradePartnerRow> _tradePartnerRowList = new();
-    private readonly List<Commodity> _tradeScreenOrder = new();
-    private bool _tradeRowsBuilt;
+    private Commodity[] _tradeGoods;
+    private ScrollContainer _tradeMatrixScroll;
+    private readonly List<Button> _tradeGoodButtons = new();
+    private bool _tradeScrollPending;
+    private const int TradeRowHeight = 28;
+    private const int TradeRowGap = 2;
 
     private void BuildTradeScreen()
     {
@@ -205,7 +210,11 @@ public partial class DealOrForceGame
         };
         market.AddChild(matrixScroll);
         _tradeGoodRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _tradeGoodRows.AddThemeConstantOverride("separation", 2);
+        _tradeGoodRows.AddThemeConstantOverride("separation", TradeRowGap);
+        _tradeMatrixScroll = matrixScroll;
+        matrixScroll.Name = "TradeMatrixScroll";
+        matrixScroll.GetVScrollBar().ValueChanged += _ => QueueTradeWindow();
+        matrixScroll.Resized += QueueTradeWindow;
         // The goods, and on a short canvas the partners under them, in one scroll (FitTradeCompact).
         var matrixColumn = new VBoxContainer { Name = "TradeMatrixColumn", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         matrixColumn.AddThemeConstantOverride("separation", 10);
@@ -372,30 +381,91 @@ public partial class DealOrForceGame
 
     // ------------------------------------------------------------------ the matrix
 
-    private void RefreshTradeMatrix(bool settled)
+    // Keep a real button per good for focus, hit testing and the exact scroll extent.
+    // Only the visible buttons and a small margin need a dozen child controls each.
+    private void PrepareTradeRows(int count)
     {
-        if (InspectedTradeNation() is not { } player) return;
-
-        // The rows are built once and repainted for the rest of the campaign: the order is
-        // the catalogue's own, and a list torn down every week is a list whose tooltip a
-        // player can never finish reading.
-        if (!_tradeRowsBuilt)
+        var goods = CommodityCatalog.Snapshot.AllGoods;
+        if (!ReferenceEquals(_tradeGoods, goods))
         {
-            _tradeRowsBuilt = true;
-            _tradeScreenOrder.Clear();
-            foreach (var good in CommodityCatalog.All)
-                _tradeScreenOrder.Add(good);
-            foreach (var good in _tradeScreenOrder)
+            foreach (var old in _tradeGoodButtons)
             {
-                var row = BuildTradeMatrixRow(good);
-                _tradeScreenRows.Add(row);
-                _tradeGoodRows.AddChild(row.Select);
+                _tradeGoodRows.RemoveChild(old);
+                old.QueueFree();
+            }
+            _tradeGoodButtons.Clear();
+            _tradeScreenRows.Clear();
+            _tradeGoods = goods;
+            var normal = ShellRowStyle(false);
+            var active = ShellRowStyle(true);
+            foreach (var good in goods)
+            {
+                var button = new Button { SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    CustomMinimumSize = new Vector2(0, TradeRowHeight) };
+                button.AddThemeStyleboxOverride("normal", normal);
+                button.AddThemeStyleboxOverride("hover", active);
+                button.AddThemeStyleboxOverride("pressed", active);
+                button.AddThemeStyleboxOverride("focus", normal);
+                button.Pressed += () => SelectTradeGood(good);
+                _tradeGoodButtons.Add(button);
+                _tradeGoodRows.AddChild(button);
             }
         }
-
-        foreach (var row in _tradeScreenRows)
+        while (_tradeScreenRows.Count < Math.Min(count, goods.Length))
         {
-            if (!player.Market.TryGetValue(row.Good, out var quote)) continue;
+            var slot = _tradeScreenRows.Count;
+            _tradeScreenRows.Add(BuildTradeMatrixRow(goods[slot], _tradeGoodButtons[slot]));
+        }
+    }
+
+    private void QueueTradeWindow()
+    {
+        if (_tradeScrollPending || _tradeScreenLayer is not { Visible: true }) return;
+        _tradeScrollPending = true;
+        GetTree().ProcessFrame += UpdateTradeWindow;
+    }
+
+    private void UpdateTradeWindow()
+    {
+        GetTree().ProcessFrame -= UpdateTradeWindow;
+        _tradeScrollPending = false;
+        if (_tradeScreenLayer is not { Visible: true } || _campaign is null) return;
+        if (!_campaign.TryEnterRead(0, true))
+        {
+            QueueTradeWindow();
+            return;
+        }
+        try { RefreshTradeMatrix(_campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays, scrolling: true); }
+        finally { _campaign.ExitRead(); }
+    }
+
+    private void RefreshTradeMatrix(bool settled, bool scrolling = false)
+    {
+        if (InspectedTradeNation() is not { } player) return;
+        const int stride = TradeRowHeight + TradeRowGap;
+        const int margin = 3;
+        var count = Math.Max(12, (int)Math.Ceiling(_tradeMatrixScroll.Size.Y / stride) + 2 * margin + 1);
+        var previousCount = ReferenceEquals(_tradeGoods, CommodityCatalog.Snapshot.AllGoods) ? _tradeScreenRows.Count : 0;
+        PrepareTradeRows(count);
+        var capacity = _tradeScreenRows.Count;
+        var first = Math.Clamp(_tradeMatrixScroll.ScrollVertical / stride - margin, 0, _tradeGoods.Length - capacity);
+        for (var index = first; index < first + capacity; index++)
+        {
+            // Moving one line reuses only the row that left the window.
+            var slot = index % capacity;
+            var row = _tradeScreenRows[slot];
+            var button = _tradeGoodButtons[index];
+            if (row.Select != button)
+            {
+                row.Select = button;
+                row.Good = _tradeGoods[index];
+                row.Figures.Reparent(button, false);
+                var icon = GoodIcon(row.Good);
+                row.Icon.Texture = Art("icon_" + icon, $"res://game/gfx/interface/icons/icon_{icon}.png");
+            }
+            else if (scrolling && slot < previousCount) continue;
+            row.Figures.Visible = player.Market.TryGetValue(row.Good, out var quote);
+            if (!row.Figures.Visible) { button.TooltipText = ""; continue; }
             var definition = CommodityCatalog.Get(row.Good);
             row.Icon.Modulate = ArtColour("icon_" + GoodIcon(row.Good), "icon.commodity");
             row.Name.Text = Simulation.Loc.Get(definition.Name);
@@ -430,21 +500,10 @@ public partial class DealOrForceGame
         }
     }
 
-    private TradeScreenRow BuildTradeMatrixRow(Commodity good)
+    private TradeScreenRow BuildTradeMatrixRow(Commodity good, Button button)
     {
-        var row = new TradeScreenRow { Good = good };
-        // A Button is not a container: a child laid out inside it goes by its anchors, and
-        // a child with no anchors goes nowhere - it sits at the top-left corner at its own
-        // minimum size, so the row reads as a one-pixel smear. Anchor the inner box to the
-        // full rectangle, inset by the row style's own padding, and give the button the
-        // height the row needs, which a plain Button does not take from its children.
-        row.Select = new Button { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 28) };
-        row.Select.AddThemeStyleboxOverride("normal", ShellRowStyle(false));
-        row.Select.AddThemeStyleboxOverride("hover", ShellRowStyle(true));
-        row.Select.AddThemeStyleboxOverride("pressed", ShellRowStyle(true));
-        row.Select.AddThemeStyleboxOverride("focus", ShellRowStyle(false));
-
         var inner = new HBoxContainer();
+        var row = new TradeScreenRow { Good = good, Select = button, Figures = inner };
         inner.AddThemeConstantOverride("separation", 8);
         inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         inner.OffsetLeft = 9;
@@ -512,19 +571,19 @@ public partial class DealOrForceGame
         row.Supply = Figure(44);
         inner.AddChild(row.Supply);
 
-        // Clicking a row selects the same good in the instructions card beside it, so a
-        // shortage seen here becomes an instruction written there without a dropdown.
-        row.Select.Pressed += () =>
-        {
-            for (var index = 0; index < _tradeGoodPicker.ItemCount; index++)
-                if (_tradeGoodPicker.GetItemText(index) == Simulation.Loc.Get(CommodityCatalog.Get(row.Good).Name))
-                {
-                    _tradeGoodPicker.Selected = index;
-                    break;
-                }
-            RefreshTradeInstructions();
-        };
         return row;
+    }
+
+    private void SelectTradeGood(Commodity good)
+    {
+        var name = Simulation.Loc.Get(CommodityCatalog.Get(good).Name);
+        for (var index = 0; index < _tradeGoodPicker.ItemCount; index++)
+            if (_tradeGoodPicker.GetItemText(index) == name)
+            {
+                _tradeGoodPicker.Selected = index;
+                break;
+            }
+        RefreshTradeInstructions();
     }
 
     // ------------------------------------------------------------------ the partners

@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Régions et coalition",
+  "regional_ui.search": "Chercher une région",
+  "regional_ui.employment": "Emploi estimé",
+  "regional_ui.pending": "Les rapports régionaux sont en préparation. Le premier bilan politique a généralement lieu sous une semaine.",
+  "regional_ui.reply": "Jours pour répondre · {0}",
+  "regional_ui.review": "Jours avant bilan · {0}",
+  "regional_ui.partner": "Partenaire de coalition",
+  "regional_ui.movement": "Mouvement local",
+  "regional_ui.trust": "Avis sur le gouvernement",
+  "regional_ui.history": "Deux relevés sont nécessaires pour le graphique.",
+  "regional_ui.delta": "Écart · {0} pt",
+  "regional_ui.months": "Relevés · {0}",
+  "regional_ui.neutral": "0 est neutre"
+}

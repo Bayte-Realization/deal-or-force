@@ -1,0 +1,191 @@
+{
+  "h1619_diet_rolls": {
+    "name": "early.diet.rolls",
+    "description": "early.diet.rolls.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-06-30",
+        "trigger": {
+          "tags": [
+            "HAB",
+            "BOH"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 731,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0005,
+    "resource_costs": {
+      "political_points": 6
+    },
+    "effects": {
+      "credit_confidence": 0.008
+    },
+    "ai_will_do": "ai_h1619_diet_rolls"
+  },
+  "h1619_diet_audit": {
+    "name": "early.diet.audit",
+    "description": "early.diet.audit.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-10-31",
+        "trigger": {
+          "tags": [
+            "HAB",
+            "BOH"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_diet_rolls",
+      "wait_days": 90,
+      "excludes": "h1619_diet_levy"
+    },
+    "cooldown_days": 731,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0012,
+    "resource_costs": {
+      "political_points": 12
+    },
+    "effects": {
+      "credit_confidence": 0.025,
+      "stability": 0.012,
+      "state.radicalism": -0.008
+    },
+    "ai_will_do": "ai_h1619_diet_audit"
+  },
+  "h1619_diet_levy": {
+    "name": "early.diet.levy",
+    "description": "early.diet.levy.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-10-31",
+        "trigger": {
+          "tags": [
+            "HAB",
+            "BOH"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_diet_rolls",
+      "wait_days": 90,
+      "excludes": "h1619_diet_audit"
+    },
+    "cooldown_days": 731,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0002,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "gdp_share": 0.004,
+      "stability": -0.015,
+      "state.radicalism": 0.01
+    },
+    "ai_will_do": "ai_h1619_diet_levy"
+  },
+  "h1619_kyoto_edition": {
+    "name": "early.kyoto.edition",
+    "description": "early.kyoto.edition.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1647-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 10958,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0008,
+    "resource_costs": {
+      "political_points": 6
+    },
+    "effects": {
+      "prestige": 1
+    },
+    "ai_will_do": "ai_h1619_kyoto_edition"
+  },
+  "h1619_kyoto_school": {
+    "name": "early.kyoto.school",
+    "description": "early.kyoto.school.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1648-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_kyoto_edition",
+      "wait_days": 120,
+      "excludes": "h1619_kyoto_shops"
+    },
+    "cooldown_days": 10958,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0015,
+    "resource_costs": {
+      "political_points": 9
+    },
+    "effects": {
+      "state.literacy": 0.006,
+      "literacy": 0.006
+    },
+    "ai_will_do": "ai_h1619_kyoto_school"
+  },
+  "h1619_kyoto_shops": {
+    "name": "early.kyoto.shops",
+    "description": "early.kyoto.shops.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1648-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_kyoto_edition",
+      "wait_days": 120,
+      "excludes": "h1619_kyoto_school"
+    },
+    "cooldown_days": 10958,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0005,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "productivity": 0.006,
+      "market_access": 0.008
+    },
+    "ai_will_do": "ai_h1619_kyoto_shops"
+  }
+}

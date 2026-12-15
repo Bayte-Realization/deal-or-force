@@ -37,6 +37,8 @@ public sealed class ScenarioWorld
     public const string UsesOwnershipTable = "uses_ownership_table";
     public const string RepairsTerritories = "repairs_territories";
     public const string MigratesResources = "migrates_resources";
+    public const string AuthoritativeProvinces = "authoritative_provinces";
+    public const string InheritPopulationWeights = "inherit_population_weights";
 
     /// <summary>
     /// The base world's opening rules and whether an own world takes each by default: it founds the
@@ -49,7 +51,9 @@ public sealed class ScenarioWorld
         [SeedsFactions] = true,
         [UsesOwnershipTable] = true,
         [RepairsTerritories] = true,
-        [MigratesResources] = false
+        [MigratesResources] = false,
+        [AuthoritativeProvinces] = false,
+        [InheritPopulationWeights] = false
     };
 
     public string Id = "";

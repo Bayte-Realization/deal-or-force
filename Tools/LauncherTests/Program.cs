@@ -170,7 +170,7 @@ try
     Check(Changelog.Find(notes, false, "9.9") == Path.Combine(notes, "docs", "CHANGELOG_9.9_EN.md"), "The project's notes for this version come first");
     Check(Changelog.Find(Path.Combine(temporary, "nowhere"), false, "9.9") is null, "No notes anywhere: nothing is invented");
 
-    // Real PortAlpha 0.8.8.2 RU & EN changelogs + LauncherNotes FlowDocument rendering on STA thread.
+    // Real PortAlpha release RU & EN changelogs + LauncherNotes FlowDocument rendering on STA thread.
     static string? FindRepoRoot(string? start)
     {
         var dir = start;
@@ -194,17 +194,17 @@ try
     var enMarkdown = File.ReadAllText(enChangelogPath!);
     Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
         "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha 0.11.0.0", StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha 0.11.0.0", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("14 декабря 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("14 December 2026", StringComparison.Ordinal) &&
+    Check(ruMarkdown.Contains("PortAlpha " + version, StringComparison.Ordinal) &&
+          enMarkdown.Contains("PortAlpha " + version, StringComparison.Ordinal) &&
+          ruMarkdown.Contains("16 декабря 2026", StringComparison.Ordinal) &&
+          enMarkdown.Contains("16 December 2026", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Godot 4.8-stable", StringComparison.Ordinal) &&
           enMarkdown.Contains("Godot 4.8-stable", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 32 → 33", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 32 → 33", StringComparison.Ordinal) &&
+          ruMarkdown.Contains("`versionCode` 33 → 34", StringComparison.Ordinal) &&
+          enMarkdown.Contains("`versionCode` 33 → 34", StringComparison.Ordinal) &&
           ruMarkdown.Contains("Исправления", StringComparison.Ordinal) &&
           enMarkdown.Contains("Fixes", StringComparison.Ordinal),
-        "Both PortAlpha 0.11.0.0 changelogs carry the 14 December 2026 date, the Android version code and the fixes");
+        "Both PortAlpha 0.11.8.4 changelogs carry the 16 December 2026 date, the Android version code and the fixes");
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>

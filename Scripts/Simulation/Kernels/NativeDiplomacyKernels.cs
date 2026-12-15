@@ -163,8 +163,11 @@ public static partial class NativeDiplomacyKernels
         Span<float> outOpinion,
         Span<float> outFear)
     {
-        if (NativeKernelsLoader.EnableDiplomacyDefault &&
-            TryNativeScorePairs(
+        if (!NativeKernelsLoader.EnableDiplomacyDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipScorePairs, KernelFallbackReason.FlagDisabled, 0, leftEcon.Length);
+        }
+        else if (TryNativeScorePairs(
                 leftEcon, leftAuth, rightEcon, rightAuth, esteemAb, esteemBa,
                 claimLeft, claimRight, claimBonus, blocBias, baseReasonSum,
                 witnessAgainst, witnessFor, identityAffinity, strengthRatio, fearReach,
@@ -222,11 +225,21 @@ public static partial class NativeDiplomacyKernels
                 witnessAgainst, witnessFor, identityAffinity, strengthRatio, fearReach,
                 pairFlags, outPolitics, outSocial, outClaims, outGeopolitics, outOpinion, outFear))
         {
+            KernelTelemetry.RecordFallback(KernelId.DipScorePairs, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
         }
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDiplomacy)) return false;
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DipScorePairs, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDiplomacy))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipScorePairs, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pLe = leftEcon)
         fixed (float* pLa = leftAuth)
         fixed (float* pRe = rightEcon)
@@ -251,12 +264,15 @@ public static partial class NativeDiplomacyKernels
         fixed (float* pOo = outOpinion)
         fixed (float* pOf = outFear)
         {
-            return dof_dip_pair_score_batch_v1(
+            var ok = dof_dip_pair_score_batch_v1(
                 (uint)n,
                 pLe, pLa, pRe, pRa, pEab, pEba, pCl, pCr, pCb, pBb, pBr,
                 pWa, pWf, pId, pSr, pFr, pPf,
                 ideologyWeight, socialWeight, geopoliticsRamp, thirdPartyFloor, thirdPartyCeiling,
                 pOp, pOs, pOc, pOg, pOo, pOf) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DipScorePairs, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.DipScorePairs, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 
@@ -378,8 +394,11 @@ public static partial class NativeDiplomacyKernels
         Span<float> outWeight,
         Span<byte> outPrune)
     {
-        if (NativeKernelsLoader.EnableDiplomacyDefault &&
-            TryNativeEvalReasonDecay(
+        if (!NativeKernelsLoader.EnableDiplomacyDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipEvalReasonDecay, KernelFallbackReason.FlagDisabled, 0, baseOpinion.Length);
+        }
+        else if (TryNativeEvalReasonDecay(
                 baseOpinion, stacks, scale, grantedDay, expiresDay, decayDays, flags,
                 today, outWeight, outPrune))
         {
@@ -409,11 +428,21 @@ public static partial class NativeDiplomacyKernels
             expiresDay.Length < n || decayDays.Length < n || flags.Length < n ||
             outWeight.Length < n || outPrune.Length < n)
         {
+            KernelTelemetry.RecordFallback(KernelId.DipEvalReasonDecay, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
         }
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDiplomacy)) return false;
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DipEvalReasonDecay, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDiplomacy))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipEvalReasonDecay, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pBase = baseOpinion)
         fixed (int* pSt = stacks)
         fixed (float* pSc = scale)
@@ -424,8 +453,11 @@ public static partial class NativeDiplomacyKernels
         fixed (float* pOw = outWeight)
         fixed (byte* pOp = outPrune)
         {
-            return dof_dip_reason_decay_batch_v1(
+            var ok = dof_dip_reason_decay_batch_v1(
                 (uint)n, pBase, pSt, pSc, pGd, pEd, pDd, pFl, today, pOw, pOp) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DipEvalReasonDecay, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.DipEvalReasonDecay, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 
@@ -506,13 +538,23 @@ public static partial class NativeDiplomacyKernels
         if (stance.Length < n || blocBias.Length < n || tradeDep.Length < n ||
             flags.Length < n || outActionMask.Length < n || outTradeTh.Length < n)
         {
+            KernelTelemetry.RecordFallback(KernelId.DipEvalPartners, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
         }
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDiplomacy)) return false;
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DipEvalPartners, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDiplomacy))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipEvalPartners, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
         int bf = -1;
         int wr = -1;
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pOp = opinion)
         fixed (byte* pSt = stance)
         fixed (float* pBb = blocBias)
@@ -526,8 +568,13 @@ public static partial class NativeDiplomacyKernels
                 reach, baseTradeTh, basePactTh, baseAllianceTh, eraMode,
                 friendshipTh, rivalryTh, embargoReconcileOp, (byte)(canMissionBudget ? 1 : 0),
                 pOm, pOt, &bf, &wr);
-            if (rc != 0) return false;
+            if (rc != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.DipEvalPartners, KernelFallbackReason.NativeError, t0, n);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.DipEvalPartners, t0, n);
         bestFriendIdx = bf;
         worstRivalIdx = wr;
         return true;
@@ -685,8 +732,11 @@ public static partial class NativeDiplomacyKernels
         Span<float> outAllyScore,
         Span<float> outRivalScore)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeAiPairScoreBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipAiPairScore, KernelFallbackReason.FlagDisabled, 0, opinion.Length);
+        }
+        else if (TryNativeAiPairScoreBatch(
                 opinion, strengthRatio, tradeDep, threat, blocBias, flags,
                 wOpinion, wThreat, wTrade, wBloc, wBorder,
                 outAllyScore, outRivalScore))
@@ -715,13 +765,25 @@ public static partial class NativeDiplomacyKernels
         Span<float> outAllyScore,
         Span<float> outRivalScore)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
         var n = opinion.Length;
-        if (n == 0) return true;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipAiPairScore, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DipAiPairScore, 0, 0);
+            return true;
+        }
         if (strengthRatio.Length < n || tradeDep.Length < n || threat.Length < n ||
             blocBias.Length < n || flags.Length < n || outAllyScore.Length < n || outRivalScore.Length < n)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DipAiPairScore, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pOp = opinion)
         fixed (float* pSr = strengthRatio)
         fixed (float* pTd = tradeDep)
@@ -731,9 +793,12 @@ public static partial class NativeDiplomacyKernels
         fixed (float* pAl = outAllyScore)
         fixed (float* pRv = outRivalScore)
         {
-            return dof_dip_ai_pair_score_batch_v1(
+            var ok = dof_dip_ai_pair_score_batch_v1(
                 (uint)n, pOp, pSr, pTd, pTh, pBb, pFl,
                 wOpinion, wThreat, wTrade, wBloc, wBorder, pAl, pRv) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DipAiPairScore, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.DipAiPairScore, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 

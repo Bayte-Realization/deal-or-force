@@ -7,6 +7,11 @@ namespace DealOrForce.Simulation;
 /// Region ownership changes do not themselves move national accounts.</summary>
 internal static class RegionalResourcePartition
 {
+    // Both release paths reserve the existing 10% minimum for the parent.
+    // A small territory gets its actual fraction, even below one percent.
+    internal static float ReleasedShare(long people, double totalPopulation) =>
+        (float)Math.Clamp(people / Math.Max(1d, totalPopulation), 0d, .90d);
+
     internal static bool ValidAccounts(Nation parent) => parent is not null &&
         new[] { parent.Gdp, parent.Treasury, parent.ManpowerReserve, parent.PublicDebt,
             parent.DebtArrears, parent.PaymentArrears }.All(float.IsFinite);

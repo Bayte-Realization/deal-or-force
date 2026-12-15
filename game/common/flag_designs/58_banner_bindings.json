@@ -1,0 +1,131 @@
+{
+  "opening_banners": {
+    "flag_gbr_1854": {
+      "art": "flag_gbr",
+      "legacy": "flag_gbr_absolute_monarchy"
+    },
+    "flag_fra_1854": {
+      "art": "flag_fra",
+      "legacy": "flag_fra_absolute_monarchy"
+    },
+    "flag_rus_1854": {
+      "art": "flag_rus",
+      "legacy": "flag_rus_absolute_monarchy"
+    },
+    "flag_ott_1854": {
+      "art": "flag_tur_absolute_monarchy",
+      "legacy": "flag_tur_absolute_monarchy"
+    },
+    "flag_nld_1854": {
+      "art": "flag_nld"
+    },
+    "flag_bel_1854": {
+      "art": "flag_bel"
+    },
+    "flag_che_1854": {
+      "art": "flag_che"
+    },
+    "flag_dnk_1854": {
+      "art": "flag_dnk"
+    },
+    "flag_tun_1854": {
+      "art": "flag_tun"
+    },
+    "flag_jpn_1854": {
+      "art": "flag_jpn",
+      "legacy": "flag_jpn"
+    },
+    "flag_lbr_1854": {
+      "art": "flag_lbr"
+    },
+    "flag_cri_1854": {
+      "art": "flag_cri"
+    },
+    "flag_dom_1854": {
+      "art": "flag_dom"
+    },
+    "flag_bue_1854": {
+      "art": "flag_arg"
+    },
+    "flag_ury_1854": {
+      "art": "flag_ury"
+    },
+    "flag_chl_1854": {
+      "art": "flag_chl"
+    },
+    "flag_bol_1854": {
+      "art": "flag_bol"
+    },
+    "flag_per_1854": {
+      "art": "flag_per"
+    },
+    "flag_pap_1619": {
+      "legacy": "flag_vat"
+    },
+    "flag_aut_1854": {
+      "legacy": "flag_aut_absolute_monarchy",
+      "art": "flag_aut_absolute_monarchy"
+    },
+    "flag_pru_1854": {
+      "legacy": "flag_deu_absolute_monarchy"
+    },
+    "flag_esp_1854": {
+      "legacy": "flag_esp_absolute_monarchy",
+      "art": "flag_esp_absolute_monarchy"
+    },
+    "flag_prt_1854": {
+      "legacy": "flag_prt_absolute_monarchy",
+      "art": "flag_prt_absolute_monarchy"
+    },
+    "flag_sar_1854": {
+      "legacy": "flag_ita_absolute_monarchy"
+    },
+    "flag_pap_1854": {
+      "legacy": "flag_vat",
+      "art": "flag_ita_theocratic_rule"
+    },
+    "flag_irn_1854": {
+      "legacy": "flag_irn_absolute_monarchy"
+    },
+    "flag_afg_1854": {
+      "legacy": "flag_afg_absolute_monarchy"
+    },
+    "flag_qin_1854": {
+      "legacy": "flag_chn_absolute_monarchy"
+    },
+    "flag_eic_1854": {
+      "legacy": "flag_gbr"
+    },
+    "flag_can_1854": {
+      "legacy": "flag_can"
+    },
+    "flag_bra_1854": {
+      "legacy": "flag_bra_absolute_monarchy"
+    },
+    "flag_bav_1619": {
+      "art": "flag_culture_bavarian"
+    },
+    "flag_fra_1619": {
+      "art": "flag_fra_absolute_monarchy"
+    },
+    "flag_eng_1619": {
+      "art": "flag_culture_english"
+    },
+    "flag_sco_1619": {
+      "art": "flag_culture_scottish"
+    },
+    "flag_haw_1854": {
+      "art": "flag_culture_hawaiian"
+    },
+    "flag_lie_1854": {
+      "art": "flag_lie_absolute_monarchy"
+    },
+    "flag_esp_1619": {
+      "art": "flag_esp_traditionalism"
+    },
+    "flag_plc_1619": {
+      "art": "flag_pol_absolute_monarchy"
+    }
+  },
+  "flag_designs": {}
+}

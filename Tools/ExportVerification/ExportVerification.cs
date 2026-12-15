@@ -89,6 +89,107 @@ public partial class ExportVerification : Node
                 await VerifyApplicationExit((MainMenuScene)tree.CurrentScene, args);
                 return;
             }
+            if (args.Contains("--verify-country-outline-only") && HasIsolatedDocuments)
+            {
+                await VerifyCountryOutline((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-editor-entry-only") && HasIsolatedDocuments)
+            {
+                await VerifyMenuMapEntry((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-scenario-menu-only") && HasIsolatedDocuments)
+            {
+                var menu = (MainMenuScene)tree.CurrentScene;
+                foreach (var language in new[] { "english", "russian" })
+                foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
+                {
+                    if (DealOrForceGame.IsMobilePlatform &&
+                        menu.FindChild("MenuGlobeView", true, false) is SubViewport view &&
+                        view.GetParent() is MenuGlobe globe)
+                    {
+                        globe._Notification((int)NotificationApplicationPaused);
+                        tree.Root.Size = size;
+                        await Wait(.15);
+                        Check(view.Size == new Vector2I(2, 2) && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Disabled,
+                            "menu globe stays suspended through resize " + size.X);
+                        globe._Notification((int)NotificationApplicationResumed);
+                        Check(view.Size == tree.Root.Size && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Always,
+                            "menu globe resumes at the new window size " + size.X);
+                    }
+                    tree.Root.Size = size;
+                    SettingsCatalog.Store("language", language);
+                    menu.Call("ApplyMenuSetting", "language");
+                    await Wait(.25);
+                    foreach (var way in new[] { "NewCampaign", "ScenariosEditor" })
+                    {
+                        var tag = $"{language}-{size.X}-{way}";
+                        ((Button)menu.FindChild(way, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+                        await Wait(.25);
+                        var chooser = menu.FindChild("ScenarioChooser", true, false) as Control;
+                        Check(tree.CurrentScene == menu && MainMenuScene.Wanted == MenuIntent.None &&
+                            chooser is { Visible: true } && menu.FindChildren("ScenarioChooser", "", true, false).Count == 1,
+                            "one scenario library without a campaign " + tag);
+                        var choices = chooser.FindChild("ScenarioList", true, false).FindChildren("*", "Button", true, false)
+                            .OfType<Button>().Where(b => b.HasMeta("scenario_id")).ToArray();
+                        var listed = menu.VerificationScenarioIds();
+                        Check(listed.Contains("1986") && listed.Contains("2024") &&
+                            choices.Select(b => b.GetMeta("scenario_id").AsString()).OrderBy(x => x, StringComparer.Ordinal)
+                                .SequenceEqual(listed), "all listed scenarios and no unlisted ones " + tag);
+                        var id = way == "NewCampaign" ? "2024" : "1986";
+                        choices.First(b => b.GetMeta("scenario_id").AsString() == id).EmitSignal(BaseButton.SignalName.Pressed);
+                        await Wait(.18);
+                        var title = chooser.FindChild("ScenarioName", true, false) as Label;
+                        Check(title is { Size.Y: >= 20 } && title.Text.Contains(id) &&
+                            choices.All(b => b.FindChild("ScenarioCardTitle", true, false) is Label { Size.Y: >= 18 }) &&
+                            (chooser.FindChild("WorkshopActions", true, false)?.GetChildCount() ?? 0) == 9,
+                            "preview and workshop tools on the same screen " + tag);
+                        foreach (var name in new[] { "ScenarioMenuPlate", "StartSelectedScenario", "WorkshopActions", "ScenarioBack" })
+                            CheckFits(chooser.FindChild(name, true, false) as Control, tag + " " + name);
+                        await Capture("scenario-menu-" + tag);
+                        ((Button)chooser.FindChild("ScenarioBack", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+                        await Wait(.15);
+                        Check(menu.FindChild("ScenarioChooser", true, false) is null && tree.CurrentScene == menu,
+                            "back stays in the front menu " + tag);
+                    }
+                }
+                var testStudio = args.Contains("--scenario-open-studio");
+                if (testStudio || args.Contains("--scenario-open-picker"))
+                {
+                    ((Button)menu.FindChild("ScenariosEditor", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.5);
+                    var scenarioCards = menu.FindChild("ScenarioList", true, false).FindChildren("*", "Button", true, false);
+                    scenarioCards.OfType<Button>().First(b => b.HasMeta("scenario_id") &&
+                        b.GetMeta("scenario_id").AsString() == "1986").EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.15);
+                    var targetName = testStudio ? "OpenModContentStudio" : "StartSelectedScenario";
+                    ((Button)menu.FindChild(targetName, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+                    var expected = testStudio ? "ModStudioToolStrip" : "PickerBeginButton";
+                    var stop = Time.GetTicksMsec() + 420_000;
+                    Control target = null;
+                    while (Time.GetTicksMsec() < stop)
+                    {
+                        await Wait(.25);
+                        target = tree.CurrentScene?.FindChild(expected, true, false) as Control;
+                        if (target?.IsVisibleInTree() == true) break;
+                    }
+                    Check(target?.IsVisibleInTree() == true && (testStudio
+                        ? tree.CurrentScene == menu && menu.FindChild("FrontWorkshop", true, false) is DealOrForceGame { VerificationWorld: null }
+                        : tree.CurrentScene is DealOrForceGame loadedGame && loadedGame.VerificationWorld.ScenarioId == "1986") &&
+                        tree.CurrentScene.FindChild("WorkshopMainMenu", true, false) is null,
+                        "1986 opens the requested destination directly: " + expected);
+                    await Wait(.4);
+                    await Capture("scenario-direct-" + expected);
+                }
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-release-only"))
             {
                 await VerifyReleaseMenu((MainMenuScene)tree.CurrentScene, developmentProbe);
@@ -112,6 +213,13 @@ public partial class ExportVerification : Node
                 await Wait(.3);
             }
             await Capture("menu");
+            if (args.Contains("--verify-credits-only") && HasIsolatedDocuments)
+            {
+                await VerifyCreditsGestures((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (developmentProbe && args.Contains("--verify-mod-scalars-only"))
             {
                 VerifyModScalars();
@@ -185,6 +293,41 @@ public partial class ExportVerification : Node
                     Check(game.FindChild("NetworkMultiplayer", true, false) is Control { Visible: true },
                         "real cold main-menu multiplayer intent reaches the lobby without a picker null reference");
                 using var _uiShellScope = EnterClassicUiShellAndBeginSession(game);
+                if (args.Contains("--verify-map-scaling-only") && HasIsolatedDocuments)
+                {
+                    await VerifyMapScaling(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-political-careers-only") && HasIsolatedDocuments)
+                {
+                    await VerifyPoliticalCareers(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-country-map-only") && HasIsolatedDocuments)
+                {
+                    await VerifyCountryMap(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-appearance-only") && HasIsolatedDocuments)
+                {
+                    await VerifyAppearanceEditor(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-menu-latency-only") && HasIsolatedDocuments)
+                {
+                    await VerifyMenuLatency(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
                 if (developmentProbe && args.Contains("--verify-relief-shots-only"))
                 {
                     await CaptureReliefShots(game, args);

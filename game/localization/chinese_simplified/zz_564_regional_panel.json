@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "地区与执政联盟",
+  "regional_ui.search": "查找地区",
+  "regional_ui.employment": "估算就业率",
+  "regional_ui.pending": "正在准备地区报告。首次政治评估通常在一周内进行。",
+  "regional_ui.reply": "还剩 {0} 天答复",
+  "regional_ui.review": "距评估还有 {0} 天",
+  "regional_ui.partner": "执政联盟伙伴",
+  "regional_ui.movement": "地方运动",
+  "regional_ui.trust": "当地对政府的评价",
+  "regional_ui.history": "图表需要两次观测。",
+  "regional_ui.delta": "变化 {0} 个百分点",
+  "regional_ui.months": "{0} 次观测",
+  "regional_ui.neutral": "0 表示中立"
+}

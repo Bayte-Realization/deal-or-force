@@ -61,10 +61,8 @@ public sealed partial class GlobePresentation
     private Vector3 _lastCityCamPos = new(float.NaN, float.NaN, float.NaN);
     private bool _cityHasActiveFades;
     private string _citySeenLanguage = "";
-    private Font _cityWidthFont;
-    private int _cityWidthFontSize = -1;
-    private string _cityWidthLanguage = "";
-    private readonly Dictionary<string, float> _cityTextWidths = new(StringComparer.Ordinal);
+    // Cities, rivers and regions are measured in alternating passes. Keep their widths together.
+    private readonly Dictionary<(Font Face, int Size, string Text), float> _cityTextWidths = new();
     private ImageTexture _cityDotTexture;
     private ImageTexture _cityCapitalTexture;
     /// <summary>Which cities are some country's capital today, city for city. Rebuilt with the stars.</summary>
@@ -686,6 +684,7 @@ public sealed partial class GlobePresentation
         public int FontSize;
         public float TextPixels;
         public float CapitalTextPixels;
+        public float RiverPixels;
         public Font Font;
         /// <summary>How many cities from the head of the catalogue are lettered at this zoom.</summary>
         public int Candidates;
@@ -710,18 +709,11 @@ public sealed partial class GlobePresentation
 
     private float CityTextWidth(Font font, int fontSize, string name)
     {
-        var language = Loc.Language;
-        if (!ReferenceEquals(_cityWidthFont, font) || _cityWidthFontSize != fontSize || _cityWidthLanguage != language)
-        {
-            _cityWidthFont = font;
-            _cityWidthFontSize = fontSize;
-            _cityWidthLanguage = language;
-            _cityTextWidths.Clear();
-        }
-        if (!_cityTextWidths.TryGetValue(name, out var width))
+        var key = (font, fontSize, name);
+        if (!_cityTextWidths.TryGetValue(key, out var width))
         {
             width = font.GetStringSize(name, HorizontalAlignment.Left, -1, fontSize).X;
-            if (_cityTextWidths.Count < 8192) _cityTextWidths[name] = width;
+            if (_cityTextWidths.Count < 8192) _cityTextWidths[key] = width;
         }
         return width;
     }
@@ -739,6 +731,7 @@ public sealed partial class GlobePresentation
         var textPixels = Math.Clamp(InterfaceSkin.Metric(_flatMap ? "map.flat_city_text_pixels" : "map.city_text_pixels", _flatMap ? 12f : 12.5f), 8f, 28f);
         var capitalTextPixels = Math.Clamp(InterfaceSkin.Metric(_flatMap ? "map.flat_city_capital_text_pixels" : "map.city_capital_text_pixels", textPixels + 1.3f), textPixels, 32f);
         var font = PresentationFonts.For("map.cities");
+        var cityScale = PresentationFonts.Scale("map.cities");
         var distance = ViewDistance;
         var band = 0;
         if (_flatMap)
@@ -809,8 +802,9 @@ public sealed partial class GlobePresentation
             Viewport = viewport,
             Limit = limit,
             FontSize = fontSize,
-            TextPixels = textPixels,
-            CapitalTextPixels = capitalTextPixels,
+            TextPixels = textPixels * cityScale,
+            CapitalTextPixels = capitalTextPixels * cityScale,
+            RiverPixels = Math.Max(10f, textPixels * 0.92f),
             Font = font,
             Candidates = candidates,
             DotPixels = Math.Clamp(InterfaceSkin.Metric("map.city_dot_pixels", 8f), 3f, 24f),
@@ -851,8 +845,7 @@ public sealed partial class GlobePresentation
         // between last frame's city rectangles and this frame's headquarters visibility.
         _movementLayer?.AddNames(_cityTaken);
         _countryLetterBoxes.Clear();
-        if (CurrentShaderQualityTier() < 1.5f && IsInstanceValid(_camera))
-            ReserveCountryNames(new Rect2(Vector2.Zero, new Vector2(pass.Viewport.X, pass.Viewport.Y)), _countryLetterBoxes);
+        ReserveCountryInk(pass.Viewport, flatPixel, fixedPixel);
         _capitalNameBoxes.Clear();
         _cityDone.Clear();
 
@@ -1025,8 +1018,8 @@ public sealed partial class GlobePresentation
     {
         if (!_mapLookAtlas || _riverAnchors.Count == 0 || !WorldLayers.On("city_labels")) return;
         var measure = _flatMap ? _flatZoom : ViewDistance;
-        var riverPixels = Math.Max(10f, pass.TextPixels * 0.92f);
-        var riverFont = PresentationFonts.For("map.cities");
+        var riverPixels = pass.RiverPixels * PresentationFonts.Scale("map.rivers");
+        var riverFont = PresentationFonts.For("map.rivers");
         var riverFill = AtlasColourCached("map.look_river_fill", ref _cachedRiverFillHex, ref _cachedRiverFillColor);
         var riverOutline = AtlasColourCached("map.look_river_outline", ref _cachedRiverOutlineHex, ref _cachedRiverOutlineColor);
 
@@ -1213,7 +1206,8 @@ public sealed partial class GlobePresentation
 
             var pin = CityPinAt(pass.Used++);
             var key = -2 - star;
-            if (pin.City != key || !string.Equals(pin.CachedText, name, StringComparison.Ordinal))
+            if (pin.City != key || !ReferenceEquals(pin.CachedFont, pass.Font) || pin.CachedFontSize != pass.FontSize ||
+            !string.Equals(pin.CachedText, name, StringComparison.Ordinal))
                 SetUpStarPin(pin, star, marker, name, pass.Font, pass.FontSize);
             pin.TargetKey = key;
             pin.AnchorNormal = normal;
@@ -1265,7 +1259,8 @@ public sealed partial class GlobePresentation
         var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room);
         var pin = CityPinAt(pass.Used++);
         var samePinCity = pin.City == index && pin.CachedTransformValid && pin.CachedFixedSize == !_flatMap;
-        if (pin.City != index || !string.Equals(pin.CachedText, name, StringComparison.Ordinal))
+        if (pin.City != index || !ReferenceEquals(pin.CachedFont, pass.Font) || pin.CachedFontSize != pass.FontSize ||
+            !string.Equals(pin.CachedText, name, StringComparison.Ordinal))
             SetUpCityPin(pin, index, name, pass.Font, pass.FontSize);
         pin.TargetKey = index;
         pin.AnchorNormal = _cityNormals[index];
@@ -1351,7 +1346,7 @@ public sealed partial class GlobePresentation
     /// Room for a mark and its name: to the right of the mark, as a name is set, or - where the
     /// right is taken - to its left, then centred above it, then below, the way an atlas sets a
     /// name with no room on its usual side. Returns the side taken (1 right, -1 left, 2 above,
-    /// -2 below) with the room marked as taken, or 0 when none is free. A capital in the Leeward
+    /// -2 below) with the room marked as taken, ±3 for an extra line above or below, or 0 when none is free. A capital in the Leeward
     /// Islands had its star and nothing else, because the one side a name was ever tried on was
     /// its neighbour's.
     /// </summary>
@@ -1366,33 +1361,39 @@ public sealed partial class GlobePresentation
         var top = screen.Y - halfGlyphHeight;
         var right = new Rect2(screen.X - mark * 0.5f - 2f, top, width, fullTextHeight);
         var left = new Rect2(screen.X + mark * 0.5f + 2f - width, top, width, fullTextHeight);
-        var clearOfLetters = _countryLetterBoxes.Count > 0;
-        if (Free(right)) { _cityTaken.Add(room = right); return 1; }
-        if (Free(left)) { _cityTaken.Add(room = left); return -1; }
-        // Above and below: centred horizontally over the mark, clearing descenders ('g', 'y', 'p', 'q')
-        // plus outline cleanly past the dot's outer edge (BUG_HUNT #26).
+        // A star may sit inside a country name. Its fixed position should not
+        // reject every label direction. Only the text has to clear the letters.
+        var pad = 2f + textHeight * 0.1f;
+        var start = mark * 0.5f + horizontalGap;
+        var rightInk = new Rect2(screen.X + start - pad, top, textWidth + pad * 2f, fullTextHeight);
+        var leftInk = new Rect2(screen.X - start - textWidth - pad, top, textWidth + pad * 2f, fullTextHeight);
+        if (Free(right, rightInk)) { _cityTaken.Add(room = right); return 1; }
+        if (Free(left, leftInk)) { _cityTaken.Add(room = left); return -1; }
+
+        // BUG_HUNT #26: keep the vertical gap past the ring and descenders.
         var verticalGap = MathF.Max(4f, textHeight * 0.30f);
         var half = Math.Max(textWidth * 0.5f + 4f, mark * 0.5f + 2f);
-        var totalHeight = fullTextHeight + verticalGap + mark + 2f;
-        var above = new Rect2(screen.X - half, screen.Y - mark * 0.5f - verticalGap - fullTextHeight, half * 2f, totalHeight);
-        if (Free(above)) { _cityTaken.Add(room = above); return 2; }
-        var below = new Rect2(screen.X - half, screen.Y - mark * 0.5f - 2f, half * 2f, totalHeight);
-        if (Free(below)) { _cityTaken.Add(room = below); return -2; }
-        // Every side lies on a country's name. A capital still has to be read; a town can wait for a
-        // closer look.
-        if (!clearOfLetters || !(city == -1 || city >= 0 && IsCapitalNow(city))) return 0;
-        clearOfLetters = false;
-        if (Free(right)) { _cityTaken.Add(room = right); return 1; }
-        if (Free(left)) { _cityTaken.Add(room = left); return -1; }
-        if (Free(above)) { _cityTaken.Add(room = above); return 2; }
-        if (Free(below)) { _cityTaken.Add(room = below); return -2; }
+        var capital = city == -1 || city >= 0 && IsCapitalNow(city);
+        // Where a capital sits on the baseline, try one extra line of clearance.
+        // Leave the marker in place if even this position is occupied.
+        var attempts = capital && _countryLetterBoxes.Count > 0 ? 2 : 1;
+        for (var attempt = 0; attempt < attempts; attempt++)
+        {
+            var gap = verticalGap + attempt * textHeight;
+            var totalHeight = fullTextHeight + gap + mark + 2f;
+            var above = new Rect2(screen.X - half, screen.Y - mark * 0.5f - gap - fullTextHeight, half * 2f, totalHeight);
+            var aboveInk = new Rect2(above.Position, new Vector2(above.Size.X, fullTextHeight));
+            if (Free(above, aboveInk)) { _cityTaken.Add(room = above); return 2 + attempt; }
+            var below = new Rect2(screen.X - half, screen.Y - mark * 0.5f - 2f, half * 2f, totalHeight);
+            var belowInk = new Rect2(screen.X - half, screen.Y + mark * 0.5f + gap, half * 2f, fullTextHeight);
+            if (Free(below, belowInk)) { _cityTaken.Add(room = below); return -2 - attempt; }
+        }
         return 0;
 
-        bool Free(Rect2 box)
+        bool Free(Rect2 box, Rect2 ink)
         {
-            if (clearOfLetters)
-                foreach (var letter in _countryLetterBoxes)
-                    if (letter.Intersects(box)) return false;
+            foreach (var letter in _countryLetterBoxes)
+                if (letter.Intersects(ink)) return false;
             foreach (var taken in _cityTaken)
                 if (taken.Intersects(box)) return false;
             // A star is a mark as well; its own name, or its city's, may of course stand by it.
@@ -1538,7 +1539,7 @@ public sealed partial class GlobePresentation
         }
         else
         {
-            var verticalGapScreen = MathF.Max(4f, textPixels * 0.30f);
+            var verticalGapScreen = MathF.Max(4f, textPixels * 0.30f) + (Math.Abs(side) == 3 ? textPixels : 0f);
             offset = new Vector2(0f, Math.Sign(side) * (mark * 0.5f + verticalGapScreen + halfTextHeightScreen) * toPixels);
         }
         SetPinAlignment(pin, align, offset);
@@ -1602,7 +1603,7 @@ public sealed partial class GlobePresentation
             pin.Node.SetMeta("map_latlon", new Vector2(anchor.Latitude, anchor.Longitude));
         }
         var outlineRatio = Math.Clamp(InterfaceSkin.Metric("map.city_outline_ratio", 0.14f), 0.06f, 0.30f);
-        var outlineSize = Math.Max(2, (int)MathF.Round(fontSize * outlineRatio));
+        var outlineSize = Math.Max(2, (int)MathF.Round(fontSize * outlineRatio * 0.75f));
         ApplyPinNameStyle(pin, name, font, fontSize, outlineSize, fixedSize: !_flatMap);
     }
 
@@ -1670,7 +1671,7 @@ public sealed partial class GlobePresentation
         pin.Star = marker;
         SetPinNodeName(pin, $"Star_{star}");
         var outlineRatio = Math.Clamp(InterfaceSkin.Metric("map.city_outline_ratio", 0.14f), 0.06f, 0.30f);
-        var outlineSize = Math.Max(2, (int)MathF.Round(fontSize * outlineRatio));
+        var outlineSize = Math.Max(2, (int)MathF.Round(fontSize * outlineRatio * 0.75f));
         ApplyPinNameStyle(pin, name, font, fontSize, outlineSize, fixedSize: !_flatMap);
     }
 

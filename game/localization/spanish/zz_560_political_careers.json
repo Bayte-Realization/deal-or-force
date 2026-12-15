@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "Cumple el compromiso del gobierno para aumentar la confianza en el líder.",
+  "careers.title": "Personas y partidos",
+  "careers.leaders": "Carreras políticas",
+  "careers.intro": "Sigue a los líderes de los partidos en las elecciones, en el gobierno y en la oposición. En elecciones competitivas, la confianza en el líder influye en el voto a su partido.",
+  "careers.intro_mandate": "El gobierno puede asumir un compromiso público sobre inflación, deuda o empleo. El resultado influye en la confianza en el líder y en la cohesión del partido gobernante.",
+  "careers.read_only": "Para activar las carreras políticas, controla un país y abre sus asuntos de Estado.",
+  "careers.enable": "Activar carreras políticas…",
+  "careers.confirm_body": "Las carreras políticas se activarán en todos los países hasta el final de la campaña. La decisión se conservará al guardar la partida.",
+  "careers.confirm": "Activar para esta campaña",
+  "careers.await": "Aún no hay líderes registrados. Los primeros datos pueden tardar una semana de juego.",
+  "careers.age": "Edad {0}",
+  "careers.service": "Mandatos {0}   ·   Días en el cargo {1}   ·   Victorias {2}   ·   Derrotas {3}",
+  "careers.trust": "Confianza",
+  "careers.support": "Apoyo al partido",
+  "careers.cohesion": "Cohesión",
+  "careers.vote": "El líder modifica en un {0} los votos de base del partido. Es una variación relativa.",
+  "careers.history": "Trayectoria política",
+  "careers.no_history": "Aún no se han registrado sucesos."
+}

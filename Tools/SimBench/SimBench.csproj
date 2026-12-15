@@ -11,6 +11,7 @@
   <PropertyGroup>
     <NuGetAudit>false</NuGetAudit>
     <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);DOF_KERNEL_TELEMETRY</DefineConstants>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>disable</Nullable>
     <RootNamespace>DealOrForce.Tools</RootNamespace>
@@ -32,6 +33,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\ArmyOrderObservation.cs" />
     <Compile Include="..\Shared\FrontCoverageAudit.cs" />
+    <Compile Include="..\Shared\EraAudit.cs" />
     <Compile Include="..\..\Scripts\Simulation\**\*.cs" />
     <Compile Include="..\..\Scripts\Modding\ModOperations.cs" />
     <Compile Include="..\..\Scripts\Modding\ModContracts.cs" />

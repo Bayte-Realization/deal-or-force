@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Carte et interface",
+  "studio.atlas.hint": "Seules les modifications sont enregistrées dans le mod choisi. Recharge le mod pour voir la carte.",
+  "studio.atlas.terrain": "Relief et couleurs de la carte",
+  "studio.atlas.colours": "Palette de l’interface",
+  "studio.atlas.revert": "Annuler les modifications",
+  "studio.atlas.sample": "Exemple de texte · 1 250",
+  "studio.atlas.relief_shading": "Ombrage du relief",
+  "studio.atlas.relief_strength": "Intensité des pentes",
+  "studio.atlas.detail_strength": "Détail du terrain",
+  "studio.atlas.political_opacity": "Opacité des pays",
+  "studio.atlas.relief_color_opacity": "Opacité du relief",
+  "studio.atlas.terrain_blend_texels": "Fusion des terrains"
+}

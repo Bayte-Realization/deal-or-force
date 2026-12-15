@@ -138,14 +138,18 @@ public static class ScenarioHistory
     /// game's folder of this world, then the scenario's own. For the base world exactly
     /// <c>GameDataLoader.DataFiles("history", category, "2024")</c>.
     /// </summary>
-    public static IReadOnlyList<string> Files(string category)
+    public static IReadOnlyList<string> Files(string category) => Files(category, out _);
+
+    internal static IReadOnlyList<string> Files(string category, out int inheritedCount)
     {
+        inheritedCount = 0;
         var context = _active;
         if (ReferenceEquals(context, BaseContext)) return GameDataLoader.DataFiles("history", category, BaseFolder);
         var files = new List<string>();
         if (context.Inherits.TryGetValue(category, out var inherited) && !string.IsNullOrWhiteSpace(inherited) &&
             !string.Equals(inherited, context.Folder, StringComparison.OrdinalIgnoreCase))
             files.AddRange(GameDataLoader.DataFiles("history", category, inherited));
+        inheritedCount = files.Count;
         files.AddRange(GameDataLoader.DataFiles("history", category, context.Folder));
         files.AddRange(OwnFiles(context, category));
         return files;

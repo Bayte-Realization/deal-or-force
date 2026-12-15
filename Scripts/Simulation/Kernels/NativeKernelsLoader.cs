@@ -42,6 +42,10 @@ public static partial class NativeKernelsLoader
     public const uint CapWartimeGraph = 1u << 9;
     public const uint CapEconCombat = 1u << 10;
     public const uint CapWideMigration = 1u << 11;
+    public const uint CapProductionStage = 1u << 12;
+    public const uint CapScenarioTerritories = 1u << 13;
+    internal static bool EnableScenarioTerritories { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_SCENARIO_TERRITORIES", defaultValue: false);
 
     /// <summary>Allows differential and fallback tests to force the pure-C# path cleanly in-process.</summary>
     public static volatile bool SimulateUnavailableForTests;
@@ -63,12 +67,18 @@ public static partial class NativeKernelsLoader
     public static bool EnableMarketDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_MARKET", defaultValue: true);
     public static bool EnableDistanceDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_DISTANCE", defaultValue: true);
     public static bool EnableEconomyDemoDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_ECONOMY_DEMO", defaultValue: true);
+    // Let each worker finish a region while its groups are hot. Keep the batch path for
+    // serial execution and platforms where the fused pass has not been measured.
+    internal static readonly bool FuseRegionWeek = ReadEnvFlag("DOF_FUSED_REGION_WEEK",
+        defaultValue: OperatingSystem.IsWindows() || OperatingSystem.IsAndroid());
     public static bool EnableDemoAggregateDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_DEMO_AGGREGATE", defaultValue: OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
     public static readonly bool EnableIncrementalRasterDefault = ReadEnvFlag("DOF_NATIVE_INCREMENTAL_RASTER", defaultValue: true);
     public static readonly bool EnableWartimeGraphDefault = ReadEnvFlag("DOF_NATIVE_WARTIME_GRAPH", defaultValue: true);
     public static readonly bool EnablePoliticalCohortsDefault = ReadEnvFlag("DOF_NATIVE_POLITICAL_COHORTS", defaultValue: true);
     public static bool EnableEconCombatDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_ECON_COMBAT", defaultValue: true);
     public static bool EnableWideMigrationDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_WIDE_MIGRATION", defaultValue: true);
+    // Experimental until an end-to-end gain is confirmed on release targets.
+    public static bool EnableProductionStageDefault { get; set; } = ReadEnvFlag("DOF_NATIVE_PRODUCTION_STAGE", defaultValue: false);
 
     public static bool IsAvailable
     {
@@ -220,6 +230,14 @@ public static partial class NativeKernelsLoader
             _capabilities = NativeLibrary.TryGetExport(handle, "dof_kernels_capabilities", out _)
                 ? dof_kernels_capabilities()
                 : CapAbiV1Base;
+            // Some experimental ABI v1 builds used bit 12 for an unrelated kernel.
+            if ((_capabilities & CapProductionStage) != 0 &&
+                (!NativeLibrary.TryGetExport(handle, "dof_production_upload_catalog_v1", out _) ||
+                 !NativeLibrary.TryGetExport(handle, "dof_production_eval_chunk_v1", out _)))
+                _capabilities &= ~CapProductionStage;
+            if ((_capabilities & CapScenarioTerritories) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_scenario_territories_v1", out _))
+                _capabilities &= ~CapScenarioTerritories;
             _loadedPath = sourceLabel;
             _available = true;
             _diagnostic = viaOsSearch

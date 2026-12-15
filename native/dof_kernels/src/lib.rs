@@ -7,10 +7,12 @@ mod ffi_v2;
 mod graph;
 mod market;
 mod political;
+mod production_stage;
 mod raster;
 mod raster_blur;
 mod raster_incremental;
 mod simd;
+mod scenario_territories;
 mod trade;
 
 pub use graph::{DofGraphScratch, DofProvinceGraph};
@@ -66,9 +68,11 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 9 (512): wartime CSR border/occupation/vision & political cohorts kernels
 ///   bit 10 (1024): combat, support & economy batched SIMD kernels
 ///   bit 11 (2048): PopulationSoA batch, two-level hierarchy, trade/market/combat/diplomacy wide migration
+///   bit 12 (4096): resident production stage catalog arena & chunk evaluator
+///   bit 13 (8192): scenario province grouping
 #[no_mangle]
 pub extern "C" fn dof_kernels_capabilities() -> u32 {
-    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32;
+    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32;
     let simd = dof_kernels_simd_level();
     if simd == 2 {
         caps |= 16;
@@ -2271,6 +2275,332 @@ pub unsafe extern "C" fn dof_dip_ai_pair_score_batch_v1(
         w_border,
         std::slice::from_raw_parts_mut(out_ally_score, n),
         std::slice::from_raw_parts_mut(out_rival_score, n),
+    ) {
+        Ok(()) => 0,
+        Err(c) => c,
+    }
+}
+
+/// Replace the immutable recipe catalog used by production chunks.
+///
+/// # Safety
+/// For every nonempty input, the caller provides an aligned, initialized array
+/// of the declared length, readable and unchanged until this call returns.
+/// All arrays are copied before publication.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_production_upload_catalog_v1(
+    version: u32,
+    slot_count: u32,
+    building_kinds: u32,
+    commodity_kinds: u32,
+    bld_agriculture: u32,
+    bld_civilian: u32,
+    bld_infrastructure: u32,
+    bld_extraction: u32,
+    bld_arms: u32,
+    used_raw: *const u16,
+    used_raw_len: u32,
+    used_staffed: *const u16,
+    used_staffed_len: u32,
+    used_deposits: *const u16,
+    used_deposits_len: u32,
+    regional_recipes: *const production_stage::CompiledRecipeDesc,
+    regional_len: u32,
+    national_recipes: *const production_stage::CompiledRecipeDesc,
+    national_len: u32,
+    terms: *const production_stage::CompiledTermDesc,
+    terms_len: u32,
+    term_factors: *const u16,
+    term_factors_len: u32,
+    needs: *const production_stage::CompiledGoodFloor,
+    needs_len: u32,
+    shortfalls: *const production_stage::CompiledGoodFloor,
+    shortfalls_len: u32,
+) -> i32 {
+    let s_raw = if used_raw_len == 0 {
+        &[]
+    } else if used_raw.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(used_raw, used_raw_len as usize)
+    };
+    let s_staffed = if used_staffed_len == 0 {
+        &[]
+    } else if used_staffed.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(used_staffed, used_staffed_len as usize)
+    };
+    let s_dep = if used_deposits_len == 0 {
+        &[]
+    } else if used_deposits.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(used_deposits, used_deposits_len as usize)
+    };
+    let s_reg = if regional_len == 0 {
+        &[]
+    } else if regional_recipes.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(regional_recipes, regional_len as usize)
+    };
+    let s_nat = if national_len == 0 {
+        &[]
+    } else if national_recipes.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(national_recipes, national_len as usize)
+    };
+    let s_terms = if terms_len == 0 {
+        &[]
+    } else if terms.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(terms, terms_len as usize)
+    };
+    let s_factors = if term_factors_len == 0 {
+        &[]
+    } else if term_factors.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(term_factors, term_factors_len as usize)
+    };
+    let s_needs = if needs_len == 0 {
+        &[]
+    } else if needs.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(needs, needs_len as usize)
+    };
+    let s_sf = if shortfalls_len == 0 {
+        &[]
+    } else if shortfalls.is_null() {
+        return -1;
+    } else {
+        std::slice::from_raw_parts(shortfalls, shortfalls_len as usize)
+    };
+    match production_stage::upload_catalog(
+        version,
+        slot_count as usize,
+        building_kinds as usize,
+        commodity_kinds as usize,
+        bld_agriculture as usize,
+        bld_civilian as usize,
+        bld_infrastructure as usize,
+        bld_extraction as usize,
+        bld_arms as usize,
+        s_raw,
+        s_staffed,
+        s_dep,
+        s_reg,
+        s_nat,
+        s_terms,
+        s_factors,
+        s_needs,
+        s_sf,
+    ) {
+        Ok(()) => 0,
+        Err(c) => c,
+    }
+}
+
+/// Evaluate one batch against the matching uploaded catalog.
+///
+/// # Safety
+/// The caller keeps all arrays pinned and aligned for the call. Inputs are
+/// initialized for their declared lengths. Each writable output is disjoint
+/// from every other array and covers state_count or quote_len elements.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_production_eval_chunk_v1(
+    expected_catalog_version: u32,
+    good_stride: u32,
+    bld_stride: u32,
+    nations: *const production_stage::ProductionNationDesc,
+    nation_count: u32,
+    states: *const production_stage::ProductionStateDesc,
+    state_count: u32,
+    bld_kind: *const u16,
+    bld_raw_count: *const i32,
+    bld_eff_units: *const f32,
+    bld_len: u32,
+    dep_good: *const u16,
+    dep_val: *const f32,
+    dep_len: u32,
+    method_factors: *const f32,
+    method_factors_len: u32,
+    method_ops: *const production_stage::ProductionMethodOp,
+    method_ops_len: u32,
+    line_civ_frac: *const f32,
+    line_mil_frac: *const f32,
+    line_frac_len: u32,
+    quote_present: *const u8,
+    quote_price: *const f32,
+    quote_sat: *const f32,
+    quote_supply_resp: *const f32,
+    quote_len: u32,
+    out_state_gross: *mut f32,
+    out_state_burn: *mut f32,
+    out_nation_prod: *mut f32,
+    out_nation_demand: *mut f32,
+) -> i32 {
+    let nc = nation_count as usize;
+    if nc == 0 {
+        return 0;
+    }
+    let sc = state_count as usize;
+    let ql = quote_len as usize;
+    if nations.is_null()
+        || quote_present.is_null()
+        || quote_price.is_null()
+        || quote_sat.is_null()
+        || quote_supply_resp.is_null()
+        || out_nation_prod.is_null()
+        || out_nation_demand.is_null()
+    {
+        return -1;
+    }
+    if sc > 0 && (states.is_null() || out_state_gross.is_null() || out_state_burn.is_null()) {
+        return -1;
+    }
+    let bl = bld_len as usize;
+    if bl > 0 && (bld_kind.is_null() || bld_raw_count.is_null() || bld_eff_units.is_null()) {
+        return -1;
+    }
+    let dl = dep_len as usize;
+    if dl > 0 && (dep_good.is_null() || dep_val.is_null()) {
+        return -1;
+    }
+    let mfl = method_factors_len as usize;
+    if mfl > 0 && method_factors.is_null() {
+        return -1;
+    }
+    let mol = method_ops_len as usize;
+    if mol > 0 && method_ops.is_null() {
+        return -1;
+    }
+    let lfl = line_frac_len as usize;
+    if lfl > 0 && (line_civ_frac.is_null() || line_mil_frac.is_null()) {
+        return -1;
+    }
+
+    let s_nations = std::slice::from_raw_parts(nations, nc);
+    let s_states = if sc > 0 {
+        std::slice::from_raw_parts(states, sc)
+    } else {
+        &[]
+    };
+    let s_bk = if bl > 0 {
+        std::slice::from_raw_parts(bld_kind, bl)
+    } else {
+        &[]
+    };
+    let s_br = if bl > 0 {
+        std::slice::from_raw_parts(bld_raw_count, bl)
+    } else {
+        &[]
+    };
+    let s_be = if bl > 0 {
+        std::slice::from_raw_parts(bld_eff_units, bl)
+    } else {
+        &[]
+    };
+    let s_dg = if dl > 0 {
+        std::slice::from_raw_parts(dep_good, dl)
+    } else {
+        &[]
+    };
+    let s_dv = if dl > 0 {
+        std::slice::from_raw_parts(dep_val, dl)
+    } else {
+        &[]
+    };
+    let s_mf = if mfl > 0 {
+        std::slice::from_raw_parts(method_factors, mfl)
+    } else {
+        &[]
+    };
+    let s_mo = if mol > 0 {
+        std::slice::from_raw_parts(method_ops, mol)
+    } else {
+        &[]
+    };
+    let s_lc = if lfl > 0 {
+        std::slice::from_raw_parts(line_civ_frac, lfl)
+    } else {
+        &[]
+    };
+    let s_lm = if lfl > 0 {
+        std::slice::from_raw_parts(line_mil_frac, lfl)
+    } else {
+        &[]
+    };
+    let s_qp = if ql > 0 {
+        std::slice::from_raw_parts(quote_present, ql)
+    } else {
+        &[]
+    };
+    let s_qpr = if ql > 0 {
+        std::slice::from_raw_parts(quote_price, ql)
+    } else {
+        &[]
+    };
+    let s_qs = if ql > 0 {
+        std::slice::from_raw_parts(quote_sat, ql)
+    } else {
+        &[]
+    };
+    let s_qsr = if ql > 0 {
+        std::slice::from_raw_parts(quote_supply_resp, ql)
+    } else {
+        &[]
+    };
+    let s_og = if sc > 0 {
+        std::slice::from_raw_parts_mut(out_state_gross, sc)
+    } else {
+        &mut []
+    };
+    let s_ob = if sc > 0 {
+        std::slice::from_raw_parts_mut(out_state_burn, sc)
+    } else {
+        &mut []
+    };
+    let s_op = if ql > 0 {
+        std::slice::from_raw_parts_mut(out_nation_prod, ql)
+    } else {
+        &mut []
+    };
+    let s_od = if ql > 0 {
+        std::slice::from_raw_parts_mut(out_nation_demand, ql)
+    } else {
+        &mut []
+    };
+
+    match production_stage::eval_chunk(
+        expected_catalog_version,
+        good_stride as usize,
+        bld_stride as usize,
+        s_nations,
+        s_states,
+        s_bk,
+        s_br,
+        s_be,
+        s_dg,
+        s_dv,
+        s_mf,
+        s_mo,
+        s_lc,
+        s_lm,
+        s_qp,
+        s_qpr,
+        s_qs,
+        s_qsr,
+        s_og,
+        s_ob,
+        s_op,
+        s_od,
     ) {
         Ok(()) => 0,
         Err(c) => c,

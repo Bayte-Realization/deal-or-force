@@ -50,9 +50,12 @@ public partial class DealOrForceGame
     }
 
     /// <summary>A described flag as a texture the interface can show, filtered through mipmaps like every flag.</summary>
-    internal static ImageTexture FlagDesignTexture(FlagDesign design, int height)
+    internal static ImageTexture FlagDesignTexture(FlagDesign design, int height) =>
+        FlagDesignTexture(design.Render(height, FlagEmblemRaster));
+
+    private static ImageTexture FlagDesignTexture(FlagRaster raster)
     {
-        var raster = design.Render(height, FlagEmblemRaster);
+        var height = raster.Height;
         using var image = Image.CreateFromData(raster.Width, raster.Height, false, Image.Format.Rgba8, raster.Pixels);
         if (height >= 64) image.GenerateMipmaps();
         var texture = ImageTexture.CreateFromImage(image);
@@ -80,47 +83,123 @@ public partial class DealOrForceGame
     private void OpenFlagEditorWindow(string tag)
     {
         var host = IsInstanceValid(_authorCanvas) ? (Node)_authorCanvas : this;
-        var viewport = GetViewport().GetVisibleRect().Size;
+        var inspector = IsInstanceValid(_authorMap) ? _authorMap.GetChildren().OfType<Window>().FirstOrDefault(w => w.Visible) : null;
+        ShowWorkshopFlagWindow((Node)inspector ?? host, tag, AuthorRoot,
+            () => ConfirmAuthorExit(OpenScenarioLibrary), IsInstanceValid(_authorMap) ? _authorMap.Draft : null, this);
+    }
+
+    internal static void ShowWorkshopFlagWindow(Node host, string tag, string root, Action scenariosRequested,
+        ScenarioMapDraft draft = null, DealOrForceGame game = null)
+    {
+        // Godot embeds a child window in the viewport of its parent. The inspector
+        // is only 760 px wide, while a flag form has two columns. Suspend the
+        // inspector and use its full-size viewport, keeping every unfinished field.
+        var inspector = host as Window;
+        if (inspector is not null) host = inspector.GetParent();
+        if (host.GetChildren().OfType<Window>().Any(w => w.Visible && w.Name == "WorkshopFlagOverlay")) return;
+        var viewport = host.GetViewport().GetVisibleRect().Size;
         var window = new Window
         {
-            Name = "WorkshopFlagOverlay",
-            Title = Tr("Flag editor"),
-            Exclusive = true,
+            Name = "WorkshopFlagOverlay", Title = Tr("Flag editor"), Exclusive = true,
             Size = new Vector2I(Math.Min(1280, (int)viewport.X - 40), Math.Min(860, (int)viewport.Y - 72)),
             Theme = ScenarioEditorTheme.Create()
         };
         host.AddChild(window);
-        var dirty = false;
-        void Leave(Action action)
-        {
-            if (!dirty) { action(); return; }
-            if (window.GetChildren().OfType<ConfirmationDialog>().Any(d => d.Visible)) return;
-            var confirm = new ConfirmationDialog { Title = Tr("Unsaved changes"), DialogText = Tr("Discard unsaved changes?"), Exclusive = true };
-            window.AddChild(confirm);
-            confirm.Confirmed += () => { confirm.QueueFree(); action(); };
-            confirm.Canceled += () => confirm.QueueFree();
-            confirm.PopupCentered();
-        }
-        window.CloseRequested += () => Leave(() => window.QueueFree());
         var surface = new PanelContainer();
         window.AddChild(surface);
         surface.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         surface.AddThemeStyleboxOverride("panel", ScenarioEditorTheme.Surface("shell.background", "shell.border", 0));
-        var rows = PanelRows(surface, 16, 14, 8);
-        var navigation = new HFlowContainer();
+        var rows = CampaignChromeRenderer.PanelRows(surface, 16, 14, 8);
+        var navigation = new HBoxContainer();
         rows.AddChild(navigation);
-        var previous = ActionButton("Back to previous editor", () => Leave(() => window.QueueFree()), 240, 36);
+        var warning = new HBoxContainer { Name = "WorkshopFlagWarning", Visible = false };
+        rows.AddChild(warning);
+        var dirty = false;
+        var leaving = false;
+        var toScenarios = false;
+        void Finish()
+        {
+            if (leaving) return;
+            leaving = true;
+            window.Hide();
+            window.QueueFree();
+            if (IsInstanceValid(inspector) && inspector.IsInsideTree())
+            {
+                inspector.Show();
+                inspector.GrabFocus();
+            }
+            if (toScenarios) scenariosRequested();
+        }
+        void Leave(bool scenarios)
+        {
+            if (leaving || warning.Visible) return;
+            toScenarios = scenarios;
+            if (!dirty) { Finish(); return; }
+            navigation.Hide();
+            warning.Show();
+        }
+        void CancelLeave()
+        {
+            toScenarios = false;
+            warning.Hide();
+            navigation.Show();
+        }
+        window.CloseRequested += () => Leave(false);
+        window.WindowInput += input =>
+        {
+            if (!input.IsActionPressed("ui_cancel")) return;
+            window.SetInputAsHandled();
+            if (warning.Visible) CancelLeave();
+            else Leave(false);
+        };
+        var h = Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 48 : 38;
+        var previous = FlagButton(game, "Back to previous editor", () => Leave(false), 0, h);
         previous.Name = "WorkshopPreviousEditor";
+        previous.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        previous.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         navigation.AddChild(previous);
-        var scenarios = ActionButton("Back to scenarios", () => Leave(() =>
+        var scenarios = FlagButton(game, "Back to scenarios", () => Leave(true), 0, h);
+        scenarios.Name = "WorkshopScenarios";
+        scenarios.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scenarios.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        navigation.AddChild(scenarios);
+        var close = FlagButton(game, "×", () => Leave(false), h, h);
+        close.Name = "WorkshopFlagClose";
+        navigation.AddChild(close);
+        var hint = Title("Discard unsaved changes?", 14, Ui.Colour("state.warning"));
+        hint.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        warning.AddChild(hint);
+        var cancel = FlagButton(game, "Cancel", CancelLeave, 100, h);
+        cancel.Name = "WorkshopFlagCancel";
+        warning.AddChild(cancel);
+        var discard = FlagButton(game, "workshop.navigation.discard_flag", Finish, 180, h);
+        discard.Name = "WorkshopFlagDiscard";
+        warning.AddChild(discard);
+        try
+        {
+            BuildFlagForm(rows, tag, changed =>
+            {
+                dirty = changed;
+                if (warning.Visible) CancelLeave();
+            }, null, game, root, draft);
+            inspector?.Hide();
+            window.PopupCentered();
+        }
+        catch
         {
             window.QueueFree();
-            ConfirmAuthorExit(OpenScenarioLibrary);
-        }), 220, 36);
-        scenarios.Name = "WorkshopScenarios";
-        navigation.AddChild(scenarios);
-        BuildFlagEditor(rows, tag, changed => dirty = changed);
-        window.PopupCentered();
+            inspector?.Show();
+            throw;
+        }
+    }
+
+    private static Button FlagButton(DealOrForceGame game, string label, Action click, float width, float height, bool primary = false)
+    {
+        if (game is not null) return game.ActionButton(label, click, width, height, primary);
+        var button = new Button { Text = Tr(label), CustomMinimumSize = new Vector2(width, height) };
+        StyleButton(button, primary);
+        button.Pressed += click;
+        return button;
     }
 
     /// <summary>
@@ -131,11 +210,19 @@ public partial class DealOrForceGame
     /// because a design that reads at 160 pixels and turns to mud at 20 is the commonest way a
     /// flag goes wrong, and the file it will be saved as, so a modder sees the format by using it.
     /// </summary>
-    private void BuildFlagEditor(VBoxContainer rows, string tag, Action<bool> dirty, Nation campaignNation = null)
+    private void BuildFlagEditor(VBoxContainer rows, string tag, Action<bool> dirty, Nation campaignNation = null) =>
+        BuildFlagForm(rows, tag, dirty, campaignNation, this, AuthorRoot, null);
+
+    private static void BuildFlagForm(VBoxContainer rows, string tag, Action<bool> dirty, Nation campaignNation,
+        DealOrForceGame game, string root, ScenarioMapDraft draft)
     {
+        Button ActionButton(string label, Action click, float width, float height, bool primary = false) =>
+            FlagButton(game, label, click, width, height, primary);
+        string CountryColour(string code) => game?._campaign?.NationByTag(code)?.Color ??
+            draft?.Countries.FirstOrDefault(c => string.Equals(c.Tag, code, StringComparison.OrdinalIgnoreCase))?.Color;
         tag = (tag ?? "").Trim().ToUpperInvariant();
         var campaignMode = campaignNation is not null;
-        var compactCampaign = campaignMode && GetViewport().GetVisibleRect().Size.Y < 900;
+        var compactCampaign = campaignMode && rows.GetViewport().GetVisibleRect().Size.Y < 900;
         rows.AddChild(Title(campaignMode
             ? "Design your campaign flag. Only Apply changes the country; its design travels with the save. No mod files are written."
             : "Design a flag from a background and emblems. It is saved as a flag description in your mod (common/flag_designs) and flown at once.", 14, Ui.Colour("text.muted")));
@@ -422,6 +509,12 @@ public partial class DealOrForceGame
             RefreshEmblemList();
         }
 
+        string cleanDesign = null;
+        void MarkSaved()
+        {
+            cleanDesign = design.ToJson();
+            dirty?.Invoke(false);
+        }
         redraw = () =>
         {
             if (building) return;
@@ -442,7 +535,9 @@ public partial class DealOrForceGame
                 Tr("Saved as") + ": common/flag_designs/" + design.Id + ".json" +
                 (FlagDesignCatalog.Has(design.Id) ? "  ·  " + Tr("replaces the design already loaded") : "");
             document.Text = design.Id.Length == 0 ? "" : campaignMode ? design.ToJson() : design.ToDocument();
-            dirty?.Invoke(true);
+            // Leaving a field can redraw the preview with exactly the same data.
+            // Back and the title-bar close must only prompt for real design changes.
+            dirty?.Invoke(cleanDesign is not null && design.ToJson() != cleanDesign);
         };
 
         void LoadTarget(bool fromCatalogue)
@@ -456,25 +551,29 @@ public partial class DealOrForceGame
                 status.Text = Tr(campaignMode ? "Loaded the campaign's saved flag design." : "Loaded the saved design") +
                     (campaignMode ? "" : ": " + id);
             }
-            else if (fromCatalogue && (campaignMode || design.Emblems.Count == 0) && _campaign?.NationByTag(tagEdit.Text.Trim()) is { } nation)
+            else if (fromCatalogue && (campaignMode || design.Emblems.Count == 0) && CountryColour(tagEdit.Text.Trim()) is { } colour)
             {
                 // A first draft in the country's own map colour, so the editor opens on
                 // something that belongs to the country rather than on somebody else's tricolour.
-                var own = FlagDesign.Normalise(nation.Color) ?? "#0038a8";
+                var own = FlagDesign.Normalise(colour) ?? "#0038a8";
                 design = new FlagDesign { Pattern = "horizontal", Colours = new List<string> { own, "#ffffff", own }, Weights = new List<float> { 1, 2, 1 } };
                 design.Emblems.Add(new FlagEmblem { Shape = "star", Colour = own, X = 0.5f, Y = 0.5f, Size = 0.36f });
                 status.Text = Tr("No design saved for this flag yet: started from the country's colour.");
             }
             ShowDesign();
             redraw();
-            if (campaignMode) dirty?.Invoke(false);
+            if (campaignMode) MarkSaved();
         }
 
         if (!campaignMode)
         {
-            tagEdit.TextSubmitted += _ => LoadTarget(true);
-            tagEdit.FocusExited += () => LoadTarget(true);
-            variant.ItemSelected += _ => LoadTarget(true);
+            void LoadChangedTarget()
+            {
+                if (CurrentId() != design.Id) LoadTarget(true);
+            }
+            tagEdit.TextSubmitted += _ => LoadChangedTarget();
+            tagEdit.FocusExited += LoadChangedTarget;
+            variant.ItemSelected += _ => LoadChangedTarget();
         }
         pattern.ItemSelected += index =>
         {
@@ -557,25 +656,25 @@ public partial class DealOrForceGame
             if (!FlagDesignCatalog.IsValidId(design.Id)) { status.Text = Tr("Enter a country tag of letters and digits."); return; }
             if (campaignMode)
             {
-                if (SubmitCampaignCosmetics(campaignNation, campaignNation.CustomName, campaignNation.CustomFlag,
-                    design.ToJson(), null, status)) dirty?.Invoke(false);
+                if (game.SubmitCampaignCosmetics(campaignNation, campaignNation.CustomName, campaignNation.CustomFlag,
+                    design.ToJson(), null, status)) MarkSaved();
                 return;
             }
             try
             {
-                ContentWorkbench.EnsureMod(AuthorRoot);
-                var path = ContentWorkbench.Write(AuthorRoot, $"common/flag_designs/{design.Id}.json", design.ToDocument());
+                ContentWorkbench.EnsureMod(root);
+                var path = ContentWorkbench.Write(root, $"common/flag_designs/{design.Id}.json", design.ToDocument());
                 // A picture of it as well, outside every folder the game reads: for a modder who
                 // wants to finish it by hand, or a store page. The game itself draws the
                 // description and never needs this file.
-                var exports = Path.Combine(AuthorRoot, "exports", "flags");
+                var exports = Path.Combine(root, "exports", "flags");
                 Directory.CreateDirectory(exports);
                 var raster = design.Render(512, FlagEmblemRaster);
                 using var exportImage = Image.CreateFromData(raster.Width, raster.Height, false, Image.Format.Rgba8, raster.Pixels);
                 exportImage.SavePng(Path.Combine(exports, design.Id + ".png"));
                 FlagDesignCatalog.Put(design);
-                if (_campaign is not null) Refresh();
-                dirty?.Invoke(false);
+                if (game?._campaign is not null) game.Refresh();
+                MarkSaved();
                 status.Text = Tr("Saved and flown now. Kept in the Editor workspace mod for the next start:") + " " + path;
             }
             catch (Exception e) { status.Text = e.Message; }
@@ -587,17 +686,21 @@ public partial class DealOrForceGame
         {
             var automatic = ActionButton("Use automatic flag", () =>
             {
-                if (!SubmitCampaignCosmetics(campaignNation, campaignNation.CustomName, "", "", null, status)) return;
+                if (!game.SubmitCampaignCosmetics(campaignNation, campaignNation.CustomName, "", "", null, status)) return;
                 LoadTarget(true);
                 status.Text = Tr("Restored the automatic campaign flag.");
             }, 220, 40);
             automatic.Name = "CampaignFlagAutomatic";
             actions.AddChild(automatic);
         }
-        else actions.AddChild(ActionButton("Open mod folder", () => { ContentWorkbench.EnsureMod(AuthorRoot); OS.ShellOpen(AuthorRoot); }, 180, 40));
+        else actions.AddChild(ActionButton("Open mod folder", () =>
+        {
+            if (game is not null) ContentWorkbench.EnsureMod(root);
+            OS.ShellOpen(Directory.Exists(root) ? root : GamePaths.Mods);
+        }, 180, 40));
 
         LoadTarget(true);
         // Opening is not an edit: only what the player changes from here asks before closing.
-        dirty?.Invoke(false);
+        MarkSaved();
     }
 }

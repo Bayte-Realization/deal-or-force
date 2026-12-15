@@ -381,6 +381,22 @@ public partial class DealOrForceGame
 
     internal void VerificationSetSpeed(int speed) => SetSpeed(speed);
     internal void VerificationPause() { if (!_campaign.IsPaused) TogglePause(); }
+    internal bool VerificationRailTarget(string screen) =>
+        screen == "Search" ? _navigatorLayer?.Visible == true : CampaignScreen(screen).Open;
+    internal bool VerificationTouchShell => _shell.CurrentProfile().TouchMode;
+    internal bool VerificationTradeWindow(int index, bool select)
+    {
+        var goods = CommodityCatalog.Snapshot.AllGoods;
+        if (index < 0 || index >= goods.Length || _tradeGoodButtons.Count != goods.Length) return false;
+        var button = _tradeGoodButtons[index];
+        var row = _tradeScreenRows.FirstOrDefault(r => r.Select == button);
+        var name = Loc.Get(CommodityCatalog.Get(goods[index]).Name);
+        if (row is null || row.Good != goods[index] || !row.Figures.IsVisibleInTree() ||
+            row.Figures.GetParent() != button || row.Name.Text != name) return false;
+        if (!select) return true;
+        button.EmitSignal(BaseButton.SignalName.Pressed);
+        return _tradeGoodPicker.GetItemText(_tradeGoodPicker.Selected) == name;
+    }
     internal void VerificationCloseSettings() { if (_settingsLayer is { Visible: true }) _settingsLayer.Visible = false; }
 }
 
@@ -447,6 +463,252 @@ public partial class ExportVerification
         "CloseDoctrineScreen", "CloseConflictsScreen", "CloseStateAffairs", "CloseSupportScreen", "CloseLedger",
         "CloseTradeScreen", "CloseSituationRoom", "ClosePolicyScreen", "CloseWarsScreen", "CloseDecisionsScreen"
     };
+
+    // Independent list of shipped controls. Generating it from the view would let a
+    // deletion remove both the feature and the test for the feature.
+    private void VerifyCampaignHud(DealOrForceGame game)
+    {
+        var viewport = game.GetViewport().GetVisibleRect();
+        void MustReach(string name, bool shown = true, bool figure = false, Control touchStrip = null)
+        {
+            var control = game.FindChild(name, true, false) as Control;
+            if (control is null) { Check(false, "HUD missing " + name); return; }
+            if (!shown) { Check(!control.IsVisibleInTree(), "HUD conditional " + name); return; }
+            var centre = control.GetGlobalTransformWithCanvas() * (control.Size / 2);
+            var reachable = control.IsVisibleInTree() && control.Size.X > 0 && control.Size.Y > 0 &&
+                viewport.HasPoint(centre) && (touchStrip is null
+                    ? control.MouseFilter != Control.MouseFilterEnum.Ignore
+                    : control.MouseFilter == Control.MouseFilterEnum.Ignore && touchStrip.IsAncestorOf(control));
+            for (var parent = control.GetParent() as Control; parent is not null; parent = parent.GetParent() as Control)
+                if (parent.ClipContents && !new Rect2(Vector2.Zero, parent.Size).HasPoint(
+                    parent.GetGlobalTransformWithCanvas().AffineInverse() * centre)) reachable = false;
+            var bound = control is BaseButton button
+                ? !button.Disabled && button.GetSignalConnectionList(BaseButton.SignalName.Pressed).Count > 0
+                : control.GetSignalConnectionList(Control.SignalName.GuiInput).Count > 0;
+            var value = !figure || (control.FindChild("ShellStatFigure", true, false) is Label label &&
+                label.IsVisibleInTree() && !string.IsNullOrWhiteSpace(label.Text));
+            Check(reachable && bound && value, $"HUD {name} visible={reachable} connected={bound} value={value}");
+        }
+
+        foreach (var id in new[] { "Treasury", "GDP", "Population", "Debt", "Inflation", "Stability", "Manpower", "Capital" })
+            MustReach("ShellStat_" + id, figure: true);
+        // The separate peace/war tour also exercises both transitions of this cell.
+        Check(game.FindChild("ShellStat_War", true, false) is Control, "HUD conditional war indicator exists");
+        foreach (var id in new[] { "StateAffairs", "Decisions", "Economy", "Trade", "Production", "Research",
+                     "Military", "Support", "Diplomacy", "Wars", "Ledger", "Search" })
+            MustReach("ShellRail_" + id, id != "Support" || MechanicFeatures.ScreenEnabled(game.VerificationWorld, "Support"));
+        foreach (var id in new[] { "FlagButton", "RankPlate", "DatePauseButton", "MenuButton", "WorldDefconButton",
+                     "Map_Political", "Map_Diplomatic", "Map_Economy", "Map_Resources", "Map_Wars", "Map_More",
+                     "ShowcasePanBtn", "NightLightsBtn" })
+            MustReach("Shell" + id);
+        // On touch, the continuous parent strip receives taps and drags between
+        // markings. Requiring each child to intercept the drag would break it.
+        Control strip = null;
+        if (game.VerificationTouchShell)
+        {
+            MustReach("ShellSpeedWell");
+            strip = game.FindChild("ShellSpeedWell", true, false) as Control;
+        }
+        for (var speed = 1; speed <= 8; speed++) MustReach("ShellSpeedPip_" + speed, touchStrip: strip);
+    }
+
+    private async Task VerifyMenuLatency(DealOrForceGame game)
+    {
+        if (!HasIsolatedDocuments)
+            throw new InvalidOperationException("Menu checks require an isolated documents profile.");
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is { Length: > 0 } language)
+        {
+            SettingsCatalog.Store("language", language);
+            game.Call("ApplySetting", "language");
+        }
+        var world = game.VerificationWorld;
+        var nation = world.NationByTag("DEU") ?? world.Player;
+        world.ConfigureSinglePlayer(nation.Id);
+        SettingsCatalog.Store("ui_shell", "new");
+        game.Call("ApplySetting", "ui_shell");
+        game.VerificationSelectPlayerCountry();
+        game.VerificationPause();
+        await Wait(1.0);
+        VerifyCampaignHud(game);
+        var day = world.ElapsedDays;
+        var screens = new[] { "Economy", "Construction", "Diplomacy", "Production", "Research", "Military",
+            "Recruitment", "Trade", "State Affairs", "Ledger", "Laws", "Decisions", "Doctrines", "Situation" };
+        for (var pass = 0; pass < 3; pass++)
+        foreach (var screen in screens)
+        {
+            CloseTourScreens(game);
+            await Wait(.15);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var t = Time.GetTicksUsec();
+            if (screen == "Recruitment") game.VerificationOpenRecruitmentCatalogue(-1);
+            else game.Call("OpenScreen", screen);
+            var sync = Time.GetTicksUsec() - t;
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            var drawn = Time.GetTicksUsec() - t;
+            await Wait(.28);
+            GD.Print(FormattableString.Invariant($"MENU_TIME pass={pass} name={screen.Replace(' ', '_')} sync_us={sync} draw_us={drawn} bytes={allocated} nodes={GetTree().GetNodeCount()}"));
+            if (pass == 0 && screen is "Economy" or "Diplomacy" or "Production" or "Construction" or "Recruitment")
+                await Capture("time-" + screen);
+            if (pass == 0 && screen == "Economy")
+            {
+                bool HasAmount(string name) => game.FindChild(name, true, false) is Label label &&
+                    label.IsVisibleInTree() && label.Text.Any(char.IsDigit);
+                Check(HasAmount("ShellEconomyWeeklyRevenue") && HasAmount("ShellEconomyWeeklyExpenses"),
+                    "weekly amounts are visible alongside the chart");
+                var output = game.FindChild("ShellEconomyProductionTab", true, false) as Button;
+                var budget = game.FindChild("ShellEconomyBudgetTab", true, false) as Button;
+                output?.EmitSignal(BaseButton.SignalName.Pressed);
+                await Wait(.28);
+                Check(HasAmount("ShellEconomyAnnualOutput"), "GDP tab shows annual output");
+                await Capture("time-GDP");
+                budget?.EmitSignal(BaseButton.SignalName.Pressed);
+                await Wait(.24);
+                Check(HasAmount("ShellEconomyWeeklyRevenue"), "return to budget restores the current statement");
+                await CheckBudgetDrag(game, nation);
+            }
+            if (pass == 0 && screen == "Construction")
+            {
+                var grid = game.FindChild("ShellConstructionCatalogScroll", true, false);
+                var industry = game.FindChild("ShellBuildCat_Industry", true, false) as Button;
+                var all = game.FindChild("ShellBuildCat_All", true, false) as Button;
+                Check(grid is not null && industry is not null && all is not null, "construction categories are available");
+                if (grid is not null && industry is not null && all is not null)
+                {
+                    industry.EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.05);
+                    all.EmitSignal(BaseButton.SignalName.Pressed);
+                    var expected = BuildingCatalog.All.Select(k => "ShellBuildCard_" + BuildingCatalog.IdOf(k)).ToArray();
+                    for (int i = 0; i < expected.Length + 12 && grid.FindChildren("ShellBuildCard_*", "PanelContainer", true, false).Count < expected.Length; i++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    var actual = grid.FindChildren("ShellBuildCard_*", "PanelContainer", true, false);
+                    Check(actual.Select(card => card.Name.ToString()).SequenceEqual(expected),
+                        "changing filters mid-build restores every construction card once in catalogue order");
+                }
+            }
+            if (pass == 0 && screen == "Diplomacy") await CheckCountryScrolling(game);
+            if (pass == 0 && screen == "Trade")
+            {
+                var scroll = game.FindChild("TradeMatrixScroll", true, false) as ScrollContainer;
+                Check(scroll?.IsVisibleInTree() == true, "the trade matrix has a visible scroll area");
+                if (scroll is not null)
+                {
+                    var count = CommodityCatalog.Snapshot.AllGoods.Length;
+                    foreach (var index in new[] { 0, count / 2, count - 1, 0 })
+                    {
+                        scroll.ScrollVertical = index * 30;
+                        await Wait(.2);
+                        Check(game.VerificationTradeWindow(index, select: true), $"trade row {index} shows and selects its own good");
+                    }
+                    await Capture("time-Trade");
+                }
+            }
+            if (pass == 0 && screen == "State Affairs")
+            {
+                await Capture("time-Affairs");
+                foreach (var section in new[] { "Cabinet", "Politics" })
+                {
+                    var button = game.FindChild("StateAffairs" + section, true, false) as Button;
+                    Check(button?.IsVisibleInTree() == true, "accessible section " + section);
+                    var opened = Time.GetTicksUsec();
+                    button?.EmitSignal(BaseButton.SignalName.Pressed);
+                    GD.Print($"DETAIL_TIME name={section} sync_us={Time.GetTicksUsec() - opened}");
+                    await Wait(.3);
+                    await Capture("time-" + section);
+                }
+            }
+            if (screen == "Recruitment")
+                (game.FindChild("RecruitmentWorkbench", true, false)?.GetParent() as Control)?.Hide();
+        }
+        CloseTourScreens(game);
+        // Check real button bindings after the timing passes so the checks cannot
+        // pre-open or preheat the screens being measured.
+        foreach (var target in new[] { "State Affairs", "Decisions", "Economy", "Trade", "Production",
+                     "Research", "Military", "Support", "Diplomacy", "Wars", "Ledger", "Search" })
+        {
+            if (target == "Support" && !MechanicFeatures.ScreenEnabled(world, target)) continue;
+            var button = game.FindChild("ShellRail_" + target.Replace(" ", ""), true, false) as Button;
+            if (button is null) { Check(false, "HUD missing route " + target); continue; }
+            button.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.12);
+            Check(game.VerificationRailTarget(target), "HUD opens " + target);
+            button.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.1);
+            Check(!game.VerificationRailTarget(target), "HUD closes " + target);
+            CloseTourScreens(game);
+        }
+        Check(world.IsPaused && world.ElapsedDays == day, "browsing screens did not advance the paused world");
+    }
+
+    private async Task CheckBudgetDrag(DealOrForceGame game, Nation player)
+    {
+        const string prefix = "ShellEconomyBudgetRate_";
+        var slider = game.FindChild(prefix + "*", true, false) as HSlider;
+        var line = slider is null ? null : BudgetCore.Find(slider.Name.ToString()[prefix.Length..]);
+        Check(line is not null && slider.Editable, "budget has an editable rate");
+        if (line is null || !slider.Editable) return;
+        var start = BudgetCore.RateOf(player, line);
+        slider.EmitSignal(Slider.SignalName.DragStarted);
+        var sign = line.Maximum - start > .02f ? 1 : -1;
+        for (var i = 1; i <= 3; i++) slider.Value = start + i * sign * .005;
+        await Wait(.2);
+        Check(BudgetCore.RateOf(player, line) == start, "drag only previews the rate");
+        var preview = slider.Value;
+        slider.EmitSignal(Slider.SignalName.DragEnded, true);
+        await Wait(.2);
+        Check(Math.Abs(BudgetCore.RateOf(player, line) - preview) < .0001 && Math.Abs(preview - start) > .001,
+            "release applies the last rate");
+        slider.Value = start;
+        await Wait(.2);
+        Check(Math.Abs(BudgetCore.RateOf(player, line) - start) < .0001, "restore rate after drag");
+    }
+
+    private async Task CheckCountryScrolling(DealOrForceGame game)
+    {
+        var scroll = game.FindChild("DiplomacyCountryScroll", true, false) as ScrollContainer;
+        var list = game.FindChild("DiplomacyListRows", true, false) as VBoxContainer;
+        var search = game.FindChild("DiplomacySearch", true, false) as LineEdit;
+        Check(scroll is not null && list is not null && search is not null, "country browser exists");
+        if (scroll is null || list is null || search is null) return;
+        Button[] Rows() => list.GetChildren().OfType<Button>().Where(b => b.IsVisibleInTree()).ToArray();
+        var initial = Rows();
+        Check(initial.Length is > 2 and < 60 && scroll.GetVScrollBar().MaxValue > scroll.Size.Y * 4,
+            "country list only builds viewport rows and keeps its full scroll range");
+        if (initial.Length == 0) return;
+        var first = initial[0].TooltipText;
+        // A single short swipe crosses the first set of newborn rows. Large jumps
+        // alone can skip stale heights just below the fold on a phone.
+        foreach (var pages in new[] { 0.0, .8, 1.6, 2.4, 1.6, .8, 0.0 })
+        {
+            scroll.ScrollVertical = (int)(pages * scroll.Size.Y);
+            await Wait(.2);
+            var rows = Rows();
+            var visible = rows.Count(b => b.GetGlobalRect().Intersects(scroll.GetGlobalRect()));
+            Check(visible >= 2 && rows.All(b => b.Size.Y < scroll.Size.Y * .8f),
+                $"short scroll {pages:0.0} pages has {visible} visible rows, tallest {rows.Select(b => b.Size.Y).DefaultIfEmpty().Max()}");
+        }
+        foreach (var portion in new[] { .5, 1.0, .35, 0.0 })
+        {
+            scroll.ScrollVertical = (int)(scroll.GetVScrollBar().MaxValue * portion);
+            await Wait(.3);
+            var rows = Rows();
+            var error = game.VerificationDiplomacyRowProblems();
+            Check(rows.Length > 0 && rows.Any(b => b.GetGlobalRect().Intersects(scroll.GetGlobalRect())) &&
+                (rows[0].TooltipText == first) == (portion == 0) && error.Length == 0,
+                $"countries remain readable at {portion:P0} {error}");
+            if (portion == 1) await Capture("time-Diplomacy-End");
+        }
+        foreach (var query in new[] { "JPN", "__no_such_country__", "" })
+        {
+            search.Text = query;
+            search.EmitSignal(LineEdit.SignalName.TextChanged, query);
+            await Wait(.22);
+            var rows = Rows();
+            Check(query == "JPN" ? rows.Length == 1 && rows[0].TooltipText.Contains("JPN")
+                : query == "" ? rows.Length > 2 && rows[0].TooltipText == first : rows.Length == 0,
+                $"country search and clearing on a recycled list [{query}]");
+        }
+    }
 
     private async Task TourScreens(DealOrForceGame game, string list)
     {

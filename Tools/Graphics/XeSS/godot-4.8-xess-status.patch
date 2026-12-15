@@ -1,0 +1,329 @@
+diff --git a/drivers/xess/xess.cpp b/drivers/xess/xess.cpp
+index fc918b0..c927b31 100644
+--- a/drivers/xess/xess.cpp
++++ b/drivers/xess/xess.cpp
+@@ -70,9 +70,11 @@ XeSSEffect::XeSSEffect() {
+ #endif
+ 
+ 	supported = backend != BACKEND_NONE;
++	RenderSceneBuffers::xess_runtime.set(backend == BACKEND_VULKAN ? 1 : (backend == BACKEND_D3D12 ? 2 : 0));
+ }
+ 
+ XeSSEffect::~XeSSEffect() {
++	RenderSceneBuffers::xess_runtime.set(0);
+ }
+ 
+ // Maps the upscale ratio to the closest XeSS quality preset. XeSS sizes its
+diff --git a/drivers/xess/xess.h b/drivers/xess/xess.h
+index 09026bf..3e9560f 100644
+--- a/drivers/xess/xess.h
++++ b/drivers/xess/xess.h
+@@ -36,6 +36,7 @@
+ #include "core/math/vector2i.h"
+ #include "core/templates/rid.h"
+ #include "servers/rendering/rendering_device_driver.h"
++#include "servers/rendering/storage/render_scene_buffers.h"
+ 
+ // Only the API-independent XeSS header, so that including this from the renderer
+ // does not pull in the Vulkan or Direct3D 12 headers. The backend translation
+@@ -60,6 +61,7 @@ class XeSSEffect {
+ public:
+ 	struct Parameters {
+ 		XeSSScalerContext *context = nullptr;
++		Ref<RenderSceneBuffers::XeSSProbe> probe;
+ 		Size2i internal_size;
+ 		RID color;
+ 		RID depth;
+diff --git a/drivers/xess/xess_d3d12.cpp b/drivers/xess/xess_d3d12.cpp
+index 07db406..ff895a6 100644
+--- a/drivers/xess/xess_d3d12.cpp
++++ b/drivers/xess/xess_d3d12.cpp
+@@ -47,6 +47,7 @@ namespace {
+ // native resources are resolved up front on the rendering thread and stay valid
+ // for the frame.
+ struct CallbackArgs {
++	Ref<RenderSceneBuffers::XeSSProbe> probe;
+ 	xess_context_handle_t context = nullptr;
+ 	ID3D12Resource *color = nullptr;
+ 	ID3D12Resource *velocity = nullptr;
+@@ -68,6 +69,7 @@ void upscale_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::Co
+ 	CallbackArgs *args = (CallbackArgs *)p_userdata;
+ 	XeSSContext &runtime = XeSSContext::get();
+ 
++	bool success = false;
+ 	if (runtime.xessD3D12Execute != nullptr && args->context != nullptr) {
+ 		ID3D12GraphicsCommandList *command_list = (ID3D12GraphicsCommandList *)p_driver->command_buffer_get_native_handle(p_command_buffer);
+ 
+@@ -85,6 +87,7 @@ void upscale_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::Co
+ 		exec_params.inputHeight = args->input_height;
+ 
+ 		xess_result_t result = runtime.xessD3D12Execute(args->context, command_list, &exec_params);
++		success = result == XESS_RESULT_SUCCESS;
+ 		if (result != XESS_RESULT_SUCCESS) {
+ 			ERR_PRINT_ONCE(vformat("Intel XeSS: xessD3D12Execute failed (%s).", XeSSContext::result_to_string(result)));
+ 		}
+@@ -94,6 +97,7 @@ void upscale_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::Co
+ 		p_driver->command_buffer_invalidate_bound_state(p_command_buffer);
+ 	}
+ 
++	args->probe->record(success);
+ 	memdelete(args);
+ }
+ 
+@@ -148,6 +152,7 @@ XeSSScalerContext *XeSSEffect::_create_context_d3d12(Size2i p_internal_size, Siz
+ void XeSSEffect::_upscale_d3d12(const Parameters &p_params) {
+ 	CallbackArgs *args = memnew(CallbackArgs);
+ 	args->context = p_params.context->handle;
++	args->probe = p_params.probe;
+ 	args->color = resource_from_rid(p_params.color);
+ 	args->velocity = resource_from_rid(p_params.velocity);
+ 	args->output = resource_from_rid(p_params.output);
+@@ -183,7 +188,10 @@ void XeSSEffect::_upscale_d3d12(const Parameters &p_params) {
+ 	res[num_resources].rid = p_params.output;
+ 	res[num_resources++].usage = RD::CALLBACK_RESOURCE_USAGE_STORAGE_IMAGE_READ_WRITE;
+ 
+-	RD::get_singleton()->driver_callback_add((RDD::DriverCallback)upscale_callback, args, VectorView<RD::CallbackResource>(res, num_resources));
++	if (RD::get_singleton()->driver_callback_add((RDD::DriverCallback)upscale_callback, args, VectorView<RD::CallbackResource>(res, num_resources)) != OK) {
++		args->probe->record(false);
++		memdelete(args);
++	}
+ }
+ 
+ #endif // XESS_ENABLED_D3D12
+diff --git a/drivers/xess/xess_vulkan.cpp b/drivers/xess/xess_vulkan.cpp
+index 7100418..bcd38ab 100644
+--- a/drivers/xess/xess_vulkan.cpp
++++ b/drivers/xess/xess_vulkan.cpp
+@@ -55,6 +55,7 @@ namespace {
+ // native handles are resolved up front on the rendering thread and stay valid
+ // for the frame.
+ struct CallbackArgs {
++	Ref<RenderSceneBuffers::XeSSProbe> probe;
+ 	xess_context_handle_t context = nullptr;
+ 	xess_vk_image_view_info color = {};
+ 	xess_vk_image_view_info velocity = {};
+@@ -91,6 +92,7 @@ void upscale_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::Co
+ 	CallbackArgs *args = (CallbackArgs *)p_userdata;
+ 	XeSSContext &runtime = XeSSContext::get();
+ 
++	bool success = false;
+ 	if (runtime.xessVKExecute != nullptr && args->context != nullptr) {
+ 		VkCommandBuffer command_buffer = (VkCommandBuffer)p_driver->command_buffer_get_native_handle(p_command_buffer);
+ 
+@@ -112,11 +114,13 @@ void upscale_callback(RenderingDeviceDriver *p_driver, RenderingDeviceDriver::Co
+ 		exec_params.inputHeight = args->input_height;
+ 
+ 		xess_result_t result = runtime.xessVKExecute(args->context, command_buffer, &exec_params);
++		success = result == XESS_RESULT_SUCCESS;
+ 		if (result != XESS_RESULT_SUCCESS) {
+ 			ERR_PRINT_ONCE(vformat("Intel XeSS: xessVKExecute failed (%s).", XeSSContext::result_to_string(result)));
+ 		}
+ 	}
+ 
++	args->probe->record(success);
+ 	memdelete(args);
+ }
+ 
+@@ -173,6 +177,7 @@ XeSSScalerContext *XeSSEffect::_create_context_vulkan(Size2i p_internal_size, Si
+ void XeSSEffect::_upscale_vulkan(const Parameters &p_params) {
+ 	CallbackArgs *args = memnew(CallbackArgs);
+ 	args->context = p_params.context->handle;
++	args->probe = p_params.probe;
+ 	args->color = image_view_info_from_rid(p_params.color, VK_IMAGE_ASPECT_COLOR_BIT);
+ 	args->velocity = image_view_info_from_rid(p_params.velocity, VK_IMAGE_ASPECT_COLOR_BIT);
+ 	args->output = image_view_info_from_rid(p_params.output, VK_IMAGE_ASPECT_COLOR_BIT);
+@@ -208,7 +213,10 @@ void XeSSEffect::_upscale_vulkan(const Parameters &p_params) {
+ 	res[num_resources].rid = p_params.output;
+ 	res[num_resources++].usage = RD::CALLBACK_RESOURCE_USAGE_STORAGE_IMAGE_READ_WRITE;
+ 
+-	RD::get_singleton()->driver_callback_add((RDD::DriverCallback)upscale_callback, args, VectorView<RD::CallbackResource>(res, num_resources));
++	if (RD::get_singleton()->driver_callback_add((RDD::DriverCallback)upscale_callback, args, VectorView<RD::CallbackResource>(res, num_resources)) != OK) {
++		args->probe->record(false);
++		memdelete(args);
++	}
+ }
+ 
+ #endif // XESS_ENABLED_VULKAN
+diff --git a/scene/main/viewport.cpp b/scene/main/viewport.cpp
+index 88fa096..2c529f3 100644
+--- a/scene/main/viewport.cpp
++++ b/scene/main/viewport.cpp
+@@ -5111,6 +5111,11 @@ Viewport::Scaling3DMode Viewport::get_scaling_3d_mode() const {
+ 	return scaling_3d_mode;
+ }
+ 
++int Viewport::get_xess_status() const {
++	ERR_READ_THREAD_GUARD_V(0);
++	return RS::get_singleton()->viewport_get_xess_status(viewport);
++}
++
+ void Viewport::set_scaling_3d_scale(float p_scaling_3d_scale) {
+ 	ERR_MAIN_THREAD_GUARD;
+ 	// Clamp to reasonable values that are actually useful.
+@@ -5373,6 +5378,7 @@ void Viewport::_bind_methods() {
+ 
+ 	ClassDB::bind_method(D_METHOD("set_scaling_3d_mode", "scaling_3d_mode"), &Viewport::set_scaling_3d_mode);
+ 	ClassDB::bind_method(D_METHOD("get_scaling_3d_mode"), &Viewport::get_scaling_3d_mode);
++	ClassDB::bind_method(D_METHOD("get_xess_status"), &Viewport::get_xess_status);
+ 
+ 	ClassDB::bind_method(D_METHOD("set_scaling_3d_scale", "scale"), &Viewport::set_scaling_3d_scale);
+ 	ClassDB::bind_method(D_METHOD("get_scaling_3d_scale"), &Viewport::get_scaling_3d_scale);
+diff --git a/scene/main/viewport.h b/scene/main/viewport.h
+index f04613a..cba6155 100644
+--- a/scene/main/viewport.h
++++ b/scene/main/viewport.h
+@@ -606,6 +606,7 @@ public:
+ 
+ 	void set_scaling_3d_mode(Scaling3DMode p_scaling_3d_mode);
+ 	Scaling3DMode get_scaling_3d_mode() const;
++	int get_xess_status() const;
+ 
+ 	void set_scaling_3d_scale(float p_scaling_3d_scale);
+ 	float get_scaling_3d_scale() const;
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index d73db11..8b9caac 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -2641,7 +2641,14 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 			RD::get_singleton()->draw_command_end_label();
+ #ifdef XESS_ENABLED
+ 		} else if (scale_type == SCALE_XESS) {
++			if (rb->xess_probe.is_null()) {
++				rb->xess_probe.instantiate();
++				rb->xess_probe->views = rb->get_view_count();
++			}
+ 			rb_data->ensure_xess(xess_effect);
++			if (rb_data->get_xess_context() == nullptr) {
++				rb->xess_probe->record(false);
++			}
+ 
+ 			if (rb_data->get_xess_context() != nullptr) {
+ 				RID exposure;
+@@ -2658,6 +2665,7 @@ void RenderForwardClustered::_render_scene(RenderDataRD *p_render_data, const Co
+ 				for (uint32_t v = 0; v < rb->get_view_count(); v++) {
+ 					RendererRD::XeSSEffect::Parameters params;
+ 					params.context = rb_data->get_xess_context();
++					params.probe = rb->xess_probe;
+ 					params.internal_size = rb->get_internal_size();
+ 					params.color = rb->get_internal_texture(v);
+ 					params.depth = rb->get_depth_texture(v);
+diff --git a/servers/rendering/renderer_viewport.cpp b/servers/rendering/renderer_viewport.cpp
+index 66bebf5..81bed04 100644
+--- a/servers/rendering/renderer_viewport.cpp
++++ b/servers/rendering/renderer_viewport.cpp
+@@ -319,6 +319,10 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
+ 			rb_config.set_use_taa(use_taa);
+ 			rb_config.set_use_debanding(p_viewport->use_debanding);
+ 
++#ifdef XESS_ENABLED
++			// A queued callback may outlive these buffers. It owns the old probe.
++			p_viewport->render_buffers->xess_probe.unref();
++#endif
+ 			p_viewport->render_buffers->configure(&rb_config);
+ 		}
+ 	}
+@@ -1268,6 +1272,30 @@ RID RendererViewport::viewport_get_render_target(RID p_viewport) const {
+ 	return viewport->render_target;
+ }
+ 
++int RendererViewport::viewport_get_xess_status(RID p_viewport) const {
++#ifdef XESS_ENABLED
++	const Viewport *viewport = viewport_owner.get_or_null(p_viewport);
++	if (!viewport) {
++		return 0;
++	}
++	const int backend = RenderSceneBuffers::xess_runtime.get();
++	if (backend && viewport->scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_XESS && viewport->render_buffers.is_valid()) {
++		const auto &probe = viewport->render_buffers->xess_probe;
++		if (probe.is_valid()) {
++			if (probe->failed.is_set()) {
++				return -1;
++			}
++			if (probe->completed.get() >= probe->views) {
++				return backend + 2;
++			}
++		}
++	}
++	return backend;
++#else
++	return 0;
++#endif
++}
++
+ RID RendererViewport::viewport_get_texture(RID p_viewport) const {
+ 	const Viewport *viewport = viewport_owner.get_or_null(p_viewport);
+ 	ERR_FAIL_NULL_V(viewport, RID());
+diff --git a/servers/rendering/renderer_viewport.h b/servers/rendering/renderer_viewport.h
+index 2c70de5..843e901 100644
+--- a/servers/rendering/renderer_viewport.h
++++ b/servers/rendering/renderer_viewport.h
+@@ -246,6 +246,7 @@ public:
+ 
+ 	RID viewport_get_render_target(RID p_viewport) const;
+ 	RID viewport_get_texture(RID p_viewport) const;
++	int viewport_get_xess_status(RID p_viewport) const;
+ 	RID viewport_get_occluder_debug_texture(RID p_viewport) const;
+ 
+ 	void viewport_set_prev_camera_data(RID p_viewport, const RendererSceneRender::CameraData *p_camera_data);
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index d2491d2..0b47054 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -573,6 +573,7 @@ public:
+ 
+ 	virtual RID viewport_get_render_target(RID p_viewport) const = 0;
+ 	virtual RID viewport_get_texture(RID p_viewport) const = 0;
++	virtual int viewport_get_xess_status(RID p_viewport) const = 0;
+ 
+ 	virtual void viewport_set_environment_mode(RID p_viewport, RSE::ViewportEnvironmentMode p_mode) = 0;
+ 	virtual void viewport_set_disable_3d(RID p_viewport, bool p_disable) = 0;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 5f3e947..be89b80 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -769,6 +769,7 @@ public:
+ 
+ 	FUNC1RC(RID, viewport_get_render_target, RID)
+ 	FUNC1RC(RID, viewport_get_texture, RID)
++	FUNC1RC(int, viewport_get_xess_status, RID)
+ 
+ 	FUNC2(viewport_set_disable_2d, RID, bool)
+ 	FUNC2(viewport_set_environment_mode, RID, RSE::ViewportEnvironmentMode)
+diff --git a/servers/rendering/storage/render_scene_buffers.h b/servers/rendering/storage/render_scene_buffers.h
+index c67a022..b624f1c 100644
+--- a/servers/rendering/storage/render_scene_buffers.h
++++ b/servers/rendering/storage/render_scene_buffers.h
+@@ -31,6 +31,7 @@
+ #pragma once
+ 
+ #include "core/object/ref_counted.h"
++#include "core/templates/safe_refcount.h"
+ #include "servers/rendering/rendering_server_enums.h"
+ 
+ class RenderSceneBuffersConfiguration : public RefCounted {
+@@ -104,6 +105,25 @@ protected:
+ 	static void _bind_methods();
+ 
+ public:
++#ifdef XESS_ENABLED
++	// Runtime: 0 unavailable, 1 Vulkan, 2 D3D12. Execution is per viewport.
++	inline static SafeNumeric<int> xess_runtime;
++	struct XeSSProbe : public RefCounted {
++		uint32_t views = 1;
++		SafeNumeric<uint32_t> completed;
++		SafeFlag failed;
++
++		void record(bool p_success) {
++			if (!p_success) {
++				failed.set();
++			} else if (completed.get() < views) {
++				completed.increment();
++			}
++		}
++	};
++	Ref<XeSSProbe> xess_probe;
++#endif
++
+ 	RenderSceneBuffers() {}
+ 	virtual ~RenderSceneBuffers() {}
+ 

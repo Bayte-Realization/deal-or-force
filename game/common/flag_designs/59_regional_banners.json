@@ -1,0 +1,688 @@
+{
+  "flag_designs": {
+    "flag_gza": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "hoist_triangle",
+        "colours": [
+          "#087344",
+          "#FFFEF0",
+          "#087344"
+        ],
+        "weights": [
+          8,
+          1,
+          1
+        ],
+        "accent": "#AF2434"
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_gate",
+          "colour": "#FFF9E5",
+          "x": 0.615,
+          "y": 0.5,
+          "size": 0.465
+        }
+      ]
+    },
+    "flag_hms": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#196943",
+          "#FFFFF1",
+          "#196943",
+          "#FFFFF1",
+          "#196943"
+        ],
+        "weights": [
+          2,
+          1,
+          14,
+          1,
+          2
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_olive",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.54
+        }
+      ]
+    },
+    "flag_isi": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#CEB889",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_gate",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_isk": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#B4C4D0",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_peaks",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_ism": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#7CBCC3",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_dhow",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_iss": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#DDA15B",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_dunes",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_isw": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#8CAFA8",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_river",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_dis": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#9EAD7D",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_palm",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_adf": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141619",
+          "#ACB190",
+          "#141619"
+        ],
+        "weights": [
+          3,
+          1,
+          18
+        ]
+      },
+      "emblems": [
+        {
+          "shape": "disc",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.56
+        },
+        {
+          "sprite": "stamp_olive",
+          "colour": "#101214",
+          "x": 0.5,
+          "y": 0.565,
+          "size": 0.382
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.22,
+          "y": 0.565,
+          "size": 0.115
+        },
+        {
+          "shape": "diamond",
+          "colour": "#FFF9E5",
+          "x": 0.78,
+          "y": 0.565,
+          "size": 0.115
+        }
+      ]
+    },
+    "flag_jas": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#18191B",
+          "#E1CB99",
+          "#18191B"
+        ],
+        "weights": [
+          7,
+          1,
+          1
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_dunes",
+          "colour": "#FFF9E5",
+          "x": 0.55,
+          "y": 0.44,
+          "size": 0.5
+        }
+      ]
+    },
+    "flag_jaa": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#191B1D",
+          "#277944"
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_peaks",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.58
+        }
+      ]
+    },
+    "flag_kth": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "solid",
+        "colours": [
+          "#F0BC22"
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_palm",
+          "colour": "#1E562E",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.62
+        },
+        {
+          "shape": "diamond",
+          "colour": "#1E562E",
+          "x": 0.28,
+          "y": 0.5,
+          "size": 0.09
+        },
+        {
+          "shape": "diamond",
+          "colour": "#1E562E",
+          "x": 0.72,
+          "y": 0.5,
+          "size": 0.09
+        }
+      ]
+    },
+    "flag_shb": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#17181D",
+          "#F6F4EE"
+        ],
+        "weights": [
+          7,
+          1
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_dhow",
+          "colour": "#FFF9E5",
+          "x": 0.5,
+          "y": 0.42,
+          "size": 0.55
+        }
+      ]
+    },
+    "flag_rsf": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#D3B58C",
+          "#844631",
+          "#F1DAB3"
+        ],
+        "weights": [
+          6,
+          1,
+          1
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_horse",
+          "colour": "#28190F",
+          "x": 0.53,
+          "y": 0.42,
+          "size": 0.57
+        }
+      ]
+    },
+    "flag_srd": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "cross",
+        "colours": [
+          "#FFFEF9",
+          "#BD2332"
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_profile",
+          "colour": "#151719",
+          "x": 0.226,
+          "y": 0.192,
+          "size": 0.34
+        },
+        {
+          "sprite": "stamp_profile",
+          "colour": "#151719",
+          "x": 0.226,
+          "y": 0.808,
+          "size": 0.34
+        },
+        {
+          "sprite": "stamp_profile",
+          "colour": "#151719",
+          "x": 0.774,
+          "y": 0.192,
+          "size": 0.34
+        },
+        {
+          "sprite": "stamp_profile",
+          "colour": "#151719",
+          "x": 0.774,
+          "y": 0.808,
+          "size": 0.34
+        }
+      ]
+    },
+    "flag_vnt": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#EAB338",
+          "#A51E29",
+          "#EAB338"
+        ],
+        "weights": [
+          1,
+          9,
+          1
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_lion",
+          "colour": "#FFDB71",
+          "x": 0.45,
+          "y": 0.48,
+          "size": 0.62
+        },
+        {
+          "sprite": "stamp_quill",
+          "colour": "#FFF0C9",
+          "x": 0.817,
+          "y": 0.6,
+          "size": 0.22
+        }
+      ]
+    },
+    "flag_tnl": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#056443",
+          "#F1E5B6",
+          "#971B25"
+        ],
+        "weights": [
+          5,
+          1,
+          1
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_peaks",
+          "colour": "#F8F3DE",
+          "x": 0.34,
+          "y": 0.345,
+          "size": 0.45
+        }
+      ]
+    },
+    "flag_jnm": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#141517",
+          "#EDE3C4",
+          "#141517"
+        ],
+        "weights": [
+          1,
+          1,
+          7
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_dunes",
+          "colour": "#FFF9E5",
+          "x": 0.41,
+          "y": 0.58,
+          "size": 0.48
+        },
+        {
+          "shape": "star",
+          "colour": "#FFF9E5",
+          "x": 0.718,
+          "y": 0.434,
+          "size": 0.175
+        }
+      ]
+    },
+    "flag_fla": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "solid",
+        "colours": [
+          "#F4C627"
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_lion",
+          "colour": "#15181B",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.76
+        }
+      ]
+    },
+    "flag_wcp": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": [
+          "#154988",
+          "#F9F9F0",
+          "#B72930",
+          "#F9F9F0",
+          "#154988"
+        ],
+        "weights": [
+          4,
+          1,
+          1,
+          1,
+          4
+        ]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_peaks",
+          "colour": "#F4F4ED",
+          "x": 0.5,
+          "y": 0.195,
+          "size": 0.31
+        },
+        {
+          "sprite": "stamp_river",
+          "colour": "#F4F4ED",
+          "x": 0.5,
+          "y": 0.81,
+          "size": 0.285
+        }
+      ]
+    }
+  }
+}

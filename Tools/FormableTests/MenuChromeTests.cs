@@ -65,14 +65,15 @@ static class MenuChromeTests
 
         var dataRoot = GameDataLoader.DataFolder();
         var repoRoot = Path.GetFullPath(Path.Combine(dataRoot, ".."));
-        var fontsDoc = File.ReadAllText(Path.Combine(dataRoot, "fonts", "90_shell_fonts.json"));
-        Check(fontsDoc.Contains("SourceSerif4-SemiBold.ttf", StringComparison.Ordinal) &&
-              fontsDoc.Contains("SourceSerif4-Bold.ttf", StringComparison.Ordinal) &&
-              fontsDoc.Contains("SourceSerif4-Regular.ttf", StringComparison.Ordinal),
-            "90_shell_fonts.json maps Source Serif 4 variants");
-
-        foreach (var fontName in new[] { "SourceSerif4-Regular.ttf", "SourceSerif4-SemiBold.ttf", "SourceSerif4-Bold.ttf" })
-            Check(File.Exists(Path.Combine(dataRoot, "fonts", fontName)), $"font asset present: {fontName}");
+        foreach (var (role, weight) in new[] {
+            ("ui.display", "SemiBold"), ("shell.serif", "Regular"),
+            ("shell.serif_semibold", "SemiBold"), ("shell.serif_bold", "Bold") })
+        {
+            var file = $"BayteSaybo-{weight}.ttf";
+            Check(FontCatalog.FileOf(role).EndsWith("/" + file, StringComparison.Ordinal), $"{role} selects {file}");
+            Check(File.Exists(Path.Combine(dataRoot, "fonts", file)), $"font asset present: {file}");
+        }
+        Check(File.Exists(Path.Combine(dataRoot, "fonts", "OFL.txt")), "font licence ships with the family");
 
         Check(File.Exists(Path.Combine(dataRoot, "gfx", "interface", "brand_logo_banner.png")),
             "worn parchment logo banner exists");

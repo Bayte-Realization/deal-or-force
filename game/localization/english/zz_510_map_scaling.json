@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "Auto",
+  "map.upscale.help": "Below 100%, Auto uses FSR 1 on Forward+ and bilinear elsewhere. Grey options need another renderer, GPU or engine build. Driver mode keeps the map at 100%. Enable RSR or NIS in the driver and select a lower display resolution.",
+  "map.upscale.driver": "Driver · RSR / NIS",
+  "map.upscale.nis_strength": "NIS sharpness",
+  "map.upscale.nis_help": "NIS scales the map from 50–100% on desktop. Text and menus remain at full resolution.",
+  "map.upscale.unavailable": "Unavailable with this renderer, engine build or GPU.",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

@@ -22,9 +22,9 @@ internal static partial class BenchChecks
         foreach (var nation in campaign.Nations.Where(nation => nation.Gdp > 1f)
                      .OrderByDescending(nation => nation.Gdp).Take(40))
         {
-            var emergent = nation.GrossOutput * 52f * nation.OutputScale;
+            var emergent = EconomySystem.AnnualisedOutput(campaign, nation);
             var drift = MathF.Abs(emergent - nation.Gdp) / nation.Gdp;
-            if (drift > 0.001f)
+            if (!float.IsFinite(drift) || drift > 0.001f)
                 return $"{nation.Tag} drifts {drift:P2} (authored {nation.Gdp:N1}B, emergent {emergent:N1}B)";
         }
         return "";

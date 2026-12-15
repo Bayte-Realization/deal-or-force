@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "打开剧本",
+  "workshop.navigation.select": "选择剧本",
+  "workshop.navigation.protect": "将草稿保存到模组并打开“{0}”吗？取消可留在当前编辑器。",
+  "workshop.navigation.save_open": "保存并打开",
+  "workshop.navigation.discard_flag": "放弃旗帜更改"
+}

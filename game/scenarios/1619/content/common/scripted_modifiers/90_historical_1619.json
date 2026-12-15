@@ -1,0 +1,52 @@
+{
+  "ai_h1619_diet_rolls": {
+    "base": 1.6
+  },
+  "ai_h1619_diet_audit": {
+    "base": 1.44,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.62
+        },
+        "add": 0.5
+      }
+    ]
+  },
+  "ai_h1619_diet_levy": {
+    "base": 1.25,
+    "modifiers": [
+      {
+        "trigger": {
+          "min_debt_ratio": 0.3
+        },
+        "add": 0.5
+      }
+    ]
+  },
+  "ai_h1619_kyoto_edition": {
+    "base": 1.6
+  },
+  "ai_h1619_kyoto_school": {
+    "base": 1.44,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_literacy": 0.25
+        },
+        "add": 0.5
+      }
+    ]
+  },
+  "ai_h1619_kyoto_shops": {
+    "base": 1.25,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_market_access": 0.5
+        },
+        "add": 0.5
+      }
+    ]
+  }
+}

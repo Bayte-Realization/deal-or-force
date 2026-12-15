@@ -318,7 +318,7 @@ public static class MilitaryExperience
         for (var ni = 0; ni < active.Count; ni++)
         {
             var nation = active[ni];
-            if (!Delegation.RunByAi(nation)) continue;
+            if (!Delegation.RunByAi(nation, Delegation.Command)) continue;
             var limit = Math.Max(0, (int)MathF.Round(baseLimit * StrategicDoctrines.TrainingSlots(nation)));
             // The two tables are kept by id, as the walks they stand for matched by id; a
             // country whose id is outside them is asked the long way.

@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "Auto",
+  "map.upscale.help": "Sous 100 %, le mode auto utilise FSR 1 avec Forward+ et le filtrage bilinéaire ailleurs. Les options grisées exigent un autre rendu, moteur ou GPU. En mode pilote la carte reste à 100 %. Activez RSR ou NIS dans le pilote et baissez la résolution de l’écran.",
+  "map.upscale.driver": "Pilote · RSR / NIS",
+  "map.upscale.nis_strength": "Netteté NIS",
+  "map.upscale.nis_help": "Sur PC, NIS redimensionne la carte de 50 à 100 %. Le texte et les menus gardent leur pleine résolution.",
+  "map.upscale.unavailable": "Indisponible avec ce rendu, ce moteur ou ce GPU.",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

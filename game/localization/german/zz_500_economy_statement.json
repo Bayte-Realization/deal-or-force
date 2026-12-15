@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "Wochenplan",
+  "eco.statement.settled": "Letzte abgerechnete Woche",
+  "eco.statement.change": "Bei aktuellen Sätzen {0} pro Woche · Änderung {1}",
+  "eco.output.title": "Was das BIP bestimmt",
+  "eco.output.goods": "Güter nach Abzug der Kosten",
+  "eco.output.annual": "Hochgerechnete Jahresleistung",
+  "eco.output.inputs": "Vorleistungen und Unterhalt bereits enthalten",
+  "eco.output.pending": "Erste Produktionsdaten stehen noch aus.",
+  "eco.output.guide": "Gebäude erzeugen Güter und Dienstleistungen. Vorleistungen und Unterhalt mindern den Wertbeitrag der Güter. Das BIP nähert sich der Jahresleistung beider Sektoren an.",
+  "eco.output.gross": "Das BIP nähert sich der jährlichen Bruttoproduktion an."
+}

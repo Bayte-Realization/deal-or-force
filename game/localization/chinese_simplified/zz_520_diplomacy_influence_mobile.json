@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "影响力",
+  "dip.mobile.pane_list": "国家",
+  "dip.mobile.pane_dossier": "档案",
+  "dip.mobile.pane_actions": "行动",
+  "dip.influence.disabled": "此世界已禁用外部影响力。",
+  "dip.influence.movement_empty": "运动与非国家行为体无法持有或接受外部影响力。",
+  "dip.influence.no_stakes_yet": "目前尚无外国势力在此拥有影响力。",
+  "dip.influence.outgoing_header": "对外影响力",
+  "dip.influence.outgoing_none": "你目前尚未在任何外国拥有影响力或运行项目。",
+  "dip.influence.foreign_none": "目前没有任何外国势力在你国内拥有影响力。"
+}

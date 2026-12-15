@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "Başkenti haritada konumlandır",
+  "editor.map.recipient": "Alıcı ülkeyi haritada seç",
+  "editor.map.country": "Düzenlemek için haritada bir ülke seçin.",
+  "editor.map.toggle": "Eklemek veya çıkarmak için bir bölge seçin. Geri almak için tekrar seçin.",
+  "editor.map.receive_hint": "Bölgelerin verileceği ülkeyi seçin.",
+  "editor.map.capital_hint": "Başkent konumunu haritada seçin. Girdiğiniz ad korunur.",
+  "editor.blank.new": "Boş dünya",
+  "editor.blank.add_country": "Ülke ekle",
+  "editor.blank.add_region": "Bölge ekle",
+  "editor.blank.start": "Harita ve tarih korunacak. İlk ülkeye ve bölgesine ad verin, ardından haritada illerini boyayın.",
+  "editor.blank.paint": "Kaydetmeden önce her bölgede en az bir ili boyayın.",
+  "editor.blank.invalid": "Her iki adı da girin. Benzersiz kod 3–8 Latin harfi veya rakamdan oluşmalı ve harfle başlamalıdır.",
+  "editor.blank.discard": "Boş dünya oluşturulsun mu? Bu taslaktaki kaydedilmemiş değişiklikler kaybolacak. Kayıtlı senaryolar değişmeyecek.",
+  "editor.map.projection": "Küre / harita"
+}

@@ -157,7 +157,12 @@ public static partial class DomesticCrises
         var cohortsEnabled = c.FeatureEnabled("political_cohorts");
         // Every region's alienation for the day, read side by side before the countries are
         // taken one at a time (PoliticalCohorts.AlienationTable).
-        var alienation = PoliticalCohorts.ReadAlienation(c);
+        var alienation = PoliticalCohorts.AlienationFor(c);
+        if (alienation is not null)
+        {
+            foreach (var _ in alienation.ReadStages(c, bounded: !Campaign.IsUnboundedStep)) yield return 0;
+            if (Campaign.StageOverdue()) yield return 0;
+        }
 
         // Pre-compute resident awareness across very large worlds in parallel (chunked range pass),
         // then apply deterministically per nation so 1-thread and N-thread runs agree bit-for-bit.

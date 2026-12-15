@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "地圖同介面",
+  "studio.atlas.hint": "只會將改動儲存到揀咗嘅模組。重新載入模組就睇到地圖。",
+  "studio.atlas.terrain": "地形同地圖顏色",
+  "studio.atlas.colours": "介面配色",
+  "studio.atlas.revert": "取消改動",
+  "studio.atlas.sample": "文字範例 · 1 250",
+  "studio.atlas.relief_shading": "地形陰影",
+  "studio.atlas.relief_strength": "斜坡強度",
+  "studio.atlas.detail_strength": "地面細節",
+  "studio.atlas.political_opacity": "國家顏色不透明度",
+  "studio.atlas.relief_color_opacity": "地形顏色不透明度",
+  "studio.atlas.terrain_blend_texels": "地形混合"
+}

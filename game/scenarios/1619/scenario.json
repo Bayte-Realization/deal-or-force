@@ -1,17 +1,42 @@
 {
   "manifest_version": 2,
   "id": "1619",
-  "name": "1619",
-  "description": "1 January 1619. The Bohemian Revolt and the opening campaigns of the Thirty Years' War.",
-  "listed": false,
+  "name": "era.pilot.1619.name",
+  "description": "era.pilot.1619.intro",
+  "listed": true,
   "generated_world": true,
   "history": "1619",
   "era_set": "modern_history",
   "era": "confessional",
-  "content": ["../_eras/modern_history/content/"],
+  "content": [
+    "../_eras/modern_history/content/",
+    "content/"
+  ],
   "start": "1619-01-01",
   "player_country": "HAB",
   "roster": "history/countries/1619/00_roster.csv",
-  "ownership": "history/provinces/1619/ownership.csv",
-  "flags": { "seeds_factions": false, "repairs_territories": true }
+  "flags": {
+    "seeds_factions": false,
+    "repairs_territories": true,
+    "authoritative_provinces": true,
+    "uses_ownership_table": false
+  },
+  "defines": {
+    "OpeningOccupationKeepsFigure": false,
+    "OpeningSubjectTenureDays": 0,
+    "HistoricalPioneerCost": 2.0,
+    "HistoricalCatchUpDiscount": 0.2,
+    "HistoricalAdoptionShare": 0.2
+  },
+  "exclude_paths": [
+    "events/99_wave6g_flashpoints.json",
+    "common/movements/40_movements_2024.json",
+    "common/movements/41_real_movements_2024.json",
+    "common/movements/80_territorial_identities.json",
+    "common/movements/85_wave5_world_movements.json",
+    "common/movements/00_movements.json",
+    "common/movements/20_civic_independence.json",
+    "common/movements/40_real_constitutional_parties.json",
+    "common/movements/42_regional_movements.json"
+  ]
 }

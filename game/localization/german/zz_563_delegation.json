@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "Der Stab übernimmt Rekrutierung und Ersatz",
+  "staff.recruit.off": "Rekrutierung und Ersatz übertragen",
+  "staff.recruit.detail": "Der Stab rekrutiert und ersetzt Verluste im Rahmen des Budgets. Für einen Abbau ist eine eigene Erlaubnis nötig.",
+  "staff.release.on": "Demobilisierung in Friedenszeiten erlaubt",
+  "staff.release.off": "Demobilisierung in Friedenszeiten erlauben",
+  "staff.release.detail": "In Friedenszeiten kann der Stab überzählige Einheiten abbauen, deren Unterhalt zu teuer ist. Dies ist anfangs auch in alten Spielständen ausgeschaltet.",
+  "staff.treasury.detail": "Bei Geldnot kann die Staatskasse Kredite aufnehmen und Schulden umstrukturieren.",
+  "staff.backing.detail": "Unterstützung für Bewegungen im Ausland erfordert die Delegation von Geheimdienst und Kabinett.",
+  "staff.command.detail": "Dazu gehören auch Ausbildung, Doktrinwahl und die Führung isolierter Gruppen.",
+  "staff.all.detail": "Wer alles überträgt, erlaubt auch die Demobilisierung in Friedenszeiten. Diese Erlaubnis ist einzeln widerrufbar."
+}

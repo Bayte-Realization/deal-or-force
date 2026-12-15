@@ -57,16 +57,57 @@ internal static class DiplomacyListController
         if (label.MaxLinesVisible > 0) lines = Math.Min(lines, label.MaxLinesVisible);
         var height = Mathf.Ceil(Math.Max(14f, label.GetLineHeight()) * lines +
             label.GetThemeConstant("line_spacing") * (lines - 1) + 2);
-        label.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, height);
+        if (MathF.Abs(label.CustomMinimumSize.Y - height) > .5f)
+            label.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, height);
         return height;
     }
 
     public static void FitDiplomacyName(DiplomacyRow row)
     {
-        ReserveWrappedLabelLines(row.Name);
-        ReserveWrappedLabelLines(row.Identity);
-        var content = row.Name.GetParent().GetParent() as Control;
-        row.Select.CustomMinimumSize = new Vector2(0, Math.Max(44f, (content?.GetCombinedMinimumSize().Y ?? 38f) + 6f));
+        if (row?.Name is null || row.Identity is null || row.Select is null) return;
+        // A newly recycled or off-screen button can report a cached zero/narrow column
+        // width. Skip TextServer shaping until the label has a usable width (>= 40 px).
+        if (row.Name.Size.X < 40f)
+        {
+            if (row.Select.CustomMinimumSize.Y < 44f)
+                row.Select.CustomMinimumSize = new Vector2(0, 44f);
+            return;
+        }
+
+        var widthBucket = (int)MathF.Round(row.Name.Size.X / 4f);
+        var stanceVisible = row.Stance?.GetParent() is Control { Visible: true };
+        var fontKey = (row.Name.GetThemeFontSize("font_size") << 16) ^
+                      (row.Identity.GetThemeFontSize("font_size") << 8) ^
+                      (stanceVisible && row.Stance is not null ? row.Stance.GetThemeFontSize("font_size") : 0);
+        var nameText = row.Name.Text ?? "";
+        var identityText = row.Identity.Text ?? "";
+        var stanceText = stanceVisible ? (row.Stance?.Text ?? "") : "";
+
+        if (row.LastFitWidthBucket == widthBucket &&
+            row.LastFitFontKey == fontKey &&
+            row.LastFitStanceVisible == stanceVisible &&
+            string.Equals(row.LastFitName, nameText, StringComparison.Ordinal) &&
+            string.Equals(row.LastFitIdentity, identityText, StringComparison.Ordinal) &&
+            string.Equals(row.LastFitStance, stanceText, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        row.LastFitWidthBucket = widthBucket;
+        row.LastFitFontKey = fontKey;
+        row.LastFitStanceVisible = stanceVisible;
+        row.LastFitName = nameText;
+        row.LastFitIdentity = identityText;
+        row.LastFitStance = stanceText;
+
+        var height = ReserveWrappedLabelLines(row.Name) + ReserveWrappedLabelLines(row.Identity);
+        if (stanceVisible && row.Stance is not null)
+            height += Math.Max(ReserveWrappedLabelLines(row.Stance), row.Opinion.GetCombinedMinimumSize().Y);
+        var column = (Control)row.Identity.GetParent();
+        if (column.Size.X >= 40f) height = Math.Max(height, column.Size.Y);
+        var targetHeight = Math.Max(44f, height + 8f);
+        if (MathF.Abs(row.Select.CustomMinimumSize.Y - targetHeight) > .5f)
+            row.Select.CustomMinimumSize = new Vector2(0, targetHeight);
     }
 
     public static string VerificationProblems(IReadOnlyList<DiplomacyRow> rows)

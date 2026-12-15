@@ -32,8 +32,8 @@ public partial class DealOrForceGame
         {
             DynamicFlagLru.RemoveLast();
             DynamicFlagNodes.Remove(oldest.Value);
-            if (FlagCache.Remove(oldest.Value, out var evicted) && evicted is ImageTexture imgTex)
-                imgTex.Dispose();
+            // Existing controls can still be drawing this resource.
+            FlagCache.Remove(oldest.Value);
         }
     }
 
@@ -133,17 +133,10 @@ public partial class DealOrForceGame
         var key = tag.ToLowerInvariant();
         var sprite = $"flag_{key}";
         nation = FlagWorld?.NationByTag(tag);
-        if (nation is not null && !string.IsNullOrWhiteSpace(nation.CustomFlag))
-        {
-            var custom = nation.CustomFlag.Trim();
-            if (SpriteCatalog.Has(custom)) return custom;
-            if (SpriteCatalog.Has("flag_" + custom)) return "flag_" + custom;
-        }
-        // Authored insignia are shown by default. The player may choose plain alternatives
-        // explicitly; availability must not silently turn every movement into a placeholder.
-        if (SettingsCatalog.Flag(MovementFlagsSetting) && SpriteCatalog.Has($"flag_{key}_insignia"))
-            return $"flag_{key}_insignia";
+        var direct = FlagCatalog.DisplayOverride(FlagWorld, nation, sprite, SettingsCatalog.Flag(MovementFlagsSetting));
+        if (direct.Length > 0) return direct;
         if (nation is null) return sprite;
+        var allocated = FlagCatalog.UsesAllocatedFlagTag(nation);
         var country = nation;
         // Kept against what the country is - every value a flag can depend on - and nothing
         // else. It used to carry the map revision too, which changes with every occupation:
@@ -151,12 +144,12 @@ public partial class DealOrForceGame
         // list of flags on it worked out a hundred and sixty of them again on the frame that
         // opened it - ten seconds for the conflicts screen. A mod reload clears it instead.
         var situation = key + "|" + (nation.CustomFlag ?? "") + "|" + (nation.Movement?.Landless ?? false) + "|" +
-            FlagCatalog.CivilWarParentTag(nation) + "|" +
+            FlagCatalog.CivilWarParentTag(nation) + "|" + (allocated ? nation.FoundNameKind + "|" + nation.FoundNameId : "") + "|" +
             (nation.Movement?.Exile ?? false) + "|" + string.Join("|", FlagCatalog.All.Select(q =>
             FlagCatalog.ValueOf(q.Source, FlagWorld, country)));
         if (!ResolvedFlags.TryGetValue(situation, out var resolved))
             ResolvedFlags[situation] = resolved = FlagCatalog.Resolve(FlagWorld, nation);
-        return string.IsNullOrEmpty(resolved) ? sprite : resolved;
+        return string.IsNullOrEmpty(resolved) && !allocated ? sprite : resolved;
     }
 
     /// <summary>
@@ -171,11 +164,28 @@ public partial class DealOrForceGame
     // Invalidating a UI cache does not cancel the engine's owned load request.
     // Retired requests must still be collected, but must not repopulate that cache.
     private static readonly List<string> RetiredFlagLoads = new();
-    internal static int PendingFlagWarmups => FlagsLoading.Count + RetiredFlagLoads.Count;
+    private static readonly Queue<string> WaitingFlags = new();
+    // Keep procedural banners out of the ResourceLoader queue. Only pure, sprite-free
+    // designs go to this single worker. Godot textures always stay on the main thread.
+    private const int BadgeHeight = 128;
+    private static System.Threading.Tasks.Task<FlagRaster> _pendingDesign;
+    private static FlagDesign _preparingDesign;
+    internal static int PendingFlagWarmups => FlagsLoading.Count + RetiredFlagLoads.Count +
+        WaitingFlags.Count + (_pendingDesign is null ? 0 : 1);
 
     internal static void PollFlagWarmups()
     {
         if (PendingFlagWarmups == 0) return;
+        if (_pendingDesign is { IsCompleted: true } ready)
+        {
+            var design = _preparingDesign;
+            _pendingDesign = null;
+            _preparingDesign = null;
+            if (ready.IsFaulted) GD.PushWarning(ready.Exception.GetBaseException().Message);
+            else if (!FlagCache.ContainsKey(design.Id) && ReferenceEquals(design, SpriteCatalog.ActiveDesign(design.Id)))
+                FlagCache[design.Id] = FlagDesignTexture(ready.Result);
+        }
+        RequestNextFlags(4);
         var budget = 16;
         foreach (var pending in FlagsLoading.ToArray())
         {
@@ -198,15 +208,32 @@ public partial class DealOrForceGame
         }
     }
 
-    /// <summary>Ask for every flag the world flies now, without waiting for any of them.</summary>
+    /// <summary>Prioritise the first diplomacy rows, then trickle in the rest.</summary>
     private static void WarmFlags(Campaign campaign)
     {
         if (campaign is null) return;
-        foreach (var nation in campaign.Nations)
+        foreach (var nation in campaign.Nations.OrderByDescending(n => n == campaign.Player).ThenByDescending(n => n.Gdp))
+            if (!string.IsNullOrWhiteSpace(nation.Tag)) WaitingFlags.Enqueue(FlagSprite(nation.Tag, out _));
+        RequestNextFlags(36);
+    }
+
+    private static void RequestNextFlags(int budget)
+    {
+        while (budget-- > 0 && FlagsLoading.Count < 36 && WaitingFlags.TryDequeue(out var sprite))
         {
-            if (string.IsNullOrWhiteSpace(nation.Tag)) continue;
-            var sprite = FlagSprite(nation.Tag, out _);
-            if (FlagCache.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite)) continue;
+            if (string.IsNullOrEmpty(sprite) || FlagCache.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite)) continue;
+            if (SpriteCatalog.ActiveDesign(sprite) is { } design)
+            {
+                if (design.Emblems.Any(e => e.Sprite.Length != 0)) continue;
+                if (_pendingDesign is not null)
+                {
+                    WaitingFlags.Enqueue(sprite);
+                    continue;
+                }
+                _preparingDesign = design;
+                _pendingDesign = System.Threading.Tasks.Task.Run(() => design.Render(BadgeHeight));
+                continue;
+            }
             var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
             if (string.IsNullOrWhiteSpace(path) || !ResourceLoader.Exists(path)) continue;
             if (ResourceLoader.LoadThreadedRequest(path) == Error.Ok) FlagsLoading[sprite] = path;
@@ -251,586 +278,311 @@ public partial class DealOrForceGame
 
     private static Texture2D ProvisionalFlag(Nation nation)
     {
-        var religion = nation.DeclaredReligion?.ToLowerInvariant() ?? "";
-        var ideology = nation.Ideology?.ToLowerInvariant() ?? "";
-        var culture = !string.IsNullOrWhiteSpace(nation.DeclaredCulture)
-            ? nation.DeclaredCulture.ToLowerInvariant()
-            : DemographyCatalog.PrimaryCulture(nation.Tag).ToLowerInvariant();
-        if (string.IsNullOrEmpty(religion) && !string.IsNullOrEmpty(culture))
+        if (nation is null) return null;
+        var kind = nation.FoundNameKind;
+        var id = nation.FoundNameId?.ToLowerInvariant() ?? "";
+        var land = kind == "land" ? id : "";
+        // A temporary tag belongs to this save, not to the unrelated country which
+        // happened to use it in another bookmark. The release preview has tag REL.
+        var culture = kind == "culture" && id.Length > 0 ? id : nation.DeclaredCulture?.ToLowerInvariant() ?? "";
+        if (culture.Length == 0 && !FlagCatalog.UsesAllocatedFlagTag(nation) && nation.Tag != "REL")
+            culture = DemographyCatalog.PrimaryCulture(nation.Tag).ToLowerInvariant();
+
+        // A named local design in a mod has priority over the built-in regional colours.
+        // Leave these textures in the sprite cache. Evicting a procedural flag must
+        // never dispose a resource which is still displayed by another country.
+        if (land.Length > 0)
         {
-            var faiths = DemographyCatalog.FaithOf(culture);
-            if (faiths.Count > 0) religion = faiths[0].Religion.ToLowerInvariant();
+            var local = "flag_land_" + land;
+            if (SpriteCatalog.Has(local) && FlagSpriteTexture(local) is { } own) return own;
+            if (RegionalBanners.LocalArt(land) is { } sprite && FlagSpriteTexture(sprite) is { } regional)
+                return regional;
         }
-        var landId = nation.FoundNameKind == "land" ? (nation.FoundNameId?.ToLowerInvariant() ?? "") : "";
-        var key = $"provisional|{nation.Tag}|{nation.Color}|{ideology}|{religion}|{nation.Government}|{culture}|{landId}|{nation.FoundedInRevolt}";
+
+        // Stable identity rather than the translated display name or a random roll.
+        // In particular, a population's majority faith is not a request for an emblem.
+        var identity = id.Length > 0 ? id : !string.IsNullOrEmpty(nation.FoundNameBase)
+            ? nation.FoundNameBase : nation.Tag ?? "";
+        var key = $"provisional|{kind}|{identity}|{culture}|{nation.Color}|{nation.Ideology}|{nation.Government}|{nation.FoundedInRevolt}";
         if (FlagCache.TryGetValue(key, out var cached))
         {
             TouchDynamicFlag(key);
             return cached;
         }
-
-        const int width = 300;
-        const int height = 200;
-        // Flag colours, not map colours: the country's map colour is muted on purpose so borders
-        // read, and a flag built from it - with a beige "white" - looked printed on old paper beside
-        // the real flags. Every colour here is a flat vexillological standard, and the map colour is
-        // only a choice among them.
-        var baseColour = FlagGrade(Color.FromString(nation.Color ?? "#888888", new Color(0.45f, 0.48f, 0.52f)));
-        var light = Colors.White;
-        var gold = Color.FromHtml("#FCD116");
-        var dark = FlagGrade(baseColour.Darkened(0.5f));
-        var navy = Color.FromHtml("#002868");
-        var crimson = Color.FromHtml("#CE1126");
-        var emerald = Color.FromHtml("#009A44");
-        var charcoal = Colors.Black;
-
-        var isMuslim = religion is "sunni" or "shia" or "ibadi" or "sufi";
-        var isCommunist = ideology is "communism" or "socialism";
-        var isFascist = ideology is "fascism";
-        var isChristian = religion is "orthodox" or "catholic" or "protestant" or "other_christian";
-        var isMonarchy = nation.Government?.Contains("monarchy") == true;
-        var isFederation = nation.Government == "federation" || nation.FoundedInRevolt == "federal";
-        var group = DemographyCatalog.Culture(culture)?.Group?.ToLowerInvariant() ?? "";
-
-        var hash = 2166136261u;
-        foreach (var character in (nation.Tag ?? "") + "|" + landId + "|" + culture)
-            hash = (hash ^ character) * 16777619u;
-        var style = (int)(hash % 10);
-
-        using var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
-
-        if (!DrawNamedLandBanner(image, width, height, landId, isCommunist, isMonarchy, isMuslim, light, gold, navy, crimson, emerald, charcoal))
-        {
-            if (isCommunist)
-            {
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var pixel = (style % 4) switch
-                    {
-                        0 => y < height * 0.22f || y >= height * 0.78f ? baseColour.Darkened(0.15f) : crimson,
-                        1 => y < height * 0.68f ? crimson : (y < height * 0.74f ? light : navy),
-                        2 => (x * height < y * width / 2) ? gold : crimson,
-                        _ => crimson
-                    };
-                    image.SetPixel(x, y, ShadeFabric(pixel, x, y, width, height));
-                }
-                var starPos = (style % 4) == 0 ? new Vector2(width * 0.50f, height * 0.50f) : new Vector2(width * 0.20f, height * 0.28f);
-                DrawStar(image, width, height, starPos, 30f, gold);
-                DrawStar(image, width, height, starPos, 22f, crimson);
-                DrawStar(image, width, height, starPos, 14f, gold);
-            }
-            else if (isMuslim)
-            {
-                var c1 = group is "turkic" ? new Color(0.14f, 0.56f, 0.68f) : emerald;
-                var c2 = light;
-                var c3 = group is "arabic" ? charcoal : dark;
-                RenderLayout(image, width, height, style % 6, c1, c2, c3, gold);
-                var crescentCenter = (style % 6) == 4
-                    ? new Vector2(width * 0.18f, height * 0.50f)
-                    : new Vector2(width * 0.50f, height * 0.50f);
-                var emblemColor = (style % 6) is 1 or 4 ? gold : light;
-                DrawCrescent(image, width, height, crescentCenter, 32f, 25f, new Vector2(9f, 0f), emblemColor);
-                DrawStar(image, width, height, crescentCenter + new Vector2(20f, 0f), 12f, emblemColor);
-            }
-            else if (group is "finnic" or "baltic" || (isChristian && style is 0 or 1))
-            {
-                DrawNordicOrCenteredCross(image, width, height, style % 2 == 0, baseColour, light, gold);
-                if (isMonarchy)
-                    DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), crimson, gold, light);
-            }
-            else
-            {
-                var c1 = isFascist ? charcoal : baseColour;
-                var c2 = light;
-                var c3 = isFascist ? crimson : (group is "east_slavic" or "west_slavic" or "south_slavic" ? crimson : dark);
-                RenderLayout(image, width, height, style, c1, c2, c3, gold);
-                var center = style == 4 ? new Vector2(width * 0.18f, height * 0.50f)
-                    : style == 5 ? new Vector2(width * 0.22f, height * 0.27f)
-                    : new Vector2(width * 0.50f, height * 0.50f);
-                if (isMonarchy)
-                    DrawShieldEmblem(image, width, height, center, crimson, gold, light);
-                else if (isFederation)
-                    DrawStarRing(image, width, height, center, 34f, 6, gold);
-                else if (group is "turkic" or "mongolic" or "iranian" or "indo_aryan")
-                    DrawSunDisc(image, width, height, center, 24f, gold);
-                else if (style is 0 or 3 or 4 or 5 or 7)
-                    DrawStar(image, width, height, center, 24f, style == 3 ? c1 : gold);
-            }
-        }
-
-        image.GenerateMipmaps();
-        var texture = ImageTexture.CreateFromImage(image);
-        GlobePresentation.RememberDrawnFlag(texture, image);
+        var texture = RegionalBanners.Draw(nation, land, identity, culture);
         CacheDynamicFlag(key, texture);
         return texture;
     }
 
-    private static bool DrawNamedLandBanner(Image image, int width, int height, string landId,
-        bool isCommunist, bool isMonarchy, bool isMuslim,
-        Color light, Color gold, Color navy, Color crimson, Color emerald, Color charcoal)
+    private static class RegionalBanners
     {
-        if (string.IsNullOrEmpty(landId)) return false;
-        switch (landId)
+        // Correspondences checked against game/gfx/CREDITS.md. Only a match to
+        // the actual land belongs here. For example, the two Galicias differ.
+        internal static string LocalArt(string land) => land switch
         {
-            case "siberia":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y < height / 2 ? light : emerald, x, y, width, height));
-                DrawEightPointStar(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 28f, isCommunist ? crimson : gold);
-                return true;
-            case "ural":
-            case "urals":
-                FillHorizontalThree(image, width, height, light, new Color(0.12f, 0.52f, 0.32f), charcoal, 0.33f, 0.67f);
-                if (isMonarchy || isCommunist)
-                    DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), crimson, gold, light);
-                return true;
-            case "far_east":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var inCanton = x < width * 0.42f && y < height * 0.52f;
-                    image.SetPixel(x, y, ShadeFabric(inCanton ? navy : crimson, x, y, width, height));
-                }
-                DrawSunDisc(image, width, height, new Vector2(width * 0.21f, height * 0.26f), 20f, gold);
-                return true;
-            case "kuban":
-            case "don_kuban":
-                FillHorizontalThree(image, width, height, navy, new Color(0.64f, 0.11f, 0.26f), emerald, 0.25f, 0.75f);
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), gold, navy, light);
-                return true;
-            case "don":
-                FillHorizontalThree(image, width, height, navy, gold, crimson, 0.33f, 0.67f);
-                return true;
-            case "pomorye":
-                DrawNordicOrCenteredCross(image, width, height, true, navy, light, emerald);
-                return true;
-            case "ingria":
-                DrawNordicOrCenteredCross(image, width, height, true, gold, navy, crimson);
-                return true;
-            case "prussia":
-            case "kaliningrad":
-                FillHorizontalThree(image, width, height, charcoal, light, charcoal, 0.22f, 0.78f);
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), charcoal, gold, light);
-                return true;
-            case "donbas":
-                FillHorizontalThree(image, width, height, charcoal, navy, crimson, 0.33f, 0.67f);
-                DrawSunDisc(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 24f, gold);
-                return true;
-            case "sloboda":
-                FillHorizontalThree(image, width, height, new Color(0.62f, 0.12f, 0.26f), gold, navy, 0.34f, 0.67f);
-                DrawEightPointStar(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 25f, light);
-                return true;
-            case "novorossiya":
-            case "budjak":
-                DrawSaltireBanner(image, width, height, crimson, navy, light);
-                return true;
-            case "zaporizhzhia":
-                FillHorizontalThree(image, width, height, new Color(0.64f, 0.11f, 0.26f), gold, new Color(0.64f, 0.11f, 0.26f), 0.42f, 0.58f);
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.28f, height * 0.50f), navy, gold, light);
-                return true;
-            case "galicia":
-                FillHorizontalThree(image, width, height, navy, gold, crimson, 0.34f, 0.67f);
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), navy, gold, light);
-                return true;
-            case "volhynia":
-                DrawNordicOrCenteredCross(image, width, height, false, crimson, light, gold);
-                return true;
-            case "podolia":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y < height * 0.72f ? navy : light, x, y, width, height));
-                DrawSunDisc(image, width, height, new Vector2(width * 0.50f, height * 0.38f), 30f, gold);
-                return true;
-            case "crimea":
-                FillHorizontalThree(image, width, height, light, new Color(0.16f, 0.54f, 0.82f), crimson, 0.16f, 0.84f);
-                if (isMuslim || isMonarchy)
-                    DrawCrescent(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 26f, 20f, new Vector2(7f, 0f), gold);
-                else
-                    DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), crimson, gold, light);
-                return true;
-            case "texas":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var c = x < width / 3 ? navy : (y < height / 2 ? light : crimson);
-                    image.SetPixel(x, y, ShadeFabric(c, x, y, width, height));
-                }
-                DrawStar(image, width, height, new Vector2(width / 6f, height * 0.50f), 32f, light);
-                return true;
-            case "california":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y >= height * 0.82f ? crimson : light, x, y, width, height));
-                DrawStar(image, width, height, new Vector2(width * 0.16f, height * 0.22f), 20f, crimson);
-                DrawDiamond(image, width, height, new Vector2(width * 0.50f, height * 0.45f), 42f, 26f, new Color(0.52f, 0.34f, 0.18f));
-                return true;
-            case "cascadia":
-                FillHorizontalThree(image, width, height, new Color(0.14f, 0.46f, 0.76f), light, emerald, 0.33f, 0.67f);
-                DrawDiamond(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 24f, 52f, new Color(0.08f, 0.28f, 0.14f));
-                return true;
-            case "new_england":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var inCanton = x < width * 0.40f && y < height * 0.50f;
-                    image.SetPixel(x, y, ShadeFabric(inCanton ? light : crimson, x, y, width, height));
-                }
-                DrawDiamond(image, width, height, new Vector2(width * 0.20f, height * 0.25f), 18f, 30f, emerald);
-                return true;
-            case "dixie":
-                DrawSaltireBanner(image, width, height, crimson, light, navy);
-                return true;
-            case "manchuria":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var pixel = gold;
-                    if (x < width * 0.42f && y < height * 0.52f)
-                    {
-                        var band = (int)(y / (height * 0.13f));
-                        pixel = band switch { 0 => crimson, 1 => navy, 2 => light, _ => charcoal };
-                    }
-                    image.SetPixel(x, y, ShadeFabric(pixel, x, y, width, height));
-                }
-                return true;
-            case "hadhramaut":
-            case "south_arabia":
-            case "hejaz":
-            case "asir":
-                RenderLayout(image, width, height, 4, charcoal, light, emerald, crimson);
-                DrawCrescent(image, width, height, new Vector2(width * 0.16f, height * 0.50f), 20f, 15f, new Vector2(5f, 0f), gold);
-                return true;
-            case "cyrenaica":
-            case "fezzan":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(charcoal, x, y, width, height));
-                DrawCrescent(image, width, height, new Vector2(width * 0.48f, height * 0.50f), 32f, 25f, new Vector2(8f, 0f), light);
-                DrawStar(image, width, height, new Vector2(width * 0.56f, height * 0.50f), 12f, light);
-                return true;
-            case "volga":
-                FillHorizontalThree(image, width, height, gold, new Color(0.18f, 0.52f, 0.82f), light, 0.33f, 0.67f);
-                DrawSunDisc(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 22f, gold);
-                return true;
-            case "chernozemye":
-                FillHorizontalThree(image, width, height, charcoal, gold, emerald, 0.33f, 0.67f);
-                return true;
-            case "central_russia":
-            case "northwest_russia":
-                FillHorizontalThree(image, width, height, light, navy, crimson, 0.33f, 0.67f);
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), crimson, gold, light);
-                return true;
-            case "novgorod":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(light, x, y, width, height));
-                DrawNordicOrCenteredCross(image, width, height, false, crimson, gold, navy);
-                return true;
-            case "north_caucasus":
-                FillHorizontalThree(image, width, height, emerald, light, emerald, 0.28f, 0.72f);
-                DrawCrescent(image, width, height, new Vector2(width * 0.45f, height * 0.50f), 22f, 17f, new Vector2(5f, 0f), gold);
-                DrawStar(image, width, height, new Vector2(width * 0.55f, height * 0.50f), 10f, gold);
-                return true;
-            case "primorye":
-                RenderLayout(image, width, height, 6, navy, light, emerald, gold);
-                DrawStar(image, width, height, new Vector2(width * 0.22f, height * 0.28f), 16f, light);
-                return true;
-            case "amur":
-                FillHorizontalThree(image, width, height, emerald, light, new Color(0.15f, 0.45f, 0.85f), 0.33f, 0.67f);
-                return true;
-            case "transbaikalia":
-                FillHorizontalThree(image, width, height, gold, light, navy, 0.33f, 0.67f);
-                return true;
-            case "kuzbass":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y < height * 0.50f ? charcoal : crimson, x, y, width, height));
-                DrawEightPointStar(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 24f, gold);
-                return true;
-            case "tavrida":
-                FillHorizontalThree(image, width, height, new Color(0.2f, 0.55f, 0.85f), light, gold, 0.33f, 0.67f);
-                return true;
-            case "midwest":
-                FillHorizontalThree(image, width, height, navy, light, gold, 0.33f, 0.67f);
-                DrawStarRing(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 26f, 6, navy);
-                return true;
-            case "rockies":
-                FillHorizontalThree(image, width, height, new Color(0.15f, 0.40f, 0.80f), light, emerald, 0.35f, 0.65f);
-                DrawDiamond(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 38f, 28f, light);
-                return true;
-            case "florida":
-                DrawSaltireBanner(image, width, height, light, crimson, gold);
-                DrawSunDisc(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 18f, gold);
-                return true;
-            case "alaska":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(navy, x, y, width, height));
-                DrawStar(image, width, height, new Vector2(width * 0.72f, height * 0.30f), 16f, gold);
-                DrawStar(image, width, height, new Vector2(width * 0.30f, height * 0.65f), 9f, gold);
-                DrawStar(image, width, height, new Vector2(width * 0.40f, height * 0.60f), 9f, gold);
-                return true;
-            case "deseret":
-                FillHorizontalThree(image, width, height, navy, light, gold, 0.25f, 0.75f);
-                DrawStar(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 22f, gold);
-                return true;
-            case "scotland":
-                DrawSaltireBanner(image, width, height, navy, light, light);
-                return true;
-            case "wales":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y < height * 0.50f ? light : emerald, x, y, width, height));
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), crimson, gold, light);
-                return true;
-            case "kurdistan":
-                FillHorizontalThree(image, width, height, crimson, light, emerald, 0.33f, 0.67f);
-                DrawSunDisc(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 24f, gold);
-                return true;
-            case "balochistan":
-                RenderLayout(image, width, height, 4, emerald, crimson, navy, light);
-                DrawCrescent(image, width, height, new Vector2(width * 0.16f, height * 0.50f), 18f, 13f, new Vector2(4f, 0f), light);
-                DrawStar(image, width, height, new Vector2(width * 0.22f, height * 0.50f), 8f, light);
-                return true;
-            case "bavaria":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y < height * 0.50f ? light : new Color(0.2f, 0.55f, 0.88f), x, y, width, height));
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), charcoal, gold, light);
-                return true;
-            case "rhineland":
-                FillHorizontalThree(image, width, height, emerald, light, crimson, 0.33f, 0.67f);
-                return true;
-            case "saxony":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(y < height * 0.50f ? light : emerald, x, y, width, height));
-                return true;
-            case "lombardy":
-            case "veneto":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(crimson, x, y, width, height));
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), gold, crimson, light);
-                return true;
-            case "sicily":
-                RenderLayout(image, width, height, 6, gold, light, crimson, gold);
-                DrawStar(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 22f, light);
-                return true;
-            case "occitania":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(crimson, x, y, width, height));
-                DrawEightPointStar(image, width, height, new Vector2(width * 0.50f, height * 0.50f), 28f, gold);
-                return true;
-            case "brittany":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var inCanton = x < width * 0.40f && y < height * 0.50f;
-                    if (inCanton) image.SetPixel(x, y, ShadeFabric(light, x, y, width, height));
-                    else
-                    {
-                        var stripe = (int)(y / (height / 9f));
-                        image.SetPixel(x, y, ShadeFabric(stripe % 2 == 0 ? charcoal : light, x, y, width, height));
-                    }
-                }
-                DrawEightPointStar(image, width, height, new Vector2(width * 0.20f, height * 0.25f), 14f, charcoal);
-                return true;
-            case "normandy":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(crimson, x, y, width, height));
-                DrawShieldEmblem(image, width, height, new Vector2(width * 0.50f, height * 0.50f), crimson, gold, light);
-                return true;
-            case "rio_grande":
-            case "sao_paulo":
-                RenderLayout(image, width, height, 5, crimson, light, charcoal, gold);
-                return true;
-            case "yucatan":
-                RenderLayout(image, width, height, 1, emerald, light, crimson, gold);
-                DrawStar(image, width, height, new Vector2(width * 0.16f, height * 0.50f), 16f, light);
-                return true;
-            case "zhongyuan":
-            case "xibei":
-            case "yunnan":
-            case "shanxi":
-            case "fujian":
-                for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                    image.SetPixel(x, y, ShadeFabric(crimson, x, y, width, height));
-                DrawSunDisc(image, width, height, new Vector2(width * 0.22f, height * 0.30f), 22f, gold);
-                return true;
-            default:
-                return false;
-        }
-    }
+            "abkhazia" => "flag_culture_abkhaz",
+            "afar" => "flag_culture_afar",
+            "altai" => "flag_culture_altai",
+            "amhara" => "flag_culture_amhara",
+            "balochistan" => "flag_culture_baloch",
+            "bangsamoro" => "flag_culture_moro",
+            "bashkortostan" => "flag_culture_bashkir",
+            "basque" => "flag_culture_basque",
+            "bavaria" => "flag_culture_bavarian",
+            "biafra" => "flag_culture_igbo",
+            "brittany" => "flag_culture_breton",
+            "buryatia" => "flag_culture_buryat",
+            "catalonia" => "flag_culture_catalan",
+            "dagestan" => "flag_culture_dagestani",
+            "gagauzia" => "flag_culture_gagauz",
+            "hawaii" => "flag_culture_hawaiian",
+            "ingushetia" => "flag_culture_ingush",
+            "kabylia" => "flag_culture_kabyle",
+            "kachin" => "flag_culture_kachin",
+            "kalmykia" => "flag_culture_kalmyk",
+            "karelia" => "flag_culture_karelian",
+            "kurdistan" => "flag_culture_kurdish",
+            "occitania" => "flag_culture_occitan",
+            "quebec" => "flag_culture_quebecois",
+            "rakhine" => "flag_culture_rakhine",
+            "sakha" => "flag_culture_yakut",
+            "scotland" => "flag_culture_scottish",
+            "shan" => "flag_culture_shan",
+            "sicily" => "flag_culture_sicilian",
+            "sindh" => "flag_culture_sindhi",
+            "szekely" => "flag_culture_szekely",
+            "tatarstan" => "flag_culture_tatar",
+            "tibet" => "flag_culture_tibetan",
+            "tigray" => "flag_culture_tigrayan",
+            "tuva" => "flag_culture_tuvan",
+            "veneto" => "flag_culture_venetian",
+            "wales" => "flag_culture_welsh",
+            _ => null
+        };
 
-    private static void RenderLayout(Image image, int width, int height, int style, Color c1, Color c2, Color c3, Color accent)
-    {
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
+        // Colours for the cloth, independent of the shaded political map.
+        private const string White = "#ffffff", Black = "#101820", Red = "#ce1126", Wine = "#8d1b3d";
+        private const string Gold = "#fcd116", Green = "#00854a", Pine = "#006233", Orange = "#ff8200";
+        private const string Navy = "#002868", Blue = "#005bbb", Sky = "#45a4db";
+        private const int Height = 144, Width = Height * 3 / 2;
+
+        internal static Texture2D Draw(Nation nation, string land, string identity, string culture)
         {
-            var u = x / (float)width;
-            var v = y / (float)height;
-            var pixel = (style % 8) switch
+            var design = LocalDesign(land) ?? CivicDesign(nation, identity, culture);
+            // Straight bands need neither a per-pixel engine call nor supersampling.
+            // Geometric devices use the same antialiased raster as the flag editor.
+            if (design.Emblems.Count == 0 && design.Pattern is ("horizontal" or "vertical"))
+                return StraightBands(design);
+            if (land == "texas")
             {
-                0 => v < 0.33f ? c1 : (v < 0.67f ? c2 : c3),
-                1 => u < 0.33f ? c1 : (u < 0.67f ? c2 : c3),
-                2 => v < 0.28f || v > 0.72f ? c1 : (v < 0.32f || v > 0.68f ? c2 : c3),
-                3 => v < 0.50f ? c2 : c1,
-                4 => u < (0.5f - Mathf.Abs(v - 0.5f)) * 0.92f ? accent : (v < 0.33f ? c1 : (v < 0.67f ? c2 : c3)),
-                5 => (u < 0.42f && v < 0.54f) ? c1 : (((int)(v * 7f) % 2 == 0) ? c3 : c2),
-                6 => Mathf.Abs(v - (1f - u)) < 0.11f ? accent : (Mathf.Abs(v - (1f - u)) < 0.15f ? c2 : (v < 1f - u ? c1 : c3)),
-                _ => u < 0.25f || u > 0.75f ? c1 : c2
-            };
-            image.SetPixel(x, y, ShadeFabric(pixel, x, y, width, height));
-        }
-    }
-
-    private static void FillHorizontalThree(Image image, int width, int height, Color top, Color mid, Color bot, float split1, float split2)
-    {
-        var y1 = (int)(height * split1);
-        var y2 = (int)(height * split2);
-        for (var y = 0; y < height; y++)
-        {
-            var c = y < y1 ? top : (y < y2 ? mid : bot);
-            for (var x = 0; x < width; x++)
-                image.SetPixel(x, y, ShadeFabric(c, x, y, width, height));
-        }
-    }
-
-    private static void DrawNordicOrCenteredCross(Image image, int width, int height, bool nordic, Color field, Color fimbriation, Color innerCross)
-    {
-        var cx = nordic ? (int)(width * 0.36f) : width / 2;
-        var cy = height / 2;
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-        {
-            var dx = Mathf.Abs(x - cx);
-            var dy = Mathf.Abs(y - cy);
-            var c = (dx <= 10 || dy <= 10) ? innerCross
-                : (dx <= 16 || dy <= 16) ? fimbriation
-                : field;
-            image.SetPixel(x, y, ShadeFabric(c, x, y, width, height));
-        }
-    }
-
-    private static void DrawSaltireBanner(Image image, int width, int height, Color field, Color fimbriation, Color innerSaltire)
-    {
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-        {
-            var u = x / (float)width;
-            var v = y / (float)height;
-            var d = Mathf.Min(Mathf.Abs(v - u), Mathf.Abs(v - (1f - u)));
-            var c = d < 0.075f ? innerSaltire : (d < 0.115f ? fimbriation : field);
-            image.SetPixel(x, y, ShadeFabric(c, x, y, width, height));
-        }
-    }
-
-    /// <summary>
-    /// A field colour as it is painted: flat. It used to ripple the cloth and darken the edges,
-    /// and the provisional flags of new countries read as embossed and muddy beside the flat flags
-    /// every other country flies (the user, 2026-10-28). Kept as one door so a mod that wants the
-    /// cloth back has one place to put it.
-    /// </summary>
-    private static Color ShadeFabric(Color color, int x, int y, int width, int height) =>
-        new(Mathf.Clamp(color.R, 0f, 1f), Mathf.Clamp(color.G, 0f, 1f), Mathf.Clamp(color.B, 0f, 1f), 1f);
-
-    private static void DrawEightPointStar(Image image, int width, int height, Vector2 centre, float radius, Color fill)
-    {
-        var points = new Vector2[16];
-        for (var p = 0; p < 16; p++)
-        {
-            var angle = -Mathf.Pi / 2f + p * Mathf.Pi / 8f;
-            var reach = p % 2 == 0 ? radius : radius * 0.44f;
-            points[p] = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
-        }
-        for (var y = Math.Max(0, (int)(centre.Y - radius)); y <= Math.Min(height - 1, (int)(centre.Y + radius)); y++)
-        for (var x = Math.Max(0, (int)(centre.X - radius)); x <= Math.Min(width - 1, (int)(centre.X + radius)); x++)
-            if (Geometry2D.IsPointInPolygon(new Vector2(x + 0.5f, y + 0.5f), points))
-                image.SetPixel(x, y, fill);
-    }
-
-    private static void DrawSunDisc(Image image, int width, int height, Vector2 centre, float radius, Color fill)
-    {
-        DrawEightPointStar(image, width, height, centre, radius * 1.15f, fill);
-        var rSq = (radius * 0.68f) * (radius * 0.68f);
-        for (var y = Math.Max(0, (int)(centre.Y - radius)); y <= Math.Min(height - 1, (int)(centre.Y + radius)); y++)
-        for (var x = Math.Max(0, (int)(centre.X - radius)); x <= Math.Min(width - 1, (int)(centre.X + radius)); x++)
-            if ((x - centre.X) * (x - centre.X) + (y - centre.Y) * (y - centre.Y) <= rSq)
-                image.SetPixel(x, y, fill);
-    }
-
-    private static void DrawStarRing(Image image, int width, int height, Vector2 centre, float ringRadius, int count, Color fill)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            var angle = -Mathf.Pi / 2f + i * Mathf.Tau / count;
-            var pos = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * ringRadius;
-            DrawStar(image, width, height, pos, 9.5f, fill);
-        }
-    }
-
-    private static void DrawShieldEmblem(Image image, int width, int height, Vector2 centre, Color shieldFill, Color borderGold, Color innerCharge)
-    {
-        const float halfW = 24f;
-        const float halfH = 28f;
-        for (var y = Math.Max(0, (int)(centre.Y - halfH)); y <= Math.Min(height - 1, (int)(centre.Y + halfH)); y++)
-        for (var x = Math.Max(0, (int)(centre.X - halfW)); x <= Math.Min(width - 1, (int)(centre.X + halfW)); x++)
-        {
-            var ny = (y - (centre.Y - halfH)) / (2f * halfH);
-            var maxHalfX = ny < 0.55f ? halfW : halfW * Mathf.Max(0f, 1f - Mathf.Pow((ny - 0.55f) / 0.45f, 1.45f));
-            var dx = Mathf.Abs(x - centre.X);
-            if (dx > maxHalfX) continue;
-            var isBorder = dx >= maxHalfX - 3.5f || ny < 0.11f;
-            image.SetPixel(x, y, isBorder ? borderGold : shieldFill);
-        }
-        DrawStar(image, width, height, centre + new Vector2(0f, -2f), 11f, innerCharge);
-    }
-
-    private static void DrawStar(Image image, int width, int height, Vector2 centre, float radius, Color fill)
-    {
-        var points = new Vector2[10];
-        for (var point = 0; point < 10; point++)
-        {
-            var angle = -Mathf.Pi / 2f + point * Mathf.Pi / 5f;
-            var reach = point % 2 == 0 ? radius : radius * 0.40f;
-            points[point] = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach;
-        }
-        for (var y = Math.Max(0, (int)(centre.Y - radius)); y <= Math.Min(height - 1, (int)(centre.Y + radius)); y++)
-        for (var x = Math.Max(0, (int)(centre.X - radius)); x <= Math.Min(width - 1, (int)(centre.X + radius)); x++)
-            if (Geometry2D.IsPointInPolygon(new Vector2(x + 0.5f, y + 0.5f), points))
-                image.SetPixel(x, y, fill);
-    }
-
-    private static void DrawCrescent(Image image, int width, int height, Vector2 centre, float outerR, float innerR, Vector2 offset, Color fill)
-    {
-        var innerCenter = centre + offset;
-        var rOutSq = outerR * outerR;
-        var rInSq = innerR * innerR;
-        for (var y = Math.Max(0, (int)(centre.Y - outerR)); y <= Math.Min(height - 1, (int)(centre.Y + outerR)); y++)
-        for (var x = Math.Max(0, (int)(centre.X - outerR)); x <= Math.Min(width - 1, (int)(centre.X + outerR)); x++)
-        {
-            var dOut = (x - centre.X) * (x - centre.X) + (y - centre.Y) * (y - centre.Y);
-            if (dOut <= rOutSq)
-            {
-                var dIn = (x - innerCenter.X) * (x - innerCenter.X) + (y - innerCenter.Y) * (y - innerCenter.Y);
-                if (dIn > rInSq) image.SetPixel(x, y, fill);
+                // A vertical hoist covering both bands is different from a canton.
+                var raster = design.Render(Height);
+                using var image = Image.CreateFromData(Width, Height, false, Image.Format.Rgba8, raster.Pixels);
+                image.FillRect(new Rect2I(Width / 3, 0, Width * 2 / 3, Height / 2), Colors.White);
+                image.FillRect(new Rect2I(Width / 3, Height / 2, Width * 2 / 3, Height / 2), Color.FromHtml(Red));
+                return Upload(image);
             }
+            return FlagDesignTexture(design, Height);
         }
-    }
 
-    private static void DrawDiamond(Image image, int width, int height, Vector2 centre, float halfW, float halfH, Color fill)
-    {
-        for (var y = Math.Max(0, (int)(centre.Y - halfH)); y <= Math.Min(height - 1, (int)(centre.Y + halfH)); y++)
-        for (var x = Math.Max(0, (int)(centre.X - halfW)); x <= Math.Min(width - 1, (int)(centre.X + halfW)); x++)
+        private static Texture2D StraightBands(FlagDesign design)
         {
-            var dx = Mathf.Abs(x - centre.X) / halfW;
-            var dy = Mathf.Abs(y - centre.Y) / halfH;
-            if (dx + dy <= 1f) image.SetPixel(x, y, fill);
+            using var image = Image.CreateEmpty(Width, Height, false, Image.Format.Rgba8);
+            var horizontal = design.Pattern == "horizontal";
+            var size = horizontal ? Height : Width;
+            var weighted = design.Weights.Count == design.Colours.Count;
+            var total = weighted ? design.Weights.Sum() : design.Colours.Count;
+            var weight = 0f;
+            var start = 0;
+            for (int i = 0; i < design.Colours.Count; i++)
+            {
+                weight += weighted ? design.Weights[i] : 1f;
+                var end = Mathf.RoundToInt(size * weight / total);
+                var rect = horizontal ? new Rect2I(0, start, Width, end - start)
+                    : new Rect2I(start, 0, end - start, Height);
+                image.FillRect(rect, Color.FromHtml(design.Colours[i]));
+                start = end;
+            }
+            return Upload(image);
+        }
+
+        private static Texture2D Upload(Image image)
+        {
+            image.GenerateMipmaps();
+            var texture = ImageTexture.CreateFromImage(image);
+            GlobePresentation.RememberDrawnFlag(texture, image);
+            return texture;
+        }
+
+        private static FlagDesign Bands(params string[] colours) =>
+            new() { Pattern = "horizontal", Colours = new(colours) };
+
+        private static FlagDesign BroadCentre(string top, string middle, string bottom, float weight = 2f) =>
+            new() { Pattern = "horizontal", Colours = new() { top, middle, bottom }, Weights = new() { 1, weight, 1 } };
+
+        private static FlagDesign Field(string pattern, params string[] colours) =>
+            new() { Pattern = pattern, Colours = new(colours) };
+
+        private static FlagDesign Hoist(string accent, params string[] bands) =>
+            new() { Pattern = "hoist_triangle", Accent = accent, Colours = new(bands) };
+
+        private static FlagDesign Mark(FlagDesign design, string shape, string colour,
+            float size, float x = .5f, float y = .5f)
+        {
+            design.Emblems.Add(new FlagEmblem { Shape = shape, Colour = colour, Size = size, X = x, Y = y });
+            return design;
+        }
+
+        // Restrained local motifs when the player has not supplied a full design.
+        // Crosses occur only on identified regional patterns, never by inference.
+        private static FlagDesign LocalDesign(string land) => land switch
+        {
+            "siberia" => Bands(White, Green),
+            "ural" or "urals" => Bands(White, Green, Black),
+            "far_east" => Mark(new FlagDesign { Pattern = "canton", Colours = new() { Red }, Accent = Navy },
+                "sun", Gold, .35f, .20f, .25f),
+            "kuban" or "don_kuban" => BroadCentre(Navy, "#b21859", Green),
+            "don" => Bands(Blue, Gold, Red),
+            "pomorye" => Field("nordic_cross", Navy, White, Green),
+            "ingria" => Field("nordic_cross", Gold, Navy, Red),
+            "prussia" => Bands(Black, White),
+            "kaliningrad" => BroadCentre(Red, White, Blue, .35f),
+            "donbas" => Bands(Black, Blue, Red),
+            "sloboda" => Bands(Wine, Gold, Blue),
+            "novorossiya" => Field("saltire", Red, White, Navy),
+            "budjak" => BroadCentre(Blue, Gold, Green),
+            "zaporizhzhia" => BroadCentre(Wine, Gold, Wine, .55f),
+            "galicia" => Bands(Blue, Gold),
+            "volhynia" => Field("cross", Red, White),
+            "podolia" => Mark(Field("solid", Blue), "sun", Gold, .62f),
+            "crimea" => BroadCentre(Blue, White, Red, 4f),
+            "texas" => Mark(Field("solid", Navy), "star", White, .37f, 1f / 6f),
+            "california" => Mark(Bands(White, White, White, White, Red), "star", Red, .24f, .14f, .21f),
+            "cascadia" => Bands(Blue, White, Pine),
+            "new_england" => new FlagDesign { Pattern = "canton", Colours = new() { Red },
+                Accent = White, Emblems = new() { new FlagEmblem { Shape = "triangle", Colour = Pine, X = .2f, Y = .25f, Size = .36f } } },
+            "dixie" => Field("saltire", Red, White, Navy),
+            "manchuria" => Field("vertical", Red, Gold, Navy),
+            "hadhramaut" => Bands(Sky, White, Green),
+            "south_arabia" => Hoist(Sky, Red, White, Black),
+            "hejaz" => Hoist(Red, Black, Green, White),
+            "asir" => Hoist(Wine, Green, White, Green),
+            "cyrenaica" => BroadCentre(Red, Black, Green),
+            "fezzan" => Bands(Black, Gold, Wine),
+            "volga" => Bands(Gold, Blue, White),
+            "chernozemye" => Bands(Black, Gold, Green),
+            "central_russia" => BroadCentre(White, Blue, Red),
+            "northwest_russia" => Bands(White, Blue, Red, White),
+            "novgorod" => Bands(White, Blue, Black),
+            "north_caucasus" => BroadCentre(Green, White, Green),
+            "primorye" => Field("diagonal", Red, Blue, White),
+            "amur" => BroadCentre(Red, White, Blue, .25f),
+            "transbaikalia" => Hoist(Gold, Green, Red),
+            "kuzbass" => Field("vertical", Navy, Red, Red),
+            "tavrida" => Bands(Sky, White, Gold),
+            "midwest" => Mark(Bands(Navy, White, Gold), "star", Navy, .26f),
+            "rockies" => Field("diagonal", Blue, Green, White),
+            "florida" => Mark(Field("saltire", White, Red), "disc", Gold, .25f),
+            "alaska" => Alaska(),
+            "deseret" => Mark(BroadCentre(Navy, White, Gold), "star", Navy, .33f),
+            "scotland" => Field("saltire", Blue, White),
+            "wales" => Bands(White, Green),
+            "kurdistan" => Mark(Bands(Red, White, Green), "sun", Gold, .46f),
+            "balochistan" => Hoist(Navy, Green, Red),
+            "bavaria" => Bands(White, Sky),
+            "rhineland" => Bands(Green, White, Red),
+            "saxony" => Bands(White, Green),
+            "lombardy" => Mark(Field("solid", Green), "diamond", White, .58f),
+            "veneto" => BroadCentre(Wine, Gold, Wine),
+            "sicily" => Field("diagonal", Gold, Red),
+            "occitania" => Mark(Field("solid", Red), "eight_point_star", Gold, .52f),
+            "brittany" => Bands(Black, White, Black, White, Black),
+            "normandy" => BroadCentre(Red, Gold, Red, .6f),
+            "rio_grande" => Field("diagonal", Green, Gold, Red),
+            "sao_paulo" => new FlagDesign { Pattern = "canton", Colours = new() { Black, White, Black, White, Black }, Accent = Red },
+            "yucatan" => Field("vertical", Green, White, Red),
+            "zhongyuan" => Mark(Field("solid", Red), "sun", Gold, .44f),
+            "xibei" => Mark(Field("solid", Navy), "sun", Gold, .44f),
+            "yunnan" => Field("diagonal", Pine, Red, Gold),
+            "shanxi" => BroadCentre(Red, Gold, Red, .35f),
+            "fujian" => Mark(Bands(Blue, Blue, White), "sun", White, .37f, .5f, .33f),
+            "silesia" => Bands(Gold, Blue),
+            "andalusia" => Bands(Green, White, Green),
+            "kashubia" => Bands(Black, Gold),
+            "hanover" => Bands(Gold, White),
+            "osetia" or "south_ossetia" => Bands(White, Red, Gold),
+            "polesia" => Bands(White, Wine, Green),
+            _ => null
+        };
+
+        private static FlagDesign Alaska()
+        {
+            var sky = Mark(Field("solid", "#0f204b"), "star", Gold, .16f, .83f, .17f);
+            foreach (var (x, y) in new[] { (.12f, .36f), (.22f, .39f), (.32f, .49f), (.40f, .62f),
+                (.52f, .66f), (.54f, .83f), (.42f, .80f) })
+                Mark(sky, "star", Gold, .10f, x, y);
+            return sky;
+        }
+
+        private static FlagDesign CivicDesign(Nation nation, string identity, string culture)
+        {
+            // Use the country's non-translated identity, never game RNG or string.GetHashCode().
+            var seed = 2166136261u;
+            foreach (var ch in identity + "|" + culture)
+                seed = unchecked((seed ^ ch) * 16777619u);
+
+            var group = DemographyCatalog.Culture(culture)?.Group;
+            var map = FlagGrade(Color.FromString(nation.Color ?? "", Color.FromHtml(Navy)));
+            var field = "#" + map.ToHtml(false).ToLowerInvariant();
+            var pale = field is "#ffffff" or "#fcd116" or "#ff8200" or "#75aadb" or "#00a3dd";
+            var accent = field is "#ce1126" or "#8d1b3d" ? Navy : Red;
+
+            // Narrow matches before wider families. No generic shield or religious
+            // device: an actual authored banner can carry them, a colour guess cannot.
+            if (culture == "belarusian")
+                return nation.Ideology == "communism" ? Bands(Red, Red, Green) : Bands(White, Red, White);
+            if (nation.Ideology == "communism")
+            {
+                var baseBand = field is "#ce1126" or "#8d1b3d" ? Navy : field;
+                return Mark(Bands(Red, Red, Red, baseBand), "star", Gold, .31f, .17f, .25f);
+            }
+
+            // Two principal colours, separated by a strong light/dark contrast.
+            // Each family has several arrangements so neighbouring breakaways do
+            // not automatically copy their parent or each other.
+            var (a, b, c) = group switch
+            {
+                "east_slavic" or "west_slavic" or "south_slavic" => (Blue, White, Wine),
+                "finnic" or "uralic" or "baltic" => (Pine, White, Navy),
+                "arabic" => (Black, White, Green),
+                "turkic" or "mongolic" => (Blue, White, Pine),
+                "iranian" => (Green, White, Red),
+                "bantu" or "niger_congo" or "chadic" or "nilotic" => (Pine, Gold, Red),
+                "indo_aryan" or "dravidian" => (Orange, Navy, White),
+                "han" or "tibeto_burman" or "tibetic" => (Wine, Gold, Navy),
+                "iberoamerican" or "austronesian" or "polynesian" => (Blue, White, Green),
+                _ => pale ? (Navy, field, Wine) : (field, White, accent)
+            };
+
+            if ((seed & 16) != 0) (a, c) = (c, a);
+            if (nation.Government == "federation" || nation.FoundedInRevolt == "federal")
+                return Mark(BroadCentre(a, b, c), "star", a, .34f);
+            if (nation.Government?.Contains("monarchy") == true)
+                return BroadCentre(a, b, a, (seed & 32) == 0 ? .5f : 2f);
+
+            return (seed % 10) switch
+            {
+                0 => Bands(a, b),
+                1 => Field("vertical", c, b, a),
+                2 => Field("diagonal", a, c, b),
+                3 => BroadCentre(a, b, c),
+                4 => Field("vertical", a, b, b, a),
+                5 => Hoist(a, b, c),
+                6 => BroadCentre(b, a, b),
+                7 => Field("vertical", b, c),
+                8 => BroadCentre(c, b, a, .5f),
+                _ => Hoist(c, a, b, a)
+            };
         }
     }
 
@@ -843,8 +595,8 @@ public partial class DealOrForceGame
             ResourceLoader.LoadThreadedGet(loading) is Texture2D warmed)
             return FlagCache[sprite] = warmed;
         // A flag described in common/flag_designs is drawn, not loaded: there is no file.
-        if (FlagDesignCatalog.Find(sprite) is { } design)
-            return FlagCache[sprite] = FlagDesignTexture(design, FlagDesignHeight);
+        if (SpriteCatalog.ActiveDesign(sprite) is { } design)
+            return FlagCache[sprite] = FlagDesignTexture(design, BadgeHeight);
         var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
         var texture = !string.IsNullOrWhiteSpace(path) && ResourceLoader.Exists(path)
             ? GD.Load<Texture2D>(path)
@@ -885,6 +637,9 @@ public partial class DealOrForceGame
         DynamicFlagLru.Clear();
         DynamicFlagNodes.Clear();
         ResolvedFlags.Clear();
+        WaitingFlags.Clear();
+        _pendingDesign = null;
+        _preparingDesign = null;
         RetiredFlagLoads.AddRange(FlagsLoading.Values);
         FlagsLoading.Clear();
     }

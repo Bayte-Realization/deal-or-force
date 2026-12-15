@@ -158,8 +158,9 @@ public partial class DealOrForceGame
     /// </summary>
     private void RebuildDoctrineTree(Nation n, DoctrineBranch branch)
     {
+        var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight);
         var structure = _doctrineBook + "|" + TacticalDoctrineCatalog.Revision + "|" + Loc.Language + "|" +
-            DoctrineCardWidth + "x" + DoctrineCardHeight + "|" +
+            cardSize.X + "x" + cardSize.Y + "|" +
             string.Join(',', branch.Nodes.Select(node => node.Id));
         if (structure == _doctrineStructure && _doctrineCards.Count == branch.Nodes.Count) return;
         _doctrineStructure = structure;
@@ -182,15 +183,14 @@ public partial class DealOrForceGame
                 _doctrineCards[node.Id] = card;
             }
             var (column, row) = layout[node.Id];
-            var position = new Vector2(20 + column * (DoctrineCardWidth + DoctrineColumnGap),
-                20 + row * (DoctrineCardHeight + DoctrineRowGap));
-            var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight);
+            var position = new Vector2(20 + column * (cardSize.X + DoctrineColumnGap),
+                20 + row * (cardSize.Y + DoctrineRowGap));
             card.Position = position;
             card.CustomMinimumSize = cardSize;
             card.Size = cardSize;
             card.SetDeferred(Control.PropertyName.Size, cardSize);
-            extent.X = Math.Max(extent.X, position.X + DoctrineCardWidth + 24);
-            extent.Y = Math.Max(extent.Y, position.Y + DoctrineCardHeight + 24);
+            extent.X = Math.Max(extent.X, position.X + cardSize.X + 24);
+            extent.Y = Math.Max(extent.Y, position.Y + cardSize.Y + 24);
         }
 
         // The lines run from the right edge of what an article waits for to the left edge of the
@@ -200,8 +200,8 @@ public partial class DealOrForceGame
             foreach (var need in node.Requires)
                 if (_doctrineCards.TryGetValue(need, out var from) &&
                     _doctrineCards.TryGetValue(node.Id, out var to))
-                    _doctrineTree.Edges.Add((from.Position + new Vector2(DoctrineCardWidth, DoctrineCardHeight / 2f),
-                        to.Position + new Vector2(0f, DoctrineCardHeight / 2f),
+                    _doctrineTree.Edges.Add((from.Position + new Vector2(cardSize.X, cardSize.Y / 2f),
+                        to.Position + new Vector2(0f, cardSize.Y / 2f),
                         Ui.Colour(TacticalDoctrines.Known(n, node.Id) ? "state.positive"
                             : node.Excludes.Count > 0 ? "state.warning" : "text.muted")));
         _doctrineExtent = extent;
@@ -209,7 +209,6 @@ public partial class DealOrForceGame
         _doctrineTree.Scale = Vector2.One * _doctrineZoom;
         _doctrineViewport.CustomMinimumSize = extent * _doctrineZoom;
         _doctrineTree.QueueRedraw();
-        FitDoctrineTypography(_doctrineTree);
     }
 
     /// <summary>Column by how deep a prerequisite chain runs, row by order within the column.</summary>
@@ -247,6 +246,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void RefreshDoctrineTree(Nation n, DoctrineBranch branch)
     {
+        var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight);
         var track = TacticalDoctrines.TrackFor(n, branch);
         var inForce = track is not null && string.Equals(track.Branch, branch.Id, StringComparison.Ordinal);
         var left = Math.Max(0, track?.LearningDoneDay ?? -1) - _campaign.ElapsedDays;
@@ -354,7 +354,6 @@ public partial class DealOrForceGame
             var row = body.GetNodeOrNull<Control>("Buttons_" + node.Id);
             RefreshDoctrineCardButtons(row, n, branch, node, known, learning);
             FitDoctrineTypography(card);
-            var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight);
             card.CustomMinimumSize = cardSize;
             card.Size = cardSize;
         }

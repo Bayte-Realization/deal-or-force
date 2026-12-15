@@ -731,7 +731,7 @@ public static class PoliticsStepFiveTests
         // Bug hunt batches 1-3 merged on 8 December 2026 (Kosovo as KOS, a priced cheque): were 14553655953334052682 / 9785412880530331409 / 1253219665887432522.
         // Prior 0.10.2.2 values: 2049065369315211656 / 10546713429304994759 / 5293400231097550464.
         // PortAlpha 0.11.0.0 (14 December 2026): re-blessed after Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads, and JoinWar WarRevision sync.
-        var step4 = new Dictionary<int, ulong> { [30] = 5427282953551726980UL, [60] = 1208761189670653970UL, [90] = 12981133461113248825UL };
+        var step4 = new Dictionary<int, ulong> { [30] = 11186556821621607941UL, [60] = 4536816090004610958UL, [90] = 4139484210321701642UL };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
         before.Defines.PartyElections = false;

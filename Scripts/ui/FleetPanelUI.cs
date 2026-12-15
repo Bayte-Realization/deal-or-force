@@ -302,9 +302,10 @@ public partial class DealOrForceGame
         if (IsInstanceValid(_fleetAdmiralty))
         {
             _fleetAdmiralty.Visible = mine;
+            _fleetAdmiralty.Disabled = !mine || !Delegation.MayChange(_campaign);
             var delegated = owner is not null && Delegation.Holds(owner, Delegation.Navy);
             _fleetAdmiralty.SetPressedNoSignal(delegated);
-            _fleetAdmiralty.Text = Tr(delegated ? "The admiralty commands the navy" : "Let the admiralty command the navy");
+            _fleetAdmiralty.Text = StaffSwitchCaption(_campaign, delegated, StaffPortfolio(Delegation.Navy));
         }
         _globe.ShowFleetRoute(fleet);
     }
@@ -312,14 +313,8 @@ public partial class DealOrForceGame
     private void OnAdmiraltyToggled(bool delegated)
     {
         if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-        _campaign.Commands.Enqueue(new SetDelegationCommand
-        {
-            IssuerId = _campaign.Player.Id,
-            Portfolio = Delegation.Navy,
-            Delegated = delegated
-        });
-        _campaign.Commands.ApplyAll(_campaign);
-        ShowSelectedFleet();
+        DelegatePortfolio(Delegation.Navy, delegated);
+        if (!Delegation.MayChange(_campaign) || Delegation.Holds(_campaign.Player, Delegation.Navy) != delegated) return;
         SetFleetFeedback(delegated
             ? Tr("The admiralty has the navy. It will look at each fleet within the next few days.")
             : Tr("The navy is yours again. Every fleet stays where the admiralty left it."));
@@ -579,7 +574,8 @@ public partial class DealOrForceGame
         // The whole navy can be handed to the admiralty, the same staff that runs every other
         // country's: it sends fleets out and brings them home to refit, mounts landings in a
         // war across water, and keeps the yards at what the budget allows.
-        _fleetAdmiralty = new CheckButton { Text = Tr("Let the admiralty command the navy") };
+        _fleetAdmiralty = new CheckButton { Name = "NavyMinistry", Text = Tr("Let the admiralty command the navy"),
+            CustomMinimumSize = new Vector2(0, StaffHeight), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _fleetAdmiralty.TooltipText = Ui.Tip(Tr(
             "Hand every fleet to the admiralty - the staff that commands every other country's navy. " +
             "At peace it keeps them in port; at war it blockades, raids or escorts by who has the " +

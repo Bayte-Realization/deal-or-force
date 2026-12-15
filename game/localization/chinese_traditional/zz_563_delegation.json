@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "參謀部負責招募和補充",
+  "staff.recruit.off": "委託招募和補充",
+  "staff.recruit.detail": "參謀部在預算內招募人員、補充損失。裁減部隊需要另行授權。",
+  "staff.release.on": "已允許和平時期復員",
+  "staff.release.off": "允許和平時期復員",
+  "staff.release.detail": "和平時期，參謀部可裁減國庫無力維持的多餘部隊。此項授權預設關閉，舊存檔也一樣。",
+  "staff.treasury.detail": "財政困難時，國庫可借款和重組債務。",
+  "staff.backing.detail": "若要支持境外運動，必須同時委託情報部門和內閣決策。",
+  "staff.command.detail": "還包括訓練、選擇學說和指揮孤立的部隊。",
+  "staff.all.detail": "全部委託也會允許和平時期復員。可單獨撤銷這項授權。"
+}

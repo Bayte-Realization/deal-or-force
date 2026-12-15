@@ -412,7 +412,12 @@ public static class StateIdentity
             : campaign.Defines.Features is not null && campaign.Defines.Features.TryGetValue("state_identity", out var def) && !def)
             return 0f;
 
-        var groups = state.PopulationGroups;
+        // The daily cohort pass only reads these three columns. Fetching PopulationGroups
+        // here would rebuild clean lists and mark every region for another full comparison.
+        // An exposed list can contain edits not yet copied back to the columns.
+        var groups = state.TryGetUnexposedSoASlice(out var soa, out var offset, out var count)
+            ? null : state.PopulationGroups;
+        if (groups is not null) count = groups.Count;
         long total = 0, faithMatch = 0, cultureMatch = 0;
         var declaredReligion = nation.DeclaredReligion;
         var declaredCulture = nation.DeclaredCulture;
@@ -426,18 +431,20 @@ public static class StateIdentity
             Array.Clear(seen, 0, FaithMemo);
         }
         var declaredCanon = hasReligion ? CanonicalFaith(declaredReligion) : null;
-        for (var i = 0; i < groups.Count; i++)
+        for (var i = 0; i < count; i++)
         {
-            var group = groups[i];
-            if (group.Size <= 0) continue;
-            total += group.Size;
+            var group = groups?[i];
+            var slotIndex = offset + i;
+            var size = group?.Size ?? soa.RawSize[slotIndex];
+            if (size <= 0) continue;
+            total += size;
             if (hasReligion)
             {
-                var rel = group.Religion;
+                var rel = group is null ? soa.GetReligion(soa.RawReligionId[slotIndex]) : group.Religion;
                 if (ReferenceEquals(rel, declaredReligion) ||
                     string.Equals(rel, declaredReligion, StringComparison.OrdinalIgnoreCase))
                 {
-                    faithMatch += group.Size;
+                    faithMatch += size;
                 }
                 else
                 {
@@ -451,13 +458,16 @@ public static class StateIdentity
                         seen![slot] = key;
                         answers![slot] = string.Equals(CanonicalFaith(key), declaredCanon, StringComparison.OrdinalIgnoreCase);
                     }
-                    if (answers![slot]) faithMatch += group.Size;
+                    if (answers![slot]) faithMatch += size;
                 }
             }
-            if (hasCulture &&
-                (ReferenceEquals(group.Culture, declaredCulture) ||
-                 string.Equals(group.Culture, declaredCulture, StringComparison.OrdinalIgnoreCase)))
-                cultureMatch += group.Size;
+            if (hasCulture)
+            {
+                var culture = group is null ? soa.GetCulture(soa.RawCultureId[slotIndex]) : group.Culture;
+                if (ReferenceEquals(culture, declaredCulture) ||
+                    string.Equals(culture, declaredCulture, StringComparison.OrdinalIgnoreCase))
+                    cultureMatch += size;
+            }
         }
         if (total <= 0) return 0f;
 

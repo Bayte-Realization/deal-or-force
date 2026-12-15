@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Regionen und Koalition",
+  "regional_ui.search": "Region suchen",
+  "regional_ui.employment": "Geschätzte Beschäftigung",
+  "regional_ui.pending": "Die Regionalberichte werden vorbereitet. Die erste politische Prüfung findet meist innerhalb einer Woche statt.",
+  "regional_ui.reply": "Tage für die Antwort · {0}",
+  "regional_ui.review": "Tage bis zur Prüfung · {0}",
+  "regional_ui.partner": "Koalitionspartner",
+  "regional_ui.movement": "Lokale Bewegung",
+  "regional_ui.trust": "Bewertung der Regierung",
+  "regional_ui.history": "Die Kurve benötigt zwei Messwerte.",
+  "regional_ui.delta": "Änderung · {0} Pp.",
+  "regional_ui.months": "Messwerte · {0}",
+  "regional_ui.neutral": "0 ist neutral"
+}

@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "Open scenario",
+  "workshop.navigation.select": "Choose a scenario",
+  "workshop.navigation.protect": "Save the draft to your mod before opening “{0}”? Cancel to stay here.",
+  "workshop.navigation.save_open": "Save and open",
+  "workshop.navigation.discard_flag": "Discard flag changes"
+}

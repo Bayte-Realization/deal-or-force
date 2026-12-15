@@ -6,9 +6,9 @@
 Every country on the map is yours to play, and the computer runs the others with the same
 commands for most actions; the [differences that remain](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
 are being closed one at a time, peace first. A second world opens on 1 January 1986, in the last years of
-the Cold War. Version **PortAlpha 0.11.0.0**.
+the Cold War. Version **PortAlpha 0.11.8.4**.
 
-[![PortAlpha 0.11.0.0](https://img.shields.io/badge/PortAlpha-0.11.0.0-2f6fb3)](docs/CHANGELOG_0.11.0.0_EN.md)
+[![PortAlpha 0.11.8.4](https://img.shields.io/badge/PortAlpha-0.11.8.4-2f6fb3)](docs/CHANGELOG_0.11.8.4_EN.md)
 [![Engine](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -35,7 +35,9 @@ the Cold War. Version **PortAlpha 0.11.0.0**.
 - **Android**: there is no store build yet. The phone build project is
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); on phones the
   game runs on CoreCLR.
-- What changed: the [PortAlpha 0.11.0.0 changelog](docs/CHANGELOG_0.11.0.0_EN.md) (Godot 4.8 stable, an economy
+- [PortAlpha 0.11.8.4](docs/CHANGELOG_0.11.8.4_EN.md) introduces playable 1619 and 1854 previews,
+  regional political agreements, historical flags and a new typeface for the map and launcher.
+- Earlier releases include the [PortAlpha 0.11.0.0 changelog](docs/CHANGELOG_0.11.0.0_EN.md) (Godot 4.8 stable, an economy
   that counts value added and services, nuclear strikes aimed at any army or region, a lighter and faster game on
   phones, worlds of a thousand countries, Lebanon at war from the first day of 1986), the
   [PortAlpha 0.10.2.2 changelog](docs/CHANGELOG_0.10.2.2_EN.md) (the Standard map loads again,

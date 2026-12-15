@@ -640,7 +640,7 @@ public static class StrandedGarrisons
     {
         army.HoldoutSinceDay = -1;
         Count("holdouts_relieved");
-        if (!Delegation.RunByAi(c.NationById(army.NationId))) return;
+        if (!Delegation.RunByAi(c.NationById(army.NationId), Delegation.Command)) return;
         army.DirectOrder = false;
         army.OrderKind = ArmyOrder.Manual;
     }

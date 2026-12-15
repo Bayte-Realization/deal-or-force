@@ -27,6 +27,8 @@
     <Resource Include="../../game/gfx/interface/brand/menu_world.png" Link="Art/menu_world.png" />
     <Resource Include="../../game/gfx/interface/brand_logo_banner.png" Link="Brand.png" />
     <Resource Include="../../icon.ico" Link="App.ico" />
+    <Resource Include="../../game/fonts/BayteSaybo-*.ttf" Link="Fonts/%(Filename)%(Extension)" />
+    <Resource Include="../../game/fonts/OFL.txt" Link="Fonts/OFL.txt" />
     <!-- The languages of the game (0.10.3): a copy of the descriptors, the launcher's tables and the flags of
          the language list, so the launcher speaks them wherever it is started. The files on disk are read
          on top of this copy (L.Reload). -->

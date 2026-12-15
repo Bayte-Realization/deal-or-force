@@ -55,6 +55,7 @@ public sealed partial class GlobePresentation
             public Simulation.Nation Nation;
             public Sprite3D Disc, Art, Ring, ChipDisc, ChipRing;
             public Label3D Label, ChipLabel;
+            public float NameWidth, NameHeight;
             public float Offset, Drop = LabelDrop, Latitude, Longitude;
             public string RoundelKey = "";
             public bool IsStanding = true, RoundelResolved;
@@ -234,7 +235,12 @@ public sealed partial class GlobePresentation
             marker.IsStanding = true;
             marker.Disc.Offset = marker.Ring.Offset = new Vector2(offset, -RowSink);
             marker.Ring.Modulate = colour.Lightened(0.2f);
-            if (marker.Label.Text != nation.DisplayName) marker.Label.Text = nation.DisplayName;
+            var displayName = nation.DisplayName;
+            if (marker.Label.Text != displayName)
+            {
+                marker.Label.Text = displayName;
+                MeasureName(marker);
+            }
             marker.Label.Offset = new Vector2(offset * PixelSize / LabelPixelSize, -drop - RowSink * PixelSize / LabelPixelSize);
 
             SyncMarkerRoundel(marker, nation.Tag, offset, insignia, budget, ref builtRoundels);
@@ -273,9 +279,41 @@ public sealed partial class GlobePresentation
             return _markersByTag[nation.Tag] = new Marker { Node = node, Nation = nation, Disc = disc, Art = art, Ring = ring, Label = label };
         }
 
+        // Spread runs during camera motion. Shape text only when the name or face changes.
+        private void MeasureName(Marker marker)
+        {
+            var label = marker.Label;
+            var size = label.FontSize;
+            marker.NameWidth = _globe.CityTextWidth(label.Font, size, label.Text);
+            marker.NameHeight = LabelLine * size / 34f;
+        }
+
+        private static int MovementFontSize(int size) =>
+            Mathf.RoundToInt(size * Math.Clamp(PresentationFonts.Scale("map.movements"), .75f, 1.25f));
+
+        internal void RefreshFonts()
+        {
+            if (_markersByTag.Count == 0) return;
+            var font = PresentationFonts.For("map.movements");
+            var nameSize = MovementFontSize(34);
+            var chipSize = MovementFontSize(40);
+            foreach (var marker in _markersByTag.Values)
+            {
+                if (!IsInstanceValid(marker.Label)) continue;
+                marker.Label.Font = font;
+                marker.Label.FontSize = nameSize;
+                MeasureName(marker);
+                if (!IsInstanceValid(marker.ChipLabel)) continue;
+                marker.ChipLabel.Font = font;
+                marker.ChipLabel.FontSize = chipSize;
+            }
+            Spread(_globe._camera);
+        }
+
         private static Label3D CreateBillboardLabel(int fontSize, int outlineSize, int priority) => new()
         {
-            FixedSize = true, PixelSize = LabelPixelSize, FontSize = fontSize, OutlineSize = outlineSize,
+            FixedSize = true, PixelSize = LabelPixelSize, Font = PresentationFonts.For("map.movements"),
+            FontSize = MovementFontSize(fontSize), OutlineSize = outlineSize,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
             RenderPriority = priority, Modulate = Ui.Colour("globe.label")
@@ -376,8 +414,9 @@ public sealed partial class GlobePresentation
                 var radius = 64f * sprite; var sunk = RowSink * sprite;
                 _medallions.Add(new Rect2(origin.X + marker.Offset * sprite - radius, origin.Y + sunk - radius, radius * 2f, radius * 2f));
                 if (!named) continue;
-                var width = marker.Label.Text.Length * marker.Label.FontSize * 0.56f * scale;
-                _placed.Add(new Rect2(origin.X + marker.Offset * sprite - width / 2f, origin.Y + sunk + (marker.Drop - LabelLine / 2f) * scale, width, LabelLine * scale));
+                var width = marker.NameWidth * scale;
+                var lineHeight = marker.NameHeight;
+                _placed.Add(new Rect2(origin.X + marker.Offset * sprite - width / 2f, origin.Y + sunk + (marker.Drop - lineHeight / 2f) * scale, width, lineHeight * scale));
             }
         }
 

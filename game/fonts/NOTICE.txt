@@ -1,6 +1,13 @@
-Source Serif 4 (Regular, SemiBold, Bold)
+BayteSaybo (Regular, SemiBold, Bold) for Deal or Force
+
+BayteSaybo is a modified version of Source Serif 4, version 4.004.
+It has new Latin and Cyrillic lettering, figures and game pictograms.
+It retains Source Serif spacing, OpenType layout, marks and supporting
+glyphs. See Tools/BayteSaybo for the drawings and build instructions.
+
+Source Serif 4 (Regular, SemiBold, Bold) by Frank Grießhammer
 Copyright 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name "Source".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 The license is available with a FAQ at: http://scripts.sil.org/OFL
-The files are unmodified copies, bundled only so the mockup shows the intended serif.
+The licence for both families is included in OFL.txt.

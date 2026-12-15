@@ -1,0 +1,196 @@
+{
+  "h1854_ostbahn_survey": {
+    "name": "early.ostbahn.survey",
+    "description": "early.ostbahn.survey.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1866-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 5114,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0008,
+    "resource_costs": {
+      "political_points": 6
+    },
+    "effects": {
+      "construction_capacity": 0.01
+    },
+    "ai_will_do": "ai_h1854_ostbahn_survey"
+  },
+  "h1854_ostbahn_public": {
+    "name": "early.ostbahn.public",
+    "description": "early.ostbahn.public.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1867-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_ostbahn_survey",
+      "wait_days": 120,
+      "excludes": "h1854_ostbahn_concession"
+    },
+    "cooldown_days": 5114,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0025,
+    "resource_costs": {
+      "political_points": 12
+    },
+    "effects": {
+      "market_access": 0.012,
+      "construction_capacity": 0.03,
+      "credit_confidence": -0.008
+    },
+    "ai_will_do": "ai_h1854_ostbahn_public",
+    "trigger": {
+      "min_technology.railways": 1
+    },
+    "unavailable": "early.rail"
+  },
+  "h1854_ostbahn_concession": {
+    "name": "early.ostbahn.concession",
+    "description": "early.ostbahn.concession.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1867-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_ostbahn_survey",
+      "wait_days": 120,
+      "excludes": "h1854_ostbahn_public"
+    },
+    "cooldown_days": 5114,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0006,
+    "resource_costs": {
+      "political_points": 8
+    },
+    "effects": {
+      "market_access": 0.007,
+      "productivity": 0.005,
+      "state.radicalism": 0.004
+    },
+    "ai_will_do": "ai_h1854_ostbahn_concession",
+    "trigger": {
+      "min_technology.railways": 1
+    },
+    "unavailable": "early.rail"
+  },
+  "h1854_bombay_petition": {
+    "name": "early.bombay.petition",
+    "description": "early.bombay.petition.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1857-12-31",
+        "trigger": {
+          "tags": [
+            "EIC"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1826,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0001,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "prestige": 1
+    },
+    "ai_will_do": "ai_h1854_bombay_petition"
+  },
+  "h1854_bombay_training": {
+    "name": "early.bombay.training",
+    "description": "early.bombay.training.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1858-07-31",
+        "trigger": {
+          "tags": [
+            "EIC"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_bombay_petition",
+      "wait_days": 90,
+      "excludes": "h1854_bombay_supply"
+    },
+    "cooldown_days": 1826,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0007,
+    "resource_costs": {
+      "political_points": 9
+    },
+    "effects": {
+      "productivity": 0.003,
+      "state.literacy": 0.002
+    },
+    "ai_will_do": "ai_h1854_bombay_training"
+  },
+  "h1854_bombay_supply": {
+    "name": "early.bombay.supply",
+    "description": "early.bombay.supply.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1858-07-31",
+        "trigger": {
+          "tags": [
+            "EIC"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_bombay_petition",
+      "wait_days": 90,
+      "excludes": "h1854_bombay_training"
+    },
+    "cooldown_days": 1826,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0003,
+    "resource_costs": {
+      "political_points": 8
+    },
+    "effects": {
+      "market_access": 0.004,
+      "state.standard_of_living": 0.003
+    },
+    "ai_will_do": "ai_h1854_bombay_supply"
+  }
+}

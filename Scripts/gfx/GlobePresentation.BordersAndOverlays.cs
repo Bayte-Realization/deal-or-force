@@ -1015,6 +1015,12 @@ public sealed partial class GlobePresentation
     private void BindArmyTopology()
     {
         if (_campaign is null || _provinceTopology is null) return;
+        if (EditorDraft is not null)
+        {
+            _campaign.UpdateEditorMap(EditorDraft, _provinceTopology);
+            RefreshMapModePalette();
+            return;
+        }
         foreach (var army in _campaign.Armies)
         {
             if (!_campaign.GeneratedWorld && army.ProvinceId > 0) continue;

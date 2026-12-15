@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "预计最多可偿还相当于 GDP 的 {0}，需要 {1}。",
+  "mandate.outlook.deficit": "扣除储备后仅有 GDP 的 {0} 可用于还款，需要 {1}。",
+  "mandate.outlook.prices": "按现行政策，预计通胀率为 {0}。",
+  "mandate.outlook.jobs": "预算和期限允许新建工厂。",
+  "mandate.outlook.jobs_risk": "新建工厂可能缺少时间或资金。"
+}

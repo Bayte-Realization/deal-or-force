@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "Haftalık plan",
+  "eco.statement.settled": "Son haftanın hesabı",
+  "eco.statement.change": "Güncel oranlarla haftada {0} · değişim {1}",
+  "eco.output.title": "GSYİH bileşenleri",
+  "eco.output.goods": "Maliyetler düşüldükten sonra mallar",
+  "eco.output.annual": "Yıllık tahmini üretim",
+  "eco.output.inputs": "Girdi ve bakım giderleri hesaba katıldı",
+  "eco.output.pending": "İlk üretim verileri bekleniyor.",
+  "eco.output.guide": "Binalar mal ve hizmet üretir. Girdi ve bakım giderleri malların katkısını azaltır. GSYİH zamanla iki sektörün toplam yıllık üretim değerine yaklaşır.",
+  "eco.output.gross": "GSYİH zamanla yıllık brüt üretim değerine yaklaşır."
+}

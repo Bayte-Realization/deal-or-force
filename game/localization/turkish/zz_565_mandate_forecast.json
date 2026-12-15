@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "Borç ödemesi GSYH’nin {0} düzeyine çıkabilir. Gereken {1}.",
+  "mandate.outlook.deficit": "Rezerv sonrası GSYH’nin yalnızca {0} kadarı kalıyor. Gereken {1}.",
+  "mandate.outlook.prices": "Mevcut politikayla enflasyon tahmini — {0}.",
+  "mandate.outlook.jobs": "Bütçe ve süre yeni bir fabrika için yeterli.",
+  "mandate.outlook.jobs_risk": "Yeni fabrika için para veya süre yetersiz kalabilir."
+}

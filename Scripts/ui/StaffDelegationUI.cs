@@ -6,11 +6,7 @@ namespace DealOrForce;
 /// <summary>
 /// Everything a player can hand to their own staff, in one place (item 44).
 ///
-/// The budget was delegated on the state screen, the trade desk on the trade screen, the navy
-/// on the fleet panel and the army's size nowhere at all - so "let the country run itself
-/// while I fight this war" meant four screens and one thing that could not be done. The own
-/// country's card now lists all four, each a switch that does exactly what the one on its own
-/// screen does, through the same command.
+/// All ministry controls share one submission path and read back the actual decision.
 /// </summary>
 public partial class DealOrForceGame
 {
@@ -46,11 +42,8 @@ public partial class DealOrForceGame
             "the instruction again when a good stops being a problem. Everything it does shows up " +
             "in the list above beside your own decisions, and you can take the desk back at any " +
             "time - the instructions it left stay until you change them."),
-        (Delegation.Army, "The general staff keeps the army at strength", "Let the general staff keep the army at strength",
-            "The general staff raises a formation when the army falls below what the military budget pays for, " +
-            "and stands one surplus down after a peace when the treasury cannot pay for it. It records why, " +
-            "and it does not stand down a formation that is holding a war. Take it into your own hands and " +
-            "nothing is raised or disbanded unless you do it."),
+        (Delegation.Army, "staff.recruit.on", "staff.recruit.off", "staff.recruit.detail"),
+        (Delegation.Demobilisation, "staff.release.on", "staff.release.off", "staff.release.detail"),
         (Delegation.Command, "The general staff commands the free army", "Let the general staff command the free army",
             "Hand the formations you have not given orders to the general staff - the one that commands every " +
             "other country's army. At peace it keeps them where a country keeps its army: the capital, the " +
@@ -79,47 +72,124 @@ public partial class DealOrForceGame
     internal static (string Portfolio, string On, string Off, string Tooltip) StaffPortfolio(string portfolio) =>
         System.Array.Find(StaffPortfolios, entry => entry.Portfolio == portfolio);
 
-    /// <summary>The staff block of one's own country card: one switch per portfolio.</summary>
+    internal static int StaffHeight => Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 48 : 34;
+
+    private static string StaffSwitchCaption(Campaign campaign, bool held,
+        (string Portfolio, string On, string Off, string Tooltip) item) =>
+        Loc.Get(held ? item.On : item.Off) + (Delegation.MayChange(campaign)
+            ? "" : "\n" + Loc.Get("This command is disabled in this campaign."));
+
+    internal static string StaffHelp(string portfolio, string tooltip)
+    {
+        var extra = portfolio switch
+        {
+            Delegation.Budget => "staff.treasury.detail",
+            Delegation.Command => "staff.command.detail",
+            Delegation.Cabinet or Delegation.Intelligence => "staff.backing.detail",
+            _ => ""
+        };
+        return (extra.Length == 0 ? "" : Loc.Get(extra) + "\n") + Loc.Get(tooltip);
+    }
+
+    internal static string StaffNotice(Campaign campaign, bool allHeld)
+    {
+        if (!Delegation.MayChange(campaign)) return Loc.Get("This command is disabled in this campaign.");
+        return allHeld ? "" : Loc.Get("staff.all.detail");
+    }
+
+    // Reading the explanation is separate from changing the country's orders.
+    internal static void AddStaffSwitch(Container parent, CheckButton toggle, string scope, string portfolio, string tooltip)
+    {
+        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        parent.AddChild(box);
+        box.AddChild(line);
+        var explanation = StaffHelp(portfolio, tooltip);
+        toggle.TooltipText = Ui.Tip(explanation);
+        toggle.CustomMinimumSize = new Vector2(0, StaffHeight);
+        toggle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        toggle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        line.AddChild(toggle);
+        var info = new Button
+        {
+            Name = scope + "Info_" + portfolio,
+            Text = "?",
+            CustomMinimumSize = new Vector2(StaffHeight, StaffHeight),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter
+        };
+        StyleButton(info, false);
+        line.AddChild(info);
+        Label note = null;
+        info.Pressed += () =>
+        {
+            if (note is null)
+            {
+                note = Title(explanation, 12, Ui.Colour("text.body_soft"));
+                note.Name = scope + "Note_" + portfolio;
+                box.AddChild(note);
+            }
+            else note.Visible = !note.Visible;
+            StyleButton(info, note.Visible);
+        };
+    }
+
     private void AddStaffRows(VBoxContainer rows)
     {
         var nation = _campaign?.Player;
         if (nation is null) return;
         rows.AddChild(Title("THE STAFF", 11, Ui.Colour("text.caption")));
-        // Everything at once, either way: the switch most players actually want.
         var allHeld = System.Linq.Enumerable.All(StaffPortfolios, entry => Delegation.Holds(nation, entry.Portfolio));
-        var everything = ActionButton(allHeld ? "Take everything back" : "Hand everything to the staff", () =>
-        {
-            foreach (var (portfolio, _, _, _) in StaffPortfolios) DelegatePortfolio(portfolio, !allHeld);
-        }, 0, 32);
+        var readOnly = ObserverUiRules.IsObserving(_campaign, _observerMode) || !Delegation.MayChange(_campaign);
+        var notice = StaffNotice(_campaign, allHeld);
+        if (notice.Length > 0) rows.AddChild(Title(notice, 12, Ui.Colour("state.warning")));
+        var everything = ActionButton(allHeld ? "Take everything back" : "Hand everything to the staff",
+            () => SetAllStaffDelegations(!allHeld), 0, StaffHeight);
+        everything.Name = "StaffPortfolioToggleAll";
+        everything.Disabled = readOnly;
+        everything.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         everything.TooltipText = Ui.Tip(Tr("Every portfolio below at once. Each can still be taken back on its own."));
         rows.AddChild(everything);
         foreach (var (portfolio, on, off, tooltip) in StaffPortfolios)
         {
             var held = Delegation.Holds(nation, portfolio);
-            var toggle = new CheckButton { Name = "StaffPortfolio_" + portfolio, Text = Tr(held ? on : off) };
+            var toggle = new CheckButton { Name = "StaffPortfolio_" + portfolio, Text = Tr(held ? on : off), Disabled = readOnly };
             toggle.SetPressedNoSignal(held);
-            toggle.TooltipText = Ui.Tip(Tr(tooltip));
             var captured = portfolio;
             toggle.Toggled += delegated => DelegatePortfolio(captured, delegated);
-            rows.AddChild(toggle);
+            AddStaffSwitch(rows, toggle, "StaffPortfolio", portfolio, tooltip);
         }
     }
 
-    internal void DelegatePortfolio(string portfolio, bool delegated)
+    internal void DelegatePortfolio(string portfolio, bool delegated) =>
+        SubmitStaffOrders(portfolio, delegated, refreshShell: true);
+
+    private void SetAllStaffDelegations(bool delegated) =>
+        SubmitStaffOrders(null, delegated, refreshShell: true);
+
+    private void SubmitStaffOrders(string portfolio, bool delegated, bool refreshShell)
     {
-        if (_campaign?.Player is null) return;
-        _campaign.Commands.Enqueue(new SetDelegationCommand
+        if (_campaign is null) return;
+        if (_campaign.Player is { } player && !ObserverUiRules.IsObserving(_campaign, _observerMode) &&
+            Delegation.MayChange(_campaign))
         {
-            IssuerId = _campaign.Player.Id,
-            Portfolio = portfolio,
-            Delegated = delegated
-        });
-        _campaign.Commands.ApplyAll(_campaign);
-        // The card is rebuilt from the country, so the switch reads back what was actually set.
-        if (MapSelectionShowing) ShowMapSelectionContent();
-        if (_selectedFleet is not null) ShowSelectedFleet();
+            // The simulation preserves construction when a legacy treasury changes.
+            // Send only effective transitions, including in an all-portfolio request.
+            foreach (var entry in StaffPortfolios)
+                if ((portfolio is null || entry.Portfolio == portfolio) && Delegation.Holds(player, entry.Portfolio) != delegated)
+                    _campaign.Commands.Enqueue(new SetDelegationCommand
+                    {
+                        IssuerId = player.Id, Portfolio = entry.Portfolio, Delegated = delegated
+                    });
+            _campaign.Commands.ApplyAll(_campaign);
+        }
+        // A refusal or a pending remote order can leave the model unchanged. Re-read
+        // the switches from the actual country even when the previous mask still fits.
+        _stateStaffMask = -1;
+        if (MapSelectionShowing && !IsNewShellActive) ShowMapSelectionContent();
+        if (_selectedFleet is not null && _fleetPanel is { Visible: true }) ShowSelectedFleet();
         if (_stateAffairsLayer is { Visible: true }) RefreshStateAffairs();
         if (_productionLayer is { Visible: true }) RefreshProductionScreen();
-        if (IsNewShellActive) RefreshNewShell(force: true);
+        if (_tradeInstructionRows?.IsVisibleInTree() == true) RefreshTradeInstructions();
+        if (refreshShell && IsNewShellActive) RefreshNewShell(force: true);
     }
 }

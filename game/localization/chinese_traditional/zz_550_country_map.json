@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "在地圖上設定首都位置",
+  "editor.map.recipient": "在地圖上選擇接收國",
+  "editor.map.country": "在地圖上選擇要編輯的國家。",
+  "editor.map.toggle": "選擇地區即可新增或移除，再次選擇即可復原。",
+  "editor.map.receive_hint": "請選擇接收這些地區的國家。",
+  "editor.map.capital_hint": "在地圖上選擇首都的位置。已輸入的名稱將保留。",
+  "editor.blank.new": "空白世界",
+  "editor.blank.add_country": "新增國家",
+  "editor.blank.add_region": "新增地區",
+  "editor.blank.start": "保留地圖和日期。先為第一個國家和地區命名，再在地圖上為所屬省份塗色。",
+  "editor.blank.paint": "儲存前，請為每個地區至少塗上一個省份。",
+  "editor.blank.invalid": "請填寫兩個名稱和專屬代碼。代碼由 3–8 個拉丁字母或數字組成，須以字母開頭。",
+  "editor.blank.discard": "建立空白世界？目前草稿中未儲存的變更將會遺失。已儲存的劇本不受影響。",
+  "editor.map.projection": "地球儀 / 地圖"
+}

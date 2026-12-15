@@ -121,7 +121,18 @@ public static partial class CampaignFingerprint
         MixWorldSituations(campaign, ref hash);
         DiseasesAndDisasters.WriteFingerprint(campaign, ref hash);
         campaign.EraNorms.WriteFingerprint(ref hash);
+        if (campaign.HistoricalEra is { } era)
+        {
+            var clock = era.Clock;
+            MixText(ref hash, era.Continuous ? "modern_history_v1" : "late_modern_v1");
+            Mix(ref hash, clock.Index);
+            Mix(ref hash, clock.EnteredDay);
+            Mix(ref hash, clock.LastWeek);
+            Mix(ref hash, (int)clock.Met);
+            Mix(ref hash, (int)clock.Forced);
+        }
         campaign.Characters.WriteFingerprint(ref hash);
+        MixPoliticalCareers(campaign, ref hash);
         campaign.EditorSchema.WriteFingerprint(ref hash);
     }
 

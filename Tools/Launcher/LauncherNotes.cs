@@ -18,9 +18,10 @@ public static partial class LauncherNotes
     {
         var document = new FlowDocument
         {
-            FontFamily = new FontFamily("Segoe UI"), FontSize = 13.5, Foreground = body,
-            PagePadding = new Thickness(2, 0, 12, 8), LineHeight = 21, TextAlignment = TextAlignment.Left,
+            FontFamily = L.FontFor(L.Current), FontSize = 15, Foreground = body,
+            PagePadding = new Thickness(1, 0, 16, 8), LineHeight = 23.5, TextAlignment = TextAlignment.Left,
         };
+        var titleFace = L.DisplayFace;
         List? list = null;
         TextMarkerStyle? listStyle = null;
         var buffer = new List<string>();
@@ -33,7 +34,7 @@ public static partial class LauncherNotes
             buffer.Clear();
             if (list is not null)
             {
-                var item = new Paragraph { Margin = new Thickness(0, 0, 0, 4) };
+                var item = new Paragraph { Margin = new Thickness(0, 0, 0, 8) };
                 Inlines(item, text, code);
                 list.ListItems.Add(new ListItem(item));
             }
@@ -90,9 +91,11 @@ public static partial class LauncherNotes
                 EndList();
                 var title = new Paragraph
                 {
-                    FontSize = level == 1 ? 22 : level == 2 ? 16.5 : 14.5,
+                    FontSize = level == 1 ? 26 : level == 2 ? 20 : 16,
+                    LineHeight = level == 1 ? 33 : level == 2 ? 28 : 23,
+                    LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                     FontWeight = level == 1 ? FontWeights.Normal : FontWeights.SemiBold,
-                    FontFamily = level == 1 ? new FontFamily("Georgia") : new FontFamily("Segoe UI"),
+                    FontFamily = titleFace,
                     Foreground = heading,
                     Margin = new Thickness(0, first ? 0 : level == 2 ? 16 : 10, 0, level == 1 ? 4 : 6),
                 };

@@ -287,7 +287,8 @@ public static class BorderDiplomacy
 
     /// <summary>A region that can change hands at all: not a capital, wholly held and controlled by its owner, and not all it has.</summary>
     private static bool Transferable(Campaign c, Nation owner, int region) =>
-        region != owner.CapitalStateMapIndex && Ultimatum.CanDemand(c, owner, region);
+        region != owner.CapitalStateMapIndex && Ultimatum.CanDemand(c, owner, region) &&
+        !Corridors.KeepBorderRegion(c, owner, region);
 
     /// <summary>
     /// Our regions that jut into the other: more than half their land border is theirs. What we can

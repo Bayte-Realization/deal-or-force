@@ -1,21 +1,24 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using DealOrForce.Simulation;
 
 namespace DealOrForce;
 
 /// <summary>
-/// Architectural Rev 3 dossier card for the country selection screen: natural-aspect
-/// recessed flag (no shield, no gloss), Source Serif 4 heading with rank, compact leader
-/// well, and a 2-column grid of sunken 2-line stat chips.
+/// Country colours, executive and a two-column ledger. All content can grow
+/// vertically within the picker's scroll area, independently of the start button.
 /// </summary>
 internal sealed class CountryPickerDossier
 {
-    private const float FlagMaxWidth = 82f;
-    private const float FlagMaxHeight = 52f;
+    private const float FlagMaxWidth = 96f;
+    private const float FlagMaxHeight = 64f;
     private const int MaxChips = 8;
 
     private readonly List<StatChip> _chips = new(MaxChips);
+    private readonly Label _detail;
+    private readonly ColorRect _countryColour;
+    private int _selectedStat = -1;
 
     internal VBoxContainer Root { get; }
     internal PanelContainer FlagPocket { get; }
@@ -30,7 +33,7 @@ internal sealed class CountryPickerDossier
     internal CountryPickerDossier()
     {
         Root = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        Root.AddThemeConstantOverride("separation", 6);
+        Root.AddThemeConstantOverride("separation", 8);
 
         var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         header.AddThemeConstantOverride("separation", 10);
@@ -51,10 +54,7 @@ internal sealed class CountryPickerDossier
         NameLabel = new Label
         {
             Name = "PickerCountryName",
-            Text = "South Korea",
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         MenuChromeTheme.StyleExistingLabel(NameLabel, 22, MenuChromeTheme.Paper, serif: true);
@@ -66,33 +66,38 @@ internal sealed class CountryPickerDossier
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipContents = true
         };
-        tierPill.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(8, 2, highlighted: true));
+        tierPill.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         titles.AddChild(tierPill);
 
         TierLabel = new Label
         {
             Name = "PickerCountryTier",
-            Text = "KOR · № 1 · major power",
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        MenuChromeTheme.StyleExistingLabel(TierLabel, 11, MenuChromeTheme.Paper, tabular: true);
-        tierPill.AddChild(TierLabel);
+        MenuChromeTheme.StyleExistingLabel(TierLabel, 13, MenuChromeTheme.BrassHi, tabular: true);
+        var tier = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        tier.AddThemeConstantOverride("separation", 6);
+        tierPill.AddChild(tier);
+        // A swatch connects the flag and the exact fill the player sees on the map.
+        _countryColour = new ColorRect
+        {
+            Name = "PickerMapColour", CustomMinimumSize = new Vector2(15, 10),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        tier.AddChild(_countryColour);
+        tier.AddChild(TierLabel);
 
         PrestigeLabel = new Label
         {
             Name = "PickerCountryPrestige",
             Text = "",
             Visible = false,
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Stop
+            MouseFilter = Control.MouseFilterEnum.Pass
         };
-        MenuChromeTheme.StyleExistingLabel(PrestigeLabel, 11, MenuChromeTheme.PaperDim, tabular: true);
+        MenuChromeTheme.StyleExistingLabel(PrestigeLabel, 12, MenuChromeTheme.PaperDim, tabular: true);
         titles.AddChild(PrestigeLabel);
 
         Root.AddChild(MenuChromeTheme.CreateHairlineRule("PickerDossierRule", 1f));
@@ -102,7 +107,7 @@ internal sealed class CountryPickerDossier
             Name = "PickerLeaderWell",
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        LeaderWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(8, 5));
+        LeaderWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(10, 8));
         Root.AddChild(LeaderWell);
 
         LeaderBox = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -115,17 +120,25 @@ internal sealed class CountryPickerDossier
             Columns = 2,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 5);
+        grid.AddThemeConstantOverride("h_separation", 0);
+        grid.AddThemeConstantOverride("v_separation", 0);
         Root.AddChild(grid);
 
         for (var i = 0; i < MaxChips; i++)
         {
-            var chip = BuildChip();
+            var chip = BuildChip(i);
             _chips.Add(chip);
             grid.AddChild(chip.Frame);
         }
 
+        _detail = new Label
+        {
+            Name = "PickerStatDetail", Visible = false, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        MenuChromeTheme.StyleExistingLabel(_detail, 13, MenuChromeTheme.BrassHi, tabular: true);
+        Root.AddChild(_detail);
+        Root.AddChild(MenuChromeTheme.CreateHairlineRule("PickerStatsRule", 0));
         IdentityLabel = new Label
         {
             Name = "PickerIdentityNote",
@@ -133,7 +146,7 @@ internal sealed class CountryPickerDossier
             Visible = false,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        MenuChromeTheme.StyleExistingLabel(IdentityLabel, 12, MenuChromeTheme.PaperDim);
+        MenuChromeTheme.StyleExistingLabel(IdentityLabel, 13, MenuChromeTheme.PaperDim);
         Root.AddChild(IdentityLabel);
 
         LocationLabel = new Label
@@ -152,8 +165,10 @@ internal sealed class CountryPickerDossier
         string tag,
         Texture2D flagTexture,
         string prestigeLine = "",
-        string prestigeTip = "")
+        string prestigeTip = "",
+        string mapColour = "")
     {
+        _countryColour.Color = Color.FromString(mapColour ?? "", MenuChromeTheme.Brass);
         NameLabel.Text = displayName;
         NameLabel.TooltipText = Ui.Tip(displayName);
         TierLabel.Text = tierLine;
@@ -167,6 +182,8 @@ internal sealed class CountryPickerDossier
 
     internal void SetStats(IReadOnlyList<(string Caption, string Value)> items, string identityBrief = "", IReadOnlyList<string> tooltips = null)
     {
+        _selectedStat = -1;
+        _detail.Hide();
         for (var i = 0; i < _chips.Count; i++)
         {
             var chip = _chips[i];
@@ -178,9 +195,19 @@ internal sealed class CountryPickerDossier
                 chip.Value.Text = value;
                 var customTip = tooltips is not null && i < tooltips.Count ? tooltips[i] : "";
                 var tip = string.IsNullOrWhiteSpace(customTip) ? $"{caption}{DealOrForce.Simulation.Loc.Colon}{value}" : customTip;
-                chip.Frame.TooltipText = Ui.Tip(tip);
-                chip.Caption.TooltipText = chip.Frame.TooltipText;
-                chip.Value.TooltipText = chip.Frame.TooltipText;
+                chip.Action.TooltipText = Ui.Tip(tip);
+                chip.Action.AccessibilityName = tip;
+                chip.Action.SetPressedNoSignal(false);
+                var role = items.Count == 4 ? MovementIcons[i] : CountryIcons[i];
+                if (chip.Icon.Name != role)
+                {
+                    chip.Icon.Name = role;
+                    var sprite = "icon_" + CampaignUiCatalog.Icon("picker." + role, role);
+                    var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/interface/icons/{sprite}.png");
+                    chip.Icon.Texture = !string.IsNullOrEmpty(path) && ResourceLoader.Exists(path)
+                        ? GD.Load<Texture2D>(path) : null;
+                    chip.Icon.Visible = chip.Icon.Texture is not null;
+                }
             }
             else
             {
@@ -219,6 +246,12 @@ internal sealed class CountryPickerDossier
                     : current.R < 0.55f ? MenuChromeTheme.PaperFaint
                     : MenuChromeTheme.PaperDim;
                 label.AddThemeColorOverride("font_color", target);
+                // Long cabinet lines and names must remain readable without a mouse.
+                label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                label.ClipText = false;
+                if (label.GetThemeFontSize("font_size") < Ui.Text(12))
+                    label.AddThemeFontSizeOverride("font_size", Ui.Text(12));
             }
             else if (child is PanelContainer panel)
             {
@@ -235,43 +268,83 @@ internal sealed class CountryPickerDossier
         }
     }
 
-    private static StatChip BuildChip()
+    private static readonly string[] CountryIcons =
+        { "shell_capital", "population", "gdp", "economy", "treasury", "stability", "region", "military" };
+    private static readonly string[] MovementIcons = { "shell_capital", "population", "stability", "treasury" };
+
+    private StatChip BuildChip(int index)
     {
         var frame = new PanelContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Stop
+            CustomMinimumSize = new Vector2(0, Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 58 : 51),
+            MouseFilter = Control.MouseFilterEnum.Pass
         };
-        frame.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(9, 4));
-
-        var stack = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        stack.AddThemeConstantOverride("separation", 1);
-        frame.AddChild(stack);
-
-        var caption = new Label
+        // One ruled ledger, without a separate raised box around each number.
+        frame.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-        };
-        caption.AddThemeFontOverride("font", MenuChromeTheme.TrackedCaps());
-        caption.AddThemeFontSizeOverride("font_size", Ui.Text(10));
-        caption.AddThemeColorOverride("font_color", MenuChromeTheme.PaperFaint);
-        stack.AddChild(caption);
-
-        var value = new Label
+            BgColor = index / 2 % 2 == 0 ? MenuChromeTheme.BodyBottom : MenuChromeTheme.BodyTop,
+            BorderColor = MenuChromeTheme.RuleLight, BorderWidthLeft = index % 2, BorderWidthTop = 1
+        });
+        var inset = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        inset.AddThemeConstantOverride("margin_left", 9);
+        inset.AddThemeConstantOverride("margin_right", 6);
+        inset.AddThemeConstantOverride("margin_top", 4);
+        inset.AddThemeConstantOverride("margin_bottom", 4);
+        frame.AddChild(inset);
+        var line = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        line.AddThemeConstantOverride("separation", 8);
+        inset.AddChild(line);
+        var icon = new TextureRect
         {
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+            CustomMinimumSize = new Vector2(18, 18), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = MenuChromeTheme.BrassHi
         };
-        MenuChromeTheme.StyleExistingLabel(value, 13, MenuChromeTheme.Paper, tabular: true);
-        stack.AddChild(value);
+        line.AddChild(icon);
+        var pair = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
+        pair.AddThemeConstantOverride("separation", 1);
+        line.AddChild(pair);
+        var caption = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+        MenuChromeTheme.StyleExistingLabel(caption, 11, MenuChromeTheme.PaperFaint);
+        pair.AddChild(caption);
+        var value = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+        MenuChromeTheme.StyleExistingLabel(value, 16, MenuChromeTheme.Paper, tabular: true);
+        pair.AddChild(value);
 
-        return new StatChip(frame, caption, value);
+        // A real button cancels on scroll and works by keyboard as well as touch.
+        var action = new Button { Name = $"PickerStat{index}", ToggleMode = true, Flat = true,
+            MouseFilter = Control.MouseFilterEnum.Pass, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
+        var empty = new StyleBoxEmpty();
+        var highlight = new StyleBoxFlat { BgColor = new Color(MenuChromeTheme.BrassHi, .09f),
+            BorderColor = MenuChromeTheme.Brass, BorderWidthBottom = 2 };
+        action.AddThemeStyleboxOverride("normal", empty);
+        action.AddThemeStyleboxOverride("hover", highlight);
+        action.AddThemeStyleboxOverride("hover_pressed", highlight);
+        action.AddThemeStyleboxOverride("pressed", highlight);
+        action.AddThemeStyleboxOverride("focus", MenuChromeTheme.FocusBox());
+        action.Pressed += () => ToggleDetail(index);
+        frame.AddChild(action);
+        return new StatChip(frame, caption, value, icon, action);
     }
 
-    private readonly record struct StatChip(PanelContainer Frame, Label Caption, Label Value);
+    private void ToggleDetail(int index)
+    {
+        if (_selectedStat >= 0 && _selectedStat != index)
+            _chips[_selectedStat].Action.SetPressedNoSignal(false);
+        _selectedStat = _chips[index].Action.ButtonPressed ? index : -1;
+        _detail.Visible = _selectedStat >= 0;
+        if (!_detail.Visible) return;
+        _detail.Text = _chips[index].Action.AccessibilityName;
+        Callable.From(() =>
+        {
+            if (!GodotObject.IsInstanceValid(_detail) || !_detail.IsVisibleInTree()) return;
+            for (var node = _detail.GetParent(); node is not null; node = node.GetParent())
+                if (node is ScrollContainer scroll) { scroll.EnsureControlVisible(_detail); break; }
+        }).CallDeferred();
+    }
+
+    private readonly record struct StatChip(PanelContainer Frame, Label Caption, Label Value,
+        TextureRect Icon, Button Action);
 }

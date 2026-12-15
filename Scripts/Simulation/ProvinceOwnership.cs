@@ -245,6 +245,8 @@ public static class ProvinceOwnership
         var byTag = new Dictionary<string, ushort>(StringComparer.OrdinalIgnoreCase);
         foreach (var nation in campaign.Nations) byTag[nation.Tag] = (ushort)nation.MapIndex;
         byTag[CountryMerges.Nobody] = 0;
+        if (campaign.OwnWorld && campaign.ScenarioFlags?.Contains(ScenarioWorld.AuthoritativeProvinces) == true)
+            byTag.TryAdd("UNORG", 0);
         var applied = 0;
         void Lay(int province, string ownerTag, string controllerTag)
         {

@@ -30,8 +30,11 @@ public static class AgendaWorkspace
             case Section.Decisions:
                 foreach (var d in DecisionCatalog.All)
                 {
+                    if (!DecisionCatalog.Visible(c, nation, d)) continue;
                     var reason = DecisionCatalog.BlockReason(c, nation, d);
-                    Add(d.Id, d.Name, d.Description, reason.Length == 0 ? Status.Ready : Status.Blocked, reason);
+                    bool done = d.Chapter is not null && nation.DecisionAvailableDay.ContainsKey(d.Id);
+                    Add(d.Id, d.Name, d.Description, done ? Status.Completed :
+                        reason.Length == 0 ? Status.Ready : Status.Blocked, reason);
                 }
                 break;
             case Section.Promises when c.FeatureEnabled("government_promises"):

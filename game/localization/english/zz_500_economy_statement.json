@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "Weekly plan",
+  "eco.statement.settled": "Last settled week",
+  "eco.statement.change": "At current rates {0} a week · change {1}",
+  "eco.output.title": "What drives GDP",
+  "eco.output.goods": "Goods, net of inputs",
+  "eco.output.annual": "Annualised output",
+  "eco.output.inputs": "Inputs and upkeep already counted",
+  "eco.output.pending": "Waiting for the first production figures.",
+  "eco.output.guide": "Buildings produce goods and services. Inputs and upkeep reduce the value of goods. GDP gradually adjusts to the annual value of both sectors.",
+  "eco.output.gross": "GDP gradually adjusts to annual gross output."
+}

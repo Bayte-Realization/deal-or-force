@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "Открыть сценарий",
+  "workshop.navigation.select": "Выберите сценарий",
+  "workshop.navigation.protect": "Сохранить черновик в мод и открыть «{0}»? Нажмите «Отмена», чтобы остаться здесь.",
+  "workshop.navigation.save_open": "Сохранить и открыть",
+  "workshop.navigation.discard_flag": "Отменить правки флага"
+}

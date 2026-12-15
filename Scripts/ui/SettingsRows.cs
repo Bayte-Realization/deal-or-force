@@ -35,6 +35,7 @@ public static class SettingsRows
     public static void Build(SettingDefinition definition, Container parent, Action<string> applied)
     {
         if (definition is null || parent is null) return;
+        if (definition.Id == "map_nis_sharpness" && !MapUpscaling.Supported("nis")) return;
         if (GraphicsPresets.IsPresetSetting(definition.Id)) { PresetRows.Build(definition, parent, applied); return; }
         if (LanguageRows.IsLanguageSetting(definition.Id)) { LanguageRows.Build(definition, parent, applied); return; }
 
@@ -128,6 +129,8 @@ public static class SettingsRows
     {
         var id = definition.Id;
         var option = new OptionButton { CustomMinimumSize = new Vector2(220, ControlHeight), FitToLongestItem = false };
+        var upscaling = id == "map_upscaling_mode";
+        if (upscaling) option.Name = "MapUpscalingMode";
         for (var index = 0; index < definition.Values.Count; index++)
         {
             var label = index < definition.Labels.Count && definition.Labels[index].Length > 0
@@ -136,14 +139,21 @@ public static class SettingsRows
             // A language's own name is already in that language. Everything else on this
             // screen is an English phrase and wants the table.
             option.AddItem(definition.LabelsAreLiteral ? label : DealOrForceGame.Tr(label), index);
+            if (upscaling && !MapUpscaling.Supported(definition.Values[index], row.IsInsideTree() ? row.GetViewport() : null))
+            {
+                option.SetItemDisabled(index, true);
+                option.GetPopup().SetItemTooltip(index, DealOrForceGame.Tr("map.upscale.unavailable"));
+            }
         }
         var chosen = definition.Values.IndexOf(SettingsCatalog.Chosen(id));
+        if (upscaling && chosen >= 0 && option.IsItemDisabled(chosen))
+            chosen = definition.Values.IndexOf("auto");
         option.Selected = chosen >= 0 ? chosen : 0;
         MenuChromeTheme.StyleOptionButton(option);
         option.ItemSelected += index =>
         {
             var at = (int)index;
-            if (at < 0 || at >= definition.Values.Count) return;
+            if (at < 0 || at >= definition.Values.Count || option.IsItemDisabled(at)) return;
             SettingsCatalog.Store(id, definition.Values[at]);
             applied?.Invoke(id);
             PresetRows.Refresh();

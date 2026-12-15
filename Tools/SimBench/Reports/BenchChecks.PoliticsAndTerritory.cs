@@ -3077,8 +3077,12 @@ internal static partial class BenchChecks
         var campaign = Campaign.CreateBootstrap(20240905);
         if (!AttachMap(campaign)) return "no province map to stand on";
         var all = Movements.Of(campaign).ToList();
-        var declared = MovementCatalog.All.Where(definition => !definition.Template && definition.StartActive).ToArray();
+        var declared = MovementCatalog.All.Where(definition =>
+            !definition.Template && definition.StartActive && definition.BelongsTo(campaign)).ToArray();
         var representedAsFactions = 0;
+        foreach (var actor in all)
+            if (MovementCatalog.All.Any(d => d.Id == actor.Movement?.Id && !d.BelongsTo(campaign)))
+                return $"movement {actor.Movement.Id} belongs to another scenario";
         foreach (var definition in declared)
         {
             if (all.Any(nation => nation.Movement?.Id == definition.Id)) continue;

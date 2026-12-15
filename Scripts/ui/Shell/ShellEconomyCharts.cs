@@ -86,7 +86,7 @@ internal static class ShellEconomyCharts
         r.TreasuryVal.AddThemeColorOverride("font_color", Ui.Colour(n.Treasury < 0f ? "shell.state.negative_text" : "shell.paper"));
         r.TreasurySub.Text = Loc.Format("shell.ws.eco.credit_headroom_fmt", Fmt.Money(sheet.NewCredit));
 
-        r.FlowVal.Text = Fmt.MoneyDelta(bal);
+        r.FlowVal.Text = BudgetBreakdownAdapter.WeeklyMoney(bal, signed: true);
         r.FlowVal.AddThemeColorOverride("font_color", Ui.Colour(bal < -0.0005f ? "shell.state.negative_text" : "shell.state.positive"));
         r.FlowSub.Text = Loc.Format("shell.ws.eco.rev_exp_fmt", Fmt.Money(revTotal), Fmt.Money(expTotal));
         UpdateMiniGauge(r.FlowFill, r.FlowRest, revTotal / MathF.Max(0.001f, revTotal + expTotal),
@@ -123,14 +123,10 @@ internal static class ShellEconomyCharts
         return nodes;
     }
 
-    public static void RefreshBaseMetricsStrip(EconomyBaseStripNodes s, Campaign world, Nation n)
+    public static void RefreshBaseMetricsStrip(EconomyBaseStripNodes s, Campaign world, Nation n, int running, int slots)
     {
         if (s is null || world is null || n is null) return;
         var states = world.StatesOf(n);
-        var running = 0;
-        for (var i = 0; i < world.Construction.Count; i++)
-            if (world.Construction[i].NationId == n.Id) running++;
-        var slots = ConstructionCost.Limit(world, n, world.Defines.MaxConstructionProjects);
         var working = ConstructionCost.WorkingSites(world, n);
         var pace = ConstructionCost.Pace(world, n);
         var gdpPc = ShellCornerTelemetry.FormatGdpPerCapita(n.Gdp, n.Population);
@@ -297,52 +293,65 @@ internal static class ShellEconomyCharts
 
     public static void PopulateSpendingStack(ShellContext ctx, HBoxContainer bar, List<(string Name, float Amount)> shares, float expTotal)
     {
-        foreach (var ch in bar.GetChildren()) { bar.RemoveChild(ch); ch.QueueFree(); }
-        if (expTotal <= 0.0001f) return;
-
-        var ordered = shares.OrderByDescending(s => s.Amount).ToList();
-        for (var i = 0; i < ordered.Count; i++)
+        // The breakdown already sorts by amount. Keep the same segments as the
+        // percentages move, including the labels for temporarily narrow segments.
+        var visible = 0;
+        if (expTotal > 0.0001f)
         {
-            var (nm, amt) = ordered[i];
-            var frac = amt / expTotal;
-            var pct = (int)MathF.Round(frac * 100f);
-            if (pct < 1) continue;
+            foreach (var (name, amount) in shares)
+            {
+                var frac = amount / expTotal;
+                var pct = (int)MathF.Round(frac * 100f);
+                if (pct < 1) continue;
 
-            var accent = Ui.Colour(StackAccentTokens[i % StackAccentTokens.Length]);
-            var seg = new PanelContainer
-            {
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = Math.Max(0.03f, frac),
-                ClipContents = true, TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.stack_tip_fmt", nm, Fmt.Money(amt), pct))
-            };
-            var segBox = new StyleBoxFlat
-            {
-                BgColor = Ui.Colour(i % 2 == 0 ? "shell.plate_top" : "shell.plate_bottom"),
-                BorderColor = accent, BorderWidthRight = 1, BorderWidthBottom = 1, BorderWidthTop = 3,
-                ContentMarginLeft = 5, ContentMarginRight = 5, ContentMarginTop = 3, ContentMarginBottom = 3
-            };
-            seg.AddThemeStyleboxOverride("panel", segBox);
-
-            var sv = new VBoxContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
-            sv.AddThemeConstantOverride("separation", 0);
-            if (frac >= 0.11f)
-            {
-                var sl1 = new Label { Text = nm, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore };
-                sl1.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-                sl1.AddThemeFontSizeOverride("font_size", Ui.Text(10));
-                sl1.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
-                sv.AddChild(sl1);
+                var seg = visible < bar.GetChildCount()
+                    ? bar.GetChild<PanelContainer>(visible)
+                    : CreateSegment(ctx, bar, visible);
+                seg.SizeFlagsStretchRatio = Math.Max(0.03f, frac);
+                seg.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.stack_tip_fmt", name, Fmt.Money(amount), pct));
+                var col = seg.GetChild<VBoxContainer>(0);
+                var title = col.GetChild<Label>(0);
+                var value = col.GetChild<Label>(1);
+                title.Visible = frac >= 0.11f;
+                value.Visible = frac >= 0.06f;
+                if (title.Visible) title.Text = name;
+                if (value.Visible) value.Text = Fmt.Pc($"{pct}%");
+                visible++;
             }
-            if (frac >= 0.06f)
-            {
-                var sl2 = new Label { Text = Fmt.Pc($"{pct}%"), ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
-                sl2.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
-                sl2.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-                sl2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-                sv.AddChild(sl2);
-            }
-            seg.AddChild(sv);
-            bar.AddChild(seg);
         }
+        while (bar.GetChildCount() > visible)
+        {
+            var ch = bar.GetChild(visible);
+            bar.RemoveChild(ch);
+            ch.QueueFree();
+        }
+    }
+
+    private static PanelContainer CreateSegment(ShellContext ctx, HBoxContainer bar, int index)
+    {
+        var seg = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
+        seg.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = Ui.Colour(index % 2 == 0 ? "shell.plate_top" : "shell.plate_bottom"),
+            BorderColor = Ui.Colour(StackAccentTokens[index % StackAccentTokens.Length]),
+            BorderWidthRight = 1, BorderWidthBottom = 1, BorderWidthTop = 3,
+            ContentMarginLeft = 5, ContentMarginRight = 5, ContentMarginTop = 3, ContentMarginBottom = 3
+        });
+        var col = new VBoxContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        col.AddThemeConstantOverride("separation", 0);
+        var title = new Label { ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore };
+        title.AddThemeFontOverride("font", ctx.Font("shell.sans"));
+        title.AddThemeFontSizeOverride("font_size", Ui.Text(10));
+        title.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        col.AddChild(title);
+        var value = new Label { ClipText = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        value.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
+        value.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        value.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        col.AddChild(value);
+        seg.AddChild(col);
+        bar.AddChild(seg);
+        return seg;
     }
 
     /// <summary>
@@ -458,7 +467,6 @@ internal static class ShellEconomyCharts
 
     public static void PopulateSupplyShortages(ShellContext ctx, VBoxContainer host, Nation nation, Action openMarket)
     {
-        foreach (var ch in host.GetChildren()) { host.RemoveChild(ch); ch.QueueFree(); }
         if (nation is null) return;
 
         var shortages = nation.Market.Values
@@ -466,6 +474,21 @@ internal static class ShellEconomyCharts
             .OrderByDescending(q => (1f - q.Satisfaction) * q.Demand * MathF.Max(0.01f, q.Price))
             .Take(4)
             .ToArray();
+
+        // Recreate buttons only when their visible content or warning state has changed.
+        var key = new HashCode();
+        key.Add(Loc.Language);
+        foreach (var q in shortages)
+        {
+            key.Add(q.Commodity);
+            key.Add(MathF.Round(Math.Clamp(q.Satisfaction, 0f, 1f) * 100f));
+            key.Add(q.Satisfaction < 0.55f);
+        }
+        var signature = key.ToHashCode();
+        const string meta = "economy_shortage_signature";
+        if (host.HasMeta(meta) && host.GetMeta(meta).AsInt32() == signature) return;
+        host.SetMeta(meta, signature);
+        foreach (var ch in host.GetChildren()) { host.RemoveChild(ch); ch.QueueFree(); }
 
         if (shortages.Length == 0)
         {

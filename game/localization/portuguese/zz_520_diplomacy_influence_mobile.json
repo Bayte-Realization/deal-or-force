@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "Influência",
+  "dip.mobile.pane_list": "Países",
+  "dip.mobile.pane_dossier": "Dossiê",
+  "dip.mobile.pane_actions": "Ações",
+  "dip.influence.disabled": "A influência estrangeira está desativada neste mundo.",
+  "dip.influence.movement_empty": "Movimentos e atores não estatais não podem exercer nem receber influência estrangeira.",
+  "dip.influence.no_stakes_yet": "Nenhuma potência estrangeira exerce influência aqui ainda.",
+  "dip.influence.outgoing_header": "Influência externa",
+  "dip.influence.outgoing_none": "Você ainda não exerce influência nem mantém programas em nenhum país estrangeiro.",
+  "dip.influence.foreign_none": "Nenhuma potência estrangeira exerce influência no seu país no momento."
+}

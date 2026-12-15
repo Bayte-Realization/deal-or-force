@@ -83,6 +83,7 @@ public partial class DealOrForceGame
 
     public override void _ExitTree()
     {
+        if (_menuWorkshopExit is not null) return;
         Loc.LanguageChanged -= RefreshHandbookLanguage;
         if (_stepCompletionCampaign is not null)
             _stepCompletionCampaign.StepCompleted -= CampaignStepCompleted;
@@ -90,6 +91,7 @@ public partial class DealOrForceGame
         // A save still being written finishes before the game goes: it is the one the player
         // just asked for, or the month's autosave, and quitting is not a reason to lose it.
         WaitForPendingSave();
+        PlayerSettings.FlushPendingWrites();
         _modLoader.StopCode();
         // GameDiagnosticLogger inherits Godot.Logger (RefCounted); never manually Dispose().
         if (_engineLog is not null) { OS.RemoveLogger(_engineLog); _engineLog = null; }

@@ -235,10 +235,11 @@ public static partial class EconomySystem
     /// Strips any population group emptied on a shared weekly pass (migration, brain drain, war damage)
     /// when staggered economies defer a region's own demographic review to another weekday.
     /// </summary>
-    internal static void CompactWorldEmptiedGroups(Campaign campaign)
+    internal static void CompactWorldEmptiedGroups(Campaign campaign, int first = 0, int endExclusive = int.MaxValue)
     {
         var states = campaign.States;
-        for (var i = 0; i < states.Count; i++)
+        var limit = Math.Min(endExclusive, states.Count);
+        for (var i = first; i < limit; i++)
         {
             var state = states[i];
             if (state is null || state.Unclaimed || state.PopulationGroupCount == 0) continue;

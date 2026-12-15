@@ -305,7 +305,8 @@ public partial class DealOrForceGame
 
             case "window_mode":
             case "window_size":
-                if (!IsMobilePlatform) ApplyWindowMode(SettingsCatalog.Chosen("window_mode"));
+                if (_applyingEverySetting) ApplyStartupWindowMode();
+                else if (!IsMobilePlatform) ApplyWindowMode(SettingsCatalog.Chosen("window_mode"));
                 break;
 
             case "graphics_quality":
@@ -317,6 +318,7 @@ public partial class DealOrForceGame
             case "map_antialiasing":
             case "map_upscaling_mode":
             case "map_fsr_sharpness":
+            case "map_nis_sharpness":
                 // The profile owns the tier's share; this is the player's own multiplier on top.
                 if (_globe is not null) _globe.ApplyQuality(_globe.Quality);
                 break;
@@ -397,6 +399,7 @@ public partial class DealOrForceGame
         }
         else if (what == NotificationApplicationPaused)
         {
+            PlayerSettings.FlushPendingWrites();
             LeaveForBackground();
         }
     }
@@ -546,27 +549,46 @@ public partial class DealOrForceGame
         DisplayServer.WindowSetPosition(usable.Position + (usable.Size - new Vector2I(width, height)) / 2);
     }
 
+    private static bool _startupWindowChecked;
+
+    internal static void ApplyStartupWindowMode()
+    {
+        // The menu and campaign share the same OS window. Entering a scene
+        // must not move the player's window or undo explicit launch options.
+        if (_startupWindowChecked) return;
+        _startupWindowChecked = true;
+        if (IsMobilePlatform || Engine.IsEditorHint() || Engine.IsEmbeddedInEditor() ||
+            DisplayServer.GetName() == "headless" ||
+            DesktopWindowPolicy.LaunchControlsWindow(System.Environment.GetCommandLineArgs()) ||
+            DesktopWindowPolicy.LaunchControlsWindow(OS.GetCmdlineArgs()) ||
+            DesktopWindowPolicy.LaunchControlsWindow(OS.GetCmdlineUserArgs(), userArgs: true) ||
+            DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized) return;
+        ApplyWindowMode(SettingsCatalog.Chosen("window_mode"));
+    }
+
     internal static void ApplyWindowMode(string mode)
     {
-        if (IsMobilePlatform) return;
-        switch (mode.ToLowerInvariant())
+        if (IsMobilePlatform || Engine.IsEmbeddedInEditor() || DisplayServer.GetName() == "headless") return;
+        var target = mode.ToLowerInvariant() switch
         {
-            case "fullscreen":
-                DisplayServer.WindowSetMode(DisplayServer.WindowMode.ExclusiveFullscreen);
-                DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, false);
-                break;
-            case "windowed":
+            "fullscreen" => DisplayServer.WindowMode.ExclusiveFullscreen,
+            "windowed" => DisplayServer.WindowMode.Windowed,
+            _ => DisplayServer.WindowMode.Fullscreen
+        };
+        var current = DisplayServer.WindowGetMode();
+        if (current != target)
+        {
+            // Godot 4.8 Windows sets the multi-window fullscreen offset only
+            // when entering fullscreen from a non-fullscreen window.
+            if (OS.GetName() == "Windows" && target != DisplayServer.WindowMode.Windowed &&
+                current is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen)
                 DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
-                DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, false);
-                ApplyWindowSize(SettingsCatalog.Chosen("window_size"));
-                break;
-            default:
-                // Borderless fullscreen: the picture of exclusive fullscreen with the
-                // alt-tab of a window, which is what a strategy player with a wiki open on
-                // the other monitor actually wants.
-                DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
-                DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, true);
-                break;
+            DisplayServer.WindowSetMode(target);
         }
+        bool borderless = target == DisplayServer.WindowMode.Fullscreen;
+        if (DisplayServer.WindowGetFlag(DisplayServer.WindowFlags.Borderless) != borderless)
+            DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, borderless);
+        if (target == DisplayServer.WindowMode.Windowed)
+            ApplyWindowSize(SettingsCatalog.Chosen("window_size"));
     }
 }

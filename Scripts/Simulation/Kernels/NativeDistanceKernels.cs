@@ -68,8 +68,11 @@ public static partial class NativeDistanceKernels
         ReadOnlySpan<float> targetLons,
         Span<float> outKm)
     {
-        if (NativeKernelsLoader.EnableDistanceDefault &&
-            TryNativeHaversineBatch(originLat, originLon, targetLats, targetLons, outKm))
+        if (!NativeKernelsLoader.EnableDistanceDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistanceHaversine, KernelFallbackReason.FlagDisabled, 0, targetLats.Length);
+        }
+        else if (TryNativeHaversineBatch(originLat, originLon, targetLats, targetLons, outKm))
         {
             return true;
         }
@@ -86,15 +89,31 @@ public static partial class NativeDistanceKernels
         Span<float> outKm)
     {
         int n = targetLats.Length;
-        if (targetLons.Length < n || outKm.Length < n) return false;
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDistance)) return false;
+        if (targetLons.Length < n || outKm.Length < n)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistanceHaversine, KernelFallbackReason.InvalidArgs, 0, n);
+            return false;
+        }
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DistanceHaversine, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDistance))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistanceHaversine, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pLat = targetLats)
         fixed (float* pLon = targetLons)
         fixed (float* pOut = outKm)
         {
-            return dof_distance_haversine_batch_v1(originLat, originLon, pLat, pLon, (uint)n, pOut) == 0;
+            var ok = dof_distance_haversine_batch_v1(originLat, originLon, pLat, pLon, (uint)n, pOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DistanceHaversine, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.DistanceHaversine, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 
@@ -127,11 +146,23 @@ public static partial class NativeDistanceKernels
         int n = targetLats.Length;
         int cap = outIndices.Length;
         if (targetLons.Length < n || outKm.Length != cap || !float.IsFinite(reachKm) || reachKm < 0f)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistanceWithinRange, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDistance)) return false;
+        }
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DistanceWithinRange, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDistance))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistanceWithinRange, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
         uint nativeCount = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pLat = targetLats)
         fixed (float* pLon = targetLons)
         fixed (int* pIdx = outIndices)
@@ -140,8 +171,13 @@ public static partial class NativeDistanceKernels
             int rc = dof_distance_within_range_batch_v1(
                 originLat, originLon, pLat, pLon, (uint)n, reachKm,
                 cap > 0 ? pIdx : null, cap > 0 ? pKm : null, (uint)cap, &nativeCount);
-            if (rc != 0) return false;
+            if (rc != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.DistanceWithinRange, KernelFallbackReason.NativeError, t0, n);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.DistanceWithinRange, t0, n);
         count = (int)nativeCount;
         return true;
     }
@@ -187,17 +223,37 @@ public static partial class NativeDistanceKernels
         Span<float> outKm)
     {
         int n = lats.Length;
-        if (stride < n || lons.Length < n) return false;
-        if (n == 0) return true;
+        if (stride < n || lons.Length < n)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistancePairwiseMatrix, KernelFallbackReason.InvalidArgs, 0, n);
+            return false;
+        }
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DistancePairwiseMatrix, 0, 0);
+            return true;
+        }
         long needed = (long)n * stride;
-        if (needed > int.MaxValue || outKm.Length < needed) return false;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDistance)) return false;
+        if (needed > int.MaxValue || outKm.Length < needed)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistancePairwiseMatrix, KernelFallbackReason.InvalidArgs, 0, n);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapDistance))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DistancePairwiseMatrix, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pLat = lats)
         fixed (float* pLon = lons)
         fixed (float* pOut = outKm)
         {
-            return dof_distance_pairwise_matrix_v1(pLat, pLon, (uint)n, (uint)stride, pOut) == 0;
+            var ok = dof_distance_pairwise_matrix_v1(pLat, pLon, (uint)n, (uint)stride, pOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DistancePairwiseMatrix, t0, (long)n * n);
+            else KernelTelemetry.RecordFallback(KernelId.DistancePairwiseMatrix, KernelFallbackReason.NativeError, t0, (long)n * n);
+            return ok;
         }
     }
 

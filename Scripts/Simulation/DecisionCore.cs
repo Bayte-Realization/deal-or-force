@@ -40,6 +40,8 @@ public readonly record struct DecisionDefinition(
     public IReadOnlyList<DecisionResourceCost> ResourceCosts { get; init; }
     /// <summary>Extra balances the AI retains after this optional purchase, not a player tax.</summary>
     public IReadOnlyList<DecisionResourceCost> AiResourceReserve { get; init; }
+    public float? MinimumCost { get; init; }
+    public DecisionChapter Chapter { get; init; }
 }
 
 public static class DecisionCatalog
@@ -108,6 +110,30 @@ public static class DecisionCatalog
 
         var declared = Text("kind");
         var previousIndex = Definitions.FindIndex(definition => string.Equals(definition.Id, id, StringComparison.OrdinalIgnoreCase));
+        var previous = previousIndex >= 0 ? Definitions[previousIndex] : default;
+        var floor = previous.MinimumCost;
+        if (value.TryGetProperty("minimum_cost", out var minimum))
+        {
+            if (minimum.ValueKind == JsonValueKind.Null) floor = null;
+            else if (minimum.ValueKind == JsonValueKind.Number && minimum.TryGetSingle(out var money) &&
+                     float.IsFinite(money) && money >= 0f) floor = money;
+            else { errors?.Add($"decision '{id}': minimum_cost must be a nonnegative amount."); return false; }
+        }
+        var chapter = previous.Chapter;
+        if (value.TryGetProperty("chapter", out var stage) &&
+            !DecisionChapter.TryRead(id, stage, errors, out chapter)) return false;
+        int? cooldown = null;
+        if (value.TryGetProperty("cooldown_days", out var duration))
+        {
+            if (duration.ValueKind != JsonValueKind.Number || !duration.TryGetInt32(out var days))
+            { errors?.Add($"decision '{id}': cooldown_days must be an integer."); return false; }
+            cooldown = days;
+        }
+        if (chapter is not null && !chapter.CoversWindow(cooldown ?? (previousIndex >= 0 ? previous.CooldownDays : 365)))
+        {
+            errors?.Add($"decision '{id}': cooldown_days must cover the entire chapter date range.");
+            return false;
+        }
         IReadOnlyList<DecisionResourceCost> resources = null, reserve = null;
         if (value.TryGetProperty("resource_costs", out var resourceBody) &&
             !DecisionResources.Parse(resourceBody, "decision '" + id + "' resource_costs", errors, out resources)) return false;
@@ -121,10 +147,7 @@ public static class DecisionCatalog
             return false;
         }
 
-        if (!Override(id, Text("name"), Text("description"),
-                value.TryGetProperty("cooldown_days", out var cooldown) && cooldown.TryGetInt32(out var days)
-                    ? days
-                    : null,
+        if (!Override(id, Text("name"), Text("description"), cooldown,
                 value.TryGetProperty("gdp_cost_share", out var cost) && cost.TryGetSingle(out var share)
                     ? share
                     : null,
@@ -151,6 +174,8 @@ public static class DecisionCatalog
             Effect = effect ?? Definitions[index].Effect,
             Unavailable = Text("unavailable") ?? Definitions[index].Unavailable,
             AiWillDo = Text("ai_will_do") ?? Definitions[index].AiWillDo,
+            MinimumCost = floor,
+            Chapter = chapter,
             ResourceCosts = resources ?? Definitions[index].ResourceCosts,
             AiResourceReserve = reserve ?? Definitions[index].AiResourceReserve
         };
@@ -185,11 +210,21 @@ public static class DecisionCatalog
     }
 
     public static float Cost(Nation nation, DecisionDefinition definition) =>
-        Math.Max(0.05f, nation.Gdp * definition.GdpCostShare);
+        Math.Max(definition.MinimumCost ?? 0.05f, nation.Gdp * definition.GdpCostShare);
+
+    public static bool Visible(Campaign campaign, Nation nation, DecisionDefinition d) =>
+        d.Chapter is null || d.Chapter.Visible(campaign, nation);
 
     public static string BlockReason(Campaign campaign, Nation nation, DecisionDefinition definition)
     {
         if (!campaign.FeatureEnabled("decisions")) return Loc.Get("This mechanic is disabled in this scenario.");
+        if (definition.Chapter is { } stage)
+        {
+            if (!stage.Visible(campaign, nation)) return Loc.Get("early.closed");
+            if (nation.DecisionAvailableDay.ContainsKey(definition.Id)) return Loc.Get("early.done");
+            int days = stage.Wait(campaign, nation);
+            if (days > 0) return Loc.Format("early.wait", days);
+        }
         if (nation.DecisionAvailableDay.GetValueOrDefault(definition.Id) > campaign.ElapsedDays)
             return $"Available in {nation.DecisionAvailableDay[definition.Id] - campaign.ElapsedDays} days";
         if (nation.Treasury < Cost(nation, definition)) return "Insufficient treasury";
@@ -222,6 +257,8 @@ public static class DecisionCatalog
 
     /// <summary>Remaining checks after the cabinet already verified feature, cooldown, cash and resources.</summary>
     internal static bool IsBlockedAfterCost(Campaign campaign, Nation nation, DecisionDefinition definition, bool? nationInWar) =>
+        (definition.Chapter is { } stage && (!stage.Visible(campaign, nation) ||
+            nation.DecisionAvailableDay.ContainsKey(definition.Id) || stage.Wait(campaign, nation) > 0)) ||
         (definition.Kind == DecisionKind.EmergencyMobilisation && !(nationInWar ?? AtWar(campaign, nation))) ||
         (definition.Trigger is { IsEmpty: false } && !definition.Trigger.Matches(campaign, nation));
 

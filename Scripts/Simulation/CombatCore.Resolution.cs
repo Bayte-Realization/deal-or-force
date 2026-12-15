@@ -137,6 +137,7 @@ public static partial class Warfare
             var atkDone = false;
             if (atkCount >= 8 && useCombatSimd)
             {
+                var tPackAtk = Kernels.KernelTelemetry.Begin();
                 var scratch = _battleSoAScratch ??= new BattleSoAScratch();
                 scratch.EnsureCapacity(atkCount);
                 for (var ai = 0; ai < atkCount; ai++)
@@ -161,6 +162,7 @@ public static partial class Warfare
                     scratch.CmdDef[ai] = cmd.Defence;
                     scratch.Entrenchment[ai] = army.Entrenchment;
                 }
+                Kernels.KernelTelemetry.EndPack(Kernels.KernelId.CombatSideTotals, tPackAtk);
                 if (Kernels.NativeCombatSupportKernels.TryNativeCombatSideTotals(
                     scratch.RawPower.AsSpan(0, atkCount),
                     scratch.Offence.AsSpan(0, atkCount),
@@ -248,6 +250,7 @@ public static partial class Warfare
             var defDone = false;
             if (defCount >= 8 && useCombatSimd)
             {
+                var tPackDef = Kernels.KernelTelemetry.Begin();
                 var scratch = _battleSoAScratch ??= new BattleSoAScratch();
                 scratch.EnsureCapacity(defCount);
                 for (var di = 0; di < defCount; di++)
@@ -272,6 +275,7 @@ public static partial class Warfare
                     scratch.CmdDef[di] = cmd.Defence;
                     scratch.Entrenchment[di] = army.Entrenchment;
                 }
+                Kernels.KernelTelemetry.EndPack(Kernels.KernelId.CombatSideTotals, tPackDef);
                 if (Kernels.NativeCombatSupportKernels.TryNativeCombatSideTotals(
                     scratch.RawPower.AsSpan(0, defCount),
                     scratch.Offence.AsSpan(0, defCount),

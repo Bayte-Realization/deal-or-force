@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml.Linq;
@@ -22,7 +23,7 @@ internal static class LanguageChecks
         var project = FindProject();
         var localization = Path.Combine(project, "game", "localization");
         var folders = Directory.GetDirectories(localization).Where(d => File.Exists(Path.Combine(d, "_language.json")))
-            .Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList()!;
+            .Select(path => Path.GetFileName(path)!).Order(StringComparer.Ordinal).ToList();
         check(folders.Count >= 12 && folders.Contains("english") && folders.Contains("hindi") && folders.Contains("cantonese"),
             "The game ships its twelve languages as folders with a descriptor");
 
@@ -54,6 +55,20 @@ internal static class LanguageChecks
         check(L.Available.Select(l => l.Id).Order(StringComparer.Ordinal).SequenceEqual(folders), "L.Available is exactly the language folders");
         check(L.Available[0].Id == "english", "English heads the language list");
         var choices = L.Choices();
+        VerifyFlagLayout(check, project, choices);
+        check(LauncherNavigation.Destination(0, choices.Count, Key.Up) == choices.Count - 1 &&
+              LauncherNavigation.Destination(choices.Count - 1, choices.Count, Key.Down) == 0,
+              "Keyboard navigation wraps at both ends of the language list");
+        check(LauncherNavigation.Destination(7, choices.Count, Key.Home) == 0 &&
+              LauncherNavigation.Destination(3, choices.Count, Key.End) == choices.Count - 1,
+              "Home and End find the first and last available language");
+        check(LauncherNavigation.Destination(2, 5, Key.Up) == 1 &&
+              LauncherNavigation.Destination(4, 5, Key.Down) == 0,
+              "The tab switcher moves to the previous or next page");
+        check(LauncherNavigation.Destination(1, 5, Key.Enter) == -1 &&
+              LauncherNavigation.Destination(1, 5, Key.Space) == -1 &&
+              LauncherNavigation.Destination(-1, 0, Key.Down) == -1,
+              "Navigation leaves selection to the focused control and skips an empty list");
         check(choices.Count == folders.Count && choices.All(c => c.NativeName.Length > 0 && c.NativeName != c.Id || c.Id == "english"),
             "The picker has a row for every language, in its own name");
         check(choices.Single(c => c.Id == "hindi").NativeName == "हिन्दी" && choices.Single(c => c.Id == "cantonese").NativeName == "粵語" &&
@@ -132,8 +147,79 @@ internal static class LanguageChecks
         check(L.Find("chinese_simplified")!.Fonts.Length > 0 && L.Find("hindi")!.Fonts.Length > 0,
             "The descriptors name the typefaces the launcher uses");
         check(Boxes(new FontFamily("Segoe UI"), ['A', '͸']).SequenceEqual(['͸']), "The box detector tells a letter from a missing glyph");
+        VerifyDisplayFace(check);
         L.Reload([]);
         L.Use("english");
+    }
+
+    // Inspect the actual glyph runs. A missing pack resource silently renders with a system font.
+    private static void VerifyDisplayFace(Action<bool, string> check)
+    {
+        static IEnumerable<GlyphTypeface> Faces(Drawing drawing) => drawing switch
+        {
+            GlyphRunDrawing glyphs => [glyphs.GlyphRun.GlyphTypeface],
+            DrawingGroup group => group.Children.SelectMany(Faces),
+            _ => [],
+        };
+
+        var family = L.DisplayFace;
+        foreach (var (weight, file) in new[] { (FontWeights.Normal, "Regular"), (FontWeights.SemiBold, "SemiBold"), (FontWeights.Bold, "Bold") })
+        {
+            var face = new Typeface(family, FontStyles.Normal, weight, FontStretches.Normal);
+            var text = new FormattedText("Play Играть Ёж 0123456789", CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, face, 21, Brushes.White, 1.0);
+            var drawing = new DrawingGroup();
+            using (var context = drawing.Open()) context.DrawText(text, new Point());
+            var runs = Faces(drawing).ToList();
+            check(runs.Count > 0 && runs.All(f => f.FontUri.Scheme == "pack" &&
+                  f.FontUri.AbsolutePath.EndsWith($"BayteSaybo-{file}.ttf", StringComparison.OrdinalIgnoreCase) &&
+                  f.StyleSimulations == StyleSimulations.None),
+                  $"Latin, Cyrillic and numbers use bundled BayteSaybo {file}: " + string.Join(", ", runs.Select(f => f.FontUri).Distinct()));
+        }
+    }
+
+    // Measure the WPF template itself, including nonstandard flags that a mod can supply.
+    private static void VerifyFlagLayout(Action<bool, string> check, string project, IReadOnlyList<L.LanguageChoice> choices)
+    {
+        var source = XDocument.Load(Path.Combine(project, "Tools", "Launcher", "MainWindow.xaml"));
+        XNamespace ui = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var template = source.Descendants(ui + "DataTemplate").Single(t => (string?)t.Attribute(x + "Key") == "LanguageFace");
+        foreach (var name in new[] { "LanguageButton", "LanguageList" })
+        {
+            var host = source.Descendants().Single(e => (string?)e.Attribute(x + "Name") == name);
+            check(host.Descendants(ui + "ContentPresenter").Any(e =>
+                (string?)e.Attribute("ContentTemplate") == "{StaticResource LanguageFace}"),
+                $"{name} uses the shared flag template");
+        }
+        template.Attribute(x + "Key")!.Remove();
+        var face = (DataTemplate)System.Windows.Markup.XamlReader.Parse(template.ToString());
+        foreach (var choice in choices)
+        {
+            check(choice.Flag is not null, $"The launcher can load the flag of {choice.Id}");
+            Verify(choice.Id, choice);
+        }
+        foreach (var (w, h) in new[] { (72, 36), (20, 20), (12, 24), (90, 15) })
+        {
+            var bitmap = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, new byte[w * h * 4], w * 4);
+            Verify($"{w}x{h}", new L.LanguageChoice { Flag = bitmap });
+        }
+
+        void Verify(string name, L.LanguageChoice choice)
+        {
+            var grid = (System.Windows.Controls.Grid)face.LoadContent();
+            grid.DataContext = choice;
+            grid.Measure(new Size(205, 80));
+            grid.Arrange(new Rect(0, 0, 205, grid.DesiredSize.Height));
+            grid.UpdateLayout();
+            var image = grid.Children.OfType<System.Windows.Controls.Image>().Single();
+            var flag = choice.Flag!;
+            var scale = Math.Min(image.Width / flag.Width, image.Height / flag.Height);
+            check(image.Stretch == Stretch.Uniform && image.Source == flag &&
+                Math.Abs(image.RenderSize.Width - flag.Width * scale) < 0.1 &&
+                Math.Abs(image.RenderSize.Height - flag.Height * scale) < 0.1,
+                $"The complete {name} flag fits the language slot without distortion ({image.RenderSize})");
+        }
     }
 
     private static string FindProject()

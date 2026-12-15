@@ -1,0 +1,8 @@
+{
+  "debt_example.adopt": "Kuralı benimse",
+  "debt_example.offer": "{0} örneğinde borcun GSYH’ye oranı {1} iken {2} oldu. Taahhüdünüz kapsamında hazine, GSYH’nin {3} kadarıyla sınırlı olmak üzere her {4} günde bir serbest kaynaklardan otomatik borç ödemesi yapacak. İlk ödeme hemen yapılır. Parti {5} örgütlenme puanı harcar.",
+  "debt_example.active": "{0} örnek alındı. Hazine, GSYH’nin {1} kadarıyla sınırlı olmak üzere her {2} günde bir borç ödüyor. Rezerv korunuyor.",
+  "debt_example.published": "Komşulara örnek oldunuz. Borcun GSYH’ye oranı {0} iken {1} oldu. Kural {2} kez benimsendi.",
+  "debt_example.finance": "Mevcut gelirlerle bu plan için yeterli serbest kaynak kalmıyor.",
+  "debt_example.hidden": "Borç yapılan ödemelerle azalır ve art arda iki değerlendirmede hedef tutturulursa komşular kuralı benimseyebilir."
+}

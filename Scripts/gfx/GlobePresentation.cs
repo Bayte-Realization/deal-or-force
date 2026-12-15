@@ -146,18 +146,17 @@ public sealed partial class GlobePresentation : SubViewportContainer
     public override void _Notification(int what)
     {
         base._Notification(what);
-        if (what == NotificationApplicationPaused)
+        if (what == NotificationApplicationPaused || what == NotificationOsMemoryWarning)
         {
-            _plateMipScratch = null;
-            _frontierMipScratch = null;
-            Platform.GodotPlatformBridge.NotifyApplicationPaused();
-            return;
-        }
-        if (what == NotificationOsMemoryWarning)
-        {
-            _plateMipScratch = null;
-            _frontierMipScratch = null;
-            Platform.GodotPlatformBridge.NotifyLowMemory();
+            // These are temporary upload buffers. The textures bound to the map remain live.
+            _repaintScratch = null;
+            _packedLookupRgbaBytes = null;
+            _packedLookupRgbaScratch?.Dispose();
+            _packedLookupRgbaScratch = null;
+            if (what == NotificationApplicationPaused)
+                Platform.GodotPlatformBridge.NotifyApplicationPaused();
+            else
+                Platform.GodotPlatformBridge.NotifyLowMemory();
             return;
         }
         if (what == NotificationExitTree)

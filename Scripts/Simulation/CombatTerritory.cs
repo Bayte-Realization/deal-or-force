@@ -30,34 +30,76 @@ public static partial class Warfare
         return owner;
     }
 
-    private static bool Capture(Campaign campaign, StrategicWar war, int provinceId, int winnerId,
-        IReadOnlyCollection<Army> advancing, IReadOnlyCollection<Army> retreating, string how)
+    private static readonly float ContinuousFrontWeight = EraNormsState.EvaluateAtYear(1914).FrontSpreadWeight;
+
+    private static bool UsesContinuousFront(Campaign campaign)
     {
+        var year = campaign.Date.Year;
+        var norms = campaign.EraNorms.Active
+            ? campaign.EraNorms.EvaluateCurrent(year, campaign.ElapsedDays)
+            : EraNormsState.EvaluateAtYear(year);
+        return norms.FrontSpreadWeight >= ContinuousFrontWeight;
+    }
+
+    // Keep an allied front continuous as it advances from its own or occupied ground.
+    // Legal liberation of the destination always takes priority. Access alone is not
+    // participation in this war, and a landing has no neighbouring source province.
+    private static ushort FrontController(Campaign campaign, StrategicWar war, int source, int target, Nation winner)
+    {
+        var map = campaign.ProvinceMap;
+        var liberated = Liberator(campaign, target, winner);
+        if (liberated != winner.MapIndex || map.ProvinceToNation[target] == winner.MapIndex ||
+            source == target || source <= 0 || source > map.ProvinceCount || map.IsWater(source))
+            return liberated;
+
+        bool IsPartner(ushort index) =>
+            index != 0 && index != winner.MapIndex &&
+            campaign.NationsByMapIndex().TryGetValue(index, out var partner) &&
+            WarCoalition.SameSide(war, winner.Id, partner.Id) &&
+            !MilitaryAccess.Hostile(campaign, winner.Id, partner.Id);
+
+        var controller = campaign.ProvinceController[source];
+        if (IsPartner(controller)) return controller;
+        var owner = map.ProvinceToNation[source];
+        return owner != controller && IsPartner(owner) ? owner : liberated;
+    }
+
+    private static bool Capture(Campaign campaign, StrategicWar war, int provinceId, int winnerId,
+        IReadOnlyCollection<Army> advancing, IReadOnlyCollection<Army> retreating, string how, out ushort frontController)
+    {
+        frontController = 0;
         // Taking a province moves whoever took it, so the province index no longer
         // describes where everyone is standing.
         MarkIndexStale(campaign);
         // A battle keeps its original representative for its history, but that country
         // may have withdrawn all its units. An ally that actually occupies the ground
         // takes it (or liberates its owner); a support-only representative cannot annex it.
-        Army firstOccupier = null;
-        var winnerOccupies = false;
+        var continuous = UsesContinuousFront(campaign);
+        Army firstOccupier = null, representative = null;
         foreach (var army in advancing)
         {
             if (army.SupportOnly) continue;
-            firstOccupier ??= army;
-            if (army.NationId == winnerId) winnerOccupies = true;
+            // Stable across coalition join order. Older eras retain first-arrival order.
+            if (firstOccupier is null || continuous && army.Id < firstOccupier.Id) firstOccupier = army;
+            if (army.NationId == winnerId && (representative is null || army.Id < representative.Id))
+                representative = army;
         }
-        if (!winnerOccupies && firstOccupier is not null) winnerId = firstOccupier.NationId;
+        var occupier = representative ?? firstOccupier;
+        if (occupier is not null) winnerId = occupier.NationId;
         var winner = campaign.NationById(winnerId);
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
         if (winner is null || topology is null || controllers is null) return false;
-        var occupying = firstOccupier is not null;
+        var occupying = occupier is not null;
         if (occupying)
         {
             Tally(war.Id, "capture: " + how);
             war.OriginalController.TryAdd(provinceId, controllers[provinceId]);
-            if (!campaign.SetProvinceController(provinceId, Liberator(campaign, provinceId, winner))) return false;
+            var controller = continuous
+                ? FrontController(campaign, war, occupier.ProvinceId, provinceId, winner)
+                : Liberator(campaign, provinceId, winner);
+            if (!campaign.SetProvinceController(provinceId, controller)) return false;
+            if (continuous) frontController = controller;
             war.FrontDirty = true;
         }
         war.UnopposedProgress.Remove(provinceId);

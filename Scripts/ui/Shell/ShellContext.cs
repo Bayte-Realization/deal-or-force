@@ -44,6 +44,7 @@ internal sealed class ShellContext
     public Func<bool> CanNavigateBack { get; set; }
 
     public Action<string> OpenScreen { get; set; }
+    public Action<int> OpenPoliticalCareers { get; set; }
     public Action<string> ToggleScreen { get; set; }
     public Action<StrategicMapMode> SetMapMode { get; set; }
     public Action ToggleProjection { get; set; }
@@ -86,6 +87,7 @@ internal sealed class ShellContext
     public Func<bool> CanReadCampaignLive { get; set; }
     public Action<Nation, ScenarioState, Army> OpenNuclearStrikeTarget { get; set; }
     public Action<string, bool> DelegatePortfolio { get; set; }
+    public Action<bool> DelegateAllPortfolios { get; set; }
     public Action OpenDoctrineScreen { get; set; }
     public Action<Nation> OpenDiplomacyFor { get; set; }
     public Action OpenOrganizations { get; set; }

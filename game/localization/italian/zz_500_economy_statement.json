@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "Previsione settimanale",
+  "eco.statement.settled": "Ultima settimana chiusa",
+  "eco.statement.change": "Ai tassi attuali {0} a settimana · variazione {1}",
+  "eco.output.title": "Origine del PIL",
+  "eco.output.goods": "Beni al netto dei costi",
+  "eco.output.annual": "Produzione su base annua",
+  "eco.output.inputs": "Risorse e manutenzione già incluse",
+  "eco.output.pending": "In attesa dei primi dati di produzione.",
+  "eco.output.guide": "Gli edifici producono beni e servizi. Risorse e manutenzione riducono il contributo dei beni. Il PIL si avvicina gradualmente alla produzione annua dei due settori.",
+  "eco.output.gross": "Il PIL si avvicina gradualmente alla produzione lorda annua."
+}

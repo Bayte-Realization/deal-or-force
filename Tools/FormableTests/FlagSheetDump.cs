@@ -36,7 +36,9 @@ public static class FlagSheetDump
                 var landed = campaign.HasOwnedLand(nation);
                 var movement = nation.Movement is not null || Factions.Of(nation) is not null;
                 if (!landed && !movement) continue;
-                var sprite = FlagCatalog.Resolve(campaign, nation) ?? "";
+                var sprite = FlagCatalog.DisplayOverride(campaign, nation, "flag_" + nation.Tag.ToLowerInvariant(),
+                    !args.Contains("--plain-banners"));
+                if (sprite.Length == 0) sprite = FlagCatalog.Resolve(campaign, nation);
                 var texture = SpriteCatalog.TextureOf(sprite) ?? "";
                 var picture = "";
                 if (texture.StartsWith(FlagDesignCatalog.TexturePrefix, StringComparison.Ordinal) &&

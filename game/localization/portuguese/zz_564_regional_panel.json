@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Regiões e coalizão",
+  "regional_ui.search": "Buscar região",
+  "regional_ui.employment": "Emprego estimado",
+  "regional_ui.pending": "Os relatórios regionais estão em preparação. A primeira avaliação política costuma ocorrer em uma semana.",
+  "regional_ui.reply": "Dias para responder · {0}",
+  "regional_ui.review": "Dias até a avaliação · {0}",
+  "regional_ui.partner": "Parceiro de coalizão",
+  "regional_ui.movement": "Movimento local",
+  "regional_ui.trust": "Avaliação do governo",
+  "regional_ui.history": "O gráfico requer duas medições.",
+  "regional_ui.delta": "Variação · {0} p.p.",
+  "regional_ui.months": "Medições · {0}",
+  "regional_ui.neutral": "0 é neutro"
+}

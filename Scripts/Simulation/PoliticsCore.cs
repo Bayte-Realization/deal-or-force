@@ -933,6 +933,7 @@ public static class PoliticsCore
         // A country with no parties yet (founded today, never reviewed) is left to its first review.
         var rulingBefore = ForeignSway.ThresholdsOn(c) ? PartyPolitics.RulingOf(n)?.Id : null;
         PartyPolitics.OnRegimeChanged(c, n, cause, partyId);
+        if (cause != RegimeCause.Election) PoliticalCareers.Sync(c, n);
         // Foreign sway (II.3.6): the backers of the new ruling party gain, those of the old one lose.
         if (ForeignSway.ThresholdsOn(c)) ForeignSway.OnRegimeChanged(c, n, rulingBefore, cause);
         return "";

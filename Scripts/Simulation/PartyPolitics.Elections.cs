@@ -163,7 +163,8 @@ public static partial class PartyPolitics
         {
             var party = parties[p];
             if (party.Status != PartyStatus.Legal || party.Role == PartyRole.Wing) { party.Votes = 0f; continue; }
-            var support = MathF.Max(0f, party.Support);
+            var support = MathF.Max(0f, party.Support) * PoliticalCareers.VoteFactor(c, n, party.Id) *
+                RegionalPolitics.VoteFactor(c, n, party.Id);
             var roll = Escalation.Roll(c.Seed, n.Id, Serial(party), c.ElapsedDays, ElectionSalt);
             var vote = MathF.Max(0f, support + noise * (2f * roll - 1f) * MathF.Sqrt(support));
             if (party.Role == PartyRole.Ruling) vote += M.Clamp01(control) * weight;

@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "Influenza",
+  "dip.mobile.pane_list": "Paesi",
+  "dip.mobile.pane_dossier": "Dossier",
+  "dip.mobile.pane_actions": "Azioni",
+  "dip.influence.disabled": "L'influenza straniera è disattivata in questo mondo.",
+  "dip.influence.movement_empty": "I movimenti e gli attori non statali non possono detenere né ricevere influenza straniera.",
+  "dip.influence.no_stakes_yet": "Nessuna potenza straniera esercita ancora influenza qui.",
+  "dip.influence.outgoing_header": "Influenza in uscita",
+  "dip.influence.outgoing_none": "Non eserciti ancora influenza né gestisci programmi in alcun paese straniero.",
+  "dip.influence.foreign_none": "Nessuna potenza straniera esercita attualmente influenza nel tuo paese."
+}

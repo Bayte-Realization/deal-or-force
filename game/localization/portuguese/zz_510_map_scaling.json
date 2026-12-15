@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "Automático",
+  "map.upscale.help": "Abaixo de 100%, o modo automático usa FSR 1 no Forward+ e filtro bilinear nos demais casos. As opções cinza exigem outro renderizador, motor ou GPU. No modo de driver, o mapa fica em 100%. Ative RSR ou NIS no driver e reduza a resolução da tela.",
+  "map.upscale.driver": "Driver · RSR / NIS",
+  "map.upscale.nis_strength": "Nitidez NIS",
+  "map.upscale.nis_help": "No PC, o NIS redimensiona o mapa de 50 a 100%. Textos e menus mantêm a resolução total.",
+  "map.upscale.unavailable": "Indisponível com este renderizador, motor ou GPU.",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

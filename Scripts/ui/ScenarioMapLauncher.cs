@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Godot;
 using DealOrForce.Simulation;
@@ -18,17 +19,55 @@ public partial class DealOrForceGame
         MountScenarioMapEditor(draft);
     }
 
-    private void OpenAuthoredScenarioMapEditor(ScenarioEntry entry, Label error)
+    private CancellationTokenSource _workshopCopy;
+
+    private async void OpenAuthoredScenarioMapEditor(ScenarioEntry entry, Label error)
     {
-        if (_networkConnected || _isLoading || _campaign?.ProvinceMap is null) return;
+        if (_networkConnected || _isLoading || _campaign?.ProvinceMap is null || _workshopCopy is not null) return;
         try
         {
+            if (entry.WorldFile.Length == 0)
+            {
+                // A generated bookmark has no editable file. Open its starting world,
+                // independently of the player's current date, map edits and saves.
+                using var cancel = new CancellationTokenSource();
+                var restore = WorkshopScenarioLoader.CaptureCatalogs();
+                _workshopCopy = cancel;
+                try
+                {
+                    MapCatalog.SetActiveMap(RunningMapId());
+                    var (copy, surface) = await ScenarioMapEditor.PrepareWithProgress(
+                        _authorCanvas, _modLoader, entry, AuthorRoot, cancel);
+                    MountScenarioMapEditor(copy, surface, entry.Id);
+                }
+                catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
+                finally
+                {
+                    _workshopCopy = null;
+                    restore();
+                }
+                return;
+            }
             var copyId = "map_" + Guid.NewGuid().ToString("N")[..12];
             // Opens on the running map: the scenario's own world for it, or its world carried over.
             var draft = ScenarioMapDraft.OpenForEditing(entry, _campaign.ProvinceMap.ProvinceCount, AuthorRoot, copyId);
-            MountScenarioMapEditor(draft);
+            MountScenarioMapEditor(draft, sourceId: entry.Id);
         }
-        catch (Exception e) { error.Text = Tr("Could not open scenario") + ": " + e.Message; }
+        catch (Exception e)
+        {
+            if (error is not null && !IsInstanceValid(error)) return;
+            if (error is null)
+            {
+                OpenScenarioLibrary();
+                error = _authorCanvas?.FindChild("ScenarioOpenError", true, false) as Label;
+            }
+            if (error is not null)
+            {
+                error.Text = Tr("Could not open scenario") + ": " + e.Message;
+                error.Show();
+            }
+            else GD.PushWarning(e.Message);
+        }
     }
 
     /// <summary>
@@ -44,16 +83,18 @@ public partial class DealOrForceGame
         MapCatalog.MapIdForProvinceCount(string.IsNullOrWhiteSpace(_campaign?.MapId) ? MapCatalog.ActiveMapId : _campaign.MapId,
             _campaign?.ProvinceMap?.ProvinceCount ?? 0);
 
-    private void MountScenarioMapEditor(ScenarioMapDraft draft, ScenarioMapSurface surface = null)
+    private void MountScenarioMapEditor(ScenarioMapDraft draft, ScenarioMapSurface surface = null, string sourceId = null)
     {
         surface ??= ScenarioSurfaceFor(draft.MapId);
         var editor = GD.Load<PackedScene>("res://Scenes/ScenarioMapEditor.tscn").Instantiate<ScenarioMapEditor>();
         editor.Draft = draft; editor.Surface = surface; editor.ModRoot = AuthorRoot;
         // Over the map editor rather than instead of it: its draft stays open and unsaved work survives.
         editor.OpenFlagEditor = OpenFlagEditorWindow;
+        editor.ConfigureScenarioPicker(_modLoader, sourceId ?? _campaign?.ScenarioId, keepCatalogs: false,
+            (next, grid, id) => MountScenarioMapEditor(next, grid, id));
         editor.ExitRequested = () =>
         {
-            if (draft.HasSavedVersion) _authorScenarioId = draft.Id;
+            if (editor.Draft.HasSavedVersion) _authorScenarioId = editor.Draft.Id;
             OpenScenarioLibrary();
         };
         editor.SwitchMapRequested = mapId => SwitchScenarioMap(editor, mapId);
@@ -83,7 +124,7 @@ public partial class DealOrForceGame
                 return (draft.CarryTo(mapId, known, exported), target);
             });
             if (!IsInstanceValid(editor) || !ReferenceEquals(_authorMap, editor)) return;
-            MountScenarioMapEditor(next, surface);
+            MountScenarioMapEditor(next, surface, editor.ScenarioSource);
         }
         catch (Exception e)
         {

@@ -116,8 +116,11 @@ public static class NativeCombatSupportKernels
         out float outSupply,
         out float outRecon)
     {
-        if (NativeKernelsLoader.EnableEconCombatDefault &&
-            TryNativeCombatLineProfile(divisions, hardness, armour, piercing, supply, recon,
+        if (!NativeKernelsLoader.EnableEconCombatDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatLineProfile, KernelFallbackReason.FlagDisabled, 0, divisions.Length);
+        }
+        else if (TryNativeCombatLineProfile(divisions, hardness, armour, piercing, supply, recon,
                 out outHardness, out outArmour, out outPiercing, out outSupply, out outRecon))
         {
             return true;
@@ -143,12 +146,23 @@ public static class NativeCombatSupportKernels
         outHardness = outArmour = outPiercing = outSupply = outRecon = 0f;
         var count = divisions.Length;
         if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat))
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatLineProfile, KernelFallbackReason.NoCapability, 0, count);
             return false;
-        if (count == 0) return true;
+        }
+        if (count == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.CombatLineProfile, 0, 0);
+            return true;
+        }
         if (hardness.Length < count || armour.Length < count || piercing.Length < count ||
             supply.Length < count || recon.Length < count)
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatLineProfile, KernelFallbackReason.InvalidArgs, 0, count);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pDiv = divisions)
         fixed (float* pHard = hardness)
         fixed (float* pArm = armour)
@@ -161,9 +175,12 @@ public static class NativeCombatSupportKernels
         fixed (float* pOutS = &outSupply)
         fixed (float* pOutR = &outRecon)
         {
-            return dof_combat_line_profile_v1(
+            var ok = dof_combat_line_profile_v1(
                 (uint)count, pDiv, pHard, pArm, pPrc, pSup, pRec,
                 pOutH, pOutA, pOutP, pOutS, pOutR) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.CombatLineProfile, t0, count);
+            else KernelTelemetry.RecordFallback(KernelId.CombatLineProfile, KernelFallbackReason.NativeError, t0, count);
+            return ok;
         }
     }
 
@@ -229,8 +246,11 @@ public static class NativeCombatSupportKernels
         bool weightOffenceTelemetry,
         Span<double> outTotals)
     {
-        if (NativeKernelsLoader.EnableEconCombatDefault &&
-            TryNativeCombatSideTotals(rawPower, offence, atkTrain, atkStance, atkRes, munitions,
+        if (!NativeKernelsLoader.EnableEconCombatDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatSideTotals, KernelFallbackReason.FlagDisabled, 0, rawPower.Length);
+        }
+        else if (TryNativeCombatSideTotals(rawPower, offence, atkTrain, atkStance, atkRes, munitions,
                 enc, spirit, cmdAtk, defStat, defTrain, defStance, defRes, cmdDef, entrenchment,
                 weightOffenceTelemetry, outTotals))
         {
@@ -261,12 +281,21 @@ public static class NativeCombatSupportKernels
         bool weightOffenceTelemetry,
         Span<double> outTotals)
     {
-        if (outTotals.Length < 9) return false;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat)) return false;
         var count = rawPower.Length;
+        if (outTotals.Length < 9)
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatSideTotals, KernelFallbackReason.InvalidArgs, 0, count);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat))
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatSideTotals, KernelFallbackReason.NoCapability, 0, count);
+            return false;
+        }
         if (count == 0)
         {
             outTotals[..9].Clear();
+            KernelTelemetry.RecordSuccess(KernelId.CombatSideTotals, 0, 0);
             return true;
         }
         if (offence.Length < count || atkTrain.Length < count || atkStance.Length < count ||
@@ -275,9 +304,11 @@ public static class NativeCombatSupportKernels
             defTrain.Length < count || defStance.Length < count || defRes.Length < count ||
             cmdDef.Length < count || entrenchment.Length < count)
         {
+            KernelTelemetry.RecordFallback(KernelId.CombatSideTotals, KernelFallbackReason.InvalidArgs, 0, count);
             return false;
         }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pPow = rawPower)
         fixed (float* pOff = offence)
         fixed (float* pAtr = atkTrain)
@@ -295,10 +326,13 @@ public static class NativeCombatSupportKernels
         fixed (float* pEnt = entrenchment)
         fixed (double* pOut = outTotals)
         {
-            return dof_combat_side_totals_v1(
+            var ok = dof_combat_side_totals_v1(
                 (uint)count, pPow, pOff, pAtr, pAst, pAr, pMun, pEnc, pSp, pCa,
                 pDs, pDtr, pDst, pDr, pCd, pEnt,
                 weightOffenceTelemetry ? (byte)1 : (byte)0, pOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.CombatSideTotals, t0, count);
+            else KernelTelemetry.RecordFallback(KernelId.CombatSideTotals, KernelFallbackReason.NativeError, t0, count);
+            return ok;
         }
     }
 
@@ -373,8 +407,11 @@ public static class NativeCombatSupportKernels
         Span<float> experience,
         Span<float> outLoss)
     {
-        if (NativeKernelsLoader.EnableEconCombatDefault &&
-            TryNativeSupportAttritionBatch(threat, modFactor, attritionPerDay, saturation, floor,
+        if (!NativeKernelsLoader.EnableEconCombatDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.SupportAttrition, KernelFallbackReason.FlagDisabled, 0, threat.Length);
+        }
+        else if (TryNativeSupportAttritionBatch(threat, modFactor, attritionPerDay, saturation, floor,
                 strength, experience, outLoss))
         {
             return true;
@@ -394,20 +431,35 @@ public static class NativeCombatSupportKernels
         Span<float> experience,
         Span<float> outLoss)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat)) return false;
         var count = threat.Length;
-        if (count == 0) return true;
-        if (modFactor.Length < count || strength.Length < count || experience.Length < count || outLoss.Length < count)
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat))
+        {
+            KernelTelemetry.RecordFallback(KernelId.SupportAttrition, KernelFallbackReason.NoCapability, 0, count);
             return false;
+        }
+        if (count == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.SupportAttrition, 0, 0);
+            return true;
+        }
+        if (modFactor.Length < count || strength.Length < count || experience.Length < count || outLoss.Length < count)
+        {
+            KernelTelemetry.RecordFallback(KernelId.SupportAttrition, KernelFallbackReason.InvalidArgs, 0, count);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pTh = threat)
         fixed (float* pMf = modFactor)
         fixed (float* pStr = strength)
         fixed (float* pExp = experience)
         fixed (float* pOut = outLoss)
         {
-            return dof_support_attrition_batch_v1(
+            var ok = dof_support_attrition_batch_v1(
                 (uint)count, pTh, pMf, attritionPerDay, saturation, floor, pStr, pExp, pOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.SupportAttrition, t0, count);
+            else KernelTelemetry.RecordFallback(KernelId.SupportAttrition, KernelFallbackReason.NativeError, t0, count);
+            return ok;
         }
     }
 
@@ -453,8 +505,11 @@ public static class NativeCombatSupportKernels
         ReadOnlySpan<float> experience,
         Span<float> outWeight)
     {
-        if (NativeKernelsLoader.EnableEconCombatDefault &&
-            TryNativeSupportReachBatch(targetLat, targetLon, baseLat, baseLon, reachKm,
+        if (!NativeKernelsLoader.EnableEconCombatDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.SupportReach, KernelFallbackReason.FlagDisabled, 0, baseLat.Length);
+        }
+        else if (TryNativeSupportReachBatch(targetLat, targetLon, baseLat, baseLon, reachKm,
                 strength, experience, outWeight))
         {
             return true;
@@ -474,13 +529,25 @@ public static class NativeCombatSupportKernels
         ReadOnlySpan<float> experience,
         Span<float> outWeight)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat)) return false;
         var count = baseLat.Length;
-        if (count == 0) return true;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat))
+        {
+            KernelTelemetry.RecordFallback(KernelId.SupportReach, KernelFallbackReason.NoCapability, 0, count);
+            return false;
+        }
+        if (count == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.SupportReach, 0, 0);
+            return true;
+        }
         if (baseLon.Length < count || reachKm.Length < count || strength.Length < count ||
             experience.Length < count || outWeight.Length < count)
+        {
+            KernelTelemetry.RecordFallback(KernelId.SupportReach, KernelFallbackReason.InvalidArgs, 0, count);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pLat = baseLat)
         fixed (float* pLon = baseLon)
         fixed (float* pRk = reachKm)
@@ -488,8 +555,11 @@ public static class NativeCombatSupportKernels
         fixed (float* pExp = experience)
         fixed (float* pOut = outWeight)
         {
-            return dof_support_reach_batch_v1(
+            var ok = dof_support_reach_batch_v1(
                 (uint)count, targetLat, targetLon, pLat, pLon, pRk, pStr, pExp, pOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.SupportReach, t0, count);
+            else KernelTelemetry.RecordFallback(KernelId.SupportReach, KernelFallbackReason.NativeError, t0, count);
+            return ok;
         }
     }
 
@@ -534,8 +604,11 @@ public static class NativeCombatSupportKernels
         Span<float> stateSol,
         Span<float> stateRad)
     {
-        if (NativeKernelsLoader.EnableEconCombatDefault &&
-            TryNativeEconStateWeekPost(nationSol, weeklyRadDelta, cycleRad, stateSol, stateRad))
+        if (!NativeKernelsLoader.EnableEconCombatDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconStateWeekPost, KernelFallbackReason.FlagDisabled, 0, nationSol.Length);
+        }
+        else if (TryNativeEconStateWeekPost(nationSol, weeklyRadDelta, cycleRad, stateSol, stateRad))
         {
             return true;
         }
@@ -550,20 +623,35 @@ public static class NativeCombatSupportKernels
         Span<float> stateSol,
         Span<float> stateRad)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat)) return false;
         var count = nationSol.Length;
-        if (count == 0) return true;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconCombat))
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconStateWeekPost, KernelFallbackReason.NoCapability, 0, count);
+            return false;
+        }
+        if (count == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.EconStateWeekPost, 0, 0);
+            return true;
+        }
         if (weeklyRadDelta.Length < count || cycleRad.Length < count ||
             stateSol.Length < count || stateRad.Length < count)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconStateWeekPost, KernelFallbackReason.InvalidArgs, 0, count);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pNS = nationSol)
         fixed (float* pWR = weeklyRadDelta)
         fixed (float* pCR = cycleRad)
         fixed (float* pSS = stateSol)
         fixed (float* pSR = stateRad)
         {
-            return dof_econ_state_week_post_v1((uint)count, pNS, pWR, pCR, pSS, pSR) == 0;
+            var ok = dof_econ_state_week_post_v1((uint)count, pNS, pWR, pCR, pSS, pSR) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.EconStateWeekPost, t0, count);
+            else KernelTelemetry.RecordFallback(KernelId.EconStateWeekPost, KernelFallbackReason.NativeError, t0, count);
+            return ok;
         }
     }
 
@@ -602,8 +690,11 @@ public static class NativeCombatSupportKernels
         Span<float> outDefOrgLoss,
         Span<float> outAtkOrgLoss)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeCombatFrontageStepBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatFrontageStep, KernelFallbackReason.FlagDisabled, 0, atkOffence.Length);
+        }
+        else if (TryNativeCombatFrontageStepBatch(
                 atkOffence, defProtection, defOffence, atkProtection,
                 atkTacticOrg, defTacticOrg, atkCollapseMult, defCollapseMult, guerrillaCover,
                 baseOrgDamage, minOrgDamage, maxOrgDamage, maxOrgLossRatio, guerrillaAmbush,
@@ -639,16 +730,28 @@ public static class NativeCombatSupportKernels
         Span<float> outDefOrgLoss,
         Span<float> outAtkOrgLoss)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
         var n = atkOffence.Length;
-        if (n == 0) return true;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatFrontageStep, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.CombatFrontageStep, 0, 0);
+            return true;
+        }
         if (defProtection.Length < n || defOffence.Length < n || atkProtection.Length < n ||
             atkTacticOrg.Length < n || defTacticOrg.Length < n || atkCollapseMult.Length < n ||
             defCollapseMult.Length < n || guerrillaCover.Length < n ||
             outPressureDef.Length < n || outPressureAtk.Length < n ||
             outDefOrgLoss.Length < n || outAtkOrgLoss.Length < n)
+        {
+            KernelTelemetry.RecordFallback(KernelId.CombatFrontageStep, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pAo = atkOffence)
         fixed (float* pDp = defProtection)
         fixed (float* pDo = defOffence)
@@ -663,10 +766,13 @@ public static class NativeCombatSupportKernels
         fixed (float* pDoOut = outDefOrgLoss)
         fixed (float* pAoOut = outAtkOrgLoss)
         {
-            return dof_combat_frontage_step_v1(
+            var ok = dof_combat_frontage_step_v1(
                 (uint)n, pAo, pDp, pDo, pAp, pAt, pDt, pAc, pDc, pGc,
                 baseOrgDamage, minOrgDamage, maxOrgDamage, maxOrgLossRatio, guerrillaAmbush,
                 pPd, pPa, pDoOut, pAoOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.CombatFrontageStep, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.CombatFrontageStep, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 

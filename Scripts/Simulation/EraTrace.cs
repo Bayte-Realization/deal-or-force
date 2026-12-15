@@ -60,6 +60,13 @@ public static class EraTrace
         if (campaign is null) return row;
         row["year"] = campaign.Date.Year.ToString(CultureInfo.InvariantCulture);
 
+        if (campaign.HistoricalEra is { } era)
+        {
+            row["era"] = era.Id;
+            if (campaign.EraNorms.Active) row["norms"] = campaign.Date.Year.ToString(CultureInfo.InvariantCulture);
+            row["forced_eras"] = era.ForcedCount.ToString(CultureInfo.InvariantCulture);
+        }
+
         double people = 0, gdp = 0, literate = 0;
         int countries = 0, independent = 0, electing = 0, annexed = 0;
         foreach (var nation in campaign.Nations)

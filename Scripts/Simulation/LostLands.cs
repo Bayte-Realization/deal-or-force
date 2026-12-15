@@ -107,9 +107,17 @@ public static class LostLands
         return false;
     }
 
-    public static float Weight(Campaign campaign, Nation nation, Nation other)
+    public static float Weight(Campaign campaign, Nation nation, Nation other) =>
+        Weight(campaign, nation, other, out _, out _);
+
+    // Opinion needs both the weighted population and the title itself. An uninhabited
+    // homeland still matters, while an uninhabited ordinary claim has no effect.
+    internal static float Weight(Campaign campaign, Nation nation, Nation other,
+        out bool populatedClaim, out bool homeland)
     {
+        populatedClaim = homeland = false;
         if (campaign is null || nation is null || other is null) return 0f;
+        if (other.AnswersTo(nation.Id) || nation.AnswersTo(other.Id)) return 0f;
         double people = 0;
         var states = campaign.StatesOf(other);
         var claimWeight = Math.Clamp(campaign.Defines.TerritorialClaimWeight, 0, 1);
@@ -117,10 +125,19 @@ public static class LostLands
         {
             var region = states[i];
             var title = TerritorialClaims.TitleOf(campaign, nation, region);
-            if (title == TerritorialTitle.Homeland) people += region.Population;
-            else if (title == TerritorialTitle.Claim) people += region.Population * claimWeight;
+            if (title == TerritorialTitle.Homeland)
+            {
+                homeland = true;
+                populatedClaim |= region.Population > 0;
+                people += region.Population;
+            }
+            else if (title == TerritorialTitle.Claim)
+            {
+                populatedClaim |= region.Population > 0 && claimWeight > 0f;
+                people += region.Population * claimWeight;
+            }
         }
-        if (people <= 0 || other.AnswersTo(nation.Id) || nation.AnswersTo(other.Id)) return 0f;
+        if (people <= 0) return 0f;
         // Losing a third of a small country is not negligible next to losing the same
         // headcount from a giant one. Claims count fractionally as above; renunciation
         // removes the title. This is motive, not permission to break a treaty or a

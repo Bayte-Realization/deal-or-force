@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "Abrir escenario",
+  "workshop.navigation.select": "Elegir escenario",
+  "workshop.navigation.protect": "¿Guardar el borrador en tu mod y abrir «{0}»? Cancela para seguir aquí.",
+  "workshop.navigation.save_open": "Guardar y abrir",
+  "workshop.navigation.discard_flag": "Descartar cambios de la bandera"
+}

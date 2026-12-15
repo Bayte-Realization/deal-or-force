@@ -24,7 +24,7 @@ public static class StagedStepParityTests
     }
 
     [TestSuite("--staged-parity-only", Order = 2692, IncludeInDefaultRun = true,
-        Description = "Eager and seeded-yield staged steps agree bit for bit for Serbia and Russia, step by step, for five days.")]
+        Description = "Eager and seeded-yield steps agree bit for bit for Serbia (eight days) and Russia (five days).")]
     public static void Run()
     {
         // One topology for every world here: two campaigns built from two reads of the shared map cache
@@ -33,7 +33,8 @@ public static class StagedStepParityTests
                 WorldMapSource.Width, WorldMapSource.Height, out var topology, out var message))
             throw new Exception("staged parity: no province topology: " + message);
 
-        SeatParity(topology, "SRB", yieldSeed: 7101, yieldShare: 0.5, days: 5, subjectsAndWar: false);
+        // Cross the weekly world cleanup as well as the staggered daily reviews.
+        SeatParity(topology, "SRB", yieldSeed: 7101, yieldShare: 0.5, days: 8, subjectsAndWar: false);
         SeatParity(topology, "RUS", yieldSeed: 7102, yieldShare: 0.5, days: 5, subjectsAndWar: true);
     }
 

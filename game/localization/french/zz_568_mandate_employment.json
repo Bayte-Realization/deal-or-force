@@ -1,0 +1,5 @@
+{
+  "mandate.employment.waiting": "En attente du premier bilan de l’emploi.",
+  "mandate.employment.coverage": "Chômage en baisse possible de {0} points grâce aux projets. Objectif {1} points.",
+  "mandate.employment.shortfall": "Les projets couvriraient {0} points sur les {1} requis."
+}

@@ -185,10 +185,10 @@ public static class MobilePerfGfxTests
 
         Check(PlatformProfile.CompactFastMobileMemoryThresholdMb == 6144 &&
               !PlatformProfile.DesktopDefault.SensitiveEventsDisclaimerRequired &&
-              lowRamAndroid.SensitiveEventsDisclaimerRequired &&
+              !lowRamAndroid.SensitiveEventsDisclaimerRequired &&
               lowRamAndroid.PreferCompactAndFastMobileOnFirstBoot &&
               !flagshipAndroid.PreferCompactAndFastMobileOnFirstBoot,
-            "PlatformProfile enforces Android SensitiveEventsDisclaimerRequired and <= 6 GB first-boot compact/fast eligibility");
+            "No neutrality notice on desktop or Android, compact/fast defaults still follow memory size");
 
         Check(PlatformProfile.TryResolveFirstLaunchCompactFastPreset(
                   lowRamAndroid, hasExplicitMapPackChoice: false, hasExplicitTempoChoice: false,
@@ -532,6 +532,7 @@ public static class MobilePerfGfxTests
         var candidates = new[]
         {
             Path.Combine(root, "tmp_logs", "bin_gfx", "DealOrForce.dll"),
+              Path.Combine(root, ".godot", "mono", "temp", "bin", "ExportRelease", "DealOrForce.dll"),
             Path.Combine(root, ".godot", "mono", "temp", "bin", "Release", "DealOrForce.dll"),
             Path.Combine(root, ".godot", "mono", "temp", "bin", "Debug", "DealOrForce.dll")
         };

@@ -180,8 +180,8 @@ public sealed partial class GlobePresentation
         var player = _campaign?.Player;
         var map = _campaign?.ProvinceMap;
         if (player is null || map is null) return;
-        var font = PresentationFonts.For("map.cities");
-        var size = Mathf.Clamp((int)Ui.Metric("map.sea_lift_badge_font", 12), 9, 18);
+        var font = PresentationFonts.For("map.counters");
+        var size = CounterFontSize(Mathf.Clamp((int)Ui.Metric("map.sea_lift_badge_font", 12), 9, 18));
         foreach (var lift in _campaign.SeaLifts)
         {
             if (lift.NationId != player.Id) continue;

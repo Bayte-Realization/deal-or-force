@@ -232,6 +232,13 @@ static class FlagArtworkTests
         if (string.IsNullOrWhiteSpace(sprite)) return false;
         var texture = SpriteCatalog.TextureOf(sprite);
         if (string.IsNullOrWhiteSpace(texture)) return false;
+        if (texture.StartsWith(FlagDesignCatalog.TexturePrefix, StringComparison.Ordinal))
+        {
+            if (SpriteCatalog.ActiveDesign(sprite) is not { } design) return false;
+            var missing = false;
+            var badge = design.Render(24, key => { if (!SpriteCatalog.Has(key)) missing = true; return null; });
+            return !missing && badge.Height == 24 && badge.Pixels.Any(b => b != 0);
+        }
         var physical = texture.StartsWith("res://game/", StringComparison.Ordinal)
             ? Path.Combine(GameDataLoader.DataFolder(), texture["res://game/".Length..]) : texture;
         return File.Exists(physical);

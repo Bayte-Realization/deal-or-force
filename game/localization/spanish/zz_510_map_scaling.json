@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "Automático",
+  "map.upscale.help": "Por debajo del 100 %, el modo automático usa FSR 1 en Forward+ y filtrado bilineal en los demás casos. Las opciones en gris requieren otro renderizador, motor o GPU. Con el controlador, el mapa queda al 100 %. Activa RSR o NIS en el controlador y baja la resolución de pantalla.",
+  "map.upscale.driver": "Controlador · RSR / NIS",
+  "map.upscale.nis_strength": "Nitidez NIS",
+  "map.upscale.nis_help": "En PC, NIS escala el mapa del 50 al 100 %. El texto y los menús conservan la resolución completa.",
+  "map.upscale.unavailable": "No disponible con este renderizador, motor o GPU.",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

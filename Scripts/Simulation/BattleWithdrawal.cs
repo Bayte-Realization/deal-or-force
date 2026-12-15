@@ -207,7 +207,7 @@ public static partial class Warfare
             if (defenders.Count == 0)
             {
                 var occupied = war is not null && Capture(campaign, war, battle.ProvinceId,
-                    battle.AttackerId, attackers, defenders, "defenders withdrew");
+                    battle.AttackerId, attackers, defenders, "defenders withdrew", out _);
                 Close(campaign, battle, battle.AttackerId,
                     occupied ? "Defenders withdrew" : "Support ended; province not occupied");
             }

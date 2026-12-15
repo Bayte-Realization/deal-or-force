@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "Otomatik",
+  "map.upscale.help": "%100 altında otomatik ayar Forward+ ile FSR 1, diğer durumlarda çift doğrusal filtre kullanır. Gri seçenekler başka bir işleyici, motor veya GPU gerektirir. Sürücü modunda harita %100 kalır. Sürücüden RSR veya NIS’i aç ve ekran çözünürlüğünü düşür.",
+  "map.upscale.driver": "Sürücü · RSR / NIS",
+  "map.upscale.nis_strength": "NIS keskinliği",
+  "map.upscale.nis_help": "PC’de NIS haritayı %50–100 arasında ölçekler. Metin ve menüler tam çözünürlükte kalır.",
+  "map.upscale.unavailable": "Bu işleyici, motor veya GPU ile kullanılamıyor.",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

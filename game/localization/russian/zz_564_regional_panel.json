@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Регионы и коалиция",
+  "regional_ui.search": "Найти регион",
+  "regional_ui.employment": "Расчётная занятость",
+  "regional_ui.pending": "Региональные отчёты ещё готовятся. Первый политический обзор обычно проходит в течение недели.",
+  "regional_ui.reply": "Дней на ответ · {0}",
+  "regional_ui.review": "Дней до проверки · {0}",
+  "regional_ui.partner": "Партнёр по коалиции",
+  "regional_ui.movement": "Местное движение",
+  "regional_ui.trust": "Оценка правительства",
+  "regional_ui.history": "Для графика нужны два замера.",
+  "regional_ui.delta": "Изменение · {0} п. п.",
+  "regional_ui.months": "Замеров · {0}",
+  "regional_ui.neutral": "0 — нейтральная оценка"
+}

@@ -1,3 +1,5 @@
+# 15 December 2026, owner-approved. Allied control and peace negotiations. Previous file: archive/2026-12-15-services/2024-seed42-365.txt. See docs/WORKSHOP_MAP_2026_12_15_RU.md.
+# 15 December 2026, owner-approved. Regional staffing and GDP calibration. Previous file: archive/2026-12-14/2024-seed42-365.txt. See docs/SERVICE_STAFFING_2026_12_15_RU.md.
 # Step E0 reference (docs/ERAS_AND_CHARACTERS_DESIGN_RU.md §11, docs/ERAS_BASELINES_RU.md): the 2024 scenario, seed 42, measured on 7 December 2026 at work/cores 7446b0ec.
 # Rechecked on 8 December 2026 at d071262f (the Antigravity merge): GOLDEN_OK, 14 of 14.
 # Check:  dotnet run -c Release --project Tools/SimBench -- 365 42 --fingerprint 365 --expect Tools/SimBench/reference/2024-seed42-365.txt
@@ -9,17 +11,17 @@
 # Read again on 8 December 2026 after work/bughunt-0101 batches 1-3 were merged (Kosovo's politics row filed as KOS instead of XKX moves day 0; the priced cheque to a human seat, Deals.cs / AiDealTerms.cs, moves day 30 on; the HOU ruler duplicate removed): every FINGERPRINT line, WORLD and GROUPS moved; with those four files put back the previous lines come back bit for bit.
 # Read again on 8 December 2026 after work/influence-0103 steps 9-12 (foreign sway: stakes and the passive base, programmes, the seam with parties, thresholds and influence asks) were merged into work/cores: day 0 is unchanged, day 30 on moves; with ForeignSwayEnabled false the previous day-30 value comes back (proof in FingerprintPartsTests).
 # Re-blessed on 14 December 2026 for PortAlpha 0.11.0.0: organic Value-Added + Services GDP, adaptive building scale/staffing, 2024 KOR tax restoration (BUG_HUNT #24), Ganghwa Island topology repair (20893, BUG_HUNT #30), nuclear warheads & cooldowns, and WarRevision synchronization on JoinWar. Prior 0.10.2.2 day 0 / day 30 / day 365: 2172464687444251871 / 16934128720877748386 / 9489945285918556826.
-FINGERPRINT day 0: 11798142742401322728 (without the retirement clock 11798142742401322728; without the popularity of ideologies 11798142742401322728)
-FINGERPRINT day 30: 2717664562130306072 (without the retirement clock 2717664562130306072; without the popularity of ideologies 13973101182263168363)
-FINGERPRINT day 60: 7224628848645864556 (without the retirement clock 5129212877843135742; without the popularity of ideologies 17881644082718467610)
-FINGERPRINT day 90: 16910073541982057517 (without the retirement clock 4404918261473700143; without the popularity of ideologies 9873073422624107509)
-FINGERPRINT day 120: 1480439966312904359 (without the retirement clock 12576438523437123269; without the popularity of ideologies 17194849480757445759)
-FINGERPRINT day 150: 10035996863641880700 (without the retirement clock 10207241766744149334; without the popularity of ideologies 6110758392590630767)
-FINGERPRINT day 180: 12120873898966597118 (without the retirement clock 10866796416474356008; without the popularity of ideologies 1546069424990611757)
-FINGERPRINT day 210: 13686777637639565044 (without the retirement clock 12658758481297941017; without the popularity of ideologies 4377978426662837085)
-FINGERPRINT day 240: 6010004521517565250 (without the retirement clock 774924467268844707; without the popularity of ideologies 8962878130666679784)
-FINGERPRINT day 270: 4895933660558777663 (without the retirement clock 11784283809919791785; without the popularity of ideologies 13203481990948630473)
-FINGERPRINT day 300: 15930074967791234777 (without the retirement clock 15167118985549803703; without the popularity of ideologies 17897338755032586963)
-FINGERPRINT day 330: 1445369400961618334 (without the retirement clock 10654458774809264426; without the popularity of ideologies 9739560286800252384)
-FINGERPRINT day 360: 12952570691304698835 (without the retirement clock 3954063131597797024; without the popularity of ideologies 15680830160146390511)
-FINGERPRINT day 365: 16640559629949985225 (without the retirement clock 5786340047398984490; without the popularity of ideologies 13874881227185251718)
+FINGERPRINT day 0: 13823265713059883506 (without the retirement clock 13823265713059883506; without the popularity of ideologies 13823265713059883506)
+FINGERPRINT day 30: 14796443076527986576 (without the retirement clock 14796443076527986576; without the popularity of ideologies 1886623349994883219)
+FINGERPRINT day 60: 10447655933033967728 (without the retirement clock 8767735591816896850; without the popularity of ideologies 6705475675279030574)
+FINGERPRINT day 90: 14446753428031003264 (without the retirement clock 10059411240301079678; without the popularity of ideologies 8505552685395560331)
+FINGERPRINT day 120: 785808373378568103 (without the retirement clock 12596206263245255597; without the popularity of ideologies 10840483160922068782)
+FINGERPRINT day 150: 9819331398075270342 (without the retirement clock 16584690589914249044; without the popularity of ideologies 17440073018898791255)
+FINGERPRINT day 180: 8150460525574086211 (without the retirement clock 8218056626774900277; without the popularity of ideologies 9727825526436714947)
+FINGERPRINT day 210: 9141100902046394609 (without the retirement clock 3232195894320041540; without the popularity of ideologies 9152161439603318485)
+FINGERPRINT day 240: 17967480135100416214 (without the retirement clock 5052733760965185491; without the popularity of ideologies 12966674731984575250)
+FINGERPRINT day 270: 4120848296011246663 (without the retirement clock 17449047903721034589; without the popularity of ideologies 7765998298164147296)
+FINGERPRINT day 300: 3428078372438223757 (without the retirement clock 15364485951392225811; without the popularity of ideologies 17455837946785185235)
+FINGERPRINT day 330: 2015181576493513725 (without the retirement clock 44504340932561580; without the popularity of ideologies 17004886095386607949)
+FINGERPRINT day 360: 504794408686785957 (without the retirement clock 6364879021359534043; without the popularity of ideologies 4497147578051368477)
+FINGERPRINT day 365: 8879070775418108489 (without the retirement clock 5252438750011429031; without the popularity of ideologies 12601830173217013005)

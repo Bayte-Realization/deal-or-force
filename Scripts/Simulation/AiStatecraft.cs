@@ -590,7 +590,7 @@ public static partial class AiStatecraft
             // Phase 2: apply actions sequentially in strictly ascending Nation.Id order.
             var mutatedNations = _mutatedNationsScratch ??= new HashSet<int>();
             mutatedNations.Clear();
-            var mutatedPairs = _mutatedPairsScratch ??= new HashSet<long>();
+            var mutatedPairs = _mutatedPairsScratch ??= new HashSet<long>(PairKeyComparer.Instance);
             mutatedPairs.Clear();
             var worldInvalidated = false;
 
@@ -715,7 +715,7 @@ public static partial class AiStatecraft
         if (entry.IsHuman)
         {
             if (entry.EconomyDue)
-                using (SimProfiler.Measure("  ai:delegated")) Delegation.Tick(campaign, nation);
+                using (SimProfiler.Measure("  ai:delegated")) Delegation.Tick(campaign, nation, scheduled: true);
             // The foreign ministry keeps the same weekly round as everybody else's.
             if (entry.DiplomacyDue)
                 using (SimProfiler.Measure("  ai:delegated"))

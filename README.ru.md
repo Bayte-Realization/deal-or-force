@@ -6,9 +6,9 @@
 Играть можно за любую страну на карте. Остальными управляет компьютер, и в большинстве действий
 он отдаёт те же команды, что и игрок; [оставшиеся различия](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
 убираются по одному, и первыми — те, что касаются мира. Второй мир открывается 1 января 1986 года, в последние
-годы холодной войны. Версия **PortAlpha 0.11.0.0**.
+годы холодной войны. Версия **PortAlpha 0.11.8.4**.
 
-[![PortAlpha 0.11.0.0](https://img.shields.io/badge/PortAlpha-0.11.0.0-2f6fb3)](docs/CHANGELOG_0.11.0.0_RU.md)
+[![PortAlpha 0.11.8.4](https://img.shields.io/badge/PortAlpha-0.11.8.4-2f6fb3)](docs/CHANGELOG_0.11.8.4_RU.md)
 [![Движок](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -35,7 +35,9 @@
 - **Android**: сборки в магазинах пока нет. Проект сборки для телефона —
   [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); на телефоне
   игра работает на CoreCLR.
-- Что изменилось: [список изменений PortAlpha 0.11.0.0](docs/CHANGELOG_0.11.0.0_RU.md) (Godot 4.8 stable,
+- В [PortAlpha 0.11.8.4](docs/CHANGELOG_0.11.8.4_RU.md) можно опробовать старты 1619 и 1854 года,
+  региональные соглашения, исторические знамёна и новые шрифты карты и лаунчера.
+- Ранее вышли [список изменений PortAlpha 0.11.0.0](docs/CHANGELOG_0.11.0.0_RU.md) (Godot 4.8 stable,
   экономика, которая считает добавленную стоимость и услуги, ядерные удары по любой армии и любому региону, более
   лёгкая и быстрая игра на телефоне, миры на тысячу стран, Ливан в войне с первого дня 1986 года),
   [список изменений PortAlpha 0.10.2.2](docs/CHANGELOG_0.10.2.2_RU.md) («Стандартная» карта снова

@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "Staff handle recruitment and replacements",
+  "staff.recruit.off": "Delegate recruitment and replacements",
+  "staff.recruit.detail": "The staff recruit and replace losses within the budget. Reducing the force requires separate permission.",
+  "staff.release.on": "Peacetime demobilisation allowed",
+  "staff.release.off": "Allow peacetime demobilisation",
+  "staff.release.detail": "In peacetime the staff may reduce a surplus the treasury cannot afford. This permission starts off, including in older saves.",
+  "staff.treasury.detail": "The treasury can borrow and restructure debt in financial distress.",
+  "staff.backing.detail": "Backing movements abroad requires both intelligence and cabinet delegation.",
+  "staff.command.detail": "This also covers training, doctrine selection and isolated groups.",
+  "staff.all.detail": "Delegating everything also allows peacetime demobilisation. You can revoke it separately."
+}

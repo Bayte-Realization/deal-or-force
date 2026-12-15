@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Карта и интерфейс",
+  "studio.atlas.hint": "В выбранный мод попадут только изменения. Чтобы увидеть карту, перезагрузи мод.",
+  "studio.atlas.terrain": "Рельеф и цвета карты",
+  "studio.atlas.colours": "Палитра интерфейса",
+  "studio.atlas.revert": "Отменить правки",
+  "studio.atlas.sample": "Образец текста · 1 250",
+  "studio.atlas.relief_shading": "Светотень рельефа",
+  "studio.atlas.relief_strength": "Выраженность склонов",
+  "studio.atlas.detail_strength": "Детализация поверхности",
+  "studio.atlas.political_opacity": "Непрозрачность цвета стран",
+  "studio.atlas.relief_color_opacity": "Непрозрачность цвета рельефа",
+  "studio.atlas.terrain_blend_texels": "Смешивание типов местности"
+}

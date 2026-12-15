@@ -103,22 +103,22 @@ public sealed partial class Campaign
 /// </summary>
 public static class PopulationFolding
 {
+    internal struct CultureCount
+    {
+        internal long People;
+        internal long Largest;
+        internal int Slot;
+    }
+
     /// <summary>What a cycle's regions need to know about the world before any of them is folded.</summary>
     internal sealed class Shield
     {
         public int Day = -1;
         public int Regions = -1;
         /// <summary>People of each culture in the world, and the map index of the region its largest group lives in.</summary>
-        public readonly Dictionary<string, (long People, long Largest, int Anchor)> World = new(StringComparer.OrdinalIgnoreCase);
-        /// <summary>The same for each of <see cref="WorldParts"/> runs of regions, counted side by side and added up in order.</summary>
-        public readonly Dictionary<string, (long People, long Largest, int Anchor)>[] Parts = NewParts();
-
-        private static Dictionary<string, (long People, long Largest, int Anchor)>[] NewParts()
-        {
-            var parts = new Dictionary<string, (long People, long Largest, int Anchor)>[WorldParts];
-            for (var part = 0; part < parts.Length; part++) parts[part] = new(StringComparer.OrdinalIgnoreCase);
-            return parts;
-        }
+        public readonly Dictionary<string, (long People, long Largest, int Anchor, int Slot)> World = new(StringComparer.OrdinalIgnoreCase);
+        internal CultureCount[] Counts = Array.Empty<CultureCount>();
+        internal ushort[] Order = Array.Empty<ushort>();
         /// <summary>The peoples of living movements that stand in a region, by map index.</summary>
         public readonly Dictionary<int, List<MovementDefinition>> Movements = new();
         public readonly List<List<MovementDefinition>> Spare = new();
@@ -126,8 +126,6 @@ public static class PopulationFolding
         public readonly Dictionary<int, List<Nation>> Homes = new();
         public readonly List<List<Nation>> SpareHomes = new();
     }
-
-    private const int WorldParts = 8;
 
     // Per campaign: two worlds in one process must not share a day's answers (the tests run several).
     private static readonly ConditionalWeakTable<Campaign, Shield> Shields = new();
@@ -157,20 +155,7 @@ public static class PopulationFolding
         if (shield.Day == campaign.ElapsedDays && shield.Regions == campaign.States.Count) return shield;
         shield.Day = campaign.ElapsedDays;
         shield.Regions = campaign.States.Count;
-        shield.World.Clear();
-        // Every group in the world is read here, and the groups lie all over memory: the walk is split into runs of
-        // regions, each counted into a table of its own, and the tables are added up in the regions' order.
-        DeterministicParallel.For(campaign, 0, WorldParts, part => CountWorld(campaign, shield.Parts[part], part), minItems: 2);
-        foreach (var part in shield.Parts)
-        {
-            foreach (var (name, counted) in part)
-            {
-                ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(shield.World, name, out var known);
-                if (!known) entry.Anchor = -1;
-                entry.People += counted.People;
-                if (counted.Largest > entry.Largest) { entry.Largest = counted.Largest; entry.Anchor = counted.Anchor; }
-            }
-        }
+        CountWorld(soa, campaign.States, shield);
         foreach (var list in shield.Movements.Values) { list.Clear(); shield.Spare.Add(list); }
         shield.Movements.Clear();
         foreach (var nation in campaign.ActiveNations)
@@ -207,49 +192,66 @@ public static class PopulationFolding
         return shield;
     }
 
-    /// <summary>One run of regions: the people of each culture in it, and the region of its largest group.</summary>
-    private static void CountWorld(Campaign campaign, Dictionary<string, (long People, long Largest, int Anchor)> world, int part)
+    // Each positive row is visited once, in state order. Translate IDs into
+    // names only once per distinct ID, preserving the original dictionary's
+    // case-insensitive aliases and earliest-slot tie break.
+    internal static void CountWorld(PopulationSoA soa, IReadOnlyList<ScenarioState> states, Shield shield)
     {
+        var world = shield.World;
         world.Clear();
-        var soa = campaign.Population;
-        var count = campaign.States.Count;
-        var end = (int)((part + 1L) * count / WorldParts);
-        var cIds = soa.RawCultureId;
-        var sizes = soa.RawSize;
-        for (var index = (int)((long)part * count / WorldParts); index < end; index++)
+        var cultureCount = Math.Min(soa.Cultures.Count, 65536);
+        if (cultureCount == 0 || soa.LiveCount == 0) return;
+        if (shield.Counts.Length < cultureCount)
         {
-            if (!soa.TryGetStateSlice(index, out var off, out var len) || len == 0) continue;
-            var mapIndex = campaign.States[index].MapIndex;
-            // Neighbouring groups hold the same culture id: accumulate runs cleanly without allocating strings.
-            var hasRun = false;
-            ushort runId = 0;
-            string runName = null;
-            long people = 0, largest = 0;
-            for (var g = 0; g <= len; g++)
+            var capacity = Math.Max(cultureCount, Math.Min(65536, shield.Counts.Length * 2));
+            shield.Counts = new CultureCount[capacity];
+            shield.Order = new ushort[capacity];
+        }
+        var counts = shield.Counts.AsSpan(0, cultureCount);
+        var order = shield.Order.AsSpan(0, cultureCount);
+        int seen = CountManaged(soa, counts, order);
+        for (int i = 0; i < seen; i++)
+        {
+            var id = order[i];
+            ref var tally = ref counts[id];
+            ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(
+                world, soa.GetCulture(id), out var known);
+            entry.People = unchecked(entry.People + tally.People);
+            if (!known || tally.Largest > entry.Largest ||
+                (tally.Largest == entry.Largest && tally.Slot < entry.Slot))
             {
-                var sz = g < len ? sizes[off + g] : 0L;
-                var cid = g < len ? cIds[off + g] : (ushort)0;
-                if (g < len && sz <= 0) continue;
-                if (g < len && hasRun && cid == runId)
-                {
-                    people += sz;
-                    if (sz > largest) largest = sz;
-                    continue;
-                }
-                if (hasRun && runName is not null)
-                {
-                    ref var entry = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrAddDefault(world, runName, out var known);
-                    if (!known) entry.Anchor = -1;
-                    entry.People += people;
-                    if (largest > entry.Largest) { entry.Largest = largest; entry.Anchor = mapIndex; }
-                }
-                if (g >= len) break;
-                hasRun = true;
-                runId = cid;
-                runName = soa.GetCulture(cid);
-                people = largest = sz;
+                entry.Largest = tally.Largest;
+                entry.Slot = tally.Slot;
+                entry.Anchor = states[tally.Slot].MapIndex;
             }
         }
+    }
+
+    internal static int CountManaged(PopulationSoA soa, Span<CultureCount> counts, Span<ushort> order)
+    {
+        counts.Clear();
+        int seen = 0;
+        var ids = soa.CultureId;
+        var sizes = soa.Size;
+        for (int slot = 0; slot < soa.StateCount; slot++)
+        {
+            soa.TryGetStateSlice(slot, out var off, out var len);
+            var cultures = ids.Slice(off, len);
+            var population = sizes.Slice(off, len);
+            for (int i = 0; i < len; i++)
+            {
+                long size = population[i];
+                if (size <= 0) continue;
+                ushort id = cultures[i] < counts.Length ? cultures[i] : (ushort)0;
+                ref var tally = ref counts[id];
+                tally.People = unchecked(tally.People + size);
+                if (size <= tally.Largest) continue;
+                if (tally.Largest == 0) order[seen++] = id;
+                tally.Largest = size;
+                tally.Slot = slot;
+            }
+        }
+        return seen;
     }
 
     /// <summary>Whether a people is one this country is for: its own by the catalogue or by its founding, or the one it declares.</summary>

@@ -93,6 +93,133 @@ static class CoalitionAdvanceTests
             Check(c.ProvinceMap.ProvinceToNation[2] == Atk,
                 "walking in occupies the province; it does not change its owner");
         }
+        FrontControl();
+    }
+
+    static void FrontControl()
+    {
+        var c = Fixture(out var war, occupied: false);
+        c.Date = new GameDate(1986, 1, 1);
+        var guest = Unit(c, 10, 2, 6);
+        Advance(c, guest, 2);
+        Check(c.ProvinceController[2] == Def && c.ProvinceMap.ProvinceToNation[2] == Atk &&
+              war.OriginalController[2] == Atk, "advance from partner's ground credits it without changing title or peace history");
+        Advance(c, guest, 3);
+        Check(c.ProvinceController[3] == Def && c.ProvinceMap.ProvinceToNation[3] == Atk &&
+              war.OriginalController[3] == Atk, "the next advance continues from the partner's occupation");
+
+        foreach (var year in new[] { 1619, 1854, 1913, 1914, 2024 })
+        {
+            c = Fixture(out _, occupied: false);
+            c.Date = new GameDate(year, 1, 1);
+            c.SetProvinceController(6, Aly);
+            Advance(c, Unit(c, 10, 2, 6), 2);
+            Check(c.ProvinceController[2] == (year < 1914 ? Aly : Def),
+                $"in {year} the ally owning the departure province counts only on continuous fronts");
+        }
+
+        c = Fixture(out _, occupied: false);
+        c.EraNorms.Enable(1854, followCalendar: false);
+        Advance(c, Unit(c, 10, 2, 6), 2);
+        Check(c.ProvinceController[2] == Aly, "a scenario with early norms overrides the modern calendar");
+        c = Fixture(out _, occupied: false);
+        c.Date = new GameDate(1854, 1, 1);
+        c.EraNorms.Enable(1986, followCalendar: false);
+        Advance(c, Unit(c, 10, 2, 6), 2);
+        Check(c.ProvinceController[2] == Def, "advanced norms can bring a continuous front early");
+
+        c = Fixture(out _, occupied: false);
+        c.EraNorms.ScheduleTransition(1854, 1914, c.ElapsedDays, 4);
+        guest = Unit(c, 10, 2, 6);
+        Advance(c, guest, 2);
+        Check(c.ProvinceController[2] == Aly, "a transition starts under the earlier rule");
+        typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours)).SetValue(c, c.ElapsedHours + 4 * 24L);
+        c.SetProvinceController(2, Def); // The partner takes over this occupation.
+        Advance(c, guest, 3);
+        Check(c.ProvinceController[3] == Def, "the same campaign adopts front continuity when its transition completes");
+
+        c = Fixture(out war, occupied: false);
+        var third = AddPartner(c);
+        war.DefenderAllies.Add(third.Id);
+        CampaignDiplomacy.Get(c, 0, third.Id).Stance = DiplomaticStance.AtWar;
+        c.SetProvinceController(6, (ushort)third.MapIndex);
+        Advance(c, Unit(c, 10, 2, 6), 2);
+        Check(c.ProvinceController[2] == third.MapIndex, "the allied controller comes before a different allied owner");
+
+        c = Fixture(out _, occupied: false);
+        third = AddPartner(c);
+        CampaignDiplomacy.Get(c, 2, third.Id).MilitaryAccessByB = true;
+        c.ProvinceMap.ProvinceToNation[6] = (ushort)third.MapIndex;
+        c.SetProvinceController(6, (ushort)third.MapIndex);
+        Advance(c, Unit(c, 10, 2, 6), 2);
+        Check(c.ProvinceController[2] == Aly, "transit permission alone gives a neutral host no occupation");
+
+        c = Fixture(out _, occupied: false);
+        third = AddPartner(c);
+        c.ProvinceMap.ProvinceToNation[2] = (ushort)third.MapIndex;
+        Advance(c, Unit(c, 10, 2, 6), 2);
+        Check(c.ProvinceController[2] == third.MapIndex, "a liberated neutral owner keeps control without granting access");
+
+        c = Fixture(out _);
+        c.SetProvinceController(5, Aly);
+        Advance(c, Unit(c, 10, 1, 5), 4);
+        Check(c.ProvinceController[4] == Def, "liberating one's own province takes priority over an ally at the source");
+
+        c = Fixture(out war, occupied: false);
+        var landed = Unit(c, 10, 2, 2);
+        Warfare.LandInvasion(c, war, 2, new[] { landed });
+        Check(c.ProvinceController[2] == Aly, "a landing has no allied departure province");
+
+        foreach (var reverse in new[] { false, true })
+        {
+            c = Fixture(out _, occupied: false);
+            var fromPartner = Unit(c, 10, 2, 6);
+            var fromHome = Unit(c, 20, 2, 1);
+            EnterVacatedBattle(c, reverse ? fromHome : fromPartner, reverse ? fromPartner : fromHome);
+            Check(c.ProvinceController[2] == Def && fromPartner.ProvinceId == 2 && fromHome.ProvinceId == 2,
+                "multiple directions choose the same source regardless of join order: " + reverse);
+        }
+        c = Fixture(out _, occupied: false);
+        var support = Unit(c, 10, 2, 6);
+        support.SupportOnly = true;
+        EnterVacatedBattle(c, support, Unit(c, 20, 2, 1));
+        Check(c.ProvinceController[2] == Aly && support.ProvinceId == 6,
+            "a supporting formation neither moves in nor chooses the controller");
+    }
+
+    static Nation AddPartner(Campaign c)
+    {
+        var nation = new Nation { Tag = "OTH", MapIndex = 504, Population = 1_000_000, Gdp = 60,
+            Treasury = 60, OutputScale = 1, Stability = .8f, WarSupport = 1 };
+        c.AddNation(nation);
+        return nation;
+    }
+
+    static void Advance(Campaign c, Army army, int target)
+    {
+        var origin = army.ProvinceId;
+        if (army.ReadyDay > c.ElapsedDays)
+            typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours)).SetValue(c, 24L * army.ReadyDay);
+        army.OrderKind = ArmyOrder.AdvanceFront;
+        army.OrderProvinceId = target;
+        army.DirectOrder = army.PlanActive = true;
+        army.AssignedWarId = 0;
+        c.StepOpensNewDay = false;
+        for (var i = 0; i < 240 && army.ProvinceId == origin; i++) Warfare.Tick(c);
+        Check(army.ProvinceId == target, $"the advance actually moved from {origin} to {target}");
+    }
+
+    static void EnterVacatedBattle(Campaign c, Army first, Army second)
+    {
+        var battle = new LandBattle { Id = c.NextBattleId++, WarId = 0, ProvinceId = 2,
+            AttackerId = first.NationId, DefenderId = 0, StartedDay = c.ElapsedDays };
+        c.Battles.Add(battle);
+        first.BattleId = second.BattleId = battle.Id;
+        battle.Attackers.Add(first.Id);
+        battle.Attackers.Add(second.Id);
+        c.StepOpensNewDay = true;
+        Warfare.Tick(c);
+        Check(battle.Ended, "a vacated battle resolves on the simulation tick");
     }
 
     static Campaign Fixture(out StrategicWar war, bool occupied = true)

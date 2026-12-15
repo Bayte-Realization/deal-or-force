@@ -102,7 +102,7 @@ internal sealed class AtWarIndex
 /// </summary>
 internal sealed class TerritorialDisputeIndex
 {
-    private readonly HashSet<long> _pairs = new(128);
+    private readonly HashSet<long> _pairs = new(128, PairKeyComparer.Instance);
     private readonly Dictionary<string, List<int>> _nationsByTag = new(256, StringComparer.OrdinalIgnoreCase);
     private readonly List<List<int>> _tagListsPool = new(256);
     private readonly Dictionary<int, List<int>> _originHolders = new(256);

@@ -1,0 +1,13 @@
+{
+  "RegionalPoliticsEnabled": true,
+  "RegionalReviewDays": 28,
+  "RegionalJobShock": 0.025,
+  "RegionalJobsGap": 0.06,
+  "RegionalAnswerDays": 42,
+  "RegionalAgreementDays": 182,
+  "RegionalAppealPause": 120,
+  "RegionalReliefShare": 0.0025,
+  "RegionalPactPoints": 8,
+  "RegionalElectoralWeight": 0.14,
+  "RegionalMonthlyRetention": 0.96
+}

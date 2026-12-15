@@ -104,7 +104,59 @@ static class PeopleIndexNamesTests
         Drain(owned);
         Check(MovementRules.PeopleIndexBuilds(owned) == 3 && MovementRules.PopulationStamp(owned) == stamp, "a day in which nobody changed builds nothing");
 
+        MixedPatchesPreserveRows();
         Console.WriteLine($"PEOPLE_INDEX_NAMES {_passed} PASS");
+    }
+
+    static void MixedPatchesPreserveRows()
+    {
+        var world = World(own: false);
+        var states = world.States.OrderBy(state => state.MapIndex).ToArray();
+        void Set(int index, params string[] cultures)
+        {
+            var state = states[index];
+            state.PopulationGroups.Clear();
+            state.Population = 0;
+            foreach (var culture in cultures)
+            {
+                var size = 10 + index + state.PopulationGroups.Count;
+                state.PopulationGroups.Add(new PopulationGroup { Culture = culture, Religion = "sunni", Size = size });
+                state.Population += size;
+            }
+        }
+
+        for (var i = 0; i < states.Length; i++) Set(i, "kurd", "arab");
+        Drain(world);
+        var faith = world.MovementPeople.ByReligionBuckets["sunni"];
+        var people = world.MovementPeople.ByCultureRegions["kurd"];
+        void Verify(string label)
+        {
+            Advance(world);
+            Drain(world);
+            Check(ReferenceEquals(faith, world.MovementPeople.ByReligionBuckets["sunni"]) &&
+                  ReferenceEquals(people, world.MovementPeople.ByCultureRegions["kurd"]), label + ": both lists are reused");
+            var expected = states.Select(state => new CultureRegionBucket(state, state.PopulationGroups
+                .Where(group => string.Equals(group.Culture, "kurd", StringComparison.OrdinalIgnoreCase))
+                .Sum(group => group.Size))).Where(row => row.Size > 0);
+            Check(people.SequenceEqual(expected), label + ": culture rows stay in map order, with the right sizes");
+            RowsAgree(world, label);
+            CountsAgree(world, label);
+        }
+
+        Set(0, "arab", "kurd"); // Same row count, new sizes before the first shift.
+        Set(3, "kurd");
+        Set(6, "arab", "kurd", "zaza");
+        Set(18);
+        Set(24, "arab", "zaza");
+        Set(31, "kurd", "arab", "KURD");
+        Verify("shrink, grow and remove with an untouched suffix");
+
+        Set(0, "kurd", "arab", "persian");
+        Set(3, "kurd", "arab");
+        Set(6, "kurd");
+        Set(18, "Kurd");
+        Set(states.Length - 1);
+        Verify("grow at the front, reinsert in the middle and remove the last region");
     }
 
     static void CountsAgree(Campaign campaign, string label)

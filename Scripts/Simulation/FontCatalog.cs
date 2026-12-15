@@ -7,32 +7,25 @@ using System.Threading;
 
 namespace DealOrForce.Simulation;
 
-/// <summary>
-/// Which typeface the interface is set in.
-///
-/// The base game declares none and uses the engine's own, which covers the two languages
-/// it ships in. That is the whole reason this folder has to exist anyway: a mod adding a
-/// language the default face has no glyphs for - Chinese, Japanese, Arabic, Hindi - can
-/// translate every string in the game and still render a screen of empty boxes, and there
-/// was no way to supply a font without forking the interface.
-///
-/// A role is a name the interface asks for, not a file. There is one today, `ui.default`,
-/// and adding a second means the interface has a second thing to ask for - not that this
-/// table grew a field.
-/// </summary>
+/// <summary>Layered typefaces for the interface, map and launcher. A mod can
+/// set one face for everything and then specialise the roles it cares about.</summary>
 public static class FontCatalog
 {
     /// <summary>One declared face.</summary>
     public readonly struct Face
     {
-        public Face(string role, string file, string[] families = null)
+        public Face(string role, string file, string[] families = null, float scale = 1, string physicalFile = "")
         {
+            Scale = scale;
+            PhysicalFile = physicalFile;
             Role = role ?? "";
             File = file ?? "";
             Families = families ?? Array.Empty<string>();
         }
 
         public string Role { get; }
+        public string PhysicalFile { get; }
+        public float Scale { get; }
 
         /// <summary>The resolved path, ready for the engine to load.</summary>
         public string File { get; }
@@ -75,6 +68,12 @@ public static class FontCatalog
     public static string FileOf(string role) =>
         !string.IsNullOrEmpty(role) && Volatile.Read(ref _state).Faces.TryGetValue(role, out var face) ? face.File : "";
 
+    public static string PhysicalFileOf(string role) =>
+        !string.IsNullOrEmpty(role) && Volatile.Read(ref _state).Faces.TryGetValue(role, out var face) ? face.PhysicalFile : "";
+
+    public static float ScaleOf(string role) =>
+        !string.IsNullOrEmpty(role) && Volatile.Read(ref _state).Faces.TryGetValue(role, out var face) ? face.Scale : 1f;
+
     public static string[] FamiliesOf(string role) =>
         !string.IsNullOrEmpty(role) && Volatile.Read(ref _state).Faces.TryGetValue(role, out var face)
             ? face.Families
@@ -99,7 +98,7 @@ public static class FontCatalog
             var faces = new Dictionary<string, Face>(StringComparer.OrdinalIgnoreCase);
             if (root is not null)
                 DataCatalogLoader.LoadTree("fonts", root, null,
-                    (json, origin) => MergeInto(faces, json, "res://game/fonts", origin, null), null);
+                    (json, origin) => MergeInto(faces, json, "res://game/fonts", origin, null, root), null);
             Volatile.Write(ref _state, new Snapshot(
                 faces, baseLoaded: true, dirtyFromOverlay: false, loadedKey: cacheKey));
         }
@@ -116,7 +115,7 @@ public static class FontCatalog
             var current = Volatile.Read(ref _state);
             var faces = new Dictionary<string, Face>(current.Faces, StringComparer.OrdinalIgnoreCase);
             DataCatalogLoader.LoadTree("fonts", directory, errors,
-                (json, origin) => MergeInto(faces, json, assetRoot, origin, errors),
+                (json, origin) => MergeInto(faces, json, assetRoot, origin, errors, directory),
                 () => loadedAny = true);
             Volatile.Write(ref _state, new Snapshot(
                 faces, current.BaseLoaded, dirtyFromOverlay: true, current.LoadedKey));
@@ -135,9 +134,11 @@ public static class FontCatalog
             Volatile.Write(ref _state, new Snapshot(
                 faces, current.BaseLoaded, dirtyFromOverlay: true, current.LoadedKey));
         }
+        Changed?.Invoke();
     }
 
-    private static void MergeInto(Dictionary<string, Face> faces, string json, string assetRoot, string origin, List<string> errors)
+    private static void MergeInto(Dictionary<string, Face> faces, string json, string assetRoot, string origin,
+        List<string> errors, string directory = null)
     {
         using var document = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
         var root = document.RootElement;
@@ -151,41 +152,81 @@ public static class FontCatalog
         if (root.TryGetProperty("fonts", out var declared) && declared.ValueKind == JsonValueKind.Object)
             body = declared;
 
-        foreach (var declaration in body.EnumerateObject())
+        // A more specific declaration wins within a file regardless of JSON order.
+        // Later files and enabled packages still layer in the normal load order.
+        foreach (var declaration in body.EnumerateObject().OrderBy(d => d.Name == "*" ? 0 :
+                     d.Name.EndsWith(".*", StringComparison.Ordinal) ? 1 : 2))
         {
-            var role = declaration.Name;
+            var selector = declaration.Name;
             var value = declaration.Value;
+            if (selector == "*" || selector.EndsWith(".*", StringComparison.Ordinal))
+            {
+                var prefix = selector[..^1];
+                var keys = faces.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();
+                foreach (var key in keys) Apply(key, value);
+            }
+            else
+            {
+                Apply(selector, value);
+                // Old map themes used map.cities for all place names. An explicit
+                // map group or either new role switches to independent lettering.
+                if (selector == "map.cities" && !body.TryGetProperty("map.*", out _) &&
+                    !body.TryGetProperty("*", out _) && !body.TryGetProperty("map.regions", out _) &&
+                    !body.TryGetProperty("map.rivers", out _) &&
+                    !(value.ValueKind == JsonValueKind.Object && value.TryGetProperty("scale", out _)))
+                {
+                    Apply("map.regions", value);
+                    Apply("map.rivers", value);
+                }
+            }
+        }
 
-            if (value.ValueKind == JsonValueKind.Object && GameDataLoader.IsRemoved(value, $"{origin}:{role}"))
+        void Apply(string role, JsonElement value)
+        {
+            var obj = value.ValueKind == JsonValueKind.Object;
+            if (obj && GameDataLoader.IsRemoved(value, $"{origin}:{role}"))
             {
                 faces.Remove(role);
-                continue;
+                return;
             }
 
-            if (value.ValueKind == JsonValueKind.String)
+            var path = value.ValueKind == JsonValueKind.String ? value.GetString() :
+                obj && value.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String ? file.GetString() : null;
+            var names = obj && value.TryGetProperty("system_families", out var families) && families.ValueKind == JsonValueKind.Array
+                ? families.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()).ToArray() : null;
+            var scale = 1f;
+            JsonElement number = default;
+            var sized = obj && value.TryGetProperty("scale", out number);
+            if (sized && (number.ValueKind != JsonValueKind.Number || !number.TryGetSingle(out scale) ||
+                          !float.IsFinite(scale) || scale < 0.6f || scale > 1.8f))
             {
-                faces[role] = new Face(role, GameDataLoader.ResolveAssetPath(value.GetString(), assetRoot));
-                continue;
+                errors?.Add($"{origin}: {role} scale must be between 0.6 and 1.8.");
+                return;
             }
-
-            if (value.ValueKind == JsonValueKind.Object &&
-                value.TryGetProperty("system_families", out var families) && families.ValueKind == JsonValueKind.Array)
+            if (path is null && names is null)
             {
-                var familyNames = families.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()).ToArray();
-                var fontFile = value.TryGetProperty("file", out var declaredFile) && declaredFile.ValueKind == JsonValueKind.String
-                    ? GameDataLoader.ResolveAssetPath(declaredFile.GetString(), assetRoot) : "";
-                faces[role] = new Face(role, fontFile, familyNames);
-                continue;
+                if (sized && faces.TryGetValue(role, out var prior))
+                    faces[role] = new Face(role, prior.File, prior.Families, scale, prior.PhysicalFile);
+                else errors?.Add($"{origin}: font role '{role}' is neither a path nor a declaration");
+                return;
             }
 
-            if (value.ValueKind == JsonValueKind.Object &&
-                value.TryGetProperty("file", out var file) && file.ValueKind == JsonValueKind.String)
+            path = (path ?? "").Trim().Replace('\\', '/');
+            if (path.StartsWith("fonts/", StringComparison.OrdinalIgnoreCase) &&
+                assetRoot?.TrimEnd('/', '\\').EndsWith("/fonts", StringComparison.OrdinalIgnoreCase) == true)
+                path = path[6..];
+            var physical = "";
+            if (path.Length > 0 && !path.Contains("://"))
             {
-                faces[role] = new Face(role, GameDataLoader.ResolveAssetPath(file.GetString(), assetRoot));
-                continue;
+                if (path.Contains(':') || path.StartsWith('/') || path.Split('/').Contains(".."))
+                {
+                    errors?.Add($"{origin}: font path must be relative to fonts/.");
+                    return;
+                }
+                if (!string.IsNullOrWhiteSpace(directory))
+                    physical = Path.GetFullPath(Path.Combine(directory, path));
             }
-
-            errors?.Add($"{origin}: font role '{role}' is neither a path nor a declaration");
+            faces[role] = new Face(role, GameDataLoader.ResolveAssetPath(path, assetRoot), names, scale, physical);
         }
     }
 }

@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "Nüfuz",
+  "dip.mobile.pane_list": "Ülkeler",
+  "dip.mobile.pane_dossier": "Dosya",
+  "dip.mobile.pane_actions": "Eylemler",
+  "dip.influence.disabled": "Bu dünyada dış nüfuz devre dışıdır.",
+  "dip.influence.movement_empty": "Hareketler ve devlet dışı aktörler dış nüfuz kuramaz veya alamaz.",
+  "dip.influence.no_stakes_yet": "Burada henüz hiçbir yabancı güç nüfuz sahibi değil.",
+  "dip.influence.outgoing_header": "Dış nüfuzunuz",
+  "dip.influence.outgoing_none": "Henüz hiçbir yabancı ülkede nüfuzunuz veya aktif programınız yok.",
+  "dip.influence.foreign_none": "Şu anda ülkenizde hiçbir yabancı gücün nüfuzu yok."
+}

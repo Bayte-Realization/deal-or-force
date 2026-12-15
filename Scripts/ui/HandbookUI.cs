@@ -292,7 +292,7 @@ public partial class DealOrForceGame
     {
         var done = FirstStepsDone();
         if (!done.Add(id)) return;
-        PlayerSettings.Set("first_steps_done", string.Join(",", done.OrderBy(step => step, StringComparer.Ordinal)));
+        PlayerSettings.SetDeferred("first_steps_done", string.Join(",", done.OrderBy(step => step, StringComparer.Ordinal)));
         _strategicHudFingerprint = int.MinValue;
         if (!_drawingFirstSteps) RefreshStrategicHud();
     }

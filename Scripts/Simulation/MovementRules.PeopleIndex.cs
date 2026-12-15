@@ -6,7 +6,7 @@ namespace DealOrForce.Simulation;
 
 public static partial class MovementRules
 {
-    private static int AccumulateRegionScratch(MovementPeopleCache cache, ScenarioState region)
+    private static int AccumulateRegionScratch(MovementPeopleCache cache, ScenarioState region, out ulong signature)
     {
         var stamp = ++cache.CultureStampTick;
         if (stamp == 0)
@@ -19,6 +19,7 @@ public static partial class MovementRules
         cache.RegionRelCultList.Clear();
         cache.ScratchNewRelIds.Clear();
 
+        signature = DemographyHeader(region);
         var groups = CollectionsMarshal.AsSpan(region.PopulationGroups);
         if (groups.Length == 0) return stamp;
 
@@ -33,6 +34,8 @@ public static partial class MovementRules
         var lastCultRank = 0;
         string lastReligion = null;
         var lastRelId = -1;
+        var sig = signature;
+        uint cultureHash = 0, religionHash = 0;
 
         for (var gi = 0; gi < groups.Length; gi++)
         {
@@ -51,6 +54,7 @@ public static partial class MovementRules
                 lastCultId = cache.RawCultureId[raw];
                 if (lastCultId < 0) cache.RawCultureId[raw] = lastCultId = ResolveCulture(cache, lastRawCulture).Id;
                 lastCultRank = cache.RawRank[raw];
+                cultureHash = (uint)cache.RawHash[raw];
             }
             if (lastRelId < 0 || !ReferenceEquals(group.Religion, lastReligion))
             {
@@ -63,7 +67,9 @@ public static partial class MovementRules
                 }
                 lastRelId = cache.RawReligionId[raw];
                 if (lastRelId < 0) cache.RawReligionId[raw] = lastRelId = ResolveReligion(cache, lastReligion ?? "");
+                religionHash = (uint)cache.RawHash[raw];
             }
+            sig = MixPopulationGroup(sig, group.Size, cultureHash, religionHash);
             var cultId = lastCultId;
             var relId = lastRelId;
 
@@ -114,6 +120,7 @@ public static partial class MovementRules
             cache.CultureRowHead[cultId] = row;
         }
 
+        signature = sig;
         var list = cache.RegionRelCultList;
         if (CanonicalPeopleOrder && rows > 1 && ranked && !cache.RawRanksStale)
         {
@@ -276,8 +283,7 @@ public static partial class MovementRules
         worker.NewRelIds.Clear();
         worker.RelCultList.Clear();
 
-        ulong sig = Mix(14695981039346656037UL, (ulong)(uint)region.MapIndex);
-        sig = Mix(sig, (ulong)region.Population);
+        var sig = DemographyHeader(region);
         uint cultureHash = 0, religionHash = 0;
         var rows = 0;
         string lastCulture = null, lastRawCulture = null, lastReligion = null;
@@ -317,9 +323,7 @@ public static partial class MovementRules
                 }
                 religionHash = (uint)rawHash[raw];
             }
-            sig = Mix(sig, (ulong)group.Size);
-            sig = Mix(sig, cultureHash);
-            sig = Mix(sig, religionHash);
+            sig = MixPopulationGroup(sig, group.Size, cultureHash, religionHash);
 
             var cultId = lastCultId;
             var relId = lastRelId;
@@ -412,7 +416,6 @@ public static partial class MovementRules
         for (var idx = start; idx < end; idx++)
         {
             var region = orderedStates[idx];
-            cache.StateDemographySigs[idx] = StateDemographySignature(cache, region);
             if (idx < cache.StateHeaderPop.Length)
             {
                 cache.StateHeaderPop[idx] = region?.Population ?? 0L;
@@ -420,12 +423,14 @@ public static partial class MovementRules
             }
             if (region is null || region.PopulationGroups.Count == 0)
             {
+                cache.StateDemographySigs[idx] = region is null ? 0UL : DemographyHeader(region);
                 cache.StateCultCounts[idx] = 0;
                 cache.StateRelCounts[idx] = 0;
                 continue;
             }
 
-            AccumulateRegionScratch(cache, region);
+            AccumulateRegionScratch(cache, region, out var signature);
+            cache.StateDemographySigs[idx] = signature;
 
             var touched = CollectionsMarshal.AsSpan(cache.TouchedCultures);
             for (var ti = 0; ti < touched.Length; ti++)
@@ -487,7 +492,7 @@ public static partial class MovementRules
         {
             var slot = cache.DirtySlots[di];
             var region = orderedStates[slot];
-            var stamp = AccumulateRegionScratch(cache, region);
+            var stamp = AccumulateRegionScratch(cache, region, out var signature);
             var mapIndex = region.MapIndex;
 
             var oldCults = cache.StateCultIds[slot];
@@ -528,7 +533,7 @@ public static partial class MovementRules
 
             cache.StateCultIds[slot] = StorePeopleIds(cache.StateCultIds[slot], touched, out cache.StateCultCounts[slot]);
             cache.StateRelIds[slot] = StorePeopleIds(cache.StateRelIds[slot], CollectionsMarshal.AsSpan(cache.ScratchNewRelIds), out cache.StateRelCounts[slot]);
-            cache.StateDemographySigs[slot] = StateDemographySignature(cache, region);
+            cache.StateDemographySigs[slot] = signature;
             if (slot < cache.StateHeaderPop.Length)
             {
                 cache.StateHeaderPop[slot] = region?.Population ?? 0L;
@@ -672,200 +677,99 @@ public static partial class MovementRules
         }
     }
 
+    // Dirty slots and bucket rows both follow strict MapIndex order. Walk them once.
+    // Replace rows in place until the first insertion or removal shifts the indices,
+    // then buffer only the remaining suffix. The list itself is shared with the name index.
     private static void MergePatchCultBatch(MovementPeopleCache cache, int start, int end)
     {
         var scratch = cache.ScratchCultBuckets;
+        var ops = CollectionsMarshal.AsSpan(cache.ScratchCultOps);
+        var next = CollectionsMarshal.AsSpan(cache.ScratchCultOpsNext);
         for (var ci = start; ci < end; ci++)
         {
-            var cultId = cache.TouchedPatchCults[ci];
-            var list = cache.CultureBucketsById[cultId];
-            var count = list.Count;
-            var head = cache.PatchCultHead[cultId];
-
-            if (count > 0)
+            var id = cache.TouchedPatchCults[ci];
+            var list = cache.CultureBucketsById[id];
+            var rows = CollectionsMarshal.AsSpan(list);
+            var cursor = 0;
+            var rewriteAt = -1;
+            for (var op = cache.PatchCultHead[id]; op >= 0; op = next[op])
             {
-                var lo = 0;
-                var hiMax = count - 1;
-                var opFast = head;
-                var fallback = false;
-                var listSpan = CollectionsMarshal.AsSpan(list);
-                while (opFast >= 0)
+                ref readonly var change = ref ops[op];
+                var before = cursor;
+                while (cursor < rows.Length && rows[cursor].Region.MapIndex < change.MapIndex) cursor++;
+                if (rewriteAt >= 0) scratch.AddRange(rows[before..cursor]);
+                var found = cursor < rows.Length && rows[cursor].Region.MapIndex == change.MapIndex;
+                if (rewriteAt < 0 && found && change.Size > 0)
                 {
-                    var curOp = cache.ScratchCultOps[opFast];
-                    if (curOp.Size <= 0) { fallback = true; break; }
-                    var targetMap = curOp.MapIndex;
-                    var hi = hiMax;
-                    var found = -1;
-                    while (lo <= hi)
-                    {
-                        var mid = lo + ((hi - lo) >> 1);
-                        var midMap = listSpan[mid].Region.MapIndex;
-                        if (midMap == targetMap) { found = mid; break; }
-                        if (midMap < targetMap) lo = mid + 1;
-                        else hi = mid - 1;
-                    }
-                    if (found < 0) { fallback = true; break; }
-                    listSpan[found] = new CultureRegionBucket(curOp.Region, curOp.Size);
-                    lo = found + 1;
-                    opFast = cache.ScratchCultOpsNext[opFast];
+                    rows[cursor++] = new CultureRegionBucket(change.Region, change.Size);
+                    continue;
                 }
-                if (!fallback) continue;
+                if (rewriteAt < 0)
+                {
+                    rewriteAt = cursor;
+                    scratch.Clear();
+                }
+                if (found) cursor++;
+                if (change.Size > 0) scratch.Add(new CultureRegionBucket(change.Region, change.Size));
             }
-
-            scratch.Clear();
-            var i = 0;
-            var op = head;
-            while (i < count && op >= 0)
-            {
-                var item = list[i];
-                var opData = cache.ScratchCultOps[op];
-                var itemMap = item.Region.MapIndex;
-                var opMap = opData.MapIndex;
-                if (itemMap < opMap)
-                {
-                    scratch.Add(item);
-                    i++;
-                }
-                else if (itemMap == opMap)
-                {
-                    if (opData.Size > 0)
-                        scratch.Add(new CultureRegionBucket(opData.Region, opData.Size));
-                    i++;
-                    op = cache.ScratchCultOpsNext[op];
-                }
-                else
-                {
-                    if (opData.Size > 0)
-                        scratch.Add(new CultureRegionBucket(opData.Region, opData.Size));
-                    op = cache.ScratchCultOpsNext[op];
-                }
-            }
-            while (i < count) scratch.Add(list[i++]);
-            while (op >= 0)
-            {
-                var opData = cache.ScratchCultOps[op];
-                if (opData.Size > 0)
-                    scratch.Add(new CultureRegionBucket(opData.Region, opData.Size));
-                op = cache.ScratchCultOpsNext[op];
-            }
-            list.Clear();
-            if (list.Capacity < scratch.Count) list.Capacity = scratch.Count;
-            var scratchSpan = CollectionsMarshal.AsSpan(scratch);
-            for (var si = 0; si < scratchSpan.Length; si++) list.Add(scratchSpan[si]);
+            if (rewriteAt < 0) continue;
+            scratch.AddRange(rows[cursor..]);
+            list.RemoveRange(rewriteAt, list.Count - rewriteAt);
+            list.AddRange(scratch);
         }
     }
 
     private static void MergePatchRelBatch(MovementPeopleCache cache, int start, int end)
     {
         var scratch = cache.ScratchRelBuckets;
+        var ops = CollectionsMarshal.AsSpan(cache.ScratchRelOps);
+        var next = CollectionsMarshal.AsSpan(cache.ScratchRelOpsNext);
         for (var ri = start; ri < end; ri++)
         {
-            var relId = cache.TouchedPatchRels[ri];
-            var list = cache.ReligionBucketsById[relId];
-            var count = list.Count;
-            var head = cache.PatchRelHead[relId];
-
-            if (count > 0)
-            {
-                var lo = 0;
-                var opFast = head;
-                var fallback = false;
-                var listSpan = CollectionsMarshal.AsSpan(list);
-                while (opFast >= 0)
-                {
-                    var firstOp = cache.ScratchRelOps[opFast];
-                    if (firstOp.Size <= 0) { fallback = true; break; }
-                    var targetMap = firstOp.MapIndex;
-                    var l = lo;
-                    var r = count - 1;
-                    var any = -1;
-                    while (l <= r)
-                    {
-                        var mid = l + ((r - l) >> 1);
-                        var midMap = listSpan[mid].Region.MapIndex;
-                        if (midMap == targetMap) { any = mid; break; }
-                        if (midMap < targetMap) l = mid + 1;
-                        else r = mid - 1;
-                    }
-                    if (any < 0) { fallback = true; break; }
-                    var runStart = any;
-                    while (runStart > lo && listSpan[runStart - 1].Region.MapIndex == targetMap) runStart--;
-                    var runEnd = any + 1;
-                    while (runEnd < count && listSpan[runEnd].Region.MapIndex == targetMap) runEnd++;
-                    var listRunLen = runEnd - runStart;
-
-                    var opCursor = opFast;
-                    var k = 0;
-                    while (opCursor >= 0)
-                    {
-                        var curOp = cache.ScratchRelOps[opCursor];
-                        if (curOp.MapIndex != targetMap) break;
-                        if (curOp.Size <= 0 || k >= listRunLen) { fallback = true; break; }
-                        opCursor = cache.ScratchRelOpsNext[opCursor];
-                        k++;
-                    }
-                    if (fallback || k != listRunLen) { fallback = true; break; }
-                    opCursor = opFast;
-                    for (var j = 0; j < listRunLen; j++)
-                    {
-                        var curOp = cache.ScratchRelOps[opCursor];
-                        listSpan[runStart + j] = new ReligionCultureBucket(curOp.Region, curOp.RawCulture, curOp.Size);
-                        opCursor = cache.ScratchRelOpsNext[opCursor];
-                    }
-                    lo = runEnd;
-                    opFast = opCursor;
-                }
-                if (!fallback) continue;
-            }
-
-            scratch.Clear();
-            var i = 0;
-            var op = head;
-            while (i < count && op >= 0)
-            {
-                var item = list[i];
-                var opData = cache.ScratchRelOps[op];
-                var itemMap = item.Region.MapIndex;
-                var opMap = opData.MapIndex;
-                if (itemMap < opMap)
-                {
-                    scratch.Add(item);
-                    i++;
-                }
-                else if (itemMap == opMap)
-                {
-                    while (i < count && list[i].Region.MapIndex == opMap) i++;
-                    while (op >= 0 && cache.ScratchRelOps[op].MapIndex == opMap)
-                    {
-                        var curOp = cache.ScratchRelOps[op];
-                        if (curOp.Size > 0)
-                            scratch.Add(new ReligionCultureBucket(curOp.Region, curOp.RawCulture, curOp.Size));
-                        op = cache.ScratchRelOpsNext[op];
-                    }
-                }
-                else
-                {
-                    while (op >= 0 && cache.ScratchRelOps[op].MapIndex == opMap)
-                    {
-                        var curOp = cache.ScratchRelOps[op];
-                        if (curOp.Size > 0)
-                            scratch.Add(new ReligionCultureBucket(curOp.Region, curOp.RawCulture, curOp.Size));
-                        op = cache.ScratchRelOpsNext[op];
-                    }
-                }
-            }
-            while (i < count) scratch.Add(list[i++]);
+            var id = cache.TouchedPatchRels[ri];
+            var list = cache.ReligionBucketsById[id];
+            var rows = CollectionsMarshal.AsSpan(list);
+            var cursor = 0;
+            var rewriteAt = -1;
+            var op = cache.PatchRelHead[id];
             while (op >= 0)
             {
-                var curOp = cache.ScratchRelOps[op];
-                if (curOp.Size > 0)
-                    scratch.Add(new ReligionCultureBucket(curOp.Region, curOp.RawCulture, curOp.Size));
-                op = cache.ScratchRelOpsNext[op];
+                var map = ops[op].MapIndex;
+                var before = cursor;
+                while (cursor < rows.Length && rows[cursor].Region.MapIndex < map) cursor++;
+                if (rewriteAt >= 0) scratch.AddRange(rows[before..cursor]);
+
+                // A region can contribute several cultures to one faith. Consume that
+                // region as a unit, preserving the canonical order of the new rows.
+                var write = cursor;
+                while (cursor < rows.Length && rows[cursor].Region.MapIndex == map) cursor++;
+                do
+                {
+                    ref readonly var change = ref ops[op];
+                    op = next[op];
+                    if (change.Size <= 0) continue;
+                    var row = new ReligionCultureBucket(change.Region, change.RawCulture, change.Size);
+                    if (rewriteAt < 0 && write < cursor) rows[write++] = row;
+                    else
+                    {
+                        if (rewriteAt < 0)
+                        {
+                            rewriteAt = write;
+                            scratch.Clear();
+                        }
+                        scratch.Add(row);
+                    }
+                } while (op >= 0 && ops[op].MapIndex == map);
+                if (rewriteAt < 0 && write < cursor)
+                {
+                    rewriteAt = write;
+                    scratch.Clear();
+                }
             }
-            list.Clear();
-            if (list.Capacity < scratch.Count) list.Capacity = scratch.Count;
-            var scratchSpan = CollectionsMarshal.AsSpan(scratch);
-            for (var si = 0; si < scratchSpan.Length; si++) list.Add(scratchSpan[si]);
+            if (rewriteAt < 0) continue;
+            scratch.AddRange(rows[cursor..]);
+            list.RemoveRange(rewriteAt, list.Count - rewriteAt);
+            list.AddRange(scratch);
         }
     }
 

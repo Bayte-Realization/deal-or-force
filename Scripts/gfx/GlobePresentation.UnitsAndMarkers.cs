@@ -178,6 +178,30 @@ public sealed partial class GlobePresentation
     }
 
     private float _counterScale = 1f;
+    // The plate has a fixed area. Keep labels within its rim at either zoom level.
+    private float _counterTextScale = Math.Clamp(PresentationFonts.Scale("map.counters"), .75f, 1.2f);
+    private int CounterFontSize(int size) => Mathf.RoundToInt(size * _counterTextScale);
+
+    private void RefreshMapMarkerFonts()
+    {
+        _counterTextScale = Math.Clamp(PresentationFonts.Scale("map.counters"), .75f, 1.2f);
+        _badgeLayoutDue = true;
+        var strategic = _flatMap && _flatStrategicCounters;
+        Font font = null;
+        void Apply(Label3D label, int size)
+        {
+            if (!IsInstanceValid(label)) return;
+            label.Font = font ??= PresentationFonts.For("map.counters");
+            label.FontSize = CounterFontSize(size);
+        }
+        foreach (var marker in _armyStacks.Values) Apply(marker.Count, strategic ? 58 : 44);
+        foreach (var marker in _armyMarkerPool) Apply(marker.Count, strategic ? 58 : 44);
+        foreach (var fleet in _fleetNodes.Values) Apply(fleet.Count, strategic ? 30 : 24);
+        foreach (var marker in _supportMapMarkers.Values) Apply(marker.Readiness, strategic ? 56 : 40);
+        foreach (var sign in _crossoverWorkSigns) Apply(sign, 24);
+        foreach (var sign in _crossoverConstructionSigns) Apply(sign, 28);
+        if (IsInstanceValid(_movementLayer)) _movementLayer.RefreshFonts();
+    }
     private float _counterWorldPixel;
 
     /// <summary>
@@ -263,7 +287,7 @@ public sealed partial class GlobePresentation
                 : Vector3.One;
         }
         marker.Count.PixelSize = platePixel * 0.56f;
-        marker.Count.FontSize = _flatMap && _flatStrategicCounters ? 58 : 44;
+        marker.Count.FontSize = CounterFontSize(_flatMap && _flatStrategicCounters ? 58 : 44);
         marker.Count.OutlineSize = _flatMap ? 6 : Mathf.Max(4, Mathf.RoundToInt(8 * _counterScale));
         marker.Count.Position = Vector3.Zero;
         // Center strictly inside the dark readout bay (x=60..121, y=25.5..73.5), clear of top header pips.
@@ -301,7 +325,7 @@ public sealed partial class GlobePresentation
                 if (!IsInstanceValid(marker.Node)) continue;
                 if (force || detailChanged || !marker.LayoutInitialized || !marker.FlatLayout) SizeArmyCounter(marker);
                 marker.Node.Scale = Vector3.One * _counterWorldPixel * _counterFlatFar;
-                var targetFont = strategic ? 58 : 44;
+                var targetFont = CounterFontSize(strategic ? 58 : 44);
                 if ((force || detailChanged) && marker.Count.FontSize != targetFont) marker.Count.FontSize = targetFont;
             }
             foreach (var parts in _fleetNodes.Values)
@@ -309,7 +333,7 @@ public sealed partial class GlobePresentation
                 if (force || detailChanged || parts.Plate.FixedSize) SizeFleetCounter(parts);
                 parts.Node.Scale = Vector3.One * _counterWorldPixel * _counterFlatFar;
                 parts.Count.Visible = !strategic;
-                var targetFont = strategic ? 30 : 24;
+                var targetFont = CounterFontSize(strategic ? 30 : 24);
                 if ((force || detailChanged) && parts.Count.FontSize != targetFont) parts.Count.FontSize = targetFont;
             }
             foreach (var marker in _supportMapMarkers.Values)
@@ -319,7 +343,7 @@ public sealed partial class GlobePresentation
                 marker.Readiness.Visible = SupportReadinessVisible(marker);
                 if (force || detailChanged)
                 {
-                    var targetFont = strategic ? 56 : 40;
+                    var targetFont = CounterFontSize(strategic ? 56 : 40);
                     if (marker.Readiness.FontSize != targetFont) marker.Readiness.FontSize = targetFont;
                     PaintSupportMarker(marker, marker.Formation);
                 }
@@ -354,11 +378,15 @@ public sealed partial class GlobePresentation
         {
             if (marker.Node is null || !IsInstanceValid(marker.Node)) continue;
             SizeArmyCounter(marker);
-            if (marker.Count.FontSize != 44) marker.Count.FontSize = 44;
+            if (marker.Count.FontSize != CounterFontSize(44)) marker.Count.FontSize = CounterFontSize(44);
             if (!string.Equals(marker.Count.Text, marker.CountText, StringComparison.Ordinal))
                 marker.Count.Text = marker.CountText;
         }
-        foreach (var parts in _fleetNodes.Values) { SizeFleetCounter(parts); if (parts.Count.FontSize != 24) parts.Count.FontSize = 24; }
+        foreach (var parts in _fleetNodes.Values)
+        {
+            SizeFleetCounter(parts);
+            if (parts.Count.FontSize != CounterFontSize(24)) parts.Count.FontSize = CounterFontSize(24);
+        }
         foreach (var marker in _supportMapMarkers.Values)
             if (IsInstanceValid(marker.Node)) PlaceSupportMarker(marker);
     }
@@ -880,7 +908,7 @@ public sealed partial class GlobePresentation
             {
                 Name = "DivisionCount",
                 Text = "",
-                FontSize = 44,
+                Font = PresentationFonts.For("map.counters"), FontSize = CounterFontSize(44),
                 PixelSize = CounterTextPixelSize * _counterScale,
                 LineSpacing = -10f,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,

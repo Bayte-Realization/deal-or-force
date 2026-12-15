@@ -27,6 +27,9 @@ internal sealed class ShellConstructionWorkspaceView
     private LineEdit _searchInput;
     private readonly Dictionary<ConstructionCategory, Button> _categoryBtns = new();
     private GridContainer _catalogGrid;
+    private ScrollContainer _catalogScroll;
+    private IEnumerator<int> _remainingCards;
+    private Campaign _catalogWorld;
     private ScrollContainer _queueScroll;
     private Label _queueHeaderLabel;
     private Label _queueSummaryLabel;
@@ -281,18 +284,18 @@ internal sealed class ShellConstructionWorkspaceView
             _categoryBtns[cat] = btn;
         }
 
-        var catalogScroll = new ScrollContainer
+        _catalogScroll = new ScrollContainer
         {
             Name = "ShellConstructionCatalogScroll", ClipContents = true,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
-        leftWrap.AddChild(catalogScroll);
+        leftWrap.AddChild(_catalogScroll);
 
         var margin = new MarginContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         margin.AddThemeConstantOverride("margin_right", 12);
-        catalogScroll.AddChild(margin);
+        _catalogScroll.AddChild(margin);
 
         _catalogGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         _catalogGrid.AddThemeConstantOverride("h_separation", 8);
@@ -356,6 +359,8 @@ internal sealed class ShellConstructionWorkspaceView
 
     public void Close()
     {
+        CancelCardBuild();
+        _catalogWorld = null;
         if (_layer is not null) _layer.Visible = false;
         _ctx.RefreshAll?.Invoke();
     }
@@ -393,7 +398,7 @@ internal sealed class ShellConstructionWorkspaceView
         var weeklyDraw = ConstructionQueue.WeeklyBill(world, n);
 
         var sig = ComputeSignature(world, n, hud, targetState, schedule, observer);
-        if (_hasSig && _lastSig == sig) return;
+        if (_hasSig && _lastSig == sig && ReferenceEquals(world, _catalogWorld)) return;
         _hasSig = true;
         _lastSig = sig;
 
@@ -474,7 +479,47 @@ internal sealed class ShellConstructionWorkspaceView
 
     private void RefreshCatalogGrid(Campaign world, Nation n, List<ScenarioState> regions, ScenarioState target, bool observer)
     {
+        CancelCardBuild();
+        _catalogWorld = world;
+        var fillFirstPage = world.IsPaused && _catalogScroll.ScrollVertical == 0;
         foreach (var ch in _catalogGrid.GetChildren()) { _catalogGrid.RemoveChild(ch); ch.QueueFree(); }
+        _remainingCards = BuildCards(world, n, regions, target, observer).GetEnumerator();
+        // A paused opening only needs the rows above the fold for the first frame.
+        // Keep the full rebuild for a live world or a list scrolled to an existing order.
+        var rows = Math.Max(3, (int)Math.Ceiling(_catalogScroll.Size.Y / 140f));
+        AddCards(fillFirstPage ? rows * _catalogGrid.Columns : int.MaxValue);
+    }
+
+    private void CancelCardBuild()
+    {
+        _remainingCards?.Dispose();
+        _remainingCards = null;
+    }
+
+    private void AddCards(int count)
+    {
+        for (var i = 0; i < count; i++)
+            if (!_remainingCards.MoveNext()) { CancelCardBuild(); break; }
+    }
+
+    // Called only inside the shell's live-read window. A search, order, country
+    // switch or changed queue replaces the iterator through RefreshCatalogGrid.
+    public bool ContinueCatalog()
+    {
+        if (_remainingCards is null || !IsVisible) return false;
+        if (!ReferenceEquals(_catalogWorld, _ctx.World) || !_catalogWorld.IsPaused)
+        {
+            CancelCardBuild();
+            _hasSig = false;
+            Refresh();
+            return true;
+        }
+        AddCards(_catalogGrid.Columns);
+        return true;
+    }
+
+    private IEnumerable<int> BuildCards(Campaign world, Nation n, List<ScenarioState> regions, ScenarioState target, bool observer)
+    {
 
         var query = (_searchInput?.Text ?? "").Trim();
         var outputFactor = target is null ? 1f : MarketSystem.RegionOutputFactor(world, n, target);
@@ -507,7 +552,7 @@ internal sealed class ShellConstructionWorkspaceView
 
             _catalogGrid.AddChild(ShellConstructionCards.BuildBuildingCard(
                 _ctx, world, n, target, kind, standingHere, standingNation, outlook, observer, isTouch, actions));
-            shown++;
+            yield return ++shown;
         }
 
         if (shown == 0)

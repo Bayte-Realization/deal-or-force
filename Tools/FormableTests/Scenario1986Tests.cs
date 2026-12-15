@@ -27,7 +27,7 @@ public static class Scenario1986Tests
 
     /// <summary>2024 on day 0, CreateBootstrap(42): the fingerprint ScenarioPipelineTests records
     /// (moved on 8 December 2026 with the conflicts of 1 January 2024; it was 15476982517201904408, then 15578630980274374763; re-blessed for 0.11.0.0 on 14 December 2026: Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads; was 17587860662808847500 before value-added zero-guard).</summary>
-    private const ulong Base2024Seed42DayZero = 14506536813504070092UL;
+    private const ulong Base2024Seed42DayZero = 527268715630846750UL;
 
     private static void Check(bool ok, string label)
     {

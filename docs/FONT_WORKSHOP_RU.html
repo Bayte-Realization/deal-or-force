@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Шрифты • Deal or Force</title>
+<style>
+*{box-sizing:border-box}body{background:#121c22;color:#e8e4d8;margin:0;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:38px auto}h1,h2,.proof{font-family:Georgia,serif}h1{font-size:clamp(28px,4vw,47px);margin:6px 0 12px;line-height:1.15;font-weight:500}
+header{border-bottom:1px solid #806e4a;padding-bottom:24px;margin-bottom:24px}small,.over{font-size:12px;letter-spacing:1.6px;color:#dab974;font-weight:600}p{margin:6px 0;color:#c4c6c0;max-width:76ch}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}article{position:sticky;top:15px}
+.panel,details{padding:18px 22px;background:#1a2931;border:1px solid #3c494d}
+details{margin-top:12px}summary{cursor:pointer;font-size:17px;font-weight:600}label{display:block;margin:10px 0 5px}
+.row{display:grid;grid-template-columns:minmax(125px,1fr) 1.15fr;align-items:center;gap:12px;margin:12px 0}
+input,select,button{font:inherit;max-width:100%;min-width:0;background:#101b22;border:1px solid #64747a;color:#fff4d9;padding:9px 10px;border-radius:3px}
+input[type=file],input[type=text],select{width:100%}input[type=range]{accent-color:#e3ba67;width:100%;padding:0}button{cursor:pointer;background:#ebcf91;color:#261f19;font-weight:700;width:100%;margin-top:12px}
+button:disabled{opacity:.55;cursor:default}.proof{margin:0 auto 15px;border:1px solid #ac925d;background:#efe1be;color:#292d2a;text-align:center;padding:25px 8px;overflow-wrap:anywhere}
+.cap{letter-spacing:.11em;font-size:clamp(17px,2.4vw,28px)}.city{margin:12px 0 0;font-size:18px}.proof hr{border:0;border-top:1px solid #b8a47a;width:82%}
+h2{font-size:25px;line-height:1.2;color:#f5dcad;margin:10px 0}.note{font-size:13px;color:#b9c9cc}#status{color:#f5dcad}output{font-variant-numeric:tabular-nums}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto;font-size:13px}.figures{font-size:20px;letter-spacing:.03em;margin:8px 0 18px;font-variant-numeric:tabular-nums}
+@media(max-width:780px){.grid{grid-template-columns:1fr}article{position:static}main{margin:20px auto}.panel,details{padding:14px}.row{grid-template-columns:1fr;gap:3px}}
+</style>
+<main><header><div class="over">BAYTE REALIZATION　 /　 DEAL OR FORCE</div>
+<h1>Мастерская шрифтов</h1><p>Выбери один шрифт для всей игры или задай разные для карты, интерфейса и лаунчера. Файлы обрабатываются на этом компьютере.</p></header>
+<div class="grid"><section><div class="panel">
+<label for="family">Добавить шрифты .ttf или .otf</label><input id="family" type="file" multiple accept=".ttf,.otf">
+<p id="status" role="status">Можно добавить несколько начертаний. До 32 МиБ на файл.</p>
+<div id="all"></div></div><div id="groups"></div></section>
+<article class="panel"><div class="proof">
+<div class="cap" data-role="map.countries" data-size="24">ВЕЛИКАЯ МИН</div>
+<div class="city" data-role="map.cities" data-size="18">◆　Пекин　·　Beijing</div>
+<hr><span data-role="map.regions" data-size="16">Северный Чжили</span>　<span data-role="map.rivers" data-size="15">Хуанхэ</span></div>
+<small>ОБРАЗЕЦ НАБОРА</small>
+<h2 data-role="ui.display">Дела государства</h2>
+<p data-role="ui.default">Совет соберётся 12 февраля. Ожидается доклад о состоянии казны.</p>
+<div class="figures" data-role="ui.numbers">₽ 12 450　+3,7%　1586–2024</div>
+<label for="modname">Название мода</label><input id="modname" type="text" maxlength="64" value="Мой атлас">
+<button type="button" id="save" disabled>Скачать мод в ZIP</button>
+<p id="result" aria-live="polite"></p>
+<p class="note">Распакуй папку из архива в <b>mods</b> игры, включи мод в лаунчере и перезапусти его. В папке мода должны лежать manifest.json и fonts. Для публикации проверь разрешение на распространение выбранных шрифтов.</p>
+<p class="note">Предпросмотр использует браузерные подстановки. Точный вид зависит от движка и доступных символов. Без изменений действует текущая тема игры.</p>
+<details><summary>Посмотреть настройки</summary><pre id="preview"></pre></details>
+</article></div></main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const roles={
+ 'Вся игра и лаунчер':{'*':'Один шрифт для всех'},
+ 'Карта':{'map.*':'Вся карта','map.countries':'Страны','map.cities':'Города','map.regions':'Регионы','map.rivers':'Реки','map.movements':'Движения','map.counters':'Счётчики'},
+ 'Интерфейс':{'ui.*':'Все элементы','ui.default':'Основной текст','ui.display':'Заголовки','ui.buttons':'Кнопки','ui.inputs':'Поля ввода','ui.tooltips':'Подсказки','ui.numbers':'Числа','ui.charts':'Графики'},
+ 'Панели и досье':{'shell.*':'Все панели','shell.sans':'Текст и списки','shell.serif':'Статьи','shell.serif_semibold':'Подзаголовки','shell.serif_bold':'Выделения'},
+ 'Лаунчер':{'launcher.*':'Весь лаунчер','launcher.default':'Основной текст','launcher.heading':'Заголовки'}};
+const files=[],options=new Map(),scales=new Map();
+for(const [group,fields] of Object.entries(roles)){
+ const first='*' in fields,box=first?byId('all'):document.createElement('details');
+ if(!first){const title=document.createElement('summary');title.textContent=group;box.append(title);byId('groups').append(box);box.open=group==='Карта'}
+ for(const [role,title] of Object.entries(fields)){
+  let line=document.createElement('div'),lab=document.createElement('label'),pick=document.createElement('select');
+  pick.id=role;lab.htmlFor=role;lab.textContent=title;line.className='row';
+  pick.add(new Option(first?'Без общей замены':'По умолчанию',''));pick.onchange=refresh;options.set(role,pick);line.append(lab,pick);
+  if(role.startsWith('map.')&&!role.endsWith('*')){
+   const slider=document.createElement('input'),read=document.createElement('output');
+   slider.type='range';slider.min=75;slider.max=role==='map.counters'?120:125;slider.step=5;slider.value=100;
+   slider.setAttribute('aria-label','Масштаб · '+title);slider.oninput=()=>{read.textContent=slider.value+' %';refresh()};read.textContent='100 %';scales.set(role,slider);line.append(read,slider)
+  }
+  box.append(line)
+ }
+}
+function chosen(role){return options.get(role)?.value||options.get(role.split('.')[0]+'.*')?.value||options.get('*').value}
+function config(){
+ const fonts={};
+ for(const [role,pick] of options){
+  const scale=Number(scales.get(role)?.value||100)/100;
+  const id=pick.value||((scale!==1)?chosen(role):'');
+  if(id)fonts[role]=scale===1?files[id].path:{file:files[id].path,scale};
+  else if(scale!==1)fonts[role]={scale};
+ }
+ return {fonts}
+}
+function refresh(){
+ const cfg=config();byId('preview').textContent=JSON.stringify(cfg,null,2);byId('save').disabled=!Object.keys(cfg.fonts).length;
+ document.querySelectorAll('[data-role]').forEach(node=>{
+  const role=node.dataset.role,id=chosen(role);
+  node.style.fontFamily=id?'sample'+id+', Georgia, serif':'';
+  if(node.dataset.size)node.style.fontSize=Number(node.dataset.size)*Number(scales.get(role)?.value||100)/100+'px'
+ })
+}
+byId('family').onchange=async e=>{
+ const rejected=[];
+ for(const file of [...e.target.files]){
+  const ext=/\.(ttf|otf)$/i.exec(file.name);
+  if(!ext||file.size>32*1024*1024||files.length>=12){rejected.push(file.name);continue}
+  try{
+   const bytes=new Uint8Array(await file.arrayBuffer()),id=String(files.length);
+   const font=await new FontFace('sample'+id,bytes).load();
+   document.fonts.add(font);files.push({path:'face'+id+'.'+ext[1].toLowerCase(),bytes});
+   for(const option of options.values())option.add(new Option(file.name,id));
+   if(id==='0')options.get('*').value=id
+  }catch{rejected.push(file.name)}
+ }
+ e.target.value='';byId('status').textContent='Загружено шрифтов — '+files.length+(rejected.length?'. Не удалось добавить (проверь формат и лимит 12 файлов) — '+rejected.join(', '):'');refresh()
+};
+const encode=s=>new TextEncoder().encode(s);
+function makeZip(entries){
+ const directory=[],body=[],word=(size,value)=>{const a=new Uint8Array(size);for(let i=0;i<size;i++)a[i]=value>>>(8*i);return a};
+ const w=n=>word(2,n),b=n=>word(4,n),crcTable=Uint32Array.from({length:256},(_,c)=>{for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);return c});
+ let offset=0,len=0;
+ for(const [path,data] of entries){
+  let crc=-1;for(const x of data)crc=(crc>>>8)^crcTable[(crc^x)&255];
+  const name=encode(path),common=[w(20),w(0x800),w(0),w(0),w(0x5c21),b(~crc),b(data.length),b(data.length),w(name.length),w(0)];
+  body.push(b(0x04034b50),...common,name,data);
+  directory.push(b(0x02014b50),w(20),...common,w(0),w(0),w(0),b(0),b(offset),name);
+  len+=46+name.length;offset+=30+name.length+data.length;
+ }
+ return new Blob([...body,...directory,b(0x06054b50),w(0),w(0),w(entries.length),w(entries.length),b(len),b(offset),w(0)],{type:'application/zip'})
+}
+byId('save').onclick=()=>{
+ const id='atlas_fonts_'+Date.now().toString(36),name=byId('modname').value.trim()||'Atlas';
+ const manifest={id,name,version:'1.0.0',supported_game_version:'*',enabled:false,load_order:140,dependencies:[],gdscript_entry:''};
+ const cfg=config(),used=new Set(Object.values(cfg.fonts).map(x=>typeof x==='string'?x:x.file));
+ const entries=[[id+'/manifest.json',encode(JSON.stringify(manifest,null,2))],[id+'/fonts/50_fonts.json',encode(JSON.stringify(cfg,null,2))]];
+ for(const f of files)if(used.has(f.path))entries.push([id+'/fonts/'+f.path,f.bytes]);
+ const a=document.createElement('a');a.download=id+'.zip';const url=URL.createObjectURL(makeZip(entries));a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+ byId('result').textContent='Папка мода — '+id;
+};
+refresh()
+</script></html>

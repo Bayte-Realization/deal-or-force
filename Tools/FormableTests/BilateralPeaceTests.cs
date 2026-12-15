@@ -19,6 +19,7 @@ static class BilateralPeaceTests
         Description = "Wave 6J & Wave M1: bilateral give-and-take peace conference (demands + offers), BilateralPeaceCommand, validation, EN/RU parity, touch-scaled ShellLayout, IME focus guard, and Sovereign Brass Touch-Mode bar contracts.")]
     public static void Run()
     {
+        RunReceiverValuationTest();
         RunBilateralOfferOffsetsDemandTest();
         RunLosingSideConcessionPeaceAndExecutionTest();
         RunValidationRefusalsAndFingerprintInvarianceTest();
@@ -122,6 +123,30 @@ static class BilateralPeaceTests
         c.Wars.Add(war);
         CampaignDiplomacy.Get(c, a.Id, b.Id).Stance = DiplomaticStance.AtWar;
         return (c, a, b, war);
+    }
+
+    private static void RunReceiverValuationTest()
+    {
+        var (c, a, b, war) = BuildWarWorld(20261215, -10f);
+        var demand = new PeaceDemand { WarId = war.Id, ProposerId = a.Id, OfferDropClaims = true };
+        var ledger = new PeaceLedger(c, war, a.Id);
+        Check(ledger.OfferCredit(demand) > 0, "giving up an outstanding objective has value");
+        var goal = war.ClaimedStateMapIndex;
+        demand.Provinces.Add(c.ProvinceMap.ProvincesOfState(goal)[0]);
+        Check(ledger.OfferCredit(demand) == 0, "no credit for giving up the region demanded");
+        demand.Provinces.Clear();
+        war.ClaimedStateMapIndex = -1;
+        Check(ledger.OfferCredit(demand) == 0, "no credit for a nonexistent claim");
+        demand.OfferDropClaims = false;
+        demand.OfferReparations = true;
+        var full = ledger.OfferCredit(demand);
+        a.Treasury = .1f;
+        Check(ledger.OfferCredit(demand) < full * .1f, "a nearly empty treasury cannot buy full concessions");
+        var state = c.StatesOf(a).First(x => x.MapIndex != a.CapitalStateMapIndex);
+        var p = c.ProvinceMap.ProvincesOfState(state.MapIndex)[0];
+        var prior = ledger.OfferProvinceCredit(p);
+        state.CoreTags.Add(b.Tag);
+        Check(ledger.OfferProvinceCredit(p) > prior, "receiving a homeland matters to the recipient");
     }
 
     private static void RunBilateralOfferOffsetsDemandTest()

@@ -60,6 +60,8 @@ public partial class DealOrForceGame
         Fit(root);
         void Fit(Node node)
         {
+            // RefreshDoctrineTree fits each populated card before sizing it.
+            if (node == _doctrineTree) return;
             if (node is Control control && control is Label or Button)
             {
                 if (!control.HasMeta("doctrine_base_font")) control.SetMeta("doctrine_base_font", control.GetThemeFontSize("font_size"));

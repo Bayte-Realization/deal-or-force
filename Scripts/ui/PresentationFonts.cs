@@ -10,15 +10,42 @@ internal static class PresentationFonts
     internal const int MapMsdfPixelRange = 40;
     private static readonly Dictionary<string, Font> Faces = new(StringComparer.OrdinalIgnoreCase);
 
+    private static int _revision = 1;
+    internal static int Revision => System.Threading.Volatile.Read(ref _revision);
+    internal static float Scale(string role) => FontCatalog.ScaleOf(role);
     internal static bool IsMapLabelRole(string role) =>
-        string.Equals(role, "map.countries", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(role, "map.cities", StringComparison.OrdinalIgnoreCase);
+        role.StartsWith("map.", StringComparison.OrdinalIgnoreCase);
 
     static PresentationFonts()
     {
-        // Loading a new campaign/mod catalog invalidates roles, not live users of the old
-        // fonts. Do not Dispose fonts that existing Controls/Label3Ds still reference.
-        FontCatalog.Changed += () => { lock (Faces) Faces.Clear(); };
+        // Catalogue changes may come from the loader thread. Only invalidate here.
+        FontCatalog.Changed += () =>
+        {
+            lock (Faces)
+            {
+                Faces.Clear();
+                LanguageFaces.Clear();
+                System.Threading.Interlocked.Increment(ref _revision);
+            }
+        };
+    }
+
+    // A Control's local override only affects that Control. Apply a theme to
+    // its descendants, preserving more specific overrides and icon fonts.
+    internal static int ApplyTheme(Control root)
+    {
+        var revision = Revision;
+        var theme = root.Theme ?? new Theme();
+        theme.DefaultFont = For("ui.default");
+        foreach (var type in new[] { "Button", "CheckButton", "CheckBox", "MenuButton", "OptionButton", "PopupMenu" })
+            theme.SetFont("font", type, For("ui.buttons"));
+        foreach (var type in new[] { "LineEdit", "TextEdit" })
+            theme.SetFont("font", type, For("ui.inputs"));
+        theme.SetFont("font", "TooltipLabel", For("ui.tooltips"));
+        theme.SetFont("normal_font", "RichTextLabel", For("ui.default"));
+        theme.SetFont("bold_font", "RichTextLabel", For("shell.serif_bold"));
+        root.Theme = theme;
+        return revision;
     }
 
     public static Font For(string role)
@@ -59,6 +86,7 @@ internal static class PresentationFonts
         lock (Faces)
         {
             LanguageFaces.Clear();
+            System.Threading.Interlocked.Increment(ref _revision);
             foreach (var (role, font) in Faces)
                 if (GodotObject.IsInstanceValid(font)) SetLanguageFallbacks(font, IsMapLabelRole(role));
             if (ThemeDB.FallbackFont is { } engine && GodotObject.IsInstanceValid(engine)) SetLanguageFallbacks(engine, false);
@@ -147,7 +175,7 @@ internal static class PresentationFonts
         return face;
     }
 
-    public static Font Tabular(string role = "ui.default")
+    public static Font Tabular(string role = "ui.numbers")
     {
         var key = role + ":tnum";
         lock (Faces)
@@ -168,23 +196,35 @@ internal static class PresentationFonts
         var isMap = IsMapLabelRole(role);
         var msdfSize = string.Equals(role, "map.countries", StringComparison.OrdinalIgnoreCase) ? 64 : 48;
         var file = FontCatalog.FileOf(role);
-        if (file.Length > 0 && ResourceLoader.Exists(file))
-        {
-            var supplied = GD.Load<Font>(file);
-            if (supplied is not null)
-            {
-                if (isMap && supplied is FontFile fileFont)
-                {
-                    var clone = (FontFile)fileFont.Duplicate();
-                    clone.MultichannelSignedDistanceField = true;
-                    clone.MsdfPixelRange = MapMsdfPixelRange;
-                    clone.MsdfSize = msdfSize;
-                    return clone;
-                }
-                return supplied;
-            }
-        }
         var families = FontCatalog.FamiliesOf(role);
+        if (file.Length > 0)
+        {
+            var key = (isMap ? $"map.file/{msdfSize}/" : "file/") + file;
+            if (Faces.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
+            // Loose mods and fonts added after the PCK was exported have no
+            // Godot import. Load their actual TTF/OTF with a shared FontFile.
+            var physical = FontCatalog.PhysicalFileOf(role);
+            Font face = null;
+            if (System.IO.File.Exists(physical) &&
+                System.IO.Path.GetExtension(physical).ToLowerInvariant() is ".ttf" or ".otf")
+            {
+                var external = new FontFile();
+                if (external.LoadDynamicFont(physical) == Error.Ok) face = external;
+                else external.Dispose();
+            }
+            if (face is null && ResourceLoader.Exists(file)) face = GD.Load<Font>(file);
+            if (face is FontFile supplied && isMap)
+            {
+                if (supplied.ResourcePath.Length > 0) supplied = (FontFile)supplied.Duplicate();
+                supplied.MultichannelSignedDistanceField = true;
+                supplied.MsdfPixelRange = MapMsdfPixelRange;
+                supplied.MsdfSize = msdfSize;
+                face = supplied;
+            }
+            if (face is not null) return Faces[key] = face;
+        }
+        if (families.Length == 0 && role != "ui.default" && role.StartsWith("ui.", StringComparison.Ordinal))
+            return For("ui.default");
         if (families.Length > 0)
         {
             var sys = new SystemFont { FontNames = families };

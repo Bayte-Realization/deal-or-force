@@ -27,6 +27,7 @@ static class EconomyRebalanceTests
         SkilledCivicBuildingsHaveNonZeroJobs();
         OrganicValueAddedAndServicesSector();
         AdaptiveEraAndRegionalScaling();
+        LocalServiceStaffing();
         DiminishingMarginalReturnsAndRoiEstimate();
         AuthoritativeBudgetBreakdownReconciles();
         SaveRoundtripAndFingerprintParity();
@@ -158,6 +159,63 @@ static class EconomyRebalanceTests
         var upkeepFrontier = EconomyValueAdded.RegionWeeklyBuildingUpkeep(world, nat, frontier);
         Check(upkeepMetro > upkeepFrontier && upkeepFrontier > 0f,
             $"adaptive regional building upkeep scales with development ({upkeepMetro:F4} vs {upkeepFrontier:F4})");
+    }
+
+    static void LocalServiceStaffing()
+    {
+        var c = Campaign.CreateBootstrap(11006);
+        var nation = c.NationByTag("GBR")!;
+        nation.EmployedShare = 1f;
+        var state = new ScenarioState
+        {
+            Id = "staff_test", MapIndex = 9901, NationMapIndex = nation.MapIndex,
+            Population = 2544, Literacy = .85f, Urbanization = .81f, StandardOfLiving = .65f
+        };
+        float Services() => EconomyValueAdded.RegionServicesValueAdded(c, nation, state);
+        var urbanOnly = Services();
+        state.Buildings[BuildingKind.Agriculture] = 1;
+        Check(Services() == urbanOnly && urbanOnly > 0, "job pressure does not erase urban services");
+        state.Buildings[BuildingKind.Infrastructure] = 3;
+        var small = EconomyValueAdded.RegionServicesValueAdded(c, nation, state, null, out var coverage);
+        var available = MarketSystem.WorkersAvailable(state);
+        var jobs = EconomyValueAdded.AdaptiveStaffingJobs(c, nation, state, MarketSystem.JobsDemanded(state));
+        Check(coverage == available / jobs && coverage < .002f && small > urbanOnly,
+            "a 2544-person region shares staff between farms and infrastructure despite national full employment");
+        nation.EmployedShare = .25f;
+        Check(MathF.Abs((Services() - urbanOnly * .25f) - (small - urbanOnly)) < 1e-6f,
+            "local labour binds only once when the national floor also applies");
+        nation.EmployedShare = 1f;
+
+        foreach (var kind in new[] { BuildingKind.Infrastructure, BuildingKind.RailNetwork, BuildingKind.University })
+        {
+            var before = Services();
+            var preview = ConstructionRoiEstimate.Evaluate(c, nation, state, kind);
+            Check(preview.BottleneckNote == Loc.Get("roi.bottleneck.labour_shortage") && Services() == before,
+                $"{kind} preview identifies a local shortage without changing production");
+            var existed = state.Buildings.TryGetValue(kind, out var prior);
+            state.Buildings[kind] = prior + 1;
+            var actual = (Services() - before) * nation.OutputScale;
+            Check(MathF.Abs(preview.WeeklyServicesValueAddedDelta - actual) < 1e-6f,
+                $"{kind} service preview matches a completed level");
+            if (existed) state.Buildings[kind] = prior;
+            else state.Buildings.Remove(kind);
+        }
+
+        state.Population = 8_000_000;
+        var large = EconomyValueAdded.RegionServicesValueAdded(c, nation, state, null, out var staffed);
+        nation.EmployedShare = .5f;
+        Check(staffed == 1f && MathF.Abs(Services() - large * .5f) < 1e-5f,
+            "fully staffed regions retain the national output multiplier");
+        c.Defines.ServicesSectorScale = 0f;
+        Check(Services() == 0f, "a mod disabling services still suppresses services");
+        nation.WeeklyCommodityValueAdded = 2f;
+        nation.WeeklyServicesValueAdded = 3f;
+        nation.GrossOutput = 7f;
+        nation.OutputScale = 2f;
+        c.Defines.OrganicValueAddedGdpEnabled = true;
+        Check(EconomySystem.AnnualisedOutput(c, nation) == 520f, "annual calibration uses both net sectors");
+        c.Defines.OrganicValueAddedGdpEnabled = false;
+        Check(EconomySystem.AnnualisedOutput(c, nation) == 728f, "legacy calibration uses gross output");
     }
 
     static void DiminishingMarginalReturnsAndRoiEstimate()

@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "Debt payments may reach {0} of GDP. Need {1}.",
+  "mandate.outlook.deficit": "Only {0} of GDP available after reserves. Need {1}.",
+  "mandate.outlook.prices": "At current settings, inflation may reach {0}.",
+  "mandate.outlook.jobs": "A new factory can fit the budget and deadline.",
+  "mandate.outlook.jobs_risk": "A new factory may exceed the budget or deadline."
+}

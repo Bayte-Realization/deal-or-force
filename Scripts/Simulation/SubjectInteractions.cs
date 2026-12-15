@@ -1223,7 +1223,7 @@ public static class CountryRelease
             releasedPop += st.Population;
             if (st.Population > seat.Population) seat = st;
         }
-        var share = (float)Math.Clamp(releasedPop / totalParentPop, 0.01d, 0.90d);
+        var share = RegionalResourcePartition.ReleasedShare(releasedPop, totalParentPop);
 
         var provinces = new List<int>();
         for (var p = 1; p <= topology.ProvinceCount; p++)

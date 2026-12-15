@@ -340,6 +340,8 @@ internal sealed class ShellOrchestrator
             didHeavyInTick = DrainPendingHeavy(tickT0, budgetMs, allowMinOne: true, allowLiveReads);
             if (didHeavyInTick) _heavyFrameStamp = Engine.GetProcessFrames();
         }
+        if (allowLiveReads && !didHeavyInTick && ConstructionWorkspace.ContinueCatalog())
+            _heavyFrameStamp = Engine.GetProcessFrames();
         if (allowLiveReads)
             Alerts.TickNews(delta);
         else

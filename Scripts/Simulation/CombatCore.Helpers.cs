@@ -181,6 +181,7 @@ public static partial class Warfare
             Kernels.NativeKernelsLoader.EnableEconCombatDefault &&
             Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconCombat))
         {
+            var tPackLp = Kernels.KernelTelemetry.Begin();
             var scratch = _battleSoAScratch ??= new BattleSoAScratch();
             scratch.EnsureCapacity(count);
             for (var i = 0; i < count; i++)
@@ -194,6 +195,7 @@ public static partial class Warfare
                 scratch.Supply[i] = army.SupplyLevel;
                 scratch.Recon[i] = army.Recon;
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.CombatLineProfile, tPackLp);
             if (Kernels.NativeCombatSupportKernels.TryNativeCombatLineProfile(
                 scratch.Divisions.AsSpan(0, count),
                 scratch.Hardness.AsSpan(0, count),

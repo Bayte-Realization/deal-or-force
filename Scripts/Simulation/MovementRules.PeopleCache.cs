@@ -339,7 +339,7 @@ public static partial class MovementRules
         else
         {
             var sameRegions = previous is not null && previous.Length == totalStates;
-            if (sameRegions)
+            if (sameRegions && !ReferenceEquals(previous, orderedStates))
             {
                 for (var i = 0; i < totalStates; i++)
                 {
@@ -361,12 +361,17 @@ public static partial class MovementRules
                 for (var i = 0; i < totalStates; i++)
                 {
                     var st = orderedStates[i];
-                    var dirty = st is not null && (IsDirtyStateBitSet(dirtyWords, dirtyMax, st.MapIndex) ||
-                        st.Population != headerPop[i] || st.PopulationGroups.Count != headerGroups[i]);
-                    if (!dirty) continue;
-                    var sig = StateDemographySignature(cache, st);
-                    if (sig != cache.StateDemographySigs[i]) dirtySlots.Add(i);
-                    headerPop[i] = st.Population;
+                    if (st is null) continue;
+                    // A change in the population header already invalidates this region.
+                    // The index builder will count the groups and refresh the stamp together.
+                    if (st.Population != headerPop[i])
+                    {
+                        dirtySlots.Add(i);
+                        continue;
+                    }
+                    if (st.PopulationGroups.Count == headerGroups[i] && !IsDirtyStateBitSet(dirtyWords, dirtyMax, st.MapIndex))
+                        continue;
+                    if (StateDemographySignature(cache, st) != cache.StateDemographySigs[i]) dirtySlots.Add(i);
                     headerGroups[i] = st.PopulationGroups.Count;
                 }
             }
@@ -426,6 +431,14 @@ public static partial class MovementRules
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong Mix(ulong sig, ulong value) => unchecked((sig ^ value) * 1099511628211UL);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong DemographyHeader(ScenarioState state) =>
+        Mix(Mix(14695981039346656037UL, (ulong)(uint)state.MapIndex), (ulong)state.Population);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong MixPopulationGroup(ulong sig, long size, uint cultureHash, uint religionHash) =>
+        Mix(Mix(Mix(sig, (ulong)size), cultureHash), religionHash);
+
     /// <summary>
     /// The population stamp for one region: who lives there, not which string object holds
     /// the name. Empty groups are shells the index already skips.
@@ -433,8 +446,7 @@ public static partial class MovementRules
     private static ulong StateDemographySignature(MovementPeopleCache cache, ScenarioState state)
     {
         if (state is null) return 0UL;
-        ulong sig = Mix(14695981039346656037UL, (ulong)(uint)state.MapIndex);
-        sig = Mix(sig, (ulong)state.Population);
+        var sig = DemographyHeader(state);
         var groups = CollectionsMarshal.AsSpan(state.PopulationGroups);
         // The text's own hash (0 for no name), as before - but for a name the index has
         // already met, taken once and read back by reference, and a group carrying the same
@@ -459,9 +471,7 @@ public static partial class MovementRules
                 var row = FindRawRow(cache, lastReligion);
                 religionHash = (uint)(row >= 0 ? rawHash[row] : lastReligion.GetHashCode());
             }
-            sig = Mix(sig, (ulong)g.Size);
-            sig = Mix(sig, cultureHash);
-            sig = Mix(sig, religionHash);
+            sig = MixPopulationGroup(sig, g.Size, cultureHash, religionHash);
         }
         return sig;
     }

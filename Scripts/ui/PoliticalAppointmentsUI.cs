@@ -8,6 +8,7 @@ public partial class DealOrForceGame
     private async void OpenPoliticalAppointments()
     {
         OpenScreen("State Affairs");
+        ShowStateDetails(cabinet: true);
         // One deferred call can precede the nested containers' sort pass. Also the
         // whole cabinet is taller than the viewport: align its start, not its bottom.
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

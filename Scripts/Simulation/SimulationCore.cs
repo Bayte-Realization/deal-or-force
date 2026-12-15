@@ -258,10 +258,9 @@ public sealed partial class Nation
     /// invented reads as whatever the mod called it until the mod also translates it.
     /// </summary>
     public string DisplayName => CountryNames.Resolve(this, false);
-    // Political labels share the current official identity with diplomacy and the
-    // country dossier, including regime/formable/custom names and localisation.
-    // A separate short .map row must not silently erase "Islamic Republic of".
-    public string MapName => DisplayName;
+    // Map labels and the country picker can show a bookmark's full historical title
+    // without changing the names used by simulation, saves or the campaign fingerprint.
+    public string MapName => CountryNames.ForMapAndPicker(this);
 
     public string Continent = "";
     public string Region = "";

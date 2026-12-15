@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "Prévision hebdomadaire",
+  "eco.statement.settled": "Bilan de la semaine passée",
+  "eco.statement.change": "Aux taux actuels {0} par semaine · écart {1}",
+  "eco.output.title": "Origine du PIB",
+  "eco.output.goods": "Biens après déduction des coûts",
+  "eco.output.annual": "Production annualisée",
+  "eco.output.inputs": "Intrants et entretien déjà comptés",
+  "eco.output.pending": "En attente des premiers chiffres de production.",
+  "eco.output.guide": "Les bâtiments fournissent des biens et des services. Les intrants et l’entretien réduisent la contribution des biens. Le PIB se rapproche progressivement de la production annuelle des deux secteurs.",
+  "eco.output.gross": "Le PIB se rapproche progressivement de la production brute annuelle."
+}

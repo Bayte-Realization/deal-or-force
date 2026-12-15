@@ -180,6 +180,20 @@ internal static class ShellCountryDossierView
         try
         {
             var root = CreatePaddedRoot(bodyRows, "ShellSocietyPaddedRoot");
+            if (ctx.OpenPoliticalCareers is not null && world.FeatureEnabled("politics"))
+            {
+                var countryId = nation.Id;
+                var people = new Button
+                {
+                    Name = "ShellSocietyCareers", Text = Loc.Get("careers.title"),
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    CustomMinimumSize = new Vector2(0, 46),
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart
+                };
+                DealOrForceGame.StyleButton(people, false);
+                people.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenPoliticalCareers(countryId); };
+                root.AddChild(people);
+            }
             ShellCountryTelemetryView.AddSocietyDemographyCard(ctx, root, world, nation);
             PopulateRulerCard(ctx, root, world, nation);
 
@@ -376,6 +390,7 @@ internal static class ShellCountryDossierView
     {
         var root = CreatePaddedRoot(bodyRows, "ShellStaffPaddedRoot");
         var observing = ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
+        var readOnly = observing || !Delegation.MayChange(world) || world.Player?.Id != nation.Id;
         var items = DealOrForceGame.StaffPortfolios;
         var active = items.Count(entry => Delegation.Holds(nation, entry.Portfolio));
         var allHeld = active == items.Length;
@@ -388,15 +403,21 @@ internal static class ShellCountryDossierView
         hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         headCard.AddChild(hint);
 
+        var notice = DealOrForceGame.StaffNotice(world, allHeld);
+        if (notice.Length > 0)
+        {
+            var note = MakeLabel(ctx, notice, "shell.sans", 12, "shell.state.warning");
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            headCard.AddChild(note);
+        }
         var master = new Button
         {
             Name = "ShellStaffToggleAll",
             Text = Loc.Get(allHeld ? "Take everything back" : "Hand everything to the staff"),
-            Disabled = observing,
-            CustomMinimumSize = new Vector2(0, 32),
+            Disabled = readOnly,
+            CustomMinimumSize = new Vector2(0, DealOrForceGame.StaffHeight),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseDefaultCursorShape = observing ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
             FocusMode = Control.FocusModeEnum.None,
             TooltipText = Ui.Tip(Loc.Get("Every portfolio below at once. Each can still be taken back on its own."))
@@ -413,8 +434,7 @@ internal static class ShellCountryDossierView
         master.Pressed += () =>
         {
             ctx.PlayCue?.Invoke("ui_select");
-            foreach (var (portfolio, _, _, _) in items)
-                ctx.DelegatePortfolio?.Invoke(portfolio, !allHeld);
+            ctx.DelegateAllPortfolios?.Invoke(!allHeld);
             onChanged?.Invoke();
         };
         headCard.AddChild(master);
@@ -433,8 +453,7 @@ internal static class ShellCountryDossierView
             {
                 Name = "ShellStaff_" + portfolio,
                 Text = Loc.Get(held ? on : off),
-                Disabled = observing,
-                CustomMinimumSize = new Vector2(0, 28),
+                Disabled = readOnly,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 MouseDefaultCursorShape = observing ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
@@ -452,7 +471,7 @@ internal static class ShellCountryDossierView
                 ctx.DelegatePortfolio?.Invoke(captured, delegated);
                 onChanged?.Invoke();
             };
-            card.AddChild(toggle);
+            DealOrForceGame.AddStaffSwitch(card, toggle, "ShellStaff", portfolio, tooltip);
         }
     }
 

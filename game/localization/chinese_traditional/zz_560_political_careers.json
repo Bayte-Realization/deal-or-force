@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "兌現政府承諾可提高民眾對領袖的信任。",
+  "careers.title": "人物與政黨",
+  "careers.leaders": "政治生涯",
+  "careers.intro": "追蹤各黨領袖在選舉、執政與在野期間的經歷。在有競爭的選舉中，選民對領袖的信任會影響該黨的得票。",
+  "careers.intro_mandate": "政府可以就通膨、債務或就業向公眾作出承諾。結果將影響民眾對領袖的信任和執政黨的凝聚力。",
+  "careers.read_only": "要啟用政治生涯，請先掌管一個國家並開啟其國家事務。",
+  "careers.enable": "啟用政治生涯…",
+  "careers.confirm_body": "本局所有國家都將啟用政治生涯，持續至本局結束。選擇會寫入存檔。",
+  "careers.confirm": "為本局啟用",
+  "careers.await": "暫無領袖記錄。首批記錄可能需要一週遊戲時間才會出現。",
+  "careers.age": "年齡 {0}",
+  "careers.service": "任期 {0} 屆   ·   在任 {1} 天   ·   勝選 {2} 次   ·   落選 {3} 次",
+  "careers.trust": "領袖信任度",
+  "careers.support": "政黨支持率",
+  "careers.cohesion": "黨內凝聚力",
+  "careers.vote": "領袖使政黨的基礎票數相對變化 {0}。",
+  "careers.history": "政治履歷",
+  "careers.no_history": "暫無事件。"
+}

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Tools;
 
@@ -105,9 +106,14 @@ internal static class StressReports
     }
 
     [SimBenchReport("--stress", SimBenchPhase.PostOpening, Order = 1475,
-        Description = "Scaling bench: --stress [days=90] [warm=10] [--stress-chunks D] [--stress-no-profiler]; with --split-regions N|all: ms/day by stage, CPU, GC, heap, save")]
+        Description = "Scaling bench: --stress [days=90] [warm=10] [--stress-chunks D] [--stress-no-profiler] [--stress-require-map] [--kernel-telemetry | --kernel-telemetry-all]; with --split-regions N|all: ms/day by stage, CPU, GC, heap, save")]
     public static int RunStress(SimBenchContext ctx)
     {
+        if (ctx.Has("--stress-require-map") && !ctx.Mapped)
+        {
+            Console.WriteLine("STRESS FAIL: province map unavailable. No timing sample was collected.");
+            return 1;
+        }
         var campaign = ctx.Campaign;
         var days = Math.Max(1, ctx.IntArg("--stress", 90));
         var warm = Math.Max(0, ctx.IntArg("--stress", 10, 2));
@@ -115,6 +121,8 @@ internal static class StressReports
         Console.WriteLine($"STRESS world: {LivingCountries(campaign):N0} countries with land, {campaign.Nations.Count:N0} nations, " +
                           $"{campaign.States.Count:N0} regions, {campaign.Armies.Count:N0} divisions, {campaign.Relations.Count:N0} relations; " +
                           $"warm-up {warm} day(s), measured {days} day(s).");
+
+        if (ctx.Has("--kernel-telemetry") || ctx.Has("--kernel-telemetry-all")) KernelTelemetry.Enabled = true;
 
         // A sampling profiler attached to the run (dotnet-trace) stops threads at the runtime's
         // safe points, and the profiler scopes are such points: with them on, a sixth of the
@@ -125,6 +133,7 @@ internal static class StressReports
         Console.WriteLine($"STRESS warm-up: {warmClock.Elapsed.TotalMilliseconds / Math.Max(1, warm):0.0} ms a day.");
 
         SimProfiler.Reset();
+        if (KernelTelemetry.Enabled) KernelTelemetry.Reset();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -220,7 +229,18 @@ internal static class StressReports
                               $"over33={chunks.Count(ms => ms > 33.3)}");
         }
 
+        if (KernelTelemetry.Enabled)
+        {
+            Console.Write(KernelTelemetry.FormatReport(measuredDays: days, includeIdle: ctx.Has("--kernel-telemetry-all")));
+        }
+
         // The gate for changes that must not move the simulation: the world's hash after the run.
+        if (ctx.Has("--stress-detail"))
+        {
+            Console.WriteLine($"STRESSNATIVE loaded={NativeKernelsLoader.IsAvailable} abi={NativeKernelsLoader.AbiVersion} " +
+                $"simd={NativeKernelsLoader.SimdLevel} caps=0x{NativeKernelsLoader.Capabilities:X} path={NativeKernelsLoader.LoadedPath}");
+            Console.WriteLine("STRESSDAYS " + string.Join(" ", dayTimes.Select(ms => ms.ToString("F3", System.Globalization.CultureInfo.InvariantCulture))));
+        }
         Console.WriteLine($"STRESSPRINT day={campaign.ElapsedDays} fingerprint={CampaignFingerprint.Of(campaign):X16} rng={campaign.Random.State}");
         if (ctx.Has("--stress-no-save")) return 0;
 

@@ -291,8 +291,8 @@ public sealed partial class GlobePresentation
             node.AddChild(plate);
             var readiness = new Label3D
             {
-                Font = PresentationFonts.For("ui.default"),
-                FontSize = 40, OutlineSize = 6, LineSpacing = -6f, Offset = new Vector2(48f, -17f),
+                Font = PresentationFonts.For("map.counters"),
+                FontSize = CounterFontSize(40), OutlineSize = 6, LineSpacing = -6f, Offset = new Vector2(48f, -17f),
                 RenderPriority = 8, OutlineRenderPriority = 7,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
                 Name = "SupportReadiness", Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
@@ -352,7 +352,7 @@ public sealed partial class GlobePresentation
         var flatScale = MathF.Max(.00001f, _counterWorldPixel);
         marker.Node.Scale = Vector3.One * (_flatMap ? flatScale * _counterFlatFar : SurfaceCounterWidth(marker.Node, "support"));
         OrientSurfaceCounter(marker.Node, marker.Node.Position.Normalized());
-        marker.Readiness.FontSize = _flatMap && _flatStrategicCounters ? 56 : 40;
+        marker.Readiness.FontSize = CounterFontSize(_flatMap && _flatStrategicCounters ? 56 : 40);
         marker.Plate.FixedSize = marker.Readiness.FixedSize = false;
         // Laid out in card pixels (96x56) so both projections share exact glyph proportions.
         var platePixel = _flatMap

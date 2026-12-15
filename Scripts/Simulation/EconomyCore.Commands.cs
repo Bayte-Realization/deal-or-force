@@ -27,9 +27,7 @@ public sealed class QueueConstructionCommand : ICampaignCommand
         // Three full scans with three closures, for an order the AI gives eight times a
         // day: the state by map index over seventeen hundred, the country's projects over
         // six hundred, and the highest id over the same six hundred again.
-        ScenarioState state = null;
-        foreach (var candidate in campaign.States)
-            if (candidate.MapIndex == StateMapIndex) { state = candidate; break; }
+        var state = campaign.StateByMapIndex(StateMapIndex);
         // Its own regions, and those it administers although another owns them (HeldRegions):
         // held ground is built on as one's own.
         if (ConstructionAdmission.Refusal(campaign, nation, state, Building).Length > 0) return;
@@ -80,9 +78,7 @@ public sealed class DemolishBuildingCommand : ICampaignCommand
         var nation = campaign.NationById(IssuerId);
         if (nation is null) return;
 
-        ScenarioState state = null;
-        foreach (var candidate in campaign.States)
-            if (candidate.MapIndex == StateMapIndex) { state = candidate; break; }
+        var state = campaign.StateByMapIndex(StateMapIndex);
         if (state is null || state.NationMapIndex != nation.MapIndex) return;
 
         var standing = state.Buildings.GetValueOrDefault(Building);

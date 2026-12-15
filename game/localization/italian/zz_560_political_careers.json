@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "Mantieni l’impegno del governo per rafforzare la fiducia nel leader.",
+  "careers.title": "Persone e partiti",
+  "careers.leaders": "Carriere politiche",
+  "careers.intro": "Segui i leader dei partiti nelle elezioni, al governo e all’opposizione. Nelle elezioni competitive la fiducia nel leader incide sui voti al suo partito.",
+  "careers.intro_mandate": "Il governo può assumere un impegno pubblico su inflazione, debito o lavoro. L’esito incide sulla fiducia nel leader e sulla coesione del partito al governo.",
+  "careers.read_only": "Per attivare le carriere politiche, prendi il controllo di un paese e apri i suoi affari di Stato.",
+  "careers.enable": "Attiva carriere politiche…",
+  "careers.confirm_body": "Le carriere politiche saranno attive in tutti i paesi fino alla fine della campagna. La scelta resterà nei salvataggi.",
+  "careers.confirm": "Attiva per la campagna",
+  "careers.await": "Nessun leader registrato. Le prime voci possono richiedere una settimana di gioco.",
+  "careers.age": "Età {0}",
+  "careers.service": "Mandati {0}   ·   Giorni in carica {1}   ·   Vittorie {2}   ·   Sconfitte {3}",
+  "careers.trust": "Fiducia nel leader",
+  "careers.support": "Consenso al partito",
+  "careers.cohesion": "Coesione",
+  "careers.vote": "Il leader modifica i voti di base del partito del {0}. Si tratta di una variazione relativa.",
+  "careers.history": "Carriera politica",
+  "careers.no_history": "Nessun evento registrato."
+}

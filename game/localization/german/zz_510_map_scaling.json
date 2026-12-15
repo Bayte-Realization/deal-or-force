@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "Automatisch",
+  "map.upscale.help": "Unter 100 % verwendet die Automatik FSR 1 mit Forward+, sonst bilineare Filterung. Graue Einträge benötigen einen anderen Renderer, eine andere Engine oder GPU. Im Treibermodus bleibt die Karte bei 100 %. RSR oder NIS im Treiber aktivieren und die Bildschirmauflösung senken.",
+  "map.upscale.driver": "Treiber · RSR / NIS",
+  "map.upscale.nis_strength": "NIS-Schärfe",
+  "map.upscale.nis_help": "NIS skaliert die Karte auf dem PC von 50 bis 100 %. Text und Menüs behalten die volle Auflösung.",
+  "map.upscale.unavailable": "Mit diesem Renderer, dieser Engine oder GPU nicht verfügbar.",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

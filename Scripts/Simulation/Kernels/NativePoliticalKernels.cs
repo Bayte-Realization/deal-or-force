@@ -56,10 +56,19 @@ public static partial class NativePoliticalKernels
         Span<float> polDivergence,
         Span<float> blocs)
     {
-        if (count <= 0) return true;
-        if (!NativeKernelsLoader.EnablePoliticalCohortsDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph))
+        if (count <= 0)
         {
+            KernelTelemetry.RecordSuccess(KernelId.PoliticalDriftCohorts, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.EnablePoliticalCohortsDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.PoliticalDriftCohorts, KernelFallbackReason.FlagDisabled, 0, count);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph))
+        {
+            KernelTelemetry.RecordFallback(KernelId.PoliticalDriftCohorts, KernelFallbackReason.NoCapability, 0, count);
             return false;
         }
         if (flags.Length < count || step.Length < count || blocStep.Length < count ||
@@ -69,9 +78,11 @@ public static partial class NativePoliticalKernels
             sol.Length < count || radicalism.Length < count || lawApproval.Length < count ||
             govApproval.Length < count || polDivergence.Length < count || blocs.Length < count * 5)
         {
+            KernelTelemetry.RecordFallback(KernelId.PoliticalDriftCohorts, KernelFallbackReason.InvalidArgs, 0, count);
             return false;
         }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (byte* pFlags = flags)
         fixed (float* pStep = step)
         fixed (float* pBlocStep = blocStep)
@@ -91,11 +102,14 @@ public static partial class NativePoliticalKernels
         fixed (float* pDiv = polDivergence)
         fixed (float* pBlocs = blocs)
         {
-            return dof_political_cohorts_drift_v1(
+            var ok = dof_political_cohorts_drift_v1(
                 (uint)count,
                 pFlags, pStep, pBlocStep, pShort, pStab, pNat, pAlien,
                 pMil, pTax, pMa, pLit, pUrb, pSol, pRad,
                 pLaw, pGov, pDiv, pBlocs) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.PoliticalDriftCohorts, t0, count);
+            else KernelTelemetry.RecordFallback(KernelId.PoliticalDriftCohorts, KernelFallbackReason.NativeError, t0, count);
+            return ok;
         }
     }
 }

@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Bölgeler ve koalisyon",
+  "regional_ui.search": "Bölge ara",
+  "regional_ui.employment": "Tahmini istihdam",
+  "regional_ui.pending": "Bölge raporları hazırlanıyor. İlk siyasi değerlendirme genellikle bir hafta içinde yapılır.",
+  "regional_ui.reply": "Yanıt için kalan gün · {0}",
+  "regional_ui.review": "İncelemeye kalan gün · {0}",
+  "regional_ui.partner": "Koalisyon ortağı",
+  "regional_ui.movement": "Yerel hareket",
+  "regional_ui.trust": "Hükûmetin yerel itibarı",
+  "regional_ui.history": "Grafik için iki ölçüm gerekiyor.",
+  "regional_ui.delta": "Değişim · {0} puan",
+  "regional_ui.months": "Ölçümler · {0}",
+  "regional_ui.neutral": "0 tarafsız"
+}

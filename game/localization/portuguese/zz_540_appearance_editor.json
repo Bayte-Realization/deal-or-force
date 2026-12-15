@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Mapa e interface",
+  "studio.atlas.hint": "Só as alterações serão gravadas no mod escolhido. Recarregue o mod para ver o mapa.",
+  "studio.atlas.terrain": "Relevo e cores do mapa",
+  "studio.atlas.colours": "Paleta da interface",
+  "studio.atlas.revert": "Desfazer alterações",
+  "studio.atlas.sample": "Exemplo de texto · 1 250",
+  "studio.atlas.relief_shading": "Sombras do relevo",
+  "studio.atlas.relief_strength": "Intensidade das encostas",
+  "studio.atlas.detail_strength": "Detalhe do terreno",
+  "studio.atlas.political_opacity": "Opacidade das cores dos países",
+  "studio.atlas.relief_color_opacity": "Opacidade do relevo",
+  "studio.atlas.terrain_blend_texels": "Mistura de terrenos"
+}

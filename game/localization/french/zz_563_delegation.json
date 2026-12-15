@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "L’état-major recrute et assure les renforts",
+  "staff.recruit.off": "Déléguer le recrutement et les renforts",
+  "staff.recruit.detail": "L’état-major recrute et remplace les pertes dans les limites du budget. Une réduction des effectifs exige une autorisation distincte.",
+  "staff.release.on": "Démobilisation en temps de paix autorisée",
+  "staff.release.off": "Autoriser la démobilisation en temps de paix",
+  "staff.release.detail": "En temps de paix, l’état-major peut réduire les effectifs excédentaires trop coûteux. Cette autorisation est désactivée par défaut, y compris dans les anciennes sauvegardes.",
+  "staff.treasury.detail": "En cas de difficultés financières, le Trésor peut emprunter et restructurer la dette.",
+  "staff.backing.detail": "Pour soutenir des mouvements étrangers, déléguez le renseignement et les décisions du cabinet.",
+  "staff.command.detail": "Cela comprend la formation, le choix des doctrines et la gestion des groupes isolés.",
+  "staff.all.detail": "Tout déléguer autorise aussi la démobilisation en temps de paix. Cette autorisation peut être retirée séparément."
+}

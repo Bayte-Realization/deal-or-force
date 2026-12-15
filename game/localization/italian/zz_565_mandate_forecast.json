@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "Rimborso stimato fino al {0} del PIL. Serve il {1}.",
+  "mandate.outlook.deficit": "Oltre la riserva è disponibile solo il {0} del PIL. Serve il {1}.",
+  "mandate.outlook.prices": "Inflazione prevista a politiche invariate — {0}.",
+  "mandate.outlook.jobs": "Tempi e bilancio consentono una nuova fabbrica.",
+  "mandate.outlook.jobs_risk": "Potrebbero mancare fondi o tempo per una fabbrica."
+}

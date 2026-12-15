@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "Remboursement estimé jusqu’à {0} du PIB. Il faut {1}.",
+  "mandate.outlook.deficit": "Seuls {0} du PIB sont disponibles hors réserve. Il faut {1}.",
+  "mandate.outlook.prices": "Inflation prévue à politique constante — {0}.",
+  "mandate.outlook.jobs": "Le budget et les délais permettent une nouvelle usine.",
+  "mandate.outlook.jobs_risk": "Le temps ou les fonds risquent de manquer pour une usine."
+}

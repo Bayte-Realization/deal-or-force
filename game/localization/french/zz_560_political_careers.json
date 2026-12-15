@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "Tenez l’engagement du gouvernement pour renforcer la confiance dans son dirigeant.",
+  "careers.title": "Personnalités et partis",
+  "careers.leaders": "Carrières politiques",
+  "careers.intro": "Suivez les chefs de parti au fil des élections, au pouvoir et dans l’opposition. Lors des scrutins pluralistes, la confiance dans le chef influe sur le vote pour son parti.",
+  "careers.intro_mandate": "Le gouvernement peut prendre un engagement sur l’inflation, la dette ou l’emploi. Le résultat influe sur la confiance envers le dirigeant et la cohésion du parti au pouvoir.",
+  "careers.read_only": "Pour activer les carrières politiques, prenez les rênes d’un pays et ouvrez ses affaires d’État.",
+  "careers.enable": "Activer les carrières politiques…",
+  "careers.confirm_body": "Les carrières politiques seront actives dans tous les pays jusqu’à la fin de cette campagne. Ce choix sera conservé dans les sauvegardes.",
+  "careers.confirm": "Activer pour cette campagne",
+  "careers.await": "Aucun dirigeant enregistré. Les premières fiches peuvent prendre une semaine de jeu.",
+  "careers.age": "Âge {0}",
+  "careers.service": "Mandats {0}   ·   Jours au pouvoir {1}   ·   Victoires {2}   ·   Défaites {3}",
+  "careers.trust": "Confiance",
+  "careers.support": "Soutien au parti",
+  "careers.cohesion": "Cohésion",
+  "careers.vote": "Le dirigeant fait varier de {0} le nombre de voix de base du parti. Il s’agit d’une variation relative.",
+  "careers.history": "Parcours politique",
+  "careers.no_history": "Aucun événement enregistré."
+}

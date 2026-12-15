@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "每週預算",
+  "eco.statement.settled": "上週結算",
+  "eco.statement.change": "按現時比率每週 {0} · 變動 {1}",
+  "eco.output.title": "本地生產總值嘅組成",
+  "eco.output.goods": "扣除成本後嘅商品價值",
+  "eco.output.annual": "折合年產值",
+  "eco.output.inputs": "已計入投入同保養成本",
+  "eco.output.pending": "等緊首批生產數據。",
+  "eco.output.guide": "建築提供商品同服務。投入同保養成本會減少商品嘅貢獻。本地生產總值會逐漸接近兩個行業嘅年產值總和。",
+  "eco.output.gross": "本地生產總值會逐漸接近全年總產值。"
+}

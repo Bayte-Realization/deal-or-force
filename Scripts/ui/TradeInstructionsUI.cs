@@ -92,7 +92,8 @@ public partial class DealOrForceGame
         //
         // Placed under the cards rather than above them, because it is the answer to a
         // question a player only has once they have seen how many knobs there are.
-        _tradeDelegated = new CheckButton { Text = Tr("Let the trade desk run itself") };
+        _tradeDelegated = new CheckButton { Name = "TradeMinistry", Text = Tr("Let the trade desk run itself"),
+            CustomMinimumSize = new Vector2(0, StaffHeight), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _tradeDelegated.TooltipText = Ui.Tip(Tr(
             "Hand the trade desk to your own civil service. Once a month it buys what the country " +
             "is short of first, holds back what it cannot spare, sells a real surplus, and drops " +
@@ -220,14 +221,7 @@ public partial class DealOrForceGame
     private void OnTradeDelegationToggled(bool delegated)
     {
         if (_updatingTradeInstructions || ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-        _campaign.Commands.Enqueue(new SetDelegationCommand
-        {
-            IssuerId = _campaign.Player.Id,
-            Portfolio = Delegation.Trade,
-            Delegated = delegated
-        });
-        _campaign.Commands.ApplyAll(_campaign);
-        RefreshTradeInstructions();
+        DelegatePortfolio(Delegation.Trade, delegated);
     }
 
     // ---------------------------------------------------------------- what about a good ---
@@ -509,11 +503,10 @@ public partial class DealOrForceGame
             // Who is running the desk, and everything the desk - or the player - has decided.
             if (_tradeDelegated is not null)
             {
-                _tradeDelegated.Disabled = observing || _campaign?.Player is null;
-                _tradeDelegated.ButtonPressed = Delegation.Holds(player, Delegation.Trade);
-                _tradeDelegated.Text = Tr(Delegation.Holds(player, Delegation.Trade)
-                    ? "The trade desk is running itself"
-                    : "Let the trade desk run itself");
+                _tradeDelegated.Disabled = observing || _campaign?.Player != player || !Delegation.MayChange(_campaign);
+                var held = Delegation.Holds(player, Delegation.Trade);
+                _tradeDelegated.SetPressedNoSignal(held);
+                _tradeDelegated.Text = StaffSwitchCaption(_campaign, held, StaffPortfolio(Delegation.Trade));
             }
             RefreshTradeReview(player);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -222,6 +223,9 @@ public sealed class ProvinceTopology
         _crossingEnd = new bool[neighbors.Length];
         Width = width;
         Height = height;
+        _centers = new CachedCenter[provinceCenterCell.Length];
+        for (var p = 1; p < _centers.Length; p++)
+            _centers[p] = new CachedCenter(provinceCenterCell[p], CellCoordinates(provinceCenterCell[p]));
         var directedEdges = 0;
         foreach (var list in neighbors) directedEdges += list.Length;
         EdgeCount = directedEdges / 2;
@@ -814,10 +818,25 @@ public sealed class ProvinceTopology
         return true;
     }
 
+    private readonly record struct CachedCenter(int Cell, (float Latitude, float Longitude) Coordinates);
+    private readonly CachedCenter[] _centers;
+
     public (float Latitude, float Longitude) CenterOf(int provinceId)
     {
         if (provinceId <= 0 || provinceId >= ProvinceCenterCell.Length) return (0f, 0f);
-        var cell = ProvinceCenterCell[provinceId];
+        return CenterAt(provinceId, ProvinceCenterCell[provinceId]);
+    }
+
+    // The editor may replace a center cell later, so always compare the immutable
+    // snapshot with the cell actually requested by the caller.
+    internal (float Latitude, float Longitude) CenterAt(int provinceId, int cell)
+    {
+        ref readonly var cached = ref _centers[provinceId];
+        return cached.Cell == cell ? cached.Coordinates : CellCoordinates(cell);
+    }
+
+    private (float Latitude, float Longitude) CellCoordinates(int cell)
+    {
         var x = cell % Width;
         var y = cell / Width;
         return (
@@ -1025,6 +1044,63 @@ public sealed class ProvinceTopology
     // topology rather than static, because a second campaign has its own map.
     private int[] _routePrevious = Array.Empty<int>();
     private int[] _routeStamp = Array.Empty<int>();
+
+    // Only during one synchronous planner pass with fixed borders and access rights.
+    // A failed BFS has exhausted every path from its origin. From any visited cell
+    // a destination outside that closed set is also unreachable, even on a directed
+    // graph. Never reuse a successful search or choose a route from the cache.
+    [ThreadStatic] private static RouteBatch _activeBatch;
+
+    internal sealed class RouteBatch : IDisposable
+    {
+        private readonly RouteBatch _previous = _activeBatch;
+        internal readonly ProvinceTopology Map;
+        internal readonly ushort[] Controllers;
+        internal readonly ClosedSet Domestic = new(), Coalition = new();
+        internal ushort Nation;
+        internal IReadOnlySet<ushort> Allowed;
+
+        internal RouteBatch(ProvinceTopology map, ushort[] controllers)
+        {
+            Map = map;
+            Controllers = controllers;
+            _activeBatch = this;
+        }
+
+        public void Dispose()
+        {
+            _activeBatch = _previous;
+            Domestic.Release();
+            Coalition.Release();
+        }
+    }
+
+    internal sealed class ClosedSet
+    {
+        private int[] _visited;
+        private int _generation;
+        private int _length;
+
+        internal bool Contains(int id) => (uint)id < (uint)_length && _visited[id] == _generation;
+
+        internal void Save(int[] stamp, int generation)
+        {
+            _visited ??= ArrayPool<int>.Shared.Rent(stamp.Length);
+            _length = stamp.Length;
+            _generation = generation;
+            Array.Copy(stamp, _visited, stamp.Length);
+        }
+
+        internal void Release()
+        {
+            if (_visited is not null) ArrayPool<int>.Shared.Return(_visited);
+        }
+    }
+
+    private RouteBatch BatchFor(ushort[] controllers) =>
+        _activeBatch is { } batch && ReferenceEquals(batch.Map, this) && ReferenceEquals(batch.Controllers, controllers)
+            ? batch : null;
+
     private int _routeGeneration;
     private readonly Queue<int> _routeFrontier = new();
     private readonly List<int> _routeBuffer = new();
@@ -1136,6 +1212,11 @@ public sealed class ProvinceTopology
             !Allowed(controllers[targetProvince], friendlyMapIndex, hostileMapIndex, allowedControllers))
             return false;
 
+        var batch = allowedControllers is null ? null : BatchFor(controllers);
+        if (batch is not null && ReferenceEquals(batch.Allowed, allowedControllers) &&
+            batch.Coalition.Contains(startProvince) && !batch.Coalition.Contains(targetProvince))
+            return false;
+
         var generation = BeginRouteSearch();
         var previous = _routePrevious;
         var stamp = _routeStamp;
@@ -1157,7 +1238,15 @@ public sealed class ProvinceTopology
             }
         }
 
-        if (stamp[targetProvince] != generation) return false;
+        if (stamp[targetProvince] != generation)
+        {
+            if (batch is not null)
+            {
+                batch.Allowed = allowedControllers;
+                batch.Coalition.Save(stamp, generation);
+            }
+            return false;
+        }
         var route = _routeBuffer;
         route.Clear();
         for (var cursor = targetProvince; cursor != startProvince; cursor = previous[cursor])
@@ -1179,6 +1268,15 @@ public sealed class ProvinceTopology
             return Array.Empty<int>();
         if (IsWater(startProvince)) return Array.Empty<int>();
         if (targets.Contains(startProvince)) return Array.Empty<int>();
+
+        var batch = allowUncontrolledStart ? null : BatchFor(controllers);
+        if (batch is not null && batch.Nation == nationMapIndex && batch.Domestic.Contains(startProvince))
+        {
+            var overlaps = false;
+            foreach (var target in targets)
+                if (batch.Domestic.Contains(target)) { overlaps = true; break; }
+            if (!overlaps) return Array.Empty<int>();
+        }
 
         var generation = BeginRouteSearch();
         var previous = _routePrevious;
@@ -1205,7 +1303,15 @@ public sealed class ProvinceTopology
                 queue.Enqueue(next);
             }
         }
-        if (found < 0) return Array.Empty<int>();
+        if (found < 0)
+        {
+            if (batch is not null)
+            {
+                batch.Nation = nationMapIndex;
+                batch.Domestic.Save(stamp, generation);
+            }
+            return Array.Empty<int>();
+        }
         var route = _routeBuffer;
         route.Clear();
         for (var cursor = found; cursor != startProvince; cursor = previous[cursor]) route.Add(cursor);

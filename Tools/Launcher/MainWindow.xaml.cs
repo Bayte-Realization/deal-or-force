@@ -36,7 +36,8 @@ public partial class MainWindow : Window
         var mode = GameSettings.Read(catalog.Profile, "window_mode");
         _windowMode = Array.IndexOf(StartOptions.WindowModes, mode) >= 0 ? mode! : StartOptions.WindowModes[0];
         InitializeComponent();
-        Backdrop.Source = Picture("menu_world.png", 1920);
+        Backdrop.ImageSource = Picture("menu_world.png", 1920);
+        DrawChart();
         _catalog.Discover();
         LogDiscovery();
         ReadLanguages();
@@ -92,7 +93,6 @@ public partial class MainWindow : Window
 
     private void ShowNotes()
     {
-        NewsReleaseChip.Text = GameBuildInfo.VersionLabel;
         NewsLanguageNote.Text = L.T("Release notes · English");
         var path = Changelog.Find(_catalog.Root, L.IsRussian, GameBuildInfo.Version);
         string? text = null;
@@ -131,7 +131,9 @@ public partial class MainWindow : Window
             : L.T("No mods installed yet.\n\nAdd a mod folder with a manifest.json to mods, then press \"Refresh\".\n\n_templates holds examples for authors; they are not active mods.");
         DlcCount.Text = _catalog.Packages.Count(p => p.IsDlc && p.Active).ToString();
         ModCount.Text = _catalog.Packages.Count(p => !p.IsDlc && p.Active).ToString();
+        FitTabs();
         var problems = _catalog.Packages.Count(p => p.Kind == "problem");
+        Readiness.Fill = Res(problems > 0 ? "StateWarning" : "StatePositive");
         Summary.Text = problems > 0 ? L.F("{0} enabled items cannot load: see the list.", problems) : L.T("Ready to launch.");
         Earlier.IsEnabled = Later.IsEnabled = !_dlc && PackageList.SelectedItem != null;
         Earlier.Visibility = Later.Visibility = _dlc ? Visibility.Collapsed : Visibility.Visible;
@@ -199,25 +201,35 @@ public partial class MainWindow : Window
     private void ReadLanguages()
     {
         var folders = _catalog.InstallRoots().Select(r => Path.Combine(r, "game", "localization")).ToList();
+        var mods = new List<string>();
         foreach (var id in _catalog.EffectiveOrder(false))
-            if (_catalog.Packages.FirstOrDefault(p => !p.IsDlc && p.Id == id) is { } mod) folders.Add(Path.Combine(mod.Path, "localization"));
+            if (_catalog.Packages.FirstOrDefault(p => !p.IsDlc && p.Active && p.Id == id) is { } mod)
+            {
+                mods.Add(mod.Path);
+                folders.Add(Path.Combine(mod.Path, "localization"));
+            }
         L.Reload(folders);
+        L.ReadLauncherFonts(mods);
+    }
+
+    private void RefreshPresentation()
+    {
+        ReadLanguages();
+        L.Dress(this);
+        L.TranslateTree(this);
+        WriteCodeCaptions();
     }
 
     /// <summary>The button names the language in force, in itself, with its flag.</summary>
     private void WriteLanguageButton()
     {
-        var current = L.Current;
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new Image { Source = L.FlagOf(current), Width = 24, Height = 16, Stretch = Stretch.UniformToFill, Margin = new Thickness(0, 0, 8, 0) });
-        row.Children.Add(new TextBlock { Text = current.NativeName, FontFamily = L.FontFor(current), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap });
-        row.Children.Add(new TextBlock { Text = "▾", Margin = new Thickness(8, 0, 0, 0), Foreground = (Brush)FindResource("TextCaption"), VerticalAlignment = VerticalAlignment.Center });
-        LanguageButton.Content = row;
+        CurrentLanguage.Content = L.Choice(L.Current);
+        System.Windows.Automation.AutomationProperties.SetHelpText(LanguageButton, L.Current.NativeName);
     }
 
     private void LanguageClick(object sender, RoutedEventArgs e)
     {
-        LanguageList.ItemsSource = L.Choices();
+        PrepareLanguageList();
         LanguagePopup.IsOpen = true;
     }
 
@@ -228,6 +240,7 @@ public partial class MainWindow : Window
     private void LanguagePicked(object sender, RoutedEventArgs e)
     {
         LanguagePopup.IsOpen = false;
+        LanguageButton.Focus();
         var next = (string)((FrameworkElement)sender).Tag;
         if (L.Find(next) is null) return;
         var remembered = L.Select(_catalog.Profile, next);
@@ -389,6 +402,7 @@ public partial class MainWindow : Window
         if (!p.Owned) return;
         p.Enabled = check.IsChecked == true;
         _dirty = true; _catalog.Resolve();
+        if (!p.IsDlc) RefreshPresentation();
         Status.Text = L.T("There are unsaved changes. Save them, or press \"Play\".");
         RefreshView(p.Id);
     }
@@ -401,7 +415,7 @@ public partial class MainWindow : Window
         var next = i + delta;
         if (next < 0 || next >= _catalog.Packages.Count || _catalog.Packages[next].IsDlc) return;
         (_catalog.Packages[i], _catalog.Packages[next]) = (_catalog.Packages[next], _catalog.Packages[i]);
-        _dirty = true; _catalog.Resolve(); RefreshView(p.Id);
+        _dirty = true; _catalog.Resolve(); RefreshPresentation(); RefreshView(p.Id);
         Status.Text = L.T("Order changed. Dependencies always load before the mod that needs them.");
     }
     private bool Save()
@@ -415,9 +429,7 @@ public partial class MainWindow : Window
         if (_dirty && !Save()) return;
         _catalog.Discover(); LogDiscovery();
         // A language mod may have been added or switched off: the list of languages follows.
-        var spoken = L.Language;
-        ReadLanguages();
-        if (L.Language != spoken) { L.Dress(this); L.TranslateTree(this); WriteCodeCaptions(); }
+        RefreshPresentation();
         Status.Text = L.T("List refreshed. Settings take effect at the next launch.");
         RefreshView();
     }

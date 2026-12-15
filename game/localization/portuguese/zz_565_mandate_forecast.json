@@ -1,0 +1,7 @@
+{
+  "mandate.outlook.debt": "É possível pagar até {0} do PIB. É preciso {1}.",
+  "mandate.outlook.deficit": "Após as reservas, sobram apenas {0} do PIB. É preciso {1}.",
+  "mandate.outlook.prices": "Inflação projetada com a política atual — {0}.",
+  "mandate.outlook.jobs": "O orçamento e o prazo permitem construir uma fábrica.",
+  "mandate.outlook.jobs_risk": "Pode faltar tempo ou dinheiro para uma fábrica."
+}

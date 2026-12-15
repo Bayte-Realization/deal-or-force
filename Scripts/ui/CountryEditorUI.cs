@@ -19,14 +19,32 @@ public partial class DealOrForceGame
     /// Opened on the country being looked at; the tag field at the top switches to another, and
     /// a tag the world has never seen starts a fresh document for a country a mod will add.
     /// </summary>
-    private void OpenCountryEditor(string tag, Action back = null)
+    private void OpenCountryEditor(string tag, Action back = null, CountryPage page = CountryPage.Identity, bool focus = true)
     {
         if (_networkConnected || _isLoading || _campaign is null) return;
         tag = (tag ?? _campaign.Player?.Tag ?? "").Trim().ToUpperInvariant();
-        var rows = AuthorWindow("Country editor", back, back is null ? "Close" : "Back", () => OpenCountryEditor(tag, back), readable: true);
-        rows.AddChild(Title("Edit the country, then save to your mod. The editor writes the required files automatically and never changes the base game.", 14, Ui.Colour("text.muted")));
-
+        var rows = AuthorWindow("Country editor", back, back is null ? "Close" : "Back",
+            () => OpenCountryEditor(tag, back, page, false), countryDock: true);
         var nation = _campaign.NationByTag(tag);
+        var (hint, status) = BeginCountryMap(nation, focus);
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var height = touch ? 44 : 36;
+        var tool = CountryTool.Country;
+        var badge = new HBoxContainer { Name = "CountryMapTitle" };
+        badge.AddThemeConstantOverride("separation", 10);
+        rows.AddChild(badge);
+        if (nation is not null) badge.AddChild(FlagBadge(nation.Tag, 36));
+        var countryName = Title(nation?.DisplayName ?? tag, 21, Ui.Colour("text.body"));
+        countryName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        countryName.AutowrapMode = TextServer.AutowrapMode.Off;
+        countryName.ClipText = true;
+        countryName.TooltipText = countryName.Text;
+        badge.AddChild(countryName);
+        var center = ActionButton("Capital", () => CenterCountry(nation), 108, height);
+        center.Disabled = nation is null || !CapitalCore.HasSeat(_campaign, nation);
+        center.Name = "CountryCenter";
+        badge.AddChild(center);
+
         var saved = CountryEditorDocument.Read(AuthorRoot, tag);
         var document = nation is not null ? CountryEditorDocument.FromNation(nation, Loc.Languages) : new CountryEditorDocument { Tag = tag, Colour = "#888888" };
         if (nation is not null)
@@ -44,25 +62,42 @@ public partial class DealOrForceGame
         foreach (var language in Loc.Languages)
             if (!document.Names.ContainsKey(language)) document.Names[language] = (nation?.Name ?? tag, "");
 
-        var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        rows.AddChild(scroll);
-        var columns = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 24);
-        scroll.AddChild(columns);
-        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        left.AddThemeConstantOverride("separation", 6);
-        right.AddThemeConstantOverride("separation", 6);
-        columns.AddChild(left);
-        columns.AddChild(right);
+        var tabs = new HBoxContainer { Name = "CountryTabs" };
+        rows.AddChild(tabs);
+        Button pickCapital = null, pickReceiver = null;
+        var sections = new Dictionary<CountryPage, (Button Tab, ScrollContainer Scroll)>();
+        VBoxContainer Section(CountryPage id, string caption)
+        {
+            var tab = ActionButton(caption, () => SwitchPage(id), 60, height);
+            tab.Name = "CountryTab" + id;
+            tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            tab.ClipText = true;
+            tab.TooltipText = tab.Text;
+            tabs.AddChild(tab);
+            var scroll = new ScrollContainer
+            {
+                Name = "CountryPage" + id, SizeFlagsVertical = SizeFlags.ExpandFill,
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                FollowFocus = true, ScrollDeadzone = touch ? 9 : 0
+            };
+            rows.AddChild(scroll);
+            var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            column.AddThemeConstantOverride("separation", 7);
+            scroll.AddChild(column);
+            sections.Add(id, (tab, scroll));
+            return column;
+        }
+        var left = Section(CountryPage.Identity, "Identity");
+        var right = Section(CountryPage.Politics, "Politics");
+        var regions = Section(CountryPage.Regions, "Regions");
 
         HBoxContainer Row(VBoxContainer column, string caption)
         {
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
             var label = Title(caption, 13, Ui.Colour("text.muted"));
-            label.CustomMinimumSize = new Vector2(170, 0);
-            label.SetMeta("readability_label_width_pixels", 170f);
+            label.CustomMinimumSize = new Vector2(142, 0);
+            label.SetMeta("readability_label_width_pixels", 142f);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             row.AddChild(label);
             column.AddChild(row);
@@ -70,7 +105,7 @@ public partial class DealOrForceGame
         }
         LineEdit Field(VBoxContainer column, string caption, string value, float width = 0)
         {
-            var edit = new LineEdit { Text = value ?? "", SizeFlagsHorizontal = width > 0 ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(width, 32) };
+            var edit = new LineEdit { Text = value ?? "", SizeFlagsHorizontal = width > 0 ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(width, height) };
             Ui.FocusInputIfDesktop(edit);
             Row(column, caption).AddChild(edit);
             edit.TextChanged += _ => _authorDirty = true;
@@ -78,26 +113,37 @@ public partial class DealOrForceGame
         }
 
         // ---- Identity ----
-        left.AddChild(Title("Identity", 13, Ui.Colour("text.accent"), true));
         var tagRow = Row(left, "Tag");
-        var tagEdit = new LineEdit { Text = tag, MaxLength = 8, CustomMinimumSize = new Vector2(110, 32) };
+        var tagEdit = new LineEdit { Name = "CountryTag", Text = tag, MaxLength = 8,
+            CustomMinimumSize = new Vector2(88, height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        tagEdit.TextChanged += _ => _authorDirty = true;
         tagRow.AddChild(tagEdit);
-        tagRow.AddChild(ActionButton("Open", () => ConfirmAuthorExit(() => OpenCountryEditor(tagEdit.Text, back)), 100, 32));
+        tagRow.AddChild(ActionButton("Open", () => ConfirmAuthorExit(() => OpenCountryEditor(tagEdit.Text, back)), 90, height));
         if (nation is null)
             left.AddChild(Title("This is a new country. Saving adds it to your mod: it appears in every new campaign with the regions you give it below.", 12, Ui.Colour("text.caption")));
 
         var names = new Dictionary<string, (LineEdit Name, LineEdit Adjective)>();
-        foreach (var language in document.Names.Keys.OrderBy(l => l == "english" ? "" : l, StringComparer.Ordinal))
+        var languages = new OptionButton { Name = "CountryNameLanguage", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, height), FitToLongestItem = false };
+        Row(left, "Language").AddChild(languages);
+        var translations = new List<VBoxContainer>();
+        foreach (var language in document.Names.Keys.OrderBy(l => l == Loc.Language ? "" : l, StringComparer.Ordinal))
         {
             var (name, adjective) = document.Names[language];
-            var label = Loc.DisplayName(language);
-            names[language] = (Field(left, Tr("Name") + " · " + label, name),
-                Field(left, Tr("Adjective") + " · " + label, adjective));
+            languages.AddItem(Loc.DisplayName(language));
+            var pair = new VBoxContainer { Visible = translations.Count == 0 };
+            left.AddChild(pair);
+            translations.Add(pair);
+            names[language] = (Field(pair, "Name", name), Field(pair, "Adjective", adjective));
         }
+        languages.ItemSelected += index =>
+        {
+            for (var i = 0; i < translations.Count; i++) translations[i].Visible = i == index;
+        };
 
         var colourRow = Row(left, "Map colour");
-        var colourPicker = new ColorPickerButton { CustomMinimumSize = new Vector2(64, 32), EditAlpha = false, Color = Color.FromHtml(FlagDesign.Normalise(document.Colour) ?? "#888888") };
-        var colourHex = new LineEdit { Text = FlagDesign.Normalise(document.Colour) ?? "#888888", MaxLength = 7, CustomMinimumSize = new Vector2(110, 32) };
+        var colourPicker = new ColorPickerButton { CustomMinimumSize = new Vector2(64, height), EditAlpha = false, Color = Color.FromHtml(FlagDesign.Normalise(document.Colour) ?? "#888888") };
+        var colourHex = new LineEdit { Text = FlagDesign.Normalise(document.Colour) ?? "#888888", MaxLength = 7, CustomMinimumSize = new Vector2(110, height) };
         colourRow.AddChild(colourPicker);
         colourRow.AddChild(colourHex);
         colourPicker.ColorChanged += c => { colourHex.Text = "#" + c.ToHtml(false).ToLowerInvariant(); _authorDirty = true; };
@@ -108,12 +154,15 @@ public partial class DealOrForceGame
         latitude.PlaceholderText = Tr("unchanged");
         var longitude = Field(left, "Capital longitude", document.CapitalLongitude?.ToString(CultureInfo.InvariantCulture) ?? "", 140);
         longitude.PlaceholderText = Tr("unchanged");
+        pickCapital = ActionButton(Loc.Get("editor.map.capital"), () => SetTool(
+            tool == CountryTool.Capital ? CountryTool.Country : CountryTool.Capital), 0, height);
+        pickCapital.Name = "CountryPickCapital";
+        left.AddChild(pickCapital);
 
         // ---- Politics ----
-        right.AddChild(Title("Politics", 13, Ui.Colour("text.accent"), true));
         OptionButton Choice(string caption, IEnumerable<(string Id, string Name)> options, string current)
         {
-            var box = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            var box = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false, CustomMinimumSize = new Vector2(0, height) };
             box.AddItem(Tr("(unchanged)"));
             box.SetItemMetadata(0, "");
             foreach (var (id, name) in options)
@@ -174,76 +223,176 @@ public partial class DealOrForceGame
         warSupport.TooltipText = Ui.Tip(Loc.Get("country_editor.starting_war_support_tip"));
         warSupport.AddThemeFontOverride("font", PresentationFonts.Tabular());
 
-        // ---- Flag ----
-        right.AddChild(Title("Flag", 13, Ui.Colour("text.accent"), true));
-        var flagRow = new HBoxContainer();
-        flagRow.AddThemeConstantOverride("separation", 10);
-        right.AddChild(flagRow);
-        if (nation is not null) flagRow.AddChild(FlagBadge(nation.Tag, 40));
-        flagRow.AddChild(ActionButton("Edit flag…", () => ConfirmAuthorExit(() =>
-            OpenFlagEditor(tagEdit.Text, () => OpenCountryEditor(tagEdit.Text, back))), 180, 40));
+        var flagRow = Row(left, "Flag");
+        var editFlag = ActionButton("Edit flag…", () => OpenFlagEditorWindow(tagEdit.Text), 166, height);
+        editFlag.Name = "CountryEditFlag";
+        flagRow.AddChild(editFlag);
 
         // ---- Regions ----
-        right.AddChild(Title("Regions", 13, Ui.Colour("text.accent"), true));
-        right.AddChild(Title("Ticked regions belong to this country on the bookmark. Untick one to hand it to the country named below; add others by name.", 12, Ui.Colour("text.caption")));
         var states = _campaign.States.OrderBy(s => s.Name, StringComparer.CurrentCulture).ToList();
         var owned = nation is null ? new HashSet<int>() : states.Where(s => s.NationMapIndex == nation.MapIndex).Select(s => s.MapIndex).ToHashSet();
-        // Regions the saved document already gave this country count as chosen.
-        var provinceToState = new Dictionary<int, int>();
-        if (_campaign.ProvinceMap is { } map)
-            for (var province = 1; province <= map.ProvinceCount; province++) provinceToState[province] = map.ProvinceToState[province];
+        var map = _campaign.ProvinceMap;
         var chosen = new HashSet<int>(owned);
-        if (saved is not null)
+        var previousTransfers = new Dictionary<int, string>();
+        if (saved is not null && map is not null)
             foreach (var (province, owner) in saved.Ownership)
-                if (provinceToState.TryGetValue(province, out var state))
-                {
-                    if (owner == tag) chosen.Add(state);
-                    else chosen.Remove(state);
-                }
-        var regionList = new VBoxContainer();
-        right.AddChild(regionList);
-        void ShowRegions()
-        {
-            foreach (var child in regionList.GetChildren()) child.QueueFree();
-            foreach (var state in states.Where(s => owned.Contains(s.MapIndex) || chosen.Contains(s.MapIndex)))
             {
-                var box = new CheckBox { Text = state.Name + (owned.Contains(state.MapIndex) ? "" : "  (+)"), ButtonPressed = chosen.Contains(state.MapIndex) };
-                var index = state.MapIndex;
-                box.Toggled += on => { if (on) chosen.Add(index); else chosen.Remove(index); _authorDirty = true; };
-                regionList.AddChild(box);
+                if (province <= 0 || province > map.ProvinceCount) continue;
+                var state = map.ProvinceToState[province];
+                if (owner == tag) chosen.Add(state);
+                else { chosen.Remove(state); previousTransfers[state] = owner; }
             }
-        }
-        ShowRegions();
-        var addRow = new HBoxContainer();
-        right.AddChild(addRow);
-        var addRegion = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var releaseTo = Field(regions, "Untick hands regions to", "", 114);
+        releaseTo.Name = "CountryRecipient";
+        releaseTo.PlaceholderText = "TAG";
+        pickReceiver = ActionButton(Loc.Get("editor.map.recipient"), () => SetTool(
+            tool == CountryTool.Recipient ? CountryTool.Region : CountryTool.Recipient), 0, height);
+        pickReceiver.Name = "CountryPickRecipient";
+        regions.AddChild(pickReceiver);
+        var addRegion = new OptionButton { Name = "CountryAddRegion", FitToLongestItem = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, height) };
         addRegion.AddItem(Tr("Add a region…"));
         addRegion.SetItemMetadata(0, -1);
-        foreach (var state in states.Where(s => !owned.Contains(s.MapIndex)))
+        // Opening a country no longer builds a popup containing the entire world.
+        addRegion.GetPopup().AboutToPopup += () =>
         {
-            var holder = _campaign.Nations.FirstOrDefault(n => n.MapIndex == state.NationMapIndex);
-            addRegion.AddItem(state.Name + (holder is null ? "" : " — " + holder.DisplayName));
-            addRegion.SetItemMetadata(addRegion.ItemCount - 1, state.MapIndex);
-        }
+            if (addRegion.ItemCount > 1) return;
+            foreach (var state in states)
+            {
+                if (owned.Contains(state.MapIndex)) continue;
+                var holder = _campaign.NationByMapIndex(state.NationMapIndex);
+                addRegion.AddItem(state.Name + (holder is null ? "" : " — " + holder.DisplayName));
+                addRegion.SetItemMetadata(addRegion.ItemCount - 1, state.MapIndex);
+            }
+        };
+        var regionCount = Title("", 13, Ui.Colour("text.accent"));
+        regionCount.Name = "CountryRegionCount";
+        var regionList = new VBoxContainer { Name = "CountryRegionList" };
         addRegion.ItemSelected += index =>
         {
             var state = addRegion.GetItemMetadata((int)index).AsInt32();
             addRegion.Selected = 0;
-            if (state < 0) return;
-            chosen.Add(state);
+            if (state > 0) ChangeRegion(state, true);
+        };
+        regions.AddChild(addRegion);
+        regions.AddChild(regionCount);
+        regions.AddChild(regionList);
+        regions.AddChild(Title("Ticked regions belong to this country on the bookmark. Untick one to hand it to the country named below; add others by name.", 12, Ui.Colour("text.caption")));
+
+        string Recipient(int state) => releaseTo.Text.Trim().Length > 0
+            ? releaseTo.Text.Trim().ToUpperInvariant() : previousTransfers.GetValueOrDefault(state, "");
+
+        void Preview()
+        {
+            regionCount.Text = Tr("Regions") + "  ·  " + chosen.Count;
+            if (map is null || chosen.SetEquals(owned)) { _globe.ClearPeacePreview(); return; }
+            var changes = new Dictionary<int, int>();
+            foreach (var state in chosen)
+                if (!owned.Contains(state) && nation is not null) changes[state] = nation.MapIndex;
+            foreach (var state in owned)
+                if (!chosen.Contains(state) && _campaign.NationByTag(Recipient(state)) is { } receiver)
+                    changes[state] = receiver.MapIndex;
+            var preview = new Dictionary<int, int>();
+            for (var p = 1; p <= map.ProvinceCount; p++)
+                if (changes.TryGetValue(map.ProvinceToState[p], out var owner)) preview[p] = owner;
+            _globe.SetPeacePreview(preview);
+        }
+        void ShowRegions()
+        {
+            foreach (var child in regionList.GetChildren()) { regionList.RemoveChild(child); child.QueueFree(); }
+            foreach (var state in states)
+            {
+                var index = state.MapIndex;
+                if (!owned.Contains(index) && !chosen.Contains(index)) continue;
+                var box = new CheckBox { Text = state.Name + (owned.Contains(index) ? "" : "  (+)"),
+                    ButtonPressed = chosen.Contains(index), CustomMinimumSize = new Vector2(0, height), ClipText = true };
+                box.Toggled += on => ChangeRegion(index, on);
+                regionList.AddChild(box);
+            }
+        }
+        void ChangeRegion(int index, bool add)
+        {
+            if (!(add ? chosen.Add(index) : chosen.Remove(index))) return;
             _authorDirty = true;
             ShowRegions();
-        };
-        addRow.AddChild(addRegion);
-        var releaseTo = Field(right, "Untick hands regions to", "", 110);
-        releaseTo.PlaceholderText = "TAG";
+            Preview();
+            var state = states.First(s => s.MapIndex == index);
+            status.Text = (add ? "+ " : "− ") + state.Name;
+            if (!add && owned.Contains(index))
+                status.Text += _campaign.NationByTag(Recipient(index)) is { } target
+                    ? " → " + target.DisplayName : "\n" + Tr("Name the country that receives the unticked regions.");
+            status.Show();
+        }
+        releaseTo.TextChanged += _ => Preview();
 
-        var status = Title("", 13, Ui.Colour("text.caption"));
-        rows.AddChild(status);
-        var actions = new HFlowContainer();
-        rows.AddChild(actions);
-        actions.AddChild(ActionButton("Save country to my mod", () =>
+        void SetTool(CountryTool next)
         {
+            tool = next;
+            hint.Text = Loc.Get(next switch
+            {
+                CountryTool.Region => "editor.map.toggle",
+                CountryTool.Recipient => "editor.map.receive_hint",
+                CountryTool.Capital => "editor.map.capital_hint",
+                _ => "editor.map.country"
+            });
+            StyleButton(pickCapital, next == CountryTool.Capital);
+            StyleButton(pickReceiver, next == CountryTool.Recipient);
+        }
+        void SwitchPage(CountryPage next)
+        {
+            page = next;
+            foreach (var (id, section) in sections)
+            {
+                section.Scroll.Visible = id == next;
+                StyleButton(section.Tab, id == next);
+            }
+            SetTool(next == CountryPage.Regions ? CountryTool.Region : CountryTool.Country);
+        }
+        _cancelCountryPick = () =>
+        {
+            if (tool is not (CountryTool.Capital or CountryTool.Recipient)) return false;
+            SwitchPage(page);
+            return true;
+        };
+        _countryMapPick = pick =>
+        {
+            if (pick.Nation is null) return;
+            switch (tool)
+            {
+                case CountryTool.Country:
+                    if (pick.Nation.Tag != tag)
+                        ConfirmAuthorExit(() => OpenCountryEditor(pick.Nation.Tag, back, page, false));
+                    break;
+                case CountryTool.Region:
+                    if (pick.State is { } region) ChangeRegion(region.MapIndex, !chosen.Contains(region.MapIndex));
+                    break;
+                case CountryTool.Recipient:
+                    if (pick.Nation.Tag == tag) return;
+                    releaseTo.Text = pick.Nation.Tag;
+                    _authorDirty = true;
+                    Preview();
+                    status.Text = Tr("Untick hands regions to") + " · " + pick.Nation.DisplayName;
+                    status.Show();
+                    SwitchPage(page);
+                    break;
+                case CountryTool.Capital:
+                    latitude.Text = pick.Latitude.ToString("0.#####", CultureInfo.InvariantCulture);
+                    longitude.Text = pick.Longitude.ToString("0.#####", CultureInfo.InvariantCulture);
+                    _authorDirty = true;
+                    status.Text = Tr("Capital") + " · " + latitude.Text + ", " + longitude.Text;
+                    status.Show();
+                    SwitchPage(page);
+                    break;
+            }
+        };
+        SwitchPage(page);
+        ShowRegions();
+        Preview();
+        var actions = new HBoxContainer { Name = "CountryActions" };
+        rows.AddChild(actions);
+        var save = ActionButton("Save country to my mod", () =>
+        {
+            status.Show();
             try
             {
                 var edited = new CountryEditorDocument { Tag = tagEdit.Text.Trim().ToUpperInvariant() };
@@ -264,15 +413,22 @@ public partial class DealOrForceGame
                 edited.Prestige = Optional(prestige.Text, Loc.Get("country_editor.starting_prestige"));
                 edited.Stability = Optional(stability.Text, Loc.Get("country_editor.starting_stability"));
                 edited.WarSupport = Optional(warSupport.Text, Loc.Get("country_editor.starting_war_support"));
-                var recipient = releaseTo.Text.Trim().ToUpperInvariant();
-                var released = owned.Where(s => !chosen.Contains(s)).ToList();
-                if (released.Count > 0 && _campaign.NationByTag(recipient) is null)
-                    throw new InvalidDataException(Tr("Name the country that receives the unticked regions."));
-                foreach (var (province, state) in provinceToState)
+                var transfers = new Dictionary<int, string>();
+                foreach (var state in owned)
                 {
-                    if (chosen.Contains(state) && !owned.Contains(state)) edited.Ownership.Add((province, edited.Tag));
-                    else if (released.Contains(state)) edited.Ownership.Add((province, recipient));
+                    if (chosen.Contains(state)) continue;
+                    var recipient = Recipient(state);
+                    if (recipient == edited.Tag || _campaign.NationByTag(recipient) is null)
+                        throw new InvalidDataException(Tr("Name the country that receives the unticked regions."));
+                    transfers[state] = recipient;
                 }
+                if (map is not null)
+                    for (var province = 1; province <= map.ProvinceCount; province++)
+                    {
+                        var state = map.ProvinceToState[province];
+                        if (chosen.Contains(state) && !owned.Contains(state)) edited.Ownership.Add((province, edited.Tag));
+                        else if (transfers.TryGetValue(state, out var owner)) edited.Ownership.Add((province, owner));
+                    }
                 // Province numbers are this map's; region ids are every map's. A new country carries its regions
                 // by id, so it stands on all three formats, and the province table is written for this map.
                 edited.MapId = string.IsNullOrWhiteSpace(_campaign.MapId) ? Simulation.MapCatalog.ActiveMapId : _campaign.MapId;
@@ -289,8 +445,18 @@ public partial class DealOrForceGame
                 status.TooltipText = Ui.Tip(string.Join("\n", written));
             }
             catch (Exception e) { status.Text = e.Message; }
-        }, 260, 42, true));
-        actions.AddChild(ActionButton("Open mod folder", () => { ContentWorkbench.EnsureMod(AuthorRoot); OS.ShellOpen(AuthorRoot); }, 180, 42));
+        }, 184, 44, true);
+        save.Name = "CountrySave";
+        save.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        save.SizeFlagsStretchRatio = 1.33f;
+        save.ClipText = true;
+        save.TooltipText = save.Text;
+        actions.AddChild(save);
+        var folder = ActionButton("Open mod folder", () => { ContentWorkbench.EnsureMod(AuthorRoot); OS.ShellOpen(AuthorRoot); }, 130, 44);
+        folder.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        folder.ClipText = true;
+        folder.TooltipText = folder.Text;
+        actions.AddChild(folder);
         _authorDirty = false;
 
         static float? Optional(string text, string what)

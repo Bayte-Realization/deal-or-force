@@ -77,7 +77,7 @@ public sealed partial class GlobePresentation
         _campaign = campaign;
         // A mushroom cloud queued by the last world is not this world's weather: the queue is
         // process-wide and a saved day number means nothing under a new calendar.
-        Simulation.NuclearDetonations.Clear();
+        if (EditorDraft is null) Simulation.NuclearDetonations.Clear();
         // A country picked in the last campaign is an id in somebody else's world.
         _mapModeSubjectId = -1;
         if (!string.IsNullOrEmpty(_builtMapId) &&
@@ -98,7 +98,7 @@ public sealed partial class GlobePresentation
             SourceEarthData.ReleaseDecodedGrids();
         }
         var topologyAlreadyApplied = false;
-        var repairsTerritories = Simulation.ScenarioWorld.Flag(campaign, Simulation.ScenarioWorld.RepairsTerritories);
+        var repairsTerritories = EditorDraft is null && Simulation.ScenarioWorld.Flag(campaign, Simulation.ScenarioWorld.RepairsTerritories);
         if (repairsTerritories && _mapTask is null &&
             campaign.States.Count >= Simulation.WorldMapTables.StateRows.Length + Simulation.TerritorialTopology.RegionRuleCount)
         {
@@ -332,7 +332,7 @@ public sealed partial class GlobePresentation
             initialRenderShare = renderShare;
         if (isTouchPrimary)
             RenderScale = MobileEffectiveRenderScale(initialRenderShare);
-        else if (MathF.Abs(initialRenderShare - 1f) > 0.001f)
+        else
             RenderScale = initialRenderShare;
         ResetTurboSimObservationState();
 
@@ -888,7 +888,7 @@ public sealed partial class GlobePresentation
 
     public float RenderScale
     {
-        get => IsInstanceValid(_viewport) ? _viewport.Scaling3DScale : 1f;
+        get => IsInstanceValid(_viewport) && _appliedMapScale > 0f ? _appliedMapScale : 1f;
         set
         {
             if (!IsInstanceValid(_viewport)) return;
@@ -896,19 +896,13 @@ public sealed partial class GlobePresentation
             var scale = isTouchPrimary
                 ? MobileEffectiveRenderScale(value)
                 : Mathf.Clamp(value, 0.25f, 2f);
+            ReadMapScaling();
+            if (_mapScaling == "driver") scale = 1f;
+            if (_mapScaling == "nis") scale = Math.Max(.5f, scale);
             _baseRestRenderScale = scale;
             _restRenderScale = _touchDragRenderScaleActive ? ComputeTouchDragRenderScale(scale) : scale;
             ApplyRenderScale();
-            // Mobile Vulkan uses Bilinear filtering only (FSR1/FSR2 are Forward+ desktop); desktop Vulkan allows FSR1/FSR2.
-            var isCompat = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
-            var mode = (Simulation.SettingsCatalog.Chosen("map_upscaling_mode") ?? "auto").ToLowerInvariant();
-            var targetMode = isTouchPrimary || isCompat || mode == "bilinear" || scale > 1.001f || (mode == "auto" && scale >= 0.999f)
-                ? Viewport.Scaling3DModeEnum.Bilinear
-                : mode == "fsr2"
-                    ? Viewport.Scaling3DModeEnum.Fsr2
-                    : Viewport.Scaling3DModeEnum.Fsr;
-            if (_viewport.Scaling3DMode != targetMode)
-                _viewport.Scaling3DMode = targetMode;
+            // FSR uses the engine sharpness scale. NIS has its own independent slider.
             var targetSharpness = Simulation.SettingsCatalog.Of("map_fsr_sharpness") is null
                 ? 0.2f
                 : Math.Clamp(Simulation.SettingsCatalog.Number("map_fsr_sharpness"), 0f, 2f);
@@ -944,7 +938,12 @@ public sealed partial class GlobePresentation
             }
         }
         var units = new Vector2I(Math.Max(1, (int)MathF.Round(logical.X)), Math.Max(1, (int)MathF.Round(logical.Y)));
-        if (_viewport.Size != pixels) _viewport.Size = pixels;
+        if (_mapOutputSize != pixels)
+        {
+            _mapOutputSize = pixels;
+            _appliedMapScale = -1;
+            ApplyRenderScale();
+        }
         if (_viewport.Size2DOverride != units) _viewport.Size2DOverride = units;
     }
 

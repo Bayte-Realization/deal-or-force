@@ -42,7 +42,7 @@ public static class GodotPlatformBridge
 
     /// <summary>
     /// Registers a transient texture/Image/buffer cache trim callback (<c>isLowMemory == true</c> on OS low-memory warning).
-    /// Wave 2 UI/flag/portrait/preview caches bind here so Android background Bitmap stays strictly below 200 MB.
+    /// Cache eviction is best effort. Android vitals measures retained bitmaps independently.
     /// </summary>
     public static void RegisterMemoryTrimHandler(Action<bool> handler)
     {
@@ -64,8 +64,8 @@ public static class GodotPlatformBridge
 
     /// <summary>
     /// Invoked on <see cref="Node.NotificationApplicationPaused"/> / background transitions:
-    /// atomically runs registered pause-autosave handlers first, then trims heavy decoded map grids,
-    /// transient texture/Image caches, compacts LOH, and triggers non-blocking Gen-2 collection.
+    /// runs registered pause-autosave handlers first, then trims decoded map grids and transient
+    /// image caches and requests a non-blocking Gen-2 collection.
     /// </summary>
     public static void NotifyApplicationPaused()
     {
@@ -90,7 +90,7 @@ public static class GodotPlatformBridge
 
     /// <summary>
     /// Invoked on <see cref="Node.NotificationOsMemoryWarning"/> / low-memory trim callbacks:
-    /// clears heavy decoded source grids, flushes transient texture caches, compacts LOH, and triggers non-blocking Gen-2 GC.
+    /// clears decoded source grids, flushes transient texture caches and requests non-blocking Gen-2 GC.
     /// </summary>
     public static void NotifyLowMemory()
     {
@@ -98,8 +98,8 @@ public static class GodotPlatformBridge
     }
 
     /// <summary>
-    /// Releases heavy decoded world grids and transient cached buffers to keep background RSS &amp; Bitmap memory
-    /// strictly within mobile Play limits.
+    /// Releases reloadable world grids and transient buffers. A collection request cannot
+    /// guarantee a drop in resident memory, which also includes native allocations.
     /// </summary>
     public static void TrimBackgroundMemory(bool compactLoh = true, bool clearDecodedGrids = true, bool lowMemory = false)
     {

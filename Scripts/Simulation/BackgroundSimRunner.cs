@@ -680,7 +680,7 @@ public sealed class CampaignRenderSnapshot
         for (var i = 0; i < count; i++)
         {
             var n = rawNations[i];
-            // Nation.MapName uses the same display name.
+            // Both labels in this render snapshot use the same presentation name.
             var name = names.Get(n, i);
             var summary = new NationSnapshot(
                 n.Id,

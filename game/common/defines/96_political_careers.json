@@ -1,0 +1,8 @@
+{
+  "PoliticalCareersAvailable": true,
+  "CareerKeptTrust": 0.10,
+  "CareerBrokenTrust": 0.14,
+  "CareerElectionSwing": 0.12,
+  "CareerRetirementAge": 78,
+  "CareerDefeatLimit": 3
+}

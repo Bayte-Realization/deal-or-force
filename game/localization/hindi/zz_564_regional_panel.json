@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "क्षेत्र और गठबंधन",
+  "regional_ui.search": "क्षेत्र खोजें",
+  "regional_ui.employment": "अनुमानित रोज़गार",
+  "regional_ui.pending": "क्षेत्रीय रिपोर्ट तैयार हो रही हैं। पहली राजनीतिक समीक्षा आम तौर पर एक सप्ताह के भीतर होती है।",
+  "regional_ui.reply": "जवाब के लिए बचे दिन · {0}",
+  "regional_ui.review": "समीक्षा तक दिन · {0}",
+  "regional_ui.partner": "गठबंधन सहयोगी",
+  "regional_ui.movement": "स्थानीय आंदोलन",
+  "regional_ui.trust": "सरकार पर स्थानीय राय",
+  "regional_ui.history": "ग्राफ़ के लिए दो माप चाहिए।",
+  "regional_ui.delta": "बदलाव · {0} प्रतिशत अंक",
+  "regional_ui.months": "माप · {0}",
+  "regional_ui.neutral": "0 तटस्थ है"
+}

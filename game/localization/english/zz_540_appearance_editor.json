@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Map & interface",
+  "studio.atlas.hint": "Only changed values are written to the selected mod. Reload the mod to see the map.",
+  "studio.atlas.terrain": "Terrain and map colours",
+  "studio.atlas.colours": "Interface palette",
+  "studio.atlas.revert": "Revert changes",
+  "studio.atlas.sample": "Sample text · 1 250",
+  "studio.atlas.relief_shading": "Relief shading",
+  "studio.atlas.relief_strength": "Slope strength",
+  "studio.atlas.detail_strength": "Terrain detail",
+  "studio.atlas.political_opacity": "Political colour opacity",
+  "studio.atlas.relief_color_opacity": "Relief colour opacity",
+  "studio.atlas.terrain_blend_texels": "Terrain blending"
+}

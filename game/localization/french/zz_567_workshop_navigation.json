@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "Ouvrir le scénario",
+  "workshop.navigation.select": "Choisir un scénario",
+  "workshop.navigation.protect": "Enregistrer le brouillon dans le mod et ouvrir « {0} » ? Annulez pour rester ici.",
+  "workshop.navigation.save_open": "Enregistrer et ouvrir",
+  "workshop.navigation.discard_flag": "Annuler les retouches du drapeau"
+}

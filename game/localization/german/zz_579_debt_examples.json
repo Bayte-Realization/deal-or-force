@@ -1,0 +1,8 @@
+{
+  "debt_example.adopt": "Regel übernehmen",
+  "debt_example.offer": "{0} hat die Schulden von {1} auf {2} des BIP gesenkt. Während Ihres Mandats tilgt die Staatskasse automatisch bis zu {3} des BIP alle {4} Tage aus freien Mitteln. Die erste Zahlung erfolgt sofort. Das kostet die Partei {5} Organisationspunkte.",
+  "debt_example.active": "Nach dem Vorbild von {0} tilgt die Staatskasse bis zu {1} des BIP alle {2} Tage. Die Rücklage bleibt geschützt.",
+  "debt_example.published": "Ein Vorbild für die Nachbarn. Die Schulden sanken von {0} auf {1} des BIP. Die Regel wurde {2}-mal übernommen.",
+  "debt_example.finance": "Bei den derzeitigen Einnahmen reichen die freien Mittel für diesen Plan nicht aus.",
+  "debt_example.hidden": "Nachbarn können die Regel übernehmen, wenn tatsächliche Tilgungen die Schulden senken und das Ziel bei zwei Prüfungen in Folge erreicht wird."
+}

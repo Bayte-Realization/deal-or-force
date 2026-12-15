@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "प्रभाव",
+  "dip.mobile.pane_list": "देश",
+  "dip.mobile.pane_dossier": "डोज़ियर",
+  "dip.mobile.pane_actions": "कार्रवाई",
+  "dip.influence.disabled": "इस दुनिया में विदेशी प्रभाव बंद है।",
+  "dip.influence.movement_empty": "आंदोलन और गैर-राज्य पक्ष विदेशी प्रभाव रख या प्राप्त नहीं कर सकते।",
+  "dip.influence.no_stakes_yet": "यहाँ अभी किसी विदेशी शक्ति का प्रभाव नहीं है।",
+  "dip.influence.outgoing_header": "विदेशों में प्रभाव",
+  "dip.influence.outgoing_none": "आपका अभी किसी विदेशी देश में प्रभाव या सक्रिय कार्यक्रम नहीं है।",
+  "dip.influence.foreign_none": "वर्तमान में आपके देश में किसी विदेशी शक्ति का प्रभाव नहीं है।"
+}

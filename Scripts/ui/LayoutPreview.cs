@@ -75,16 +75,16 @@ public partial class LayoutPreview : Control
             DrawRect(r, Ui.Colour(selected ? "button.primary_fill" : "button.fill", .95f));
             DrawRect(r, accent, false, selected ? 2 : 1);
             if (r.Size.X > 35 && r.Size.Y > 18)
-                DrawString(ThemeDB.FallbackFont, r.Position + new Vector2(5, 15), PanelName(key), HorizontalAlignment.Left, r.Size.X - 10, 12,
+                DrawString(PresentationFonts.For("ui.charts"), r.Position + new Vector2(5, 15), PanelName(key), HorizontalAlignment.Left, r.Size.X - 10, 12,
                     Ui.Colour(selected ? "text.bright" : "text.muted"));
             if (key == "hud.region_card" && r.Size.X >= 150 && r.Size.Y >= 58)
             {
                 var mid = r.Position.X + r.Size.X * .5f;
                 DrawLine(new(mid, r.Position.Y + 24), new(mid, r.End.Y - 8), Ui.Colour("surface.line"));
-                DrawString(ThemeDB.FallbackFont, r.Position + new Vector2(6, 34), Loc.Get("Region"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 11, Ui.Colour("text.accent"));
-                DrawString(ThemeDB.FallbackFont, new(mid + 6, r.Position.Y + 34), Loc.Get("Province"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 11, Ui.Colour("text.accent"));
-                DrawString(ThemeDB.FallbackFont, r.Position + new Vector2(6, 50), Loc.Get("Population · GDP"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 10, Ui.Colour("text.muted"));
-                DrawString(ThemeDB.FallbackFont, new(mid + 6, r.Position.Y + 50), Loc.Get("Terrain · Controller"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 10, Ui.Colour("text.muted"));
+                DrawString(PresentationFonts.For("ui.charts"), r.Position + new Vector2(6, 34), Loc.Get("Region"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 11, Ui.Colour("text.accent"));
+                DrawString(PresentationFonts.For("ui.charts"), new(mid + 6, r.Position.Y + 34), Loc.Get("Province"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 11, Ui.Colour("text.accent"));
+                DrawString(PresentationFonts.For("ui.charts"), r.Position + new Vector2(6, 50), Loc.Get("Population · GDP"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 10, Ui.Colour("text.muted"));
+                DrawString(PresentationFonts.For("ui.charts"), new(mid + 6, r.Position.Y + 50), Loc.Get("Terrain · Controller"), HorizontalAlignment.Left, r.Size.X * .5f - 12, 10, Ui.Colour("text.muted"));
             }
             if (selected)
             {

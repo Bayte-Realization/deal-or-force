@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Harita ve arayüz",
+  "studio.atlas.hint": "Seçilen moda yalnızca değişiklikler kaydedilir. Haritayı görmek için modu yeniden yükle.",
+  "studio.atlas.terrain": "Yeryüzü şekilleri ve harita renkleri",
+  "studio.atlas.colours": "Arayüz renkleri",
+  "studio.atlas.revert": "Değişiklikleri geri al",
+  "studio.atlas.sample": "Örnek metin · 1 250",
+  "studio.atlas.relief_shading": "Arazi gölgesi",
+  "studio.atlas.relief_strength": "Eğim kuvveti",
+  "studio.atlas.detail_strength": "Arazi ayrıntıları",
+  "studio.atlas.political_opacity": "Ülke renklerinin opaklığı",
+  "studio.atlas.relief_color_opacity": "Yükselti renklerinin opaklığı",
+  "studio.atlas.terrain_blend_texels": "Arazi geçişleri"
+}

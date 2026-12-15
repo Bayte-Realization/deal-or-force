@@ -64,27 +64,33 @@ public static partial class EconomySystem
             var counts = ComputeNationStatePopulations(nation, states, written, out var anyFixed);
             if (anyFixed) nation.Population = SumLong(counts);
 
-            var urban = new float[states.Length];
-            var peoples = new IReadOnlyList<(string Culture, float Share)>[states.Length];
-            for (var index = 0; index < states.Length; index++)
-            {
-                var mapIdx = states[index].MapIndex;
-                urban[index] = written.TryGetValue(mapIdx, out var figures) && figures.Urbanisation is { } share
-                    ? share
-                    : StateUrbanisation(nation, mapIdx);
-                peoples[index] = written.TryGetValue(mapIdx, out figures) ? figures.Cultures : null;
-            }
+            SeedRegionalEconomy(campaign, nation, states, counts, written);
+        }
+    }
 
-            var composition = DemographyCatalog.AllocateCultures(nation.Tag, states, counts, peoples);
-            var farming = StatedAgricultureScale(nation, states, counts, urban);
-            var buildings = SeedBuildings(campaign, nation, states, counts, urban);
-            for (var index = 0; index < states.Length; index++)
-            {
-                var state = states[index];
-                SeedState(campaign, state, nation, counts[index], composition[index], farming, buildings[index], urban[index]);
-                if (written.TryGetValue(state.MapIndex, out var figures))
-                    ApplyStatedRegionFigures(state, figures);
-            }
+    private static void SeedRegionalEconomy(Campaign campaign, Nation nation, ScenarioState[] states,
+        long[] counts, IReadOnlyDictionary<int, HistoryDataLoader.RegionFigures> written)
+    {
+        var urban = new float[states.Length];
+        var peoples = new IReadOnlyList<(string Culture, float Share)>[states.Length];
+        for (var index = 0; index < states.Length; index++)
+        {
+            var mapIdx = states[index].MapIndex;
+            urban[index] = written.TryGetValue(mapIdx, out var figures) && figures.Urbanisation is { } share
+                ? share
+                : StateUrbanisation(nation, mapIdx);
+            peoples[index] = written.TryGetValue(mapIdx, out figures) ? figures.Cultures : null;
+        }
+
+        var composition = DemographyCatalog.AllocateCultures(nation.Tag, states, counts, peoples);
+        var farming = StatedAgricultureScale(nation, states, counts, urban);
+        var buildings = SeedBuildings(campaign, nation, states, counts, urban);
+        for (var index = 0; index < states.Length; index++)
+        {
+            var state = states[index];
+            SeedState(campaign, state, nation, counts[index], composition[index], farming, buildings[index], urban[index]);
+            if (written.TryGetValue(state.MapIndex, out var figures))
+                ApplyStatedRegionFigures(state, figures);
         }
     }
 
@@ -379,6 +385,14 @@ public static partial class EconomySystem
     /// </summary>
     public static string LastCalibrationReport { get; private set; } = "No calibration recorded.";
 
+    internal static float AnnualisedOutput(Campaign campaign, Nation nation)
+    {
+        var weekly = campaign.Defines.OrganicValueAddedGdpEnabled
+            ? nation.WeeklyCommodityValueAdded + nation.WeeklyServicesValueAdded
+            : nation.GrossOutput;
+        return weekly * 52f * nation.OutputScale;
+    }
+
     private static string BuildCalibrationReport(Campaign campaign)
     {
         var lines = new List<string> { "Emergent output calibration (day zero):" };
@@ -393,7 +407,7 @@ public static partial class EconomySystem
             var nation = top[i];
             // Net value-added (commodities after intermediate burn, plus services) is what GDP
             // calibrates against; gross output would double-count the production chains.
-            var emergent = (nation.WeeklyCommodityValueAdded + nation.WeeklyServicesValueAdded) * 52f * nation.OutputScale;
+            var emergent = AnnualisedOutput(campaign, nation);
             var drift = nation.Gdp <= 0f ? 0f : (emergent - nation.Gdp) / nation.Gdp * 100f;
             lines.Add($"  {nation.Tag} {nation.Name}: authored {nation.Gdp:N1}B, emergent {emergent:N1}B " +
                       $"({drift:+0.00;-0.00;0.00}%), scale {nation.OutputScale:0.####}, staffed {nation.EmployedShare:P0}");

@@ -42,8 +42,15 @@ public sealed partial class GlobePresentation
     private ushort[] _plateShownOwners;
     private ushort[] _plateWorkOwners;
     private ushort[] _frontierShownOwners;
-    private byte[] _plateMipScratch;
-    private byte[] _frontierMipScratch;
+    // The paint worker passes these buffers by ref. A trim drops the viewport's reference
+    // to the pair, never a buffer while the worker is allocating or filling its mip chain.
+    private sealed class RepaintScratch
+    {
+        internal byte[] Plate;
+        internal byte[] Frontier;
+    }
+
+    private RepaintScratch _repaintScratch;
     private Image _pendingPlateUpload;
     private ushort[] _pendingPlateOwners;
 
@@ -70,8 +77,7 @@ public sealed partial class GlobePresentation
         _plateShownOwners = owners;
         _frontierShownOwners = null;
         _plateWorkOwners = null;
-        _plateMipScratch = null;
-        _frontierMipScratch = null;
+        _repaintScratch = null;
         _pendingPlateUpload?.Dispose();
         _pendingPlateUpload = null;
         _pendingPlateOwners = null;
@@ -124,8 +130,7 @@ public sealed partial class GlobePresentation
             // reset tracking so the next repaint rebuilds CPU plate/frontier cleanly.
             _plateShownOwners = null;
             _frontierShownOwners = null;
-            _plateMipScratch = null;
-            _frontierMipScratch = null;
+            _repaintScratch = null;
             _platePending = true;
         }
         _gpuMapBound = false;
@@ -264,6 +269,7 @@ public sealed partial class GlobePresentation
 
         // Tier A CPU Path (Android ARM64 NEON, Compatibility/GLES3, headless):
         // Incremental dirty-rect PoliticalPlate + FrontierField + incremental mipmap pyramid.
+        var scratch = _repaintScratch ??= new RepaintScratch();
         _plateWork = Task.Run(() =>
         {
             Image image = null;
@@ -271,7 +277,7 @@ public sealed partial class GlobePresentation
             {
                 var plateMipBytes = Simulation.PoliticalPlate.PaintDirtyMipmappedInto(
                     source, prevPlateOwners, owners, authoredOwners, colors, shades,
-                    forceFullPlate, ref _plateMipScratch, out _);
+                    forceFullPlate, ref scratch.Plate, out _);
                 image = Image.CreateFromData(source.Width, source.Height, true, Image.Format.Rgba8, plateMipBytes);
             }
             Image frontier = null;
@@ -279,7 +285,7 @@ public sealed partial class GlobePresentation
             if (frontierAuthored is not null)
             {
                 frontier = FrontierImageDirtyInto(
-                    frontierAuthored, topology, prevFrontierOwners, owners, authoredOwners, ref _frontierMipScratch);
+                    frontierAuthored, topology, prevFrontierOwners, owners, authoredOwners, ref scratch.Frontier);
                 if (frontier is not null) frontierDoneOwners = owners;
             }
             return (image, frontier, frontierDoneOwners);

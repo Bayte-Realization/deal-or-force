@@ -27,6 +27,8 @@ public sealed partial class GlobePresentation
     /// asks for the names again on every frame until it gets them.
     /// </summary>
     private long _labelNamesStamp = -1;
+    private int _countryFontRevision = -1;
+    private int _mapFontRevision = PresentationFonts.Revision;
 
     /// <summary>
     /// Who owned what when the names were last placed, and the campaign revision that scan
@@ -67,7 +69,8 @@ public sealed partial class GlobePresentation
         if (_lastLabelAnchors is null) return;
         var stamp = Simulation.CountryNames.SpellingStamp;
         var snap = _campaign?.RenderSnapshot;
-        if (snap is { Version: > 0 } && snap.Nations.Length > 0 && _labelNamesStamp == stamp)
+        if (snap is { Version: > 0 } && snap.Nations.Length > 0 && _labelNamesStamp == stamp &&
+            _countryFontRevision == PresentationFonts.Revision)
         {
             var changed = false;
             for (var i = 0; i < snap.Nations.Length; i++)
@@ -87,6 +90,11 @@ public sealed partial class GlobePresentation
         if (_campaign is not null && !TryBeginActionRead(out var campaign, 0)) return;
         try
         {
+            if (_countryFontRevision != PresentationFonts.Revision)
+            {
+                BuildCountryLabels(_lastLabelAnchors);
+                return;
+            }
             foreach (var (id, name) in _lastLabelNames)
                 if (_nationByMapIndex.TryGetValue(id, out var nation) && nation.MapName != name)
                 { BuildCountryLabels(_lastLabelAnchors); return; }
@@ -105,8 +113,19 @@ public sealed partial class GlobePresentation
     /// </summary>
     private void KeepCountryNamesInSpelling()
     {
+        var revision = PresentationFonts.Revision;
+        if (_mapFontRevision != revision)
+        {
+            _mapFontRevision = revision;
+            _cityTextWidths.Clear();
+            _cityDirty = true;
+            _regionVisSettled = false;
+            RefreshMapMarkerFonts();
+            QueueRedraw();
+        }
         if (_lastLabelAnchors is null || _labelTask is not null || _deferredLabelAnchors is not null) return;
-        if (_labelNamesStamp == Simulation.CountryNames.SpellingStamp || !IsInstanceValid(_countryLabelRoot)) return;
+        if ((_labelNamesStamp == Simulation.CountryNames.SpellingStamp && _countryFontRevision == revision) ||
+            !IsInstanceValid(_countryLabelRoot)) return;
         RefreshCountryNames();
     }
 
@@ -309,7 +328,11 @@ public sealed partial class GlobePresentation
             _labelNamesStamp = Simulation.CountryNames.SpellingStamp;
         }
 
+        _countryFontRevision = PresentationFonts.Revision;
         var countryFont = PresentationFonts.For("map.countries");
+        var countryScale = PresentationFonts.Scale("map.countries");
+        var fontSize = Math.Clamp((int)Simulation.InterfaceSkin.Metric("map.country_font_size", 64), 24, 128);
+        var tracking = Math.Clamp(Simulation.InterfaceSkin.Metric("map.country_tracking", 0.86f), 0.4f, 1.5f);
         var budgetClock = System.Diagnostics.Stopwatch.GetTimestamp();
         var rebuiltCountries = 0;
         var budgetExceeded = false;
@@ -376,10 +399,6 @@ public sealed partial class GlobePresentation
             var thicknessDegrees = anchor.ThicknessPixels * latitudeDegreesPerCell;
             var roomForHeight = GlobeRadius * Mathf.DegToRad(thicknessDegrees) * 0.42f;
 
-            var fontSize = Math.Clamp((int)Simulation.InterfaceSkin.Metric("map.country_font_size", 64), 24, 128);
-            // How far apart tracked capitals sit, as a share of their height. Atlas names are
-            // set loose; this is what makes them read as cartography rather than as a caption.
-            var tracking = Math.Clamp(Simulation.InterfaceSkin.Metric("map.country_tracking", 0.86f), 0.4f, 1.5f);
             var glyphCount = text.Length;
 
             // Size the letters first, then space them - not the other way round.
@@ -396,7 +415,7 @@ public sealed partial class GlobePresentation
             // using - and using only the second would write across countries too thin to
             // carry the letters.
             var fromSpan = span / Mathf.Max(1, glyphCount) / tracking;
-            var height = Mathf.Clamp(Mathf.Min(roomForHeight, fromSpan), 0.010f, 0.340f);
+            var height = Mathf.Clamp(Mathf.Min(roomForHeight, fromSpan) * countryScale, 0.010f, 0.340f);
             var advance = height * tracking;
 
             // Room for the glyph boxes at the ends, not only for their centres. n letters
@@ -411,7 +430,13 @@ public sealed partial class GlobePresentation
             var pixelSize = Mathf.Clamp(height / fontSize, 0.00016f, 0.00260f);
 
             var flatRotation = -Mathf.Atan2(anchor.AxisY, anchor.AxisX);
-            var outline = Math.Max(4, (int)Mathf.Round(fontSize * 0.15f));
+            // Width in font texels. A 15% stroke joins adjacent capitals when
+            // the atlas is reduced to a phone display. Keep some light between them.
+            // Thin lettering over bright terrain loses its outline to filtering.
+            // Estimate the angular size once at layout rather than rebuilding
+            // glyph meshes whenever the camera moves.
+            var largeType = Mathf.SmoothStep(0.012f, 0.036f, height / GlobeRadius);
+            var outline = Math.Max(2, (int)Mathf.Round(fontSize * Mathf.Lerp(0.128f, 0.085f, largeType)));
 
             // Differential skip: countries whose anchor/text/font/relief stayed identical avoid
             // touching any Label3D node (preventing Godot 3D text-mesh rebuild stalls).
@@ -518,7 +543,7 @@ public sealed partial class GlobePresentation
 
             var cachedGlyphs = new List<(Label3D Node, float Latitude, float Longitude, Basis SurfaceBasis, float FlatRotation, float FootprintRadius)>(glyphCount);
             var fillCol = CountryFillColour(0.88f);
-            var outlineCol = CountryOutlineColour(0.92f);
+            var outlineCol = CountryOutlineColour(CountryStrokeAlpha(0.88f));
             for (var index = 0; index < glyphCount; index++)
             {
                 var character = text[index];
@@ -637,6 +662,42 @@ public sealed partial class GlobePresentation
             _lastFlatGlyphsRef = null;
             if (_flatMap) UpdateFlatWorldPositions();
             UpdateCountryLabelVisibility();
+            // A country can arrive after this frame's city pass. Coalesce relayout
+            // with the next throttled pass, including when the camera is stationary.
+            _cityDirty = true;
+        }
+    }
+
+    private static float CountryStrokeAlpha(float fill) => MathF.Min(0.87f, fill * 1.12f);
+
+    // Project only visible words once per city layout. The text size is already
+    // cached. Measuring it from the next glyph would cross word boundaries, ignore
+    // zoom-dependent glyph scaling and require a second projection per letter.
+    private void ReserveCountryInk(Vector2I viewport, float flatPixel, float fixedPixel)
+    {
+        if (!IsInstanceValid(_countryLabelRoot) || !_countryLabelRoot.IsVisibleInTree()) return;
+        var view = new Rect2(Vector2.Zero, new Vector2(viewport.X, viewport.Y));
+        var eye = _camera.GlobalPosition;
+        foreach (var label in _countryLabels)
+        {
+            if (!_countryAppliedVisible.GetValueOrDefault(label.MapIndex) ||
+                !_countryLabelCache.TryGetValue(label.MapIndex, out var word) || word.Glyphs.Length == 0) continue;
+            var centre = word.Glyphs[word.Glyphs.Length / 2].Node;
+            if (!IsInstanceValid(centre)) continue;
+            var middle = centre.GlobalPosition;
+            var unit = _flatMap ? flatPixel : fixedPixel * middle.DistanceTo(eye);
+            var scale = _countryAppliedScale.GetValueOrDefault(label.MapIndex, 1f);
+            var em = word.PixelSize * scale * word.FontSize / MathF.Max(0.000001f, unit);
+            var half = MathF.Max(2f, em * 0.58f);
+            var anchor = _camera.UnprojectPosition(middle);
+            if (_flatMap && !view.Grow(half + em * word.Text.Length * 1.6f).HasPoint(anchor)) continue;
+            foreach (var glyph in word.Glyphs)
+            {
+                if (!IsInstanceValid(glyph.Node)) continue;
+                var p = glyph.Node == centre ? anchor : _camera.UnprojectPosition(glyph.Node.GlobalPosition);
+                var box = new Rect2(p.X - half, p.Y - half, half * 2f, half * 2f);
+                if (view.Intersects(box)) _countryLetterBoxes.Add(box);
+            }
         }
     }
 
@@ -753,6 +814,7 @@ public sealed partial class GlobePresentation
                     {
                         if (label.Node.Visible != visible) label.Node.Visible = visible;
                         _countryAppliedVisible[label.MapIndex] = visible;
+                        if (wasClassicVisible != visible) _cityDirty = true;
                     }
                     if (visible) SyncVisibleCountryScale(label.MapIndex, glyphScale, scaleVec);
                     continue;
@@ -769,6 +831,7 @@ public sealed partial class GlobePresentation
                 {
                     if (label.Node.Visible != visibleAtlas) label.Node.Visible = visibleAtlas;
                     _countryAppliedVisible[label.MapIndex] = visibleAtlas;
+                    if (wasVisible != visibleAtlas) _cityDirty = true;
                 }
                 if (!visibleAtlas) continue;
 
@@ -781,7 +844,7 @@ public sealed partial class GlobePresentation
                 if ((needScale || needModulate) && _countryGroupGlyphs.TryGetValue(label.MapIndex, out var glyphs))
                 {
                     var fillCol = needModulate ? atlasFill with { A = next } : default;
-                    var outlineCol = needModulate ? atlasOutline with { A = Math.Min(0.94f, next * 1.06f) } : default;
+                    var outlineCol = needModulate ? atlasOutline with { A = CountryStrokeAlpha(next) } : default;
                     for (var g = 0; g < glyphs.Length; g++)
                     {
                         var glyph = glyphs[g];

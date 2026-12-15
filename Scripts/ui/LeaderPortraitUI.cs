@@ -238,7 +238,11 @@ public partial class DealOrForceGame
 
         if (dual && !string.Equals(govLeader.Name, stateLeader.Name, StringComparison.OrdinalIgnoreCase))
         {
-            var hogLine = Title($"{Tr(govLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{govLeader.Name} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
+            // The generic absolute-monarchy office is shared by unrelated courts.
+            // Avoid attributing its specific Ottoman title to every early cabinet.
+            var office = govLeader.Title == "Grand Vizier" && _campaign.HistoryFolder is ("1619" or "1854") &&
+                nation.Tag != "OTT" ? "Head of government" : govLeader.Title;
+            var hogLine = Title($"{Tr(office)}{DealOrForce.Simulation.Loc.Colon}{govLeader.Name} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
             hogLine.ClipText = true;
             hogLine.AutowrapMode = TextServer.AutowrapMode.Off;
             hogLine.TooltipText = hogLine.Text;

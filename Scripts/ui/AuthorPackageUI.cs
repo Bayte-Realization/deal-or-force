@@ -24,10 +24,20 @@ public partial class DealOrForceGame
     private void OpenAuthorPackagePicker(Action reopen)
     {
         if (!IsInstanceValid(_authorCanvas)) return;
+        ShowPackagePicker(_authorCanvas, AuthorRoot, AuthorModsRoot, root =>
+        {
+            _authorSelectedRoot = root;
+            _authorDirty = false;
+            reopen();
+        });
+    }
+
+    internal static void ShowPackagePicker(Node host, string authorRoot, string modsRoot, Action<string> selected)
+    {
         var dialog = new Window { Name = "AuthorPackagePicker", Title = Tr("Create / select mod"),
             Size = new Vector2I(640, 460), MinSize = new Vector2I(480, 400), Exclusive = true,
             Theme = ScenarioEditorTheme.Create() };
-        _authorCanvas.AddChild(dialog);
+        host.AddChild(dialog);
         var surface = new Panel();
         dialog.AddChild(surface);
         surface.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -46,22 +56,20 @@ public partial class DealOrForceGame
         var packages = Array.Empty<ModWorkspaceEntry>();
         try
         {
-            ContentWorkbench.EnsureMod(AuthorRoot);
-            packages = System.Linq.Enumerable.ToArray(ModWorkspace.Discover(AuthorModsRoot));
+            ContentWorkbench.EnsureMod(authorRoot);
+            packages = System.Linq.Enumerable.ToArray(ModWorkspace.Discover(modsRoot));
             foreach (var package in packages) existing.AddItem(package.Name + " · " + package.Id);
         }
         catch (Exception e) { error.Text = e.Message; }
         void Select(string root)
         {
-            _authorSelectedRoot = root;
-            _authorDirty = false;
             dialog.QueueFree();
-            reopen(); // Re-read baselines from the chosen package; never keep another mod's draft.
+            selected(root);
         }
-        var choose = ActionButton("Use selected mod", () =>
+        var choose = ScenarioButton("Use selected mod", () =>
         {
             if (existing.Selected >= 0 && existing.Selected < packages.Length) Select(packages[existing.Selected].Root);
-        }, 0, 34);
+        }, 34);
         choose.Disabled = packages.Length == 0;
         rows.AddChild(choose);
         rows.AddChild(new HSeparator());
@@ -71,13 +79,13 @@ public partial class DealOrForceGame
         rows.AddChild(Title("New mod name", 13, Ui.Colour("text.caption")));
         var name = new LineEdit { Name = "AuthorNewModName", MaxLength = 120 };
         rows.AddChild(name);
-        rows.AddChild(ActionButton("Create mod", () =>
+        rows.AddChild(ScenarioButton("Create mod", () =>
         {
-            try { Select(ModWorkspace.Create(AuthorModsRoot, id.Text.Trim(), name.Text).Root); }
-            catch (Exception e) { error.Text = Tr(e.Message); }
-        }, 0, 36, true));
+            try { Select(ModWorkspace.Create(modsRoot, id.Text.Trim(), name.Text).Root); }
+            catch (Exception e) { error.Text = Loc.Get(e.Message); }
+        }, 36, true));
         rows.AddChild(error);
-        rows.AddChild(ActionButton("Cancel", () => dialog.QueueFree(), 0, 32));
+        rows.AddChild(ScenarioButton("Cancel", () => dialog.QueueFree(), 32));
         dialog.CloseRequested += () => dialog.QueueFree();
         dialog.PopupCentered();
     }

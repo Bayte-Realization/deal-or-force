@@ -17,6 +17,7 @@ namespace DealOrForce.Simulation;
 public static class ScenarioContent
 {
     private static IReadOnlyList<string> _folders = Array.Empty<string>();
+    private static bool _scenarioDecisions;
 
     public static IReadOnlyList<string> Folders => _folders;
 
@@ -24,7 +25,7 @@ public static class ScenarioContent
 
     /// <summary>
     /// Read these folders from now on; null or empty is the base world. Returns whether the list changed, and when it
-    /// did the three catalogues that read <c>common</c> through it - technologies, era ladders, availability tables -
+    /// did the catalogues that read <c>common</c> through it
     /// are read again at once, so the world's answers do not depend on which door it was entered by (a new game,
     /// a loaded save, a 2024 game after an era one in the same process), with or without mods.
     /// A mod-driven start runs <c>ModLoader.ApplyCampaignData</c> after this and lays its own files over them.
@@ -47,6 +48,17 @@ public static class ScenarioContent
         TechnologyCatalog.ResetCatalog();
         EraSets.ResetCatalog();
         Availability.ResetCatalog();
+        // The script library owns the AI weights read by decisions. Reset both
+        // when entering AND leaving a scenario that contributes these files.
+        // An ordinary 1986/2024 switch need not touch the loaded mod libraries.
+        bool now = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "decisions")) ||
+            Directory.Exists(Path.Combine(folder, "common", "scripted_modifiers")));
+        if (now || _scenarioDecisions)
+        {
+            ScriptLibrary.ResetCatalog();
+            DecisionCatalog.ResetCatalog();
+        }
+        _scenarioDecisions = now;
     }
 
     /// <summary>

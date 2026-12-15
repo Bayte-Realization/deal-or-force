@@ -11,6 +11,18 @@ public partial class DealOrForceGame
     private ScrollContainer _diplomacyDossierScroll;
     private Control _diplomacyDossierFlag;
     private VBoxContainer _diplomacyLeaderPortraitSlot;
+    private Control _diplomacyLeaderBadge;
+    private (Nation Country, string Name, string Portrait, string Colour, int Day, int Graphics) _diplomacyLeaderKey;
+    private string _diplomacyTabsLanguage;
+    private string _diplomacyStyledPage;
+
+    // The sprite catalogue invalidates cached photos after a graphics/mod reload.
+    // Keep the subscription static so it never retains an old game or its nodes.
+    private static class DossierGraphics
+    {
+        internal static int Revision;
+        static DossierGraphics() => SpriteCatalog.Changed += () => System.Threading.Interlocked.Increment(ref Revision);
+    }
     private Label _diplomacyDossierName, _diplomacyDossierIdentity, _diplomacyDossierFigures;
     private HBoxContainer _diplomacyDossierOpinion;
     private readonly Dictionary<string, Button> _diplomacyDossierTabs = new();
@@ -44,26 +56,42 @@ public partial class DealOrForceGame
         _diplomacyDossierOpinion = new HBoxContainer { Name = "DiplomacyOpinionStrip" };
         _diplomacyDossierOpinion.AddThemeConstantOverride("separation", 8); rows.AddChild(_diplomacyDossierOpinion);
         var tabs = new HBoxContainer { Name = "DiplomacyDossierTabs" }; tabs.AddThemeConstantOverride("separation", 4); parent.AddChild(tabs);
-        foreach (var page in new[] { "Overview", "Government", "Relations", "Comparison" })
+        foreach (var page in DiplomacyDossierPages)
         {
             var captured = page;
-            var button = ActionButton(page, () => SelectDiplomacyDossierPage(captured), 0, 34);
+            var locKey = DiplomacyDossierPageLocKey(page);
+            var button = ActionButton(locKey, () => SelectDiplomacyDossierPage(captured), 0, 34);
             button.Name = "DiplomacyPage" + page; button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             // Shares the dossier's width; a word too long for it is cut rather than widening the window.
             button.ClipText = true; button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             button.SetMeta("atlas_tab_button", true);
             button.AddThemeFontSizeOverride("font_size", Ui.Text(12)); button.ClipText = true;
             StyleButton(button, page == _diplomacyDossierPage);
+            button.TooltipText = Tr(locKey);
             tabs.AddChild(button); _diplomacyDossierTabs.Add(page, button);
         }
+        _diplomacyStyledPage = _diplomacyDossierPage;
+        _diplomacyTabsLanguage = Loc.Language;
     }
+
+    private static readonly string[] DiplomacyDossierPages =
+    {
+        "Overview", "Government", "Relations", "Influence", "Comparison"
+    };
+
+    private static string DiplomacyDossierPageLocKey(string page) =>
+        page == "Influence" ? "dip.page.influence" : page;
 
     private void SelectDiplomacyDossierPage(string page)
     {
-        if (!_diplomacyDossierTabs.ContainsKey(page) || _diplomacyDossierPage == page) return;
+        if (!_diplomacyDossierTabs.ContainsKey(page)) return;
+        if (CompactDiplomacy && _diplomacyMobilePane != DiplomacyMobilePane.Dossier)
+            SelectDiplomacyMobilePane(DiplomacyMobilePane.Dossier);
+        if (_diplomacyDossierPage == page) return;
         _diplomacyDossierOffsets[_diplomacyDossierPage] = _diplomacyDossierScroll.ScrollVertical;
         _diplomacyDossierPage = page;
-        ForceDiplomacyRefresh();
+        // The dossier page is part of the detail key. No country row changed.
+        RefreshDiplomacyScreen();
         _diplomacyDossierScroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical,
             _diplomacyDossierOffsets.GetValueOrDefault(page));
     }
@@ -71,28 +99,47 @@ public partial class DealOrForceGame
     private void RefreshDiplomacyDossierChrome(Nation nation, bool canSee)
     {
         SetFlag(_diplomacyDossierFlag, nation.Tag, 44); TintBlankFlag(_diplomacyDossierFlag, nation);
+        // Reuse a current ranking from the simulation before asking the UI to
+        // calculate the country list synchronously on the first opening.
+        if (_campaign.RenderSnapshot is { Version: > 0 } snapshot && snapshot.ElapsedHours == _campaign.ElapsedHours &&
+            (!ReferenceEquals(_countryRankingCampaign, _campaign) || _countryRankingSnapshot.Count == 0))
+            TryAdoptLockFreeRankingSnapshot(_campaign);
         RefreshCountryRankBadges();
+        var ruler = Rulers.HeadOfState(_campaign, nation);
         if (_diplomacyLeaderPortraitSlot is not null)
         {
-            ClearRuntimeChildren(_diplomacyLeaderPortraitSlot);
-            var hos = Rulers.HeadOfState(_campaign, nation);
-            var badge = BuildDiplomacyLeaderBadge(nation, hos, 48, 58);
-            badge.TooltipText = Ui.Tip($"{Tr(hos.Title)}{DealOrForce.Simulation.Loc.Colon}{hos.Name} ({Simulation.Loc.Format("{0} yrs", hos.Age)})\n{Tr("Trait")}: {Tr(hos.TraitName)}");
-            _diplomacyLeaderPortraitSlot.AddChild(badge);
+            // HasRealLeaderPortrait can probe the Android filesystem and imported
+            // resources. Keep the node across tabs. The fallback seal includes a
+            // GDP rank, so update it on the next day even with the same ruler.
+            var key = (nation, ruler.Name, ruler.PortraitId, nation.Color, _campaign.ElapsedDays, DossierGraphics.Revision);
+            if (_diplomacyLeaderKey != key || !IsInstanceValid(_diplomacyLeaderBadge))
+            {
+                ClearRuntimeChildren(_diplomacyLeaderPortraitSlot);
+                _diplomacyLeaderBadge = BuildDiplomacyLeaderBadge(nation, ruler, 48, 58);
+                _diplomacyLeaderPortraitSlot.AddChild(_diplomacyLeaderBadge);
+                _diplomacyLeaderKey = key;
+            }
+            _diplomacyLeaderBadge.TooltipText = Ui.Tip($"{Tr(ruler.Title)}{DealOrForce.Simulation.Loc.Colon}{ruler.Name} ({Simulation.Loc.Format("{0} yrs", ruler.Age)})\n{Tr("Trait")}: {Tr(ruler.TraitName)}");
         }
         _diplomacyDossierName.Text = nation.DisplayName;
-        var ruler = Rulers.HeadOfState(_campaign, nation);
         _diplomacyDossierIdentity.Text = Loc.Format("{0} · {1} · {2} · {3}: {4}", nation.Tag,
             Tr(PoliticsCore.GovernmentOf(nation).Name), Tr(PoliticsCore.IdeologyOf(nation).Name),
             Tr(ruler.Title), ruler.Name);
         _diplomacyDossierFigures.Text = canSee
             ? Loc.Format("{0} people · GDP {1} · stability {2}", Fmt.People(nation.Population), Fmt.Money(nation.Gdp), Fmt.Percent(nation.Stability))
             : Tr("What they have is not known to us.");
+        if (_diplomacyStyledPage != _diplomacyDossierPage)
+        {
+            StyleButton(_diplomacyDossierTabs[_diplomacyStyledPage], false);
+            StyleButton(_diplomacyDossierTabs[_diplomacyDossierPage], true);
+            _diplomacyStyledPage = _diplomacyDossierPage;
+        }
+        if (_diplomacyTabsLanguage == Loc.Language) return;
+        _diplomacyTabsLanguage = Loc.Language;
         foreach (var (page, button) in _diplomacyDossierTabs)
         {
-            button.Text = Tr(page); button.TooltipText = Tr(page);
-            if (!button.HasMeta("dossier_page_active") || button.GetMeta("dossier_page_active").AsBool() != (page == _diplomacyDossierPage))
-            { button.SetMeta("dossier_page_active", page == _diplomacyDossierPage); StyleButton(button, page == _diplomacyDossierPage); }
+            var label = Tr(DiplomacyDossierPageLocKey(page));
+            button.Text = label; button.TooltipText = label;
         }
     }
 }

@@ -773,7 +773,7 @@ public static partial class TacticalDoctrines
             ModifierSystem.Grant(campaign, nation, RetrainingModifier, campaign.Defines.DoctrineRetrainingDays);
             campaign.Chronicle.Record(campaign, "doctrine_rewritten", nation.Id, subject: branch.Name, isPublic: true);
             NationalModifiers.Invalidate(nation);
-            if (Delegation.RunByAi(nation)) Count("doctrine_rewritten");
+            if (Delegation.RunByAi(nation, Delegation.Command)) Count("doctrine_rewritten");
         }
         // Paid after every refusal has passed: an article the country cannot afford must not
         // leave it half-taught and out of pocket.
@@ -806,7 +806,7 @@ public static partial class TacticalDoctrines
         NationalModifiers.Invalidate(nation);
         campaign.Chronicle.Record(campaign, "doctrine_article", nation.Id, subject: node.Name);
         // The bench's own record of what the AI did with its book, beside its war counters.
-        if (Delegation.RunByAi(nation)) Count("doctrine_adopted");
+        if (Delegation.RunByAi(nation, Delegation.Command)) Count("doctrine_adopted");
     }
 
     private static void FinishCourse(Campaign campaign, Nation nation, DoctrineTrack track, int day)
@@ -886,7 +886,7 @@ public static partial class TacticalDoctrines
                     if (track.Companion is not null) FinishCourse(campaign, nation, track.Companion, day);
                 }
             }
-            if (!runAi || !Delegation.RunByAi(nation)) continue;
+            if (!runAi || !Delegation.RunByAi(nation, Delegation.Command)) continue;
             if ((day + nation.Id) % 7 != 0) continue;
             AiStudy(campaign, nation);
         }

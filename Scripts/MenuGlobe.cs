@@ -52,6 +52,7 @@ public partial class MenuGlobe : Control
     private const float OpeningLongitude = 42f;
 
     private SubViewport _viewport;
+    private bool _suspended;
     private TextureRect _picture;
     private Camera3D _camera;
     private Node3D _planet;
@@ -214,6 +215,30 @@ public partial class MenuGlobe : Control
         if (GetWindow() is { } window) window.SizeChanged -= Fit;
     }
 
+    public override void _Notification(int what)
+    {
+        base._Notification(what);
+        if (what != NotificationApplicationPaused && what != NotificationApplicationResumed) return;
+        if (!IsInsideTree() || !IsInstanceValid(_viewport) || !DealOrForceGame.IsMobilePlatform) return;
+
+        // Only the front-menu planet owns this target. Keep its camera, textures and
+        // transform, but let the renderer release the full-sized colour and depth buffers.
+        var suspended = what == NotificationApplicationPaused;
+        if (_suspended == suspended) return;
+        _suspended = suspended;
+        if (_suspended)
+        {
+            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+            _viewport.Size = new Vector2I(2, 2);
+            _dragging = false;
+        }
+        else
+        {
+            Fit(); // The window can change size or orientation while the app is suspended.
+            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+        }
+    }
+
     /// <summary>
     /// The view is drawn at the window's real pixels, not at the interface's design size: on
     /// a 4K screen the interface is scaled up, and a planet drawn at 1920 and stretched with
@@ -221,7 +246,7 @@ public partial class MenuGlobe : Control
     /// </summary>
     private void Fit()
     {
-        if (_viewport is null || GetWindow() is not { } window) return;
+        if (_suspended || _viewport is null || GetWindow() is not { } window) return;
         var pixels = window.Size;
         if (pixels.X < 16 || pixels.Y < 16) return;
         if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
@@ -253,7 +278,7 @@ public partial class MenuGlobe : Control
 
     public override void _Process(double delta)
     {
-        if (_planet is null) return;
+        if (_suspended || _planet is null) return;
         var step = (float)delta;
         if (!Frozen && !_dragging)
         {

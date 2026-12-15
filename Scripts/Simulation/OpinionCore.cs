@@ -237,6 +237,29 @@ public static class OpinionSystem
         return sum;
     }
 
+    // Shared by individual settles and batch packing. A stale dispute index can only
+    // cost a scan. Never use it to rule out a claim after an ownership change.
+    private static bool ClaimTerms(Campaign campaign, Nation left, Nation right,
+        TerritorialDisputeIndex disputes, bool useDisputes, out float wLeft, out float wRight, out float bonus)
+    {
+        wLeft = wRight = bonus = 0f;
+        var leftClaim = false;
+        var rightClaim = false;
+        if (!useDisputes || disputes.MayHaveDispute(left.Id, right.Id))
+            wLeft = ClaimTerm(campaign, left, right, out leftClaim);
+        if (!useDisputes || disputes.MayHaveDispute(right.Id, left.Id))
+            wRight = ClaimTerm(campaign, right, left, out rightClaim);
+        if (leftClaim || rightClaim)
+            bonus = Math.Clamp(campaign.Defines.TerritorialClaimWeight, 0f, 1f) * 0.35f;
+        return wLeft != 0f || wRight != 0f;
+    }
+
+    private static float ClaimTerm(Campaign campaign, Nation claimant, Nation holder, out bool populatedClaim)
+    {
+        var weight = LostLands.Weight(campaign, claimant, holder, out populatedClaim, out var homeland);
+        return populatedClaim ? MathF.Max(0.25f, weight) : homeland ? 0.50f : 0f;
+    }
+
     internal static void StandingClaimAndCycle(Campaign campaign, Nation leftNation, Nation rightNation,
         out float claimFriction, out float geopolitics)
     {
@@ -245,18 +268,9 @@ public static class OpinionSystem
         if (campaign is null || leftNation is null || rightNation is null || leftNation.Id == rightNation.Id) return;
 
         var disputes = campaign.Caches.TerritorialDisputes;
-        var useDisputeIndex = disputes.IsActiveFor(campaign);
-        var mayLeft = !useDisputeIndex || disputes.MayHaveDispute(leftNation.Id, rightNation.Id);
-        var mayRight = !useDisputeIndex || disputes.MayHaveDispute(rightNation.Id, leftNation.Id);
-        var leftClaim = mayLeft && LostLands.HasClaimedLand(campaign, leftNation, rightNation);
-        var rightClaim = mayRight && LostLands.HasClaimedLand(campaign, rightNation, leftNation);
-        var leftHome = mayLeft && TerritorialClaims.HoldsOurHomeland(campaign, leftNation, rightNation);
-        var rightHome = mayRight && TerritorialClaims.HoldsOurHomeland(campaign, rightNation, leftNation);
-        if (leftClaim || rightClaim || leftHome || rightHome)
+        if (ClaimTerms(campaign, leftNation, rightNation, disputes, disputes.IsActiveFor(campaign),
+                out var wLeft, out var wRight, out var claimBonus))
         {
-            var wLeft = leftClaim ? MathF.Max(0.25f, LostLands.Weight(campaign, leftNation, rightNation)) : (leftHome ? 0.50f : 0f);
-            var wRight = rightClaim ? MathF.Max(0.25f, LostLands.Weight(campaign, rightNation, leftNation)) : (rightHome ? 0.50f : 0f);
-            var claimBonus = (leftClaim || rightClaim) ? Math.Clamp(campaign.Defines.TerritorialClaimWeight, 0f, 1f) * 0.35f : 0f;
             var intensity = Math.Clamp(MathF.Max(wLeft, wRight) + MathF.Min(wLeft, wRight) * 0.5f + claimBonus, 0f, 1f);
             claimFriction = -(22f + 13f * intensity);
         }
@@ -550,6 +564,7 @@ public static class OpinionSystem
         var today = campaign.ElapsedDays;
         if (totalReasons > 0)
         {
+            var tPackReasons = KernelTelemetry.Begin();
             scratch.EnsureReasonCapacity(totalReasons);
             var cursor = 0;
             for (var i = 0; i < count; i++)
@@ -585,6 +600,7 @@ public static class OpinionSystem
                     cursor++;
                 }
             }
+            KernelTelemetry.EndPack(KernelId.DipEvalReasonDecay, tPackReasons);
 
             NativeDiplomacyKernels.EvalReasonDecay(
                 scratch.BaseOpinion.AsSpan(0, totalReasons),
@@ -602,8 +618,8 @@ public static class OpinionSystem
         var defines = campaign.Defines;
         var ramp = M.Clamp01((today - 365f) / 1095f);
         var hasRamp = ramp > 0f;
-        var claimBonusWeight = Math.Clamp(defines.TerritorialClaimWeight, 0f, 1f) * 0.35f;
 
+        var tPackPairs = KernelTelemetry.Begin();
         for (var i = 0; i < count; i++)
         {
             var (relation, left, right) = scratch.Pairs[i];
@@ -663,25 +679,9 @@ public static class OpinionSystem
                 scratch.EsteemBa[i] = 0f;
             }
 
-            var mayLeft = !useDisputes || disputes.MayHaveDispute(left.Id, right.Id);
-            var mayRight = !useDisputes || disputes.MayHaveDispute(right.Id, left.Id);
-            var leftClaim = mayLeft && LostLands.HasClaimedLand(campaign, left, right);
-            var rightClaim = mayRight && LostLands.HasClaimedLand(campaign, right, left);
-            var leftHome = mayLeft && TerritorialClaims.HoldsOurHomeland(campaign, left, right);
-            var rightHome = mayRight && TerritorialClaims.HoldsOurHomeland(campaign, right, left);
-            if (leftClaim || rightClaim || leftHome || rightHome)
-            {
+            if (ClaimTerms(campaign, left, right, disputes, useDisputes,
+                    out scratch.ClaimLeft[i], out scratch.ClaimRight[i], out scratch.ClaimBonus[i]))
                 flags |= NativeDiplomacyKernels.PairFlagClaimOrHome;
-                scratch.ClaimLeft[i] = leftClaim ? MathF.Max(0.25f, LostLands.Weight(campaign, left, right)) : (leftHome ? 0.50f : 0f);
-                scratch.ClaimRight[i] = rightClaim ? MathF.Max(0.25f, LostLands.Weight(campaign, right, left)) : (rightHome ? 0.50f : 0f);
-                scratch.ClaimBonus[i] = (leftClaim || rightClaim) ? claimBonusWeight : 0f;
-            }
-            else
-            {
-                scratch.ClaimLeft[i] = 0f;
-                scratch.ClaimRight[i] = 0f;
-                scratch.ClaimBonus[i] = 0f;
-            }
 
             if (hasRamp)
             {
@@ -699,6 +699,7 @@ public static class OpinionSystem
             scratch.FearReach[i] = 0f;
             scratch.PairFlags[i] = flags;
         }
+        KernelTelemetry.EndPack(KernelId.DipScorePairs, tPackPairs);
 
         NativeDiplomacyKernels.ScorePairs(
             scratch.LeftEcon.AsSpan(0, count),
@@ -730,8 +731,10 @@ public static class OpinionSystem
             scratch.OutOpinion.AsSpan(0, count),
             scratch.OutFear.AsSpan(0, count));
 
+        var tApplyPairs = KernelTelemetry.Begin();
         for (var i = 0; i < count; i++)
             scratch.Pairs[i].Relation.Opinion = scratch.OutOpinion[i];
+        KernelTelemetry.EndApply(KernelId.DipScorePairs, tApplyPairs);
 
         scratch.Pairs.Clear();
     }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Shell;
 using Godot;
@@ -8,13 +7,13 @@ using Godot;
 namespace DealOrForce;
 
 /// <summary>
-/// Full-screen 5-tab "Economy" workspace docked inside FullWorkspace:
+/// Full-screen 6-tab "Economy" workspace docked inside FullWorkspace:
 /// top 4-card fiscal summary ribbon (Treasury, Weekly Flow, Debt/GDP, Inflation),
 /// responsive 2-col/1-col Revenue &amp; Spending sliders with inline quick presets,
 /// color-coded spending share bar, labeled 6-month treasury trajectory chart, prominent
 /// Grand Projects CTA card, domestic supply-shortage alerts, and Debt quick repayment.
 /// </summary>
-internal sealed class ShellEconomyWorkspaceView
+internal sealed partial class ShellEconomyWorkspaceView
 {
     private readonly ShellContext _ctx;
 
@@ -22,7 +21,7 @@ internal sealed class ShellEconomyWorkspaceView
     private PanelContainer _panel;
     private Label _subtitleLabel;
     private Button _closeBtn;
-    private readonly Button[] _tabButtons = new Button[5];
+    private readonly Button[] _tabButtons = new Button[6];
     private EconomyFiscalRibbonNodes _ribbon;
     private EconomyBaseStripNodes _baseStrip;
 
@@ -56,7 +55,7 @@ internal sealed class ShellEconomyWorkspaceView
 
     private int _selectedQuarter = 3;
     private string _focusedLineId = "";
-    private bool _syncingSliders;
+    private bool _atWar;
     private ShellLayoutProfile _profile;
     private int _lastEcoSig;
     private bool _hasEcoSig;
@@ -64,16 +63,6 @@ internal sealed class ShellEconomyWorkspaceView
     private readonly List<(string Name, float Amount)> _expSharesScratch = new(16);
 
     private readonly Dictionary<string, BudgetRowNodes> _lineNodes = new(StringComparer.OrdinalIgnoreCase);
-
-    private sealed class BudgetRowNodes
-    {
-        public BudgetLine Line;
-        public Button NameBtn;
-        public HSlider Slider;
-        public Label RateLabel;
-        public Label MoneyLabel;
-        public HBoxContainer QuickBar;
-    }
 
     public bool IsVisible => _layer is { Visible: true };
 
@@ -87,6 +76,7 @@ internal sealed class ShellEconomyWorkspaceView
     public void Build()
     {
         _builtLanguage = Loc.Language;
+        _productionPage = false;
         _layer = new Control { Name = "ShellEconomyWorkspaceLayer", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ZIndex = 25 };
         _layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _ctx.Root.AddChild(_layer);
@@ -148,7 +138,8 @@ internal sealed class ShellEconomyWorkspaceView
 
         var tabSpecs = new (string Key, Action Act)[]
         {
-            ("Budget", () => { }),
+            ("Budget", () => SelectPage(false)),
+            ("GDP", () => SelectPage(true)),
             ("shell.tab_debt", () => { Close(); _ctx.OpenSovereignFinance?.Invoke(); }),
             ("Market", () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); }),
             ("shell.tab_build", () => { Close(); _ctx.OpenConstruction?.Invoke(); }),
@@ -159,7 +150,7 @@ internal sealed class ShellEconomyWorkspaceView
         for (var i = 0; i < tabSpecs.Length; i++)
         {
             var act = tabSpecs[i].Act;
-            var on = i == 0;
+            var on = i == (_productionPage ? 1 : 0);
             var txt = Loc.Get(tabSpecs[i].Key);
             var b = new Button
             {
@@ -174,6 +165,8 @@ internal sealed class ShellEconomyWorkspaceView
             b.AddThemeStyleboxOverride("hover", on ? norm : tabHover);
             b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
             b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); act(); };
+            if (i == 0) b.Name = "ShellEconomyBudgetTab";
+            if (i == 1) b.Name = "ShellEconomyProductionTab";
             tabs.AddChild(b);
             _tabButtons[i] = b;
         }
@@ -230,21 +223,26 @@ internal sealed class ShellEconomyWorkspaceView
         mainSplit.AddThemeConstantOverride("separation", 16);
         bodyBox.AddChild(mainSplit);
 
-        var leftScroll = new ScrollContainer
+        _leftScroll = new ScrollContainer
         {
             Name = "ShellEconomyLeftScroll", ClipContents = true,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = 2.45f, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
-        mainSplit.AddChild(leftScroll);
+        mainSplit.AddChild(_leftScroll);
 
         var leftMargin = new MarginContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         leftMargin.AddThemeConstantOverride("margin_right", 16);
-        leftScroll.AddChild(leftMargin);
+        _leftScroll.AddChild(leftMargin);
 
         var leftCol = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         leftCol.AddThemeConstantOverride("separation", 10);
+        _budgetPage = leftCol;
         leftMargin.AddChild(leftCol);
+        _productionCol = new VBoxContainer { Name = "ShellEconomyOutput", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, Visible = false };
+        _productionCol.AddThemeConstantOverride("separation", 8);
+        leftMargin.AddChild(_productionCol);
+        _productionMethodsBox = null;
 
         _budgetGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         _budgetGrid.AddThemeConstantOverride("h_separation", 18);
@@ -284,8 +282,6 @@ internal sealed class ShellEconomyWorkspaceView
         _treasuryChart.Draw += () => ShellEconomyCharts.DrawTreasuryChart(_treasuryChart, _ctx, _ctx.World, _ctx.World?.Player);
         leftCol.AddChild(_treasuryChart);
 
-        ShellEconomyProductionMethods.BuildSection(_ctx, leftCol, out _productionMethodsBox);
-
         _rightScroll = new ScrollContainer
         {
             Name = "ShellEconomyRightScroll", ClipContents = true, CustomMinimumSize = new Vector2(300, 0),
@@ -304,114 +300,9 @@ internal sealed class ShellEconomyWorkspaceView
         BuildRightSummaryColumn(rightCol);
     }
 
-    private float _budgetNameWidth;
-
-    /// <summary>One width for every row's name, so the sliders start on one line: the widest name, 116 to 172.</summary>
-    private float BudgetNameColumnWidth() => _budgetNameWidth > 0f ? _budgetNameWidth : _budgetNameWidth = ShellEconomyCharts.WidestBudgetName(_ctx);
-
-    private void BuildBudgetSliderRow(BudgetLine line)
-    {
-        var parent = line.Side == BudgetSide.Revenue ? _revRows : _expRows;
-        var wrap = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
-        wrap.AddThemeConstantOverride("separation", 2);
-
-        var rowPanel = new PanelContainer { CustomMinimumSize = new Vector2(0, 32), ClipContents = true };
-        var rowStyle = new StyleBoxFlat
-        {
-            BgColor = Ui.Colour("shell.well", 0f), BorderColor = Ui.Colour("shell.paper", 0.08f),
-            BorderWidthBottom = 1, ContentMarginLeft = 4, ContentMarginRight = 4
-        };
-        rowPanel.AddThemeStyleboxOverride("panel", rowStyle);
-        wrap.AddChild(rowPanel);
-
-        var h = new HBoxContainer { ClipContents = true };
-        h.AddThemeConstantOverride("separation", 6);
-        rowPanel.AddChild(h);
-
-        var nameBtn = new Button { Text = "▸ " + Loc.Get(line.Name), CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0), Alignment = HorizontalAlignment.Left, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(Loc.Get(line.Name)), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
-        nameBtn.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        nameBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.engrave", 1, 2, 4, 1, 4, 1));
-        nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans")); nameBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12)); nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        var lineId = line.Id; nameBtn.Pressed += () => { _focusedLineId = _focusedLineId == lineId ? "" : lineId; Refresh(); };
-        h.AddChild(nameBtn);
-        var sideScaleMax = SideSliderMax(line.Side);
-        var slider = new HSlider { MinValue = 0f, MaxValue = MathF.Max(line.Maximum, sideScaleMax), Step = 0.005, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(76, 20), Scrollable = false };
-        slider.Draw += () => DrawCapTick(slider, line.Maximum);
-        slider.ValueChanged += val => OnRateChanged(lineId, (float)val);
-        h.AddChild(slider);
-        var rateLbl = new Label { CustomMinimumSize = new Vector2(46, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        rateLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); rateLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12)); rateLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        h.AddChild(rateLbl);
-        var moneyLbl = new Label { CustomMinimumSize = new Vector2(60, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        moneyLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); moneyLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11)); moneyLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
-        h.AddChild(moneyLbl);
-        var quick = new HBoxContainer { Visible = false, ClipContents = true }; quick.AddThemeConstantOverride("separation", 4);
-        AddQuickDeltaChip(quick, "−5%", () => StepRate(line, -0.05f)); AddQuickDeltaChip(quick, "+5%", () => StepRate(line, +0.05f));
-        AddQuickDeltaChip(quick, "25%", () => SetFractionRate(line, 0.25f)); AddQuickDeltaChip(quick, "50%", () => SetFractionRate(line, 0.50f)); AddQuickDeltaChip(quick, "75%", () => SetFractionRate(line, 0.75f));
-        wrap.AddChild(quick);
-        parent.AddChild(wrap);
-        _lineNodes[line.Id] = new BudgetRowNodes { Line = line, NameBtn = nameBtn, Slider = slider, RateLabel = rateLbl, MoneyLabel = moneyLbl, QuickBar = quick };
-    }
-
-    private void AddQuickDeltaChip(HBoxContainer parent, string label, Action onClick)
-    {
-        var b = new Button { Text = label, CustomMinimumSize = new Vector2(42, 22), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
-        b.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2));
-        b.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 5, 2, 5, 2));
-        b.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        b.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-        b.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); onClick(); };
-        parent.AddChild(b);
-    }
-
-    private void StepRate(BudgetLine line, float delta)
-    {
-        if (ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false)) return;
-        if (_ctx.World?.Player is not { } n) return;
-        OnRateChanged(line.Id, Math.Clamp(BudgetCore.RateOf(n, line) + delta, line.Minimum, line.Maximum));
-    }
-
-    private void SetFractionRate(BudgetLine line, float frac) =>
-        OnRateChanged(line.Id, line.Minimum + (line.Maximum - line.Minimum) * frac);
-
-    private void OnRateChanged(string lineId, float value)
-    {
-        if (_syncingSliders || ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false)) return;
-        if (_ctx.World?.Player is not { } n || BudgetCore.Find(lineId) is not { } line) return;
-        var clamped = Math.Clamp(value, line.Minimum, line.Maximum);
-        if (MathF.Abs(clamped - value) > 0.0001f && _lineNodes.TryGetValue(lineId, out var rowNode))
-        {
-            _syncingSliders = true;
-            rowNode.Slider.SetValueNoSignal(clamped);
-            _syncingSliders = false;
-        }
-        _ctx.World.Commands.Enqueue(new SetPolicyRateCommand { IssuerId = n.Id, LineId = lineId, Value = clamped });
-        _ctx.World.Commands.ApplyAll(_ctx.World);
-        Refresh();
-        _ctx.RefreshAll?.Invoke();
-    }
-    private static float SideSliderMax(BudgetSide side) { var m = 0f; foreach (var l in BudgetCore.FiscalLines) if (l.Side == side && l.Maximum > m) m = l.Maximum; return m > 0.01f ? m : 1f; }
-    private static void DrawCapTick(HSlider s, float cap) { var max = (float)s.MaxValue; if (cap >= max - 0.001f || s.Size.X < 12f) return; var x = (cap - (float)s.MinValue) / MathF.Max(0.001f, max - (float)s.MinValue) * s.Size.X; s.DrawLine(new Vector2(x, 2f), new Vector2(x, s.Size.Y - 2f), Ui.Colour("shell.brass_hi", 0.7f), 1.5f); }
-
     private void BuildRightSummaryColumn(VBoxContainer rightCol)
     {
-        rightCol.AddChild(BuildSectionRule(Loc.Get("Balance"), out _));
-
-        _balanceBigLabel = new Label { Text = Fmt.Money(0f) };
-        _balanceBigLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        _balanceBigLabel.AddThemeFontSizeOverride("font_size", Ui.Text(26));
-        rightCol.AddChild(_balanceBigLabel);
-
-        var dblRule = new Control { CustomMinimumSize = new Vector2(0, 5) };
-        dblRule.Draw += () =>
-        {
-            var w = Math.Min(180f, dblRule.Size.X);
-            dblRule.DrawLine(new Vector2(0, 0), new Vector2(w, 0), Ui.Colour("shell.paper_muted"), 1f);
-            dblRule.DrawLine(new Vector2(0, 3), new Vector2(w, 3), Ui.Colour("shell.paper_muted"), 1f);
-        };
-        rightCol.AddChild(dblRule);
-
+        BuildWeeklyStatement(rightCol);
         _balanceMeter = new Control { CustomMinimumSize = new Vector2(0, 10) };
         _balanceMeter.Draw += () => ShellEconomyCharts.DrawBalanceMeter(_balanceMeter, _meterRevenue, _meterExpenses);
         rightCol.AddChild(_balanceMeter);
@@ -575,7 +466,9 @@ internal sealed class ShellEconomyWorkspaceView
         var wasVisible = _layer.Visible;
         _layer.GetParent()?.RemoveChild(_layer);
         _layer.QueueFree();
+        CancelPreviews();
         _lineNodes.Clear();
+        _focusedLineId = "";
         _budgetNameWidth = 0f;
         _hasEcoSig = false;
         Build();
@@ -586,6 +479,7 @@ internal sealed class ShellEconomyWorkspaceView
     public void Open()
     {
         RebuildForLanguage();
+        if (!IsVisible) { SelectPage(false); _hasEcoSig = false; }
         _ctx.PlayCue?.Invoke("shell_drawer_slide");
         _layer.Visible = true;
         _layer.MoveToFront();
@@ -595,7 +489,9 @@ internal sealed class ShellEconomyWorkspaceView
 
     public void Close()
     {
-        if (_layer is not null) _layer.Visible = false;
+        if (!IsVisible) return;
+        CancelPreviews();
+        _layer.Visible = false;
         _ctx.RefreshAll?.Invoke();
     }
 
@@ -618,9 +514,10 @@ internal sealed class ShellEconomyWorkspaceView
 
     public void Refresh()
     {
+        if (!IsVisible || _ctx.World is not { } world) return;
         var observer = ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false);
         var n = ObserverUiRules.ResolveInspectedNation(_ctx.World, _ctx.GetSelectedNation?.Invoke(), preferLanded: true);
-        if (!IsVisible || _ctx.World is not { } world || n is null) return;
+        if (n is null) return;
         var atWar = false;
         if (_ctx.HudSnapshot is { Version: > 0 } hs && hs.PlayerId == n.Id)
             atWar = hs.OpenPlayerWars.Length > 0;
@@ -652,7 +549,13 @@ internal sealed class ShellEconomyWorkspaceView
         ecoHc.Add(n.Id); ecoHc.Add(n.Treasury); ecoHc.Add(n.WeeklyBalance); ecoHc.Add(n.Gdp);
         ecoHc.Add(n.Population); ecoHc.Add(n.Inflation); ecoHc.Add(sheet.Principal); ecoHc.Add(sheet.Cash);
         ecoHc.Add(atWar); ecoHc.Add(runningSites); ecoHc.Add(siteSlots); ecoHc.Add(gpActive); ecoHc.Add(gpDone);
-        ecoHc.Add(_selectedQuarter); ecoHc.Add(_focusedLineId, StringComparer.Ordinal);
+        ecoHc.Add(_selectedQuarter); ecoHc.Add(_productionPage);
+        ecoHc.Add(n.WeeklyExpenses); ecoHc.Add(n.WeeklyTaxIncome);
+        if (_productionPage)
+        {
+            ecoHc.Add(n.WeeklyCommodityValueAdded); ecoHc.Add(n.WeeklyServicesValueAdded);
+            ecoHc.Add(n.WeeklyIntermediateBurn); ecoHc.Add(n.OutputScale);
+        }
         ecoHc.Add(_localEcoRev); ecoHc.Add(observer); ecoHc.Add(lang, StringComparer.Ordinal);
         ecoHc.Add(world.ElapsedDays); ecoHc.Add(world.MapRevision); ecoHc.Add(world.WarRevision);
         foreach (var (_, node) in _lineNodes) ecoHc.Add(BudgetCore.RateOf(n, node.Line));
@@ -667,39 +570,27 @@ internal sealed class ShellEconomyWorkspaceView
         if (_subtitleLabel.Text != baseSubtitle) _subtitleLabel.Text = baseSubtitle;
         _subtitleLabel.TooltipText = Ui.Tip(baseSubtitle);
 
-        _syncingSliders = true;
-        var revTotal = 0f;
-        var expTotal = 0f;
-        _expSharesScratch.Clear();
-
-        var isObsNow = ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false);
-        if (_zeroBtn is not null) _zeroBtn.Disabled = isObsNow;
-        foreach (var (id, node) in _lineNodes)
+        _atWar = atWar;
+        var reading = BudgetReading.Of(n, weeklyOut, atWar);
+        var breakdown = BudgetBreakdownAdapter.ReadBreakdown(n, atWar, reading);
+        if (_zeroBtn is not null) _zeroBtn.Disabled = observer;
+        if (_productionPage)
         {
-            var rate = BudgetCore.RateOf(n, node.Line);
-            if (rate > node.Slider.MaxValue) node.Slider.MaxValue = rate;
-            node.Slider.SetValueNoSignal(rate);
-            node.Slider.Editable = !isObsNow;
-            foreach (var child in node.QuickBar.GetChildren())
-                if (child is Button qb) qb.Disabled = isObsNow;
-
-            var amt = BudgetCore.Amount(n, node.Line, weeklyOut, atWar);
-            node.RateLabel.Text = Fmt.Pc($"{(rate * 100f):0.#}%");
-            node.MoneyLabel.Text = Fmt.Money(amt);
-            var focused = _focusedLineId == id;
-            if (node.QuickBar.Visible != focused) node.QuickBar.Visible = focused;
-            node.NameBtn.Text = (focused ? "▾ " : "▸ ") + Loc.Get(node.Line.Name);
-            node.NameBtn.AddThemeColorOverride("font_color", Ui.Colour(focused ? "shell.paper" : "shell.paper_muted"));
-
-            if (node.Line.Side == BudgetSide.Revenue) revTotal += amt;
-            else { expTotal += amt; if (amt > 0.0001f) _expSharesScratch.Add((Loc.Get(node.Line.Name), amt)); }
+            if (_productionMethodsBox is null)
+            {
+                BuildProductionSummary();
+                ShellEconomyProductionMethods.BuildSection(_ctx, _productionCol, out _productionMethodsBox);
+            }
+            RefreshProductionSummary(world, n);
+            ShellEconomyProductionMethods.Refresh(_ctx, _productionMethodsBox, world, n, () => { _localEcoRev++; Refresh(); _ctx.RefreshAll?.Invoke(); });
         }
-        _syncingSliders = false;
-
-        ShellEconomyCharts.RefreshTaxEfficiencyBanner(_ctx, _taxEfficiencyBanner, n, weeklyOut, atWar);
+        else
+        {
+            RefreshPolicyRows(n, breakdown, observer);
+            ShellEconomyCharts.RefreshTaxEfficiencyBanner(_ctx, _taxEfficiencyBanner, n, weeklyOut, atWar);
+        }
 
         // One source for the balance: what the weekly pass settled, as the top panel and the treasury follow; the rows are only the lines the player sets.
-        var reading = BudgetReading.Of(n, weeklyOut, atWar);
         var bal = reading.Balance;
         _revSumLabel.Text = Fmt.Money(reading.Revenue);
         _expSumLabel.Text = Fmt.Money(reading.Expenses);
@@ -709,29 +600,21 @@ internal sealed class ShellEconomyWorkspaceView
         var inflPct = n.Inflation * 100f;
 
         ShellEconomyCharts.RefreshFiscalSummaryRibbon(_ribbon, n, sheet, reading.Revenue, reading.Expenses, bal, debtPct, inflPct);
-        ShellEconomyCharts.RefreshBaseMetricsStrip(_baseStrip, world, n);
+        ShellEconomyCharts.RefreshBaseMetricsStrip(_baseStrip, world, n, runningSites, siteSlots);
 
-        _balanceBigLabel.Text = Fmt.MoneyDelta(bal);
-        _balanceBigLabel.AddThemeColorOverride("font_color", Ui.Colour(bal < -0.0005f ? "shell.state.negative_text" : "shell.state.positive"));
-        _meterRevenue = reading.Revenue;
-        _meterExpenses = reading.Expenses;
-        _balanceMeter.QueueRedraw();
-        _balanceBigLabel.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.settled_balance_tip_fmt", Fmt.MoneyDelta(bal), Fmt.Money(reading.Revenue), Fmt.Money(reading.Expenses)));
+        RefreshWeeklyStatement(n, reading);
 
         var yrCash = n.Treasury + bal * 52f;
         _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
-        if (reading.PlannedDiffers)
-            _forecastNoteLabel.Text += "\n" + Loc.Format("shell.ws.eco.at_current_rates_fmt", Fmt.MoneyDelta(reading.PlannedBalance));
         _treasuryReportLabel.Text = MinistryReports.Treasury(n);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
-        ShellEconomyBreakdownCard.Refresh(_ctx, _breakdownCard, world, n, compact: true);
+        ShellEconomyBreakdownCard.Refresh(_ctx, _breakdownCard, world, n, compact: true, data: breakdown);
 
         _gpCardStatusLabel.Text = gpActive + gpDone > 0
             ? Loc.Format("shell.ws.eco.gp_cta_active_fmt", gpActive, gpDone)
             : Loc.Get("shell.ws.eco.gp_cta_none");
 
         ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox, n, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
-        ShellEconomyCharts.PopulateSpendingStack(_ctx, _spendingStackBar, _expSharesScratch, expTotal);
 
         _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {Fmt.PercentPoints(debtPct)} {Loc.Get("GDP")}";
         var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
@@ -754,8 +637,7 @@ internal sealed class ShellEconomyWorkspaceView
 
         _treasuryChart.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.chart_tip_fmt",
             Fmt.Money(n.Treasury), Fmt.MoneyDelta(bal), Fmt.Money(-MathF.Max(0.2f, sheet.NewCredit))));
-        _treasuryChart.QueueRedraw();
-        ShellEconomyProductionMethods.Refresh(_ctx, _productionMethodsBox, world, n, () => { _localEcoRev++; Refresh(); _ctx.RefreshAll?.Invoke(); });
+        if (!_productionPage) _treasuryChart.QueueRedraw();
     }
 
     private void ExecuteQuickDebtRepay()

@@ -39,42 +39,120 @@ public static partial class L
             TranslateTree(child);
     }
 
-    /// <summary>
-    /// The typefaces for a language's script, first choice first, with the window's own face
-    /// last: system families as the descriptor names them (`"Microsoft YaHei UI"`) and font
-    /// files lying beside it (`"fonts/MyScript.ttf"`). WPF takes the list as a composite family
-    /// and, for a letter none of them has, falls back to a system face by itself - which is why
-    /// Chinese and Devanagari are letters and not boxes even for a language whose list is empty.
-    /// </summary>
-    public static FontFamily FontFor(LanguageInfo language)
+    // The launcher catalog discovers unpacked packages only. In an enabled mod put
+    // {"fonts":{"*":"Body.ttf","launcher.heading":{"file":"Display.otf"}}}
+    // in fonts/10_faces.json. Both Body.ttf and fonts/Body.ttf refer to fonts/Body.ttf.
+    // Later active packages win; a document's specific roles follow its wildcards.
+    private static string? _bodyOverride, _headingOverride;
+
+    internal static void ReadLauncherFonts(IEnumerable<string> activeMods)
     {
-        var names = new List<string>();
-        Uri? baseUri = null;
-        foreach (var font in language.Fonts)
+        _bodyOverride = _headingOverride = null;
+        foreach (var root in activeMods)
         {
-            if (!font.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) && !font.EndsWith(".otf", StringComparison.OrdinalIgnoreCase))
-            {
-                names.Add(font);
-                continue;
-            }
             try
             {
-                var file = Path.GetFullPath(Path.Combine(language.FontsFolder, font));
-                if (!File.Exists(file)) continue;
-                var face = new GlyphTypeface(new Uri(file));
-                var family = face.FamilyNames.Values.FirstOrDefault();
-                if (family is null) continue;
-                baseUri = new Uri(Path.GetDirectoryName(file)! + Path.DirectorySeparatorChar);
-                names.Add("./#" + family);
+                var folder = Path.Combine(root, "fonts");
+                if (!LocalPath(folder) || !Directory.Exists(folder)) continue;
+                foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        if (!LocalPath(file) || new FileInfo(file).Length > 256 * 1024) continue;
+                        using var data = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file),
+                            new() { AllowTrailingCommas = true, CommentHandling = System.Text.Json.JsonCommentHandling.Skip });
+                        var roles = data.RootElement;
+                        if (roles.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
+                        if (roles.TryGetProperty("fonts", out var enclosed)) roles = enclosed;
+                        if (roles.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
+                        var choices = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var item in roles.EnumerateObject())
+                        {
+                            var role = item.Name.ToLowerInvariant();
+                            if (role is not ("*" or "launcher.*" or "ui.default" or "ui.display" or
+                                "launcher.default" or "launcher.heading")) continue;
+                            var value = item.Value;
+                            if (value.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                                value.TryGetProperty("file", out var path)) value = path;
+                            if (value.ValueKind != System.Text.Json.JsonValueKind.String) continue;
+                            var relative = value.GetString()!.Replace('\\', '/');
+                            if (relative.StartsWith("fonts/", StringComparison.OrdinalIgnoreCase)) relative = relative[6..];
+                            if (FileFace(folder, relative) is { } family) choices[role] = family;
+                        }
+                        var all = choices.GetValueOrDefault("launcher.*") ?? choices.GetValueOrDefault("*");
+                        _bodyOverride = choices.GetValueOrDefault("launcher.default") ??
+                            choices.GetValueOrDefault("ui.default") ?? all ?? _bodyOverride;
+                        _headingOverride = choices.GetValueOrDefault("launcher.heading") ??
+                            choices.GetValueOrDefault("ui.display") ?? all ?? _headingOverride;
+                    }
+                    catch (Exception ex) when (BadFont(ex) || ex is System.Text.Json.JsonException) { }
+                }
             }
-            catch (Exception ex) when (ex is IOException or UriFormatException or NotSupportedException or ArgumentException) { }
+            catch (Exception ex) when (BadFont(ex)) { }
         }
-        names.Add(WindowFace);
-        return baseUri is null ? new FontFamily(string.Join(", ", names)) : new FontFamily(baseUri, string.Join(", ", names));
     }
 
-    /// <summary>The face the window is written in.</summary>
+    private static bool BadFont(Exception ex) => ex is IOException or UnauthorizedAccessException or
+        FormatException or NotSupportedException or ArgumentException or InvalidOperationException or
+        System.Security.SecurityException or System.Runtime.InteropServices.COMException;
+
+    // Reject UNC, mapped network drives, junctions and links before entering a directory.
+    private static bool LocalPath(string path)
+    {
+        if (!Path.IsPathFullyQualified(path) || path.StartsWith('\\') || path.StartsWith('/')) return false;
+        var current = Path.GetPathRoot(path)!;
+        if (new DriveInfo(current).DriveType is not (DriveType.Fixed or DriveType.Removable or DriveType.Ram)) return false;
+        foreach (var segment in path[current.Length..].Split('\\', '/'))
+        {
+            if (string.IsNullOrEmpty(segment) || segment.EndsWith('.') || segment.EndsWith(' ') ||
+                segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+            current = Path.Combine(current, segment);
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return false;
+        }
+        return true;
+    }
+
+    private static bool SafeFamily(string name) => name.Length is > 0 and <= 128 &&
+        name.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_' or '.' or '(' or ')');
+
+    private static string? FileFace(string folder, string relative)
+    {
+        if (string.IsNullOrEmpty(folder) || Path.IsPathRooted(relative) || relative.Contains(':') ||
+            !(relative.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) ||
+              relative.EndsWith(".otf", StringComparison.OrdinalIgnoreCase))) return null;
+        try
+        {
+            var path = Path.Combine(folder, relative);
+            if (!LocalPath(path) || new FileInfo(path).Length is <= 0 or > 32 * 1024 * 1024) return null;
+            var uri = new Uri(path, UriKind.Absolute);
+            var family = new GlyphTypeface(uri).FamilyNames.Values.FirstOrDefault(SafeFamily);
+            // An exact file URI avoids discovering an unrelated face elsewhere in the directory.
+            return family is null ? null : uri.AbsoluteUri.Replace(",", "%2C") + "#" + family;
+        }
+        catch (Exception ex) when (BadFont(ex)) { return null; }
+    }
+
     public const string WindowFace = "Segoe UI";
+    public static FontFamily FontFor(LanguageInfo language) => CompositeFace(language, _bodyOverride);
+    public static FontFamily DisplayFace => CompositeFace(Current, _headingOverride ?? _bodyOverride);
+
+    private static FontFamily CompositeFace(LanguageInfo language, string? replacement)
+    {
+        var names = new List<string>();
+        if (replacement is not null) names.Add(replacement);
+        names.Add("./Fonts/#BayteSaybo");
+        foreach (var font in language.Fonts)
+        {
+            if (font.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) || font.EndsWith(".otf", StringComparison.OrdinalIgnoreCase))
+            {
+                if (FileFace(language.FontsFolder, font) is { } face) names.Add(face);
+            }
+            else if (SafeFamily(font)) names.Add(font);
+        }
+        names.Add(WindowFace);
+        names.Add("Segoe UI Symbol");
+        return new FontFamily(new Uri("pack://application:,,,/"), string.Join(", ", names));
+    }
 
     /// <summary>
     /// The flag of a language: the file the game keeps (`gfx/flags/flag_&lt;tag&gt;.png`), a mod's
@@ -115,16 +193,20 @@ public static partial class L
     }
 
     /// <summary>Every language there is, for the picker, the current one marked.</summary>
-    public static IReadOnlyList<LanguageChoice> Choices() => Available.Select(l => new LanguageChoice
+    public static LanguageChoice Choice(LanguageInfo l) => new()
     {
         Id = l.Id, NativeName = l.NativeName, EnglishName = l.EnglishName, Flag = FlagOf(l), Font = FontFor(l),
         Current = string.Equals(l.Id, Language, StringComparison.OrdinalIgnoreCase),
-    }).ToList();
+    };
+
+    public static IReadOnlyList<LanguageChoice> Choices() => Available.Select(Choice).ToList();
 
     /// <summary>The current language's typeface and direction, put on the window.</summary>
     public static void Dress(Window window)
     {
         window.FontFamily = FontFor(Current);
+        window.Resources["BodyFont"] = window.FontFamily;
+        window.Resources["HeadingFont"] = DisplayFace;
         window.FlowDirection = Current.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
     }
 

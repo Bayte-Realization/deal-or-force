@@ -763,6 +763,7 @@ public static partial class PartyPolitics
             else if (state.LastReviewDay != day)
                 Review(c, nation, state, plan);
             else continue;
+            PoliticalCareers.Review(c, nation);
             if (++done % 16 == 0 || Campaign.StageOverdue()) yield return 0;
         }
     }

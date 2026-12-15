@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "每周预算",
+  "eco.statement.settled": "上周结算",
+  "eco.statement.change": "按当前比率每周 {0} · 变化 {1}",
+  "eco.output.title": "国内生产总值的构成",
+  "eco.output.goods": "扣除成本后的商品价值",
+  "eco.output.annual": "折合年产值",
+  "eco.output.inputs": "已计入投入和维护成本",
+  "eco.output.pending": "等待首批生产数据。",
+  "eco.output.guide": "建筑提供商品和服务。投入和维护成本会降低商品的贡献。国内生产总值会逐步接近这两个行业的年产值之和。",
+  "eco.output.gross": "国内生产总值会逐步接近年度总产值。"
+}

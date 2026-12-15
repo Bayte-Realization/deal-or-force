@@ -17,6 +17,7 @@ static class ArmyStandDownTests
     public static void Run()
     {
         PlayerKeepsWhatTheyDidNotHandOver();
+        PlayerChoosesReductionsSeparately();
         WarKeepsTheFormationOnIt();
         BrokePeaceStandsDownASurplusAndSaysWhy();
     }
@@ -57,6 +58,26 @@ static class ArmyStandDownTests
         Check(!Delegation.Holds(player, Delegation.Army), "the army was not handed to the staff");
         Check(c.Armies.Count(a => a.NationId == player.Id) == 2, "a player who kept the army does not lose a formation");
         Check(!c.Chronicle.Entries.Any(e => e.Kind == "army_stood_down"), "and the staff writes no stand-down");
+    }
+
+    static void PlayerChoosesReductionsSeparately()
+    {
+        var c = new Campaign(20261215);
+        var n = new Nation { Id = 0, MapIndex = 1, Tag = "PLY", IsHuman = true, Gdp = 10, Population = 1000000 };
+        c.Nations.Add(n);
+        Ready(n);
+        Unit(c, n.Id, 1, 1f);
+        Unit(c, n.Id, 2, .4f);
+        Attrition.Tick(c);
+        Check(c.Armies.Count == 2 && Delegation.Holds(n, Delegation.Army), "default recruitment never grants demobilisation");
+        Delegation.Set(n, Delegation.Army, false);
+        new SetDelegationCommand { IssuerId = n.Id, Portfolio = Delegation.Demobilisation, Delegated = true }.Apply(c);
+        Attrition.Tick(c);
+        Check(c.Armies.Count == 1 && !Delegation.Holds(n, Delegation.Army), "explicit authority to reduce is independent of recruitment");
+        Unit(c, n.Id, 3, .4f);
+        new SetDelegationCommand { IssuerId = n.Id, Portfolio = Delegation.Demobilisation, Delegated = false }.Apply(c);
+        Attrition.Tick(c);
+        Check(c.Armies.Count == 2, "the next review respects revocation");
     }
 
     static void WarKeepsTheFormationOnIt()

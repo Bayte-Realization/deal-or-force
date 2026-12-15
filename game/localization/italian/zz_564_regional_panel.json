@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "Regioni e coalizione",
+  "regional_ui.search": "Cerca una regione",
+  "regional_ui.employment": "Occupazione stimata",
+  "regional_ui.pending": "I rapporti regionali sono in preparazione. La prima verifica politica avviene di solito entro una settimana.",
+  "regional_ui.reply": "Giorni per rispondere · {0}",
+  "regional_ui.review": "Giorni alla verifica · {0}",
+  "regional_ui.partner": "Partner di coalizione",
+  "regional_ui.movement": "Movimento locale",
+  "regional_ui.trust": "Giudizio sul governo",
+  "regional_ui.history": "Servono due rilevazioni per il grafico.",
+  "regional_ui.delta": "Variazione · {0} p.p.",
+  "regional_ui.months": "Rilevazioni · {0}",
+  "regional_ui.neutral": "0 è neutro"
+}

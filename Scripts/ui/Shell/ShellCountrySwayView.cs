@@ -103,25 +103,62 @@ internal static class ShellCountrySwayView
             count > 0 ? Loc.Format("shell.sway.programmes_fmt", count) : Loc.Get("shell.sway.programmes_button"),
             disabled: false, Loc.Get("shell.sway.programmes_hint"));
         card.AddChild(toggle);
+        var open = _programmesOpenFor == nation.Id;
         var list = new VBoxContainer
         {
-            Name = "ShellSwayProgrammeList", Visible = _programmesOpenFor == nation.Id, ClipContents = true,
+            Name = "ShellSwayProgrammeList", Visible = open, ClipContents = true,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         list.AddThemeConstantOverride("separation", 4);
         card.AddChild(list);
+        if (open) PopulateProgrammeRows(ctx, list, world, player, nation, mine, onMutated);
+
         var target = nation.Id;
         toggle.Pressed += () =>
         {
             ctx.PlayCue?.Invoke("ui_select");
-            list.Visible = !list.Visible;
-            _programmesOpenFor = list.Visible ? target : -1;
+            if (list.Visible)
+            {
+                list.Visible = false;
+                _programmesOpenFor = -1;
+                return;
+            }
+            _programmesOpenFor = target;
+            if (list.GetChildCount() == 0)
+            {
+                if (!world.TryEnterRead(0, true))
+                {
+                    onMutated?.Invoke();
+                    return;
+                }
+                try
+                {
+                    if (!ReferenceEquals(world.Player, player) || world.ObserverMode ||
+                        !ForeignSway.ProgrammesOn(world) || !ForeignSway.IsCountry(world, nation))
+                    {
+                        _programmesOpenFor = -1;
+                        return;
+                    }
+                    PopulateProgrammeRows(ctx, list, world, player, nation, ForeignSway.StakeOf(nation, player.Id), onMutated);
+                }
+                finally { world.ExitRead(); }
+            }
+            list.Visible = true;
         };
+    }
 
+    private static void PopulateProgrammeRows(ShellContext ctx, VBoxContainer list, Campaign world, Nation player, Nation nation,
+        SwayStake mine, Action onMutated)
+    {
+        var running = mine?.Programmes ?? 0;
+        var target = nation.Id;
         var d = world.Defines;
+        var summary = DiplomacyInfluenceSection.ComputePlayerSummary(world, player.Id);
+        var btnH = DiplomacyInfluenceSection.TouchButtonHeight(30f);
+        var partyW = DiplomacyInfluenceSection.UseTouchTargets ? 44f : 32f;
         list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
-            Loc.Format("shell.sway.places_fmt", ForeignSway.ProgrammesRun(world, player.Id), ForeignSway.Places(player),
-                ForeignSway.SpheresHeld(world, player.Id)),
+            Loc.Format("shell.sway.places_fmt", summary.ProgrammesRun, ForeignSway.Places(player),
+                summary.SpheresHeld),
             "shell.sans", 10, "shell.paper_faint", clip: true));
         foreach (var p in ForeignSwayCatalog.Programmes)
         {
@@ -137,7 +174,7 @@ internal static class ShellCountrySwayView
             name.MouseFilter = Control.MouseFilterEnum.Stop;
             name.TooltipText = Ui.Tip(ProgrammeHint(p));
             text.AddChild(name);
-            text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, PriceLine(world, d, p, player, nation, mine, on),
+            text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, PriceLine(world, d, p, player, nation, mine, on, summary),
                 "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
 
             // A programme through a party (step 11): the party it backs, or would - the one you turned
@@ -163,8 +200,9 @@ internal static class ShellCountrySwayView
                 {
                     next = MakeButton(ctx, "ShellSwayParty_" + p.Id, Loc.Get("shell.sway.party_next"), disabled: false,
                         Loc.Get("shell.sway.party_next_hint"));
-                    next.CustomMinimumSize = new Vector2(28, 26);
+                    next.CustomMinimumSize = new Vector2(partyW, btnH);
                     next.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+                    next.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
                     var at = party is null ? -1 : eligible.IndexOf(party);
                     var following = eligible[(at + 1) % eligible.Count].Id;
                     var key = (target, p.Index);
@@ -180,11 +218,19 @@ internal static class ShellCountrySwayView
 
             var action = on ? SwayAction.Stop : SwayAction.Start;
             var refusal = ForeignSway.Refusal(world, player.Id, target, action, p.Id, partyId);
+            if (refusal.Length > 0)
+            {
+                var why = ShellCountryDiplomacyView.MakeLabel(ctx, refusal, "shell.sans", 10, "shell.state.warning_text");
+                why.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                why.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                text.AddChild(why);
+            }
             var button = MakeButton(ctx, "ShellSwayProgramme_" + p.Id,
                 Loc.Get(on ? "shell.sway.stop" : "shell.sway.start"), refusal.Length > 0,
                 refusal.Length > 0 ? refusal : ProgrammeHint(p));
-            button.CustomMinimumSize = new Vector2(84, 26);
+            button.CustomMinimumSize = new Vector2(84f, btnH);
             button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+            button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             var id = p.Id;
             button.Pressed += () =>
             {
@@ -197,7 +243,7 @@ internal static class ShellCountrySwayView
             if (next is not null) row.AddChild(next);
             row.AddChild(button);
         }
-        AddAsks(ctx, list, world, player, nation, onMutated);
+        AddAsks(ctx, list, world, player, nation, mine, summary, btnH, onMutated);
     }
 
     /// <summary>
@@ -205,15 +251,16 @@ internal static class ShellCountrySwayView
     /// rest: your capacity, then each ask with their readiness against its bar, what a refusal would cost
     /// them, and "Ask" or why not. Through <see cref="InfluenceAskCommand"/>, the computer's own command.
     /// </summary>
-    private static void AddAsks(ShellContext ctx, VBoxContainer list, Campaign world, Nation player, Nation nation, Action onMutated)
+    private static void AddAsks(ShellContext ctx, VBoxContainer list, Campaign world, Nation player, Nation nation,
+        SwayStake mine, in DiplomacyInfluenceSection.PlayerSwaySummary summary, float btnH, Action onMutated)
     {
         if (!ForeignSway.ThresholdsOn(world) || InfluenceAsks.All.Count == 0) return;
         list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, Loc.Get("shell.sway.asks_header"), "shell.sans", 11, "shell.paper", clip: true));
         list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
-            Loc.Format("shell.sway.capacity_fmt", Fmt.Number(ForeignSway.Load(world, player.Id), "0.#"),
+            Loc.Format("shell.sway.capacity_fmt", Fmt.Number(summary.Load, "0.#"),
                 Fmt.Number(ForeignSway.Capacity(world, player), "0.#")),
             "shell.sans", 10, "shell.paper_faint", clip: true));
-        if (ForeignSway.StakeOf(nation, player.Id) is { } mine && (mine.DebtLeverage > 0f || mine.MilLeverage))
+        if (mine is not null && (mine.DebtLeverage > 0f || mine.MilLeverage))
             list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
                 mine.MilLeverage && mine.DebtLeverage <= 0f ? Loc.Get("shell.sway.leverage_arms")
                     : Loc.Format("shell.sway.leverage_fmt", Fmt.Percent(mine.DebtLeverage)) + (mine.MilLeverage ? " · " + Loc.Get("shell.sway.leverage_arms") : ""),
@@ -222,10 +269,11 @@ internal static class ShellCountrySwayView
         foreach (var ask in InfluenceAsks.All)
         {
             if (ask.AfterBackedCoupDays > 0) continue;
-            var refusal = InfluenceAsks.Refusal(world, player.Id, target, ask.Id);
             // An ask far out of reach (another era, no stake at all) is left out, so the list stays short.
-            if (ask.Result != InfluenceAsk.Counterweight && ForeignSway.StakeOf(nation, player.Id) is null) continue;
-            if (InfluenceAsks.Check(world, player, nation, ask, out _) == InfluenceRefusal.Era) continue;
+            if (ask.Result != InfluenceAsk.Counterweight && mine is null) continue;
+            var status = InfluenceAsks.Check(world, player, nation, ask, out _);
+            if (status == InfluenceRefusal.Era) continue;
+            var refusal = status == InfluenceRefusal.None ? "" : InfluenceAsks.Refusal(world, player.Id, target, ask.Id);
             var row = new HBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("separation", 6);
             list.AddChild(row);
@@ -244,10 +292,18 @@ internal static class ShellCountrySwayView
                     text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, Loc.Format("shell.sway.refusal_price_fmt", price),
                         "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
             }
+            if (refusal.Length > 0)
+            {
+                var why = ShellCountryDiplomacyView.MakeLabel(ctx, refusal, "shell.sans", 10, "shell.state.warning_text");
+                why.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                why.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                text.AddChild(why);
+            }
             var button = MakeButton(ctx, "ShellSwayAsk_" + ask.Id, Loc.Get("shell.sway.ask_button"), refusal.Length > 0,
                 refusal.Length > 0 ? refusal : AskName(ask));
-            button.CustomMinimumSize = new Vector2(84, 26);
+            button.CustomMinimumSize = new Vector2(84f, btnH);
             button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+            button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             var id = ask.Id;
             button.Pressed += () =>
             {
@@ -270,7 +326,7 @@ internal static class ShellCountrySwayView
     }
 
     /// <summary>What a refusal costs the country asked, from the asker's side: "you call your loans · your influence falls by 20".</summary>
-    private static string RefusalPrice(InfluenceAsk ask)
+    internal static string RefusalPrice(InfluenceAsk ask)
     {
         var parts = new List<string>(4);
         if (ask.CallDebt) parts.Add(Loc.Get("shell.sway.price_call_debt"));
@@ -296,7 +352,8 @@ internal static class ShellCountrySwayView
     }
 
     /// <summary>"0.02 bn and 0.05 credit a week" or "1.2 bn once, 8 weeks left"; a running one says it is running or unpaid.</summary>
-    private static string PriceLine(Campaign world, Defines d, SwayProgramme p, Nation player, Nation nation, SwayStake mine, bool on)
+    private static string PriceLine(Campaign world, Defines d, SwayProgramme p, Nation player, Nation nation, SwayStake mine, bool on,
+        in DiplomacyInfluenceSection.PlayerSwaySummary summary)
     {
         string price;
         if (p.Timed)
@@ -304,7 +361,7 @@ internal static class ShellCountrySwayView
                 on && mine is not null ? mine.InvestmentWeeksLeft : p.Weeks);
         else
             price = Loc.Format("shell.sway.price_weekly_fmt", Fmt.Money(ForeignSway.WeeklyMoney(d, p, player, nation)),
-                Fmt.Number(ForeignSway.WeeklyCredit(world, p, player.Id), "0.##"));
+                Fmt.Number(DiplomacyInfluenceSection.WeeklyCreditFromSummary(world, p, summary), "0.##"));
         if (!on) return price;
         return mine is { UnpaidWeeks: > 0 } && !p.Timed
             ? price + " · " + Loc.Format("shell.sway.unpaid_fmt", mine.UnpaidWeeks)
@@ -317,7 +374,8 @@ internal static class ShellCountrySwayView
         {
             Name = name, Text = text, Disabled = disabled, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            CustomMinimumSize = new Vector2(0, 28), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, DiplomacyInfluenceSection.TouchButtonHeight(30f)),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             FocusMode = Control.FocusModeEnum.None,
             MouseDefaultCursorShape = disabled ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
             TooltipText = string.IsNullOrEmpty(tip) ? "" : Ui.Tip(tip)

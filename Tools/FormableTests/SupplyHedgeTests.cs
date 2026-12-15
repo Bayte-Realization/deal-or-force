@@ -22,6 +22,7 @@ static class SupplyHedgeTests
         TheIndexMatchesAScanAndReadingDoesNotRebuildIt();
         TheShortageNamesTheSameSupplierAsTheExposureCard();
         AnAiSignsWithTheOtherSupplier();
+        RankedExportersKeepTheSameTieBreak();
         APlayerKeepsTheLandUntilTheySign();
         TheRuleCanBeSwitchedOff();
         SupplierAttributionIsAuthoritativeState();
@@ -29,7 +30,7 @@ static class SupplyHedgeTests
         LegacyAndRemappedAttributionStayExplicit();
     }
 
-    static Campaign World(out Nation buyer, out Nation monopolist, out Nation alternate)
+    static Campaign World(out Nation buyer, out Nation monopolist, out Nation alternate, bool moreSuppliers = false)
     {
         var campaign = new Campaign(21);
         buyer = new Nation
@@ -64,8 +65,18 @@ static class SupplyHedgeTests
         var warm = CampaignDiplomacy.Get(campaign, buyer.Id, alternate.Id);
         warm.Opinion = 50f;
         warm.LastActionDay = -30;
-        var states = new ushort[] { 9001, 9002, 9003, 9001 };
-        var owners = new ushort[] { 1, 2, 3, 1 };
+        if (moreSuppliers)
+        {
+            var rival = campaign.AddNation(new Nation
+            {
+                MapIndex = 4, Tag = "RIV", Name = "Rival", Population = alternate.Population, Gdp = alternate.Gdp,
+                Stability = alternate.Stability, Treasury = alternate.Treasury, WeeklyTaxIncome = alternate.WeeklyTaxIncome,
+                CapitalLatitude = alternate.CapitalLatitude, CapitalLongitude = alternate.CapitalLongitude
+            });
+            CampaignDiplomacy.Get(campaign, buyer.Id, rival.Id).Opinion = warm.Opinion;
+        }
+        var states = new ushort[] { 9001, 9002, 9003, (ushort)(moreSuppliers ? 9004 : 9001) };
+        var owners = new ushort[] { 1, 2, 3, (ushort)(moreSuppliers ? 4 : 1) };
         var map = ProvinceTopology.Build(states, owners, 2, 2, _ => false);
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap)).SetValue(campaign, map);
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceController)).SetValue(campaign, (ushort[])map.ProvinceToNation.Clone());
@@ -157,6 +168,23 @@ static class SupplyHedgeTests
         }
         finally { Loc.Language = language; }
         Check(CampaignFingerprint.Of(campaign) == before, "reading the shortage does not change the fingerprint");
+    }
+
+    static void RankedExportersKeepTheSameTieBreak()
+    {
+        foreach (var (production, blocked, expected) in new[] { (15f, false, 2), (25f, false, 3), (25f, true, 2) })
+        {
+            var campaign = World(out var buyer, out _, out _, moreSuppliers: true);
+            TradeNetwork.Route(campaign);
+            buyer.Market[Commodity.Food].Satisfaction = .4f;
+            var rival = campaign.NationById(3);
+            rival.Market[Commodity.Food] = new MarketQuote
+                { Commodity = Commodity.Food, Production = production, Demand = 1f, Price = 1f };
+            if (blocked) CampaignDiplomacy.Get(campaign, buyer.Id, rival.Id).EmbargoByB = true;
+            campaign.AiStatecraftTables = new AiStatecraft.DailyTables { InStatecraftTick = true };
+            var signed = AiStatecraft.TryHedgeSupply(campaign, buyer, out var partner);
+            Check(signed && partner == expected, $"exporter with production {production}, blocked={blocked} selects {expected} (got {partner})");
+        }
     }
 
     static void AnAiSignsWithTheOtherSupplier()

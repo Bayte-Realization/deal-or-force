@@ -111,7 +111,7 @@ public static class CountryNames
                 nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null);
             ref var entry = ref _entries[row];
             if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
-            var name = Resolve(nation, map: false);
+            var name = nation.MapName;
             entry = new Entry(inputs, name);
             return name;
         }
@@ -161,6 +161,35 @@ public static class CountryNames
         var restored = FormableRestorations.RestoredTag(nation.FormedNationId);
         if (restored is not null) return "country." + restored;
         return string.IsNullOrEmpty(nation.FormedNationId) ? "country." + nation.Tag : "formable." + nation.FormedNationId;
+    }
+
+    // Only the presentation layer may prefer a historical roster to a generic
+    // political title. Resolve is also used in simulation decisions and must not
+    // change the names it compares for uniqueness or restoration.
+    internal static bool HasOpeningIdentity(Nation nation) =>
+        nation is not null && nation.Movement is null && string.IsNullOrEmpty(nation.FormedNationId) &&
+        string.IsNullOrEmpty(nation.FoundNameKind) &&
+        (string.IsNullOrEmpty(nation.StartGovernment) ||
+            nation.StartGovernment == nation.Government && nation.StartIdeology == nation.Ideology);
+
+    internal static string ForMapAndPicker(Nation nation)
+    {
+        var folder = ScenarioHistory.Folder;
+        if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) || !HasOpeningIdentity(nation) ||
+            !string.IsNullOrWhiteSpace(nation.CustomName)) return nation.DisplayName;
+
+        var key = $"country.{nation.Tag}.name";
+        if (Variants.TryGetValue(nation.Tag, out var variant) &&
+            Loc.TryGet(key + "." + variant, out var preferred)) return preferred;
+        if (Loc.TryGet(key + "." + folder, out var dated)) return dated;
+
+        // Some tags denote different states in the two rosters. A generic row
+        // translating 1619's Duchy of Bavaria is not 1854's Kingdom of Bavaria.
+        if (!string.IsNullOrWhiteSpace(nation.Name) && !NationNaming.LooksLikeKey(nation.Name) &&
+            !string.Equals(nation.Name, nation.Tag, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(nation.Name, Loc.TextIn(Loc.DefaultLanguage, key), StringComparison.OrdinalIgnoreCase))
+            return Loc.Get(nation.Name);
+        return Loc.TryGet(key, out var own) ? own : nation.DisplayName;
     }
 
     public static string Resolve(Nation nation, bool map)

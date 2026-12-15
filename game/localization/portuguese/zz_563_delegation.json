@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "O estado-maior cuida do recrutamento e da reposição",
+  "staff.recruit.off": "Delegar recrutamento e reposição",
+  "staff.recruit.detail": "O estado-maior recruta e repõe baixas dentro do orçamento. Para reduzir o efetivo, precisa de autorização separada.",
+  "staff.release.on": "Desmobilização em tempo de paz autorizada",
+  "staff.release.off": "Autorizar desmobilização em tempo de paz",
+  "staff.release.detail": "Em tempo de paz, o estado-maior pode reduzir o efetivo excedente se o custo for insustentável. A opção começa desativada, inclusive em partidas antigas.",
+  "staff.treasury.detail": "Em dificuldades financeiras, o Tesouro pode pedir empréstimos e reestruturar a dívida.",
+  "staff.backing.detail": "Para apoiar movimentos no exterior é preciso delegar inteligência e decisões do gabinete.",
+  "staff.command.detail": "Inclui treinamento, escolha de doutrinas e comando de grupos isolados.",
+  "staff.all.detail": "Delegar tudo também permite desmobilização em tempo de paz. Você pode revogar essa autorização separadamente."
+}

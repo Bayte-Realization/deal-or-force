@@ -119,7 +119,10 @@ public sealed partial class TouchScrollController : Node
                 return;
             }
             var scroll = FindScrollableAncestor(hit, out var canV, out var canH);
-            if (scroll is null)
+            // ScrollContainer's native bars are internal children, absent from
+            // the normal control walk. Leave thumb dragging to Godot.
+            if (scroll is null || OnBar(scroll.GetVScrollBar(), touch.Position) ||
+                OnBar(scroll.GetHScrollBar(), touch.Position))
             {
                 ResetActiveTracking();
                 return;
@@ -281,6 +284,9 @@ public sealed partial class TouchScrollController : Node
 
     private static bool IsDirectManipulationControl(Control control) =>
         control is ScrollBar or Slider or SpinBox or LineEdit or TextEdit;
+
+    private static bool OnBar(ScrollBar bar, Vector2 position) =>
+        bar is not null && bar.IsVisibleInTree() && bar.GetGlobalRect().HasPoint(position);
 
     private static ScrollContainer FindScrollableAncestor(Control control, out bool canV, out bool canH)
     {

@@ -203,7 +203,7 @@ public static partial class StrategicDoctrines
         NationalModifiers.Invalidate(nation);
         campaign.Chronicle.Record(campaign, hadPrevious ? "strategy_changed" : "strategy_adopted",
             nation.Id, subject: doctrine.Name, isPublic: true);
-        if (Delegation.RunByAi(nation)) Count(hadPrevious ? "strategy_changed" : "strategy_adopted");
+        if (Delegation.RunByAi(nation, Delegation.Command)) Count(hadPrevious ? "strategy_changed" : "strategy_adopted");
         campaign.MarkStrategicChange();
         return true;
     }
@@ -237,7 +237,7 @@ public static partial class StrategicDoctrines
         foreach (var nation in campaign.Nations)
         {
             if (++ticked % 8 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (!Delegation.RunByAi(nation)) continue;
+            if (!Delegation.RunByAi(nation, Delegation.Command)) continue;
             // Its own day of the week, on a longer cycle than the book: a course is not twitched.
             if ((day + nation.Id) % 11 != 0) continue;
             var wanted = Preferred(campaign, nation);

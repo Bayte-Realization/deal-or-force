@@ -1,0 +1,8 @@
+{
+  "debt_example.adopt": "Adotar regra",
+  "debt_example.offer": "{0} reduziu a dívida de {1} para {2} do PIB. Durante seu mandato, o Tesouro usará os recursos livres para amortizar automaticamente até {3} do PIB a cada {4} dias. O primeiro pagamento é imediato. O partido gasta {5} pontos de organização.",
+  "debt_example.active": "Seguindo o exemplo de {0}, o Tesouro amortiza até {1} do PIB a cada {2} dias. A reserva está protegida.",
+  "debt_example.published": "Um exemplo para os vizinhos. A dívida caiu de {0} para {1} do PIB. A regra foi adotada {2} vezes.",
+  "debt_example.finance": "Com a receita atual, não há recursos livres suficientes para este plano.",
+  "debt_example.hidden": "Os vizinhos podem adotar a regra se os pagamentos reduzirem a dívida e a meta for cumprida em duas avaliações seguidas."
+}

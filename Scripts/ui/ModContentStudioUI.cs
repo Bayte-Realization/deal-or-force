@@ -90,10 +90,19 @@ public partial class DealOrForceGame
         validateModBtn.Name = "StudioToolValidateMod";
         toolStrip.AddChild(validateModBtn);
 
-        AddToolSwitch("StudioToolCountry", "studio.tool.country_editor", () => OpenCountryEditor(CurrentTag(), ReopenSelf), _campaign is null);
+        AddToolSwitch("StudioToolCountry", "studio.tool.country_editor", () =>
+        {
+            if (_menuWorkshopExit is not null) _menuWorkshopExit(ScenarioAction.Country, AuthorRoot);
+            else OpenCountryEditor(CurrentTag(), ReopenSelf);
+        }, _campaign is null && _menuWorkshopExit is null);
         AddToolSwitch("StudioToolFlag", "studio.tool.flag_designer", () => OpenFlagEditor(CurrentTag(), ReopenSelf));
-        AddToolSwitch("StudioToolMap", "studio.tool.map_editor", OpenScenarioMapEditor, _campaign?.ProvinceMap is null);
+        AddToolSwitch("StudioToolMap", "studio.tool.map_editor", () =>
+        {
+            if (_menuWorkshopExit is not null) _menuWorkshopExit(ScenarioAction.Map, AuthorRoot);
+            else OpenScenarioMapEditor();
+        }, _campaign?.ProvinceMap is null && _menuWorkshopExit is null);
         AddToolSwitch("StudioToolLayout", "studio.tool.layout_editor", OpenVisualLayoutEditor);
+        AddToolSwitch("StudioToolAppearance", "studio.atlas.title", OpenAppearanceEditor);
         AddToolSwitch("StudioToolRaw", "studio.open_raw_editor", OpenContentEditor);
 
         var columns = new HBoxContainer { Name = "ModStudioColumns", SizeFlagsVertical = SizeFlags.ExpandFill };

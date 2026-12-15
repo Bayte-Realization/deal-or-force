@@ -14,6 +14,7 @@
   <ItemGroup><Compile Include="../../Scripts/gfx/DateLineSeam.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/StartupTimeline.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/ApplicationExitState.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/DesktopWindowPolicy.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/CompatibilityMapShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/PackedMapShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/PhoneMapShader.cs" /></ItemGroup>
@@ -43,6 +44,7 @@
   <Import Project="../../Scripts/Simulation/StructuredData.Dependencies.props" />
   <ItemGroup><Compile Include="../Shared/ArmyOrderObservation.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/FrontCoverageAudit.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Shared/EraAudit.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/ExposureReadOracle.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/EquipmentReplenishmentTests.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/CovertPoliticalTests.cs" /></ItemGroup>

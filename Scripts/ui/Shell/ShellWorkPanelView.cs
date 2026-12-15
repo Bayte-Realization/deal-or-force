@@ -10,7 +10,7 @@ namespace DealOrForce;
 /// <summary>
 /// Step 6 Left Dossier (Country, Region, Foreign Country) in the Wave 2 campaign shell:
 /// chamfered antique-brass frame docked strictly at x = rail.Right + 8 .. 544 (58..390 at 720p),
-/// natural-aspect flag or brass-ringed category emblem, Source Serif 4 title + subtitle,
+/// natural-aspect flag or brass-ringed category emblem, display title + subtitle,
 /// Back/Pin/Close header buttons, 3 inlaid KPI headline cards, flush folder tabs joined cleanly
 /// to the body well, explicit 16px scrollbar clearance with ClipContents, and a responsive
 /// two-row footer with brass-rimmed primary CTA.
@@ -292,6 +292,9 @@ internal sealed class ShellWorkPanelView
 
     public void Close()
     {
+        // Raising another workspace also asks an already closed dossier to close.
+        // RefreshAll here would render the new workspace twice before its first draw.
+        if (_mode == DossierMode.None && !IsVisible && !_pinned) return;
         if (_mode == DossierMode.Region) _ctx.ClearRegionSelection?.Invoke();
         if (_mode == DossierMode.Country) _ctx.HighlightNation?.Invoke(-1);
         _mode = DossierMode.None;
@@ -362,6 +365,7 @@ internal sealed class ShellWorkPanelView
 
         var staffMask = 0;
         var player = world.Player;
+        if (!Delegation.MayChange(world)) staffMask |= 1 << 20;
         if (_mode == DossierMode.Country && player is not null && player.Id == _targetNationId)
             for (var i = 0; i < DealOrForceGame.StaffPortfolios.Length; i++)
                 if (Delegation.Holds(player, DealOrForceGame.StaffPortfolios[i].Portfolio))

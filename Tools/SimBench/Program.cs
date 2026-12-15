@@ -20,7 +20,8 @@ public static class Program
             CultureInfo.InvariantCulture, out var parsed) && parsed > 0
             ? parsed
             : 730;
-        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        // The Android CoreCLR probe redirects Console.Out to a UTF-8 writer. Its console has no encoding setter.
+        if (!OperatingSystem.IsAndroid()) Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.WriteLine("Deal or Force - headless simulation bench");
         Console.WriteLine(new string('-', 62));
 

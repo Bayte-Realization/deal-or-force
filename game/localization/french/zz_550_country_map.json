@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "Placer la capitale sur la carte",
+  "editor.map.recipient": "Choisir le bénéficiaire sur la carte",
+  "editor.map.country": "Sélectionnez un pays sur la carte pour le modifier.",
+  "editor.map.toggle": "Sélectionnez une région pour l’ajouter ou la retirer. Sélectionnez-la à nouveau pour annuler.",
+  "editor.map.receive_hint": "Sélectionnez le pays qui recevra les régions.",
+  "editor.map.capital_hint": "Indiquez la position de la capitale sur la carte. Le nom saisi sera conservé.",
+  "editor.blank.new": "Monde vierge",
+  "editor.blank.add_country": "Ajouter un pays",
+  "editor.blank.add_region": "Ajouter une région",
+  "editor.blank.start": "La carte et la date seront conservées. Nommez le premier pays et sa région, puis coloriez leurs provinces sur la carte.",
+  "editor.blank.paint": "Avant d’enregistrer, coloriez au moins une province par région.",
+  "editor.blank.invalid": "Saisissez les deux noms et un code unique de 3 à 8 lettres latines ou chiffres commençant par une lettre.",
+  "editor.blank.discard": "Créer un monde vierge ? Les modifications non enregistrées de ce brouillon seront perdues. Les scénarios enregistrés seront conservés.",
+  "editor.map.projection": "Globe / carte"
+}

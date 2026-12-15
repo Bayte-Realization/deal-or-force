@@ -18,6 +18,7 @@ public partial class ScenarioMapEditor : Control
 {
     public ScenarioMapDraft Draft;
     public ScenarioMapSurface Surface;
+    internal bool UseCampaignMap;
     public string ModRoot;
     public Action ExitRequested;
     /// <summary>
@@ -75,6 +76,9 @@ public partial class ScenarioMapEditor : Control
         toolbar.AddChild(ActionButton("MapFocus", "Focus target country", () => _map.FocusCountry(_owner)));
         toolbar.AddChild(ActionButton("MapSettings", "Scenario settings…", EditSettings));
         toolbar.AddChild(ActionButton("MapRelations", "Relations at the start…", EditStartingRelations));
+        if (UseCampaignMap)
+            toolbar.AddChild(ActionButton("MapProjection", "editor.map.projection", () => _map.ToggleProjection()));
+        AddBlankTools(toolbar);
         toolbar.AddChild(ActionButton("MapHelp", "Controls & scope", ShowHelp));
         var closeBtn = new Button
         {
@@ -139,14 +143,25 @@ public partial class ScenarioMapEditor : Control
         _regions.ItemSelected += i => { _map.FinishStroke(); _map.TargetRegion = _regions.GetItemId((int)i); RefreshStatus(); };
         sidebar.AddChild(ActionButton("EditScenarioCountry", "Edit target country…", () => EditEntity(true)));
         sidebar.AddChild(ActionButton("EditScenarioRegion", "Edit target region…", () => EditEntity(false)));
+        if (OpenFlagEditor is not null)
+            sidebar.AddChild(ActionButton("EditMapTargetFlag", "Edit flag…", () =>
+            {
+                _map.FinishStroke();
+                if (Draft.Countries.FirstOrDefault(x => x.MapIndex == _owner) is { } country)
+                    OpenFlagEditor(country.Tag);
+            }));
         sidebar.AddChild(new HSeparator());
-        sidebar.AddChild(Caption("SELECTED TERRITORY"));
+        var selected = new VBoxContainer { Name = "InspectedTerritory" };
+        sidebar.AddChild(selected);
+        var targetFirstIndex = selected.GetIndex();
+        selected.AddThemeConstantOverride("separation", 6);
+        selected.AddChild(Caption("SELECTED TERRITORY"));
         _selection = Caption("Select a province on the map to inspect it."); _selection.Name = "MapSelection";
         _selection.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        sidebar.AddChild(_selection);
-        _sample = ActionButton("SampleProvinceTarget", "Use selection as paint target", UseSelectedTarget); sidebar.AddChild(_sample);
-        _editSelectedCountry = ActionButton("EditSelectedCountry", "Edit selected country…", () => EditEntity(true, Draft.OwnerAt(_inspectedProvince))); sidebar.AddChild(_editSelectedCountry);
-        _editSelectedRegion = ActionButton("EditSelectedRegion", "Edit selected region…", () => EditEntity(false, Draft.StateAt(_inspectedProvince))); sidebar.AddChild(_editSelectedRegion);
+        selected.AddChild(_selection);
+        _editSelectedCountry = ActionButton("EditSelectedCountry", "Edit selected country…", () => EditEntity(true, Draft.OwnerAt(_inspectedProvince))); selected.AddChild(_editSelectedCountry);
+        _editSelectedRegion = ActionButton("EditSelectedRegion", "Edit selected region…", () => EditEntity(false, Draft.StateAt(_inspectedProvince))); selected.AddChild(_editSelectedRegion);
+        _sample = ActionButton("SampleProvinceTarget", "Use selection as paint target", UseSelectedTarget); selected.AddChild(_sample);
 
         sidebar.AddChild(new HSeparator());
         _auditCard = new PanelContainer { Name = "MapAuditCard", ClipContents = true };
@@ -156,21 +171,37 @@ public partial class ScenarioMapEditor : Control
         _auditSummary.AddThemeFontOverride("font", PresentationFonts.Tabular());
         _auditCard.AddChild(_auditSummary);
 
-        _map = new ScenarioMapCanvas { Name = "PoliticalMapCanvas", Draft = Draft, Surface = Surface,
+        _map = new ScenarioMapCanvas { Name = "PoliticalMapCanvas", Draft = Draft, Surface = Surface, UseCampaignMap = UseCampaignMap,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(240, 200) };
-        _map.Picked = Inspect; _map.Changed = RefreshStatus;
+        _map.Picked = p =>
+        {
+            Inspect(p);
+            // A tap should bring the matching actions into view, even on a short phone.
+            if (p <= 0 || p > Draft.ProvinceCount || Surface.WaterByProvince[p]) return;
+            sidebar.MoveChild(selected, 0);
+            inspectorScroll.ScrollVertical = 0;
+        };
+        _paint.Pressed += () =>
+        {
+            sidebar.MoveChild(selected, targetFirstIndex);
+            inspectorScroll.ScrollVertical = 0;
+        };
+        _map.Changed = RefreshStatus;
         _map.GuiInput += OnMapCanvasHover;
         columns.AddChild(_map);
 
-        var saveRow = new VBoxContainer { Name = "MapSaveRow" }; rows.AddChild(saveRow);
+        var saveRow = new HBoxContainer { Name = "MapSaveRow" }; rows.AddChild(saveRow);
+        saveRow.AddThemeConstantOverride("separation", 14);
         var save = _save = ActionButton("MapSave", "Save scenario to mod", Save); DealOrForceGame.StyleButton(save, true); saveRow.AddChild(save);
         save.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        saveRow.AddChild(Caption("Political map editor — independent draft. The current campaign is unchanged."));
+        var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        saveRow.AddChild(details);
+        details.AddChild(Caption("Political map editor — independent draft. The current campaign is unchanged."));
         var destination = Caption(Draft.HasSavedVersion ? "Editing a saved workspace scenario. Saving updates this scenario with backups." :
             "New independent copy. Saving creates a new scenario; the source is not overwritten.");
         destination.Name = "ScenarioSaveDestination"; destination.TooltipText = ModRoot + "/scenarios/" + Draft.Id;
-        saveRow.AddChild(destination);
-        _status = Caption(""); _status.Name = "MapEditorStatus"; rows.AddChild(_status);
+        details.AddChild(destination);
+        _status = Caption(""); _status.Name = "MapEditorStatus"; details.AddChild(_status);
         FilterCountries("");
         if (Draft.Countries.Length > 0) ChooseOwner(Draft.Countries[0].MapIndex);
         RefreshStatus();
@@ -346,7 +377,12 @@ public partial class ScenarioMapEditor : Control
         else return;
         GetViewport().SetInputAsHandled();
     }
-    public bool CancelGesture() => _map?.CancelGesture() == true;
+    public bool CancelGesture()
+    {
+        if (_scenarioSwitch is null) return _map?.CancelGesture() == true;
+        _scenarioSwitch.Cancel();
+        return true;
+    }
     private void FilterCountries(string text)
     {
         _countries.Clear(); _filtered = Draft.Countries.Where(c => (Loc.Get(c.Name) + " " + c.Tag).Contains(text, StringComparison.OrdinalIgnoreCase))
@@ -387,10 +423,17 @@ public partial class ScenarioMapEditor : Control
     }
     private void RefreshMap()
     {
+        if (Draft.IsBlankWorld && !Draft.Countries.Any(c => c.MapIndex == _owner))
+            _owner = Draft.Countries[0].MapIndex;
         var region = _map.TargetRegion;
         FilterCountries(_search.Text); ChooseOwner(_owner);
         for (var i = 0; i < _regions.ItemCount; i++) if (_regions.GetItemId(i) == region) { _regions.Select(i); _map.TargetRegion = region; }
         _map.InvalidateMap(); RefreshStatus();
+    }
+    private void RebindEditorMap(ScenarioMapDraft next)
+    {
+        _map.Draft = next;
+        _map.InvalidateMap();
     }
     private void RefreshStatus()
     {
@@ -443,7 +486,7 @@ public partial class ScenarioMapEditor : Control
         _map.FinishStroke();
         try
         {
-            var path = Draft.Save(ModRoot); RefreshStatus(); RefreshMapNote(); _status.Text += "\n" + path;
+            var path = Draft.Save(ModRoot); RefreshStatus(); RefreshMapNote(); RefreshScenarioChoices(); _status.Text += "\n" + path;
             (GetNode("EditorRows/MapSaveRow/ScenarioSaveDestination") as Label).Text = Loc.Get("Editing a saved workspace scenario. Saving updates this scenario with backups.");
         }
         catch (Exception e) { _status.Text = Loc.Get("Could not save scenario") + ": " + e.Message; }

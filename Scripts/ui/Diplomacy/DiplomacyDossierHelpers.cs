@@ -62,7 +62,11 @@ internal static class DiplomacyDossierHelpers
 
         var mine = player is null ? null : ForeignSway.StakeOf(nation, player.Id);
         var largest = ForeignSway.Largest(nation);
-        var seesLargest = largest is not null && (player is null || largest.Actor == player.Id || CampaignIntel.PlayerCanInspect(world, nation.Id));
+        // A sub-threshold stake has no badge, and our own badge takes precedence
+        // over another country's presence or weight. Only query intelligence for
+        // a competing badge that can actually be displayed.
+        var seesLargest = largest is { Tier: >= 1 } && (largest.Tier >= 3 || mine is not { Stake: >= 1f }) &&
+            (player is null || largest.Actor == player.Id || CampaignIntel.PlayerCanInspect(world, nation.Id));
 
         if (seesLargest && largest.Tier >= 3 && world.NationById(largest.Actor) is { } holder)
         {

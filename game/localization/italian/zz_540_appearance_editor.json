@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Mappa e interfaccia",
+  "studio.atlas.hint": "Solo le modifiche saranno salvate nella mod scelta. Ricarica la mod per vedere la mappa.",
+  "studio.atlas.terrain": "Rilievi e colori della mappa",
+  "studio.atlas.colours": "Colori dell’interfaccia",
+  "studio.atlas.revert": "Annulla modifiche",
+  "studio.atlas.sample": "Testo di esempio · 1 250",
+  "studio.atlas.relief_shading": "Ombre del rilievo",
+  "studio.atlas.relief_strength": "Intensità dei pendii",
+  "studio.atlas.detail_strength": "Dettagli del terreno",
+  "studio.atlas.political_opacity": "Opacità dei colori politici",
+  "studio.atlas.relief_color_opacity": "Opacità dei rilievi",
+  "studio.atlas.terrain_blend_texels": "Fusione dei terreni"
+}

@@ -105,8 +105,11 @@ public static partial class NativeMarketKernels
         Span<float> price,
         Span<float> outWorldScarcity = default)
     {
-        if (NativeKernelsLoader.EnableMarketDefault &&
-            TryNativeSettlePrices(
+        if (!NativeKernelsLoader.EnableMarketDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketSettlePrices, KernelFallbackReason.FlagDisabled, 0, (long)goodCount * nationCount);
+        }
+        else if (TryNativeSettlePrices(
                 goodCount, nationCount, nationStride, basePrice, tradedWorldPrice,
                 demand, production, imports, relieved, adjustPrice, importMarkupDef,
                 reliefDef, priceAdjustSpeed, satisfaction, price, outWorldScarcity))
@@ -139,8 +142,17 @@ public static partial class NativeMarketKernels
         Span<float> price,
         Span<float> outWorldScarcity = default)
     {
-        if (goodCount < 0 || nationCount < 0 || nationStride < nationCount) return false;
-        if (goodCount == 0 || nationCount == 0) return true;
+        if (goodCount < 0 || nationCount < 0 || nationStride < nationCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketSettlePrices, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
+        if (goodCount == 0 || nationCount == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.MarketSettlePrices, 0, 0);
+            return true;
+        }
+        long elems = (long)goodCount * nationCount;
         long total = (long)goodCount * nationStride;
         if (total > int.MaxValue ||
             basePrice.Length < goodCount ||
@@ -153,10 +165,16 @@ public static partial class NativeMarketKernels
             price.Length < total ||
             (!outWorldScarcity.IsEmpty && outWorldScarcity.Length < goodCount))
         {
+            KernelTelemetry.RecordFallback(KernelId.MarketSettlePrices, KernelFallbackReason.InvalidArgs, 0, elems);
             return false;
         }
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapMarket)) return false;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapMarket))
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketSettlePrices, KernelFallbackReason.NoCapability, 0, elems);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pBp = basePrice)
         fixed (byte* pTwp = tradedWorldPrice)
         fixed (float* pDem = demand)
@@ -167,12 +185,15 @@ public static partial class NativeMarketKernels
         fixed (float* pPr = price)
         fixed (float* pWs = outWorldScarcity)
         {
-            return dof_market_settle_prices_v1(
+            var ok = dof_market_settle_prices_v1(
                 (uint)goodCount, (uint)nationCount, (uint)nationStride,
                 pBp, pTwp, pDem, pProd, pImp, pRel,
                 (byte)(adjustPrice ? 1 : 0),
                 importMarkupDef, reliefDef, priceAdjustSpeed,
                 pSat, pPr, outWorldScarcity.IsEmpty ? null : pWs) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.MarketSettlePrices, t0, elems);
+            else KernelTelemetry.RecordFallback(KernelId.MarketSettlePrices, KernelFallbackReason.NativeError, t0, elems);
+            return ok;
         }
     }
 
@@ -310,8 +331,11 @@ public static partial class NativeMarketKernels
         Span<float> outWeeklyTradeBalance,
         Span<float> outWeeklyTariffIncome)
     {
-        if (NativeKernelsLoader.EnableMarketDefault &&
-            TryNativeClearNations(
+        if (!NativeKernelsLoader.EnableMarketDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketClearNations, KernelFallbackReason.FlagDisabled, 0, (long)nationCount * goodCount);
+        }
+        else if (TryNativeClearNations(
                 nationCount, goodCount, goodStride, basePrice, essentialWeight, tariffRate,
                 production, demand, imports, exports, relieved, satisfaction, price,
                 marketTradeShare, gdpPriceShare, gdpPriceBand,
@@ -354,8 +378,17 @@ public static partial class NativeMarketKernels
         Span<float> outWeeklyTradeBalance,
         Span<float> outWeeklyTariffIncome)
     {
-        if (nationCount < 0 || goodCount < 0 || goodStride < goodCount) return false;
-        if (nationCount == 0 || goodCount == 0) return true;
+        if (nationCount < 0 || goodCount < 0 || goodStride < goodCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketClearNations, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
+        if (nationCount == 0 || goodCount == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.MarketClearNations, 0, 0);
+            return true;
+        }
+        long elems = (long)nationCount * goodCount;
         long total = (long)nationCount * goodStride;
         if (total > int.MaxValue ||
             basePrice.Length < goodCount ||
@@ -375,10 +408,16 @@ public static partial class NativeMarketKernels
             outWeeklyTradeBalance.Length < nationCount ||
             outWeeklyTariffIncome.Length < nationCount)
         {
+            KernelTelemetry.RecordFallback(KernelId.MarketClearNations, KernelFallbackReason.InvalidArgs, 0, elems);
             return false;
         }
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapMarket)) return false;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapMarket))
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketClearNations, KernelFallbackReason.NoCapability, 0, elems);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pBp = basePrice)
         fixed (float* pEw = essentialWeight)
         fixed (float* pTr = tariffRate)
@@ -396,11 +435,14 @@ public static partial class NativeMarketKernels
         fixed (float* pTb = outWeeklyTradeBalance)
         fixed (float* pTi = outWeeklyTariffIncome)
         {
-            return dof_market_clear_nations_v1(
+            var ok = dof_market_clear_nations_v1(
                 (uint)nationCount, (uint)goodCount, (uint)goodStride,
                 pBp, pEw, pTr, pProd, pDem, pImp, pExp, pRel, pSat, pPr,
                 marketTradeShare, gdpPriceShare, gdpPriceBand,
                 pGo, pRo, pSi, pMa, pTb, pTi) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.MarketClearNations, t0, elems);
+            else KernelTelemetry.RecordFallback(KernelId.MarketClearNations, KernelFallbackReason.NativeError, t0, elems);
+            return ok;
         }
     }
 
@@ -522,8 +564,11 @@ public static partial class NativeMarketKernels
         Span<float> outUnmetDemand,
         Span<float> outPricePressure)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeWeeklySupplyDemandBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketWeeklySupplyDemand, KernelFallbackReason.FlagDisabled, 0, (long)goodCount * nationCount);
+        }
+        else if (TryNativeWeeklySupplyDemandBatch(
                 goodCount, nationCount, nationStride,
                 basePrice, demand, production, imports, price,
                 outScarcityRatio, outUnmetDemand, outPricePressure))
@@ -550,15 +595,32 @@ public static partial class NativeMarketKernels
         Span<float> outUnmetDemand,
         Span<float> outPricePressure)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
-        if (goodCount <= 0 || nationCount <= 0) return true;
-        if (nationStride < nationCount) return false;
+        long elems = goodCount > 0 && nationCount > 0 ? (long)goodCount * nationCount : 0L;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketWeeklySupplyDemand, KernelFallbackReason.NoCapability, 0, elems);
+            return false;
+        }
+        if (goodCount <= 0 || nationCount <= 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.MarketWeeklySupplyDemand, 0, 0);
+            return true;
+        }
+        if (nationStride < nationCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketWeeklySupplyDemand, KernelFallbackReason.InvalidArgs, 0, elems);
+            return false;
+        }
         var total = (long)goodCount * nationStride;
         if (total > int.MaxValue || basePrice.Length < goodCount ||
             demand.Length < total || production.Length < total || imports.Length < total || price.Length < total ||
             outScarcityRatio.Length < total || outUnmetDemand.Length < total || outPricePressure.Length < total)
+        {
+            KernelTelemetry.RecordFallback(KernelId.MarketWeeklySupplyDemand, KernelFallbackReason.InvalidArgs, 0, elems);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pBp = basePrice)
         fixed (float* pDem = demand)
         fixed (float* pProd = production)
@@ -568,9 +630,12 @@ public static partial class NativeMarketKernels
         fixed (float* pUd = outUnmetDemand)
         fixed (float* pPp = outPricePressure)
         {
-            return dof_market_weekly_supply_demand_v1(
+            var ok = dof_market_weekly_supply_demand_v1(
                 (uint)goodCount, (uint)nationCount, (uint)nationStride,
                 pBp, pDem, pProd, pImp, pPr, pSr, pUd, pPp) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.MarketWeeklySupplyDemand, t0, elems);
+            else KernelTelemetry.RecordFallback(KernelId.MarketWeeklySupplyDemand, KernelFallbackReason.NativeError, t0, elems);
+            return ok;
         }
     }
 

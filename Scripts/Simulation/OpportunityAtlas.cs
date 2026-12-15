@@ -23,7 +23,9 @@ public static class OpportunityAtlas
                 .ThenByDescending(r => r.Status.Total > 0 ? (double)r.Status.Owned / r.Status.Total : 0)
                 .ThenBy(r => r.Definition.Id, StringComparer.Ordinal).ToArray()
             : Array.Empty<Formation>();
-        var decisions = DecisionCatalog.All.Select(d => new Decision(d, DecisionCatalog.BlockReason(campaign, nation, d), DecisionCatalog.Cost(nation, d)))
+        var decisions = DecisionCatalog.All.Where(d => DecisionCatalog.Visible(campaign, nation, d) &&
+                (d.Chapter is null || !nation.DecisionAvailableDay.ContainsKey(d.Id)))
+            .Select(d => new Decision(d, DecisionCatalog.BlockReason(campaign, nation, d), DecisionCatalog.Cost(nation, d)))
             .OrderBy(r => r.Block.Length > 0).ThenBy(r => r.Cost).ThenBy(r => r.Definition.Id, StringComparer.Ordinal).ToArray();
         var shortages = nation.Market.Values.Where(q => q.Demand > .001f && float.IsFinite(q.Satisfaction) && q.Satisfaction < shortageThreshold)
             .OrderBy(q => q.Satisfaction).ThenBy(q => q.Commodity)

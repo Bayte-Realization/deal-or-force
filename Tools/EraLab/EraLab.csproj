@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Scripts/Simulation/EraClock.cs" Link="EraClock.cs" />
+    <None Update="template.html" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../../game/scenarios/_eras/modern_history/content/common/eras/00_modern_history.json" Link="ladder.json" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

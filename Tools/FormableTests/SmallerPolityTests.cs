@@ -24,6 +24,7 @@ static class SmallerPolityTests
         try
         {
             HeartlandDoesNotBecomeTheStrip();
+            UnfinishedProjectDoesNotBlockRealGrowth();
             AWiderEmptierNameIsStillSmaller();
             PursuingALargerUnionBlocksTheStrip();
             SmallHolderOfOnlyTheStripStillForms();
@@ -64,6 +65,33 @@ static class SmallerPolityTests
         Check(holder.FormedNationId == union.Id && holder.Tag == "RUS" && holder.Id == 0 &&
                 campaign.NationByTag("PMR") == gone,
             "forming the larger union keeps the tag and leaves the vanished strip in the world");
+    }
+
+    static void UnfinishedProjectDoesNotBlockRealGrowth()
+    {
+        var (c, founder) = World("WST", "West", 10_000_000,
+            new ushort[] { 0, 1, 1, 1, 1, 1, 1, 2, 2, 2 },
+            heartland: new[] { 1, 2, 3, 4 }, strip: new[] { 5, 6 });
+        c.ScenarioTerritories["EST"] = new[] { 5, 6 };
+        c.ScenarioTerritories["OTH"] = new[] { 7, 8, 9 };
+        founder.ConsolidationProject = Merge("planned_union", "Planned Union",
+            new[] { "WST" }, new[] { "WST", "OTH" }, Array.Empty<int>()).Id;
+        var reunion = Merge("real_union", "Real Union", new[] { "WST", "EST" },
+            new[] { "WST", "EST" }, Array.Empty<int>());
+        var projected = FormableNations.CountryIdentity(c, founder);
+        var before = CampaignFingerprint.Of(c);
+        Check(projected.Count == 7 && !FormableNations.SmallerThanCountry(c, founder, reunion, projected)
+            && FormableNations.Evaluate(c, founder, reunion).CanForm && FormableNations.CanForm(c, founder, reunion)
+            && FormableNations.EvaluateCanForm(c, founder, reunion, out _, projected),
+            "an unfinished seven-province project cannot block a six-province union around a four-province homeland");
+        Check(projected.Count == 7 && CampaignFingerprint.Of(c) == before,
+            "checking real growth leaves the wider project and its cached identity intact");
+        var lateral = Merge("lateral_name", "Lateral name", new[] { "WST" }, new[] { "WST" }, Array.Empty<int>());
+        Refused(c, founder, lateral, "a mere renaming still cannot displace the wider project");
+        c.ProvinceController[5] = 2;
+        c.ProvinceController[6] = 2;
+        Check(!FormableNations.Evaluate(c, founder, reunion).CanForm && !FormableNations.CanForm(c, founder, reunion),
+            "the alternative union still requires control of its founding territory");
     }
 
     static void AWiderEmptierNameIsStillSmaller()

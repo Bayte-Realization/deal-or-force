@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "開啟劇本",
+  "workshop.navigation.select": "揀劇本",
+  "workshop.navigation.protect": "將草稿儲存到模組再開啟「{0}」？取消就會留喺呢個編輯器。",
+  "workshop.navigation.save_open": "儲存再開啟",
+  "workshop.navigation.discard_flag": "放棄旗幟改動"
+}

@@ -32,8 +32,18 @@ public static partial class AiStatecraft
         var vat = BudgetCore.Find("value_added_tax");
         var corporate = BudgetCore.Find("corporate_tax");
         var incomeNeutral = BudgetCore.Find("income_tax")?.Neutral ?? 0.22f;
-        if (!fiscal.CanSpend) RaiseTaxes(defines, nation, vat, corporate, incomeNeutral);
-        else if (reserves > defines.AiTreasuryComfort * 1.25f &&
+        // A price or debt commitment favours closing a structural deficit
+        // before exhausting cash. Unrest, war and emergency expenses still win.
+        bool protectBalance = !atWar && PoliticalMandates.ProtectBalance(campaign, nation);
+        bool correctDeficit = protectBalance && nation.Stability >= defines.AiStabilityConcern &&
+            fiscal.WeeklyBalance < -nation.Gdp * .0001f;
+        if (!fiscal.CanSpend || correctDeficit)
+        {
+            // During a price pledge, prefer income tax within its ordinary band.
+            bool prices = nation.TaxRate < incomeNeutral + .06f && PoliticalMandates.AvoidConsumptionTax(campaign, nation);
+            RaiseTaxes(defines, nation, prices ? null : vat, corporate, incomeNeutral);
+        }
+        else if (!protectBalance && reserves > defines.AiTreasuryComfort * 1.25f &&
                  nation.Stability < 0.55f &&
                  nation.DebtCondition == DebtCondition.Current &&
                  fiscal.WeeklyBalance > MathF.Max(0.01f, nation.WeeklyExpenses * 0.08f))
@@ -67,6 +77,7 @@ public static partial class AiStatecraft
         // AI policy is quantised by the same capacity allocator as player orders.
         nation.ConvertedCivilianUnits = -1;
 
+        if (!atWar) PoliticalMandates.PayDownDebt(campaign, nation, fiscal);
         // An unhappy country buys quiet, when it can afford it.
         fiscal = AiFiscalPolicy.Assess(campaign, nation, defines.AiTreasuryFloor);
         if ((nation.Stability < defines.AiStabilityConcern || RadicalismCore.NeedsAttention(campaign, nation)) && fiscal.CanSpend)
@@ -245,7 +256,23 @@ public static partial class AiStatecraft
         ScenarioState target = yard;
         // The production-chain planner already understands recipes, deposits and
         // water access. Let a peaceful economy actually use it.
-        if (yard is null && !congested && !armsTurn && (mature || !needsTurn))
+        int pact = !atWar && !congested && yard is null && nation.EmployedShare >= defines.AiBuildLabourFloor
+            ? RegionalPolitics.JobsRegion(campaign, nation) : -1;
+        if (pact > 0 && campaign.StateByMapIndex(pact) is { } local &&
+            local.NationMapIndex == nation.MapIndex &&
+            AiFiscalPolicy.CanStartProject(campaign, nation, BuildingKind.CivilianIndustry, fiscal) &&
+            RegionalPolitics.NeedsSite(campaign, nation, local))
+        {
+            target = local;
+            wanted = BuildingKind.CivilianIndustry;
+        }
+        else if (!atWar && !congested && yard is null &&
+                 PoliticalMandates.JobsInvestment(campaign, nation, fiscal, out var employer, out var jobsKind))
+        {
+            target = employer;
+            wanted = jobsKind;
+        }
+        else if (yard is null && !congested && !armsTurn && (mature || !needsTurn))
             AiBuilder.Choose(campaign, nation, states, out wanted, out target);
         // A factory with nobody to work it makes nothing but a thinner spread of the workers the
         // others had: France tripled its civilian industry with 45 million jobs for 38 million
@@ -259,11 +286,13 @@ public static partial class AiStatecraft
         var bestScore = float.MinValue;
         if (target is null)
         {
+            var jobs = wanted == BuildingKind.CivilianIndustry ? PoliticalMandates.EmploymentPriority(campaign, nation) : 0f;
             for (var si = 0; si < states.Length; si++)
             {
                 var state = states[si];
                 var already = state.Buildings.GetValueOrDefault(wanted);
                 var score = state.Population / 1_000_000f - already * defines.AiBuildSaturation;
+                if (jobs > 0f) score += jobs * (1f - M.Clamp01(state.EmploymentTarget)) * (state.Population / 1_000_000f);
                 if (score <= bestScore) continue;
                 bestScore = score;
                 target = state;

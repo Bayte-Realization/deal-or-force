@@ -543,6 +543,7 @@ public static class SupportCore
                 Kernels.NativeKernelsLoader.EnableEconCombatDefault &&
                 Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconCombat))
             {
+                var tPackAttr = Kernels.KernelTelemetry.Begin();
                 if (_attritionThreatScratch is null || _attritionThreatScratch.Length < expCount)
                 {
                     var cap = Math.Max(expCount + 16, 32);
@@ -562,6 +563,7 @@ public static class SupportCore
                     _attritionStrScratch![i] = f.Strength;
                     _attritionExpScratch![i] = f.Experience;
                 }
+                Kernels.KernelTelemetry.EndPack(Kernels.KernelId.SupportAttrition, tPackAttr);
                 Kernels.NativeCombatSupportKernels.SupportAttritionBatch(
                     _attritionThreatScratch.AsSpan(0, expCount),
                     _attritionModScratch.AsSpan(0, expCount),
@@ -571,6 +573,7 @@ public static class SupportCore
                     _attritionStrScratch.AsSpan(0, expCount),
                     _attritionExpScratch.AsSpan(0, expCount),
                     _attritionLossScratch.AsSpan(0, expCount));
+                var tApplyAttr = Kernels.KernelTelemetry.Begin();
                 for (var i = 0; i < expCount; i++)
                 {
                     var loss = _attritionLossScratch![i];
@@ -580,6 +583,7 @@ public static class SupportCore
                     f.Experience = _attritionExpScratch![i];
                     campaign.SupportLossesToday[f.Id] = loss;
                 }
+                Kernels.KernelTelemetry.EndApply(Kernels.KernelId.SupportAttrition, tApplyAttr);
             }
             else
             {
@@ -1113,18 +1117,29 @@ public static class SupportCore
         return DistanceKm(from, targetCenter) <= reachKm;
     }
 
+    // 4096 entries (80 KiB of data) per calling thread, independent of world size.
+    // The full key includes dimensions and both cells so a map edit or hash collision
+    // cannot reuse the wrong distance. No map objects are kept alive by the cache.
+    private const int DistanceCacheBits = 12;
+    private readonly record struct DistanceEntry(int Width, int Height, int From, int To, float Km);
+    [ThreadStatic] private static DistanceEntry[] _distanceCache;
+
     internal static float DistanceKm(ProvinceTopology map, int fromProvince, int toProvince)
     {
-        var from = map.CenterOf(fromProvince);
-        var to = map.CenterOf(toProvince);
-        const float radians = MathF.PI / 180f;
-        var dLat = (to.Latitude - from.Latitude) * radians;
-        var dLon = (to.Longitude - from.Longitude) * radians;
-        var sinLat = MathF.Sin(dLat * 0.5f);
-        var sinLon = MathF.Sin(dLon * 0.5f);
-        var haversine = sinLat * sinLat +
-                        MathF.Cos(from.Latitude * radians) * MathF.Cos(to.Latitude * radians) * sinLon * sinLon;
-        return 6371f * 2f * MathF.Asin(MathF.Min(1f, MathF.Sqrt(haversine)));
+        var cells = map.ProvinceCenterCell;
+        if (fromProvince <= 0 || toProvince <= 0 || fromProvince >= cells.Length || toProvince >= cells.Length)
+            return DistanceKm(map.CenterOf(fromProvince), map.CenterOf(toProvince));
+        var from = cells[fromProvince];
+        var to = cells[toProvince];
+        if (from == to) return 0f;
+        var entries = _distanceCache ??= new DistanceEntry[1 << DistanceCacheBits];
+        var hash = unchecked((uint)from * 2654435761u + (uint)to * 2246822519u);
+        ref var entry = ref entries[hash >> (32 - DistanceCacheBits)];
+        if (entry.From == from && entry.To == to && entry.Width == map.Width && entry.Height == map.Height)
+            return entry.Km;
+        var km = DistanceKm(map.CenterAt(fromProvince, from), map.CenterAt(toProvince, to));
+        entry = new DistanceEntry(map.Width, map.Height, from, to, km);
+        return km;
     }
 
     internal static float[][] NeighborEdgeKm(ProvinceTopology map) =>
@@ -1284,6 +1299,7 @@ public static class SupportCore
             Kernels.NativeKernelsLoader.EnableEconCombatDefault &&
             Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconCombat))
         {
+            var tPackReach = Kernels.KernelTelemetry.Begin();
             EnsureReachScratch(count);
             for (var i = 0; i < count; i++)
             {
@@ -1295,6 +1311,7 @@ public static class SupportCore
                 _reachStrScratch![i] = formation.Strength;
                 _reachExpScratch![i] = formation.Experience;
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.SupportReach, tPackReach);
             Kernels.NativeCombatSupportKernels.SupportReachBatch(
                 provCenter.Latitude,
                 provCenter.Longitude,
@@ -1304,6 +1321,7 @@ public static class SupportCore
                 _reachStrScratch.AsSpan(0, count),
                 _reachExpScratch.AsSpan(0, count),
                 _reachWeightOutScratch.AsSpan(0, count));
+            var tApplyReach = Kernels.KernelTelemetry.Begin();
             for (var i = 0; i < count; i++)
             {
                 var weight = _reachWeightOutScratch![i];
@@ -1318,6 +1336,7 @@ public static class SupportCore
                     if (formation.Mission == MissionAirSuperiority) reach.AirSuperiority += type.AirSuperiority * weight;
                 }
             }
+            Kernels.KernelTelemetry.EndApply(Kernels.KernelId.SupportReach, tApplyReach);
             return;
         }
         for (var i = 0; i < count; i++)
@@ -1374,6 +1393,7 @@ public static class SupportCore
             Kernels.NativeKernelsLoader.EnableEconCombatDefault &&
             Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconCombat))
         {
+            var tPackReach2 = Kernels.KernelTelemetry.Begin();
             EnsureReachScratch(count);
             for (var i = 0; i < count; i++)
             {
@@ -1385,6 +1405,7 @@ public static class SupportCore
                 _reachStrScratch![i] = formation.Strength;
                 _reachExpScratch![i] = formation.Experience;
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.SupportReach, tPackReach2);
             Kernels.NativeCombatSupportKernels.SupportReachBatch(
                 provCenter.Latitude,
                 provCenter.Longitude,
@@ -1394,6 +1415,7 @@ public static class SupportCore
                 _reachStrScratch.AsSpan(0, count),
                 _reachExpScratch.AsSpan(0, count),
                 _reachWeightOutScratch.AsSpan(0, count));
+            var tApplyReach2 = Kernels.KernelTelemetry.Begin();
             for (var i = 0; i < count; i++)
             {
                 var weight = _reachWeightOutScratch![i];
@@ -1409,6 +1431,7 @@ public static class SupportCore
                     if (formation.Mission == MissionAirSuperiority) side.AirSuperiority += type.AirSuperiority * weight;
                 }
             }
+            Kernels.KernelTelemetry.EndApply(Kernels.KernelId.SupportReach, tApplyReach2);
             return;
         }
         for (var i = 0; i < count; i++)

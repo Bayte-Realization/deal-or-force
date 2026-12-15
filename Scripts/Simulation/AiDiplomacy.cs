@@ -501,6 +501,7 @@ public static partial class AiStatecraft
             var recovery = recoveryEnabled &&
                 TerritorialClaims.TitleOf(campaign, buyer, state) == TerritorialTitle.Homeland;
             if (!recovery && share < kindredShareFloor) continue;
+            if (Corridors.KeepBorderRegion(campaign, owner, state.MapIndex)) continue;
             var score = share + (recovery ? 2f : 0f);
             if (score < bestScore || score == bestScore && best is not null && state.MapIndex > best.MapIndex) continue;
             bestScore = score;
@@ -644,13 +645,6 @@ public static partial class AiStatecraft
                             if (spare > 0.0001f) exporters[gIdx].Add((supplier, spare));
                         }
                     }
-                    for (var g = 0; g < exporters.Length; g++)
-                        if (exporters[g].Count > 1)
-                            exporters[g].Sort(static (a, b) =>
-                            {
-                                var cmp = b.Spare.CompareTo(a.Spare);
-                                return cmp != 0 ? cmp : a.Nation.Id.CompareTo(b.Nation.Id);
-                            });
                     tables.ExportersDay = campaign.ElapsedDays;
                     tables.ExportersNationCount = campaign.ActiveNations.Count;
                 }
@@ -658,13 +652,17 @@ public static partial class AiStatecraft
                 if ((uint)goodIdx < (uint)exporters.Length)
                 {
                     var byGood = exporters[goodIdx];
+                    // The snapshot is filled in ascending nation ID order. Keep the first
+                    // eligible supplier on a tie, without sorting every commodity each day.
+                    var bestSpare = 0f;
                     for (var i = 0; i < byGood.Count; i++)
                     {
-                        var other = byGood[i].Nation;
+                        var (other, spare) = byGood[i];
+                        if (spare <= bestSpare) continue;
                         if (!CanHedgeWith(campaign, nation, other, dominant, blockedOffers, out var candRel)) continue;
                         alternate = other;
                         alternateRelation = candRel;
-                        break;
+                        bestSpare = spare;
                     }
                 }
             }

@@ -30,8 +30,11 @@ public partial class ExportVerification
                     var identity = row.FindChild("DiplomacyCountryIdentity", true, false) as Label;
                     if (name is null || identity is null) { fits = false; break; }
                     var bottom = row.GetGlobalRect().End.Y;
-                    fits &= identity.GetGlobalRect().End.Y <= bottom - 1 &&
+                    var aligned = identity.GetGlobalRect().End.Y <= bottom - 1 &&
                         name.GetGlobalRect().End.Y <= identity.GetGlobalRect().Position.Y + .5f;
+                    if (!aligned)
+                        GD.Print($"DIPLOMACY_ROW {language} {size.X} {name.Text} row={row.GetGlobalRect()} name={name.GetGlobalRect()} identity={identity.GetGlobalRect()}");
+                    fits &= aligned;
                     var needed = identity.GetLineHeight() * Math.Max(1, identity.GetLineCount()) +
                         identity.GetThemeConstant("line_spacing") * Math.Max(0, identity.GetLineCount() - 1);
                     identitiesReadable &= identity.AutowrapMode != TextServer.AutowrapMode.Off &&

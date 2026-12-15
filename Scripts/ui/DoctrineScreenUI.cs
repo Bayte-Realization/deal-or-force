@@ -163,7 +163,10 @@ public partial class DealOrForceGame
         HideMapSelection(true);
         SetArmyPanelVisible(false);
         RaiseWorkspaceLayer(_doctrineLayer);
-        _doctrineScreenDay = -1; ResetDoctrineAbandonConfirm();
+        // Refresh already compares the nation, book, currency balances, revisions,
+        // confirmation and geometry. Keep an unchanged tactical tree on reopen.
+        if (_doctrineView != "tactical") _doctrineScreenDay = -1;
+        ResetDoctrineAbandonConfirm();
         RefreshDoctrineScreen();
         UpdateScreenButtons();
     }

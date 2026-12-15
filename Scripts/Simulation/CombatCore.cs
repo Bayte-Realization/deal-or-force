@@ -324,12 +324,15 @@ public static partial class Warfare
     private static bool CaptureVerified(Campaign campaign, StrategicWar war, int provinceId, int winnerId,
         IReadOnlyCollection<Army> advancing, IReadOnlyCollection<Army> retreating, string how)
     {
-        var captured = Capture(campaign, war, provinceId, winnerId, advancing, retreating, how);
+        var captured = Capture(campaign, war, provinceId, winnerId, advancing, retreating, how, out var frontController);
         if (!captured) return false;
         var winner = campaign.NationById(winnerId);
         var controllers = campaign.ProvinceController;
         if (winner is null || controllers is null || provinceId <= 0 || provinceId >= controllers.Length) return true;
         var current = controllers[provinceId];
+        // A restored owner need not grant transit, and the battle's representative
+        // may only have provided support. Respect the controller chosen at entry.
+        if (frontController != 0 && current == frontController) return true;
         if (current != (ushort)winner.MapIndex && !WarCoalition.FriendlyController(campaign, war, winnerId, current))
         {
             campaign.SetProvinceController(provinceId, (ushort)winner.MapIndex);
@@ -558,7 +561,7 @@ public static partial class Warfare
 
         if (DefendingSide.Count == 0)
         {
-            Capture(campaign, war, provinceId, invaderId, landed, Array.Empty<Army>(), "came ashore unopposed");
+            Capture(campaign, war, provinceId, invaderId, landed, Array.Empty<Army>(), "came ashore unopposed", out _);
             return $"{landed.Count:N0} formation(s) landed against no opposition and took the province";
         }
 

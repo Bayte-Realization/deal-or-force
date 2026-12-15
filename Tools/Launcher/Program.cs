@@ -37,22 +37,35 @@ internal static class Program
             var window = new MainWindow(new LauncherCatalog(root, profile), Option("--godot"));
             // --tab news|mods|dlc|options|help: open on that tab (and photograph it with --snapshot).
             if (Option("--tab") is { } tab) window.ShowTab(tab);
-            if (snapshot is not null)
+            if (snapshot is null)
+            {
+                var area = SystemParameters.WorkArea;
+                window.Width = Math.Min(area.Width, window.Width);
+                window.Height = Math.Min(area.Height, window.Height);
+            }
+            else
             {
                 if (Option("--snapshot-size") is { } requestedSize)
                 {
                     var dimensions = requestedSize.Split('x', 'X');
                     if (dimensions.Length != 2 || !int.TryParse(dimensions[0], out var width) ||
                         !int.TryParse(dimensions[1], out var height) || width < window.MinWidth || height < window.MinHeight)
-                        throw new ArgumentException(L.T("Snapshot size must be at least 980x660."));
+                        throw new ArgumentException(L.T("Snapshot size must be at least 980x660.")
+                            .Replace("980x660", $"{window.MinWidth}x{window.MinHeight}", StringComparison.Ordinal));
                     window.Width = width; window.Height = height;
                 }
                 window.WindowStartupLocation = WindowStartupLocation.Manual;
                 window.Left = -30000; window.Top = 0; window.ShowActivated = false; window.ShowInTaskbar = false;
-                window.ContentRendered += (_, _) => { Save(window, snapshot); app.Shutdown(); };
+                window.ContentRendered += (_, _) =>
+                {
+                    if (args.Contains("--snapshot-languages")) window.PreviewLanguageList();
+                    Save(window, snapshot);
+                    app.Shutdown();
+                };
             }
             return app.Run(window);
         }
+        catch (Exception ex) when (args.Contains("--snapshot")) { Console.Error.WriteLine(ex); return 1; }
         catch (Exception ex) { MessageBox.Show(ex.Message, L.T("Deal or Force — cannot start"), MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
     }
 

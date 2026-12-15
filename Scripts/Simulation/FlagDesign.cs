@@ -1,10 +1,12 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Sample = (float R, float G, float B);
 
 namespace DealOrForce.Simulation;
 
@@ -281,30 +283,60 @@ public sealed class FlagDesign
         var colours = Colours.Select(Rgb).ToArray();
         if (colours.Length == 0) colours = new[] { (1f, 1f, 1f) };
         var accent = Accent.Length > 0 ? Rgb(Accent) : colours[^1];
-        var emblemSprites = Emblems.Select(e => e.Sprite.Length > 0 ? sprites?.Invoke(e.Sprite) : null).ToArray();
-        var emblemColours = Emblems.Select(e => Rgb(e.Colour)).ToArray();
-        var offsets = new[] { (0.25f, 0.25f), (0.75f, 0.25f), (0.25f, 0.75f), (0.75f, 0.75f) };
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
+        var layers = new (FlagEmblem Emblem, FlagRaster Sprite, Sample Ink)[Emblems.Count];
+        for (var i = 0; i < layers.Length; i++)
         {
-            float r = 0, g = 0, b = 0;
-            foreach (var (ox, oy) in offsets)
-            {
-                // Normalised flag space: u across 0..ratio, v down 0..1, so shapes keep their
-                // proportions whatever the flag's.
-                var v = (y + oy) / height;
-                var u = (x + ox) / height;
-                var colour = Background(u, v, colours, accent);
-                for (var e = 0; e < Emblems.Count; e++)
-                    colour = Emblems[e].Over(colour, u, v, Ratio, emblemColours[e], emblemSprites[e]);
-                r += colour.R; g += colour.G; b += colour.B;
-            }
-            raster.Set(x, y, r / 4f, g / 4f, b / 4f, 1f);
+            var emblem = Emblems[i];
+            var sprite = emblem.Sprite.Length == 0 ? null : FlagMarks.Find(emblem.Sprite) ?? sprites?.Invoke(emblem.Sprite);
+            layers[i] = (emblem, sprite, Rgb(emblem.Colour));
         }
+        var weightSum = Weights.Sum();
+        // Two half-pixel scanlines at a time. A small emblem touches only its own
+        // span on each line, instead of testing every sample on the flag.
+        var pitch = width * 2;
+        var resolution = height * 2;
+        var vertical = Pattern == "vertical";
+        var buffer = ArrayPool<Sample>.Shared.Rent(pitch * (vertical ? 3 : 2));
+        try
+        {
+            // Vertical stripes have exactly the same samples on every scanline.
+            if (vertical)
+                for (var x = 0; x < pitch; x++)
+                    buffer[2 * pitch + x] = Background((x + 0.5f) / resolution, 0f, colours, accent, weightSum);
+            for (var y = 0; y < height; y++)
+            {
+                for (var half = 0; half < 2; half++)
+                {
+                    var row = buffer.AsSpan(half * pitch, pitch);
+                    var v = (y * 2 + half + 0.5f) / resolution;
+                    if (vertical)
+                        buffer.AsSpan(2 * pitch, pitch).CopyTo(row);
+                    else if (Pattern is "solid" or "horizontal")
+                        row.Fill(Background(0f, v, colours, accent, weightSum));
+                    else
+                        for (var x = 0; x < pitch; x++)
+                            row[x] = Background((x + 0.5f) / resolution, v, colours, accent, weightSum);
+                    foreach (ref readonly var layer in layers.AsSpan())
+                        layer.Emblem.PaintRow(row, v, resolution, Ratio, layer.Ink, layer.Sprite);
+                }
+                // Preserve the sample order. Regrouping the additions changes rounding
+                // at antialiased edges and in partly transparent sprite layers.
+                for (var i = 0; i < pitch; i += 2)
+                {
+                    var a = buffer[i];
+                    var b = buffer[i + 1];
+                    var c = buffer[i + pitch];
+                    var d = buffer[i + pitch + 1];
+                    raster.Set(i / 2, y, (a.R + b.R + c.R + d.R) / 4f,
+                        (a.G + b.G + c.G + d.G) / 4f, (a.B + b.B + c.B + d.B) / 4f, 1f);
+                }
+            }
+        }
+        finally { ArrayPool<Sample>.Shared.Return(buffer); }
         return raster;
     }
 
-    private (float R, float G, float B) Background(float u, float v, (float, float, float)[] colours, (float, float, float) accent)
+    private (float R, float G, float B) Background(float u, float v, (float, float, float)[] colours, (float, float, float) accent, float weightSum)
     {
         var across = u / Ratio;
         switch (Pattern)
@@ -312,9 +344,9 @@ public sealed class FlagDesign
             case "solid":
                 return colours[0];
             case "horizontal":
-                return colours[Band(v, colours.Length)];
+                return colours[Band(v, colours.Length, weightSum)];
             case "vertical":
-                return colours[Band(across, colours.Length)];
+                return colours[Band(across, colours.Length, weightSum)];
             case "nordic_cross":
             case "cross":
             {
@@ -348,25 +380,24 @@ public sealed class FlagDesign
             case "canton":
             {
                 if (u < Ratio * 0.4f && v < 0.5f) return accent;
-                return colours[Band(v, colours.Length)];
+                return colours[Band(v, colours.Length, weightSum)];
             }
             case "hoist_triangle":
             {
                 var depth = Ratio * 0.45f * (1f - MathF.Abs(v - 0.5f) * 2f);
                 if (u < depth) return accent;
-                return colours[Band(v, colours.Length)];
+                return colours[Band(v, colours.Length, weightSum)];
             }
             default:
                 return colours[0];
         }
     }
 
-    private int Band(float t, int count)
+    private int Band(float t, int count, float total)
     {
         if (count <= 1) return 0;
         t = Math.Clamp(t, 0f, 0.99999f);
         if (Weights.Count != count) return Math.Min(count - 1, (int)(t * count));
-        var total = Weights.Sum();
         var at = 0f;
         for (var i = 0; i < count; i++)
         {
@@ -379,7 +410,7 @@ public sealed class FlagDesign
     internal static (float R, float G, float B) Rgb(string hex)
     {
         hex = Normalise(hex) ?? "#ffffff";
-        float Channel(int at) => int.Parse(hex.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255f;
+        float Channel(int at) => int.Parse(hex.AsSpan(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255f;
         return (Channel(1), Channel(3), Channel(5));
     }
 }
@@ -458,41 +489,47 @@ public sealed class FlagEmblem
         writer.WriteEndObject();
     }
 
-    /// <summary>The colour at a point once this emblem is laid over what is beneath it.</summary>
-    internal (float R, float G, float B) Over((float R, float G, float B) under, float u, float v, float ratio,
-        (float R, float G, float B) colour, FlagRaster sprite)
+    internal void PaintRow(Span<Sample> row, float v, int resolution, float ratio, Sample colour, FlagRaster sprite)
     {
-        // Into the emblem's own space: centred, rotated, scaled so its outer radius is 1.
         var radius = Size / 2f;
-        if (radius <= 0) return under;
-        var dx = (u - X * ratio) / radius;
+        if (radius <= 0 || (Sprite.Length > 0 && sprite is null)) return;
+        // The local clipping square extends to 1.05. Its rotated corners never
+        // exceed 1.05 * sqrt(2). Leave a margin for floating-point rounding.
+        var bound = Rotation == 0 ? 1.06f : 1.5f;
         var dy = (v - Y) / radius;
-        if (Rotation != 0)
+        if (MathF.Abs(dy) > bound) return;
+        var centre = X * ratio;
+        var first = Math.Max(0, (int)MathF.Floor((centre - radius * bound) * resolution));
+        var end = Math.Min(row.Length, (int)MathF.Ceiling((centre + radius * bound) * resolution));
+        var angle = -Rotation * MathF.PI / 180f;
+        var cos = Rotation == 0 ? 1f : MathF.Cos(angle);
+        var sin = Rotation == 0 ? 0f : MathF.Sin(angle);
+        for (var i = first; i < end; i++)
         {
-            var angle = -Rotation * MathF.PI / 180f;
-            var cos = MathF.Cos(angle);
-            var sin = MathF.Sin(angle);
-            (dx, dy) = (dx * cos - dy * sin, dx * sin + dy * cos);
+            var dx = ((i + 0.5f) / resolution - centre) / radius;
+            var x = Rotation == 0 ? dx : dx * cos - dy * sin;
+            var y = Rotation == 0 ? dy : dx * sin + dy * cos;
+            if (MathF.Abs(x) > 1.05f || MathF.Abs(y) > 1.05f) continue;
+            if (sprite is not null) row[i] = Over(row[i], x, y, colour, sprite);
+            else if (Inside(x, y)) row[i] = colour;
         }
-        if (MathF.Abs(dx) > 1.05f || MathF.Abs(dy) > 1.05f) return under;
-        if (Sprite.Length > 0)
-        {
-            if (sprite is null) return under;
-            // The picture fills the emblem's square, keeping its own proportions.
-            var aspect = sprite.Width / (float)Math.Max(1, sprite.Height);
-            var sx = aspect >= 1 ? dx : dx / aspect;
-            var sy = aspect >= 1 ? dy * aspect : dy;
-            if (MathF.Abs(sx) > 1 || MathF.Abs(sy) > 1) return under;
-            var px = (sx + 1) / 2f * (sprite.Width - 1);
-            var py = (sy + 1) / 2f * (sprite.Height - 1);
-            var (r, g, b, a) = sprite.Get((int)MathF.Round(px), (int)MathF.Round(py));
-            if (a <= 0) return under;
-            // A colour turns the picture into a mask of that colour, which is what an icon
-            // drawn white or gold on transparency is for.
-            if (Colour.Length > 0) (r, g, b) = colour;
-            return (under.R + (r - under.R) * a, under.G + (g - under.G) * a, under.B + (b - under.B) * a);
-        }
-        return Inside(dx, dy) ? colour : under;
+    }
+
+    private Sample Over(Sample under, float dx, float dy, Sample colour, FlagRaster sprite)
+    {
+        // The picture fills the emblem's square, keeping its own proportions.
+        var aspect = sprite.Width / (float)Math.Max(1, sprite.Height);
+        var sx = aspect >= 1 ? dx : dx / aspect;
+        var sy = aspect >= 1 ? dy * aspect : dy;
+        if (MathF.Abs(sx) > 1 || MathF.Abs(sy) > 1) return under;
+        var px = (sx + 1) / 2f * (sprite.Width - 1);
+        var py = (sy + 1) / 2f * (sprite.Height - 1);
+        var (r, g, b, a) = sprite.Get((int)MathF.Round(px), (int)MathF.Round(py));
+        if (a <= 0) return under;
+        // A colour turns the picture into a mask of that colour, which is what an icon
+        // drawn white or gold on transparency is for.
+        if (Colour.Length > 0) (r, g, b) = colour;
+        return (under.R + (r - under.R) * a, under.G + (g - under.G) * a, under.B + (b - under.B) * a);
     }
 
     private bool Inside(float x, float y)
@@ -620,6 +657,10 @@ public static class FlagDesignCatalog
     public const string TexturePrefix = "flagdesign://";
 
     private static readonly Dictionary<string, FlagDesign> Designs = new(StringComparer.OrdinalIgnoreCase);
+    // A shipped design is just as specific to its original country as a shipped PNG.
+    // A later mod merge or editor Put replaces the instance, even for an identical ID.
+    private static readonly HashSet<FlagDesign> Shipped = new();
+    public static bool IsShipped(string id) => Find(id) is { } design && Shipped.Contains(design);
 
     /// <summary>Raised when a design is added or the catalogue is rebuilt, so drawn textures can be dropped.</summary>
     public static event Action Changed;
@@ -636,14 +677,20 @@ public static class FlagDesignCatalog
     public static void ResetCatalog(List<string> errors = null)
     {
         Designs.Clear();
+        Shipped.Clear();
+        FlagMarks.Clear();
+        OpeningBanners.Clear();
         foreach (var document in GameDataLoader.DataDocuments("common", "flag_designs"))
             using (document)
                 Merge(document.RootElement, errors);
+        Shipped.UnionWith(Designs.Values);
         Changed?.Invoke();
     }
 
     public static void Merge(JsonElement root, List<string> errors = null)
     {
+        FlagMarks.Merge(root, errors);
+        OpeningBanners.Merge(root, errors);
         foreach (var design in Read(root, errors)) Designs[design.Id] = design;
         Changed?.Invoke();
     }

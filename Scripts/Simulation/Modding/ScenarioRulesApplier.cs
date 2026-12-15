@@ -99,7 +99,10 @@ public static class ScenarioRulesApplier
                     .ToList()
             };
             if (!meta.IsEmpty)
+            {
                 campaign.ScenarioMeta = meta;
+                LateModernEra.Start(campaign);
+            }
         }
 
         return warnings;

@@ -35,6 +35,8 @@ public sealed partial class Defines
 /// (Ultimatum.CashToBalance) - a player receives it in the diplomatic inbox, a government
 /// answers at once. A piece too far to join is offered to the neighbour around it instead.
 ///
+/// An automatic exchange or sale must also respect acquired land and a live land link
+/// through occupied provinces. Explicit offers still follow the ordinary deal rules.
 /// Only pieces the country did not hold in January 2024: Kaliningrad, Nakhchivan and Alaska
 /// are how those states were drawn, not wounds to be closed.
 /// </summary>
@@ -124,6 +126,59 @@ public static partial class Corridors
     private static void Review(Campaign c, Nation nation)
     {
         foreach (var _ in ReviewStages(c, nation)) { }
+    }
+
+    /// <summary>
+    /// An owner-only component is not proof of isolation. Do not trade away a region
+    /// acquired in this campaign, or a pocket reached across land the owner controls.
+    /// This is a policy for automatic proposals, never a veto on a negotiated deal.
+    /// </summary>
+    internal static bool KeepBorderRegion(Campaign c, Nation owner, int region)
+    {
+        if (c?.ProvinceMap is not { } map || owner is null ||
+            c.StateByMapIndex(region) is not { } state || state.NationMapIndex != owner.MapIndex) return false;
+        if (RevoltRecovery.DaysLeft(c, owner, state) > 0) return true;
+        var parts = GetOrderedPieces(c, owner);
+        if (parts.Count < 2) return false;
+        var main = parts[0];
+        var ground = map.ProvincesOfState(region);
+        for (var i = 0; i < ground.Length; i++)
+        {
+            var p = ground[i];
+            if (map.ProvinceToNation[p] != owner.MapIndex || map.IsWater(p) || main.Contains(p)) continue;
+            // ChangedHands records the receiving country. Keep an outlying region
+            // under its administration even after the initial recovery period ends.
+            return state.AcceptanceOf == owner.Id || ControlledPath(c, owner, ground, main);
+        }
+        return false;
+    }
+
+    // The ownership index deliberately survives captures. Read control live here,
+    // without modifying that index or teaching diplomacy to count ferries as land.
+    private static bool ControlledPath(Campaign c, Nation owner, ReadOnlySpan<int> ground, HashSet<int> main)
+    {
+        var map = c.ProvinceMap;
+        var control = c.ProvinceController;
+        if (control is null) return false;
+        var seen = new HashSet<int>();
+        var queue = new Queue<int>();
+        foreach (var start in ground)
+        {
+            if (start >= control.Length || control[start] != owner.MapIndex || map.IsWater(start) ||
+                map.ProvinceToNation[start] != owner.MapIndex || main.Contains(start)) continue;
+            if (seen.Add(start)) queue.Enqueue(start);
+        }
+        while (queue.TryDequeue(out var p))
+        {
+            foreach (var next in map.LandNeighbors[p])
+            {
+                if (next <= 0 || next > map.ProvinceCount || next >= control.Length ||
+                    control[next] != owner.MapIndex || map.IsWater(next) || !seen.Add(next)) continue;
+                if (main.Contains(next)) return true;
+                queue.Enqueue(next);
+            }
+        }
+        return false;
     }
 
     private static bool Authored(HashSet<int> piece, IReadOnlySet<int> authored)
@@ -479,6 +534,7 @@ public static partial class Corridors
                 var (holderIndex, regionArr) = joinOrders[i];
                 var holder = c.NationByMapIndex(holderIndex);
                 if (holder is null || holder.Movement is not null || !Approachable(c, nation, holder)) continue;
+                if (Array.Exists(regionArr, id => KeepBorderRegion(c, holder, id))) continue;
                 var deal = new Ultimatum.Deal(new Ultimatum.Side(), new Ultimatum.Side { Regions = regionArr });
                 var price = Ultimatum.CashToBalance(c, nation, holder, deal);
                 if (!float.IsFinite(price) || price < 0f) continue;
@@ -514,7 +570,7 @@ public static partial class Corridors
         for (var i = 0; i < regions.Length; i++)
         {
             var id = regions[i];
-            if (id == nation.CapitalStateMapIndex ||
+            if (id == nation.CapitalStateMapIndex || KeepBorderRegion(c, nation, id) ||
                 (c.StateByMapIndex(id) is { } state && TerritorialClaims.TitleOf(c, nation, state) == TerritorialTitle.Homeland))
                 yield break;
         }
@@ -612,7 +668,7 @@ public static partial class Corridors
     /// Foreign ground shut inside this border, small enough to be a pore rather than a country.
     /// One offer to its owner, and only for regions that would change hands whole.
     /// </summary>
-    internal static bool TryBuyPores(Campaign c, Nation nation)
+    internal static bool TryBuyPores(Campaign c, Nation nation, bool automatic = true)
     {
         if (c?.ProvinceMap is null || nation is null) return false;
         var pore = Enclosed(c, nation);
@@ -626,7 +682,7 @@ public static partial class Corridors
         var regions = WholeRegions(c, owner, pore);
         if (regions.Length == 0) return false;
         for (var i = 0; i < regions.Length; i++)
-            if (regions[i] == owner.CapitalStateMapIndex) return false;
+            if (regions[i] == owner.CapitalStateMapIndex || (automatic && KeepBorderRegion(c, owner, regions[i]))) return false;
         var deal = new Ultimatum.Deal(new Ultimatum.Side(), new Ultimatum.Side { Regions = regions });
         var price = Ultimatum.CashToBalance(c, nation, owner, deal);
         if (!float.IsFinite(price) || price < 0f) return false;
@@ -673,7 +729,7 @@ public static partial class Corridors
         if (c is null || nation is null) return Loc.Get("Choose a country.");
         if (!TryReportPore(c, nation, out _, out _)) return Loc.Get("Nothing foreign is shut inside this border.");
         var before = c.DealOffers.Count;
-        if (!TryBuyPores(c, nation) && c.DealOffers.Count == before)
+        if (!TryBuyPores(c, nation, automatic: false) && c.DealOffers.Count == before)
             return Loc.Get("They cannot be asked just now.");
         return "";
     }

@@ -152,7 +152,7 @@ public sealed partial class GlobePresentation
                     var glyph = glyphs[i];
                     if (!IsInstanceValid(glyph)) continue;
                     glyph.Modulate = new Color(fill, alpha);
-                    glyph.OutlineModulate = new Color(outline, Math.Min(0.94f, alpha * 1.05f));
+                    glyph.OutlineModulate = new Color(outline, CountryStrokeAlpha(alpha));
                 }
             }
         }
@@ -269,13 +269,14 @@ public sealed partial class GlobePresentation
             return;
         }
 
-        var font = PresentationFonts.For("map.cities");
+        var font = PresentationFonts.For("map.regions");
         var fillBase = AtlasColourCached("map.look_region_fill", ref _cachedRegionFillHex, ref _cachedRegionFillColor);
         var outlineBase = CountryOutlineColour(1f);
         var fillHex = _mapLookAtlas ? _cachedRegionFillHex : "";
         var outlineHex = _mapLookAtlas ? _cachedCountryOutlineHex : "";
         var modulateThreshold = mobileTier ? 0.06f : 0.01f;
-        var scale = _flatMap ? Math.Clamp(_flatZoom * 0.55f, 0.45f, 1.35f) : Math.Clamp(_distance / 9.0f, 0.72f, 1.25f);
+        var scale = PresentationFonts.Scale("map.regions") * (_flatMap
+            ? Math.Clamp(_flatZoom * 0.55f, 0.45f, 1.35f) : Math.Clamp(_distance / 9.0f, 0.72f, 1.25f));
         var stepDt = _regionLastDeltaFrame == frame ? 0f : (float)Math.Max(0.016, delta);
         _regionLastDeltaFrame = frame;
         var rootTransform = _regionLabelRoot.GlobalTransform;

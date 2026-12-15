@@ -163,6 +163,7 @@ public static partial class EconomySystem
         outTotals.Fill(-1);
         var soa = campaign.Population;
         if (!soa.IsBound || states.Length == 0) return;
+        var tPackSoa = Kernels.KernelTelemetry.Begin();
         var maxMap = 0;
         for (var i = 0; i < states.Length; i++)
             if (states[i] is { } s && s.MapIndex > maxMap) maxMap = s.MapIndex;
@@ -178,6 +179,7 @@ public static partial class EconomySystem
             outRevisions[i] = soa.GetStateRevision(s._populationSoaSlot);
             any = true;
         }
+        Kernels.KernelTelemetry.EndPack(Kernels.KernelId.DemoAggregateSoAStates, tPackSoa);
         if (!any) return;
         var n = states.Length;
         Kernels.NativeEconomyDemoKernels.AggregatePopulationByStateBatch(
@@ -187,9 +189,11 @@ public static partial class EconomySystem
             scratch.WeightedSol.AsSpan(0, n), scratch.WeightedRadicalism.AsSpan(0, n),
             scratch.LowerPop.AsSpan(0, n), scratch.MiddlePop.AsSpan(0, n), scratch.UpperPop.AsSpan(0, n),
             scratch.GroupCount.AsSpan(0, n));
+        var tApplySoa = Kernels.KernelTelemetry.Begin();
         for (var i = 0; i < n; i++)
             if (states[i] is { } s && (uint)s.MapIndex < (uint)dense.Length && dense[s.MapIndex] == i)
                 outTotals[i] = scratch.TotalPop[i];
+        Kernels.KernelTelemetry.EndApply(Kernels.KernelId.DemoAggregateSoAStates, tApplySoa);
     }
 
     /// <summary>A known slice total, if the slice has not been edited since it was counted.</summary>

@@ -1,0 +1,8 @@
+{
+  "debt_example.adopt": "Adopter la règle",
+  "debt_example.offer": "{0} a réduit la dette de {1} à {2} du PIB. Sous votre mandat, le Trésor utilisera les fonds disponibles pour rembourser automatiquement jusqu’à {3} du PIB tous les {4} jours. Premier versement immédiat. Le parti dépense {5} points d’organisation.",
+  "debt_example.active": "À l’exemple de {0}, le Trésor rembourse jusqu’à {1} du PIB tous les {2} jours. La réserve est protégée.",
+  "debt_example.published": "Un exemple pour les voisins. La dette est passée de {0} à {1} du PIB. La règle a été adoptée {2} fois.",
+  "debt_example.finance": "Les recettes actuelles ne laissent pas assez de fonds disponibles pour ce plan.",
+  "debt_example.hidden": "Les voisins peuvent adopter la règle si les remboursements réduisent réellement la dette et si l’objectif est atteint lors de deux contrôles consécutifs."
+}

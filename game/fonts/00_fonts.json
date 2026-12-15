@@ -1,29 +1,17 @@
-// The typefaces the interface is set in.
-//
-// Globality Atlas typography: a restrained interface face for data, and a serif for the
-// things that are read rather than scanned - screen titles, document heads, country names.
-//
-// Why two faces and not one. A grand strategy interface is a document and a ledger at the
-// same time. The ledger wants a grotesque with flat sides and tabular figures; the document
-// wants a serif, because a serif is what a printed atlas uses for a heading and the eye reads
-// it as "this is the title" before it reads a single letter. With one face for both, every
-// heading looked like a bigger caption, which is the whole reason the interface read as flat.
-//
-// The display face is the bundled Source Serif 4 (SIL OFL, `NOTICE.txt`), the serif the new
-// shell is set in: with a system Georgia here and Source Serif in the shell, every old screen's
-// heading was in a different serif from the window beside it (5 December 2026). The other roles
-// are system families with fallbacks, and the engine's own face is the last resort. A mod may
-// ship its licensed files and use the `file` role instead of `system_families`.
-//
-// Roles:
-//   ui.default   - buttons, rows, tables, body text
-//   ui.display   - screen titles, document heads, the big figure over a section
-//   map.countries, map.cities - the globe's own lettering
+// BayteSaybo is the house face. Languages can still provide their missing glyphs.
+// Mod files in fonts/ may set "*" first and then override a group or individual role.
+// Examples and the full role list live in mods/_templates/fonts/README.md.
 {
   "fonts": {
-    "ui.default": { "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"] },
-    "ui.display": { "file": "SourceSerif4-SemiBold.ttf", "system_families": ["Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif"] },
-    "map.countries": { "system_families": ["Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif"] },
-    "map.cities": { "system_families": ["Segoe UI Variable Small", "Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"] }
+    "ui.default": {"system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"], "file": "BayteSaybo-Regular.ttf"},
+    "ui.display": {"file": "BayteSaybo-SemiBold.ttf", "system_families": ["Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif"]},
+    "map.countries": {"file": "BayteSaybo-SemiBold.ttf", "system_families": ["Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif"]},
+    "map.cities": {"file": "BayteSaybo-Regular.ttf", "system_families": ["Segoe UI Variable Small", "Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]},
+    "map.regions": {"file": "BayteSaybo-SemiBold.ttf", "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]},
+    "map.rivers": {"file": "BayteSaybo-Regular.ttf", "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]},
+    "map.movements": {"file": "BayteSaybo-SemiBold.ttf", "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]},
+    "map.counters": {"file": "BayteSaybo-Bold.ttf", "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]},
+    "launcher.default": {"file": "BayteSaybo-Regular.ttf", "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]},
+    "launcher.heading": {"file": "BayteSaybo-SemiBold.ttf", "system_families": ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial"]}
   }
 }

@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "Влияние",
+  "dip.mobile.pane_list": "Страны",
+  "dip.mobile.pane_dossier": "Досье",
+  "dip.mobile.pane_actions": "Действия",
+  "dip.influence.disabled": "Внешнее влияние отключено в этом мире.",
+  "dip.influence.movement_empty": "Движения и негосударственные стороны не могут оказывать или принимать внешнее влияние.",
+  "dip.influence.no_stakes_yet": "Ни одна иностранная держава пока не имеет здесь влияния.",
+  "dip.influence.outgoing_header": "Исходящее влияние",
+  "dip.influence.outgoing_none": "Вы пока не имеете влияния и не ведёте программ в других странах.",
+  "dip.influence.foreign_none": "Ни одна иностранная держава сейчас не имеет влияния в вашей стране."
+}

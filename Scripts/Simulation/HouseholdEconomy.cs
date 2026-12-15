@@ -195,6 +195,7 @@ public static partial class HouseholdEconomy
             Kernels.NativeKernelsLoader.EnableEconomyDemoDefault &&
             Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapEconomyDemo))
         {
+            var tPackHh = Kernels.KernelTelemetry.Begin();
             var scratch = _householdScratch ??= new HouseholdScratch();
             scratch.EnsureCapacity(groups.Length);
             for (var i = 0; i < groups.Length; i++)
@@ -208,6 +209,7 @@ public static partial class HouseholdEconomy
                 scratch.Sol[i] = g.StandardOfLiving;
                 scratch.Radicalism[i] = g.Radicalism;
             }
+            Kernels.KernelTelemetry.EndHouseholdPack(tPackHh, fromSoa: false);
 
             if (Kernels.NativeEconomyDemoKernels.TryHouseholdGroups(
                     groups.Length,
@@ -239,6 +241,7 @@ public static partial class HouseholdEconomy
                     out var outStress,
                     out var livingSum))
             {
+                var tApplyHh = Kernels.KernelTelemetry.Begin();
                 s.NonBuildingJobs = outNonBuildingJobs;
                 s.EmploymentTarget = outEmpTarget;
                 s.BasicNeedsCoverage = outBasicNeeds;
@@ -252,6 +255,7 @@ public static partial class HouseholdEconomy
                     g.Radicalism = scratch.Radicalism[i];
                 }
                 s.StandardOfLiving = M.Lerp(s.StandardOfLiving, (float)(livingSum / s.Population), .08f);
+                Kernels.KernelTelemetry.EndApply(Kernels.KernelId.EconHouseholdGroups, tApplyHh);
                 handledGroups = true;
             }
         }
@@ -597,6 +601,7 @@ public static partial class HouseholdEconomy
             return false;
         }
 
+        var tPackVital = Kernels.KernelTelemetry.Begin();
         var scratch = _vitalScratch ??= new VitalBatchScratch();
         scratch.EnsureCapacity(count);
         var ageEnabled = c.Defines.DemographyAgeStructureEnabled;
@@ -649,6 +654,7 @@ public static partial class HouseholdEconomy
             if (ageEnabled) flg |= Kernels.NativeEconomyDemoKernels.VitalFlagAgeEnabled;
             scratch.Flags[i] = flg;
         }
+        Kernels.KernelTelemetry.EndPack(Kernels.KernelId.EconVitalRates, tPackVital);
 
         return Kernels.NativeEconomyDemoKernels.VitalRatesBatch(
             scratch.Pop.AsSpan(0, count),

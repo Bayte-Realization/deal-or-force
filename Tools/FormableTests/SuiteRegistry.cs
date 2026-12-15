@@ -366,6 +366,8 @@ internal static class SuiteRegistry
         Register("--shell-date-plate-only", () => { NewShellTests.RunDatePlate(); }, includeInDefaultRun: false);
         Register("--war-toll-only", () => { WarTollTests.Run(); }, includeInDefaultRun: false);
         Register("--research-route-only", () => { ResearchRouteTests.Run(); }, includeInDefaultRun: false);
+        Register("--late-modern-era-only", () => { LateModernEraTests.Run(); }, includeInDefaultRun: false);
+        Register("--research-diffusion-parity-only", () => { ResearchDiffusionParityTests.Run(); }, includeInDefaultRun: false);
         Register("--research-workspace-only", () => { TechnologyTreeTests.Run(); ResearchWorkspaceTests.Run(); ResearchRouteTests.Run(); }, includeInDefaultRun: false);
         Register("--regional-demography-only", () => { RegionalDemographyTests.Run(); }, includeInDefaultRun: false);
         Register("--peace-intent-only", () => { PeaceIntentTests.Run(); }, includeInDefaultRun: false);

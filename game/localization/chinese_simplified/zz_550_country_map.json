@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "在地图上设置首都位置",
+  "editor.map.recipient": "在地图上选择接收国",
+  "editor.map.country": "选择地图上的国家进行编辑。",
+  "editor.map.toggle": "选择地区即可添加或移除，再次选择即可撤销。",
+  "editor.map.receive_hint": "请选择接收这些地区的国家。",
+  "editor.map.capital_hint": "在地图上选择首都的位置。已输入的名称将保留。",
+  "editor.blank.new": "空白世界",
+  "editor.blank.add_country": "添加国家",
+  "editor.blank.add_region": "添加地区",
+  "editor.blank.start": "保留地图和日期。先为第一个国家和地区命名，再在地图上为所属省份涂色。",
+  "editor.blank.paint": "保存前，请为每个地区至少涂上一个省份。",
+  "editor.blank.invalid": "请填写两个名称和唯一代码。代码由 3–8 个拉丁字母或数字组成，须以字母开头。",
+  "editor.blank.discard": "创建空白世界？当前草稿中未保存的更改将会丢失。已保存的剧本不受影响。",
+  "editor.map.projection": "地球仪 / 地图"
+}

@@ -199,8 +199,7 @@ public static partial class SaveSystem
         payload.Chronicle.Clear();
         payload.Chapters = null;
         payload.MapTimeline = null;
-        payload.ScenarioTerritories = campaign.Nations.ToDictionary(n => n.Tag, n =>
-            Enumerable.Range(1, campaign.ProvinceMap.ProvinceCount).Where(p => payload.ProvinceOwner[p] == n.MapIndex).ToArray());
+        payload.ScenarioTerritories = ScenarioTerritoriesForExport(campaign, payload.ProvinceOwner);
         var interned = SaveStringTable.InternIds;
         SaveStringTable.InternIds = false;
         try { return JsonSerializer.Serialize(payload, ScenarioOptions); }
@@ -1331,7 +1330,11 @@ public static partial class SaveSystem
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public EraNormsSaveData EraNorms;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Eras.EraClock? HistoricalEra;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public CharacterPoolSaveData CharacterPool;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<int, PoliticalRoster> PoliticalRosters;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<SchemaOverrideRecord> SchemaOverrides;
         public bool NoHumanAuthority;
@@ -1390,6 +1393,8 @@ public static partial class SaveSystem
         public List<WarInterventionCooldown> InterventionCooldowns = new();
         public int NextInterventionRequestId = 1;
         public Dictionary<int, List<int>> Homelands = new();
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int HomelandChanges;
         public List<int> Fallen = new();
         public int NextOrganizationId = 1;
         public int NextSponsorshipId = 1;
@@ -1476,7 +1481,9 @@ public static partial class SaveSystem
             ModState = campaign.ModState.Export(),
             ScheduledEvents = campaign.ScheduledEvents.Count > 0 ? campaign.ScheduledEvents.ToList() : null,
             EraNorms = campaign.EraNorms.ExportForSave(),
+            HistoricalEra = campaign.HistoricalEra?.Clock,
             CharacterPool = campaign.Characters.ExportForSave(),
+            PoliticalRosters = PoliticalCareers.Capture(campaign),
             SchemaOverrides = campaign.EditorSchema.ExportForSave(),
             NoHumanAuthority = campaign.HumanSeats.Count == 0 && HasNoHumanNation(campaign.Nations),
             Settings = new Dictionary<string, string>(campaign.Settings),
@@ -1547,6 +1554,7 @@ public static partial class SaveSystem
             save.InterventionCooldowns = CopyList(campaign.InterventionCooldowns, WarInterventions.Copy);
             save.NextInterventionRequestId = campaign.NextInterventionRequestId;
             save.Homelands = CopyHomelands(campaign.Homelands);
+            save.HomelandChanges = campaign.HomelandChanges;
             save.Fallen = SortedFallen(campaign.Fallen);
             save.NextOrganizationId = campaign.NextOrganizationId;
             save.NextSponsorshipId = campaign.NextSponsorshipId;
@@ -1719,6 +1727,7 @@ public static partial class SaveSystem
 
         public Campaign Restore()
         {
+            MigrateGazaEmpire();
             var campaign = CreateRestoredShell();
             RestoreFeatureSettings(campaign);
             RestoreEntityCollections(campaign);
@@ -1727,6 +1736,22 @@ public static partial class SaveSystem
             // The era layer of the defines is not in the save: it is worked out again from the restored era state.
             DefinesLayers.AfterLoad(campaign);
             return campaign;
+        }
+
+        // The first 1854 preview reused the contemporary GZA tag. Re-key the
+        // original polity and the province lookup together, before building indexes.
+        // Foreign scenarios and saves where a mod already owns GZE keep their tags.
+        private void MigrateGazaEmpire()
+        {
+            if (ScenarioId != "1854" || HistoryFolder != "1854" || Nations is null ||
+                ScenarioTerritories is null || ScenarioTerritories.ContainsKey("GZE") ||
+                Nations.Any(n => string.Equals(n.Tag, "GZE", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(n.Iso, "GZE", StringComparison.OrdinalIgnoreCase))) return;
+            var empire = Nations.Find(n => n.Tag == "GZA" && n.Name == "Gaza Empire");
+            if (empire is null) return;
+            empire.Tag = "GZE";
+            if (string.Equals(empire.Iso, "GZA", StringComparison.OrdinalIgnoreCase)) empire.Iso = "GZE";
+            if (ScenarioTerritories.Remove("GZA", out var provinces)) ScenarioTerritories.Add("GZE", provinces);
         }
 
         private Campaign CreateRestoredShell()
@@ -1830,6 +1855,7 @@ public static partial class SaveSystem
             campaign.DefconDaysInStage = DefconDaysInStage;
             campaign.DefconPeakLevel = DefconPeakLevel > 0 ? DefconPeakLevel : DefconFallback;
             campaign.Homelands.Clear();
+            campaign.HomelandChanges = HomelandChanges;
             if (Homelands is not null)
                 foreach (var (id, regions) in Homelands) campaign.Homelands[id] = new List<int>(regions ?? new());
             campaign.Fallen.Clear();
@@ -1860,6 +1886,7 @@ public static partial class SaveSystem
             if (ScheduledEvents is not null) campaign.ScheduledEvents.AddRange(ScheduledEvents.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.EventId)));
             campaign.EraNorms.RestoreFromSave(EraNorms);
             campaign.Characters.RestoreFromSave(CharacterPool);
+            PoliticalCareers.Restore(campaign, PoliticalRosters);
             campaign.EditorSchema.RestoreFromSave(SchemaOverrides);
             foreach (var (id, value) in Settings) campaign.Settings[id] = value;
             if (DestroyedProvinces is not null) campaign.DestroyedProvinces.UnionWith(DestroyedProvinces);
@@ -1873,6 +1900,7 @@ public static partial class SaveSystem
                 NextAssistanceRequestId, AssistanceLastTickDay);
             global::DealOrForce.Simulation.ArmsShipmentRequests.Restore(campaign, ArmsShipmentRequests, ArmsShipmentCooldowns, NextArmsShipmentRequestId);
             WarInterventions.Restore(campaign, InterventionRequests, InterventionCooldowns, NextInterventionRequestId);
+            campaign.HistoricalEra = LateModernEra.Restore(campaign, HistoricalEra);
             campaign.CivilWarBudget = CivilWarBudget?.Copy(campaign.ElapsedDays) ??
                 CivilWarBudgetState.FromLegacy(campaign);
             if (CivilWarBudget is null) CivilWarOutbreak.RestoreMilitaryCoupMemory(campaign);

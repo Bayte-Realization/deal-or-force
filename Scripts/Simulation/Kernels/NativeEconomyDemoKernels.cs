@@ -216,8 +216,11 @@ public static partial class NativeEconomyDemoKernels
         Span<float> outOld,
         Span<float> outWorking)
     {
-        if (NativeKernelsLoader.EnableEconomyDemoDefault &&
-            TryStepCohortsBatch(
+        if (!NativeKernelsLoader.EnableEconomyDemoDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoStepCohorts, KernelFallbackReason.FlagDisabled, 0, population.Length);
+        }
+        else if (TryStepCohortsBatch(
                 population, reviewBirths, reviewDeaths, youngShare, oldShare,
                 maturationAnnual, ageingAnnual, mortalityOldWeight, interval,
                 outYoung, outOld, outWorking))
@@ -251,11 +254,21 @@ public static partial class NativeEconomyDemoKernels
             youngShare.Length < n || oldShare.Length < n ||
             outYoung.Length < n || outOld.Length < n || outWorking.Length < n)
         {
+            KernelTelemetry.RecordFallback(KernelId.DemoStepCohorts, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
         }
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo)) return false;
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DemoStepCohorts, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoStepCohorts, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pPop = population)
         fixed (long* pBirths = reviewBirths)
         fixed (long* pDeaths = reviewDeaths)
@@ -265,10 +278,13 @@ public static partial class NativeEconomyDemoKernels
         fixed (float* pOutO = outOld)
         fixed (float* pOutW = outWorking)
         {
-            return dof_demo_step_cohorts_batch_v1(
+            var ok = dof_demo_step_cohorts_batch_v1(
                 (uint)n, pPop, pBirths, pDeaths, pYoung, pOld,
                 maturationAnnual, ageingAnnual, mortalityOldWeight, interval,
                 pOutY, pOutO, pOutW) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DemoStepCohorts, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.DemoStepCohorts, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 
@@ -318,8 +334,11 @@ public static partial class NativeEconomyDemoKernels
         Span<long> outDeaths,
         Span<long> outMigration)
     {
-        if (NativeKernelsLoader.EnableEconomyDemoDefault &&
-            TryAggregateNations(
+        if (!NativeKernelsLoader.EnableEconomyDemoDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateNations, KernelFallbackReason.FlagDisabled, 0, stateCount);
+        }
+        else if (TryAggregateNations(
                 nationCount, stateOffsets, statePop, stateYoung, stateOld,
                 stateBirths, stateDeaths, stateMigration, stateCount,
                 defaultYoung, defaultOld, defaultWorking, refOld,
@@ -358,8 +377,16 @@ public static partial class NativeEconomyDemoKernels
         Span<long> outDeaths,
         Span<long> outMigration)
     {
-        if (nationCount < 0 || stateCount < 0) return false;
-        if (nationCount == 0) return true;
+        if (nationCount < 0 || stateCount < 0)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateNations, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
+        if (nationCount == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DemoAggregateNations, 0, 0);
+            return true;
+        }
         if (stateOffsets.Length < nationCount + 1 ||
             statePop.Length < stateCount || stateYoung.Length < stateCount || stateOld.Length < stateCount ||
             stateBirths.Length < stateCount || stateDeaths.Length < stateCount || stateMigration.Length < stateCount ||
@@ -367,10 +394,16 @@ public static partial class NativeEconomyDemoKernels
             outOldExcess.Length < nationCount || outBirths.Length < nationCount ||
             outDeaths.Length < nationCount || outMigration.Length < nationCount)
         {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateNations, KernelFallbackReason.InvalidArgs, 0, stateCount);
             return false;
         }
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo)) return false;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateNations, KernelFallbackReason.NoCapability, 0, stateCount);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (uint* pOff = stateOffsets)
         fixed (long* pPop = statePop)
         fixed (float* pYoung = stateYoung)
@@ -386,10 +419,13 @@ public static partial class NativeEconomyDemoKernels
         fixed (long* pOutD = outDeaths)
         fixed (long* pOutM = outMigration)
         {
-            return dof_demo_aggregate_nations_v1(
+            var ok = dof_demo_aggregate_nations_v1(
                 (uint)nationCount, pOff, pPop, pYoung, pOld, pBirths, pDeaths, pMig, (uint)stateCount,
                 defaultYoung, defaultOld, defaultWorking, refOld,
                 pOutY, pOutO, pOutW, pOutEx, pOutB, pOutD, pOutM) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.DemoAggregateNations, t0, stateCount);
+            else KernelTelemetry.RecordFallback(KernelId.DemoAggregateNations, KernelFallbackReason.NativeError, t0, stateCount);
+            return ok;
         }
     }
 
@@ -486,8 +522,11 @@ public static partial class NativeEconomyDemoKernels
         out float outStress,
         out double outLivingSum)
     {
-        if (NativeKernelsLoader.EnableEconomyDemoDefault &&
-            TryHouseholdGroups(
+        if (!NativeKernelsLoader.EnableEconomyDemoDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconHouseholdGroups, KernelFallbackReason.FlagDisabled, 0, groupCount);
+        }
+        else if (TryHouseholdGroups(
                 groupCount, sizes, isUpper, anchorWealth, employment, wealth, sol, radicalism,
                 workingShare, needEmployment, buildingJobs, nonBuildingJobsIn, annualConditions, interval,
                 damage, food, energy, medicine, scarcityTolerance, employmentRate, wealthRate,
@@ -542,15 +581,25 @@ public static partial class NativeEconomyDemoKernels
         outStress = 0f;
         outLivingSum = 0d;
 
-        if (groupCount < 0) return false;
+        if (groupCount < 0)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconHouseholdGroups, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
         if (sizes.Length < groupCount || isUpper.Length < groupCount || anchorWealth.Length < groupCount ||
             employment.Length < groupCount || wealth.Length < groupCount || sol.Length < groupCount ||
             radicalism.Length < groupCount)
         {
+            KernelTelemetry.RecordFallback(KernelId.EconHouseholdGroups, KernelFallbackReason.InvalidArgs, 0, groupCount);
             return false;
         }
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo)) return false;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo))
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconHouseholdGroups, KernelFallbackReason.NoCapability, 0, groupCount);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (long* pSizes = sizes)
         fixed (byte* pUpper = isUpper)
         fixed (float* pAnchor = anchorWealth)
@@ -564,12 +613,15 @@ public static partial class NativeEconomyDemoKernels
         fixed (float* pOutSt = &outStress)
         fixed (double* pOutLiving = &outLivingSum)
         {
-            return dof_econ_household_groups_v1(
+            var ok = dof_econ_household_groups_v1(
                 (uint)groupCount, pSizes, pUpper, pAnchor, pEmp, pWealth, pSol, pRad,
                 workingShare, needEmployment ? (byte)1 : (byte)0, buildingJobs, nonBuildingJobsIn,
                 annualConditions, interval, damage, food, energy, medicine, scarcityTolerance,
                 employmentRate, wealthRate, nationSol, stateRad,
                 pOutNb, pOutEt, pOutBn, pOutSt, pOutLiving) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.EconHouseholdGroups, t0, groupCount);
+            else KernelTelemetry.RecordFallback(KernelId.EconHouseholdGroups, KernelFallbackReason.NativeError, t0, groupCount);
+            return ok;
         }
     }
 
@@ -696,8 +748,11 @@ public static partial class NativeEconomyDemoKernels
         Span<long> outReviewBirths = default,
         Span<long> outReviewDeaths = default)
     {
-        if (NativeKernelsLoader.EnableEconomyDemoDefault &&
-            TryVitalRatesBatch(
+        if (!NativeKernelsLoader.EnableEconomyDemoDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconVitalRates, KernelFallbackReason.FlagDisabled, 0, pop.Length);
+        }
+        else if (TryVitalRatesBatch(
                 pop, warDamage, hospitals, literacy, urbanization, sol, radicalism, youngShare, oldShare,
                 welfareSpending, inflation, warSupport, nationStability, stateStability, capitalLat,
                 food, energy, medicine, flags,
@@ -760,11 +815,21 @@ public static partial class NativeEconomyDemoKernels
             (!outReviewBirths.IsEmpty && outReviewBirths.Length < n) ||
             (!outReviewDeaths.IsEmpty && outReviewDeaths.Length < n))
         {
+            KernelTelemetry.RecordFallback(KernelId.EconVitalRates, KernelFallbackReason.InvalidArgs, 0, n);
             return false;
         }
-        if (n == 0) return true;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo)) return false;
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.EconVitalRates, 0, 0);
+            return true;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapEconomyDemo))
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconVitalRates, KernelFallbackReason.NoCapability, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (long* pPop = pop)
         fixed (float* pWd = warDamage)
         fixed (int* pHosp = hospitals)
@@ -790,7 +855,7 @@ public static partial class NativeEconomyDemoKernels
         fixed (long* pOutRb = outReviewBirths)
         fixed (long* pOutRd = outReviewDeaths)
         {
-            return dof_econ_vital_rates_batch_v1(
+            var ok = dof_econ_vital_rates_batch_v1(
                 (uint)n, pPop, pWd, pHosp, pLit, pUrb, pSol, pRad, pYs, pOs,
                 pWel, pInf, pWs, pNStab, pSStab, pLat, pFd, pEn, pMd, pFlg,
                 scarcityTolerance, birthBase, lowLitBirth, deathBase, shortageDeath,
@@ -798,6 +863,9 @@ public static partial class NativeEconomyDemoKernels
                 pOutB, pOutD, pOutOb,
                 outReviewBirths.IsEmpty ? null : pOutRb,
                 outReviewDeaths.IsEmpty ? null : pOutRd) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.EconVitalRates, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.EconVitalRates, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 
@@ -951,8 +1019,11 @@ public static partial class NativeEconomyDemoKernels
         float workforceShare = 0.62f,
         float upperWeight = 0.15f)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativePrepareSoAEconomyBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordPopulationDisabled(KernelId.EconPrepareSoA, population);
+        }
+        else if (TryNativePrepareSoAEconomyBatch(
                 population,
                 stateMapToDenseSlot,
                 outStateUpperLabor,
@@ -1000,15 +1071,26 @@ public static partial class NativeEconomyDemoKernels
         out int outActiveRows)
     {
         outActiveRows = 0;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || population is null)
+        if (population is null)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconPrepareSoA, KernelFallbackReason.InvalidArgs);
             return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconPrepareSoA, KernelFallbackReason.NoCapability, 0, population.Count);
+            return false;
+        }
 
         var sc = outStateTotalPop.Length;
         if (outStateUpperLabor.Length < sc || outStateWorkerLabor.Length < sc ||
             outStateEmployedWeighted.Length < sc || outStateWealthWeighted.Length < sc ||
             outStateSolWeighted.Length < sc || outStateRadWeighted.Length < sc ||
             outStateGroupCount.Length < sc)
+        {
+            KernelTelemetry.RecordFallback(KernelId.EconPrepareSoA, KernelFallbackReason.InvalidArgs, 0, population.Count);
             return false;
+        }
 
         var n = population.Count;
         if (n <= 0 || sc <= 0)
@@ -1021,10 +1103,12 @@ public static partial class NativeEconomyDemoKernels
             outStateRadWeighted.Clear();
             outStateTotalPop.Clear();
             outStateGroupCount.Clear();
+            KernelTelemetry.RecordSuccess(KernelId.EconPrepareSoA, 0, 0);
             return true;
         }
 
         uint active = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (int* pMap = population.StateMapIndex)
         fixed (byte* pCs = population.ClassAndSector)
         fixed (long* pSz = population.Size)
@@ -1048,8 +1132,13 @@ public static partial class NativeEconomyDemoKernels
                 pDense, (uint)stateMapToDenseSlot.Length,
                 workforceShare, upperWeight,
                 pUp, pWk, pEw, pWw, pSw, pRw, pTp, pGc, &active);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.EconPrepareSoA, KernelFallbackReason.NativeError, t0, n);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.EconPrepareSoA, t0, n);
         outActiveRows = (int)active;
         return true;
     }
@@ -1137,8 +1226,11 @@ public static partial class NativeEconomyDemoKernels
         Span<int> outGroupCount,
         float workforceShare = 0.62f)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeAggregatePopulationByStateBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordPopulationDisabled(KernelId.DemoAggregateSoAStates, population);
+        }
+        else if (TryNativeAggregatePopulationByStateBatch(
                 population,
                 stateMapToDenseSlot,
                 outTotalPop,
@@ -1189,8 +1281,16 @@ public static partial class NativeEconomyDemoKernels
         out int outActiveRows)
     {
         outActiveRows = 0;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || population is null)
+        if (population is null)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateSoAStates, KernelFallbackReason.InvalidArgs);
             return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateSoAStates, KernelFallbackReason.NoCapability, 0, population.Count);
+            return false;
+        }
 
         var sc = outTotalPop.Length;
         if (outTotalWorkforce.Length < sc || outWeightedEmployment.Length < sc ||
@@ -1198,7 +1298,10 @@ public static partial class NativeEconomyDemoKernels
             outWeightedRadicalism.Length < sc || outLowerPop.Length < sc ||
             outMiddlePop.Length < sc || outUpperPop.Length < sc ||
             outGroupCount.Length < sc)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoAggregateSoAStates, KernelFallbackReason.InvalidArgs, 0, population.Count);
             return false;
+        }
 
         var n = population.Count;
         if (n <= 0 || sc <= 0)
@@ -1213,10 +1316,12 @@ public static partial class NativeEconomyDemoKernels
             outMiddlePop.Clear();
             outUpperPop.Clear();
             outGroupCount.Clear();
+            KernelTelemetry.RecordSuccess(KernelId.DemoAggregateSoAStates, 0, 0);
             return true;
         }
 
         uint active = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (int* pMap = population.StateMapIndex)
         fixed (byte* pCs = population.ClassAndSector)
         fixed (long* pSz = population.Size)
@@ -1242,8 +1347,13 @@ public static partial class NativeEconomyDemoKernels
                 pDense, (uint)stateMapToDenseSlot.Length,
                 workforceShare,
                 pTp, pTw, pEw, pWw, pSw, pRw, pLo, pMd, pUp, pGc, &active);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.DemoAggregateSoAStates, KernelFallbackReason.NativeError, t0, n);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.DemoAggregateSoAStates, t0, n);
         outActiveRows = (int)active;
         return true;
     }
@@ -1330,8 +1440,11 @@ public static partial class NativeEconomyDemoKernels
         out long outTotalWorldPopulation,
         out int outMutatedRows)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeRunPopulationDemographyBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordPopulationDisabled(KernelId.DemoRunSoADemography, population);
+        }
+        else if (TryNativeRunPopulationDemographyBatch(
                 population,
                 stateMapToDenseSlot,
                 stateGrowthRates,
@@ -1369,18 +1482,34 @@ public static partial class NativeEconomyDemoKernels
     {
         outTotalWorldPopulation = 0;
         outMutatedRows = 0;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || population is null)
+        if (population is null)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoRunSoADemography, KernelFallbackReason.InvalidArgs);
             return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoRunSoADemography, KernelFallbackReason.NoCapability, 0, population.Count);
+            return false;
+        }
 
         var sc = stateGrowthRates.Length;
         if (stateWealthDrift.Length < sc || stateSolTarget.Length < sc || stateRadDrift.Length < sc)
+        {
+            KernelTelemetry.RecordFallback(KernelId.DemoRunSoADemography, KernelFallbackReason.InvalidArgs, 0, population.Count);
             return false;
+        }
 
         var n = population.Count;
-        if (n <= 0 || sc <= 0) return true;
+        if (n <= 0 || sc <= 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.DemoRunSoADemography, 0, 0);
+            return true;
+        }
 
         long total = 0;
         uint mutated = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (int* pMap = population.StateMapIndex)
         fixed (long* pSz = population.Size)
         fixed (float* pWl = population.Wealth)
@@ -1399,10 +1528,17 @@ public static partial class NativeEconomyDemoKernels
                 pGr, pWd, pSt, pRd,
                 dtYears,
                 &total, &mutated);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.DemoRunSoADemography, KernelFallbackReason.NativeError, t0, n);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.DemoRunSoADemography, t0, n);
 
+        var tApply = KernelTelemetry.Begin();
         for (var s = 0; s < population.StateCount; s++) population.MarkStateModifiedBySoa(s);
+        KernelTelemetry.EndApply(KernelId.DemoRunSoADemography, tApply);
         outTotalWorldPopulation = total;
         outMutatedRows = (int)mutated;
         return true;

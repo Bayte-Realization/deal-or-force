@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "Erfüllen Sie das Regierungsversprechen, um das Vertrauen in den Regierungschef zu erhöhen.",
+  "careers.title": "Personen und Parteien",
+  "careers.leaders": "Politische Laufbahnen",
+  "careers.intro": "Verfolgen Sie Parteichefs bei Wahlen, in der Regierung und in der Opposition. Bei Wahlen mit mehreren Parteien beeinflusst das Vertrauen in den Parteichef das Ergebnis seiner Partei.",
+  "careers.intro_mandate": "Die Regierung kann ein Versprechen zu Inflation, Schulden oder Beschäftigung abgeben. Das Ergebnis beeinflusst das Vertrauen in den Parteichef und den Zusammenhalt der Regierungspartei.",
+  "careers.read_only": "Übernehmen Sie ein Land und öffnen Sie dessen Staatsgeschäfte, um politische Laufbahnen zu aktivieren.",
+  "careers.enable": "Politische Laufbahnen aktivieren…",
+  "careers.confirm_body": "Politische Laufbahnen gelten bis zum Ende dieser Kampagne für alle Länder. Die Wahl bleibt beim Speichern erhalten.",
+  "careers.confirm": "Für diese Kampagne aktivieren",
+  "careers.await": "Noch keine Personen erfasst. Die ersten Einträge können bis zu einer Spielwoche dauern.",
+  "careers.age": "Alter {0}",
+  "careers.service": "Amtszeiten {0}   ·   Tage im Amt {1}   ·   Siege {2}   ·   Niederlagen {3}",
+  "careers.trust": "Vertrauen",
+  "careers.support": "Parteiunterstützung",
+  "careers.cohesion": "Zusammenhalt",
+  "careers.vote": "Die Parteiführung verändert die Basisstimmen der Partei relativ um {0}.",
+  "careers.history": "Politischer Werdegang",
+  "careers.no_history": "Noch keine Ereignisse erfasst."
+}

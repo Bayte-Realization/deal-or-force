@@ -60,6 +60,7 @@ static class SettingsOrderTests
             TheDuplicatesAreFolded();
             OldCampaignValuesHold();
             TheRealReadersAtBothEnds(folder);
+            DeferredProgressWrites(folder);
         }
         finally
         {
@@ -83,6 +84,36 @@ static class SettingsOrderTests
     }
 
     // ---- the two dials ------------------------------------------------------------------------
+
+    private static void DeferredProgressWrites(string folder)
+    {
+        const string key = "first_steps_done";
+        var first = Path.Combine(folder, "first");
+        var second = Path.Combine(folder, "second");
+        PlayerSettings.UseDirectory(first);
+        PlayerSettings.Set("volume", 42);
+        PlayerSettings.SetDeferred(key, "budget");
+        Check(PlayerSettings.Text(key, "") == "budget", "progress is visible immediately");
+        PlayerSettings.SetDeferred(key, "budget,diplomacy");
+        PlayerSettings.Set("volume", 35);
+        PlayerSettings.UseDirectory(first);
+        Check(PlayerSettings.Int("volume", -1) == 35 && PlayerSettings.Text(key, "") == "budget,diplomacy",
+            "a synchronous preference supersedes queued snapshots without erasing progress");
+        PlayerSettings.SetDeferred(key, "budget,diplomacy,time");
+        PlayerSettings.UseDirectory(second);
+        Check(PlayerSettings.Text(key, "") == "", "changing profiles isolates pending progress");
+        PlayerSettings.SetDeferred(key, "handbook");
+        PlayerSettings.Clear(key);
+        PlayerSettings.UseDirectory(second);
+        Check(PlayerSettings.Text(key, "") == "", "old snapshots cannot reverse a reset");
+        PlayerSettings.UseDirectory(first);
+        Check(PlayerSettings.Text(key, "") == "budget,diplomacy,time", "a profile change drains its writes");
+        PlayerSettings.SetDeferred(key, "army,budget,diplomacy,time");
+        PlayerSettings.FlushPendingWrites();
+        Check(File.ReadAllText(Path.Combine(first, "settings.json")).Contains("army,budget,diplomacy,time")
+            && Directory.GetFiles(folder, "*.tmp", SearchOption.AllDirectories).Length == 0,
+            "suspending the game leaves a complete file and no outstanding drafts");
+    }
 
     private static void TheDialsGoFourTimesEachWay()
     {

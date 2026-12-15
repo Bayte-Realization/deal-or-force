@@ -82,12 +82,11 @@ static class NewShellTests
             var pb = Convert.ToInt32(paperHex.Substring(5, 2), 16) / 255f;
             Check(MathF.Abs(pr - pb) <= 0.05f, $"shell.paper ({paperHex}) is crisp neutral alabaster without yellow cast (R={pr:0.00}, B={pb:0.00})");
 
-            Check(File.Exists(Path.Combine(root, "fonts", "SourceSerif4-Regular.ttf")) &&
-                  File.Exists(Path.Combine(root, "fonts", "SourceSerif4-SemiBold.ttf")) &&
-                  File.Exists(Path.Combine(root, "fonts", "SourceSerif4-Bold.ttf")),
-                "Source Serif 4 regular/semibold/bold TTF assets ship in game/fonts");
-            Check(FontCatalog.FileOf("shell.serif_semibold").EndsWith("SourceSerif4-SemiBold.ttf", StringComparison.OrdinalIgnoreCase),
-                "90_shell_fonts.json binds SourceSerif4-SemiBold.ttf");
+            Check(FontCatalog.FileOf("shell.serif_semibold").EndsWith("BayteSaybo-SemiBold.ttf", StringComparison.Ordinal) &&
+                  FontCatalog.FileOf("ui.display") == FontCatalog.FileOf("shell.serif_semibold"),
+                "Shell and display headings share BayteSaybo SemiBold");
+            Check(FontCatalog.FileOf("shell.sans").Length == 0 && FontCatalog.FileOf("ui.default").Length == 0,
+                "Dense controls keep the system font chain");
 
             // Verify Blender-baked 9-slice shell frames + paper.jpg + .import sidecars (< 1.5 MB)
             var shellArtDir = Path.Combine(root, "gfx", "interface", "shell");

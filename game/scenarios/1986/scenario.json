@@ -34,11 +34,16 @@
   "history": "1986",
   "history_inherits": { "states": "2024", "capitals": "2024" },
   "start": "1986-01-01",
+  "era_set": "late_modern",
+  "era": "late_cold_war",
   "player_country": "SOV",
   "roster": "history/countries/1986/00_roster.csv",
   "ownership": "history/provinces/1986/ownership.csv",
   "content": ["content/"],
-  "defines": { "ScenarioWarNegotiationLockDays": 240 },
+  // Use 2024 as a spatial distribution only. A change of controller transfers
+  // residents with the territory; it must not create replacements in the donor.
+  "flags": { "inherit_population_weights": true },
+  "defines": { "ScenarioWarNegotiationLockDays": 240, "OpeningOccupationKeepsFigure": false },
   "exclude_paths": [
     "events/99_wave6g_flashpoints.json",
     "common/movements/40_movements_2024.json",

@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "Hauptstadt auf der Karte setzen",
+  "editor.map.recipient": "Empfänger auf der Karte wählen",
+  "editor.map.country": "Wähle ein Land auf der Karte, um es zu bearbeiten.",
+  "editor.map.toggle": "Wähle eine Region, um sie hinzuzufügen oder zu entfernen. Erneut wählen zum Rückgängigmachen.",
+  "editor.map.receive_hint": "Wähle das Land, das die Regionen erhalten soll.",
+  "editor.map.capital_hint": "Wähle die Lage der Hauptstadt. Der eingegebene Name bleibt erhalten.",
+  "editor.blank.new": "Leere Welt",
+  "editor.blank.add_country": "Land hinzufügen",
+  "editor.blank.add_region": "Region hinzufügen",
+  "editor.blank.start": "Karte und Datum bleiben erhalten. Benenne das erste Land und seine Region und färbe ihre Provinzen auf der Karte ein.",
+  "editor.blank.paint": "Färbe vor dem Speichern in jeder Region mindestens eine Provinz ein.",
+  "editor.blank.invalid": "Gib beide Namen und einen eindeutigen Code aus 3–8 lateinischen Buchstaben oder Ziffern ein. Beginne mit einem Buchstaben.",
+  "editor.blank.discard": "Leere Welt erstellen? Ungespeicherte Änderungen an diesem Entwurf gehen dabei verloren. Gespeicherte Szenarien bleiben erhalten.",
+  "editor.map.projection": "Globus / Karte"
+}

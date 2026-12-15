@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "参谋部负责征募和补充",
+  "staff.recruit.off": "委托征募和补充",
+  "staff.recruit.detail": "参谋部在预算内征募人员、补充损失。裁减部队需单独授权。",
+  "staff.release.on": "已允许和平时期复员",
+  "staff.release.off": "允许和平时期复员",
+  "staff.release.detail": "和平时期，参谋部可裁减国库无力维持的多余部队。此项授权默认关闭，旧存档也一样。",
+  "staff.treasury.detail": "财政困难时，国库可借款和重组债务。",
+  "staff.backing.detail": "要支持境外运动，必须同时委托情报部门和内阁决策。",
+  "staff.command.detail": "还包括训练、选择学说和指挥孤立的部队。",
+  "staff.all.detail": "全部委托也会允许和平时期复员。可单独撤销此项授权。"
+}

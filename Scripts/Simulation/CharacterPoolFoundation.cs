@@ -124,7 +124,6 @@ public sealed class CharacterPool
         }
 
         var idx = _count++;
-        var assigned = role != CharacterRole.None && (byte)role < RolesPerNation && nationId >= 0;
         _records[idx] = new CharacterRecord
         {
             CharacterId = _nextId++,
@@ -137,20 +136,52 @@ public sealed class CharacterPool
             BirthYear = birthYear,
             DynastyId = dynastyId,
             AffinityMask = affinityMask,
-            Role = role,
+            Role = CharacterRole.None,
             TraitId = traitId,
             SkillLevel = skillLevel,
-            Flags = (byte)(CharacterRecord.FlagAlive | (assigned ? CharacterRecord.FlagAssigned : 0)),
+            Flags = CharacterRecord.FlagAlive,
         };
         _names[idx] = name ?? "";
 
-        if (assigned) SetRoleSlot(nationId, role, idx);
+        if (role != CharacterRole.None) AssignRole(nationId, role, idx, appointedDay);
         return idx;
+    }
+
+    internal void AdjustSupport(int index, int delta)
+    {
+        ref var person = ref _records[index];
+        person.PopularityBps = (short)Math.Clamp(person.PopularityBps + delta, 0, 10000);
+    }
+
+    internal void LeaveOffice(int index, bool died)
+    {
+        ref var person = ref _records[index];
+        if (GetRoleRecordIndex(person.NationId, person.Role) == index)
+            SetRoleSlot(person.NationId, person.Role, -1);
+        person.Role = CharacterRole.None;
+        person.Flags = (byte)(person.Flags & ~CharacterRecord.FlagAssigned);
+        if (died) person.Flags = (byte)(person.Flags & ~CharacterRecord.FlagAlive);
+    }
+
+    // Recycle only a former politician's private storage. IDs are never reassigned.
+    internal int AddPolitician(int reuse, string name, int nationId, ushort born, ushort seed)
+    {
+        if (reuse < 0) return Allocate(name, nationId, born, seed);
+        if (_records[reuse].Role != CharacterRole.None || _records[reuse].NationId != nationId)
+            throw new InvalidOperationException("Cannot replace a serving officeholder.");
+        _records[reuse] = new CharacterRecord
+        {
+            CharacterId = _nextId++, NationId = nationId, BirthYear = born, PortraitSeed = seed,
+            Flags = CharacterRecord.FlagAlive, Role = CharacterRole.None, PopularityBps = 5000, SkillLevel = 1
+        };
+        _names[reuse] = name;
+        return reuse;
     }
 
     public bool AssignRole(int nationId, CharacterRole role, int recordIndex, int day)
     {
-        if (nationId < 0 || (byte)role >= RolesPerNation || (uint)recordIndex >= (uint)_count)
+        if ((uint)nationId > ushort.MaxValue || (byte)role >= RolesPerNation ||
+            (uint)recordIndex >= (uint)_count || (_records[recordIndex].Flags & CharacterRecord.FlagAlive) == 0)
             return false;
 
         var prevSlotIdx = GetRoleRecordIndex(nationId, role);
@@ -165,13 +196,13 @@ public sealed class CharacterPool
         }
 
         ref var rec = ref _records[recordIndex];
-        if ((byte)rec.Role < RolesPerNation && rec.NationId >= 0 && (rec.NationId != nationId || rec.Role != role))
+        if ((rec.NationId != nationId || rec.Role != role) && GetRoleRecordIndex(rec.NationId, rec.Role) == recordIndex)
             SetRoleSlot(rec.NationId, rec.Role, -1);
 
         rec.NationId = nationId;
         rec.Role = role;
         rec.AppointedDay = day;
-        rec.Flags |= (byte)(CharacterRecord.FlagAlive | CharacterRecord.FlagAssigned);
+        rec.Flags |= CharacterRecord.FlagAssigned;
         SetRoleSlot(nationId, role, recordIndex);
         return true;
     }
@@ -182,7 +213,8 @@ public sealed class CharacterPool
         if ((uint)idx < (uint)_count)
         {
             record = _records[idx];
-            if ((record.Flags & CharacterRecord.FlagAlive) != 0)
+            if (record.NationId == nationId && record.Role == role &&
+                (record.Flags & CharacterRecord.FlagAlive) != 0 && (record.Flags & CharacterRecord.FlagAssigned) != 0)
             {
                 name = _names[idx] ?? "";
                 return true;
@@ -296,18 +328,18 @@ public sealed class CharacterPool
                 BirthYear = d.BirthYear,
                 DynastyId = d.DynastyId,
                 AffinityMask = d.AffinityMask,
-                Role = d.Role,
+                Role = CharacterRole.None,
                 TraitId = d.TraitId,
                 SkillLevel = d.SkillLevel,
-                Flags = d.Flags,
+                Flags = (byte)(d.Flags & ~CharacterRecord.FlagAssigned),
             };
             _records[idx] = rec;
             _names[idx] = d.Name ?? "";
-            if ((rec.Flags & CharacterRecord.FlagAssigned) != 0 &&
-                rec.NationId >= 0 && (byte)rec.Role < RolesPerNation)
-            {
-                SetRoleSlot(rec.NationId, rec.Role, idx);
-            }
+            // Older saves can contain two records claiming the same office. The old
+            // lookup exposed the last one in file order. Rebuild through the same
+            // assignment path so displaced records no longer claim that slot.
+            if ((d.Flags & CharacterRecord.FlagAssigned) != 0)
+                AssignRole(d.NationId, d.Role, idx, d.AppointedDay);
             if (d.CharacterId >= _nextId) _nextId = d.CharacterId + 1;
         }
     }

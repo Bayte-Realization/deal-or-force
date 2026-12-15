@@ -955,7 +955,7 @@ public static class PeaceConference
 /// the conference opens and read from there. Pricing a province is then a handful of
 /// lookups rather than a walk over the whole map.
 /// </summary>
-public sealed class PeaceLedger
+public sealed partial class PeaceLedger
 {
     private enum LandDiscount { None, Breakaway, CivilHomeland, Homeland, Reunification }
     private readonly record struct LandPriceTerms(LandDiscount Discount, bool Detached);
@@ -1257,37 +1257,6 @@ public sealed class PeaceLedger
         if (demand.Subjugate.Length > 0)
             total += PeaceConference.SubjugationCost(_campaign, beneficiary, _loser, demand.Subjugate);
         return total;
-    }
-
-    /// <summary>Warscore credit earned by offering one own province to the opponent.</summary>
-    public float OfferProvinceCredit(int province)
-    {
-        var topology = _campaign?.ProvinceMap;
-        if (topology is null || _proposer is null || province <= 0 || province > topology.ProvinceCount) return 0f;
-        if (topology.ProvinceToNation[province] != (ushort)_proposer.MapIndex) return 0f;
-        var stateIdx = (int)topology.ProvinceToState[province];
-        var state = _campaign.StateByMapIndex(stateIdx);
-        var provCount = Math.Max(1, topology.ProvincesOfState(stateIdx).Length);
-        var perProvPop = (state?.Population ?? 0L) / (float)provCount;
-        var defines = _campaign.Defines;
-        var baseVal = defines.PeaceCostPerProvince * defines.PeaceCostHeldFactor *
-                      (1f + M.Clamp(perProvPop / M.Max(1f, defines.PeaceCostPopulationScale), 0f, 2f));
-        return MathF.Max(1.5f, baseVal);
-    }
-
-    /// <summary>Total warscore credit granted by the proposer's bilateral concessions/offers.</summary>
-    public float OfferCredit(PeaceDemand demand)
-    {
-        if (demand is null || !demand.HasOffers) return 0f;
-        var defines = _campaign.Defines;
-        var credit = 0f;
-        foreach (var p in demand.OfferProvinces) credit += OfferProvinceCredit(p);
-        if (demand.OfferReparations) credit += MathF.Max(6f, defines.PeaceCostReparations);
-        if (demand.OfferTradeConcessions) credit += MathF.Max(6f, defines.PeaceCostTradeConcessions);
-        if (demand.OfferDemilitarise) credit += MathF.Max(8f, defines.PeaceCostDemilitarise);
-        if (demand.OfferDropClaims) credit += 10f;
-        if (demand.OfferLongTruce) credit += MathF.Max(4f, defines.PeaceCostLongTruce);
-        return credit;
     }
 
     /// <summary>Net bill of the treaty (demands minus bilateral offer credits; identical to gross when no offers).</summary>

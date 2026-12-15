@@ -233,7 +233,7 @@ public static class PocketBreakout
             // surrenders a province of a country cut in two for want of a road home.
             army.ReliefDistance = path is not null ? path.Count - 1 : LastPocketTooLarge ? -2 : -1;
             if (!campaign.Defines.AiBreaksOutOfPockets || army.InBattle || army.IsMoving ||
-                army.SupportOnly || !Delegation.RunByAi(nation)) continue;
+                army.SupportOnly || !Delegation.RunByAi(nation, Delegation.Command)) continue;
             if (army.DirectOrder && !army.BreakingOut && army.HoldoutSinceDay < 0) continue;
             if (path is null) continue;
             if (StrandedGarrisons.ShouldHold(campaign, army, path)) continue;

@@ -1,0 +1,7 @@
+{
+  "workshop.navigation.open": "Apri scenario",
+  "workshop.navigation.select": "Scegli scenario",
+  "workshop.navigation.protect": "Salvare la bozza nella mod e aprire «{0}»? Annulla per restare qui.",
+  "workshop.navigation.save_open": "Salva e apri",
+  "workshop.navigation.discard_flag": "Scarta modifiche alla bandiera"
+}

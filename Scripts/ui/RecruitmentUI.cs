@@ -27,6 +27,8 @@ public partial class DealOrForceGame
     private int _recruitmentViewer = -1;
     private string _recruitmentQueueState = "";
     private bool _updatingRecruitmentCount;
+    private readonly Dictionary<string, (UnitTypeDefinition Template, string Language, float Cost, int Days, bool Selected)>
+        _recruitmentCardState = new(StringComparer.Ordinal);
 
     private void OpenRecruitment(int region = -1, bool preserveSelection = false)
     {
@@ -36,10 +38,7 @@ public partial class DealOrForceGame
         CancelRecruitmentPlacement(); CancelConstructionPlacement();
         if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
         _recruitmentViewer = _campaign.Player.Id;
-        _recruitmentTemplates = UnitTypeCatalog.All.OrderBy(t => t.RecruitmentCost).Select(t => t.Id).ToArray();
-        _recruitmentTemplate.Clear();
-        foreach (var id in _recruitmentTemplates) _recruitmentTemplate.AddItem(Tr(UnitTypeCatalog.Get(id).Name));
-        _recruitmentTemplate.Select(Math.Max(0, Array.IndexOf(_recruitmentTemplates, templateId)));
+        BindRecruitmentTemplates(templateId);
         _recruitmentRegion.Clear();
         foreach (var state in _campaign.StatesOf(_campaign.Player).OrderByDescending(s => s.Buildings.GetValueOrDefault(BuildingKind.Barracks)).ThenBy(s => s.Name))
         {
@@ -53,6 +52,14 @@ public partial class DealOrForceGame
         RaiseWorkspaceLayer(_recruitmentLayer);
         _recruitmentQueueState = "";
         RefreshRecruitment();
+    }
+
+    private void BindRecruitmentTemplates(string templateId)
+    {
+        _recruitmentTemplates = UnitTypeCatalog.All.OrderBy(t => t.RecruitmentCost).Select(t => t.Id).ToArray();
+        _recruitmentTemplate.Clear();
+        foreach (var id in _recruitmentTemplates) _recruitmentTemplate.AddItem(Tr(UnitTypeCatalog.Get(id).Name));
+        _recruitmentTemplate.Select(Math.Max(0, Array.IndexOf(_recruitmentTemplates, templateId)));
     }
 
     private string RecruitmentTemplateId() => _recruitmentTemplates.Length == 0 ? "" :
@@ -109,6 +116,7 @@ public partial class DealOrForceGame
         foreach (var stale in _recruitmentCardButtons.Keys.Where(id => !liveTemplates.Contains(id)).ToArray())
         {
             var old = _recruitmentCardButtons[stale];
+            _recruitmentCardState.Remove(stale);
             _recruitmentTemplateCards.RemoveChild(old); old.QueueFree(); _recruitmentCardButtons.Remove(stale);
         }
         for (var idx = 0; idx < _recruitmentTemplates.Length; idx++)
@@ -117,7 +125,8 @@ public partial class DealOrForceGame
             var selected = _recruitmentTemplate.Selected == idx;
             var days = RecruitmentSystem.TrainingDaysOf(player, tmpl, _recruitmentMode);
             var unitCost = RecruitmentSystem.CostOf(player, tmpl, _recruitmentMode);
-            var glyph = CounterGlyph(tmpl.CounterSymbol);
+            var known = _recruitmentCardState.TryGetValue(tmpl.Id, out var previous);
+            var sameTemplate = known && ReferenceEquals(previous.Template, tmpl) && previous.Language == Loc.Language;
             if (!_recruitmentCardButtons.TryGetValue(tmpl.Id, out var cardBtn))
             {
                 var id = tmpl.Id;
@@ -130,12 +139,15 @@ public partial class DealOrForceGame
                 cardBtn.ClipText = true; cardBtn.SetMeta("atlas_tab_button", true);
                 _recruitmentCardButtons[id] = cardBtn; _recruitmentTemplateCards.AddChild(cardBtn);
             }
-            cardBtn.Text = $"{glyph} {Tr(tmpl.Name)}\n" + Loc.Format("{0} · {1} training days", Fmt.Money(unitCost), days);
-            cardBtn.TooltipText = Ui.Tip(Tr(tmpl.Name) + "\n" + Loc.Format(
-                "Stats: Soft attack {0:0.00} · Hard attack {1:0.00} · Defense {2:0.00} · Breakthrough {3:0.00} · Armour {4:0.00} · Speed ×{5:0.00}",
-                tmpl.SoftAttack, tmpl.HardAttack, tmpl.Defense, tmpl.Breakthrough, tmpl.Armour, tmpl.Speed));
-            StyleButton(cardBtn, selected);
-            _recruitmentTemplateCards.MoveChild(cardBtn, idx);
+            if (!sameTemplate || previous.Cost != unitCost || previous.Days != days)
+                cardBtn.Text = $"{CounterGlyph(tmpl.CounterSymbol)} {Tr(tmpl.Name)}\n" + Loc.Format("{0} · {1} training days", Fmt.Money(unitCost), days);
+            if (!sameTemplate)
+                cardBtn.TooltipText = Ui.Tip(Tr(tmpl.Name) + "\n" + Loc.Format(
+                    "Stats: Soft attack {0:0.00} · Hard attack {1:0.00} · Defense {2:0.00} · Breakthrough {3:0.00} · Armour {4:0.00} · Speed ×{5:0.00}",
+                    tmpl.SoftAttack, tmpl.HardAttack, tmpl.Defense, tmpl.Breakthrough, tmpl.Armour, tmpl.Speed));
+            if (!known || previous.Selected != selected) StyleButton(cardBtn, selected);
+            if (cardBtn.GetIndex() != idx) _recruitmentTemplateCards.MoveChild(cardBtn, idx);
+            _recruitmentCardState[tmpl.Id] = (tmpl, Loc.Language, unitCost, days, selected);
         }
         FilterRecruitmentTemplates();
     }

@@ -489,7 +489,10 @@ public static class CampaignDiplomacy
         }
 
         Warfare.RebuildFronts(campaign);
-        FrontPlanner.ReassignAi(campaign, war);
+        // Joining changes access. Share failed searches only within this single,
+        // non-yielding reassignment, then discard them before another ally joins.
+        using (new ProvinceTopology.RouteBatch(campaign.ProvinceMap, campaign.ProvinceController))
+            FrontPlanner.ReassignAi(campaign, war);
         campaign.MarkStrategicChange();
         return true;
     }
@@ -716,6 +719,7 @@ public static class CampaignDiplomacy
             Kernels.NativeProvinceGraph.ForMap(topology) is { } nativeGraph &&
             nativeGraph.TryBorderPairs(controllers, out var pairs))
         {
+            var tApplyBp = Kernels.KernelTelemetry.Begin();
             var lastOwner = 0;
             HashSet<int> lastSet = null;
             for (var i = 0; i < pairs.Length; i++)
@@ -730,6 +734,7 @@ public static class CampaignDiplomacy
                 }
                 lastSet.Add(other);
             }
+            Kernels.KernelTelemetry.EndApply(Kernels.KernelId.GraphBorderPairs, tApplyBp);
             return table;
         }
 

@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "Previsión semanal",
+  "eco.statement.settled": "Última semana cerrada",
+  "eco.statement.change": "Con las tasas actuales {0} por semana · cambio {1}",
+  "eco.output.title": "Composición del PIB",
+  "eco.output.goods": "Bienes tras deducir costes",
+  "eco.output.annual": "Producción anualizada",
+  "eco.output.inputs": "Insumos y mantenimiento ya incluidos",
+  "eco.output.pending": "A la espera de los primeros datos de producción.",
+  "eco.output.guide": "Los edificios producen bienes y servicios. Los insumos y el mantenimiento reducen la aportación de los bienes. El PIB se acerca poco a poco a la producción anual de ambos sectores.",
+  "eco.output.gross": "El PIB se acerca poco a poco a la producción bruta anual."
+}

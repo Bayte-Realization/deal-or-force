@@ -10,6 +10,10 @@
   },
   "buildings": {
     "RailNetwork": { "requires_technologies": ["railways"] },
+    "PowerPlant": { "requires_technologies": ["electrification"] },
+    "Refinery": { "requires_technologies": ["petroleum_refining"] },
+    "ChemicalPlant": { "requires_technologies": ["leblanc_chemical_soda"] },
+    "ResearchLab": { "requires_technologies": ["royal_academies_of_science"] },
     "ElectronicsPlant": { "requires_technologies": ["transistor"] }
   },
   "governments": {

@@ -34,8 +34,9 @@ public static class HistoryDataLoader
     /// </summary>
     public static void ApplyBaseStates(Campaign campaign)
     {
-        foreach (var file in ScenarioHistory.Files("states"))
-            ApplyOptional(campaign, file, false, null);
+        var files = StateFiles(campaign, out var weighted);
+        for (int i = 0; i < files.Count; i++)
+            ApplyOptional(campaign, files[i], false, null, keepSeededPopulation: i < weighted);
     }
 
     /// <summary>
@@ -189,7 +190,13 @@ public static class HistoryDataLoader
                 if (overlord.AnswersTo(subject.Id)) continue;
                 subject.OverlordId = overlord.Id;
                 subject.SubjectType = kind;
-                subject.SubjectSinceDay = campaign.ElapsedDays - 3650;
+                // Modern associations used to give every tributary ten years
+                // of annexation credit before even the first weekly review.
+                var tenure = Math.Clamp(campaign.Defines.OpeningSubjectTenureDays, 0, 365000);
+                if (entry.TryGetProperty("tenure_days", out var writtenTenure) &&
+                    writtenTenure.ValueKind == JsonValueKind.Number && writtenTenure.TryGetInt32(out var days))
+                    tenure = Math.Clamp(days, 0, 365000);
+                subject.SubjectSinceDay = campaign.ElapsedDays - tenure;
                 subject.LibertyDesire = 0f;
                 if (SubjectCatalog.Of(kind) is { SharesOverlordPolitics: true })
                 {
@@ -258,7 +265,11 @@ public static class HistoryDataLoader
             SetFloat(value, "public_debt", number => nation.PublicDebt = MathF.Max(0, number));
             SetFloat(value, "credit_confidence", number => nation.CreditConfidence = M.Clamp01(number));
             SetFloat(value, "gdp", number => nation.Gdp = Math.Max(0.01f, number));
-            SetLong(value, "population", number => nation.Population = Math.Max(0, number));
+            SetLong(value, "population", number =>
+            {
+                nation.Population = Math.Max(0, number);
+                if (UsesPopulationWeights(campaign)) nation.StatedFigures.Add("population");
+            });
             SetFloat(value, "tax_rate", number => nation.TaxRate = M.Clamp(number, 0.05f, 0.55f));
             SetFloat(value, "military_spending", number => nation.MilitarySpending = M.Clamp01(number));
             if (value.TryGetProperty("policy_rates", out var policyRates) && policyRates.ValueKind == JsonValueKind.Object)
@@ -279,7 +290,11 @@ public static class HistoryDataLoader
                     BudgetCore.SetRate(nation, budgetLine, directRate);
             }
             SetFloat(value, "literacy", number => { nation.Literacy = M.Clamp01(number); nation.StatedFigures.Add("literacy"); });
-            SetFloat(value, "urbanisation", number => nation.Urbanisation = M.Clamp01(number));
+            SetFloat(value, "urbanisation", number =>
+            {
+                nation.Urbanisation = M.Clamp01(number);
+                if (UsesPopulationWeights(campaign)) nation.StatedFigures.Add("urbanisation");
+            });
             SetFloat(value, "agriculture", number => nation.AgricultureShare = M.Clamp01(number));
             SetFloat(value, "standard_of_living", number => { nation.StandardOfLiving = M.Clamp01(number); nation.StatedFigures.Add("standard_of_living"); });
             SetFloat(value, "stability", number => { nation.Stability = M.Clamp01(number); nation.StatedFigures.Add("stability"); });
@@ -373,6 +388,8 @@ public static class HistoryDataLoader
     public sealed class RegionFigures
     {
         public long? Population;
+        internal bool IsWeight;
+        internal bool InheritedUrbanShare;
         public float? Urbanisation;
         /// <summary>The peoples as written, normalised later; a later file's list replaces an earlier one.</summary>
         public List<(string Culture, float Share)> Cultures;
@@ -394,8 +411,10 @@ public static class HistoryDataLoader
     {
         var stated = new Dictionary<int, RegionFigures>();
         var regions = RegionLookup(campaign);
-        foreach (var file in ScenarioHistory.Files("states"))
+        var files = StateFiles(campaign, out int weighted);
+        for (int i = 0; i < files.Count; i++)
         {
+            var file = files[i];
             try
             {
                 using var document = Parse(StructuredData.ReadJson(file));
@@ -408,10 +427,16 @@ public static class HistoryDataLoader
                     var value = entry.Value;
                     if (value.TryGetProperty("population", out var population) &&
                         population.ValueKind == JsonValueKind.Number && population.TryGetInt64(out var people))
+                    {
                         figures.Population = Math.Max(0, people);
+                        figures.IsWeight = i < weighted;
+                    }
                     if (value.TryGetProperty("urbanization", out var urbanisation) &&
                         urbanisation.ValueKind == JsonValueKind.Number && urbanisation.TryGetSingle(out var share))
+                    {
                         figures.Urbanisation = M.Clamp01(share);
+                        figures.InheritedUrbanShare = i < weighted;
+                    }
                     var cultureMix = ReadCultureMix(value, null, state.Id);
                     if (cultureMix is { Count: > 0 }) figures.Cultures = cultureMix;
                     if (value.TryGetProperty("buildings", out var buildings) && buildings.ValueKind == JsonValueKind.Object)
@@ -438,7 +463,18 @@ public static class HistoryDataLoader
                 // ApplyStates reports the same file when it reaches it; saying so twice helps nobody.
             }
         }
+        if (weighted > 0) HistoricalSettlement.Apply(campaign, stated);
         return stated;
+    }
+
+    private static bool UsesPopulationWeights(Campaign campaign) =>
+        campaign.OwnWorld && campaign.ScenarioFlags?.Contains(ScenarioWorld.InheritPopulationWeights) == true;
+
+    private static IReadOnlyList<string> StateFiles(Campaign campaign, out int weighted)
+    {
+        var files = ScenarioHistory.Files("states", out var inherited);
+        weighted = UsesPopulationWeights(campaign) ? inherited : 0;
+        return files;
     }
 
     /// <summary>
@@ -456,7 +492,10 @@ public static class HistoryDataLoader
         return regions;
     }
 
-    public static void ApplyStates(Campaign campaign, string json, List<string> errors)
+    public static void ApplyStates(Campaign campaign, string json, List<string> errors) =>
+        ApplyStates(campaign, json, errors, keepSeededPopulation: false);
+
+    private static void ApplyStates(Campaign campaign, string json, List<string> errors, bool keepSeededPopulation)
     {
         using var document = Parse(json);
         var populationChanged = new HashSet<int>();
@@ -490,7 +529,7 @@ public static class HistoryDataLoader
             }
             // The kind first: TryGetInt64 throws rather than answering false on a string, and a
             // quoted number in a mod's file would otherwise cost the whole file.
-            if (value.TryGetProperty("population", out var population) &&
+            if (!keepSeededPopulation && value.TryGetProperty("population", out var population) &&
                 population.ValueKind == JsonValueKind.Number && population.TryGetInt64(out var people))
             {
                 EconomySystem.AdjustStatePopulation(state, Math.Max(0, people) - state.Population);
@@ -499,7 +538,8 @@ public static class HistoryDataLoader
             SetFloat(value, "literacy", number => state.Literacy = M.Clamp01(number));
             SetFloat(value, "standard_of_living", number => state.StandardOfLiving = M.Clamp01(number));
             SetFloat(value, "radicalism", number => state.Radicalism = M.Clamp01(number));
-            SetFloat(value, "urbanization", number => state.Urbanization = M.Clamp01(number));
+            if (!keepSeededPopulation)
+                SetFloat(value, "urbanization", number => state.Urbanization = M.Clamp01(number));
             if (value.TryGetProperty("cores", out var cores) && cores.ValueKind == JsonValueKind.Array)
             {
                 state.CoreTags.Clear();
@@ -716,13 +756,13 @@ public static class HistoryDataLoader
         CommentHandling = JsonCommentHandling.Skip
     });
 
-    private static void ApplyOptional(Campaign campaign, string path, bool countries, List<string> errors)
+    private static void ApplyOptional(Campaign campaign, string path, bool countries, List<string> errors, bool keepSeededPopulation = false)
     {
         if (path is null || !File.Exists(path)) return;
         try
         {
             var json = StructuredData.ReadJson(path);
-            if (countries) ApplyCountries(campaign, json, errors); else ApplyStates(campaign, json, errors);
+            if (countries) ApplyCountries(campaign, json, errors); else ApplyStates(campaign, json, errors, keepSeededPopulation);
         }
         catch (Exception exception) { errors?.Add($"{Path.GetFileName(path)}: {exception.Message}"); }
     }

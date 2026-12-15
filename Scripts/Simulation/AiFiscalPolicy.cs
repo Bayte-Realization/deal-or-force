@@ -103,7 +103,8 @@ public static class AiFiscalPolicy
 
     public static bool CanStartProject(Campaign c, Nation n, BuildingKind kind, AiFiscalAssessment assessment)
     {
-        if (!assessment.CanSpend) return false;
+        if (!assessment.CanSpend || c.HistoricalEra is { Continuous: true } &&
+            !Availability.Allowed(c, n, Availability.Buildings, kind.ToString())) return false;
         var cost = ConstructionCost.Of(c, n, kind);
         if (!float.IsFinite(cost) || cost < 0) return false;
         var days = ConstructionCost.WorkDays(c, n, kind);

@@ -692,6 +692,15 @@ public static class Rulers
                 var cost = CabinetAppointmentCost(campaign, nation);
                 if (nation.Treasury > cost * 6f)
                 {
+                    // A delegated personnel office and governments in the career pilot
+                    // compare the open jobs before issuing the usual paid appointment.
+                    if (nation.IsHuman || PoliticalCareers.Enabled(campaign))
+                    {
+                        var (vacancy, candidate) = CabinetSelection.Choose(campaign, nation);
+                        if (candidate is not null)
+                            new AppointMinisterCommand { IssuerId = nation.Id, PortfolioId = vacancy.Id, OptionId = candidate.Id }.Apply(campaign);
+                        continue;
+                    }
                     foreach (var portfolio in Portfolios)
                     {
                         if (nation.Cabinet.ContainsKey(portfolio.Id) || portfolio.Options.Count == 0) continue;
@@ -847,6 +856,7 @@ public static class Rulers
         EnsureLoaded();
         nation.RulerGeneration++;
         var year = campaign.Date.Year;
+        if (reason == "ruler_died") PoliticalCareers.BeforeDeath(campaign, nation, true);
         nation.HeadOfStateName = GenerateName(nation, nation.RulerGeneration * 2 + 1, isState: true, campaignSeed: campaign.Seed, campaign: campaign);
         nation.HeadOfStateTrait = DefaultTraitFor(nation, nation.RulerGeneration * 2 + 1, isState: true);
         var band = OfficeOf(nation).HereditaryState ? AgeBand.Hereditary : AgeBand.HeadOfState;
@@ -865,6 +875,7 @@ public static class Rulers
             nation.HeadOfGovernmentName = "";
             nation.HeadOfGovernmentTrait = "";
         }
+        PoliticalCareers.Sync(campaign, nation);
         NationalModifiers.Invalidate(nation);
         if (!string.IsNullOrEmpty(reason))
             campaign.Chronicle.Record(campaign, reason == "ruler_died" ? "ruler_died" : "ruler_changed",
@@ -883,10 +894,12 @@ public static class Rulers
             return;
         }
         var year = campaign.Date.Year;
+        if (reason == "ruler_died") PoliticalCareers.BeforeDeath(campaign, nation, false);
         nation.HeadOfGovernmentName = GenerateName(nation, nation.RulerGeneration * 2 + 2, isState: false, campaignSeed: campaign.Seed, campaign: campaign);
         nation.HeadOfGovernmentTrait = DefaultTraitFor(nation, nation.RulerGeneration * 2 + 2, isState: false);
         nation.HeadOfGovernmentBirthYear = year - AgeAtOffice(nation, AgeBand.HeadOfGovernment, StableHash(nation.Tag, nation.RulerGeneration * 19 + 5));
         nation.HeadOfGovernmentSinceDay = campaign.ElapsedDays;
+        PoliticalCareers.Sync(campaign, nation);
         NationalModifiers.Invalidate(nation);
         if (!string.IsNullOrEmpty(reason))
             campaign.Chronicle.Record(campaign, reason == "ruler_died" ? "government_head_died" : "ruler_changed",
@@ -910,7 +923,7 @@ public static class Rulers
         return fallback;
     }
 
-    private static string DefaultTraitFor(Nation nation, int generation, bool isState)
+    internal static string DefaultTraitFor(Nation nation, int generation, bool isState)
     {
         EnsureLoaded();
         if (TraitList.Count == 0) return "reformer";
@@ -1133,6 +1146,7 @@ public sealed class AppointMinisterCommand : ICampaignCommand
             }
             nation.LastCabinetChangeDay = campaign.ElapsedDays;
             NationalModifiers.Invalidate(nation);
+            PoliticalCareers.Sync(campaign, nation);
             campaign.Chronicle.Record(campaign, "ruler_changed", nation.Id, place: ministerName);
             campaign.MarkStrategicChange();
             return;
@@ -1209,6 +1223,7 @@ public sealed class RecruitPoliticianCommand : ICampaignCommand
                 nation.HeadOfStateBirthYear = candidate.BirthYear;
                 nation.HeadOfStateSinceDay = campaign.ElapsedDays;
             }
+            PoliticalCareers.Sync(campaign, nation);
             campaign.Chronicle.Record(campaign, "ruler_changed", nation.Id, place: candidate.Name);
         }
         else

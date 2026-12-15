@@ -754,7 +754,7 @@ public static class LandArrangementSystem
         // Recorded at birth, as every other founding path does, so a save/load does not add it later.
         if (born.RevoltParentId < 0) born.RevoltParentId = owner.Id;
         born.IdentityChangedDay = c.ElapsedDays;
-        RegionalResourcePartition.Transfer(owner, born, M.Clamp(people / (float)ownerPeople, 0.01f, 0.9f));
+        RegionalResourcePartition.Transfer(owner, born, RegionalResourcePartition.ReleasedShare(people, ownerPeople));
         StatePartition.Annex(c, provinces, born, asConquest: false);
         RegionalResourcePartition.RecountResidents(c, owner, born);
         CampaignDiplomacy.ForgetBorders();

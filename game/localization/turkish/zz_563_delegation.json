@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "Genelkurmay asker alımını ve takviyeleri yürütüyor",
+  "staff.recruit.off": "Asker alımını ve takviyeleri devret",
+  "staff.recruit.detail": "Genelkurmay bütçe dâhilinde asker alır ve kayıpları telafi eder. Kuvvet azaltımı ayrıca izin gerektirir.",
+  "staff.release.on": "Barışta terhise izin verildi",
+  "staff.release.off": "Barışta terhise izin ver",
+  "staff.release.detail": "Barışta genelkurmay masrafları karşılanamayan fazla birlikleri azaltabilir. Bu izin eski kayıtlar dâhil başlangıçta kapalıdır.",
+  "staff.treasury.detail": "Mali sıkıntıda hazine borç alabilir ve borcu yeniden yapılandırabilir.",
+  "staff.backing.detail": "Yurt dışındaki hareketleri desteklemek için istihbaratı ve kabine kararlarını birlikte devredin.",
+  "staff.command.detail": "Eğitim, doktrin seçimi ve izole grupların yönetimi de buna dâhildir.",
+  "staff.all.detail": "Tüm yetkileri devretmek barışta terhise de izin verir. Bu izni ayrı olarak geri alabilirsiniz."
+}

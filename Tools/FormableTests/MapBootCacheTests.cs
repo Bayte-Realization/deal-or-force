@@ -369,12 +369,19 @@ static class MapBootCacheTests
             "SettingsApply.cs handles terrain_3d_relief, map_upscaling_mode, and map_fsr_sharpness live");
 
         var setupSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.Setup.cs"));
-        Check(setupSrc.Contains("Scaling3DModeEnum.Fsr2", StringComparison.Ordinal) &&
-              setupSrc.Contains("Scaling3DModeEnum.Fsr", StringComparison.Ordinal) &&
-              setupSrc.Contains("map_upscaling_mode", StringComparison.Ordinal) &&
+        var scaling = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "MapUpscaling.cs"));
+        Check(setupSrc.Contains("ReadMapScaling();", StringComparison.Ordinal) &&
+              scaling.Contains("Scaling3DModeEnum.Fsr2", StringComparison.Ordinal) &&
+              scaling.Contains("Scaling3DModeEnum.Fsr", StringComparison.Ordinal) &&
+              scaling.Contains("Scaling3DModeEnum.Bilinear", StringComparison.Ordinal) &&
+              scaling.Contains("map_upscaling_mode", StringComparison.Ordinal) &&
               setupSrc.Contains("map_fsr_sharpness", StringComparison.Ordinal) &&
-              setupSrc.Contains("gl_compatibility", StringComparison.Ordinal),
-            "GlobePresentation.Setup.cs wires FSR 1.0 / FSR 2.2 / Bilinear and FsrSharpness with gl_compatibility fallback");
+              scaling.Contains("RenderingServer.GetCurrentRenderingMethod() == \"forward_plus\"", StringComparison.Ordinal),
+            "map scaling wires FSR 1.0 / FSR 2.2 / Bilinear and FsrSharpness with Forward+ gating");
+        Check(scaling.Contains("NisUpscaler.Create", StringComparison.Ordinal) &&
+              File.Exists(Path.Combine(root, "game", "shaders", "nis_scaler.gdshader")) &&
+              settingsApply.Contains("case \"map_nis_sharpness\":", StringComparison.Ordinal),
+            "NIS scales the map with its own shader and live sharpness setting");
 
         var visualStyle = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeVisualStyle.cs"));
         Check(visualStyle.Contains("!ReducedMap && !_mapLookPaper && tier < 1.5f", StringComparison.Ordinal) &&

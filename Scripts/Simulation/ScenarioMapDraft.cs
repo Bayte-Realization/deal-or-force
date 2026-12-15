@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 namespace DealOrForce.Simulation;
 
 /// <summary>Detached political-layer editor. Geometry is read-only; a stroke is one undo operation.</summary>
-public sealed class ScenarioMapDraft
+public sealed partial class ScenarioMapDraft
 {
     public sealed record Country(int MapIndex, string Tag, string Name, string Color);
     public sealed record Region(int MapIndex, int Owner, string Name);
@@ -371,7 +371,8 @@ public sealed class ScenarioMapDraft
         EndStroke(); if (!CanUndo) return;
         var e = _undo[^1]; _undo.RemoveAt(_undo.Count - 1);
         foreach (var p in e.Before) Put(p.Key, p.Value);
-        if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataBefore.DeepClone(); RefreshCatalogs(); }
+        if (e.Collection == "$blank") ApplyAddition(e.MetadataAfter.AsObject(), false);
+        else if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataBefore.DeepClone(); RefreshCatalogs(); }
         else if (e.Collection == "$scenario") RestoreSettings(e.MetadataBefore.AsObject());
         else if (e.Collection == "$manifest") _manifest = e.MetadataBefore.DeepClone().AsObject();
         _revision = e.BeforeRevision; _redo.Add(e);
@@ -381,7 +382,8 @@ public sealed class ScenarioMapDraft
         EndStroke(); if (!CanRedo) return;
         var e = _redo[^1]; _redo.RemoveAt(_redo.Count - 1);
         foreach (var p in e.After) Put(p.Key, p.Value);
-        if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataAfter.DeepClone(); RefreshCatalogs(); }
+        if (e.Collection == "$blank") ApplyAddition(e.MetadataAfter.AsObject(), true);
+        else if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataAfter.DeepClone(); RefreshCatalogs(); }
         else if (e.Collection == "$scenario") RestoreSettings(e.MetadataAfter.AsObject());
         else if (e.Collection == "$manifest") _manifest = e.MetadataAfter.DeepClone().AsObject();
         _revision = e.AfterRevision; _undo.Add(e);
@@ -403,6 +405,8 @@ public sealed class ScenarioMapDraft
     }
     public string Save(string modRoot, string name = null)
     {
+        if (IsBlankWorld && HasUnpaintedRegions())
+            throw new InvalidDataException(Loc.Get("editor.blank.paint"));
         if (name is not null) UpdateSettings(Settings with { Name = name });
         if (HasSavedVersion && !SamePath(modRoot, _saveRoot))
             throw new InvalidDataException("The save destination changed. Reopen this scenario from its workspace.");

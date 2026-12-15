@@ -7,11 +7,11 @@ namespace DealOrForce;
 /// <summary>
 /// Presentation adapter reading itemized weekly revenue and expense rows for the Budget workspace,
 /// National Ledger, and Treasury corner cell tooltip.
-/// Settled totals are read through <see cref="BudgetReading.BreakdownOf"/>.
+/// Settled totals come from <see cref="BudgetReading.Of"/>. One ledger pass supplies the row values.
 /// </summary>
 internal static class BudgetBreakdownAdapter
 {
-    public sealed record BreakdownLine(string Id, string LabelKey, float WeeklyAmount, float Rate, bool IsTax, float Compliance);
+    public readonly record struct BreakdownLine(string Id, string LabelKey, float WeeklyAmount, float Rate, bool IsTax, float Compliance);
 
     public sealed record FiscalBreakdown(
         IReadOnlyList<BreakdownLine> Revenues,
@@ -25,6 +25,18 @@ internal static class BudgetBreakdownAdapter
         bool PlannedDiffers,
         float TaxCompliance);
 
+    // Chart deltas intentionally hide changes below $5M. A small country's weekly
+    // budget needs those figures, including amounts that round to zero on the chart.
+    internal static string WeeklyMoney(float billions, bool signed = false, bool full = false)
+    {
+        var amount = Math.Round(Math.Abs((double)billions) * 1_000_000_000d);
+        var sign = amount == 0 ? "" : billions < 0f ? "−" : signed ? "+" : "";
+        if (!full && amount >= 1_000d) return sign + Fmt.Money(MathF.Abs(billions));
+        var unit = Loc.Get("fmt.money.zero");
+        if (string.IsNullOrEmpty(unit) || !unit.Contains("{0}")) unit = "${0}";
+        return sign + unit.Replace("{0}", amount.ToString("N0", Loc.Culture));
+    }
+
     public static FiscalBreakdown ReadBreakdown(Campaign world, Nation nation)
     {
         if (world is null || nation is null)
@@ -33,55 +45,35 @@ internal static class BudgetBreakdownAdapter
 
         var weeklyOut = MathF.Max(0f, nation.Gdp) / 52f;
         var atWar = IsAtWar(world, nation.Id);
-        // Settled totals come from the simulation's own reconciled breakdown, so the card, the ledger
-        // and the treasury tooltip agree with Nation.WeeklyBalance; the rows below are the per-line
-        // rates the player can move.
-        var reading = BudgetReading.Of(nation, weeklyOut, atWar);
-        var settled = BudgetReading.BreakdownOf(nation, weeklyOut, atWar);
-        var compliance = BudgetCore.ComplianceAt(nation, weeklyOut, atWar);
+        return ReadBreakdown(nation, atWar, BudgetReading.Of(nation, weeklyOut, atWar));
+    }
 
+    public static FiscalBreakdown ReadBreakdown(Nation nation, bool atWar, BudgetReading reading)
+    {
+        var weeklyOut = MathF.Max(0f, nation.Gdp) / 52f;
+        var lines = BudgetCore.All;
+        var amounts = new float[lines.Count];
+        var plan = BudgetCore.Evaluate(nation, weeklyOut, atWar, amounts);
+        var compliance = BudgetCore.ComplianceAt(nation, weeklyOut, atWar);
         var revenues = new List<BreakdownLine>(10);
         var expenses = new List<BreakdownLine>(10);
-        var plannedRev = 0f;
-        var plannedExp = 0f;
 
-        foreach (var line in BudgetCore.All)
+        for (var i = 0; i < lines.Count; i++)
         {
-            if (BudgetCore.IsKeyRate(line)) continue;
-            var amt = BudgetCore.Amount(nation, line, weeklyOut, atWar);
-            var rate = BudgetCore.RateOf(nation, line);
+            var line = lines[i];
+            var revenue = line.Side == BudgetSide.Revenue;
+            var amt = revenue ? amounts[i] : -amounts[i];
             if (MathF.Abs(amt) < 1e-6f && !line.PlayerSet && !line.IsDebtInterest) continue;
 
-            var isTax = line.Side == BudgetSide.Revenue && line.Charge == BudgetBasis.Output;
-            var row = new BreakdownLine(
-                line.Id,
-                line.Name,
-                amt,
-                rate,
-                isTax,
-                isTax ? compliance : 1f);
-
-            if (line.Side == BudgetSide.Revenue)
-            {
-                if (amt < -1e-6f)
-                {
-                    // Negative trade balance / outward revenue loss shows clearly on expenses or as signed revenue.
-                    // Keep on revenue list with signed amount unless purely positive accounting is desired; keep sign honest.
-                    revenues.Add(row);
-                    plannedRev += amt;
-                }
-                else
-                {
-                    revenues.Add(row);
-                    plannedRev += amt;
-                }
-            }
-            else
-            {
-                expenses.Add(row);
-                plannedExp += amt;
-            }
+            // Interest is a payment here, even though its policy rate belongs to the central bank.
+            var bankRate = BudgetCore.IsKeyRate(line);
+            var isTax = revenue && line.Charge == BudgetBasis.Output;
+            var row = new BreakdownLine(line.Id, bankRate ? "Debt interest" : line.Name, amt,
+                bankRate ? 0f : BudgetCore.RateOf(nation, line), isTax, isTax ? compliance : 1f);
+            (revenue ? revenues : expenses).Add(row);
         }
+        if (plan.IncomePenalty > 0f)
+            revenues.Add(new BreakdownLine("", "Income penalties", -plan.IncomePenalty, 0f, false, 1f));
 
         // Sort largest contributors first within each group while keeping zero lines at end.
         revenues.Sort((a, b) => MathF.Abs(b.WeeklyAmount).CompareTo(MathF.Abs(a.WeeklyAmount)));
@@ -90,11 +82,11 @@ internal static class BudgetBreakdownAdapter
         return new FiscalBreakdown(
             revenues,
             expenses,
-            plannedRev,
-            plannedExp,
-            settled.TotalRevenue,
-            settled.TotalExpenses,
-            settled.NetBalance,
+            plan.Revenue,
+            plan.Expenses,
+            reading.Revenue,
+            reading.Expenses,
+            reading.Balance,
             reading.PlannedBalance,
             reading.PlannedDiffers,
             compliance);

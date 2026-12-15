@@ -74,7 +74,7 @@ public sealed partial class GlobePresentation
             var color=work.Building==BuildingKind.Hospital ? new Color(.95f,.35f,.35f) :
                 work.Building==BuildingKind.Infrastructure ? new Color(.35f,.75f,1f) : new Color(1,.78f,.3f);
             var sign=new Label3D { Name="BtaStrategicSite", Text="BTA · "+BuildingCatalog.Get(work.Building).Name,
-                FontSize=24, PixelSize=.0007f, Offset=new Vector2(0,44), Modulate=color, Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,
+                Font=PresentationFonts.For("map.counters"), FontSize=CounterFontSize(24), PixelSize=.0007f, Offset=new Vector2(0,44), Modulate=color, Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,
                 Position=normal*(CrossoverSiteRadius(work)+3.4f*GlobeRadius/1024f), NoDepthTest=false, Visible=!_flatMap };
             _capitalRoot.GetParent().AddChild(sign); _crossoverWorkSigns.Add(sign);
         }
@@ -203,7 +203,7 @@ public sealed partial class GlobePresentation
         {
             if (_crossoverConstructionSigns.Count >= 128) break;
             var normal = new Vector3(-edit.z-.5f,edit.y+.5f,-edit.x-.5f).Normalized();
-            var sign = new Label3D { Name = "BtaConstructionSite", Text = "▣", FontSize = 28,
+            var sign = new Label3D { Name = "BtaConstructionSite", Text = "▣", Font = PresentationFonts.For("map.counters"), FontSize = CounterFontSize(28),
                 PixelSize = .001f, Modulate = new Color(1,.78f,.3f), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 Position = normal*(GlobeRadius+.022f), NoDepthTest = false };
             _capitalRoot.GetParent().AddChild(sign); _crossoverConstructionSigns.Add(sign);

@@ -46,6 +46,9 @@ internal sealed class CreditsModalView
         parent.AddChild(veil);
         ChromePlateArt.AttachModalBackdrop(veil);
         Root = veil;
+        // Cards stop normal event bubbling. Limit drag handling to the modal:
+        // the shared controller ignores native scroll bars and hidden content.
+        if (isTouch) TouchScrollController.EnsureInstalled(veil);
 
         var panel = new PanelContainer { Name = "CreditsPanel", ClipContents = true };
         MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: isTouch ? 18 : 26, padY: isTouch ? 14 : 20);
@@ -109,6 +112,7 @@ internal sealed class CreditsModalView
 
         _scroll = new ScrollContainer
         {
+            Name = "CreditsScroll",
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
@@ -311,7 +315,7 @@ internal sealed class CreditsModalView
 
         var entries = new[]
         {
-            ("Source Serif 4 & Bundled UI Fonts", "SIL OFL-1.1", Loc.Get("credits.data.fonts")),
+            ("BayteSaybo · Source Serif 4", "SIL OFL-1.1", Loc.Get("credits.data.fonts")),
             ("Natural Earth · NASA Blue Marble & GEBCO/BODC · NOAA ETOPO 2022", "PD / NASA Credit", Loc.Get("credits.data.maps")),
             ("ESA GlobCover 2009", "© ESA 2010 & UCLouvain", Loc.Get("credits.data.globcover")),
             ("OpenHistoricalMap · Wikidata", "CC0", Loc.Get("credits.data.ohm_wd")),

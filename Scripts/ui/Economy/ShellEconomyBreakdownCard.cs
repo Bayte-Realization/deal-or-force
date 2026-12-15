@@ -21,7 +21,11 @@ internal static class ShellEconomyBreakdownCard
         public Label TotalExpLabel;
         public Label NetBalanceLabel;
         public Label SettledNoteLabel;
+        internal readonly List<Row> RevenuePool = new();
+        internal readonly List<Row> ExpensePool = new();
     }
+
+    internal sealed record Row(HBoxContainer Root, Label Title, Label Value);
 
     public static CardNodes Build(ShellContext ctx, VBoxContainer parent, string name = "ShellEconomyBreakdownCard")
     {
@@ -144,15 +148,16 @@ internal static class ShellEconomyBreakdownCard
         return box;
     }
 
-    public static void Refresh(ShellContext ctx, CardNodes nodes, Campaign world, Nation nation, bool compact = false)
+    public static void Refresh(ShellContext ctx, CardNodes nodes, Campaign world, Nation nation, bool compact = false,
+        BudgetBreakdownAdapter.FiscalBreakdown data = null)
     {
         if (nodes?.Root is null || world is null || nation is null) return;
         if (nodes.Root.GetParent() is { } && nodes.RevenueRows.GetParent().GetParent() is GridContainer grid)
             grid.Columns = compact ? 1 : 2;
 
-        var data = BudgetBreakdownAdapter.ReadBreakdown(world, nation);
-        PopulateRows(ctx, nodes.RevenueRows, data.Revenues, positiveSide: true);
-        PopulateRows(ctx, nodes.ExpenseRows, data.Expenses, positiveSide: false);
+        data ??= BudgetBreakdownAdapter.ReadBreakdown(world, nation);
+        PopulateRows(ctx, nodes.RevenueRows, nodes.RevenuePool, data.Revenues, positiveSide: true);
+        PopulateRows(ctx, nodes.ExpenseRows, nodes.ExpensePool, data.Expenses, positiveSide: false);
 
         nodes.TotalRevLabel.Text = Fmt.MoneyExact(data.PlannedDiffers ? data.PlannedRevenue : data.SettledRevenue);
         nodes.TotalExpLabel.Text = Fmt.MoneyExact(data.PlannedDiffers ? data.PlannedExpenses : data.SettledExpenses);
@@ -174,49 +179,42 @@ internal static class ShellEconomyBreakdownCard
         }
     }
 
-    private static void PopulateRows(
-        ShellContext ctx, VBoxContainer container, IReadOnlyList<BudgetBreakdownAdapter.BreakdownLine> lines, bool positiveSide)
+    private static void PopulateRows(ShellContext ctx, VBoxContainer container, List<Row> pool,
+        IReadOnlyList<BudgetBreakdownAdapter.BreakdownLine> lines, bool positiveSide)
     {
-        foreach (var ch in container.GetChildren())
+        while (pool.Count < lines.Count)
         {
-            container.RemoveChild(ch);
-            ch.QueueFree();
-        }
-        foreach (var item in lines)
-        {
-            var row = new HBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            row.AddThemeConstantOverride("separation", 6);
-            container.AddChild(row);
-
-            var nameText = Loc.Get(item.LabelKey);
-            if (item.Rate > 0.0001f)
-                nameText = $"{nameText} ({item.Rate:P1})";
-
-            var nameLbl = new Label
+            var root = new HBoxContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            root.AddThemeConstantOverride("separation", 6);
+            container.AddChild(root);
+            var name = new Label
             {
-                Text = nameText,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                ClipText = true,
-                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
-            nameLbl.AddThemeFontOverride("font", ctx?.Font("shell.sans") ?? PresentationFonts.For("ui.default"));
-            nameLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-            nameLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-            row.AddChild(nameLbl);
+            name.AddThemeFontOverride("font", ctx?.Font("shell.sans") ?? PresentationFonts.For("ui.default"));
+            name.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+            name.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+            root.AddChild(name);
 
-            var signedAmt = positiveSide ? item.WeeklyAmount : -MathF.Abs(item.WeeklyAmount);
-            var valLbl = new Label
-            {
-                Text = Fmt.MoneyDelta(signedAmt),
-                HorizontalAlignment = HorizontalAlignment.Right
-            };
-            valLbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            valLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-            var tone = positiveSide
-                ? (item.WeeklyAmount >= 0f ? "shell.state.positive" : "shell.state.negative_text")
-                : "shell.state.negative_text";
-            valLbl.AddThemeColorOverride("font_color", Ui.Colour(tone));
-            row.AddChild(valLbl);
+            var value = new Label { HorizontalAlignment = HorizontalAlignment.Right };
+            value.AddThemeFontOverride("font", PresentationFonts.Tabular());
+            value.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+            root.AddChild(value);
+            pool.Add(new Row(root, name, value));
+        }
+        for (var i = 0; i < pool.Count; i++)
+        {
+            var row = pool[i];
+            row.Root.Visible = i < lines.Count;
+            if (i >= lines.Count) continue;
+            var item = lines[i];
+            var title = Loc.Get(item.LabelKey);
+            row.Title.Text = item.Rate > 0.0001f ? $"{title} ({Fmt.Percent(item.Rate)})" : title;
+            var signed = positiveSide ? item.WeeklyAmount : -item.WeeklyAmount;
+            row.Value.Text = BudgetBreakdownAdapter.WeeklyMoney(signed, signed: true);
+            row.Value.AddThemeColorOverride("font_color",
+                Ui.Colour(signed < 0f ? "shell.state.negative_text" : "shell.state.positive"));
         }
     }
 }

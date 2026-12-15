@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deal or Force · Выпуск 0.11</title>
+<style>
+*{box-sizing:border-box}html{background:#101820;color:#e8e8e4;font:16px/1.53 system-ui,-apple-system,Arial,sans-serif;scroll-padding-top:95px}
+body{max-width:1390px;padding:0 clamp(14px,3vw,49px) 55px;margin:auto}
+header{margin-top:20px;padding:clamp(22px,4vw,48px);background:linear-gradient(90deg,#12212cf7 12%,#12212cd4 45%,#12212c2b 95%),url(../game/gfx/interface/scenarios/scenario_1986.jpg) center 46%/cover;border:1px solid #536470;border-left:3px solid #caa65a}
+small,.small{font-size:12px;letter-spacing:1.55px;color:#edce8f;text-transform:uppercase;font-weight:600}
+h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.18}
+h1{font-size:clamp(32px,5vw,58px);margin:14px 0 8px}header p{max-width:540px;margin:9px 0 0;color:#e0e5e3}
+nav,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{position:sticky;top:0;z-index:5;padding:12px 0 14px;background:#101820f7;border-bottom:1px solid #3c515d}
+button,input,select{font:inherit;background:#1a2934;color:#e4e6e3;border:1px solid #485b68;border-radius:4px;padding:9px 13px;max-width:100%}
+button,select{cursor:pointer}button:focus-visible,button:hover,select:focus-visible,input:focus-visible{outline:2px solid #e6c981;outline-offset:1px}button.on{color:#15202b;background:#e6c684;border-color:#e6c684;font-weight:600}
+a{color:#96d8de;text-underline-offset:.2em}a:hover{color:#e9d29b}p{max-width:100ch}strong{color:#f3e7d0}
+h2{font-size:clamp(24px,3.2vw,37px);margin:32px 0 15px}h3{font-size:23px;margin:26px 0 12px;color:#ecd3a2}
+h2 em{font:16px/1 Georgia;color:#d1ae6d;padding-right:10px}
+.table{border:1px solid #344753;border-radius:5px;margin:15px 0 28px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.52}
+th,td{padding:14px 17px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{font-size:13px;font-weight:600;color:#c3d6db;background:#223743}td{border-top:1px solid #33434d}
+tbody tr{background:#172530}tbody tr:nth-child(even){background:#15212b}
+td:first-child{font-weight:600;color:#ecd2a2;width:18%}.schedule td:first-child{width:11%}
+.tasks td:first-child{width:7%}.tasks td:nth-child(2){width:12%}.tasks td:nth-child(3){width:41%}
+.tasks td:first-child a{color:inherit}.tasks td:last-child{color:#c3d6d9}tr:target{outline:2px solid #f1c36d;outline-offset:-2px}
+.tag{display:inline-block;padding:3px 8px;font-size:13px;background:#213e42;color:#b1e3dd;border-radius:3px}
+[data-status="В очереди"] .tag{background:#303644;color:#d0d6df}
+.milestone,.item{padding:7px 0 7px 20px;border-left:2px solid #3d646a}.milestone b{color:#eac67e;margin-right:13px}
+#filters{margin:22px 0 7px}#query{flex:1;min-width:190px}
+#count{padding:6px 12px;color:#9ad5cc}
+#chart{border:1px solid #344e5b;background:#182832;border-radius:6px;padding:clamp(12px,2.4vw,30px);margin-top:25px}
+#chart h2{margin:0 0 12px}#chart select{margin-left:auto}
+#year{font:42px Georgia;color:#f0d093}#value{font:30px Georgia}#ref,#period{color:#afc7cc}#chart p{font-size:14px;color:#c5d3d5}
+svg{display:block;width:100%;height:230px;margin-top:24px;overflow:visible}
+#slide{display:block;width:100%;margin:16px 0 0;accent-color:#edc580;cursor:ew-resize}
+#bottom{justify-content:space-between;font-size:14px;color:#abc1c9}
+footer{border-top:1px solid #344753;margin-top:35px;padding-top:16px;font-size:14px;color:#a8bec8}
+[hidden]{display:none!important}
+@media(max-width:850px){
+nav{position:static}html{scroll-padding-top:10px}button{padding:8px 11px}body{font-size:15px}
+table,tbody,td,tr{display:block;width:100%!important}td{padding:7px 13px;border:none}
+tr{border-top:1px solid #3a5261;padding:9px 0 13px}thead{display:none}td:not(:first-child)::before{content:attr(data-name);display:block;text-transform:uppercase;letter-spacing:1.2px;font-size:10px;color:#9ab7bf;margin-bottom:3px}
+.tasks td:first-child,.tasks td:nth-child(2){width:auto!important;display:inline-block}.tasks td:nth-child(2)::before{display:none}
+header{background-position:center}#chart select{margin:5px 0}#chart h2{width:100%}
+}
+@media print{body{color:black;background:white;padding:0;font:11pt/1.45 Arial}header{background:white}nav,#filters,footer,#chart{display:none!important}section[hidden],tr[hidden]{display:revert!important}td,th,p,strong,h2,h3,a,.tag{color:black!important;background:white!important}tr{break-inside:avoid}h2,h3{break-after:avoid}}
+</style></head>
+<body>
+<header><small>Bayte Realization　 /　PortAlpha 0.11.x.x</small>
+<h1>Одна партия. Десять эпох.</h1>
+<p>Пройти путь от двора и сословий до глобальных рынков, сохранив собственную историю страны.</p>
+<p>1619　 ·　1854　 ·　1986　 ·　2024</p>
+</header>
+<nav aria-label="Разделы плана">
+<button data-page="week">Ближайшая неделя</button><button data-page="vision">Замысел</button>
+<button data-page="work">Все задачи · %%COUNT%%</button><button data-page="history">Эпохи</button>
+<button data-page="measure">Прогон 1986</button><button data-page="ship">Приёмка</button><button data-page="team">Студия</button>
+</nav>
+<div class="row" id="filters" hidden><input type="search" id="query" placeholder="Поиск по задачам или коду" aria-label="Найти задачу">
+<select id="status" aria-label="Статус"><option value="">Любой статус</option><option>Частично</option><option>В очереди</option><option>Проверено</option></select>
+<button id="clear">Сбросить</button><output id="count"></output></div>
+<div id="chart" hidden>
+<div class="row"><h2>Как менялся мир</h2><select id="seed" aria-label="Зерно симуляции"></select><select id="metric" aria-label="Сравнить показатель"></select></div>
+<small id="sample"></small>
+<div class="row"><span id="year"></span><span id="period"></span></div>
+<div class="row"><strong id="value"></strong> <span id="ref"></span></div>
+<svg viewBox="0 0 1000 225" preserveAspectRatio="none" role="img" aria-label="Измеренные годовые значения">
+<path stroke="#375462" stroke-width="1" d="M0 5H1000M0 110H1000M0 215H1000"/>
+<path id="area" fill="#489d95" opacity=".19"/><path id="path" stroke="#88d8c9" stroke-width="3" vector-effect="non-scaling-stroke" fill="none"/>
+<path id="cursor" stroke="#f3cb7c" vector-effect="non-scaling-stroke" stroke-width="2"/>
+</svg><input type="range" min="0" id="slide" aria-label="Год наблюдения">
+<div class="row" id="bottom"><span id="start"></span><span id="bounds"></span><span id="end"></span></div>
+<p>Зелёная линия показывает годовые срезы одной партии без отрисовки. Передвиньте ползунок для выбора года. Контроль 2024 — отдельный сценарий. На длительность суток влияет нагрузка других программ.</p>
+<p><a href="%%SOURCE%%">Данные графика</a> · <a href="EPOCHS_1986_2024_AUDIT_2026_12_15_RU.md">Аудит четырёх партий</a> · <a href="ERA_ECONOMY_FIX_2026_12_15_RU.md">Проверка первых 800 суток после исправлений ВВП</a></p>
+</div>
+<main>%%SECTIONS%%</main>
+<footer>Рабочий план от 15 декабря 2026 года. <a href="RELEASE_PLAN_0_11_RU.md">Текст и ссылки</a> · <a href="ERA_LAB_0_11_RU.html">Интерактивная модель перехода</a> · <a href="../build/Atlas-2026-12-15-comparison/index.html">Карта до и после</a></footer>
+<script>
+const data=/*DATA*/,el=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
+const pages={week:[3,4],vision:[1,2],work:[5,6,7,8,9],history:[5],measure:[],ship:[10],team:[11,12]};
+const rows=all('tr[data-status]');
+const historyTable=el('s05').querySelector('table.info').parentElement;
+const historyTitle=historyTable.previousElementSibling;
+function filter(){
+const q=el('query').value.trim().toLowerCase().replace(/ё/g,'е'),st=el('status').value;
+let count=0;for(let r of rows){r.hidden=!!((st&&st!==r.dataset.status)||!r.textContent.toLowerCase().replace(/ё/g,'е').includes(q));if(!r.hidden)count++}
+for(let t of all('table.tasks')){let hidden=!t.querySelector('tbody tr:not([hidden])');t.parentElement.hidden=hidden;let title=t.parentElement.previousElementSibling;if(title.tagName==='H3')title.hidden=hidden}
+for(let s of all('section').filter(s=>pages.work.includes(+s.id.slice(1))))s.hidden=!s.querySelector('[data-status]:not([hidden])');
+el('count').textContent=count+' из '+rows.length;
+}
+function reset(){el('query').value=el('status').value='';filter()}
+function openPage(){
+let hash=decodeURIComponent(location.hash.slice(1)),target=rows.find(r=>r.id===hash);
+let key=target?'work':Object.hasOwn(pages,hash)?hash:'week';
+el('filters').hidden=key!=='work';el('chart').hidden=key!=='measure';
+for(let btn of all('nav button')){btn.classList.toggle('on',btn.dataset.page===key);btn.setAttribute('aria-pressed',String(btn.dataset.page===key))}
+reset();for(let sec of all('section'))sec.hidden=!pages[key].includes(+sec.id.slice(1));
+for(let child of el('s05').children){if(child.tagName==='H2')continue;let history=[historyTable,historyTitle,historyTable.nextElementSibling].includes(child);child.hidden=key==='history'?!history:history}
+if(target) target.scrollIntoView({block:'center'});else window.scrollTo(0,0)
+}
+el('query').oninput=filter;el('status').onchange=filter;el('clear').onclick=reset;
+for(let btn of all('nav button'))btn.onclick=()=>{location.hash=btn.dataset.page;openPage()};
+window.onhashchange=openPage;openPage();
+const base=data.find(r=>r.series==='reference'), runs=data.filter(r=>r!==base);
+const seeds=[...new Set(runs.map(r=>r.seed).filter(Boolean))];
+let series=[];
+const metrics={gdp_per_head:['ВВП на душу',''],population_bn:['Население',' млрд'],countries:['Число стран',''],independent:['Независимые страны',''],literacy:['Грамотность','%'],urban:['Доля горожан','%'],wars_open:['Число открытых войн',''],day_ms:['Время игровых суток',' мс'],save_kb:['Размер сохранения',' КиБ'],heap_mb:['Управляемая куча',' МиБ']};
+const eras={late_cold_war:'Поздняя холодная война',globalisation:'Глобализация',multipolar:'Многополярный мир'};
+function plot(){
+let k=el('metric').value,unit=metrics[k][1],values=series.map(r=>+r[k]*(unit==='%'?100:1)),defined=values.filter(Number.isFinite);
+let min=Math.min(...defined),max=Math.max(...defined),n=values.length-1,idx=+el('slide').value;
+const format=v=>Number.isFinite(v)?v.toLocaleString('ru-RU',{maximumFractionDigits:3})+unit:'нет замера';
+const x=i=>1000*i/Math.max(1,n),y=v=>215-210*(v-min)/Math.max(max-min,.001);
+const points=values.map((v,i)=>Number.isFinite(v)?x(i)+','+y(v):null).filter(Boolean);
+let d='M'+points.join('L');
+el('path').setAttribute('d',d);el('area').setAttribute('d',d+'L1000,215L'+x(values.findIndex(Number.isFinite))+',215Z');el('cursor').setAttribute('d','M'+x(idx)+',0v225');
+el('bounds').textContent='От '+format(min)+' до '+format(max);el('year').textContent=series[idx].year;el('period').textContent=eras[series[idx].era]||'';
+el('value').textContent=metrics[k][0]+' · '+format(values[idx]);el('ref').textContent='Контроль 2024 · '+format(+base[k]*(unit==='%'?100:1));
+}
+function selectRun(){
+const first=!series.length;
+series=seeds.length?runs.filter(r=>r.seed===el('seed').value):runs;
+el('start').textContent=series[0].year;el('end').textContent=series.at(-1).year;el('slide').max=series.length-1;
+if(first)el('slide').value=series.length-1;
+plot()}
+if(runs.length&&base){for(const [k,[name]] of Object.entries(metrics))el('metric').add(new Option(name,k));
+for(const seed of seeds)el('seed').add(new Option('Зерно '+seed,seed));
+el('seed').hidden=!seeds.length;el('seed').onchange=selectRun;
+el('sample').textContent=seeds.length?'Начальное население исправлено · до исправлений ВВП':'Данные выбранного прогона';
+el('metric').onchange=plot;el('slide').oninput=plot;selectRun()}
+</script></body></html>

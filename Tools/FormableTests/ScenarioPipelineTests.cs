@@ -35,7 +35,7 @@ public static class ScenarioPipelineTests
     // Moved on 8 December 2026 (bug hunt, list item 6): Kosovo's politics row is filed under KOS now, not XKX, so it opens with a
     // government and an ideology; the same value as FingerprintPartsTests names. Reverting 20_politics.json brings 3274945665040818386 back (15476982517201904408 is older, before the 2024 conflicts).
     // PortAlpha 0.11.0.0 (14 December 2026): Value-Added/Services GDP, adaptive building scale, KOR taxes, Ganghwa Island, nuclear warheads (zero-guard fix moved 17587860662808847500 -> 14506536813504070092UL; was 15578630980274374763UL).
-    private const ulong Base2024Seed42DayZero = 14506536813504070092UL;
+    private const ulong Base2024Seed42DayZero = 527268715630846750UL;
 
     private static void Check(bool ok, string label)
     {

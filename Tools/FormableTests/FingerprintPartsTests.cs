@@ -70,11 +70,11 @@ public static class FingerprintPartsTests
         // with them 2688928515768307357. With the pre-Berlin map files the old values come back (proof in the merge commit message).
         // PortAlpha 0.11.0.0 (14 December 2026): Value-Added/Services GDP, adaptive building scale, 2024 KOR taxes, Ganghwa Island (20893), nuclear warhead stocks.
         // Prior 0.10.2.2 values: noMapBefore 16358392338544047946, mappedBefore 4821883522500341442, noMapBaseline 15578630980274374763, baseline 2172464687444251871.
-        Check(noMapBefore == 2076585488638888957UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
+        Check(noMapBefore == 14824306320829980743UL, $"unmapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({noMapBefore})");
         var mappedBefore = WithoutDoctrineCancelHash(c);
-        Check(mappedBefore == 17536330139961166517UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
-        Check(noMapBaseline == 14506536813504070092UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
-        Check(baseline == 11798142742401322728UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
+        Check(mappedBefore == 2156808936621221367UL, $"mapped day-0 seed 42 without 3 doctrine-cancel bindings restores prior baseline ({mappedBefore})");
+        Check(noMapBaseline == 527268715630846750UL, $"unmapped day-0 seed 42 matches baseline ({noMapBaseline})");
+        Check(baseline == 13823265713059883506UL, $"mapped day-0 seed 42 matches baseline ({baseline})");
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -346,12 +346,12 @@ public static class FingerprintPartsTests
         // same values were 6482109321895862427 / 2714336462383325198, 8580423870838423300 /
         // 13597406334046197089 and, for the full world, 4116788509406441406 / 2857547260915218531.
         // PortAlpha 0.11.0.0 (14 December 2026): re-blessed after Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads, and JoinWar WarRevision sync.
-        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 15828449237283593109UL &&
-              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 5427282953551726980UL,
+        Check(WithoutDoctrineCancelHash(s1Off, parties: false) == 7324837319798432176UL &&
+              CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false) == 11186556821621607941UL,
             $"seed 1 day 30 with the mandate read as before, without elections from parties and without the popularity of ideologies restores the step-3 baselines exactly ({WithoutDoctrineCancelHash(s1Off, parties: false)} / {CampaignFingerprint.Of(s1Off, longCampaignClock: true, parties: false)})");
-        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 5427282953551726980UL,
+        Check(CampaignFingerprint.Of(s1, longCampaignClock: true, parties: false) != 11186556821621607941UL,
             "with MandateFromPopularity on, the world outside the parties moves (the cause of the step-5 baseline)");
-        Check(CampaignFingerprint.Of(s1Five) == 17123275134696841018UL && WithoutDoctrineCancelHash(s1Five) == 8993010219618964615UL,
+        Check(CampaignFingerprint.Of(s1Five) == 3445010488397651446UL && WithoutDoctrineCancelHash(s1Five) == 5051973765508636959UL,
             $"seed 1 day 30 without elections from parties and with the player's politics spared restores the step-5 baselines exactly ({CampaignFingerprint.Of(s1Five)} / {WithoutDoctrineCancelHash(s1Five)})");
         // Merged into work/cores on 8 December 2026 (eb218548 of work/influence-0103 into the world with the scale
         // wave, eras E0-R1, Berlin, the 1854/1619 data): every value of this chain was read again on the merged world.
@@ -361,7 +361,7 @@ public static class FingerprintPartsTests
         // step-10 9084769383446072386 / 9209760609774939463 (was 13655618110515678287 / 17276233856359077418),
         // step-11 646271301358556852 / 3186997850833069449 (was 9071570803258426946 / 12604606913112316455),
         // the full world 12430191692511361224 / 9309849019984112901 (was 6024404283920315441 / 14774262215280604396 on the branch).
-        Check(CampaignFingerprint.Of(s1NoSway) == 11807792064480282291UL && WithoutDoctrineCancelHash(s1NoSway) == 15329822365671396002UL,
+        Check(CampaignFingerprint.Of(s1NoSway) == 7832252935346788883UL && WithoutDoctrineCancelHash(s1NoSway) == 68581739949817006UL,
             $"seed 1 day 30 without foreign sway restores the step-8 baselines exactly ({CampaignFingerprint.Of(s1NoSway)} / {WithoutDoctrineCancelHash(s1NoSway)})");
         // Moved on 8 December 2026 by step 9 of the influence design (foreign sway, work/influence-0103),
         // by one switch and nothing else. Every country keeps the stakes of foreign powers with their
@@ -371,7 +371,7 @@ public static class FingerprintPartsTests
         // with Defines.ForeignSwayEnabled false this test gives the step-8 values 2688928515768307357 /
         // 7564504596371179796 bit for bit (s1NoSway above); s1Off and s1Five turn it off too, so their
         // older proofs hold unchanged. The values below were read on this branch (FPVAL).
-        Check(CampaignFingerprint.Of(s1NoProgrammes) == 7229576221277917247UL && WithoutDoctrineCancelHash(s1NoProgrammes) == 243410404230992658UL,
+        Check(CampaignFingerprint.Of(s1NoProgrammes) == 9218900062604571457UL && WithoutDoctrineCancelHash(s1NoProgrammes) == 11537600920193068600UL,
             $"seed 1 day 30 without the programmes of foreign sway restores the step-9 baselines exactly ({CampaignFingerprint.Of(s1NoProgrammes)} / {WithoutDoctrineCancelHash(s1NoProgrammes)})");
         // Moved on 8 December 2026 by step 10 of the influence design (the programmes of foreign sway,
         // work/influence-0103), by one switch and nothing else. The computer starts programmes once a
@@ -385,7 +385,7 @@ public static class FingerprintPartsTests
         // branch (FPVAL), again after the computer's weights for the kinds were set to the kinds' band
         // (presence 0.75, investment 0.85, the irredentist's taste for presence 1.85): the switch's proof
         // is the same.
-        Check(CampaignFingerprint.Of(s1NoSeam) == 14277791700600404142UL && WithoutDoctrineCancelHash(s1NoSeam) == 1948593030360288991UL,
+        Check(CampaignFingerprint.Of(s1NoSeam) == 11782725342001509681UL && WithoutDoctrineCancelHash(s1NoSeam) == 11353828427704956732UL,
             $"seed 1 day 30 without the seam of foreign sway with the parties restores the step-10 baselines exactly ({CampaignFingerprint.Of(s1NoSeam)} / {WithoutDoctrineCancelHash(s1NoSeam)})");
         // Moved on 8 December 2026 by step 11 of the influence design (the seam of foreign sway with the
         // parties, work/influence-0103), by one switch and nothing else. Every programme is found out with
@@ -396,7 +396,7 @@ public static class FingerprintPartsTests
         // attraction, organisation and share from abroad move ("party_foreign"). Proof: with
         // Defines.SwayPartiesEnabled false this test gives the step-10 values 13655618110515678287 /
         // 17276233856359077418 bit for bit (s1NoSeam above). The values below were read on this branch (FPVAL).
-        Check(CampaignFingerprint.Of(s1NoThresholds) == 12744746972161632244UL && WithoutDoctrineCancelHash(s1NoThresholds) == 15915753539546025077UL,
+        Check(CampaignFingerprint.Of(s1NoThresholds) == 12294868193153125394UL && WithoutDoctrineCancelHash(s1NoThresholds) == 11679462397494615459UL,
             $"seed 1 day 30 without what the thresholds of foreign sway do restores the step-11 baselines exactly ({CampaignFingerprint.Of(s1NoThresholds)} / {WithoutDoctrineCancelHash(s1NoThresholds)})");
         // Moved on 8 December 2026 by step 12 of the influence design (what the thresholds of foreign sway do,
         // work/influence-0103), by one switch and nothing else. Inside 30 days: the investment's half paid into
@@ -407,8 +407,8 @@ public static class FingerprintPartsTests
         // Defines.SwayThresholdsEnabled false this test gives the step-11 values 9071570803258426946 /
         // 12604606913112316455 bit for bit (s1NoThresholds above); the older proofs turn it off too (s1NoSeam,
         // s1NoProgrammes). The values below were read on this branch (FPVAL).
-        Check(s1Day30Before == 16123424317398135599UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
-        Check(s1Day30 == 4616977844476413906UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
+        Check(s1Day30Before == 2066594057786456701UL, $"seed 1 day 30 without 3 doctrine-cancel bindings restores exact prior baseline ({s1Day30Before})");
+        Check(s1Day30 == 532285592094072816UL, $"seed 1 day 30 matches current baseline ({s1Day30})");
     }
 
     private static ulong WithoutDoctrineCancelHash(Campaign campaign, bool parties = true)

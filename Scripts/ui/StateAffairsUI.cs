@@ -25,6 +25,7 @@ public partial class DealOrForceGame
     private Label _stateAffairsTitle = null!;
     private Label _stateAffairsSummary = null!;
     private bool _updatingStateAffairs;
+    private int _stateAffairsRefreshVersion;
 
     private Label _stateFiscalFeedback = null!;
     private HBoxContainer _stateBudgetControls = null!;
@@ -69,6 +70,8 @@ public partial class DealOrForceGame
         _stateAffairsLayer.AddChild(shade);
 
         var panel = TexturedPanel(_stateAffairsLayer); panel.Name = "StateAffairsPanel";
+        _stateAffairsMainPanel = panel;
+        _stateAffairsLayer.Hidden += HidePoliticalCareers;
         Ui.Place(panel, "modal.ledger");
 
         var rows = ScrollablePanelRows(panel, 22, 16, 10);
@@ -89,8 +92,10 @@ public partial class DealOrForceGame
         _stateStaffHeaderButton = ActionButton(Loc.Get("shell.tab_staff"), () =>
         {
             _stateStaffExpanded = !_stateStaffExpanded;
-            _stateStaffMask = -1;
-            RefreshStateAffairs();
+            _stateStaffRows.Visible = _stateStaffExpanded;
+            ApplyLedgerButtonState(_stateStaffHeaderButton, _stateStaffExpanded);
+            if (_stateStaffExpanded && ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is { } nation)
+                RefreshStateAffairsStaff(nation);
         }, 0, 32, iconPath: "res://game/gfx/interface/icons/icon_government.png");
         _stateStaffHeaderButton.Name = "StateAffairsOpenStaff";
         var head = ScreenHeader(rows, "State affairs",
@@ -101,10 +106,12 @@ public partial class DealOrForceGame
         _stateAffairsSummary = Title("", 13, Ui.Colour("text.body_soft"));
         _stateAffairsSummary.CustomMinimumSize = new Vector2(0, 52);
         rows.AddChild(_stateAffairsSummary);
+        BuildStateDetails(rows);
 
         StateSection(rows, "THE STAFF",
             "shell.staff_subtitle");
         _stateStaffRows = new VBoxContainer { Name = "StateAffairsStaffSection", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _stateStaffMask = -1;
         _stateStaffRows.AddThemeConstantOverride("separation", 6);
         rows.AddChild(_stateStaffRows);
 
@@ -115,10 +122,9 @@ public partial class DealOrForceGame
         // question of whether a player is going to touch the levers at all. The words are the
         // staff panel's own entry: one switch, one description, wherever it is shown.
         var treasury = StaffPortfolio(Delegation.Budget);
-        _budgetDelegated = new CheckButton { Text = Tr(treasury.Off) };
-        _budgetDelegated.TooltipText = Ui.Tip(Tr(treasury.Tooltip));
+        _budgetDelegated = new CheckButton { Name = "BudgetMinistry", Text = Tr(treasury.Off) };
         _budgetDelegated.Toggled += OnBudgetDelegationToggled;
-        rows.AddChild(_budgetDelegated);
+        AddStaffSwitch(rows, _budgetDelegated, "Ministry", Delegation.Budget, treasury.Tooltip);
         // And what it did with them, beside the levers it moved.
         _treasuryReport = Title("", 12, Ui.Colour("text.accent_dim"));
         _treasuryReport.Name = "TreasuryReport";
@@ -140,7 +146,9 @@ public partial class DealOrForceGame
     private void RefreshStateAffairsStaff(Nation nation)
     {
         if (_stateStaffRows is null || nation is null) return;
-        var mask = _stateStaffExpanded ? 0 : (1 << 20);
+        var readOnly = ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player != nation ||
+            !Delegation.MayChange(_campaign);
+        var mask = readOnly ? 1 << 20 : 0;
         var active = 0;
         for (var i = 0; i < StaffPortfolios.Length; i++)
         {
@@ -153,23 +161,27 @@ public partial class DealOrForceGame
         if (IsInstanceValid(_stateStaffHeaderButton))
         {
             _stateStaffHeaderButton.Text = Loc.Format("shell.staff_active_fmt", active, StaffPortfolios.Length);
-            ApplyLedgerButtonState(_stateStaffHeaderButton, _stateStaffExpanded);
         }
         var lang = Loc.Language;
         if (_stateStaffMask == mask && _stateStaffLang == lang) return;
+        ApplyLedgerButtonState(_stateStaffHeaderButton, _stateStaffExpanded);
+        _stateStaffRows.Visible = _stateStaffExpanded;
+        if (!_stateStaffExpanded) return;
         _stateStaffMask = mask;
         _stateStaffLang = lang;
 
-        foreach (Node ch in _stateStaffRows.GetChildren()) ch.QueueFree();
-        _stateStaffRows.Visible = _stateStaffExpanded;
-        if (!_stateStaffExpanded) return;
+        ClearRuntimeChildren(_stateStaffRows);
 
         var allHeld = active == StaffPortfolios.Length;
+        var notice = StaffNotice(_campaign, allHeld);
+        if (notice.Length > 0) _stateStaffRows.AddChild(Title(notice, 12, Ui.Colour("state.warning")));
         var master = ActionButton(
             allHeld ? "Take everything back" : "Hand everything to the staff",
-            () => { foreach (var (portfolio, _, _, _) in StaffPortfolios) DelegatePortfolio(portfolio, !allHeld); },
-            0, 32);
+            () => SetAllStaffDelegations(!allHeld),
+            0, StaffHeight);
         master.Name = "StateStaffToggleAll";
+        master.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        master.Disabled = readOnly;
         master.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         master.TooltipText = Ui.Tip(Tr("Every portfolio below at once. Each can still be taken back on its own."));
         _stateStaffRows.AddChild(master);
@@ -184,15 +196,15 @@ public partial class DealOrForceGame
             var toggle = new CheckButton
             {
                 Name = "StateStaff_" + portfolio,
+                Disabled = readOnly,
                 Text = Tr(held ? on : off),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
             toggle.SetPressedNoSignal(held);
-            toggle.TooltipText = Ui.Tip(Tr(tooltip));
             var captured = portfolio;
             toggle.Toggled += delegated => DelegatePortfolio(captured, delegated);
-            grid.AddChild(toggle);
+            AddStaffSwitch(grid, toggle, "StateStaff", portfolio, tooltip);
         }
     }
 
@@ -214,32 +226,29 @@ public partial class DealOrForceGame
 
     private void OpenStateAffairs()
     {
-        // Built on first open: it is 1 221 ms of rows and textures, and nothing on the map needs
-        // it. See EnsureScreen in DealOrForceGame.
+        // Keep the controls between visits, but never carry over the open detail pane.
         EnsureScreen("state_affairs", BuildStateAffairsInterface);
+        if (!_stateAffairsLayer.Visible) CollapseStateDetails();
         MarkFirstStep("budget");
         _openScreen = "State Affairs";
         _sidePanel.Visible = false;
+        // Raising the new shell can synchronously refresh the workspace. Keep an
+        // explicit fallback for shells which only change its visibility.
+        var beforeRaise = _stateAffairsRefreshVersion;
         RaiseWorkspaceLayer(_stateAffairsLayer);
         UpdateScreenButtons();
-        RefreshStateAffairs();
+        if (_stateAffairsRefreshVersion == beforeRaise) RefreshStateAffairs();
     }
 
     private void CloseStateAffairs()
     {
         if (_stateAffairsLayer is null) return;
         _stateAffairsLayer.Visible = false;
+        CollapseStateDetails();
         if (_openScreen == "State Affairs") _openScreen = "";
         UpdateScreenButtons();
     }
 
-    /// <summary>
-    /// Put the controls where the country actually is.
-    ///
-    /// Sliders are set without firing their signals, because a slider that reported the
-    /// value back as a command would queue an order every time the screen refreshed, which
-    /// at speed five is five orders a second.
-    /// </summary>
     /// <summary>
     /// One line of the construction picker, in the player's language.
     ///
@@ -250,22 +259,25 @@ public partial class DealOrForceGame
     /// picker has seventeen rows - and is the only thing that keeps "Agricultural complex"
     /// from sitting in the middle of a Russian screen.
     /// </summary>
-    private string BuildingPickerItem(BuildingKind kind)
+    private string BuildingPickerItem(BuildingKind kind, Nation nation)
     {
         var definition = BuildingCatalog.Get(kind);
-        var nation = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true);
         return Simulation.Loc.Format("{0} · {1}",
             Simulation.Loc.Get(definition.Name), Fmt.Money(ConstructionCost.Of(_campaign, nation, kind)));
     }
 
     /// <summary>Put the picker back into the player's language, keeping what was chosen.</summary>
-    private void RefreshBuildingPicker()
+    private void RefreshBuildingPicker() => UpdateBuildingPrices(
+        _stateAffairsLayer is { Visible: true }
+            ? ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) : null);
+
+    private void UpdateBuildingPrices(Nation nation)
     {
-        if (_stateBuildingPicker is null) return;
+        if (_stateBuildingPicker is null || nation is null) return;
         for (var index = 0; index < _stateBuildingPicker.ItemCount; index++)
         {
             var kind = (BuildingKind)(int)_stateBuildingPicker.GetItemMetadata(index);
-            var wanted = BuildingPickerItem(kind);
+            var wanted = BuildingPickerItem(kind, nation);
             if (_stateBuildingPicker.GetItemText(index) != wanted)
                 _stateBuildingPicker.SetItemText(index, wanted);
         }
@@ -273,16 +285,30 @@ public partial class DealOrForceGame
 
     private void RefreshStateAffairs()
     {
+        if (_stateAffairsLayer is not { Visible: true } || _updatingStateAffairs) return;
+        _stateAffairsRefreshVersion++;
+        _updatingStateAffairs = true;
+        try { RefreshStateAffairsContent(); }
+        finally { _updatingStateAffairs = false; }
+    }
+
+    private void RefreshStateAffairsContent()
+    {
+        if (_careersPanel is { Visible: true })
+        {
+            RefreshPoliticalCareers();
+            return;
+        }
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         if (_budgetDelegated is not null)
         {
-            _budgetDelegated.Disabled = observing || _campaign?.Player is null;
+            _budgetDelegated.Disabled = observing || _campaign?.Player is null || !Delegation.MayChange(_campaign);
             if (_campaign?.Player is { } governing)
             {
                 var held = Delegation.Holds(governing, Delegation.Budget);
                 var treasury = StaffPortfolio(Delegation.Budget);
                 _budgetDelegated.SetPressedNoSignal(held);
-                _budgetDelegated.Text = Tr(held ? treasury.On : treasury.Off);
+                _budgetDelegated.Text = StaffSwitchCaption(_campaign, held, treasury);
                 if (_treasuryReport is not null)
                 {
                     _treasuryReport.Text = MinistryReports.Treasury(governing);
@@ -291,17 +317,16 @@ public partial class DealOrForceGame
             }
         }
 
-        if (_stateAffairsLayer is null || !_stateAffairsLayer.Visible) return;
         var nation = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true);
         if (nation is null) { CloseStateAffairs(); return; }
         RefreshStateAffairsStaff(nation);
 
         _stateAffairsTitle.Text = Simulation.Loc.Format("State affairs · {0}", nation.DisplayName);
-        _stateAffairsSummary.Text =
+        var summary =
             Simulation.Loc.Format("Treasury {0} · public debt {1} · balance {2} a week · stability {3:P0} · standard of living {4:P0}",
                 Fmt.Money(nation.Treasury), Fmt.Money(SovereignFinance.Outstanding(nation)), Fmt.MoneyDelta(nation.WeeklyBalance), nation.Stability, nation.StandardOfLiving);
         var (bAnnual, dAnnual, _, vitalStatus) = HouseholdEconomy.NationalVitalSummary(_campaign, nation);
-        _stateAffairsSummary.Text += "\n" + Simulation.Loc.Format(
+        summary += "\n" + Simulation.Loc.Format(
             "Demography: {0} · Pop {1} · Births {2:P1} · Deaths {3:P1} · Migration {4}",
             Simulation.Loc.Get(vitalStatus),
             Fmt.PeopleExact(nation.Population),
@@ -310,20 +335,17 @@ public partial class DealOrForceGame
             (nation.ReviewNetMigration >= 0 ? "+" : "−") + Fmt.PeopleExact(Math.Abs(nation.ReviewNetMigration)));
         _stateAffairsSummary.TooltipText = Ui.Tip(DemographicCycle.Explain(_campaign, nation));
         var spirits = DescribeModifiers(nation);
-        if (!string.IsNullOrEmpty(spirits)) _stateAffairsSummary.Text += "\n" + spirits;
+        _stateAffairsSummary.Text = string.IsNullOrEmpty(spirits) ? summary : summary + "\n" + spirits;
 
-        RefreshBuildingPicker();
+        UpdateBuildingPrices(nation);
         _stateBudgetControls.Visible = true;
         _stateCabinetControls.Visible = true;
 
-        _updatingStateAffairs = true;
         RefreshCentralBank(nation);
         RefreshPolicyRates(nation);
-        RefreshPolitics(nation);
+        RefreshStateDetails(nation);
         RefreshIdentity(nation);
-        RefreshRulersAndCabinetSection(nation);
         RefreshAddress(nation);
-        _updatingStateAffairs = false;
 
         RefreshStateBudget(nation);
         foreach (var (focus, button) in _stateFocusButtons)
@@ -373,7 +395,8 @@ public partial class DealOrForceGame
         foreach (var kind in BuildingCatalog.All)
         {
             var definition = BuildingCatalog.Get(kind);
-            _stateBuildingPicker.AddItem(BuildingPickerItem(kind));
+            // Prices are resolved by the first refresh, after the inspected nation is known.
+            _stateBuildingPicker.AddItem(Simulation.Loc.Get(definition.Name));
             _stateBuildingPicker.SetItemMetadata(_stateBuildingPicker.ItemCount - 1, (int)kind);
             _stateBuildingPicker.SetItemTooltip(_stateBuildingPicker.ItemCount - 1,
                 Waterfront.NeedsWater(kind)
@@ -406,8 +429,7 @@ public partial class DealOrForceGame
         // The order is the order somebody works in.
         BuildStateBudget(rows);
         BuildPolicyRates(rows);
-        BuildRulersAndCabinetSection(rows);
-        BuildPoliticsControls(rows);
+        BuildIdentityControls(rows);
         BuildAddressControls(rows);
 
         // Trade moved to its own screen: policy, instructions, the market and the partners
@@ -493,19 +515,22 @@ public partial class DealOrForceGame
         _policyFeedback = RowLabel("", 11, Ui.Colour("text.accent_dim"));
         rows.AddChild(_policyFeedback);
 
+        float revenueMax = 0, expenseMax = 0;
         foreach (var line in Simulation.BudgetCore.FiscalLines)
-            AddPolicySlider(line);
+        {
+            if (line.Side == BudgetSide.Revenue) revenueMax = MathF.Max(revenueMax, line.Maximum);
+            else expenseMax = MathF.Max(expenseMax, line.Maximum);
+        }
+        foreach (var line in Simulation.BudgetCore.FiscalLines)
+            AddPolicySlider(line, line.Side == BudgetSide.Revenue ? revenueMax : expenseMax);
     }
 
-    private void AddPolicySlider(Simulation.BudgetLine line)
+    private void AddPolicySlider(Simulation.BudgetLine line, float sideMax)
     {
         var parent = line.Side == Simulation.BudgetSide.Revenue
             ? _policyRevenueControls
             : _policyExpenseControls;
 
-        var sideMax = 0f;
-        foreach (var candidate in Simulation.BudgetCore.FiscalLines)
-            if (candidate.Side == line.Side && candidate.Maximum > sideMax) sideMax = candidate.Maximum;
         var slider = new HSlider
         {
             MinValue = 0f,

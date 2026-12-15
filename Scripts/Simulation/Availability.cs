@@ -24,6 +24,7 @@ public static class EraSets
     public static void ResetCatalog(List<string> errors = null)
     {
         Sets.Clear();
+        HistoricalMarkets.Clear();
         foreach (var document in GameDataLoader.DataDocuments("common", "eras"))
             using (document)
                 Merge(document.RootElement, errors);
@@ -31,6 +32,7 @@ public static class EraSets
 
     public static void Merge(JsonElement root, List<string> errors = null)
     {
+        HistoricalMarkets.Merge(root, errors);
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("sets", out var sets)) return;
         if (sets.ValueKind != JsonValueKind.Object) { errors?.Add("eras: \"sets\" must be an object of set ids to lists of era ids."); return; }
         foreach (var entry in sets.EnumerateObject())
@@ -291,7 +293,7 @@ public static class Availability
         {
             ladder = own;
             var era = EraSource?.Invoke(campaign);
-            if (string.IsNullOrEmpty(era)) era = meta.Era;
+            if (string.IsNullOrEmpty(era)) era = campaign.HistoricalEra?.Id ?? meta.Era;
             return Math.Max(0, EraSets.IndexOf(own, era));
         }
         ladder = EraSets.DefaultLadder();
@@ -320,6 +322,11 @@ public static class Availability
     {
         detail = null;
         if (technology is null) return AvailabilityVerdict.None;
+        if (campaign?.HistoricalEra is { Continuous: true } era && era.ResearchOpens(technology) is { } opens)
+        {
+            detail = opens;
+            return AvailabilityVerdict.NotYetEra;
+        }
         if (technology.Gate is { } own)
         {
             var verdict = Verdict(campaign, nation, own, out detail);

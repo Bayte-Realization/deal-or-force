@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "影響力",
+  "dip.mobile.pane_list": "國家",
+  "dip.mobile.pane_dossier": "檔案",
+  "dip.mobile.pane_actions": "行動",
+  "dip.influence.disabled": "呢個世界已經停用咗外部影響力。",
+  "dip.influence.movement_empty": "運動同非國家行為體唔可以持有或者接受外部影響力。",
+  "dip.influence.no_stakes_yet": "呢度暫時未有外國勢力擁有影響力。",
+  "dip.influence.outgoing_header": "對外影響力",
+  "dip.influence.outgoing_none": "你暫時未喺任何外國擁有影響力或者進行緊計劃。",
+  "dip.influence.foreign_none": "目前冇任何外國勢力喺你嘅國家入面擁有影響力。"
+}

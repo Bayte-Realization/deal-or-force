@@ -943,7 +943,7 @@ public sealed partial class GlobePresentation
         {
             Name = "DivisionCount",
             Text = "",
-            FontSize = 44,
+            Font = PresentationFonts.For("map.counters"), FontSize = CounterFontSize(44),
             PixelSize = CounterTextPixelSize * _counterScale,
             LineSpacing = -10f,
             Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,

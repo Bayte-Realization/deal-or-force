@@ -79,10 +79,12 @@ public sealed partial class GlobePresentation
 
     private static string LoadGlobeShaderSource()
     {
-        if (Godot.FileAccess.FileExists(MapShaderSource.ResourcePath))
-            return Godot.FileAccess.GetFileAsString(MapShaderSource.ResourcePath).Replace("\r\n", "\n");
+        // The export ships the canonical source with the game data (also on
+        // Android). Do not let an older copy in the engine pack shadow it.
         var disk = Simulation.GameDataLoader.FindDataFile("shaders", "globe_map.gdshader");
         if (!string.IsNullOrEmpty(disk)) return File.ReadAllText(disk).Replace("\r\n", "\n");
+        if (Godot.FileAccess.FileExists(MapShaderSource.ResourcePath))
+            return Godot.FileAccess.GetFileAsString(MapShaderSource.ResourcePath).Replace("\r\n", "\n");
         return GD.Load<Shader>(MapShaderSource.ResourcePath)?.Code?.Replace("\r\n", "\n")
             ?? throw new FileNotFoundException($"Missing globe shader: {MapShaderSource.ResourcePath}");
     }

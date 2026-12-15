@@ -121,12 +121,6 @@ public sealed partial class ScenarioState
     internal bool HasDetachedOrStaleGroups(int currentRevision) =>
         Volatile.Read(ref _populationMaterializedRev) != currentRevision;
 
-    internal int RawOrMaterializedGroupCountForImport(PopulationSoA owner) =>
-        ReferenceEquals(_populationSoa, owner) && _populationSoaSlot >= 0 &&
-        Volatile.Read(ref _populationMaterializedRev) != owner.GetStateRevision(_populationSoaSlot)
-            ? owner.GetStateGroupCount(_populationSoaSlot)
-            : _populationGroups.Count;
-
     internal List<PopulationGroup> ReadRawListUnchecked() => _populationGroups;
 
     internal bool TryGetUnexposedSoASlice(out PopulationSoA soa, out int offset, out int count)
@@ -327,6 +321,7 @@ public static class ScenarioCatalog
             campaign.ScenarioMeta ??= new ScenarioMetadata();
             campaign.ScenarioMeta.EraSet = world.Manifest.EraSet;
             campaign.ScenarioMeta.Era = world.Manifest.Era;
+            LateModernEra.Start(campaign);
         }
         DefinesLayers.SetScenarioPatches(campaign, world.DefinesPatches(errors), errors);
         if (world.Manifest.TryResolveStartDate(out var start, out _))
@@ -514,6 +509,7 @@ public static class ScenarioCatalog
         phase("governments");
 
         HistoryDataLoader.ApplyBaseCountries(campaign);
+        LateModernEra.SeedKnowledge(campaign);
         phase("history figures");
         SovereignFinance.NormalizeAccounts(campaign);
         phase("finance");

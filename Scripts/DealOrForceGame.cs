@@ -112,20 +112,26 @@ public partial class DealOrForceGame : Control
     }
 
     /// <summary>
-    /// Background or a low-memory warning: flags, portraits and (when memory is short) building icons
-    /// are re-made on demand from the sprite catalogue, so their caches are the first thing to give back.
+    /// The campaign and front menu share caches across scene changes. These previews
+    /// can be loaded again on demand from the sprite catalogue.
     /// Controls still showing a texture keep their own reference to it.
     /// </summary>
-    private void ReleaseUiPreviewCaches(bool lowMemory)
+    internal static void ReleaseUiPreviewCaches(bool lowMemory)
     {
         ForgetFlags();
         PortraitCache.Clear();
         PortraitCacheOrder.Clear();
-        if (lowMemory) BuildingIconCache.Clear();
+        if (lowMemory || IsMobilePlatform) BuildingIconCache.Clear();
     }
 
     public override async void _Ready()
     {
+        if (_menuWorkshopExit is not null)
+        {
+            SetProcess(false);
+            SetProcessUnhandledInput(false);
+            return;
+        }
         var bootClock = System.Diagnostics.Stopwatch.StartNew();
         DealOrForce.Platform.GodotPlatformBridge.EnsureInitialized();
         ApplicationExit.Ensure(this);
@@ -153,7 +159,8 @@ public partial class DealOrForceGame : Control
         // A campaign's own options are read from whichever campaign is on screen now - asked
         // each time, so a loaded save or a new scenario is never answered for by the last one.
         Simulation.SettingsCatalog.CurrentCampaign = () => _campaign;
-        var loaded = await RunLoadingOperation("Preparing the world", async () =>
+        var workshopBoot = MainMenuScene.Wanted == MenuIntent.Scenarios;
+        var loaded = await RunLoadingOperation(workshopBoot ? "Scenarios & workshop" : "Preparing the world", async () =>
         {
             GamePaths.Prepare();
             StartDiagnostics();
@@ -256,6 +263,7 @@ public partial class DealOrForceGame : Control
         // screen still shows up as frames. Compiled away in every build without DOF_TRACY.
         TracyBridge.InterfaceFrame();
         if (_isLoading || !_startupComplete) { _lastProcessEndTicks = 0; return; }
+        if (_fontThemeRevision != PresentationFonts.Revision) ApplyDeclaredFont();
         _globe?.SetViewportRenderingPaused(IsGlobeObscuredByFullCoverModal());
         var processWorkStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         (_gapStartedTicks, _gapEndedTicks) = (_lastProcessEndTicks, processWorkStarted);
@@ -664,6 +672,11 @@ public partial class DealOrForceGame : Control
 
     public override void _Input(InputEvent inputEvent)
     {
+        if (_menuWorkshopExit is not null)
+        {
+            if (IsInstanceValid(_authorCanvas)) HandleWorkshopKeys(inputEvent);
+            return;
+        }
         _lastInputMsec = Time.GetTicksMsec();
         if (inputEvent is InputEventScreenTouch { Pressed: true } or
             InputEventMouseButton { Pressed: true, Device: not -1 } or
@@ -740,24 +753,7 @@ public partial class DealOrForceGame : Control
                 }
                 return;
             }
-            // Child inspectors and confirmation dialogs own their Escape key.
-            if (_authorCanvas.FindChildren("*", "Window", true, false).OfType<Window>().Any(w => w.Visible)) return;
-            if (inputEvent is InputEventKey { Pressed: true, Echo: false } authorKey &&
-                (authorKey.CtrlPressed || authorKey.MetaPressed) && Letter(authorKey) == Key.S && IsInstanceValid(_authorCode) && IsInstanceValid(_authorTabs) && _authorTabs.IsVisibleInTree())
-            { AuthorOperation(true); GetViewport().SetInputAsHandled(); return; }
-            // Escape takes the window's OWN way out, which is not always "close".
-            //
-            // It used to close unconditionally, and opened to choose a country there is no
-            // campaign behind the window - so escape took the window away and left a globe
-            // with no interface on it, which is exactly the bug it looked like. See
-            // `AuthorWindow`: the window is told where its exit leads when it is opened.
-            if (inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
-            {
-                // The workshop's exit can switch scenes immediately. Mark the input
-                // first: after that callback this node may no longer have a viewport.
-                GetViewport().SetInputAsHandled();
-                EscapeAuthorWindow();
-            }
+            HandleWorkshopKeys(inputEvent);
             return;
         }
         if (inputEvent is InputEventMouseButton historyClick && HandleMouseHistoryButton(historyClick))
@@ -1276,7 +1272,9 @@ public partial class DealOrForceGame : Control
         var startSwitches = _pickerMechanics.StartSwitches();
         // Resolve against the active packages after InitializeModding, including editor overrides.
         var requested = MainMenuScene.WantedScenarioId;
-        var entry = MainMenuScene.Wanted == MenuIntent.NewCampaign && requested.Length > 0
+        var scenarioLaunch = MainMenuScene.Wanted is MenuIntent.NewCampaign or MenuIntent.Scenarios;
+        if (scenarioLaunch) _authorSelectedRoot = MainMenuScene.WantedAuthorRoot;
+        var entry = scenarioLaunch && requested.Length > 0
             ? ScenarioLibrary.Discover(roots, System.IO.Path.Combine(AuthorRoot, "scenarios"))
                 .FirstOrDefault(e => string.Equals(e.Id, requested, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidOperationException($"Scenario unavailable: {requested}")
@@ -1287,6 +1285,7 @@ public partial class DealOrForceGame : Control
         if (!IsInstanceValid(this) || !IsInsideTree()) return;
         if (entry is not null)
         {
+            if (MainMenuScene.Wanted == MenuIntent.Scenarios) _workshopEntry = entry;
             if (entry.WorldFile.Length == 0) built.MapId = MapCatalog.ActiveMapId;
             _pickerScenarioEntry = entry.Id == "2024" && entry.WorldFile.Length == 0 ? null : entry;
             _campaignSeed = built.Seed;
@@ -1599,7 +1598,6 @@ public partial class DealOrForceGame : Control
         if (screen == "Diplomacy")
         {
             OpenDiplomacyScreen();
-            UpdateScreenButtons();
             return;
         }
         if (screen == "Trade")
@@ -1947,6 +1945,11 @@ public partial class DealOrForceGame : Control
 
     private void OnCountryPicked(GlobePick pick)
     {
+        if (_countryMapPick is { } editorPick)
+        {
+            editorPick(pick);
+            return;
+        }
         if (TryNuclearMapPick(pick)) return;
         if (TryConstructionMapPick(pick)) return;
         if (TryRecruitmentMapPick(pick)) return;
@@ -2546,18 +2549,8 @@ public partial class DealOrForceGame : Control
         return figures > 0 && letters <= 2;
     }
 
-    /// <summary>
-    /// Set the interface in whatever face `fonts/` declares, if it declares one.
-    ///
-    /// Nothing is declared by default and the engine's own face is used. A theme override
-    /// on the root Control reaches every label and button under it, which is the whole
-    /// interface, so one declaration is enough to make a script the game does not ship
-    /// support legible.
-    /// </summary>
-    private void ApplyDeclaredFont()
-    {
-        AddThemeFontOverride("font", PresentationFonts.For("ui.default"));
-    }
+    private int _fontThemeRevision;
+    private void ApplyDeclaredFont() => _fontThemeRevision = PresentationFonts.ApplyTheme(this);
 
     /// <summary>
     /// The declared identity as a dossier line: the name, and the exact share of the country

@@ -22,6 +22,13 @@ public partial class DealOrForceGame
     private void FitDiplomacyComfort(bool full = true)
     {
         if (_diplomacyLayer is not { Visible: true } || _diplomacyCountryColumn is null) return;
+        if (_diplomacyFitBatchDepth > 0)
+        {
+            _diplomacyFitDirty = true;
+            if (full) _diplomacyFitDirtyFull = true;
+            return;
+        }
+        ApplyDiplomacyMobilePaneLayout();
         var scale = Ui.PixelScale(_diplomacyLayer);
         var preference = InterfaceScale.Applied;
         var changed = MathF.Abs(scale - _diplomacyComfortPixels) > .001f ||
@@ -35,18 +42,31 @@ public partial class DealOrForceGame
         var available = panel is not null ? WindowFit.RoomWidth(panel) - 40f : body?.Size.X ?? 0;
         if (available > 0)
         {
-            var compact = InterfaceScale.CompactCanvas;
-            _diplomacyCountryColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .30f, compact ? 300 : 360, 490), 0);
-            _diplomacyActionColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .27f, compact ? 260 : 300, 450), 0);
+            if (InterfaceScale.CompactCanvas)
+            {
+                if (_diplomacyCountryColumn.CustomMinimumSize.X != 0f)
+                    _diplomacyCountryColumn.CustomMinimumSize = new Vector2(0, _diplomacyCountryColumn.CustomMinimumSize.Y);
+                if (_diplomacyActionColumn.CustomMinimumSize.X != 0f)
+                    _diplomacyActionColumn.CustomMinimumSize = new Vector2(0, _diplomacyActionColumn.CustomMinimumSize.Y);
+            }
+            else
+            {
+                _diplomacyCountryColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .30f, 360, 490), 0);
+                _diplomacyActionColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .27f, 300, 450), 0);
+            }
         }
         if (full || changed) FitBranch(_diplomacyLayer);
         foreach (var row in _diplomacyRows)
         {
             if (row.Nation is null || !row.Select.Visible) continue;
             FitControl(row.Name); FitControl(row.Identity); FitControl(row.Stance); FitControl(row.Opinion);
-            row.Select.CustomMinimumSize = new Vector2(0, MathF.Max(row.Select.CustomMinimumSize.Y,
-                Ui.Metric("diplomacy.minimum_target_pixels", 32) / scale));
-            row.Opinion.CustomMinimumSize = new Vector2(48 / scale, row.Opinion.CustomMinimumSize.Y);
+            var targetRowHeight = MathF.Max(row.Select.CustomMinimumSize.Y,
+                Ui.Metric("diplomacy.minimum_target_pixels", 32) / scale);
+            if (MathF.Abs(row.Select.CustomMinimumSize.Y - targetRowHeight) > .5f)
+                row.Select.CustomMinimumSize = new Vector2(0, targetRowHeight);
+            var targetOpinionW = 48f / scale;
+            if (MathF.Abs(row.Opinion.CustomMinimumSize.X - targetOpinionW) > .5f)
+                row.Opinion.CustomMinimumSize = new Vector2(targetOpinionW, row.Opinion.CustomMinimumSize.Y);
             var flagHeight = MathF.Max(18, 18 / scale);
             if (row.Flag.GetChild(0) is TextureRect flag && flag.Texture is not null &&
                 MathF.Abs(flag.CustomMinimumSize.Y - MathF.Round(flagHeight)) > .5f)
@@ -92,7 +112,9 @@ public partial class DealOrForceGame
         var first = _diplomacyRows.FirstOrDefault(row => row.Nation is not null && row.Select.IsVisibleInTree());
         if (first is null) return;
         SelectDiplomacyNation(first.Nation);
-        first.Select.GrabFocus();
+        if (first.Select.IsVisibleInTree()) first.Select.GrabFocus();
+        else if (_diplomacyDossierTabs.TryGetValue(_diplomacyDossierPage, out var tab) && tab.IsVisibleInTree())
+            tab.GrabFocus();
     }
 
     private bool HandleDiplomacySearchShortcut(InputEventKey key)
@@ -106,6 +128,8 @@ public partial class DealOrForceGame
             (GetViewport().GuiGetFocusOwner() == _diplomacySearch || GetViewport().GuiGetFocusOwner() == _diplomacyActionSearch))
         { CloseDiplomacyScreen(); return true; }
         if (!(key.CtrlPressed || key.MetaPressed) || key.AltPressed || Letter(key) != Key.F) return false;
+        if (CompactDiplomacy)
+            SelectDiplomacyMobilePane(key.ShiftPressed ? DiplomacyMobilePane.Actions : DiplomacyMobilePane.List);
         var search = key.ShiftPressed ? _diplomacyActionSearch : _diplomacySearch;
         if (search is null || !search.IsVisibleInTree()) return false;
         Ui.FocusInputIfDesktop(search); if (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true) search.SelectAll();

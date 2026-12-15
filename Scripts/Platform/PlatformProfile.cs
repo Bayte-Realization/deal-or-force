@@ -212,8 +212,8 @@ public sealed class PlatformProfile
     public int RecommendedIdleFpsCap { get; }
     public int RecommendedActiveFpsCap { get; }
     public int SystemMemoryMb { get; }
-    /// <summary>True on Android / Google Play builds where the neutral historical &amp; geopolitical sandbox disclaimer must be shown.</summary>
-    public bool SensitiveEventsDisclaimerRequired => IsAndroid;
+    /// <summary>Compatibility for older mods. The main menu no longer makes a neutrality claim.</summary>
+    public bool SensitiveEventsDisclaimerRequired => false;
     /// <summary>True on Android devices with &lt;= 6 GB physical RAM (or unreported RAM) that should default to world_compact + fast_mobile on first launch.</summary>
     public bool PreferCompactAndFastMobileOnFirstBoot => IsAndroid && SystemMemoryMb <= CompactFastMobileMemoryThresholdMb;
     // Up to 64 canvas pixels on a phone: 32 dp on the S22, where a pixel is half a dp. It was 52 (26 dp),

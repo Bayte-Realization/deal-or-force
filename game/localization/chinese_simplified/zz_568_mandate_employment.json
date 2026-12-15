@@ -1,0 +1,5 @@
+{
+  "mandate.employment.waiting": "等待首份就业数据。",
+  "mandate.employment.coverage": "项目预计可降低失业率 {0} 个百分点，目标为 {1} 个百分点。",
+  "mandate.employment.shortfall": "项目预计可实现 {0} 个百分点，目标为 {1} 个百分点。"
+}

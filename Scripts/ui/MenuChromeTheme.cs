@@ -118,7 +118,7 @@ internal static class MenuChromeTheme
     {
         const string key = "shell.sans:tnum";
         if (FontCache.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
-        var font = PresentationFonts.Tabular("shell.sans");
+        var font = PresentationFonts.Tabular();
         return FontCache[key] = font;
     }
 

@@ -52,9 +52,8 @@ public partial class DealOrForceGame
         _researchRouteBox.AddChild(_researchRouteNext);
     }
 
-    private void RefreshResearchRoute(TechnologyDefinition target, float pace)
+    private void RefreshResearchRoute(Nation nation, TechnologyDefinition target, float pace)
     {
-        var nation = _campaign.Player;
         // Day, funding and prices do not change the graph. Equal-size known-list replacements
         // do: a mod may remove one discovery and grant another in the same operation.
         if (_researchRoute is null || _researchRouteNation != nation || _researchRouteTarget != target.Id
@@ -76,14 +75,7 @@ public partial class DealOrForceGame
             _researchRouteSummary.TooltipText = _researchRouteSteps.TooltipText = "";
             return;
         }
-        // Share the workspace's per-refresh diffusion cache. An off-page prerequisite may
-        // not yet be priced by the visible catalogue cards; never price it twice here.
-        float Cost(TechnologyDefinition step)
-        {
-            if (!_researchCosts.TryGetValue(step.Id, out var cost))
-                _researchCosts[step.Id] = cost = ResearchSystem.DiffusionFor(_campaign, nation, step);
-            return cost.EffectiveCost;
-        }
+        float Cost(TechnologyDefinition step) => _researchSurvey.Quote(_campaign, step).EffectiveCost;
         var estimate = ResearchRoute.Price(path, nation, Cost, pace);
         _researchRouteSummary.Text = !double.IsFinite(estimate.RemainingPoints) ? Tr("Route estimate unavailable.") : Loc.Format("{0} discoveries remaining · {1} points in total",
             path.Steps.Length, estimate.RemainingPoints.ToString("0.0")) + "\n" +

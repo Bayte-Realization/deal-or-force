@@ -37,6 +37,11 @@ public static class ResearchWorkspace
         return definitions.Where(technology =>
         {
             if (!string.IsNullOrEmpty(category) && !string.Equals(category, technology.Category, StringComparison.OrdinalIgnoreCase)) return false;
+            // The default view stops at the near frontier. Searching or
+            // opening the locked list still explains distant discoveries.
+            if (filter == Filter.All && query.Length == 0 &&
+                campaign?.HistoricalEra is { Continuous: true } era &&
+                era.ResearchOpens(technology) is not null && !nation.HasTechnology(technology.Id)) return false;
             var state = Status(nation, technology, campaign);
             if (filter == Filter.Available && state is not (State.Available or State.Active)
                 || filter == Filter.Blocked && state != State.Blocked

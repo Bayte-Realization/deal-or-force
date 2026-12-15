@@ -16,6 +16,7 @@ static class WeeklyDiplomacyScanTests
 
     public static void Run()
     {
+        ClaimTermsMatchSeparateScans();
         var identity = false;
         var first = World(out var left, out var right);
         identity = first.FeatureEnabled("state_identity");
@@ -73,6 +74,46 @@ static class WeeklyDiplomacyScanTests
         AllianceSystem.Willingness(probe, asked, asking, refreshAssessment: false);
         Check(probe.Relations.Count == before && CampaignDiplomacy.Peek(probe, asked.Id, asking.Id) is null,
             "a willingness probe does not insert a relation");
+    }
+
+    static void ClaimTermsMatchSeparateScans()
+    {
+        var c = World(out var a, out var b);
+        var heldByA = new ScenarioState { MapIndex = 41, NationMapIndex = a.MapIndex, Population = 3_000_000 };
+        var heldByB = new ScenarioState { MapIndex = 42, NationMapIndex = b.MapIndex, Population = 0 };
+        var alsoB = new ScenarioState { MapIndex = 43, NationMapIndex = b.MapIndex, Population = 1_234_567 };
+        c.States.AddRange(new[] { heldByA, heldByB, alsoB });
+        void Compare(string label)
+        {
+            var index = c.Caches.TerritorialDisputes;
+            index.Invalidate();
+            bool ab = LostLands.HasClaimedLand(c, a, b), ba = LostLands.HasClaimedLand(c, b, a);
+            float left = ab ? MathF.Max(.25f, LostLands.Weight(c, a, b)) : TerritorialClaims.HoldsOurHomeland(c, a, b) ? .5f : 0f;
+            float right = ba ? MathF.Max(.25f, LostLands.Weight(c, b, a)) : TerritorialClaims.HoldsOurHomeland(c, b, a) ? .5f : 0f;
+            var bonus = ab || ba ? Math.Clamp(c.Defines.TerritorialClaimWeight, 0f, 1f) * .35f : 0f;
+            var total = Math.Clamp(MathF.Max(left, right) + MathF.Min(left, right) * .5f + bonus, 0f, 1f);
+            var expected = left == 0f && right == 0f ? 0f : -(22f + 13f * total);
+            OpinionSystem.StandingClaimAndCycle(c, a, b, out var direct, out _);
+            index.WarmForTick(c);
+            OpinionSystem.StandingClaimAndCycle(c, a, b, out var indexed, out _);
+            index.EndTick();
+            Check(direct == expected && indexed == expected, label);
+        }
+        heldByB.Claims.Add(a.Tag);
+        Compare("an empty ordinary claim gives no friction");
+        heldByB.CoreTags.Add(a.Tag);
+        Compare("an unpopulated homeland keeps its title");
+        alsoB.Claims.Add(a.Tag);
+        heldByA.Claims.Add(b.Tag);
+        Compare("opposing claims count both directions");
+        c.Defines.TerritorialClaimWeight = 0f;
+        Compare("zero claim weight keeps homeland friction");
+        heldByB.Population = 350_000;
+        Compare("a populated homeland uses its weighted population");
+        c.Defines.TerritorialClaimWeight = .3f;
+        b.SubjectType = "vassal";
+        b.OverlordId = a.Id;
+        Compare("a subject does not count claims against its overlord");
     }
 
     static Campaign World(out Nation left, out Nation right)

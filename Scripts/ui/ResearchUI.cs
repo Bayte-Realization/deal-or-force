@@ -57,14 +57,15 @@ public partial class DealOrForceGame
     private string TechnologyTooltip(TechnologyDefinition technology, int weeks)
     {
         var nation = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true);
-        if (nation is null) return $"{Tr(technology.Name)}\n{Tr(technology.Description)}";
+        _historicalResearch.Refresh();
+        if (nation is null) return $"{Tr(technology.Name)}\n{_historicalResearch.Translate(technology.Description)}";
         var effects = NationalModifiers.Lines(technology.Effects);
         var needs = technology.Requires.Count == 0
             ? ""
             : "\n" + Simulation.Loc.Format("Requires: {0}", string.Join(", ",
                 technology.Requires.Select(id => Tr(TechnologyCatalog.Of(id)?.Name ?? id))));
         var time = weeks < 0 ? "" : "\n" + Simulation.Loc.Format(Simulation.Plural.Key("About {0} week at this pace.", weeks), weeks);
-        return $"{Tr(technology.Name)}\n{Tr(technology.Description)}\n\n{string.Join("\n", effects)}" +
+        return $"{Tr(technology.Name)}\n{_historicalResearch.Body(technology)}\n\n{string.Join("\n", effects)}" +
                "\n" + Simulation.Loc.Format("Effective cost: {0} research points.",
                    ResearchSystem.CostFor(_campaign, nation, technology).ToString("0")) +
                "\n" + ResearchPracticeText(technology) + needs + time;

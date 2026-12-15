@@ -420,7 +420,8 @@ internal static class SimBenchReportRegistry
             ctx => ctx.Has("--personnel-lifecycle") ? PoliticalLifecycleProbe.Run(ctx.Campaign, Math.Min(ctx.Days, 36500)) : null);
 
         Add("--staff-watch", SimBenchPhase.PostOpening, 1473, "Staff assignment watch probe",
-            ctx => ctx.Has("--staff-watch") ? StaffWatchProbe.Run(ctx.Campaign, Math.Min(ctx.Days, 3650)) : null);
+            ctx => ctx.Has("--staff-watch") ? StaffWatchProbe.Run(ctx.Campaign, Math.Min(ctx.Days, 3650),
+                ctx.Has("--staff-politics"), ctx.IntArg("--reclaim-day", -1)) : null);
 
         Add("--diplomacy-world", SimBenchPhase.PostOpening, 1474, "World diplomacy telemetry probe",
             ctx => ctx.Has("--diplomacy-world") ? DiplomaticWorldProbe.Run(ctx.Campaign, Math.Min(ctx.Days, 3650)) : null);

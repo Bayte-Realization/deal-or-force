@@ -9,6 +9,7 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private Control _researchLayer;
+    private readonly ResearchHistoricalText _historicalResearch = new();
     private Label _researchSummary, _researchResults, _researchPageLabel, _researchZoomLabel;
     private Button _researchFocus, _researchCatalogView, _researchGraphView, _researchPrevious, _researchNext;
     private Button _researchZoomOut, _researchZoomIn, _researchZoomReset;
@@ -56,7 +57,7 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, Button> _researchCards = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ProgressBar> _researchBars = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Button> _researchRequirements = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ResearchSystem.DiffusionBreakdown> _researchCosts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ResearchSystem.BuyerSurvey _researchSurvey = new();
 
     private void BuildResearchScreen()
     {
@@ -243,6 +244,8 @@ public partial class DealOrForceGame
         RefreshResearchScreen();
     }
 
+    private bool _openingResearch;
+
     private void OpenResearchScreen()
     {
         EnsureScreen("research", BuildResearchScreen);
@@ -252,7 +255,9 @@ public partial class DealOrForceGame
         _sidePanel.Visible = false;
         HideMapSelection(true);
         SetArmyPanelVisible(false);
-        RaiseWorkspaceLayer(_researchLayer);
+        _openingResearch = true;
+        try { RaiseWorkspaceLayer(_researchLayer); }
+        finally { _openingResearch = false; }
         if (TechnologyCatalog.Of(_researchSelected) is null)
             _researchSelected = (TechnologyCatalog.Of(inspected.CurrentResearch) ?? TechnologyCatalog.All.FirstOrDefault())?.Id ?? "";
         RefreshResearchScreen();
@@ -318,22 +323,20 @@ public partial class DealOrForceGame
 
     private void RefreshResearchScreen()
     {
-        if (_researchLayer is null || !_researchLayer.Visible) return;
+        if (_openingResearch || _researchLayer is null || !_researchLayer.Visible) return;
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation)
         {
             CloseResearchScreen();
             return;
         }
         var current = TechnologyCatalog.Of(nation.CurrentResearch);
+        _historicalResearch.Refresh();
         var pace = ResearchSystem.WeeklyPoints(_campaign, nation);
-        // Per-refresh projection, not simulation state. Each visible cost is calculated at most once.
-        _researchCosts.Clear();
-        ResearchSystem.DiffusionBreakdown Cost(TechnologyDefinition technology)
-        {
-            if (!_researchCosts.TryGetValue(technology.Id, out var result))
-                _researchCosts[technology.Id] = result = ResearchSystem.DiffusionFor(_campaign, nation, technology);
-            return result;
-        }
+        // A refresh uses a single set of trade partners and GDP shares,
+        // including the prerequisites on other pages and the inspected observer seat.
+        _researchSurvey.Refresh(_campaign, nation);
+        ResearchSystem.DiffusionBreakdown Cost(TechnologyDefinition technology) =>
+            _researchSurvey.Quote(_campaign, technology);
         _researchFocus.Disabled = current is null;
         _researchSearch.PlaceholderText = Tr("Search discoveries, effects or IDs…");
         RefreshResearchPickers();
@@ -344,7 +347,14 @@ public partial class DealOrForceGame
         _researchSummary.Text = (current is null ? Tr("Choose a research project") :
             Loc.Format("Current project: {0} · {1} / {2} points", Tr(current.Name), points.ToString("0.0"), cost.ToString("0.0")))
             + "\n" + Loc.Format("{0} points/week · {1}/{2} technologies", pace.ToString("0.0"), nation.Technologies.Count(id => TechnologyCatalog.Of(id) is not null), TechnologyCatalog.All.Count);
-        var found = ResearchWorkspace.Browse(TechnologyCatalog.All, nation, _researchCategory, _researchFilter, _researchSearch.Text, text => Tr(text), _campaign);
+        if (_campaign.HistoricalEra is { } era)
+        {
+            var next = era.NextId.Length == 0 ? "" : $" · {era.SignalsMet}/2 → {EraSets.NameOf(era.NextId)}";
+            var blend = era.Transition >= 1f ? "" : $" {era.Transition:P0}";
+            _researchSummary.Text += $"\n{EraSets.NameOf(era.Id)}{blend}{next}";
+        }
+        var found = ResearchWorkspace.Browse(TechnologyCatalog.All, nation, _researchCategory, _researchFilter, _researchSearch.Text,
+            _historicalResearch.Translate, _campaign);
         if (_researchPathOnly)
         {
             var path = ResearchWorkspace.DependencyPath(TechnologyCatalog.All, _researchSelected);
@@ -384,13 +394,13 @@ public partial class DealOrForceGame
             var total = known ? 0 : Cost(technology).EffectiveCost;
             var card = _researchCards[technology.Id];
             card.Text = Tr(technology.Name) + "\n" + Tr(ResearchWorkspace.Caption(state)) + (known ? "" : $" · {invested:0.#} / {total:0.#}");
-            card.TooltipText = Ui.Tip(Tr(technology.Name) + "\n" + Tr(technology.Description));
+            card.TooltipText = Ui.Tip(Tr(technology.Name) + "\n" + _historicalResearch.Translate(technology.Description));
             StyleButton(card, string.Equals(technology.Id, _researchSelected, StringComparison.OrdinalIgnoreCase));
             _researchBars[technology.Id].Visible = !known && invested > 0;
             _researchBars[technology.Id].Value = known ? 100 : Math.Clamp(invested / Math.Max(1, total) * 100, 0, 100);
         }
         if (_researchGraph) RefreshResearchEdges(shown);
-        var detailKey = $"{TechnologyCatalog.Revision}|{_researchSelected}|{Loc.Language}";
+        var detailKey = $"{TechnologyCatalog.Revision}|{_researchSelected}|{Loc.Revision}|{Loc.Language}";
         if (detailKey != _researchDetailKey)
         {
             _researchDetailKey = detailKey;
@@ -398,7 +408,7 @@ public partial class DealOrForceGame
             _researchDetailScroll.ScrollVertical = 0;
         }
         if (TechnologyCatalog.Of(_researchSelected) is { } selected)
-            RefreshResearchDetails(selected, Cost(selected), pace);
+            RefreshResearchDetails(nation, selected, Cost(selected), pace);
     }
 
     private void RebuildResearchCards(TechnologyDefinition[] shown)
@@ -504,7 +514,10 @@ public partial class DealOrForceGame
         showPath.Name = "ResearchShowPath";
         _researchDetails.AddChild(showPath);
         BuildResearchRoute();
-        _researchDetails.AddChild(Title(technology.Description, 14, Ui.Colour("text.body")));
+        var description = Title("", 14, Ui.Colour("text.body"));
+        description.Name = "ResearchDescription";
+        description.Text = _historicalResearch.Body(technology);
+        _researchDetails.AddChild(description);
         _researchDetails.AddChild(Title("Effects", 12, Ui.Colour("text.caption")));
         foreach (var effect in NationalModifiers.Lines(technology.Effects))
             _researchDetails.AddChild(Title(effect, 14, Ui.Colour("text.body")));
@@ -532,9 +545,8 @@ public partial class DealOrForceGame
         _researchDetails.AddChild(_researchDetailSpread);
     }
 
-    private void RefreshResearchDetails(TechnologyDefinition technology, ResearchSystem.DiffusionBreakdown diffusion, float pace)
+    private void RefreshResearchDetails(Nation nation, TechnologyDefinition technology, ResearchSystem.DiffusionBreakdown diffusion, float pace)
     {
-        if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation) return;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         var state = ResearchWorkspace.Status(nation, technology, _campaign);
         var known = state == ResearchWorkspace.State.Known;
@@ -556,12 +568,15 @@ public partial class DealOrForceGame
         StyleButton(_researchStart, !_researchStart.Disabled);
         _researchDetailReason.Text = observing ? Tr("obs.ui.action.readonly") : !enabled ? Tr("Research is disabled in this campaign.") : state == ResearchWorkspace.State.Blocked ? Tr("Complete every prerequisite first.") : "";
         _researchDetailReason.Visible = _researchDetailReason.Text.Length > 0;
-        RefreshResearchRoute(technology, pace);
+        RefreshResearchRoute(nation, technology, pace);
         foreach (var (id, button) in _researchRequirements)
             button.Text = (nation.HasTechnology(id) ? "✓ " : "→ ") + Tr(TechnologyCatalog.Of(id)?.Name ?? id);
         _researchDetailSpread.Text = known
             ? ResearchSystem.FieldUseLine(_campaign, nation, technology, pace)
             : Loc.Format("Knowledge spread: world {0}, neighbours {1}, partners {2}; total discount {3}.",
                 Fmt.Percent(diffusion.World), Fmt.Percent(diffusion.Neighbours), Fmt.Percent(diffusion.Partners), Fmt.Percent(diffusion.Total));
+        if (_campaign.HistoricalEra is { } era)
+            _researchDetailSpread.Text += "\n" + Loc.Format("era.knowledge_rates",
+                era.GlobalFactor.ToString("0.##"), era.PartnerFactor.ToString("0.##"));
     }
 }

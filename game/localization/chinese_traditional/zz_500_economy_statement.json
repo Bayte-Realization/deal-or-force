@@ -1,0 +1,12 @@
+{
+  "eco.statement.plan": "每週預算",
+  "eco.statement.settled": "上週結算",
+  "eco.statement.change": "按目前比率每週 {0} · 變動 {1}",
+  "eco.output.title": "國內生產毛額的構成",
+  "eco.output.goods": "扣除成本後的商品價值",
+  "eco.output.annual": "換算年產值",
+  "eco.output.inputs": "已計入投入及維護成本",
+  "eco.output.pending": "等待首批生產資料。",
+  "eco.output.guide": "建築提供商品及服務。投入及維護成本會降低商品的貢獻。國內生產毛額會逐步接近這兩個部門的年產值總和。",
+  "eco.output.gross": "國內生產毛額會逐步接近年度總產值。"
+}

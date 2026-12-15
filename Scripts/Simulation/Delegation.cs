@@ -43,16 +43,11 @@ public static class Delegation
     /// </summary>
     public const string Navy = "navy";
 
-    /// <summary>
-    /// The general staff: keeping the army at the size the budget pays for - raising a
-    /// formation to replace one lost, standing one down when a peace leaves too many.
-    ///
-    /// It stays delegated by default, and it can be taken back. Taken back, nothing is raised
-    /// or stood down. Left with the staff, a surplus goes home only after a peace, only when
-    /// the treasury cannot pay it, and never a formation that is holding a war. The same rule
-    /// the other governments use, and the country is told which formation and why.
-    /// </summary>
+    /// <summary>Recruitment and replacements. Preserves the original default.</summary>
     public const string Army = "army";
+
+    /// <summary>Separate permission to reduce an unaffordable surplus at peace. Off in old saves.</summary>
+    public const string Demobilisation = "demobilisation";
 
     /// <summary>
     /// The general staff in the field: the formations at liberty. At peace it lays them out -
@@ -99,7 +94,7 @@ public static class Delegation
     private const string ManualConstruction = "construction_manual";
     private const string ManualResearch = "research_manual";
 
-    public static readonly IReadOnlyList<string> Portfolios = new[] { Budget, Trade, Army, Command, Navy, Diplomacy, Cabinet, Construction, Research, Personnel, Subjects, Industry, Intelligence };
+    public static readonly IReadOnlyList<string> Portfolios = new[] { Budget, Trade, Army, Command, Navy, Diplomacy, Cabinet, Construction, Research, Personnel, Subjects, Industry, Intelligence, Demobilisation };
 
     /// <summary>Whether this country has handed that portfolio over.</summary>
     public static bool Holds(Nation nation, string portfolio) =>
@@ -120,6 +115,21 @@ public static class Delegation
     public static bool ComputerRuns(Nation nation, string portfolio) =>
         nation is not null && (!nation.IsHuman || Holds(nation, portfolio));
 
+    public static bool MayChange(Campaign c) => c is not null &&
+        (!c.Defines.FeatureCommands.TryGetValue(nameof(SetDelegationCommand), out var feature) ||
+         string.IsNullOrWhiteSpace(feature) || c.FeatureEnabled(feature));
+
+    // The raw flags still support old saves in which Treasury included public works.
+    // An order made today changes only the portfolio the player actually selected.
+    internal static bool Change(Nation nation, string portfolio, bool delegated)
+    {
+        if (nation is null || !((IList<string>)Portfolios).Contains(portfolio) ||
+            Holds(nation, portfolio) == delegated) return false;
+        if (portfolio == Budget) Set(nation, Construction, Holds(nation, Construction));
+        Set(nation, portfolio, delegated);
+        return true;
+    }
+
     public static void Set(Nation nation, string portfolio, bool delegated)
     {
         if (nation is null || !((IList<string>)Portfolios).Contains(portfolio)) return;
@@ -138,15 +148,9 @@ public static class Delegation
         else nation.Delegated.Remove(portfolio);
     }
 
-    /// <summary>
-    /// Whether the AI runs this government's cabinet: a country that is not a human's seat at
-    /// all, or one whose cabinet the player handed over. Read by the promise layer, so a
-    /// delegated cabinet pledges in public on exactly the terms an AI one does - the cabinet
-    /// already takes decisions through the same door (Delegation.Tick), and a government that
-    /// spends the budget but never speaks would be half a delegation.
-    /// </summary>
-    public static bool RunByAi(Nation nation) =>
-        nation is not null && (!(nation.IsHuman || nation.IsPlayer) || Holds(nation, Cabinet));
+    /// <summary>Check the actual portfolio without taking over a player's seat during handover.</summary>
+    public static bool RunByAi(Nation nation, string portfolio = Cabinet) =>
+        nation is not null && (!(nation.IsHuman || nation.IsPlayer) || Holds(nation, portfolio));
 
     /// <summary>
     /// A month of whatever the player has handed over.
@@ -158,12 +162,12 @@ public static class Delegation
     /// (AiStatecraft.RunTheIndustry). The computer's own month only waited for the money to run
     /// out, and a player who handed the treasury over saw nothing move (4 December 2026).
     /// </summary>
-    public static void Tick(Campaign campaign, Nation nation)
+    public static void Tick(Campaign campaign, Nation nation, bool scheduled = false)
     {
         if (campaign is null || nation is null || nation.Delegated.Count == 0) return;
-        if (Holds(nation, Budget)) AiStatecraft.RunTheTreasury(campaign, nation);
+        if (Holds(nation, Budget) && (!scheduled || nation.TreasuryMonthDay != campaign.ElapsedDays)) AiStatecraft.RunTheTreasury(campaign, nation);
         if (Holds(nation, Construction)) AiStatecraft.PlanConstruction(campaign, nation);
-        if (Holds(nation, Industry)) AiStatecraft.RunTheIndustry(campaign, nation);
+        if (Holds(nation, Industry) && (!scheduled || nation.IndustryMonthDay != campaign.ElapsedDays)) AiStatecraft.RunTheIndustry(campaign, nation);
         if (Holds(nation, Trade)) RunTheTradeDesk(campaign, nation);
         if (Holds(nation, Cabinet)) AiStatecraft.RunTheCabinet(campaign, nation);
     }
@@ -175,8 +179,8 @@ public static class Delegation
     internal static void Begin(Campaign campaign, Nation nation, string portfolio)
     {
         if (campaign is null || nation is null || !Holds(nation, portfolio)) return;
-        if (portfolio == Budget) AiStatecraft.RunTheTreasury(campaign, nation);
-        else if (portfolio == Industry) AiStatecraft.RunTheIndustry(campaign, nation);
+        if (portfolio == Budget && nation.TreasuryMonthDay != campaign.ElapsedDays) AiStatecraft.RunTheTreasury(campaign, nation);
+        else if (portfolio == Industry && nation.IndustryMonthDay != campaign.ElapsedDays) AiStatecraft.RunTheIndustry(campaign, nation);
     }
 
     /// <summary>
@@ -285,8 +289,8 @@ public sealed class SetDelegationCommand : ICampaignCommand
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign?.NationById(IssuerId);
-        if (nation is null) return;
-        Delegation.Set(nation, Portfolio, Delegated);
+        if (!Delegation.Change(nation, Portfolio, Delegated)) return;
+        campaign.MarkStrategicChange();
         if (Delegated && nation.IsHuman) Delegation.Begin(campaign, nation, Portfolio);
         DiagnosticLogs.Write("orders",
             $"DELEGATE nation={nation.Tag} portfolio={Portfolio} on={Delegated}");

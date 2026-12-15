@@ -1,0 +1,15 @@
+{
+  "regional_ui.title": "地區與執政聯盟",
+  "regional_ui.search": "搜尋地區",
+  "regional_ui.employment": "估算就業率",
+  "regional_ui.pending": "正在準備地區報告。首次政治評估通常在一週內進行。",
+  "regional_ui.reply": "剩餘 {0} 天答覆",
+  "regional_ui.review": "距評估還有 {0} 天",
+  "regional_ui.partner": "執政聯盟夥伴",
+  "regional_ui.movement": "地方運動",
+  "regional_ui.trust": "當地對政府的評價",
+  "regional_ui.history": "圖表需要兩次觀測。",
+  "regional_ui.delta": "變化 {0} 個百分點",
+  "regional_ui.months": "{0} 次觀測",
+  "regional_ui.neutral": "0 表示中立"
+}

@@ -139,6 +139,7 @@ public static class PoliticalCohorts
             Kernels.NativeKernelsLoader.EnablePoliticalCohortsDefault &&
             Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapWartimeGraph))
         {
+            var tPackPol = Kernels.KernelTelemetry.Begin();
             known.EnsureDriftScratch(states.Length);
             var driftCount = 0;
             var baseFlags = (byte)((debt ? 1 : 0) | (losing ? 2 : 0) | (recentPolitics ? 4 : 0) | (atWar ? 16 : 0));
@@ -187,6 +188,7 @@ public static class PoliticalCohorts
                     known.DriftBlocs[bo + 4] = bl[4];
                 }
             }
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.PoliticalDriftCohorts, tPackPol);
 
             var nativeDone = driftCount == 0 || Kernels.NativePoliticalKernels.TryDriftCohortsBatch(
                 driftCount,
@@ -197,6 +199,7 @@ public static class PoliticalCohorts
                 known.DriftLaw, known.DriftGov, known.DriftDiv, known.DriftBlocs);
             if (nativeDone)
             {
+                var tApplyPol = Kernels.KernelTelemetry.Begin();
                 for (var di = 0; di < driftCount; di++)
                 {
                     var state = known.DriftStates[di];
@@ -214,6 +217,7 @@ public static class PoliticalCohorts
                     }
                     known.DriftStates[di] = null;
                 }
+                Kernels.KernelTelemetry.EndApply(Kernels.KernelId.PoliticalDriftCohorts, tApplyPol);
             }
             else
             {
@@ -398,7 +402,7 @@ public static class PoliticalCohorts
             DriftBlocs = new float[cap * BlocCount];
         }
 
-        public void Read(Campaign c)
+        public IEnumerable<int> ReadStages(Campaign c, bool bounded)
         {
             _good = false;
             ClearSummary();
@@ -475,25 +479,37 @@ public static class PoliticalCohorts
                 foreach (var did in war.DefenderAllies) MarkWarMember(did, defLosing, warSlots);
             }
 
-            if (count > 0)
+            // Finish every worker range before returning the campaign gate. Readers
+            // must never see a partially computed table, even when a step is abandoned.
+            try
             {
-                var values = Values;
-                var owner = _owner;
-                var region = _region;
-                DeterministicParallel.ForRange(c, 0, count, (from, to) =>
+                if (count > 0)
                 {
-                    for (var idx = from; idx < to; idx++)
+                    void Calculate(int from, int to)
                     {
-                        var st = region[idx];
-                        if (st is null || st.Population <= 0) continue;
-                        values[idx] = StateIdentity.RegionAlienation(c, owner[idx], st);
+                        for (var idx = from; idx < to; idx++)
+                        {
+                            var st = _region[idx];
+                            if (st is null || st.Population <= 0) continue;
+                            Values[idx] = StateIdentity.RegionAlienation(c, _owner[idx], st);
+                        }
                     }
-                }, minItems: 128);
+
+                    Action<int, int> calculate = Calculate;
+                    var batch = bounded ? 256 : count;
+                    for (var first = 0; first < count; first += batch)
+                    {
+                        if (bounded && Campaign.StageOverdue()) yield return 0;
+                        DeterministicParallel.ForRange(c, first, Math.Min(count, first + batch), calculate, minItems: 128);
+                    }
+                }
+                _good = true;
             }
-            // The world's regions are not kept alive by a table that has been read.
-            Array.Clear(_owner, 0, count);
-            Array.Clear(_region, 0, count);
-            _good = true;
+            finally
+            {
+                Array.Clear(_owner, 0, count);
+                Array.Clear(_region, 0, count);
+            }
         }
 
         private void MarkWarMember(int nationId, bool losing, int warSlots)
@@ -579,12 +595,18 @@ public static class PoliticalCohorts
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, AlienationTable> AlienationTables = new();
 
+    internal static AlienationTable AlienationFor(Campaign c)
+    {
+        if (c is null || !On(c, "political_cohorts")) return null;
+        return AlienationTables.GetValue(c, static _ => new AlienationTable());
+    }
+
     /// <summary>The campaign's table, read now; null when the mechanic is off and nobody will ask.</summary>
     internal static AlienationTable ReadAlienation(Campaign c)
     {
-        if (c is null || !On(c, "political_cohorts")) return null;
-        var table = AlienationTables.GetValue(c, static _ => new AlienationTable());
-        table.Read(c);
+        var table = AlienationFor(c);
+        if (table is not null)
+            foreach (var _ in table.ReadStages(c, bounded: false)) { }
         return table;
     }
 

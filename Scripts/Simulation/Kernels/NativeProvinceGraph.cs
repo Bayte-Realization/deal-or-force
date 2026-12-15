@@ -452,17 +452,33 @@ public sealed partial class NativeProvinceGraph
     {
         distances = null;
         within = null;
-        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid || sources is null) return false;
+        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphDistanceField, KernelFallbackReason.NoCapability);
+            return false;
+        }
+        if (sources is null)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphDistanceField, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
 
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphDistanceField, KernelFallbackReason.ScratchMissing);
+            return false;
+        }
 
+        var tPack = KernelTelemetry.Begin();
         var sc = sources.Count;
         if (sc > ws.SrcBuffer.Length)
             ws.SrcBuffer = new int[Math.Max(sc, ws.SrcBuffer.Length * 2)];
         for (var i = 0; i < sc; i++) ws.SrcBuffer[i] = sources[i];
+        KernelTelemetry.EndPack(KernelId.GraphDistanceField, tPack);
 
         uint count = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (int* pSrc = ws.SrcBuffer)
         fixed (int* pOutProv = ws.OutProvinces)
         fixed (float* pOutDist = ws.OutDistances)
@@ -472,9 +488,15 @@ public sealed partial class NativeProvinceGraph
                 ws.Scratch.DangerousGetHandle(),
                 pSrc, (uint)sc, boundKm,
                 pOutProv, pOutDist, (uint)_provinceCount, &count);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.GraphDistanceField, KernelFallbackReason.NativeError, t0, sc);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.GraphDistanceField, t0, count);
 
+        var tApply = KernelTelemetry.Begin();
         var cInt = (int)count;
         var dict = new Dictionary<int, float>(cInt);
         var list = new List<int>(cInt);
@@ -486,6 +508,7 @@ public sealed partial class NativeProvinceGraph
             list.Add(p);
             dict[p] = od[i];
         }
+        KernelTelemetry.EndApply(KernelId.GraphDistanceField, tApply);
 
         distances = dict;
         within = list;
@@ -503,18 +526,33 @@ public sealed partial class NativeProvinceGraph
         float[] distances,
         List<int> within)
     {
-        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid || sources is null ||
-            distances is null || distances.Length <= _provinceCount) return false;
+        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFillDistanceField, KernelFallbackReason.NoCapability);
+            return false;
+        }
+        if (sources is null || distances is null || distances.Length <= _provinceCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFillDistanceField, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
 
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFillDistanceField, KernelFallbackReason.ScratchMissing);
+            return false;
+        }
 
+        var tPack = KernelTelemetry.Begin();
         var sc = sources.Count;
         if (sc > ws.SrcBuffer.Length)
             ws.SrcBuffer = new int[Math.Max(sc, ws.SrcBuffer.Length * 2)];
         for (var i = 0; i < sc; i++) ws.SrcBuffer[i] = sources[i];
+        KernelTelemetry.EndPack(KernelId.GraphFillDistanceField, tPack);
 
         uint count = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (int* pSrc = ws.SrcBuffer)
         fixed (int* pOutProv = ws.OutProvinces)
         fixed (float* pOutDist = ws.OutDistances)
@@ -524,9 +562,15 @@ public sealed partial class NativeProvinceGraph
                 ws.Scratch.DangerousGetHandle(),
                 pSrc, (uint)sc, boundKm,
                 pOutProv, pOutDist, (uint)_provinceCount, &count);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.GraphFillDistanceField, KernelFallbackReason.NativeError, t0, sc);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.GraphFillDistanceField, t0, count);
 
+        var tApply = KernelTelemetry.Begin();
         for (var i = 0; i < within.Count; i++) distances[within[i]] = float.PositiveInfinity;
         within.Clear();
         var cInt = (int)count;
@@ -542,6 +586,7 @@ public sealed partial class NativeProvinceGraph
             }
         }
         within.Sort();
+        KernelTelemetry.EndApply(KernelId.GraphFillDistanceField, tApply);
         return true;
     }
 
@@ -565,14 +610,25 @@ public sealed partial class NativeProvinceGraph
         Span<int> outArmyDistance,
         Span<int> outArmySourceState)
     {
-        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid) return false;
+        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSolveSupply, KernelFallbackReason.NoCapability, 0, armyProvinces.Length);
+            return false;
+        }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
-        if (controllers.Length < _provinceCount || provinceToNation.Length < _provinceCount || provinceToState.Length < _provinceCount)
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSolveSupply, KernelFallbackReason.ScratchMissing, 0, armyProvinces.Length);
             return false;
-        if (outArmyFlags.Length < armyProvinces.Length || outArmyDistance.Length < armyProvinces.Length || outArmySourceState.Length < armyProvinces.Length)
+        }
+        if (controllers.Length < _provinceCount || provinceToNation.Length < _provinceCount || provinceToState.Length < _provinceCount ||
+            outArmyFlags.Length < armyProvinces.Length || outArmyDistance.Length < armyProvinces.Length || outArmySourceState.Length < armyProvinces.Length)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSolveSupply, KernelFallbackReason.InvalidArgs, 0, armyProvinces.Length);
             return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (ushort* pCtrl = controllers)
         fixed (ushort* pPtn = provinceToNation)
         fixed (ulong* pPass = passableBits)
@@ -589,7 +645,7 @@ public sealed partial class NativeProvinceGraph
         fixed (int* pDist = outArmyDistance)
         fixed (int* pSrc = outArmySourceState)
         {
-            return dof_graph_solve_supply_v1(
+            var ok = dof_graph_solve_supply_v1(
                 _graph.DangerousGetHandle(),
                 ws.Scratch.DangerousGetHandle(),
                 pCtrl, (uint)controllers.Length, pPtn,
@@ -601,6 +657,9 @@ public sealed partial class NativeProvinceGraph
                 insurgent ? (byte)1 : (byte)0, forwardDepotHeldShare,
                 pArm, (uint)armyProvinces.Length,
                 pFlags, pDist, pSrc) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.GraphSolveSupply, t0, armyProvinces.Length);
+            else KernelTelemetry.RecordFallback(KernelId.GraphSolveSupply, KernelFallbackReason.NativeError, t0, armyProvinces.Length);
+            return ok;
         }
     }
 
@@ -614,14 +673,26 @@ public sealed partial class NativeProvinceGraph
     {
         componentCount = 0;
         memberCount = 0;
-        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid) return false;
+        if (!NativeKernelsLoader.IsAvailable || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphOwnerComponents, KernelFallbackReason.NoCapability, 0, _provinceCount);
+            return false;
+        }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphOwnerComponents, KernelFallbackReason.ScratchMissing, 0, _provinceCount);
+            return false;
+        }
         if (owners.Length != _provinceCount || outLabels.Length < _provinceCount ||
             outMembers.Length < _provinceCount || outComponentOffsets.Length < _provinceCount + 1)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphOwnerComponents, KernelFallbackReason.InvalidArgs, 0, _provinceCount);
             return false;
+        }
 
         int cc = 0, mc = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (ushort* pOw = owners)
         fixed (int* pLab = outLabels)
         fixed (int* pMem = outMembers)
@@ -632,8 +703,13 @@ public sealed partial class NativeProvinceGraph
                 ws.Scratch.DangerousGetHandle(),
                 pOw, (uint)owners.Length,
                 pLab, pMem, pOff, &cc, &mc);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.GraphOwnerComponents, KernelFallbackReason.NativeError, t0, _provinceCount);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.GraphOwnerComponents, t0, _provinceCount);
 
         componentCount = cc;
         memberCount = mc;
@@ -647,15 +723,29 @@ public sealed partial class NativeProvinceGraph
     public unsafe bool TryBorderPairs(ushort[] controllers, out ReadOnlySpan<uint> pairs)
     {
         pairs = ReadOnlySpan<uint>.Empty;
-        if (!NativeKernelsLoader.EnableWartimeGraphDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) ||
-            _graph.IsInvalid || controllers is null || controllers.Length < _provinceCount)
+        if (!NativeKernelsLoader.EnableWartimeGraphDefault)
         {
+            KernelTelemetry.RecordFallback(KernelId.GraphBorderPairs, KernelFallbackReason.FlagDisabled, 0, _provinceCount);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphBorderPairs, KernelFallbackReason.NoCapability, 0, _provinceCount);
+            return false;
+        }
+        if (controllers is null || controllers.Length < _provinceCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphBorderPairs, KernelFallbackReason.InvalidArgs, 0, _provinceCount);
             return false;
         }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphBorderPairs, KernelFallbackReason.ScratchMissing, 0, _provinceCount);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         for (var attempt = 0; attempt < 3; attempt++)
         {
             uint count = 0;
@@ -672,6 +762,7 @@ public sealed partial class NativeProvinceGraph
                 if (status == 0)
                 {
                     pairs = ws.BorderPairsBuffer.AsSpan(0, (int)count);
+                    KernelTelemetry.RecordSuccess(KernelId.GraphBorderPairs, t0, _provinceCount);
                     return true;
                 }
                 if (status == -3)
@@ -679,9 +770,11 @@ public sealed partial class NativeProvinceGraph
                     ws.BorderPairsBuffer = new uint[ws.BorderPairsBuffer.Length * 2];
                     continue;
                 }
+                KernelTelemetry.RecordFallback(KernelId.GraphBorderPairs, KernelFallbackReason.NativeError, t0, _provinceCount);
                 return false;
             }
         }
+        KernelTelemetry.RecordFallback(KernelId.GraphBorderPairs, KernelFallbackReason.NativeError, t0, _provinceCount);
         return false;
     }
 
@@ -702,17 +795,31 @@ public sealed partial class NativeProvinceGraph
         homeCounts = ReadOnlySpan<int>.Empty;
         occPairs = ReadOnlySpan<uint>.Empty;
         occCounts = ReadOnlySpan<int>.Empty;
-        if (!NativeKernelsLoader.EnableWartimeGraphDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) ||
-            _graph.IsInvalid || provinceToNation is null || controllers is null ||
+        if (!NativeKernelsLoader.EnableWartimeGraphDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphOccupationCensus, KernelFallbackReason.FlagDisabled, 0, provinceCount);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphOccupationCensus, KernelFallbackReason.NoCapability, 0, provinceCount);
+            return false;
+        }
+        if (provinceToNation is null || controllers is null ||
             provinceCount < 0 || provinceCount + 1 > provinceToNation.Length || provinceCount + 1 > controllers.Length)
         {
+            KernelTelemetry.RecordFallback(KernelId.GraphOccupationCensus, KernelFallbackReason.InvalidArgs, 0, provinceCount);
             return false;
         }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphOccupationCensus, KernelFallbackReason.ScratchMissing, 0, provinceCount);
+            return false;
+        }
 
         var arrayLen = (uint)Math.Min(provinceToNation.Length, controllers.Length);
+        var t0 = KernelTelemetry.Begin();
         for (var attempt = 0; attempt < 3; attempt++)
         {
             uint hLen = 0, oLen = 0;
@@ -735,6 +842,7 @@ public sealed partial class NativeProvinceGraph
                     homeCounts = ws.HomeCountsBuffer.AsSpan(0, (int)hLen);
                     occPairs = ws.OccPairsBuffer.AsSpan(0, (int)oLen);
                     occCounts = ws.OccCountsBuffer.AsSpan(0, (int)oLen);
+                    KernelTelemetry.RecordSuccess(KernelId.GraphOccupationCensus, t0, provinceCount);
                     return true;
                 }
                 if (status == -3)
@@ -745,24 +853,40 @@ public sealed partial class NativeProvinceGraph
                     ws.OccCountsBuffer = new int[ws.OccCountsBuffer.Length * 2];
                     continue;
                 }
+                KernelTelemetry.RecordFallback(KernelId.GraphOccupationCensus, KernelFallbackReason.NativeError, t0, provinceCount);
                 return false;
             }
         }
+        KernelTelemetry.RecordFallback(KernelId.GraphOccupationCensus, KernelFallbackReason.NativeError, t0, provinceCount);
         return false;
     }
 
     /// <summary>Native CSR BFS matching <c>CampaignIntel.FloodVision</c>.</summary>
     public unsafe bool TryFloodVision(byte[] reach, ReadOnlySpan<int> seeds, ReadOnlySpan<byte> depths)
     {
-        if (!NativeKernelsLoader.EnableWartimeGraphDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) ||
-            _graph.IsInvalid || reach is null || reach.Length < _provinceCount || seeds.Length != depths.Length)
+        if (!NativeKernelsLoader.EnableWartimeGraphDefault)
         {
+            KernelTelemetry.RecordFallback(KernelId.GraphFloodVision, KernelFallbackReason.FlagDisabled, 0, seeds.Length);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFloodVision, KernelFallbackReason.NoCapability, 0, seeds.Length);
+            return false;
+        }
+        if (reach is null || reach.Length < _provinceCount || seeds.Length != depths.Length)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFloodVision, KernelFallbackReason.InvalidArgs, 0, seeds.Length);
             return false;
         }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFloodVision, KernelFallbackReason.ScratchMissing, 0, seeds.Length);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (byte* pReach = reach)
         fixed (int* pSeeds = seeds)
         fixed (byte* pDepths = depths)
@@ -774,6 +898,8 @@ public sealed partial class NativeProvinceGraph
                 pSeeds, pDepths, (uint)seeds.Length) == 0;
             GC.KeepAlive(_graph);
             GC.KeepAlive(ws.Scratch);
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.GraphFloodVision, t0, seeds.Length);
+            else KernelTelemetry.RecordFallback(KernelId.GraphFloodVision, KernelFallbackReason.NativeError, t0, seeds.Length);
             return ok;
         }
     }
@@ -781,15 +907,29 @@ public sealed partial class NativeProvinceGraph
     /// <summary>Native CSR territory vision clear + border seed + flood matching <c>CampaignIntel.Vision</c>.</summary>
     public unsafe bool TrySeedTerritoryVision(ReadOnlySpan<int> ownedProvinces, byte borderDepth, byte[] reach)
     {
-        if (!NativeKernelsLoader.EnableWartimeGraphDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) ||
-            _graph.IsInvalid || reach is null || reach.Length < _provinceCount)
+        if (!NativeKernelsLoader.EnableWartimeGraphDefault)
         {
+            KernelTelemetry.RecordFallback(KernelId.GraphSeedTerritoryVision, KernelFallbackReason.FlagDisabled, 0, ownedProvinces.Length);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWartimeGraph) || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSeedTerritoryVision, KernelFallbackReason.NoCapability, 0, ownedProvinces.Length);
+            return false;
+        }
+        if (reach is null || reach.Length < _provinceCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSeedTerritoryVision, KernelFallbackReason.InvalidArgs, 0, ownedProvinces.Length);
             return false;
         }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSeedTerritoryVision, KernelFallbackReason.ScratchMissing, 0, ownedProvinces.Length);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (int* pOwned = ownedProvinces)
         fixed (byte* pReach = reach)
         {
@@ -800,6 +940,8 @@ public sealed partial class NativeProvinceGraph
                 borderDepth, pReach, (uint)reach.Length) == 0;
             GC.KeepAlive(_graph);
             GC.KeepAlive(ws.Scratch);
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.GraphSeedTerritoryVision, t0, ownedProvinces.Length);
+            else KernelTelemetry.RecordFallback(KernelId.GraphSeedTerritoryVision, KernelFallbackReason.NativeError, t0, ownedProvinces.Length);
             return ok;
         }
     }
@@ -821,18 +963,31 @@ public sealed partial class NativeProvinceGraph
     {
         pathLength = 0;
         outCost = 0f;
-        if (!NativeKernelsLoader.EnableWideMigrationDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) ||
-            _graph.IsInvalid || regionCount <= 0 ||
-            provinceToState.Length < _provinceCount || controllers.Length < _provinceCount)
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
         {
+            KernelTelemetry.RecordFallback(KernelId.GraphHierarchicalPath, KernelFallbackReason.FlagDisabled, 0, 1);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphHierarchicalPath, KernelFallbackReason.NoCapability, 0, 1);
+            return false;
+        }
+        if (regionCount <= 0 || provinceToState.Length < _provinceCount || controllers.Length < _provinceCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphHierarchicalPath, KernelFallbackReason.InvalidArgs, 0, 1);
             return false;
         }
         var ws = _workspace.Value;
-        if (ws?.Scratch is null || ws.Scratch.IsInvalid) return false;
+        if (ws?.Scratch is null || ws.Scratch.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphHierarchicalPath, KernelFallbackReason.ScratchMissing, 0, 1);
+            return false;
+        }
 
         uint len = 0;
         float cost = 0f;
+        var t0 = KernelTelemetry.Begin();
         fixed (ushort* pPts = provinceToState)
         fixed (ushort* pCtrl = controllers)
         fixed (ulong* pBits = passableBits)
@@ -850,8 +1005,13 @@ public sealed partial class NativeProvinceGraph
                 &len, &cost);
             GC.KeepAlive(_graph);
             GC.KeepAlive(ws.Scratch);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.GraphHierarchicalPath, KernelFallbackReason.NativeError, t0, 1);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.GraphHierarchicalPath, t0, len);
         pathLength = (int)len;
         outCost = cost;
         return true;
@@ -866,14 +1026,24 @@ public sealed partial class NativeProvinceGraph
         out int candidateCount)
     {
         candidateCount = 0;
-        if (!NativeKernelsLoader.EnableWideMigrationDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) ||
-            _graph.IsInvalid || controllers.Length < _provinceCount)
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
         {
+            KernelTelemetry.RecordFallback(KernelId.GraphFrontCandidates, KernelFallbackReason.FlagDisabled, 0, _provinceCount);
+            return false;
+        }
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration) || _graph.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFrontCandidates, KernelFallbackReason.NoCapability, 0, _provinceCount);
+            return false;
+        }
+        if (controllers.Length < _provinceCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphFrontCandidates, KernelFallbackReason.InvalidArgs, 0, _provinceCount);
             return false;
         }
 
         uint count = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (ushort* pCtrl = controllers)
         fixed (ulong* pBits = friendlyBits)
         fixed (int* pOut = outCandidates)
@@ -885,8 +1055,13 @@ public sealed partial class NativeProvinceGraph
                 foreignMapIndex,
                 pOut, (uint)outCandidates.Length, &count);
             GC.KeepAlive(_graph);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.GraphFrontCandidates, KernelFallbackReason.NativeError, t0, _provinceCount);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.GraphFrontCandidates, t0, _provinceCount);
         candidateCount = (int)count;
         return true;
     }
@@ -902,8 +1077,11 @@ public sealed partial class NativeProvinceGraph
         float cutOffFloor,
         Span<float> outSupplyReach)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeSupplyReachBatch(armyFlags, armyHopDist, hubCapacity, hubDemand, maxHop, hopFalloff, cutOffFloor, outSupplyReach))
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSupplyReach, KernelFallbackReason.FlagDisabled, 0, armyFlags.Length);
+        }
+        else if (TryNativeSupplyReachBatch(armyFlags, armyHopDist, hubCapacity, hubDemand, maxHop, hopFalloff, cutOffFloor, outSupplyReach))
         {
             return true;
         }
@@ -921,20 +1099,35 @@ public sealed partial class NativeProvinceGraph
         float cutOffFloor,
         Span<float> outSupplyReach)
     {
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
         var n = armyFlags.Length;
-        if (n == 0) return true;
-        if (armyHopDist.Length < n || hubCapacity.Length < n || hubDemand.Length < n || outSupplyReach.Length < n)
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSupplyReach, KernelFallbackReason.NoCapability, 0, n);
             return false;
+        }
+        if (n == 0)
+        {
+            KernelTelemetry.RecordSuccess(KernelId.GraphSupplyReach, 0, 0);
+            return true;
+        }
+        if (armyHopDist.Length < n || hubCapacity.Length < n || hubDemand.Length < n || outSupplyReach.Length < n)
+        {
+            KernelTelemetry.RecordFallback(KernelId.GraphSupplyReach, KernelFallbackReason.InvalidArgs, 0, n);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         fixed (byte* pFlags = armyFlags)
         fixed (int* pHop = armyHopDist)
         fixed (float* pCap = hubCapacity)
         fixed (float* pDem = hubDemand)
         fixed (float* pOut = outSupplyReach)
         {
-            return dof_graph_supply_reach_batch_v1(
+            var ok = dof_graph_supply_reach_batch_v1(
                 (uint)n, pFlags, pHop, pCap, pDem, maxHop, hopFalloff, cutOffFloor, pOut) == 0;
+            if (ok) KernelTelemetry.RecordSuccess(KernelId.GraphSupplyReach, t0, n);
+            else KernelTelemetry.RecordFallback(KernelId.GraphSupplyReach, KernelFallbackReason.NativeError, t0, n);
+            return ok;
         }
     }
 

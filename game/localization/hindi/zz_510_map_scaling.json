@@ -1,0 +1,12 @@
+{
+  "map.upscale.automatic": "स्वचालित",
+  "map.upscale.help": "100% से कम पर स्वचालित मोड Forward+ में FSR 1 और अन्य जगह द्विरेखीय फ़िल्टर चुनता है। धूसर विकल्पों के लिए अलग रेंडरर, इंजन या GPU चाहिए। ड्राइवर मोड में नक्शा 100% पर रहता है। ड्राइवर में RSR या NIS चालू करके स्क्रीन का रिज़ॉल्यूशन घटाएँ।",
+  "map.upscale.driver": "ड्राइवर · RSR / NIS",
+  "map.upscale.nis_strength": "NIS की स्पष्टता",
+  "map.upscale.nis_help": "पीसी पर NIS नक्शे को 50–100% से बढ़ाता है। पाठ और मेनू पूरे रिज़ॉल्यूशन में रहते हैं।",
+  "map.upscale.unavailable": "इस रेंडरर, इंजन या GPU पर उपलब्ध नहीं है।",
+  "NVIDIA NIS": "NVIDIA NIS",
+  "NVIDIA DLSS SR": "NVIDIA DLSS SR",
+  "AMD FSR 3.1 / 4": "AMD FSR 3.1 / 4",
+  "Intel XeSS-SR": "Intel XeSS-SR"
+}

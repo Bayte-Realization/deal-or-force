@@ -26,6 +26,7 @@ public partial class ScenarioMapEditor
     {
         var row = new HBoxContainer { Name = "MapFormatRow" };
         row.AddThemeConstantOverride("separation", 8);
+        AddScenarioPicker(row);
         var caption = Caption("Map format");
         caption.AutowrapMode = TextServer.AutowrapMode.Off;
         row.AddChild(caption);

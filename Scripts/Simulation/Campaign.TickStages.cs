@@ -1082,6 +1082,9 @@ public sealed partial class Campaign
             yield return 0;
             foreach (var _ in ModSimulationPasses.RunStaged(this, SimulationPass.Research, ResearchSystem.TickStages)) yield return 0;
             yield return 0;
+            // Like research, mods see every day. The built-in clock owns its weekly cadence.
+            ModSimulationPasses.Run(this, SimulationPass.Eras, LateModernEra.Tick);
+            if (HistoricalEra is not null && ElapsedDays % 7 == 0) yield return 0;
             using (var shipbuilding = Shipbuilding.TickStages(this).GetEnumerator())
             {
                 while (true)
@@ -1303,8 +1306,14 @@ public sealed partial class Campaign
         if (ElapsedDays > 0 && ElapsedDays % Math.Max(1, Defines.EconomyTickDays) == 0 &&
             (Defines.StaggerWeeklyEconomy || Defines.EconomyWeekStaggered))
         {
-            EconomySystem.CompactWorldEmptiedGroups(this);
+            var chunk = IsUnboundedStep ? States.Count : 64;
+            for (var first = 0; first < States.Count; first += chunk)
+            {
+                if (StageOverdue()) yield return 0;
+                EconomySystem.CompactWorldEmptiedGroups(this, first, first + chunk);
+            }
         }
+        if (StageOverdue()) yield return 0;
         // A country that is running out of people is counted here, straight after the cycle that
         // counts them. What becomes of its empty ground is a later decision about inheritance,
         // deliberately not this line (DEMOGRAPHIC_EXTINCTION_DESIGN_RU.md).

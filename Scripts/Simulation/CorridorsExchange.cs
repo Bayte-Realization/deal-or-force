@@ -26,7 +26,7 @@ public static partial class Corridors
             return Loc.Get("Joining detached land is switched off.");
         if (!TryReportSwap(c, nation, out _)) return Loc.Get("There is no enclave to exchange.");
         var before = c.DealOffers.Count;
-        if (!TryExchange(c, nation) && c.DealOffers.Count == before)
+        if (!TryExchange(c, nation, automatic: false) && c.DealOffers.Count == before)
             return Loc.Get("They cannot be asked just now.");
         return "";
     }
@@ -48,18 +48,18 @@ public static partial class Corridors
 
     [ThreadStatic] private static Dictionary<int, int> _dominantAroundScratch;
 
-    internal static bool TryExchange(Campaign c, Nation nation)
+    internal static bool TryExchange(Campaign c, Nation nation, bool automatic = true)
     {
         var state = new ExchangeStageResult();
-        foreach (var _ in TryExchangeStages(c, nation, state)) { }
+        foreach (var _ in TryExchangeStages(c, nation, state, automatic)) { }
         return state.Submitted;
     }
 
-    private static IEnumerable<int> TryExchangeStages(Campaign c, Nation nation, ExchangeStageResult result)
+    private static IEnumerable<int> TryExchangeStages(Campaign c, Nation nation, ExchangeStageResult result, bool automatic = true)
     {
         if (!MechanicFeatures.SystemEnabled(c, nameof(Corridors))) yield break;
         var swap = new SwapStageResult();
-        foreach (var _ in FindSwapStages(c, nation, swap)) yield return 0;
+        foreach (var _ in FindSwapStages(c, nation, swap, automatic)) yield return 0;
         if (!swap.Found || !Approachable(c, nation, swap.Other)) yield break;
         if (Campaign.StageOverdue()) yield return 0;
         var deal = Fit(c, nation, swap.Other, swap.Give, swap.Take);
@@ -86,7 +86,7 @@ public static partial class Corridors
         out int ourCount, out int theirCount)
     {
         var result = new SwapStageResult();
-        foreach (var _ in FindSwapStages(c, nation, result)) { }
+        foreach (var _ in FindSwapStages(c, nation, result, automatic: false)) { }
         other = result.Other;
         give = result.Give;
         take = result.Take;
@@ -95,7 +95,7 @@ public static partial class Corridors
         return result.Found;
     }
 
-    private static IEnumerable<int> FindSwapStages(Campaign c, Nation nation, SwapStageResult result)
+    private static IEnumerable<int> FindSwapStages(Campaign c, Nation nation, SwapStageResult result, bool automatic)
     {
         if (c?.ProvinceMap is null || nation is null || nation.Population <= 0 || nation.Movement is not null) yield break;
         var parts = GetOrderedPieces(c, nation);
@@ -110,6 +110,7 @@ public static partial class Corridors
             if (piece.Count > limit || Authored(piece, authored)) continue;
             var regions = OfferRegions(c, nation, piece);
             if (regions is null || !Dominant(c, nation, piece, out var holder)) continue;
+            if (automatic && Array.Exists(regions, id => KeepBorderRegion(c, nation, id))) continue;
             if (holder.Movement is not null || holder.Population <= 0) continue;
             var theirParts = GetOrderedPieces(c, holder);
             if (theirParts.Count < 2) continue;
@@ -121,6 +122,7 @@ public static partial class Corridors
                 if (theirs.Count > limit || Authored(theirs, theirAuthored)) continue;
                 var back = OfferRegions(c, holder, theirs);
                 if (back is null || !Dominant(c, holder, theirs, out var around) || around.Id != nation.Id) continue;
+                if (automatic && Array.Exists(back, id => KeepBorderRegion(c, holder, id))) continue;
                 var size = piece.Count + theirs.Count;
                 if (size < best)
                 {

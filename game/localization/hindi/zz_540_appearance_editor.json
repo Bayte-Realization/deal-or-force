@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "नक्शा और इंटरफ़ेस",
+  "studio.atlas.hint": "चुने गए मॉड में सिर्फ़ बदलाव सहेजे जाएँगे। नक्शा देखने के लिए मॉड दोबारा लोड करें।",
+  "studio.atlas.terrain": "भू-आकृति और नक्शे के रंग",
+  "studio.atlas.colours": "इंटरफ़ेस के रंग",
+  "studio.atlas.revert": "बदलाव वापस लें",
+  "studio.atlas.sample": "नमूना पाठ · 1 250",
+  "studio.atlas.relief_shading": "भू-आकृति की छाया",
+  "studio.atlas.relief_strength": "ढलान की तीव्रता",
+  "studio.atlas.detail_strength": "धरातल का विवरण",
+  "studio.atlas.political_opacity": "देशों के रंगों की अपारदर्शिता",
+  "studio.atlas.relief_color_opacity": "भू-आकृति के रंगों की अपारदर्शिता",
+  "studio.atlas.terrain_blend_texels": "भूभाग का मिश्रण"
+}

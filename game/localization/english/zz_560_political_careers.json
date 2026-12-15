@@ -1,0 +1,20 @@
+{
+  "careers.earn_trust": "Keep the government’s pledge to raise trust in its leader.",
+  "careers.title": "People and parties",
+  "careers.leaders": "Political careers",
+  "careers.intro": "Follow party leaders through elections, changes of government and years in opposition. In competitive elections, trust in a leader affects the vote for their party.",
+  "careers.intro_mandate": "The government can make a public pledge on inflation, debt or jobs. Keeping or breaking it affects trust in the leader and unity within the ruling party.",
+  "careers.read_only": "To enable political careers, take control of a country and open its State Affairs.",
+  "careers.enable": "Enable political careers…",
+  "careers.confirm_body": "This starts political careers for all countries for the rest of this campaign. The choice carries over to future saves.",
+  "careers.confirm": "Enable for this campaign",
+  "careers.await": "No leaders are on record yet. New entries can take up to a week of game time.",
+  "careers.age": "Age {0}",
+  "careers.service": "Terms in office {0}   ·   Days in office {1}   ·   Wins {2}   ·   Defeats {3}",
+  "careers.trust": "Trust in leader",
+  "careers.support": "Party support",
+  "careers.cohesion": "Party unity",
+  "careers.vote": "Leader effect on the party’s vote base {0}. This is a relative change in votes.",
+  "careers.history": "Career history",
+  "careers.no_history": "No events recorded yet."
+}

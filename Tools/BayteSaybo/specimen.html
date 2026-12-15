@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BayteSaybo Font · Deal or Force</title>
+<style>
+@font-face{font-family:BayteSaybo;src:url(../../game/fonts/BayteSaybo-Regular.ttf);font-weight:400}
+@font-face{font-family:BayteSaybo;src:url(../../game/fonts/BayteSaybo-SemiBold.ttf);font-weight:600}
+@font-face{font-family:BayteSaybo;src:url(../../game/fonts/BayteSaybo-Bold.ttf);font-weight:700}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f2efe6;--ink:#151b22;--detail:#d4b377;--rule:#635640}
+body{margin:0 auto;width:min(90%,1120px);background:var(--ink);color:var(--paper);font:16px/1.5 "Segoe UI",sans-serif}
+body.light{color-scheme:light;--ink:#f3ecdb;--paper:#191c22;--detail:#794f17;--rule:#aa9365}
+header,.tools,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{margin-top:42px}
+.brand,label{color:var(--detail);font-size:13px;font-weight:600;letter-spacing:.08em}
+.brand{font:600 16px BayteSaybo;letter-spacing:.23em}
+h1{font:600 clamp(38px,8vw,100px)/1.18 BayteSaybo,serif;margin:26px 0 42px}
+h1 span{color:var(--detail);font-weight:400;font-size:.55em}
+.tools,footer{border-block:1px solid var(--rule);padding:17px 0}
+fieldset{display:flex;align-items:center;gap:4px;margin:0;padding:0;border:0}
+button{color:inherit;background:transparent;border:1px solid var(--rule);font:inherit;padding:6px 12px;border-radius:3px;cursor:pointer}
+button[aria-pressed=true]{color:var(--ink);background:var(--detail);border-color:var(--detail)}
+button:hover{border-color:var(--detail)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--detail);outline-offset:3px}
+input{accent-color:var(--detail);vertical-align:middle;width:min(200px,44vw)}
+output{display:inline-block;width:5em;color:var(--paper);text-align:right}
+p{margin-top:26px}
+textarea{display:block;width:100%;height:4.65em;min-height:180px;resize:vertical;overflow:auto;background:none;border:none;padding:.25em 0;color:inherit;font:600 clamp(28px,5vw,60px)/1.32 BayteSaybo,serif;font-synthesis:none}
+footer{border-bottom:0;font-size:14px;margin:18px 0 30px}
+a{color:var(--detail)}
+</style>
+<header><div class="brand">DEAL OR FORCE</div><button id="theme">Светлый фон</button></header>
+<h1>BayteSaybo <span>✦</span></h1>
+<div class="tools">
+<fieldset aria-label="Начертание">
+<button data-w="400" aria-pressed="false">Regular</button>
+<button data-w="600" aria-pressed="true">SemiBold</button>
+<button data-w="700" aria-pressed="false">Bold</button>
+</fieldset>
+<label>Размер <input id="size" type="range" min="11" max="164" value="60"><output for="size">60 px</output></label>
+<button id="reset">Вернуть образец</button>
+</div>
+<p><label for="sample">Введите свой текст</label></p>
+<textarea id="sample" spellcheck="false">У каждого решения есть цена.
+Every decision has a price.
+1619  ·  1854  ·  1986  ·  2024</textarea>
+<footer><span id="status">BayteSaybo Font</span><a href="../../game/fonts/OFL.txt">SIL Open Font License 1.1</a></footer>
+<script>
+const find = id => document.getElementById(id)
+const field = find('sample'), size = find('size')
+const weights = document.querySelectorAll('[data-w]')
+function weight(n) {
+  field.style.fontWeight = n
+  weights.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.w===n)))
+}
+function resize() {
+  field.style.fontSize = size.value+'px'
+  document.querySelector('output').value = size.value+' px'
+}
+size.value = Math.min(60, Math.max(28, Math.round(innerWidth*.05)))
+resize()
+size.oninput=resize
+weights.forEach(button => button.onclick=()=>weight(button.dataset.w))
+find('reset').onclick=()=>{
+  field.value=field.defaultValue
+  field.style.height=''
+  size.value=Math.min(60, Math.max(28, Math.round(innerWidth*.05)))
+  weight('600')
+  resize()
+}
+find('theme').onclick=()=>{
+  const light=document.body.classList.toggle('light')
+  find('theme').textContent=light?'Тёмный фон':'Светлый фон'
+}
+Promise.all(Array.from(weights,b=>document.fonts.load(b.dataset.w+' 30px BayteSaybo','Уy'))).then(faces=>{
+  find('status').textContent='BayteSaybo Font · '+faces.flat().length+' начертания'
+}).catch(()=>find('status').textContent='Распакуйте все три TTF рядом со страницей.')
+</script>
+</html>

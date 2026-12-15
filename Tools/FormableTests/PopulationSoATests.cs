@@ -18,12 +18,82 @@ static class PopulationSoATests
         Description = "Verifies PopulationSoA lazy sync, BDF3 SavePopulationTable round-trip, micro-folding cap, and EraNorms/CharacterPool/SchemaEditor foundations.")]
     public static void Run()
     {
+        TestReorderedDetachedRegions();
         TestSoaLazySyncAndBdf3RoundTrip();
+        TestDemographyBudgetAndInterleaving();
         TestMicroFoldingCap();
         TestEraNormsFoundation();
         TestCharacterPoolFoundation();
         TestSchemaEditorFoundation();
         TestBorderFrontsAndHierarchicalPathNativeFallbackParity();
+    }
+
+    private static void TestReorderedDetachedRegions()
+    {
+        var world = new Campaign(42);
+        var map = world.Population;
+        var a = new ScenarioState { MapIndex = 5 };
+        var b = new ScenarioState { MapIndex = 18 };
+        var c = new ScenarioState { MapIndex = 26 };
+        a.PopulationGroups.Add(new PopulationGroup { Size = 11 });
+        b.PopulationGroups.Add(new PopulationGroup { Size = 22 });
+        c.PopulationGroups.Add(new PopulationGroup { Size = 33 });
+        map.BindAndImportFromStates(new[] { a, b, c });
+        map.AppendRowToState(2, 0, 0, 0, 0, 44, .7f, .5f, .4f, .1f);
+        a.PopulationGroups[0].Size = 12;
+        map.BindAndImportFromStates(new[]{ c, a });
+        Check(c.PopulationGroups.Select(g=>g.Size).SequenceEqual(new long[]{33,44}) &&
+            a.PopulationGroups.Single().Size == 12, "remove middle slot and preserve displaced native and exposed rows");
+        map.MarkStateModifiedBySoa(0);
+        map.MarkStateModifiedBySoa(1);
+        map.BindAndImportFromStates(new[]{ a, c });
+        Check(a.PopulationGroups.Single().Size == 12 && c.PopulationGroups.Sum(g=>g.Size)==77,
+            "detached slices keep their owners after a swap");
+    }
+
+    private static void TestDemographyBudgetAndInterleaving()
+    {
+        static Campaign Prepare()
+        {
+            var campaign = Campaign.CreateBootstrap(20261215);
+            foreach (var state in campaign.States)
+            {
+                if (state.Unclaimed || state.Population <= 0) continue;
+                state.LastDemographyDay = -1;
+                state.LastHouseholdReviewDay = 0;
+                _ = state.PopulationGroups;
+            }
+            return campaign;
+        }
+
+        var staged = Prepare();
+        var eager = Prepare();
+        var first = staged.States.FindIndex(s => !s.Unclaimed && s.Population > 0);
+        var last = staged.States.FindLastIndex(s => !s.Unclaimed && s.Population > 0);
+        Check(last - first >= 64 && staged.Population.IsStateExposed(first) && staged.Population.IsStateExposed(last),
+            "two distant regions expose legacy population lists");
+        var previous = Campaign.StageOverdueOverride;
+        try
+        {
+            Campaign.StageOverdueOverride = static () => true;
+            using var cycle = DemographicCycle.Stages(staged).GetEnumerator();
+            while (staged.Population.IsStateExposed(first) && cycle.MoveNext()) { }
+            Check(!staged.Population.IsStateExposed(first) && staged.Population.IsStateExposed(last)
+                && staged.States[first].LastDemographyDay == -1, "overdue flush yields before scanning the whole world");
+            // The second campaign must not clear or replace the suspended iterator's work list.
+            Campaign.StageOverdueOverride = static () => false;
+            using var other = DemographicCycle.Stages(eager).GetEnumerator();
+            Check(!other.MoveNext(), "demography does not yield with budget left");
+            Campaign.StageOverdueOverride = static () => true;
+            while (cycle.MoveNext()) { }
+        }
+        finally
+        {
+            Campaign.StageOverdueOverride = previous;
+        }
+        Check(staged.States[first].LastDemographyDay == 0 && staged.States[last].LastDemographyDay == 0
+            && CampaignFingerprint.Of(staged) == CampaignFingerprint.Of(eager),
+            "interleaved bounded and eager demographic cycles finish with identical worlds");
     }
 
     private static void TestSoaLazySyncAndBdf3RoundTrip()

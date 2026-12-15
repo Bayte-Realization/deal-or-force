@@ -154,29 +154,26 @@ public static partial class AiStatecraft
         var controllers = campaign.ProvinceController;
         if (topology is null || controllers is null || budget <= 0f) yield break;
 
-        var anyCandidate = HasOccupiedClaimable(campaign, war, nation, topology, controllers);
-        if (!anyCandidate)
-        {
-            // There is no enemy ground to take - the winner may be standing on ten provinces
-            // and every one of them its own, retaken. That is a settlement with no land in
-            // it, not the absence of a settlement: an indemnity, a truce and the rest are
-            // still on the table and still paid for out of the same war score.
-            //
-            // Returning here without writing them was how a country that won a defensive war
-            // signed a piece of paper with nothing on it.
-            WriteTerms(campaign, nation, war, ledger, demand, budget);
-            yield break;
-        }
+        budget = Math.Min(budget, ledger.Budget);
+        if (budget <= 0f) yield break;
+        var held = HasOccupiedClaimable(campaign, war, nation, topology, controllers);
         if (Campaign.StageOverdue()) yield return 0;
 
         // Region by region, from the border outwards, and settled so neither side is left in
         // pieces (PeaceShape). The province-by-province greedy that stood here wrote treaties out
         // of wherever the front had stopped, then rounded them into whole regions - no cuts
         // inside a region, and a patchwork of regions dropped anywhere in the loser's country.
-        PeaceShape.Write(campaign, nation, war, ledger, demand, budget);
+        if (held) PeaceShape.Write(campaign, nation, war, ledger, demand, budget);
         if (Campaign.StageOverdue()) yield return 0;
 
-        WriteTerms(campaign, nation, war, ledger, demand, budget);
+        if (!war.CivilConflict && !WarAims.IsRebel(nation) && !nation.IsHuman &&
+            (war.IsAttacking(nation.Id) ? war.WarScore : -war.WarScore) > 0f)
+        {
+            NegotiateBorders(campaign, nation, war, ledger, demand, budget);
+            if (Campaign.StageOverdue()) yield return 0;
+            WriteNegotiatedTerms(campaign, nation, war, ledger, demand, budget);
+        }
+        else WriteTerms(campaign, nation, war, ledger, demand, budget);
     }
 
     /// <summary>

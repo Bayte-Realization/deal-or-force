@@ -726,11 +726,12 @@ public static partial class AiStatecraft
             foreach (var _ in WriteDemandStages(campaign, nation, war, ledger, demand, treatyBudget))
                 yield return 0;
             if (Campaign.StageOverdue()) yield return 0;
-            ConsiderSubjugation(campaign, nation, war, ledger, demand, treatyBudget);
+            if (demand.BeneficiaryId == -1 && !war.Limited && !war.Stalled)
+                ConsiderSubjugation(campaign, nation, war, ledger, demand, treatyBudget);
             if (Campaign.StageOverdue()) yield return 0;
         }
 
-        if (demand.Provinces.Count == 0 && demand.Subjugate.Length == 0)
+        if (demand.IsEmpty)
         {
             // Ahead on points and holding none of their ground. A country in that position
             // does not stop - it pushes, because stopping converts a war it is winning into

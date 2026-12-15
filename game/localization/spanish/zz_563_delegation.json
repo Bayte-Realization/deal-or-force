@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "El estado mayor gestiona la leva y los reemplazos",
+  "staff.recruit.off": "Delegar reclutamiento y reemplazos",
+  "staff.recruit.detail": "El estado mayor recluta y repone bajas dentro del presupuesto. Para reducir efectivos necesita un permiso aparte.",
+  "staff.release.on": "Desmovilización en tiempo de paz autorizada",
+  "staff.release.off": "Autorizar desmovilización en tiempo de paz",
+  "staff.release.detail": "En tiempo de paz se pueden reducir los efectivos sobrantes que el erario no pueda costear. Este permiso empieza desactivado, incluso en partidas antiguas.",
+  "staff.treasury.detail": "Si hay dificultades financieras, el Tesoro puede pedir préstamos y reestructurar la deuda.",
+  "staff.backing.detail": "Para apoyar movimientos en el extranjero debes delegar tanto inteligencia como las decisiones del gabinete.",
+  "staff.command.detail": "Incluye la formación, la elección de doctrinas y la gestión de grupos aislados.",
+  "staff.all.detail": "Delegarlo todo permite también la desmovilización en tiempo de paz. Puedes revocar ese permiso por separado."
+}

@@ -1,0 +1,5 @@
+day,year,era,stage_p10,stage_p50,stage_p90,norms,population_bn,gdp_per_head,literacy,urban,countries,independent,colonial_population,elections,mobilisation,unit_generations,wars_open,wars_started,annexations,colonies,peace_terms,forced_eras,day_ms,alloc_kb_day,save_kb,heap_mb
+0,1986,late_cold_war,-,-,-,-,4.922,3420,0.709,0.417,224,181,-,0.866,0.0059,-,22,0,0,-,-,0,-,-,2738,323.4
+365,1987,late_cold_war,-,-,-,-,4.907,3425,0.722,0.416,216,178,-,0.861,0.0070,-,10,14,19,-,-,0,121.90,1746.4,6599,456.1
+730,1988,late_cold_war,-,-,-,-,4.940,3448,0.727,0.415,213,172,-,0.854,0.0072,-,7,11,7,-,-,0,75.37,1202.0,7763,381.3
+800,1988,globalisation,-,-,-,-,4.942,3443,0.727,0.415,214,171,-,0.850,0.0073,-,5,0,1,-,-,0,83.11,1389.4,8016,445.0

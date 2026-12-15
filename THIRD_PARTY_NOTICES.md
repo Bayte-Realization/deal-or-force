@@ -14,7 +14,7 @@ permits unrestricted reuse of the project's own artwork and audio as stated in
 
 ## Engine, Physics & .NET Runtimes
 
-### Godot Engine 4.8 (`Godot.NET.Sdk/4.8.0-rc.1`)
+### Godot Engine 4.8 (`Godot.NET.Sdk/4.8.0`)
 - **Authors**: Juan Linietsky, Ariel Manzur, and the Godot Engine contributors
 - **Website**: https://godotengine.org · https://github.com/godotengine/godot
 - **Licence**: MIT License (`Copyright (c) 2014-present Godot Engine contributors`, `Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur`)
@@ -58,6 +58,15 @@ SOFTWARE.
 ```
 
 ---
+
+## NVIDIA Image Scaling SDK 1.0.3
+
+The map uses the SDR NVScaler algorithm and the FP32 filter banks from
+[NVIDIA Image Scaling SDK 1.0.3](https://github.com/NVIDIAGameWorks/NVIDIAImageScaling/tree/35e13ba316c98eeecf16f37eae70ce88019911f6/NIS).
+The Godot port uses a CanvasItem fragment shader and keeps the HUD at screen resolution.
+Copyright (c) 2022 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+The [MIT licence](game/shaders/nis-license.md) accompanies the shader.
+The repository includes the [original SDK files](third-party/nis).
 
 ## Performance, Spatial, Data & Compression Libraries (Shipping Game & Launcher)
 
@@ -359,37 +368,21 @@ DEALINGS IN THE FONT SOFTWARE.
 
 ## Flags
 
-`game/gfx/flags/**` comes from Wikimedia Commons. Every file is listed in
-[game/gfx/CREDITS.md](game/gfx/CREDITS.md) with its source, its licence and its author.
-As of writing, 632 flags:
+See [the image credits and licence links](game/gfx/CREDITS.md) for individual
+artists, source files, PNG conversions and terms. Distribute that file alongside
+the artwork. Keep the credited licence on adaptations where share-alike applies.
+See [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-| Licence | Files | What it means here |
-|---|---:|---|
-| Public domain | 457 | no conditions |
-| CC0 | 41 | no conditions |
-| CC BY 3.0 | 3 | attribution required |
-| CC BY 4.0 | 3 | attribution required |
-| CC BY-SA 2.5 | 16 | attribution **and** share-alike |
-| CC BY-SA 3.0 | 58 | attribution **and** share-alike |
-| CC BY-SA 4.0 | 54 | attribution **and** share-alike |
+The historical collection also includes original geometric interpretations in
+`game/common/flag_designs`. A historical motif and the artist's rendition have
+separate provenance. Reusing an existing PNG under a different in-game name
+does not change its terms.
 
-The 128 share-alike files keep their own licence: share-alike is a copyleft condition, an
-adapted file stays under the same licence, and resampling one to the game's flag height is
-an adaptation. Keep the original credits and licence links with redistributed files.
-
-All of these permit commercial use, so none of them stands in the way of a paid release.
-What they require is that the credits file ships with the game and stays accurate.
-
-Not every flag is in that table yet, and it is better written down than discovered:
-
-- the 263 national flags, `flag_<iso>.png`, were rendered from the public-domain SVGs
-  Wikipedia serves for each country's flag when the flags were first added. They are
-  public domain, but `CREDITS.md` does not list them file by file yet;
-- the 89 people's flags in the second table of `CREDITS.md` are copies of a state flag and
-  carry that flag's terms;
-- 21 variants (`*_protectorate`, `*_at_war`, a few ideology and formable flags) have no
-  source recorded. Until one is, treat them as unverified: replace or credit them before a
-  commercial release.
+Coverage is incomplete. Earlier inventories describe national flags rendered
+from Wikipedia SVGs as a group. Many lack source and licence records per file.
+Some regional images duplicate those pictures, and some political variants
+still need provenance checks. Verify those files before commercial distribution.
 
 ---
 

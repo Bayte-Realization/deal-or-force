@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Threading;
 
 namespace DealOrForce.Simulation;
 
@@ -256,17 +257,25 @@ public static class ProductionChains
     /// <summary>Back to what the game ships, before any mod is read.</summary>
     public static void ResetCatalog(List<string> errors = null)
     {
-        _catalogVersion++;
-        Regional.Clear();
-        National.Clear();
-        ProductionMethods.ResetCatalog();
+        lock (CatalogSync)
+        {
+            Volatile.Write(ref _compiledSnap, null);
+            Regional.Clear();
+            National.Clear();
+            UsedBuildingsStaffed.Clear();
+            UsedBuildingsRaw.Clear();
+            UsedDeposits.Clear();
+            ProductionMethods.ResetCatalog();
 
-        foreach (var document in GameDataLoader.DataDocuments("common", "production"))
-            using (document)
-                Merge(document.RootElement, errors);
+            foreach (var document in GameDataLoader.DataDocuments("common", "production"))
+                using (document)
+                    MergeLocked(document.RootElement, errors, bumpVersion: false);
 
-        if (RecipeCount == 0)
-            errors?.Add("common/production describes no recipes, so nothing in the world is made.");
+            if (RecipeCount == 0)
+                errors?.Add("common/production describes no recipes, so nothing in the world is made.");
+
+            PublishCatalogVersionLocked();
+        }
     }
 
     /// <summary>
@@ -277,11 +286,20 @@ public static class ProductionChains
     /// </summary>
     public static void Merge(JsonElement root, List<string> errors = null)
     {
-        _catalogVersion++;
+        lock (CatalogSync)
+        {
+            MergeLocked(root, errors, bumpVersion: true);
+        }
+    }
+
+    private static void MergeLocked(JsonElement root, List<string> errors, bool bumpVersion)
+    {
+        Volatile.Write(ref _compiledSnap, null);
         EnsureSlotCapacity();
         if (root.ValueKind != JsonValueKind.Object)
         {
             errors?.Add("Production recipes must be an object keyed by recipe ID.");
+            if (bumpVersion) PublishCatalogVersionLocked();
             return;
         }
         foreach (var entry in root.EnumerateObject())
@@ -334,6 +352,8 @@ public static class ProductionChains
                                 if (!UsedBuildingsRaw.Contains(kind)) UsedBuildingsRaw.Add(kind);
                             }
                         }
+
+        if (bumpVersion) PublishCatalogVersionLocked();
     }
 
     /// <summary>
@@ -628,11 +648,11 @@ public static class ProductionChains
 
         if (prepared is not null && (!ReferenceEquals(prepared.Nation, nation) || prepared.Recipes != Regional.Count))
             prepared = null;
-        var gross = Run(Regional, nation, slots, allocation, prepared, defines);
+        var gross = Run(Regional, nation, slots, out var intermediateBurn, allocation, prepared, defines);
         if (nation is not null && nation.ActiveProductionMethods is { Count: > 0 })
             gross += ProductionMethods.ApplyRegionMethodDeltas(nation, state, outputFactor, defines);
         state.RegionalOutputValue = gross;
-        state.RegionalIntermediateBurn = ComputeIntermediateBurn(Regional, nation, slots);
+        state.RegionalIntermediateBurn = intermediateBurn;
     }
 
     /// <summary>
@@ -659,9 +679,9 @@ public static class ProductionChains
         slots[SlotIncome] = nation is not null && float.IsFinite(nation.IncomeFactor) && nation.IncomeFactor > 0f ? nation.IncomeFactor : 1f;
 
         var hasMethods = nation is not null && nation.ActiveProductionMethods is { Count: > 0 };
+        var scale = new EconomyValueAdded.BuildingScale(state, _defines);
         foreach (var kind in UsedBuildingsRaw)
-            slots[FixedSlots + BuildingKinds + kind] = EconomyValueAdded.EffectiveBuildingUnits(
-                state, (BuildingKind)kind, Count((BuildingKind)kind), _defines);
+            slots[FixedSlots + BuildingKinds + kind] = scale.EffectiveUnits((BuildingKind)kind, Count((BuildingKind)kind));
         foreach (var kind in UsedBuildingsStaffed)
         {
             var methodFactor = hasMethods ? ProductionMethods.EffectiveOutputFactor(nation, (BuildingKind)kind) : 1f;
@@ -672,12 +692,9 @@ public static class ProductionChains
 
         // Read straight from the region (with regional diminishing returns) rather than from the table,
         // because the two compound factors below are built out of them whether or not any recipe named them.
-        var infrastructure = EconomyValueAdded.EffectiveBuildingUnits(
-            state, BuildingKind.Infrastructure, Count(BuildingKind.Infrastructure), _defines);
-        var extraction = EconomyValueAdded.EffectiveBuildingUnits(
-            state, BuildingKind.ExtractionIndustry, Count(BuildingKind.ExtractionIndustry), _defines);
-        var agriculture = EconomyValueAdded.EffectiveBuildingUnits(
-            state, BuildingKind.Agriculture, Count(BuildingKind.Agriculture), _defines);
+        var infrastructure = scale.EffectiveUnits(BuildingKind.Infrastructure, Count(BuildingKind.Infrastructure));
+        var extraction = scale.EffectiveUnits(BuildingKind.ExtractionIndustry, Count(BuildingKind.ExtractionIndustry));
+        var agriculture = scale.EffectiveUnits(BuildingKind.Agriculture, Count(BuildingKind.Agriculture));
         var extractionMethod = hasMethods
             ? ProductionMethods.EffectiveOutputFactor(nation, BuildingKind.ExtractionIndustry)
             : 1f;
@@ -811,10 +828,10 @@ public static class ProductionChains
         slots[SlotGdp] = nation.Gdp;
         slots[SlotProductionCapacity] = ProductionCapacity.Of(nation);
         slots[SlotArmsProductivity] = M.Clamp(nation.Productivity, 0.55f, 1.55f);
-        Run(National, nation, slots, null, null, defines);
+        Run(National, nation, slots, out _, null, null, defines);
     }
 
-    private static float Run(List<Recipe> recipes, Nation nation, float[] slots, ProductionAllocation allocation = null,
+    private static float Run(List<Recipe> recipes, Nation nation, float[] slots, out float intermediateBurn, ProductionAllocation allocation = null,
         RegionFactors prepared = null, Defines defines = null)
     {
         // Production lines, worked out here because this is the one place every recipe of a
@@ -829,6 +846,8 @@ public static class ProductionChains
         var militarySlot = StaffedSlot(BuildingKind.ArmsIndustry);
         var militaryBase = applyLines ? slots[militarySlot] : 0f;
         var grossValue = 0f;
+        var regional = ReferenceEquals(recipes, Regional);
+        intermediateBurn = 0f;
 
         for (var index = 0; index < recipes.Count; index++)
         {
@@ -870,8 +889,26 @@ public static class ProductionChains
             }
             // Input recipes describe all working factories, not a production line for
             // that input. Assigning machinery must not erase their coal/iron demand.
-            if (recipe.Demand.Length > 0)
+            if (recipe.Demand.Length == 0) continue;
+            if (!regional)
+            {
                 quote.Demand += MathF.Max(0f, recipe.Sum(recipe.Demand, slots));
+                continue;
+            }
+
+            // Share the prepared quote and the exact term values with regional GDP.
+            // Clamp total demand once, but intermediate inputs individually, in recipe order.
+            var demand = 0f;
+            var units = 0f;
+            foreach (var term in recipe.Demand)
+            {
+                var amount = term.Of(slots);
+                demand += amount;
+                if (term.IsIntermediateInput) units += MathF.Max(0f, amount);
+            }
+            quote.Demand += MathF.Max(0f, demand);
+            var price = MathF.Max(0f, quote.Price);
+            if (price > 0f) intermediateBurn += units * price;
         }
         return MathF.Max(0f, grossValue);
     }
@@ -941,6 +978,328 @@ public static class ProductionChains
     private static Commodity[][] _inputsByGood;
     private static int _inputsVersion = -1;
     private static int _catalogVersion;
+    private static readonly object CatalogSync = new();
+    private static CompiledCatalogSnapshot _compiledSnap;
+
+    internal static int CatalogVersion => Volatile.Read(ref _catalogVersion);
+    internal static int CurrentSlotCount => SlotCount;
+    internal static int RegionalRecipeCount => Regional.Count;
+
+    internal sealed class CompiledCatalogSnapshot
+    {
+        public int Version;
+        public bool IsNativeCompatible;
+        public string FallbackReason = "";
+        public int SlotCount;
+        public int BuildingKinds;
+        public int CommodityKinds;
+        public ushort[] UsedRaw = Array.Empty<ushort>();
+        public ushort[] UsedStaffed = Array.Empty<ushort>();
+        public ushort[] UsedDeposits = Array.Empty<ushort>();
+        public ushort[] RegionalGoods = Array.Empty<ushort>();
+        public bool[] GoodNeedsSupplyResponse = Array.Empty<bool>();
+        public Kernels.NativeProductionStage.CompiledRecipeDesc[] RegionalRecipes = Array.Empty<Kernels.NativeProductionStage.CompiledRecipeDesc>();
+        public Kernels.NativeProductionStage.CompiledRecipeDesc[] NationalRecipes = Array.Empty<Kernels.NativeProductionStage.CompiledRecipeDesc>();
+        public Kernels.NativeProductionStage.CompiledTermDesc[] Terms = Array.Empty<Kernels.NativeProductionStage.CompiledTermDesc>();
+        public ushort[] TermFactors = Array.Empty<ushort>();
+        public Kernels.NativeProductionStage.CompiledGoodFloor[] Needs = Array.Empty<Kernels.NativeProductionStage.CompiledGoodFloor>();
+        public Kernels.NativeProductionStage.CompiledGoodFloor[] Shortfalls = Array.Empty<Kernels.NativeProductionStage.CompiledGoodFloor>();
+    }
+
+    private static void PublishCatalogVersionLocked()
+    {
+        // Writers have already invalidated the old snapshot under CatalogSync.
+        // Compile at first use only, so C#-only worlds pay no native catalog cost.
+        Interlocked.Increment(ref _catalogVersion);
+    }
+
+    internal static CompiledCatalogSnapshot GetCompiledSnapshot()
+    {
+        var snap = Volatile.Read(ref _compiledSnap);
+        if (snap is not null && snap.Version == Volatile.Read(ref _catalogVersion))
+            return snap;
+
+        lock (CatalogSync)
+        {
+            var ver = Volatile.Read(ref _catalogVersion);
+            snap = _compiledSnap;
+            if (snap is not null && snap.Version == ver)
+                return snap;
+
+            snap = BuildCompiledSnapshotLocked(ver);
+            Volatile.Write(ref _compiledSnap, snap);
+            return snap;
+        }
+    }
+
+    /// <summary>
+    /// Internal test hook to verify pre-u16 bounds validation on oversized mod expressions
+    /// without permanently mutating the live recipe lists.
+    /// </summary>
+    internal static CompiledCatalogSnapshot CompileSyntheticOverflowForTest(int factorCount, int overrideSlotCount = 0)
+    {
+        var factors = new int[factorCount];
+        var recipe = new Recipe
+        {
+            Id = "test_overflow",
+            Good = Commodity.Food,
+            Output = new[] { new Term(factors, 1f) }
+        };
+        return BuildCompiledSnapshotFromLists(
+            ver: CatalogVersion + 1,
+            slotCount: overrideSlotCount > 0 ? overrideSlotCount : SlotCount,
+            buildingKinds: BuildingKinds,
+            commodityKinds: CommodityKinds,
+            usedRawList: Array.Empty<int>(),
+            usedStaffedList: Array.Empty<int>(),
+            usedDepList: Array.Empty<Commodity>(),
+            regionalList: new[] { recipe },
+            nationalList: Array.Empty<Recipe>());
+    }
+
+    private static CompiledCatalogSnapshot BuildCompiledSnapshotLocked(int ver) =>
+        BuildCompiledSnapshotFromLists(ver, SlotCount, BuildingKinds, CommodityKinds,
+            UsedBuildingsRaw, UsedBuildingsStaffed, UsedDeposits, Regional, National);
+
+    private static CompiledCatalogSnapshot BuildCompiledSnapshotFromLists(
+        int ver, int slotCount, int buildingKinds, int commodityKinds,
+        IReadOnlyList<int> usedRawList, IReadOnlyList<int> usedStaffedList, IReadOnlyList<Commodity> usedDepList,
+        IReadOnlyList<Recipe> regionalList, IReadOnlyList<Recipe> nationalList)
+    {
+        CompiledCatalogSnapshot Incompatible(string reason) => new()
+        {
+            Version = ver,
+            IsNativeCompatible = false,
+            FallbackReason = reason,
+            SlotCount = slotCount,
+            BuildingKinds = buildingKinds,
+            CommodityKinds = commodityKinds
+        };
+
+        const int MaxFlatEntries = 1_000_000;
+        if (slotCount <= 0 || slotCount > Kernels.NativeProductionStage.MaxNativeSlotCount || slotCount > ushort.MaxValue)
+            return Incompatible("slot_count_out_of_range");
+        if (buildingKinds <= 0 || buildingKinds > ushort.MaxValue)
+            return Incompatible("building_kinds_out_of_range");
+        if (commodityKinds <= 0 || commodityKinds > ushort.MaxValue)
+            return Incompatible("commodity_kinds_out_of_range");
+        if (regionalList.Count > ushort.MaxValue || nationalList.Count > ushort.MaxValue)
+            return Incompatible("recipe_count_exceeds_u16");
+
+        var usedRaw = new ushort[usedRawList.Count];
+        for (var i = 0; i < usedRawList.Count; i++)
+        {
+            var k = usedRawList[i];
+            if ((uint)k >= (uint)buildingKinds) return Incompatible("used_raw_index_out_of_range");
+            usedRaw[i] = (ushort)k;
+        }
+        var usedStaffed = new ushort[usedStaffedList.Count];
+        for (var i = 0; i < usedStaffedList.Count; i++)
+        {
+            var k = usedStaffedList[i];
+            if ((uint)k >= (uint)buildingKinds) return Incompatible("used_staffed_index_out_of_range");
+            usedStaffed[i] = (ushort)k;
+        }
+        var usedDeposits = new ushort[usedDepList.Count];
+        for (var i = 0; i < usedDepList.Count; i++)
+        {
+            var g = (int)usedDepList[i];
+            if ((uint)g >= (uint)commodityKinds) return Incompatible("used_deposit_index_out_of_range");
+            usedDeposits[i] = (ushort)g;
+        }
+
+        var terms = new List<Kernels.NativeProductionStage.CompiledTermDesc>(256);
+        var termFactors = new List<ushort>(512);
+        var needs = new List<Kernels.NativeProductionStage.CompiledGoodFloor>(64);
+        var shortfalls = new List<Kernels.NativeProductionStage.CompiledGoodFloor>(32);
+        var goodNeedsSr = new bool[commodityKinds];
+
+        bool TryCompileList(IReadOnlyList<Recipe> list,
+            out Kernels.NativeProductionStage.CompiledRecipeDesc[] compiled,
+            out string failReason)
+        {
+            compiled = new Kernels.NativeProductionStage.CompiledRecipeDesc[list.Count];
+            failReason = "";
+            for (var ri = 0; ri < list.Count; ri++)
+            {
+                var r = list[ri];
+                var rg = (int)r.Good;
+                if ((uint)rg > ushort.MaxValue)
+                {
+                    failReason = "recipe_good_exceeds_u16";
+                    return false;
+                }
+                if (r.Output.Length > ushort.MaxValue || r.Demand.Length > ushort.MaxValue ||
+                    r.Needs.Length > ushort.MaxValue || r.Shortfall.Length > ushort.MaxValue)
+                {
+                    failReason = "recipe_clause_length_exceeds_u16";
+                    return false;
+                }
+
+                var outStart = (uint)terms.Count;
+                for (var ti = 0; ti < r.Output.Length; ti++)
+                {
+                    var t = r.Output[ti];
+                    if (t.Factors is null || t.Factors.Length > ushort.MaxValue)
+                    {
+                        failReason = "term_factors_length_exceeds_u16";
+                        return false;
+                    }
+                    if (terms.Count >= MaxFlatEntries || termFactors.Count + t.Factors.Length > MaxFlatEntries)
+                    {
+                        failReason = "flat_term_limit_exceeded";
+                        return false;
+                    }
+                    var fStart = (uint)termFactors.Count;
+                    for (var fi = 0; fi < t.Factors.Length; fi++)
+                    {
+                        var slot = t.Factors[fi];
+                        if ((uint)slot >= (uint)slotCount)
+                        {
+                            failReason = "term_factor_slot_out_of_range";
+                            return false;
+                        }
+                        termFactors.Add((ushort)slot);
+                    }
+                    terms.Add(new Kernels.NativeProductionStage.CompiledTermDesc
+                    {
+                        Weight = t.Weight,
+                        FacStart = fStart,
+                        FacLen = (ushort)t.Factors.Length,
+                        IsIntermediate = t.IsIntermediateInput ? (byte)1 : (byte)0
+                    });
+                }
+                var outEnd = (uint)terms.Count;
+
+                var demStart = (uint)terms.Count;
+                for (var ti = 0; ti < r.Demand.Length; ti++)
+                {
+                    var t = r.Demand[ti];
+                    if (t.Factors is null || t.Factors.Length > ushort.MaxValue)
+                    {
+                        failReason = "term_factors_length_exceeds_u16";
+                        return false;
+                    }
+                    if (terms.Count >= MaxFlatEntries || termFactors.Count + t.Factors.Length > MaxFlatEntries)
+                    {
+                        failReason = "flat_term_limit_exceeded";
+                        return false;
+                    }
+                    var fStart = (uint)termFactors.Count;
+                    for (var fi = 0; fi < t.Factors.Length; fi++)
+                    {
+                        var slot = t.Factors[fi];
+                        if ((uint)slot >= (uint)slotCount)
+                        {
+                            failReason = "term_factor_slot_out_of_range";
+                            return false;
+                        }
+                        termFactors.Add((ushort)slot);
+                    }
+                    terms.Add(new Kernels.NativeProductionStage.CompiledTermDesc
+                    {
+                        Weight = t.Weight,
+                        FacStart = fStart,
+                        FacLen = (ushort)t.Factors.Length,
+                        IsIntermediate = t.IsIntermediateInput ? (byte)1 : (byte)0
+                    });
+                }
+                var demEnd = (uint)terms.Count;
+
+                var needStart = (uint)needs.Count;
+                if (needs.Count + r.Needs.Length > MaxFlatEntries)
+                {
+                    failReason = "flat_needs_limit_exceeded";
+                    return false;
+                }
+                for (var ni = 0; ni < r.Needs.Length; ni++)
+                {
+                    var ng = (int)r.Needs[ni].Good;
+                    if ((uint)ng > ushort.MaxValue)
+                    {
+                        failReason = "need_good_exceeds_u16";
+                        return false;
+                    }
+                    needs.Add(new Kernels.NativeProductionStage.CompiledGoodFloor
+                    {
+                        Good = (ushort)ng,
+                        Floor = r.Needs[ni].Floor
+                    });
+                }
+                var needEnd = (uint)needs.Count;
+
+                var sfStart = (uint)shortfalls.Count;
+                if (shortfalls.Count + r.Shortfall.Length > MaxFlatEntries)
+                {
+                    failReason = "flat_shortfalls_limit_exceeded";
+                    return false;
+                }
+                for (var si = 0; si < r.Shortfall.Length; si++)
+                {
+                    var sg = (int)r.Shortfall[si].Good;
+                    if ((uint)sg > ushort.MaxValue)
+                    {
+                        failReason = "shortfall_good_exceeds_u16";
+                        return false;
+                    }
+                    shortfalls.Add(new Kernels.NativeProductionStage.CompiledGoodFloor
+                    {
+                        Good = (ushort)sg,
+                        Floor = r.Shortfall[si].Floor
+                    });
+                }
+                var sfEnd = (uint)shortfalls.Count;
+
+                if (r.Output.Length > 0 && r.Shortfall.Length == 0 && (uint)rg < (uint)goodNeedsSr.Length)
+                    goodNeedsSr[rg] = true;
+
+                compiled[ri] = new Kernels.NativeProductionStage.CompiledRecipeDesc
+                {
+                    Good = (ushort)rg,
+                    OutStart = outStart,
+                    OutEnd = outEnd,
+                    DemStart = demStart,
+                    DemEnd = demEnd,
+                    NeedStart = needStart,
+                    NeedEnd = needEnd,
+                    ShortfallStart = sfStart,
+                    ShortfallEnd = sfEnd
+                };
+            }
+            return true;
+        }
+
+        if (!TryCompileList(regionalList, out var regCompiled, out var regErr))
+            return Incompatible(regErr);
+        if (!TryCompileList(nationalList, out var natCompiled, out var natErr))
+            return Incompatible(natErr);
+
+        var regGoodSet = new HashSet<ushort>();
+        for (var i = 0; i < regionalList.Count; i++)
+            regGoodSet.Add((ushort)regionalList[i].Good);
+        var regGoods = new ushort[regGoodSet.Count];
+        regGoodSet.CopyTo(regGoods);
+
+        return new CompiledCatalogSnapshot
+        {
+            Version = ver,
+            IsNativeCompatible = true,
+            SlotCount = slotCount,
+            BuildingKinds = buildingKinds,
+            CommodityKinds = commodityKinds,
+            UsedRaw = usedRaw,
+            UsedStaffed = usedStaffed,
+            UsedDeposits = usedDeposits,
+            RegionalGoods = regGoods,
+            GoodNeedsSupplyResponse = goodNeedsSr,
+            RegionalRecipes = regCompiled,
+            NationalRecipes = natCompiled,
+            Terms = terms.ToArray(),
+            TermFactors = termFactors.ToArray(),
+            Needs = needs.ToArray(),
+            Shortfalls = shortfalls.ToArray()
+        };
+    }
 
     /// <summary>
     /// How much of an input actually turned up, floored so that a chain starved of one thing

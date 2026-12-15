@@ -119,11 +119,19 @@ public static class SpriteCatalog
     /// mod or a player replacing exactly that flag. Its path is not a file but a
     /// <see cref="FlagDesignCatalog.TexturePrefix"/> address the interface draws.
     /// </summary>
-    public static Sprite Get(string name) =>
-        FlagDesignCatalog.Has(name) ? new Sprite(FlagDesignCatalog.TexturePrefix + name, "", 1)
-        : !string.IsNullOrEmpty(name) && Volatile.Read(ref _state).Sprites.TryGetValue(name, out var sprite)
-            ? sprite
-            : default;
+    public static Sprite Get(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return default;
+        var painted = Volatile.Read(ref _state).Sprites.TryGetValue(name, out var sprite);
+        if (!FlagDesignCatalog.Has(name)) return sprite;
+        if (painted && FlagDesignCatalog.IsShipped(name) &&
+            !sprite.Texture.StartsWith("res://game/", StringComparison.OrdinalIgnoreCase)) return sprite;
+        return new Sprite(FlagDesignCatalog.TexturePrefix + name, "", 1);
+    }
+
+    public static FlagDesign ActiveDesign(string name) =>
+        FlagDesignCatalog.Has(name) && TextureOf(name).StartsWith(FlagDesignCatalog.TexturePrefix, StringComparison.Ordinal)
+            ? FlagDesignCatalog.Find(name) : null;
 
     /// <summary>
     /// The path for a sprite, or the fallback when nothing declares it. Call sites pass the

@@ -1,0 +1,16 @@
+{
+  "editor.map.capital": "Marcar a capital no mapa",
+  "editor.map.recipient": "Escolher destinatário no mapa",
+  "editor.map.country": "Selecione um país no mapa para editá-lo.",
+  "editor.map.toggle": "Selecione uma região para adicionar ou remover. Selecione novamente para desfazer.",
+  "editor.map.receive_hint": "Escolha o país que receberá as regiões.",
+  "editor.map.capital_hint": "Marque a posição da capital no mapa. O nome digitado será mantido.",
+  "editor.blank.new": "Mundo vazio",
+  "editor.blank.add_country": "Adicionar país",
+  "editor.blank.add_region": "Adicionar região",
+  "editor.blank.start": "O mapa e a data serão mantidos. Dê um nome ao primeiro país e à sua região e pinte as províncias no mapa.",
+  "editor.blank.paint": "Antes de salvar, pinte pelo menos uma província em cada região.",
+  "editor.blank.invalid": "Insira os dois nomes e um código exclusivo de 3 a 8 letras latinas ou dígitos. Comece com uma letra.",
+  "editor.blank.discard": "Criar um mundo vazio? As alterações não salvas deste rascunho serão perdidas. Os cenários salvos não serão alterados.",
+  "editor.map.projection": "Globo / mapa"
+}

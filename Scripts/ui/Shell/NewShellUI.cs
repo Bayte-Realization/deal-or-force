@@ -116,6 +116,7 @@ public partial class DealOrForceGame
         ctx.ResolveFlag = FlagTexture;
         ctx.BuildLeaderPortrait = BuildLeaderPortraitBadge;
         ctx.OpenScreen = OpenScreen;
+        ctx.OpenPoliticalCareers = OpenCareersFor;
         ctx.ToggleScreen = ToggleCampaignScreen;
         ctx.SetMapMode = mode => { _globe?.SetMapMode(mode); RefreshNewShell(force: true); };
         ctx.ToggleProjection = () => { ToggleProjection(); RefreshNewShell(force: true); };
@@ -154,7 +155,8 @@ public partial class DealOrForceGame
         ctx.CanReadCampaignLive = () => _campaign is not null && (!_simRunner.IsActive || !ReferenceEquals(_simRunner.Campaign, _campaign) || _campaign.AccessGate.IsHeldByCurrentThread);
         ctx.OpenNuclearStrikeTarget = (targetNation, targetRegion, targetArmy) =>
             OpenNuclearStrikeReview(targetArmy is null, targetNation, targetRegion, targetArmy);
-        ctx.DelegatePortfolio = DelegatePortfolio;
+        ctx.DelegatePortfolio = (id, value) => SubmitStaffOrders(id, value, refreshShell: false);
+        ctx.DelegateAllPortfolios = value => SubmitStaffOrders(null, value, refreshShell: false);
         ctx.OpenDoctrineScreen = OpenDoctrineScreen;
         ctx.OpenDiplomacyFor = nation =>
         {

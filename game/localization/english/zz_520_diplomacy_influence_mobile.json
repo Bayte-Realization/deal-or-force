@@ -1,0 +1,12 @@
+{
+  "dip.page.influence": "Influence",
+  "dip.mobile.pane_list": "Countries",
+  "dip.mobile.pane_dossier": "Dossier",
+  "dip.mobile.pane_actions": "Actions",
+  "dip.influence.disabled": "Foreign influence is disabled in this world.",
+  "dip.influence.movement_empty": "Movements and non-state actors cannot hold or receive foreign influence.",
+  "dip.influence.no_stakes_yet": "No foreign power holds influence here yet.",
+  "dip.influence.outgoing_header": "Outgoing influence",
+  "dip.influence.outgoing_none": "You do not hold influence or run programmes in any foreign country yet.",
+  "dip.influence.foreign_none": "No foreign power currently holds influence in your country."
+}

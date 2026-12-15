@@ -91,6 +91,11 @@ public static partial class AiStatecraft
         if (campaign is null || nation is null || nation.Gdp <= 0f || !float.IsFinite(nation.Gdp)) return;
         var fiscal = AiFiscalPolicy.Assess(campaign, nation, campaign.Defines.AiTreasuryFloor);
         if (fiscal.Reason == AiFiscalReason.InvalidAccounts) { Count("treasury_invalid_accounts"); return; }
+        if (PoliticalCareers.Mandate(campaign, nation) is { Active: true, Goal: "debt" } && !AiFiscalPolicy.AtWar(campaign, nation))
+        {
+            PoliticalMandates.PayDownDebt(campaign, nation, fiscal);
+            fiscal = AiFiscalPolicy.Assess(campaign, nation, campaign.Defines.AiTreasuryFloor);
+        }
         var month = new TreasuryMonth(campaign, nation, fiscal);
         month.Run();
         Count("treasury_month_" + nation.TreasuryAim);
@@ -200,6 +205,9 @@ public static partial class AiStatecraft
                 _aim = -MathF.Min(spending * spendDownCap, (_nation.Treasury - comfort) / 130f);
                 _aimKey = _aim < -spending * 0.005f ? "spend_down" : "steady";
             }
+            if (!_atWar && !_unrest && PoliticalMandates.ProtectBalance(_campaign, _nation) &&
+                _aim < spending * .02f)
+                (_aim, _aimKey) = (spending * .02f, "steady");
             _tolerance = spending * 0.01f;
         }
 

@@ -292,7 +292,7 @@ public sealed partial class GlobePresentation
     }
 
     /// <summary>What a region's badge says now: what it is known for, or its richest deposit, and its signs.</summary>
-    private void FillRegionBadge(RegionBadge badge, ScenarioState state, Dictionary<int, int> projects, float iconSize, int fontSize, float signSize)
+    private void FillRegionBadge(RegionBadge badge, ScenarioState state, Dictionary<int, int> projects, float iconSize, Font font, int fontSize, float signSize)
     {
         badge.Main = null; badge.Count = 0; badge.Ground = null; badge.Amount = ""; badge.Signs.Clear();
         if (_mapMode == StrategicMapMode.Resources)
@@ -318,14 +318,14 @@ public sealed partial class GlobePresentation
         if (state.Radicalism >= 0.45f) badge.Signs.Add("icon_unrest");
         if (state.BasicNeedsCoverage > 0f && state.BasicNeedsCoverage < 0.75f) badge.Signs.Add("icon_alert_supply");
         var label = badge.Main is not null ? (badge.Count > 1 ? badge.Count.ToString() : "") : badge.Amount;
-        badge.Width = (badge.Main is not null || badge.Ground is not null ? iconSize + 6f + label.Length * fontSize * 0.62f : 0f) +
+        badge.Width = (badge.Main is not null || badge.Ground is not null ? iconSize + 6f + CityTextWidth(font, fontSize, label) : 0f) +
                       badge.Signs.Count * (signSize + 2f) + 4f;
     }
 
     private (float Icon, float Sign, int Font) BadgeMetrics()
     {
         var size = Math.Clamp(InterfaceSkin.Metric("map.region_icon_pixels", 22f), 12f, 48f);
-        return (size, size * 0.72f, Math.Max(10, (int)(size * 0.62f)));
+        return (size, size * 0.72f, CounterFontSize(Math.Max(10, (int)(size * 0.62f))));
     }
 
     /// <summary>
@@ -336,6 +336,7 @@ public sealed partial class GlobePresentation
     private void LayOutRegionBadges(bool moving = false)
     {
         RefreshRegionAnchors();
+        var counterFont = PresentationFonts.For("map.counters");
         var (iconSize, signSize, fontSize) = BadgeMetrics();
         var viewport = ViewportSize();
         var screenRect = new Rect2(Vector2.Zero, viewport);
@@ -369,7 +370,7 @@ public sealed partial class GlobePresentation
             if (!_regionBadges.TryGetValue(state.MapIndex, out var badge))
                 _regionBadges[state.MapIndex] = badge = new RegionBadge { Region = state.MapIndex };
             badge.Latitude = anchor.Latitude; badge.Longitude = anchor.Longitude;
-            FillRegionBadge(badge, state, projects, iconSize, fontSize, signSize);
+            FillRegionBadge(badge, state, projects, iconSize, counterFont, fontSize, signSize);
             if (badge.Main is null && badge.Ground is null && badge.Signs.Count == 0) return;
             // The middle first; where a city's name or a force stands there, just below, above or
             // beside it - still on the region - rather than no badge at all. The place found is kept
@@ -457,7 +458,7 @@ public sealed partial class GlobePresentation
     {
         if (_regionBadges.Count == 0) return;
         var (iconSize, signSize, fontSize) = BadgeMetrics();
-        var font = PresentationFonts.For("map.cities");
+        var font = PresentationFonts.For("map.counters");
         foreach (var badge in _regionBadges.Values)
         {
             if (badge.Alpha <= 0.01f) continue;
@@ -478,7 +479,7 @@ public sealed partial class GlobePresentation
                 {
                     DrawString(font, new Vector2(x, box.Position.Y + iconSize * 0.78f), label, HorizontalAlignment.Left, -1, fontSize,
                         new Color(0.97f, 0.93f, 0.82f, a));
-                    x += label.Length * fontSize * 0.62f;
+                    x += CityTextWidth(font, fontSize, label);
                 }
             }
             foreach (var sign in badge.Signs)

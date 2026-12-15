@@ -1,0 +1,14 @@
+{
+  "studio.atlas.title": "Karte und Oberfläche",
+  "studio.atlas.hint": "Nur Änderungen werden im gewählten Mod gespeichert. Lade den Mod neu, um die Karte zu sehen.",
+  "studio.atlas.terrain": "Relief und Kartenfarben",
+  "studio.atlas.colours": "Farben der Oberfläche",
+  "studio.atlas.revert": "Änderungen verwerfen",
+  "studio.atlas.sample": "Beispieltext · 1 250",
+  "studio.atlas.relief_shading": "Reliefschatten",
+  "studio.atlas.relief_strength": "Hangstärke",
+  "studio.atlas.detail_strength": "Geländedetails",
+  "studio.atlas.political_opacity": "Deckkraft der Länderfarben",
+  "studio.atlas.relief_color_opacity": "Deckkraft der Relieffarben",
+  "studio.atlas.terrain_blend_texels": "Geländeübergänge"
+}

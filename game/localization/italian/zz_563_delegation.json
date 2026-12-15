@@ -1,0 +1,12 @@
+{
+  "staff.recruit.on": "Lo stato maggiore gestisce reclutamento e rinforzi",
+  "staff.recruit.off": "Delega reclutamento e rinforzi",
+  "staff.recruit.detail": "Lo stato maggiore recluta e rimpiazza le perdite entro il bilancio. Per ridurre gli effettivi serve un permesso separato.",
+  "staff.release.on": "Smobilitazione in tempo di pace autorizzata",
+  "staff.release.off": "Autorizza la smobilitazione in tempo di pace",
+  "staff.release.detail": "In tempo di pace si possono ridurre le unità in eccesso troppo costose. Il permesso è disattivato inizialmente anche nei vecchi salvataggi.",
+  "staff.treasury.detail": "In caso di difficoltà finanziarie il Tesoro può contrarre prestiti e ristrutturare il debito.",
+  "staff.backing.detail": "Per sostenere i movimenti all’estero occorre delegare sia i servizi segreti sia le decisioni del governo.",
+  "staff.command.detail": "Comprende anche l’addestramento, la scelta delle dottrine e la gestione dei gruppi isolati.",
+  "staff.all.detail": "Delegare tutto autorizza anche la smobilitazione in tempo di pace. Puoi revocare il permesso separatamente."
+}

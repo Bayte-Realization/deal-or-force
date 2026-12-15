@@ -1,0 +1,8 @@
+{
+  "debt_example.adopt": "Adopt rule",
+  "debt_example.offer": "{0} cut debt from {1} to {2} of GDP. Under your mandate, the treasury will automatically use spare funds to repay up to {3} of GDP every {4} days. The first payment is immediate. Your party spends {5} organization points.",
+  "debt_example.active": "Following the example of {0}, the treasury repays up to {1} of GDP every {2} days. Reserves are protected.",
+  "debt_example.published": "An example for neighbours. Debt fell from {0} to {1} of GDP. The rule has been adopted {2} times.",
+  "debt_example.finance": "Current revenue leaves too little money available for this plan.",
+  "debt_example.hidden": "Neighbours can adopt the rule once actual repayments reduce the debt and you meet the target at two consecutive reviews."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "example_atlas_style",
+  "name": "Baltic atlas · Балтийский атлас",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 170,
+  "dependencies": []
+}

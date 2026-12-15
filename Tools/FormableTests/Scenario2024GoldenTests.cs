@@ -47,8 +47,12 @@ public static class Scenario2024GoldenTests
         // 2024 KOR tax restoration (BUG_HUNT #24), Ganghwa Island topology repair (20893, BUG_HUNT #30), and tactical/strategic nuclear
         // warhead stocks & cooldowns. Prior 0.10.2.2 values: seed 1 (16561362617829302110 / 9309849019984112901 / 14480203676239042892),
         // seed 42 (2172464687444251871 / 16934128720877748386 / 9489945285918556826).
-        (1, 7308325183907440501UL, 4616977844476413906UL, 9009185578879491556UL),
-        (42, 11798142742401322728UL, 2717664562130306072UL, 16640559629949985225UL),
+        // 15 December 2026, owner-approved. See docs/SERVICE_STAFFING_2026_12_15_RU.md.
+        // Old 2024 values reproduced at all 28 checkpoints with the original simulation.
+        // 15 December 2026, owner-approved: allied control and AI settlements.
+        // Both prior yearly runs reproduced. Archive: Tools/SimBench/reference/archive/2026-12-15-services.
+        (1, 14200445907816292623UL, 532285592094072816UL, 8335307138143076935UL),
+        (42, 13823265713059883506UL, 14796443076527986576UL, 8879070775418108489UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

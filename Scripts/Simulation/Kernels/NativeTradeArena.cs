@@ -135,9 +135,18 @@ public sealed partial class NativeTradeArena
         int stride,
         Span<float> outDistTable)
     {
-        if (!NativeKernelsLoader.IsAvailable || _handle.IsInvalid) return false;
-        if (nationIds.Length != lats.Length || nationIds.Length != lons.Length) return false;
+        if (!NativeKernelsLoader.IsAvailable || _handle.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.TradeUpdateDistances, KernelFallbackReason.NoCapability, 0, nationIds.Length);
+            return false;
+        }
+        if (nationIds.Length != lats.Length || nationIds.Length != lons.Length)
+        {
+            KernelTelemetry.RecordFallback(KernelId.TradeUpdateDistances, KernelFallbackReason.InvalidArgs, 0, nationIds.Length);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         lock (_gate)
         {
             fixed (int* pIds = nationIds)
@@ -146,12 +155,15 @@ public sealed partial class NativeTradeArena
             fixed (int* pDirty = dirtyIndices)
             fixed (float* pOut = outDistTable)
             {
-                return dof_trade_update_distances_v1(
+                var ok = dof_trade_update_distances_v1(
                     _handle.DangerousGetHandle(),
                     pIds, pLat, pLon, (uint)nationIds.Length,
                     pDirty, (uint)dirtyIndices.Length,
                     fullRebuild ? 1u : 0u, (uint)stride,
                     pOut, (uint)outDistTable.Length) == 0;
+                if (ok) KernelTelemetry.RecordSuccess(KernelId.TradeUpdateDistances, t0, nationIds.Length);
+                else KernelTelemetry.RecordFallback(KernelId.TradeUpdateDistances, KernelFallbackReason.NativeError, t0, nationIds.Length);
+                return ok;
             }
         }
     }
@@ -183,8 +195,14 @@ public sealed partial class NativeTradeArena
         Span<float> outAffinity,
         int outStride)
     {
-        if (!NativeKernelsLoader.IsAvailable || _handle.IsInvalid) return false;
+        long elems = (long)buyerIds.Length * sellerIds.Length;
+        if (!NativeKernelsLoader.IsAvailable || _handle.IsInvalid)
+        {
+            KernelTelemetry.RecordFallback(KernelId.TradeComputeAffinity, KernelFallbackReason.NoCapability, 0, elems);
+            return false;
+        }
 
+        var t0 = KernelTelemetry.Begin();
         lock (_gate)
         {
             fixed (int* pBi = buyerIds)
@@ -199,7 +217,7 @@ public sealed partial class NativeTradeArena
             fixed (byte* pFl = pairFlags)
             fixed (float* pOut = outAffinity)
             {
-                return dof_trade_compute_affinity_v1(
+                var ok = dof_trade_compute_affinity_v1(
                     _handle.DangerousGetHandle(),
                     pBi, pBm, pBr, (uint)buyerIds.Length,
                     pSi, pSm, pSr, (uint)sellerIds.Length,
@@ -207,6 +225,9 @@ public sealed partial class NativeTradeArena
                     pOp, pSt, pFl, (uint)pairStride,
                     halfReachKm, customsInside, customsOutside,
                     pOut, (uint)outStride) == 0;
+                if (ok) KernelTelemetry.RecordSuccess(KernelId.TradeComputeAffinity, t0, elems);
+                else KernelTelemetry.RecordFallback(KernelId.TradeComputeAffinity, KernelFallbackReason.NativeError, t0, elems);
+                return ok;
             }
         }
     }
@@ -228,8 +249,11 @@ public sealed partial class NativeTradeArena
         Span<float> outRouteVolume,
         out int outRouteCount)
     {
-        if (NativeKernelsLoader.EnableWideMigrationDefault &&
-            TryNativeRouteMatrixBatch(
+        if (!NativeKernelsLoader.EnableWideMigrationDefault)
+        {
+            KernelTelemetry.RecordFallback(KernelId.TradeRouteMatrix, KernelFallbackReason.FlagDisabled, 0, buyerDeficit.Length);
+        }
+        else if (TryNativeRouteMatrixBatch(
                 affinityMatrix, affinityStride, buyerAffinityRow, sellerAffinityCol,
                 buyerDeficit, buyerMaxPrice, sellerCap, sellerPrices, sellersPerGood,
                 outBuyerBought, outRouteBuyer, outRouteSeller, outRouteVolume, out outRouteCount))
@@ -260,23 +284,29 @@ public sealed partial class NativeTradeArena
         out int outRouteCount)
     {
         outRouteCount = 0;
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration)) return false;
-
         var bc = buyerDeficit.Length;
         var sc = sellerCap.Length;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapWideMigration))
+        {
+            KernelTelemetry.RecordFallback(KernelId.TradeRouteMatrix, KernelFallbackReason.NoCapability, 0, bc);
+            return false;
+        }
         if (bc == 0 || sc == 0 || sellersPerGood <= 0)
         {
             outBuyerBought[..Math.Min(bc, outBuyerBought.Length)].Clear();
+            KernelTelemetry.RecordSuccess(KernelId.TradeRouteMatrix, 0, 0);
             return true;
         }
         if (affinityStride <= 0 || buyerAffinityRow.Length < bc || buyerMaxPrice.Length < bc ||
             sellerAffinityCol.Length < sc || sellerPrices.Length < sc || outBuyerBought.Length < bc ||
             outRouteBuyer.Length != outRouteSeller.Length || outRouteBuyer.Length != outRouteVolume.Length)
         {
+            KernelTelemetry.RecordFallback(KernelId.TradeRouteMatrix, KernelFallbackReason.InvalidArgs, 0, bc);
             return false;
         }
 
         uint count = 0;
+        var t0 = KernelTelemetry.Begin();
         fixed (float* pAff = affinityMatrix)
         fixed (int* pBrow = buyerAffinityRow)
         fixed (float* pBdef = buyerDeficit)
@@ -294,8 +324,13 @@ public sealed partial class NativeTradeArena
                 (uint)bc, pBrow, pBdef, pBmax,
                 (uint)sc, pScol, pScap, pSp, (uint)sellersPerGood,
                 pBought, pRb, pRs, pRv, (uint)outRouteBuyer.Length, &count);
-            if (status != 0) return false;
+            if (status != 0)
+            {
+                KernelTelemetry.RecordFallback(KernelId.TradeRouteMatrix, KernelFallbackReason.NativeError, t0, bc);
+                return false;
+            }
         }
+        KernelTelemetry.RecordSuccess(KernelId.TradeRouteMatrix, t0, bc);
         outRouteCount = (int)count;
         return true;
     }

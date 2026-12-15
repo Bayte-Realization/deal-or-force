@@ -160,6 +160,7 @@ public static partial class FlagCatalog
         ContextRules.Clear();
         RegimeFlags.Clear();
         ResetAutomaticVariantArtCache();
+        ReloadFlagIdentities();
         Identities.Clear();
         Aliases.Clear();
         Native.Clear();
@@ -427,9 +428,11 @@ public static partial class FlagCatalog
     /// the real thing.
     /// </summary>
     public static List<string> Candidates(Campaign campaign, Nation nation)
-        => AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
+        => UsesAllocatedFlagTag(nation)
+            ? AllocatedFlagCandidates(campaign, nation)
+            : AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
 
-    private static List<string> CollectCandidates(Campaign campaign, Nation nation)
+    private static List<string> CollectCandidates(Campaign campaign, Nation nation, bool allocated = false)
     {
         var names = new List<string>();
         if (nation is null) return names;
@@ -443,7 +446,7 @@ public static partial class FlagCatalog
             names.Add(custom.StartsWith("flag_", StringComparison.Ordinal) ? custom : "flag_" + custom);
         }
 
-        AddRegimeFlags(campaign, nation, names);
+        if (!allocated) AddRegimeFlags(campaign, nation, names);
 
         // A cabinet change does not erase a country's visual identity. Keep authored
         // national/formable/restored artwork before regime variants by default. Mods may
@@ -554,7 +557,7 @@ public static partial class FlagCatalog
         // flag at all.
         var ownFlagStillFits = PreferCountryBase && KeepsNationalIdentity(nation) || Fits(campaign, nation, tag);
         if (ownFlagStillFits) names.Add($"flag_{tag}");
-        else if (Otherwise.TryGetValue(tag, out var instead) && instead.Length > 0)
+        else if (!allocated && Otherwise.TryGetValue(tag, out var instead) && instead.Length > 0)
             names.Add(instead);
 
         // And now what may be borrowed: the same combinations again, one or more steps out
@@ -784,9 +787,28 @@ public static partial class FlagCatalog
     /// </summary>
     public static string Resolve(Campaign campaign, Nation nation)
     {
+        if (OpeningBanners.Find(campaign, nation) is { Length: > 0 } banner) return banner;
         foreach (var name in Candidates(campaign, nation))
             if (SpriteCatalog.Has(name)) return name;
         return "";
+    }
+
+    // Shared by the live UI and the flag audit. The caller caches the remaining
+    // political search. Player-created campaign textures still have final priority.
+    public static string DisplayOverride(Campaign campaign, Nation nation, string stem, bool showInsignia)
+    {
+        if (OpeningBanners.Find(campaign, nation) is { Length: > 0 } opening) return opening;
+        if (!string.IsNullOrWhiteSpace(nation?.CustomFlag))
+        {
+            var custom = nation.CustomFlag.Trim();
+            if (SpriteCatalog.Has(custom)) return custom;
+            if (SpriteCatalog.Has("flag_" + custom)) return "flag_" + custom;
+        }
+        if (!showInsignia || !string.IsNullOrEmpty(nation?.FormedNationId)) return "";
+        var insignia = stem + "_insignia";
+        if (!SpriteCatalog.Has(insignia)) return "";
+        if (IsFlagOverride(insignia)) return insignia;
+        return UsesAllocatedFlagTag(nation) || IsFlagOverride(stem) ? "" : insignia;
     }
 
     /// <summary>Exactly the normal resolver, applied to a non-mutating political projection.</summary>
