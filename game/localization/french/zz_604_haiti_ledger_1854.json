@@ -1,0 +1,8 @@
+{
+  "early.haiti_ledger.audit": "Rapprocher les deux comptes",
+  "early.haiti_ledger.audit.text": "L’indemnité imposée par la France et l’emprunt contracté par Haïti pour le premier versement sont deux obligations distinctes. Vérifiez les comptes avant de choisir une mesure budgétaire dans 90 jours.",
+  "early.haiti_ledger.reserve": "Constituer une réserve de paiement",
+  "early.haiti_ledger.reserve.text": "Prélevez des fonds sur le Trésor pour constituer une réserve et rassurer les créanciers. Ni la dette restante ni les accords avec la France ne changent.",
+  "early.haiti_ledger.works": "Préserver le budget des travaux publics",
+  "early.haiti_ledger.works.text": "Préservez les fonds destinés aux travaux publics et augmentez la capacité de construction. Cette mesure ne réduit pas la dette."
+}

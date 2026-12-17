@@ -1,0 +1,8 @@
+{
+  "early.haiti_ledger.audit": "Conciliar las dos cuentas",
+  "early.haiti_ledger.audit.text": "La indemnización impuesta por Francia y el préstamo que Haití contrajo para el primer pago son obligaciones distintas. Concilia las cuentas y elige una medida presupuestaria en 90 días.",
+  "early.haiti_ledger.reserve": "Constituir una reserva de pagos",
+  "early.haiti_ledger.reserve.text": "Destina fondos del tesoro a una reserva para reforzar la confianza de los acreedores. No cambian ni la deuda pendiente ni los acuerdos con Francia.",
+  "early.haiti_ledger.works": "Proteger el presupuesto de obras públicas",
+  "early.haiti_ledger.works.text": "Preserva los fondos para obras públicas y mejora la capacidad de construcción. Esto no reduce la deuda."
+}

@@ -1,0 +1,8 @@
+{
+  "early.haiti_ledger.audit": "核對兩筆帳目",
+  "early.haiti_ledger.audit.text": "法國強加的賠款與海地為支付首期款項而借入的貸款是兩項不同的債務。先核對帳目，90 天後再選擇一項國內預算措施。",
+  "early.haiti_ledger.reserve": "撥出償付準備金",
+  "early.haiti_ledger.reserve.text": "從國庫撥款設立準備金，增強債權人的信心。未償債務及對法協議條款均不變。",
+  "early.haiti_ledger.works": "保留公共工程撥款",
+  "early.haiti_ledger.works.text": "保留公共工程資金，提高建設能力。此舉不會減免債務。"
+}

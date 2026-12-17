@@ -1,0 +1,80 @@
+{
+  "h1854_haiti_audit": {
+    "name": "early.haiti_ledger.audit",
+    "description": "early.haiti_ledger.audit.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1854-12-31",
+        "trigger": {
+          "tags": [
+            "HTI"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.002,
+    "ai_will_do": "ai_h1854_haiti_audit"
+  },
+  "h1854_haiti_reserve": {
+    "name": "early.haiti_ledger.reserve",
+    "description": "early.haiti_ledger.reserve.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1855-12-31",
+        "trigger": {
+          "tags": [
+            "HTI"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_haiti_audit",
+      "wait_days": 90,
+      "excludes": "h1854_haiti_works"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.008,
+    "effects": {
+      "credit_confidence": 0.025
+    },
+    "ai_will_do": "ai_h1854_haiti_reserve"
+  },
+  "h1854_haiti_works": {
+    "name": "early.haiti_ledger.works",
+    "description": "early.haiti_ledger.works.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1855-12-31",
+        "trigger": {
+          "tags": [
+            "HTI"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_haiti_audit",
+      "wait_days": 90,
+      "excludes": "h1854_haiti_reserve"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.012,
+    "effects": {
+      "construction_capacity": 0.02
+    },
+    "ai_will_do": "ai_h1854_haiti_works"
+  }
+}
