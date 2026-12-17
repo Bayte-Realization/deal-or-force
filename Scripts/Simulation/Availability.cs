@@ -278,6 +278,15 @@ public static class Availability
     /// <summary>How many ids a kind has a central rule for.</summary>
     public static int CountOf(string kind) => Tables.TryGetValue(kind, out var table) ? table.Count : 0;
 
+    // Inspect the merged rules once per new campaign, without sorting IDs or copying countries.
+    internal static bool HasTriggers(string kind)
+    {
+        if (Tables.TryGetValue(kind, out var table))
+            foreach (var entry in table)
+                if (entry.Value.Trigger is not null) return true;
+        return false;
+    }
+
     public static IEnumerable<string> IdsOf(string kind) =>
         Tables.TryGetValue(kind, out var table) ? table.Keys.OrderBy(id => id, StringComparer.Ordinal) : Enumerable.Empty<string>();
 

@@ -244,6 +244,16 @@ public static class ScenarioCatalog
     public static Campaign CreateBaseCampaign(int seed, string manifestPath = "", IReadOnlyDictionary<string, bool> startSwitches = null,
         IReadOnlyDictionary<string, bool> scenarioSwitches = null)
     {
+        var campaign = CreateGeneratedWorld(seed, manifestPath, startSwitches, scenarioSwitches, out var pendingPolitics);
+        if (pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
+        return campaign;
+    }
+
+    // ScenarioLibrary can still add or clear starting wars after this method returns.
+    internal static Campaign CreateGeneratedWorld(int seed, string manifestPath,
+        IReadOnlyDictionary<string, bool> startSwitches, IReadOnlyDictionary<string, bool> scenarioSwitches,
+        out bool pendingPolitics)
+    {
         if (WorldMapTables.CountryRows.Length == 0 || WorldMapTables.StateRows.Length == 0)
             WorldMapTables.ResetCatalog();
 
@@ -295,7 +305,8 @@ public static class ScenarioCatalog
             Phase("scenario world");
         }
 
-        SeedHistoryAndMilitary(campaign, playerTag, Phase);
+        pendingPolitics = Availability.HasTriggers(Availability.Governments) || Availability.HasTriggers(Availability.Ideologies);
+        SeedHistoryAndMilitary(campaign, playerTag, Phase, pendingPolitics);
         CalibrateAndCaptureEconomy(campaign, Phase);
         campaign.Population.BindAndImportFromStates(campaign.States);
         return campaign;
@@ -493,7 +504,7 @@ public static class ScenarioCatalog
         }
     }
 
-    private static void SeedHistoryAndMilitary(Campaign campaign, string playerTag, Action<string> phase)
+    private static void SeedHistoryAndMilitary(Campaign campaign, string playerTag, Action<string> phase, bool pendingPolitics)
     {
         CountryDefinitions.Apply(campaign);
         // An own world's countries as its roster writes them, over the game's common/countries.
@@ -510,8 +521,9 @@ public static class ScenarioCatalog
 
         HistoryDataLoader.ApplyBaseCountries(campaign);
         LateModernEra.SeedKnowledge(campaign);
-        // Resolve both fields before the economy and the opening name see the regime.
-        HistoricalPolitics.NormalizeOpening(campaign);
+        // A scripted condition such as at_war needs the final starting situation.
+        // Applying it now would discard the authored choice before the wars exist.
+        if (!pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
         phase("history figures");
         SovereignFinance.NormalizeAccounts(campaign);
         phase("finance");

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DealOrForce.Modding;
 using DealOrForce.Simulation;
 
@@ -62,7 +63,8 @@ internal static class PoliticalAvailabilityTests
         foreach (var folder in new[] { "1619/content", "_eras/modern_history/content" })
             foreach (var file in Directory.EnumerateFiles(Path.Combine(scenarios, folder), "*.json", SearchOption.AllDirectories))
                 Copy(Path.GetRelativePath(game, file));
-        File.WriteAllText(Path.Combine(package, "history/countries/1619/zz_probe.json"),
+        var countryProbe = Path.Combine(package, "history/countries/1619/zz_probe.json");
+        File.WriteAllText(countryProbe,
             """{"RUS":{"ideology":"communism","head_of_state":"Opening probe"}}""");
 
         var c = ScenarioLibrary.Create(original with { ManifestFile = manifest }, 42);
@@ -95,6 +97,82 @@ internal static class PoliticalAvailabilityTests
         Check((changed.StartGovernment, changed.StartIdeology) == baseline && changed.Ideology == eng.Ideology,
             "a genuine change of course keeps its old baseline");
         Opening(Reload(repaired), "repair is idempotent");
+        ConditionalStart(original, countryProbe, manifest);
+    }
+
+    private static void ConditionalStart(ScenarioEntry source, string countryProbe, string manifest)
+    {
+        // Reuse only the test's temporary package. Keep its content discoverable during binary restore.
+        const string id = "political_war_probe";
+        var directory = Path.GetDirectoryName(manifest)!;
+        var data = JsonNode.Parse(File.ReadAllText(manifest), documentOptions: GameDataLoader.ForgivingJson)!.AsObject();
+        data["id"] = id;
+        data["starting_wars"] = JsonNode.Parse("""[{"attacker":"SWE","defender":"DNK"}]""");
+        File.WriteAllText(manifest, data.ToJsonString());
+        var rules = Path.Combine(directory, "content", "common", "availability");
+        Directory.CreateDirectory(rules);
+        File.WriteAllText(Path.Combine(rules, "zz_war.json"), """
+            {
+              "governments": {
+                "constitutional_monarchy":{"trigger":{"at_war":true}},
+                "parliamentary_republic":{"trigger":{"at_war":false}}
+              },
+              "ideologies": {
+                "liberalism":{"trigger":{"at_war":true}},
+                "conservatism":{"trigger":{"at_war":false}}
+              }
+            }
+            """);
+        // Replace the previous probe after its last reload. Leaving two RUS patches
+        // would make the requested opening ideology depend on filename ordering.
+        File.WriteAllText(countryProbe, """
+            {
+              "BOH":{"government":"constitutional_monarchy","ideology":"liberalism"},
+              "SWE":{"government":"constitutional_monarchy","ideology":"liberalism"},
+              "FRA":{"government":"constitutional_monarchy","ideology":"liberalism"},
+              "HAB":{"government":"parliamentary_republic","ideology":"conservatism"},
+              "RUS":{"government":"parliamentary_republic","ideology":"conservatism","head_of_state":"Conditional probe"}
+            }
+            """);
+
+        ScenarioHistory.UseBase();
+        ScenarioHistory.RegisterScenario(id, directory);
+        var world = ScenarioLibrary.Create(source with { Id = id, ManifestFile = manifest, Manifest = null }, 42);
+        Check(world.NationByTag("RUS")?.HeadOfStateName == "Conditional probe",
+            "RUS loaded the conditional history instead of the earlier opening probe");
+        void Expect(string tag, bool atWar, string government, string ideology, bool keep)
+        {
+            var n = world.NationByTag(tag);
+            Check(n != null && Warfare.LiveWars(world).Any(w => !w.Ended && w.Involves(n.Id)) == atWar &&
+                (n.Government == government) == keep && (n.Ideology == ideology) == keep &&
+                HistoricalPolitics.Allows(world, n, n.Ideology) &&
+                Availability.Allowed(world, n, Availability.Governments, n.Government),
+                $"{tag} at_war={atWar}, keep={keep}, got {n?.Government}/{n?.Ideology}");
+        }
+
+        Expect("BOH", true, "constitutional_monarchy", "liberalism", true);  // history/conflicts
+        Expect("SWE", true, "constitutional_monarchy", "liberalism", true);  // manifest starting_wars
+        Expect("FRA", false, "constitutional_monarchy", "liberalism", false);
+        Expect("HAB", true, "parliamentary_republic", "conservatism", false);
+        Expect("RUS", false, "parliamentary_republic", "conservatism", true);
+
+        Check(ScenarioWorldCheck.AttachMap(world, out _), "conditional scenario map attached");
+        CountryNames.Remember(world);
+        static (string, string, string, string, string, int, float) Identity(Nation n) =>
+            (n.Government, n.Ideology, n.StartGovernment, n.StartIdeology, n.DisplayName, n.PoliticsChangedDay, n.Stability);
+        var before = new[] { "BOH", "SWE", "FRA", "HAB", "RUS" }
+            .Select(tag => (tag, identity: Identity(world.NationByTag(tag)))).ToArray();
+        var random = world.Random.State;
+        var loaded = Reload(world);
+        Check(Availability.RuleOf(Availability.Ideologies, "liberalism")?.Trigger != null &&
+            world.Random.State == random && loaded.Random.State == random,
+            "conditional rules survive binary restore without consuming campaign RNG");
+        foreach (var (tag, identity) in before)
+        {
+            var n = loaded.NationByTag(tag);
+            Check(Identity(n) == identity && CountryNames.HasOpeningIdentity(n),
+                tag + " binary restore preserves regime, original identity, title, political day and stability");
+        }
     }
 
     private static void ModernMod(string root)

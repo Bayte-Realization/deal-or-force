@@ -117,8 +117,9 @@ public static class ScenarioLibrary
         Campaign campaign;
         // A scenario's era features that decide how the world is built (organizations, factions, leases) go in before
         // its history, as a player's start choice does; the rules applier below sets the rest after.
-        if (buildFromBase) campaign = ScenarioCatalog.CreateBaseCampaign(seed, entry.ManifestFile, startSwitches,
-            MechanicDefaults.ScenarioStartSwitches(manifest));
+        var pendingPolitics = false;
+        if (buildFromBase) campaign = ScenarioCatalog.CreateGeneratedWorld(seed, entry.ManifestFile, startSwitches,
+            MechanicDefaults.ScenarioStartSwitches(manifest), out pendingPolitics);
         else
         {
             // A world made on another map is carried to this one, so a scenario plays on every map format.
@@ -154,6 +155,7 @@ public static class ScenarioLibrary
                 DiagnosticLogs.Write("errors", $"SCENARIO_RULE {entry.Id}: {warning}");
         }
 
+        if (pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
         return campaign;
     }
 
