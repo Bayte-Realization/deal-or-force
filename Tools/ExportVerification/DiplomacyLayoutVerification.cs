@@ -54,8 +54,48 @@ public partial class ExportVerification
                 game.Call("CloseDiplomacyScreen");
             }
         }
+        VerifyDiplomacyStanding(world);
         GetTree().Root.Size = new(1920,1080);
         Loc.Language = "english"; game.Call("RefreshLocalisedText");
+    }
+
+    // Compare the dossier pass against the original independent reads, outside
+    // the timed menu tour. Exercise both ends of each pair in country-list order.
+    private void VerifyDiplomacyStanding(Campaign world)
+    {
+        if (!world.TryEnterRead(500, true))
+        {
+            Check(false, "diplomacy standing obtains a stable campaign read");
+            return;
+        }
+        try
+        {
+            var before = CampaignFingerprint.Of(world);
+            var active = world.Relations.Count;
+            var dormant = world.DormantRelations.Count;
+            var hottest = Escalation.Hottest(world, 25f).ToArray();
+            foreach (var n in world.Nations)
+            {
+                var actual = new DealOrForceGame.DiplomacyTies(world, n);
+                var others = world.Nations.Where(o => o.Id != n.Id && o.Population > 0).ToArray();
+                DiplomaticRelation Tie(Nation other) => CampaignDiplomacy.Peek(world, n.Id, other.Id);
+                if (actual.Others.SequenceEqual(others) &&
+                    actual.Standoffs.SequenceEqual(hottest.Where(r => r.A == n.Id || r.B == n.Id).Take(4)) &&
+                    actual.DefendedBy.SequenceEqual(others.Where(o => Tie(o)?.GuaranteedBy(o.Id) == true)) &&
+                    actual.Defends.SequenceEqual(others.Where(o => Tie(o)?.GuaranteedBy(n.Id) == true)) &&
+                    actual.EmbargoedBy.SequenceEqual(others.Where(o => Tie(o)?.EmbargoBy(o.Id) == true)) &&
+                    actual.Embargoes.SequenceEqual(others.Where(o => Tie(o)?.EmbargoBy(n.Id) == true)) &&
+                    actual.Unfinished.SequenceEqual(others.Where(o => OpinionSystem.Has(Tie(o), "unfinished_war_claim"))) &&
+                    actual.Unfinished.SequenceEqual(others.Where(o => OpinionSystem.Has(
+                        CampaignDiplomacy.Peek(world, o.Id, n.Id), "unfinished_war_claim")))) continue;
+                Check(false, "diplomacy standing matches the reference rows for " + n.Tag);
+                return;
+            }
+            Check(world.Nations.Count > 0 && active == world.Relations.Count && dormant == world.DormantRelations.Count &&
+                CampaignFingerprint.Of(world) == before,
+                $"diplomacy standing matches all {world.Nations.Count} reference lists and preserves the world");
+        }
+        finally { world.ExitRead(); }
     }
 }
 

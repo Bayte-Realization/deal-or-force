@@ -108,16 +108,35 @@ public static class PublicOutreachActions
             programme.PausedDay = -1;
         }
     }
-    public static void Tick(Campaign c)
+    public static void Tick(Campaign c) => Tick(c, null);
+
+    internal static void Tick(Campaign c, Dictionary<string, Nation> targets)
     {
         if (!SocialMemory.ImagesEnabled(c)) return;
+        // Use the same first matching Tag OR ISO as Campaign.NationByTag.
+        // Include fallen nations and collisions. The caller owns the scratch
+        // dictionary, and no mapping is trusted across days or a change of tag.
+        targets?.Clear();
+        Nation Resolve(string tag)
+        {
+            if (targets is null) return c.NationByTag(tag);
+            if (string.IsNullOrEmpty(tag)) return null;
+            if (targets.Count == 0)
+                foreach (var n in c.Nations)
+                {
+                    if (!string.IsNullOrEmpty(n.Tag)) targets.TryAdd(n.Tag, n);
+                    if (!string.IsNullOrEmpty(n.Iso)) targets.TryAdd(n.Iso, n);
+                }
+            return targets.GetValueOrDefault(tag);
+        }
+
         foreach (var actor in c.Nations)
         {
             if (actor.Outreach.Count == 0) continue;
             foreach (var programme in actor.Outreach.Values)
             {
                 if (!programme.Active) continue;
-                var target = c.NationByTag(programme.TargetTag);
+                var target = Resolve(programme.TargetTag);
                 var relation = target is null ? null : CampaignDiplomacy.Peek(c, actor.Id, target.Id);
                 if (target is null || target.Population <= 0 || actor.Population <= 0 ||
                     CampaignDiplomacy.AtWar(c, actor.Id, target.Id) || relation?.EmbargoBy(actor.Id) == true || relation?.EmbargoBy(target.Id) == true)

@@ -36,7 +36,6 @@ public sealed partial class Defines
 /// </summary>
 public static partial class AiStatecraft
 {
-    [ThreadStatic] private static List<int> _pactProtectorScratch;
     // The subject the last ultimatum asked for, plus one (a thread's static starts at zero, and zero is a country).
     [ThreadStatic] private static int _ultimatumSubjectPlusOne;
 
@@ -173,11 +172,7 @@ public static partial class AiStatecraft
         if (c?.ProvinceMap is null || nation is null || rival is null || !c.Defines.AiShelterDeals ||
             !c.FeatureEnabled("deals") || c.IsHumanControlled(nation) || nation.IsSubject) return false;
         var rivalStrength = CampaignIntel.EstimatedStrength(c, nation.Id, rival);
-        var protectors = _pactProtectorScratch ??= new List<int>(8);
-        c.Caches.Protectors.FillProtectorIdsReadOnly(c, nation.Id, protectors);
-        for (var i = 0; i < protectors.Count; i++)
-            if (c.NationById(protectors[i]) is { } standing && CampaignIntel.EstimatedStrength(c, nation.Id, standing) > rivalStrength)
-                return false;
+        if (HasCounterweight(c, nation, rivalStrength)) return false;
         var fiscal = AiFiscalPolicy.Assess(c, nation, c.Defines.AiTreasuryFloor);
         var budget = fiscal.DiscretionaryCash;
         if (budget < 0.01f) return false;

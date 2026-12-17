@@ -49,7 +49,10 @@ param(
     # packages and the export goes on to show what Godot does, ending with "no C#".
     [switch]$OfflineRestore,
     # The "release" line of BUILD_INFO.json. Default: "PortAlpha <version>".
-    [string]$ReleaseName
+    [string]$ReleaseName,
+    # Optional: -WindowsReadyToRun '<absolute path to crossgen2.exe>' with x64 pwsh 7+.
+    # Applies only to DealOrForce.dll in a fresh Windows Desktop release export.
+    [ValidateNotNullOrEmpty()][string]$WindowsReadyToRun
 )
 
 $ErrorActionPreference = "Stop"
@@ -81,6 +84,16 @@ if (-not ([IO.Path]::GetFullPath($out)).StartsWith($allowedBuildRoot, [StringCom
 # it finds "Deal or Force.pck" beside itself by the same rule.
 $exeName = if ($linux) { 'Deal or Force.x86_64' } else { 'Deal or Force.exe' }
 $exe = Join-Path $out $exeName
+
+$r2rPlan = $null
+if ($PSBoundParameters.ContainsKey('WindowsReadyToRun')) {
+    if ($linux -or $Preset -ne 'Windows Desktop' -or $Debug -or $FinalizeExistingExport -or
+        $ReplaceExistingOutput -or $SkipRuntimeVerification) {
+        throw '-WindowsReadyToRun requires a fresh Windows Desktop release and runtime verification. It cannot replace or finalize an existing export.'
+    }
+    . (Join-Path $PSScriptRoot 'WindowsReadyToRun.ps1')
+    $r2rPlan = New-DofR2RPlan -ProjectRoot $project -ExportRoot $out -Compiler $WindowsReadyToRun
+}
 
 . (Join-Path $PSScriptRoot 'EngineVersion.ps1')
 if ($Godot -and -not (Test-Path -LiteralPath $Godot)) {
@@ -170,7 +183,8 @@ if (Test-Path -LiteralPath $out) {
 }
 # Godot will not create the export directory itself: "Prepare Template: The given export
 # path doesn't exist."
-New-Item -ItemType Directory -Force -Path $out | Out-Null
+if ($r2rPlan) { New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null }
+else { New-Item -ItemType Directory -Force -Path $out | Out-Null }
 
 $mode = if ($Debug) { "--export-debug" } else { "--export-release" }
 
@@ -485,6 +499,10 @@ if (-not $assemblies) {
     throw "Build has no C#."
 }
 Write-Host "  managed assembly present: $($assemblies.Directory.Name)" -ForegroundColor Green
+
+if ($r2rPlan) {
+    Invoke-DofWindowsR2R -Plan $r2rPlan -Assembly $assemblies.FullName
+}
 
 # NativeKernelsLoader looks beside the assembly. Ask the copy that ships, not the one in tmp_logs.
 $shippedKernel = Join-Path $assemblies.Directory.FullName $kernelFile

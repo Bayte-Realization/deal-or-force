@@ -725,14 +725,24 @@ public sealed partial class GlobePresentation
 
     private Vector2 _lastHoverTooltipPos = new(float.NaN, float.NaN);
     private ulong _lastHoverTooltipMsec;
-    private bool _recruitmentCoversMap;
+    private bool _recruitmentCoversMap, _workspaceCoversMap;
 
     internal void SetRecruitmentCover(bool visible)
     {
         _recruitmentCoversMap = visible;
-        if (!visible) return;
+        if (visible) RetireMapHover();
+    }
+
+    internal void SetWorkspaceCover(bool visible)
+    {
+        _workspaceCoversMap = visible;
+        if (visible) RetireMapHover();
+    }
+
+    private void RetireMapHover()
+    {
         // A stationary pointer can still refer to the globe after the
-        // workbench opens. Retire only the globe's persistent/native popup.
+        // workspace opens. Retire only the globe's persistent/native popup.
         _cachedHoverTooltip = "";
         _lastHoverTooltipPos = new Vector2(float.NaN, float.NaN);
         DismissMapTooltips();
@@ -741,7 +751,7 @@ public sealed partial class GlobePresentation
     public override string _GetTooltip(Vector2 atPosition)
     {
         if (LoadingInputBlocked || MediaLibraryInputBlocked || MapLayerDrawerInputBlocked || InterfaceHidden ||
-            _recruitmentCoversMap || Platform.PlatformProfile.Current?.IsMobile == true ||
+            _recruitmentCoversMap || _workspaceCoversMap || Platform.PlatformProfile.Current?.IsMobile == true ||
             _dragging || _gesture.IsPressed || GlobeViewInMotion || FlatViewInMotion ||
             _touchAdapter is { IsTouchActive: true } ||
             (_lastTouchInputUsec > 0 && (Time.GetTicksUsec() - _lastTouchInputUsec) < 350_000UL))

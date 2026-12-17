@@ -19,9 +19,11 @@ internal static class ShellCornerTelemetry
     /// the corner redrew its flag only when the tag changed. The same for a new government, a
     /// revolution, a drawn flag or becoming somebody's subject. A few fields, without building a string.
     /// </summary>
-    internal static int FlagStamp(Nation player) =>
-        HashCode.Combine(player.Tag, player.FormedNationId, player.Ideology, player.Government, player.CustomFlag,
-            player.CustomFlagDesignJson?.Length ?? 0, player.IsSubject ? player.OverlordId : -1, player.GovernmentFocus);
+    internal static int FlagStamp(Campaign world, Nation player) =>
+        HashCode.Combine(OpeningBanners.CollectionStamp(world), player.Tag, player.FormedNationId, player.Ideology,
+            player.Government, player.CustomFlag, player.IsSubject ? player.OverlordId : -1,
+            HashCode.Combine(player.GovernmentFocus, player.CustomFlagDesignJson is { Length: > 0 } document
+                ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(document) : 0));
 
     /// <summary>The balance shown beside the treasury: the figure, with its unit where the language writes one with it.</summary>
     public static string MoneyDelta(float billions)

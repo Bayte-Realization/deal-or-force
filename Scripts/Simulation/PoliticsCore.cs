@@ -912,7 +912,7 @@ public static class PoliticsCore
         RegimeCause cause, int actorId = -1, string partyId = null)
     {
         if (n is null) return "No such country.";
-        if (HistoricalPolitics.Active(c))
+        if (HistoricalPolitics.HasLimits(c))
         {
             if (cause is RegimeCause.CourseChange or RegimeCause.Reform or RegimeCause.Console)
             {
@@ -998,7 +998,7 @@ public static class PoliticsCore
         if (!wantsGovernment && !wantsIdeology) return "That is what it already is.";
         if (wantsGovernment && !GovernmentCatalog.Knows(government)) return "No such form of government.";
         if (wantsIdeology && !IdeologyCatalog.Knows(ideology)) return "No such ideology.";
-        if (HistoricalPolitics.Active(campaign))
+        if (HistoricalPolitics.HasLimits(campaign))
         {
             var historical = HistoricalPolitics.Refusal(campaign, nation, government, ideology);
             if (historical.Length > 0) return historical;

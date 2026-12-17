@@ -10,8 +10,28 @@ internal static class HistoricalPolitics
         c?.ScenarioMeta?.EraSet == EraSets.DefaultSetId &&
         c.ScenarioFlags?.Contains(ScenarioWorld.AuthoritativeProvinces) == true;
 
+    // A mod may restrict political choices without installing an era clock.
+    // Rules for buildings, units, etc. must not opt a world into party repair.
+    internal static bool HasLimits(Campaign c) => Active(c) ||
+        c is not null && Availability.HasRules &&
+        (Availability.CountOf(Availability.Ideologies) != 0 || Availability.CountOf(Availability.Governments) != 0);
+
     internal static bool Allows(Campaign c, Nation n, string id) =>
-        !Active(c) || Availability.Allowed(c, n, Availability.Ideologies, id);
+        c is null || Availability.Allowed(c, n, Availability.Ideologies, id);
+
+    // Opening history and a save use the same fallback, without triggering a
+    // change of government, an election or the side effects of a political order.
+    internal static void NormalizeRegime(Campaign c, Nation n)
+    {
+        n.Government = Government(c, n, n.Government);
+        n.Ideology = Ideology(c, n, n.Ideology);
+    }
+
+    internal static void NormalizeOpening(Campaign c)
+    {
+        if (!HasLimits(c)) return;
+        foreach (var n in c.Nations) NormalizeRegime(c, n);
+    }
 
     internal static string Refusal(Campaign c, Nation n, string government, string ideology)
     {

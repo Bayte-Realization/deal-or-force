@@ -313,7 +313,7 @@ public static class PoliticalMood
             for (var i = 0; i < count; i++)
             {
                 var ideology = all[i];
-                if (appeals[i] < 0 && HistoricalPolitics.Active(c)) continue;
+                if (appeals[i] < 0 && HistoricalPolitics.HasLimits(c)) continue;
                 shares[written++] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i] / total,
                     string.Equals(ideology.Id, governing, StringComparison.OrdinalIgnoreCase));
             }

@@ -1035,6 +1035,13 @@ public partial class DealOrForceGame
 
         _customCountryFlagPicker = new OptionButton { Name = "CustomCountryFlagPicker", CustomMinimumSize = new Vector2(220, 32) };
         var flagChoices = AvailableFlagOverridesFor(nation);
+        // Keep explicit mod flags selectable even if that mod is temporarily absent.
+        // A raw opening-roster value such as PAP's "vat" remains the automatic choice.
+        var storedFlag = nation.CustomFlag ?? "";
+        if (CampaignCosmetics.IsSafeSpriteId(storedFlag) &&
+            !flagChoices.Any(item => string.Equals(item.Sprite, storedFlag, StringComparison.OrdinalIgnoreCase)) &&
+            storedFlag != ScenarioWorldBuilder.OpeningRosterFlag(_campaign, nation.Tag))
+            flagChoices.Add((storedFlag, Tr("Flag") + DealOrForce.Simulation.Loc.Colon + storedFlag));
         var fIdx = 0;
         foreach (var (sprite, label) in flagChoices)
         {
@@ -1044,13 +1051,14 @@ public partial class DealOrForceGame
                 _customCountryFlagPicker.Select(fIdx);
             fIdx++;
         }
+        var initialFlagIndex = _customCountryFlagPicker.Selected;
         cosRow.AddChild(_customCountryFlagPicker);
 
         var applyCosBtn = ActionButton(Tr("Apply name & flag"), () =>
         {
-            var chosenFlag = _customCountryFlagPicker.Selected >= 0
-                ? _customCountryFlagPicker.GetItemMetadata(_customCountryFlagPicker.Selected).AsString()
-                : "";
+            var index = _customCountryFlagPicker.Selected;
+            var chosenFlag = index < 0 || index == initialFlagIndex
+                ? storedFlag : _customCountryFlagPicker.GetItemMetadata(index).AsString();
             _campaign.Commands.Enqueue(new SetNationalCosmeticsCommand
             {
                 IssuerId = nation.Id,

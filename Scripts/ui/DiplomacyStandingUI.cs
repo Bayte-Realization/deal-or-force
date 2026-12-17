@@ -19,6 +19,56 @@ namespace DealOrForce;
 /// </summary>
 public partial class DealOrForceGame
 {
+    // One read per partner while the dossier owns its campaign read lease.
+    // These lists live only for this paint. No relation or opinion survives it.
+    internal sealed class DiplomacyTies
+    {
+        internal readonly List<Nation> Others;
+        internal readonly List<Nation> DefendedBy = new(), Defends = new(), EmbargoedBy = new(), Embargoes = new();
+        internal readonly List<Nation> Unfinished = new();
+        internal readonly List<DiplomaticRelation> Standoffs = new(4);
+
+        internal DiplomacyTies(Campaign world, Nation selected)
+        {
+            Others = new List<Nation>(world.Nations.Count);
+            var id = selected.Id;
+            foreach (var other in world.Nations)
+            {
+                if (other.Id == id || other.Population <= 0) continue;
+                Others.Add(other);
+                var relation = CampaignDiplomacy.Peek(world, id, other.Id, out var awake);
+                if (relation is null) continue;
+                if (relation.GuaranteedBy(other.Id)) DefendedBy.Add(other);
+                if (relation.GuaranteedBy(id)) Defends.Add(other);
+                if (relation.EmbargoBy(other.Id)) EmbargoedBy.Add(other);
+                if (relation.EmbargoBy(id)) Embargoes.Add(other);
+                // Peek is symmetric. Both original claim rows read the same reason.
+                if (OpinionSystem.Has(relation, "unfinished_war_claim")) Unfinished.Add(other);
+
+                // Escalation.Hottest reads only awake relations. Keep its threshold,
+                // eligibility and tie order, without sorting unrelated countries.
+                if (awake && relation.Tension > 25f && relation.TensionStage < (int)TensionStage.War &&
+                    selected.Population > 0 && selected.Movement is null && other.Movement is null)
+                    IncludeStandoff(relation);
+            }
+        }
+
+        private void IncludeStandoff(DiplomaticRelation next)
+        {
+            var rank = 0;
+            foreach (var current in Standoffs)
+            {
+                if (next.Tension > current.Tension ||
+                    next.Tension == current.Tension &&
+                    (next.A < current.A || next.A == current.A && next.B < current.B)) break;
+                rank++;
+            }
+            if (rank == 4) return;
+            if (Standoffs.Count == 4) Standoffs.RemoveAt(3);
+            Standoffs.Insert(rank, next);
+        }
+    }
+
     private void AddWorldStanding(Nation nation, Func<string, string, Color?, VBoxContainer> field,
         Func<string, int, Color, Label> text, Func<float, float, WarBar> bar)
     {
@@ -44,6 +94,7 @@ public partial class DealOrForceGame
         }
         void Chips(string caption, IEnumerable<Nation> members, Func<Nation, string> suffix = null)
         {
+            if (members is ICollection<Nation> { Count: 0 }) return;
             var list = members.Where(n => n is not null).Distinct().ToList();
             if (list.Count == 0) return;
             var chips = DiplomacyChips(list, "", suffix);
@@ -113,7 +164,8 @@ public partial class DealOrForceGame
         }
 
         // ---- the standoffs that could become the next war.
-        var standoffs = Escalation.Hottest(c, 25f).Where(r => r.A == nation.Id || r.B == nation.Id).Take(4).ToList();
+        var ties = new DiplomacyTies(c, nation);
+        var standoffs = ties.Standoffs;
         if (standoffs.Count > 0)
         {
             var row = Row("Standoffs");
@@ -184,16 +236,12 @@ public partial class DealOrForceGame
         if (nation.IsSubject && c.NationById(nation.OverlordId) is { } overlord)
             Chips("Answers to", new[] { overlord }, _ => "  " + Tr(SubjectCatalog.Of(nation.SubjectType)?.Name ?? nation.SubjectType));
         Chips("Subjects", SubjectSystem.SubjectsOf(c, nation));
-        var others = c.Nations.Where(o => o.Id != nation.Id && o.Population > 0).ToList();
-        DiplomaticRelation Tie(Nation other) => CampaignDiplomacy.Peek(c, nation.Id, other.Id);
-        Chips("Defended by", others.Where(o => Tie(o) is { } t && t.GuaranteedBy(o.Id)));
-        Chips("Defends", others.Where(o => Tie(o) is { } t && t.GuaranteedBy(nation.Id)));
-        Chips("Under embargo by", others.Where(o => Tie(o) is { } t && t.EmbargoBy(o.Id)));
-        Chips("Embargoes", others.Where(o => Tie(o) is { } t && t.EmbargoBy(nation.Id)));
-
-        // ---- unfulfilled war claims (grudges from past wars)
-        Chips("Unfinished claims against", others.Where(o => Tie(o) is { } t && OpinionSystem.Has(t, "unfinished_war_claim")));
-        Chips("Unfinished claims on us", others.Where(o => CampaignDiplomacy.Peek(c, o.Id, nation.Id) is { } t && OpinionSystem.Has(t, "unfinished_war_claim")));
+        Chips("Defended by", ties.DefendedBy);
+        Chips("Defends", ties.Defends);
+        Chips("Under embargo by", ties.EmbargoedBy);
+        Chips("Embargoes", ties.Embargoes);
+        Chips("Unfinished claims against", ties.Unfinished);
+        Chips("Unfinished claims on us", ties.Unfinished);
 
         // ---- active war plans (visible to observer or with sufficient intel)
         if (_observerMode || CampaignIntel.PlayerCanInspect(c, nation.Id))
@@ -205,8 +253,9 @@ public partial class DealOrForceGame
         // ---- land: what it says is its own and others hold, and who says the same of its land.
         if (c.ProvinceMap is not null && nation.Movement is null)
         {
+            c.Homelands.TryGetValue(nation.Id, out var homelands);
             var claims = c.States.Where(s => s.NationMapIndex != nation.MapIndex && s.Population > 0 && !s.Unclaimed &&
-                                             TerritorialClaims.TitleOf(c, nation, s) != TerritorialTitle.None)
+                                             TerritorialClaims.TitleWithHomelands(nation, s, homelands) != TerritorialTitle.None)
                 .Select(s => (Region: s, Holder: c.Nations.Find(n => n.MapIndex == s.NationMapIndex)))
                 .Where(x => x.Holder is not null && x.Holder.Id != nation.Id && !x.Holder.AnswersTo(nation.Id))
                 .OrderByDescending(x => x.Region.Population).ToList();
@@ -214,8 +263,15 @@ public partial class DealOrForceGame
                 Simulation.Loc.Format("Held by {0}", x.Holder.DisplayName)))
                 .Concat(claims.Count > 6 ? new[] { (Simulation.Loc.Format("+{0} more", claims.Count - 6), "") } : Array.Empty<(string, string)>()));
             var own = c.States.Where(s => s.NationMapIndex == nation.MapIndex && s.Population > 0).ToList();
-            Chips("Claimed by", others.Where(o => o.Movement is null && !o.AnswersTo(nation.Id) && !nation.AnswersTo(o.Id) &&
-                                                 own.Any(s => TerritorialClaims.TitleOf(c, o, s) != TerritorialTitle.None)));
+            bool ClaimsOurLand(Nation other)
+            {
+                if (other.Movement is not null || other.AnswersTo(nation.Id) || nation.AnswersTo(other.Id)) return false;
+                c.Homelands.TryGetValue(other.Id, out var home);
+                foreach (var region in own)
+                    if (TerritorialClaims.TitleWithHomelands(other, region, home) != TerritorialTitle.None) return true;
+                return false;
+            }
+            Chips("Claimed by", ties.Others.Where(ClaimsOurLand));
             // Movements with a following inside its borders.
             var ownIds = own.Select(s => s.MapIndex).ToHashSet();
             Chips("Movements inside", c.Nations.Where(m => m.Movement is { Dissolved: false } movement &&

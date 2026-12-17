@@ -978,7 +978,7 @@ public static partial class PartyPolitics
         for (var g = 0; g < forms; g++)
         {
             if (except is not null && string.Equals(plan.Governments[g], except, StringComparison.OrdinalIgnoreCase)) continue;
-            if (HistoricalPolitics.Active(c) && !Availability.Allowed(c, n, Availability.Governments, plan.Governments[g])) continue;
+            if (HistoricalPolitics.HasLimits(c) && !Availability.Allowed(c, n, Availability.Governments, plan.Governments[g])) continue;
             var pref = plan.Preference[i * forms + g];
             var value = (pref < 0f ? outside : pref) * want[g];
             if (value > bestValue) { bestValue = value; best = g; }
@@ -989,7 +989,7 @@ public static partial class PartyPolitics
     /// <summary>A new party: id, name from a template or the patterns, standing by the form. Support 0; the waves raise it.</summary>
     private static Party Found(Campaign c, Nation nation, PartySystemState state, Plan plan, string ideology, string platform, bool record)
     {
-        if (HistoricalPolitics.Active(c))
+        if (HistoricalPolitics.HasLimits(c))
         {
             ideology = HistoricalPolitics.Ideology(c, nation, ideology);
             platform = HistoricalPolitics.Government(c, nation, platform);
@@ -1019,8 +1019,7 @@ public static partial class PartyPolitics
     // seats, backing, organisation and support history. Repair only blocked fields.
     private static void RepairHistoricalParties(Campaign c, Nation n)
     {
-        n.Government = HistoricalPolitics.Government(c, n, n.Government);
-        n.Ideology = HistoricalPolitics.Ideology(c, n, n.Ideology);
+        HistoricalPolitics.NormalizeRegime(c, n);
         if (!string.IsNullOrEmpty(n.PreviousIdeology))
             n.PreviousIdeology = HistoricalPolitics.Ideology(c, n, n.PreviousIdeology);
         if (n.Parties is not { } state) return;
@@ -1358,7 +1357,7 @@ public static partial class PartyPolitics
             weight += people;
         }
         if (!(weight > 0)) return list;
-        if (HistoricalPolitics.Active(c))
+        if (HistoricalPolitics.HasLimits(c))
         {
             weight = 0;
             for (var i = 0; i < all.Count; i++)

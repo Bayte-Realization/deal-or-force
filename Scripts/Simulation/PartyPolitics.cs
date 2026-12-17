@@ -758,7 +758,7 @@ public static partial class PartyPolitics
         {
             var nation = nations[id];
             if (nation is null || nation.Id != id || nation.Population <= 0 || nation.Movement is not null || c.IsRetired(nation)) continue;
-            if (HistoricalPolitics.Active(c)) RepairHistoricalParties(c, nation);
+            if (HistoricalPolitics.HasLimits(c)) RepairHistoricalParties(c, nation);
             var state = nation.Parties;
             // Arrays of another length than the catalogue (a save edited by hand, a mod's leftovers
             // Align could not place) are filled again rather than read past their end.
@@ -982,7 +982,7 @@ public static partial class PartyPolitics
     private static void ApplyAvailableFloor(Campaign c, Nation n, PartySystemState state, Plan plan, bool loading = false)
     {
         var popularity = state.Popularity;
-        if (!HistoricalPolitics.Active(c))
+        if (!HistoricalPolitics.HasLimits(c))
         {
             ApplyFloor(popularity, c.Defines.PopularityFloor);
             return;
@@ -1079,18 +1079,21 @@ public static partial class PartyPolitics
         // first day) is read back as it was written, with no order: the first pass writes it, and
         // until then the loaded world is the saved one, fingerprint and all.
         if (c.PartyIdeologyOrder is not null || AnyState(c)) Align(c, CurrentPlan());
-        if (!HistoricalPolitics.Active(c)) return;
+        if (!HistoricalPolitics.HasLimits(c)) return;
         var plan = CurrentPlan();
         foreach (var n in c.Nations)
         {
-            SuspendEarlyInstitutions(c, n);
-            // A legacy bookmark can have the same unavailable form in both fields.
-            // Correcting it is not a change of regime and must not rename a regency.
-            var originalForm = n.Government;
+            if (HistoricalPolitics.Active(c)) SuspendEarlyInstitutions(c, n);
+            // Correct a legacy baseline only if both fields still described the
+            // opening regime before repair. Keep any genuine later change.
+            bool atOpening = !string.IsNullOrEmpty(n.StartGovernment) &&
+                n.StartGovernment == n.Government && n.StartIdeology == n.Ideology;
             RepairHistoricalParties(c, n);
-            if (n.Government != originalForm && n.StartGovernment == originalForm &&
-                n.StartIdeology == n.Ideology && !string.IsNullOrEmpty(originalForm))
+            if (atOpening)
+            {
                 n.StartGovernment = n.Government;
+                n.StartIdeology = n.Ideology;
+            }
             if (n.Parties is { Initialized: true } state) ApplyAvailableFloor(c, n, state, plan, loading: true);
         }
     }

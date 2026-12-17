@@ -84,6 +84,62 @@ public partial class ExportVerification
         await Capture(label);
     }
 
+    private async Task VerifyEstateOverview(DealOrForceGame game, Nation nation)
+    {
+        var world = game.VerificationWorld;
+        var random = world.Random.State;
+        var original = GetTree().Root.Size;
+        var originalMode = GetTree().Root.Mode;
+        var language = Loc.Language;
+        try
+        {
+            GetTree().Root.Mode = Window.ModeEnum.Windowed;
+            await Wait(.25);
+            foreach (var lang in new[] { "english", "russian" })
+            foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
+            {
+                Loc.Language = lang;
+                GetTree().Root.Size = size;
+                game.Call("RefreshLocalisedText");
+                game.Call("RefreshStateAffairs");
+                await Wait(.4);
+                var measured = GetTree().Root.Size;
+                Check(measured == size, $"estate requested {size}, actual {measured}");
+                var button = game.FindChild("StateAffairsCareers", true, false) as Button;
+                var cabinet = game.FindChild("StateAffairsCabinet", true, false) as Button;
+                var caption = $"{lang}-{size.X}";
+                Check(button?.IsVisibleInTree() == true && cabinet?.IsVisibleInTree() == true &&
+                    !button.Disabled && !button.Text.Contains("court.overview") &&
+                    button.Text.Contains(Fmt.Percent(EstateCouncil.Read(nation).Majority)) &&
+                    !button.GetGlobalRect().Intersects(cabinet.GetGlobalRect()), "estate entry shows live consent " + caption);
+                Check(string.IsNullOrEmpty(game.VerificationCentreTooltip()), "no map tooltip in state affairs " + caption);
+                await Capture("estate-overview-" + caption);
+            }
+        }
+        finally
+        {
+            GetTree().Root.Size = original;
+            GetTree().Root.Mode = originalMode;
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
+            game.Call("RefreshStateAffairs");
+        }
+        await Wait(.4);
+        var entry = game.FindChild("StateAffairsCareers", true, false) as Button;
+        if (await ClickCampaignIdentity(entry, "open estates through public entry"))
+        {
+            await Wait(.45);
+            Check(game.FindChild("EstateSupport", true, false) is Control { } panel && panel.IsVisibleInTree(),
+                "estate summary opens the council");
+            await Capture("estate-overview-detail");
+            await AllianceReviewKey(Key.Escape);
+            await Wait(.3);
+            game.Call("OpenStateAffairs");
+            await Wait(.3);
+        }
+        Check(random == world.Random.State, "estate navigation leaves campaign RNG unchanged");
+    }
+
     private async Task VerifyCourtBannerCampaign(DealOrForceGame game)
     {
         const string court = "flag_rus_court_1619";
@@ -129,10 +185,13 @@ public partial class ExportVerification
             try
             {
                 var politics = game.FindChild("StateAffairsPolitics", true, false) as Button;
-            Check(politics is not null && politics.IsVisibleInTree() && !string.IsNullOrWhiteSpace(politics.Text),
-                "1619 current political summary " + politics?.Text);
-            await Capture("court-state-overview");
-            var cabinet = game.FindChild("StateAffairsCabinet", true, false) as Button;
+                Check(politics is not null && politics.IsVisibleInTree() && !string.IsNullOrWhiteSpace(politics.Text),
+                    "1619 current political summary " + politics?.Text);
+                Check(string.IsNullOrEmpty(game.VerificationCentreTooltip()), "no geography popup across state affairs");
+                await Capture("court-state-overview");
+                if (OS.GetCmdlineUserArgs().Contains("--verify-estate-overview"))
+                    await VerifyEstateOverview(game, rus);
+                var cabinet = game.FindChild("StateAffairsCabinet", true, false) as Button;
                 if (!await ClickCampaignIdentity(cabinet, "open cabinet")) return;
                 await Wait(.3);
                 var choice = game.FindChild("CustomCountryFlagPicker", true, false) as OptionButton;

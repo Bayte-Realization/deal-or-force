@@ -179,9 +179,13 @@ public static class SocialMemory
     public static float BorderRelief(Campaign c, ScenarioState s) => HabitsEnabled(c) && s is not null
         ? M.Clamp(s.BorderHabit * c.Defines.BorderHabitRelief, 0f, 0.5f) : 0f;
 
+    private static bool ReviewIntervalPassed(int day, int previous, int interval) =>
+        previous < 0 || day - previous >= interval;
+
+    // The offset staggers the first review only. It is always below interval.
     private static bool Due(int day, int id, int previous, int interval) =>
-        day >= (interval - Math.Abs(id % interval)) % interval &&
-        (previous < 0 || day - previous >= interval);
+        ReviewIntervalPassed(day, previous, interval) &&
+        (day >= interval - 1 || day >= (interval - Math.Abs(id % interval)) % interval);
 
     // Dormant mechanics retain their state, without counting disabled years on reactivation.
     public static void Resume(Campaign c, string feature)
@@ -231,6 +235,7 @@ public static class SocialMemory
     private sealed class RelationReviewTable
     {
         public readonly Dictionary<string, Nation> Subjects = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, Nation> OutreachTargets = new(StringComparer.OrdinalIgnoreCase);
         public readonly DenseIntTable<Nation> Owners = new();
         public readonly DenseIntTable<Nation> ById = new();
         public readonly List<(Coalition Group, string Key)> Coalitions = new();
@@ -248,7 +253,9 @@ public static class SocialMemory
         /// </summary>
         public readonly List<(Nation Audience, List<int> Reviews)> Audiences = new();
 
-        private readonly Dictionary<Nation, List<int>> _lists = new(ReferenceEqualityComparer.Instance);
+        // ById already selected one nation per id for this walk. Reuse its empty
+        // list by id, even when a later campaign day has replaced the object.
+        private readonly DenseIntTable<List<int>> _lists = new();
 
         public void Begin()
         {
@@ -260,7 +267,8 @@ public static class SocialMemory
         /// <summary>This country's list for today; the caller adds to it at once.</summary>
         public List<int> Of(Nation nation)
         {
-            if (!_lists.TryGetValue(nation, out var list)) _lists[nation] = list = new List<int>();
+            var list = _lists.GetOrDefault(nation.Id);
+            if (list is null) _lists.TryAdd(nation.Id, list = new List<int>());
             if (list.Count == 0) Audiences.Add((nation, list));
             return list;
         }
@@ -333,6 +341,9 @@ public static class SocialMemory
             foreach (var pair in n.PublicImages)
             {
                 var existing = pair.Value;
+                // ReviewForeign would reject this same image before computing a
+                // target. Avoid the subject and both relation lookups until then.
+                if (!ReviewIntervalPassed(c.ElapsedDays, existing.LastReviewDay, interval)) continue;
                 if (existing.Status == 0 && MathF.Abs(existing.Esteem) < 0.015f &&
                     MathF.Abs(existing.Incident) < 0.01f &&
                     (existing.LastIncidentDay < 0 || c.ElapsedDays - existing.LastIncidentDay > 365))
@@ -358,9 +369,11 @@ public static class SocialMemory
         if (c is null || !MechanicFeatures.SystemEnabled(c, nameof(SocialMemory))) yield break;
         var habits = HabitsEnabled(c); var images = ImagesEnabled(c);
         if (!habits && !images) yield break;
-        if (images) PublicOutreachActions.Tick(c);
-        var interval = Math.Max(1, c.Defines.SocialReviewDays);
         var reviews = RelationReviews.GetValue(c, static _ => new RelationReviewTable());
+        if (images)
+            using (SimProfiler.Measure("  soc:outreach"))
+                PublicOutreachActions.Tick(c, reviews.OutreachTargets);
+        var interval = Math.Max(1, c.Defines.SocialReviewDays);
         reviews.Coalitions.Clear();
         reviews.CoalitionKeys.Clear();
         if (images)
@@ -534,7 +547,7 @@ public static class SocialMemory
         }
     }
 
-    [ThreadStatic] private static List<(PublicImage Image, bool Due)> _audienceScanScratch;
+    [ThreadStatic] private static List<(string Key, PublicImage Image, float Target)> _audienceScanScratch;
 
     /// <summary>
     /// One country's reviews of the day, in the order the walk of the relations met them.
@@ -554,30 +567,29 @@ public static class SocialMemory
         while (next < mine.Count)
         {
             var stretch = due[mine[next] >> 1].Position / RelationBatchSize;
-            var first = next;
             scan.Clear();
             for (; next < mine.Count && due[mine[next] >> 1].Position / RelationBatchSize == stretch; next++)
             {
-                var item = due[mine[next] >> 1];
-                var key = NationKey((mine[next] & 1) == 0 ? item.B : item.A);
-                var image = audience.PublicImages.GetValueOrDefault(key);
-                scan.Add((image, Due(c.ElapsedDays, item.A.Id + item.B.Id, image?.LastReviewDay ?? -1, interval)));
+                var slot = mine[next] >> 1;
+                var forward = (mine[next] & 1) == 0;
+                var item = due[slot];
+                var key = NationKey(forward ? item.B : item.A);
+                audience.PublicImages.TryGetValue(key, out var image);
+                if (Due(c.ElapsedDays, item.A.Id + item.B.Id, image?.LastReviewDay ?? -1, interval))
+                    scan.Add((key, image, forward ? targets[slot].TargetAB : targets[slot].TargetBA));
             }
             // The image the scan found is the one the review settles, unless a review before it
             // in this stretch made an image or forgot one - the shared image again - after which
             // the rest of the stretch looks its own up afresh.
             var changed = false;
-            for (var index = first; index < next; index++)
+            for (var index = 0; index < scan.Count; index++)
             {
-                var (image, isDue) = scan[index - first];
-                if (!isDue) continue;
-                var slot = mine[index] >> 1;
-                var forward = (mine[index] & 1) == 0;
-                var key = NationKey(forward ? due[slot].B : due[slot].A);
-                changed |= ApplyForeignReview(c, audience, key, changed ? audience.PublicImages.GetValueOrDefault(key) : image,
-                    forward ? targets[slot].TargetAB : targets[slot].TargetBA);
+                var (key, image, target) = scan[index];
+                if (changed) audience.PublicImages.TryGetValue(key, out image);
+                changed |= ApplyForeignReview(c, audience, key, image, target);
             }
         }
+        scan.Clear();
     }
 
     public static float Habit(int days, float years) => 1f - MathF.Exp(-Math.Max(0, days) / MathF.Max(365f, years * 365f));

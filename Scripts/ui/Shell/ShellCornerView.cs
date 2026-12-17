@@ -494,7 +494,7 @@ internal sealed class ShellCornerView
             Layout(_ctx.ResolveViewportProfile(atWar), atWar);
 
         // Redrawn when anything the flag is chosen by changes, not the tag alone (ShellCornerTelemetry.FlagStamp).
-        var flagStamp = ShellCornerTelemetry.FlagStamp(player);
+        var flagStamp = ShellCornerTelemetry.FlagStamp(world, player);
         if (_lastTag != player.Tag || flagStamp != _lastFlagStamp)
         { _lastTag = player.Tag; _lastFlagStamp = flagStamp; FitNaturalFlag(player.Tag); }
 

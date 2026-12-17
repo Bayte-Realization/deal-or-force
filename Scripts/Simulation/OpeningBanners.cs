@@ -44,6 +44,22 @@ internal static class OpeningBanners
         _ => ""
     };
 
+    // A mod can replace a picture or design without changing its sprite ID.
+    // Listen only when a presenter first requests a stamp, after catalogue setup.
+    private static class ArtRevision
+    {
+        internal static int Value;
+        static ArtRevision()
+        {
+            SpriteCatalog.Changed += Changed;
+            FlagDesignCatalog.Changed += Changed;
+        }
+        private static void Changed() => System.Threading.Interlocked.Increment(ref Value);
+    }
+
+    internal static int CollectionStamp(Campaign campaign) =>
+        HashCode.Combine(RegionalPeriod(campaign), System.Threading.Volatile.Read(ref ArtRevision.Value));
+
     // True with an empty sprite requests a drawn regional standard. Never pass
     // that answer to the modern qualifier, movement-insignia or culture lists.
     internal static bool TryResolve(Campaign campaign, Nation nation, out string sprite)
@@ -54,7 +70,8 @@ internal static class OpeningBanners
         var branch = !string.IsNullOrEmpty(nation.FoundNameKind) || nation.SecededFromId >= 0 ||
             nation.ReleasedFromId >= 0 || nation.RevoltParentId >= 0 ||
             nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true;
-        if (!branch && (sprite = Find(campaign, nation)).Length > 0) return true;
+        if ((!branch || IsRestoredRoster(campaign, nation)) && (sprite = Find(campaign, nation)).Length > 0)
+            return true;
         var period = RegionalPeriod(campaign);
         if (period.Length == 0) return false;
         var custom = FlagCatalog.CustomFlagForCurrentIdentity(campaign, nation);
@@ -185,11 +202,21 @@ internal static class OpeningBanners
         return new RegionalStandard(period, family, key);
     }
 
+    // CountryRelease reuses the vanished nation, then NationNaming.ApplyTo fills in
+    // a new name even for that original row. Match its bookmark territory and live
+    // identity, also for political previews. A generated namesake has no such claim.
+    private static bool IsRestoredRoster(Campaign campaign, Nation nation) =>
+        nation.ReleasedFromId >= 0 &&
+        campaign.ScenarioTerritories.TryGetValue(nation.Tag, out var home) && home is { Length: > 0 } &&
+        campaign.NationByTag(nation.Tag) is { } original && original.Id == nation.Id &&
+        original.MapIndex == nation.MapIndex;
+
     public static string Find(Campaign campaign, Nation nation)
     {
         if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
-            string.IsNullOrEmpty(nation.Tag) || !string.IsNullOrEmpty(nation.FormedNationId) ||
-            !string.IsNullOrEmpty(nation.FoundNameKind) || FlagCatalog.UsesAllocatedFlagTag(nation)) return "";
+            string.IsNullOrEmpty(nation.Tag) || !string.IsNullOrEmpty(nation.FormedNationId)) return "";
+        if ((!string.IsNullOrEmpty(nation.FoundNameKind) || FlagCatalog.UsesAllocatedFlagTag(nation)) &&
+            !IsRestoredRoster(campaign, nation)) return "";
         // Historic countries follow the campaign clock. Movements keep their founding art.
         var period = !FlagCatalog.KeepsNationalIdentity(nation)
             ? campaign.HistoryFolder : RegionalPeriod(campaign);

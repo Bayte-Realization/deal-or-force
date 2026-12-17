@@ -61,6 +61,8 @@ public partial class ExportVerification
         GD.Print($"ARMY_FIRST_SETUP scenario={world.ScenarioId} seed={world.Seed} day={world.ElapsedDays} fp={initial:X16} " +
             $"renderer={RenderingServer.GetCurrentRenderingMethod()} lang={Loc.Language} window={GetTree().Root.Size} viewport={viewport} " +
             $"target={target} lat={location.Latitude:R} lon={location.Longitude:R} distance=5.4 first={first} ids={string.Join(",", units.Select(a => a.Id))}");
+        // Detailed instrumentation is optional even in the cold-process probe.
+        var trace = System.Environment.GetEnvironmentVariable("DOF_TRACE_ARMY_PANEL") == "1";
         int samples = 0;
         foreach (int count in sizes.OrderByDescending(n => n == first))
         {
@@ -72,19 +74,48 @@ public partial class ExportVerification
                 var phase = samples == 0 ? "cold" : pass == 0 ? "first_size" : pass == 1 ? "repeat" : "warm";
                 // Start at the same process boundary, after a settled closed frame.
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                var timing = trace ? new ArmyPickSample() : null;
                 var frame = Engine.GetFramesDrawn();
                 int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
                 long allocated = GC.GetAllocatedBytesForCurrentThread();
                 var start = Time.GetTicksUsec();
-                game.VerificationFirstSelectionPick(selection);
+                if (timing is null) game.VerificationFirstSelectionPick(selection);
+                else
+                {
+                    var previous = ArmyPickSample.Current;
+                    ArmyPickSample.Current = timing;
+                    try { game.VerificationFirstSelectionPick(selection); }
+                    finally { ArmyPickSample.Current = previous; }
+                }
                 var sync = Time.GetTicksUsec() - start;
                 var bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+                ulong pre = 0;
+                if (timing is not null)
+                {
+                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePreDraw);
+                    pre = Time.GetTicksUsec() - start;
+                }
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 var draw = Time.GetTicksUsec() - start;
                 var valid = game.VerificationFirstSelectionMatches(selection) && game.VerificationArmyOrdersVisible &&
                     !game.VerificationArmyBookPrepared && world.IsPaused && world.Commands.Count == 0;
                 GD.Print($"ARMY_FIRST_SELECTION count={count} pass={pass} phase={phase} sync_us={sync} draw_us={draw} " +
                     $"wait_us={draw - sync} bytes={bytes} frame={frame} gc={GC.CollectionCount(0) - gen0}/{GC.CollectionCount(1) - gen1}/{GC.CollectionCount(2) - gen2} valid={valid}");
+                if (timing is not null)
+                {
+                    // Both real handlers select on the map first, then refresh the panel.
+                    // Never subtract unsigned timestamps for an interrupted selection.
+                    var complete = timing.ReadOk && timing.MapStart >= start && timing.Read >= timing.Gather &&
+                        timing.Markers >= timing.Read && timing.PanelStart >= timing.Markers &&
+                        timing.Header >= timing.PanelStart && timing.PanelEnd >= timing.Header &&
+                        timing.PanelEnd <= start + sync && (count != 1 || timing.Recorded >= timing.PanelEnd);
+                    var linked = game.VerificationPickedArmies(selection);
+                    var stages = complete ? timing.ToString() : $"read_ok={timing.ReadOk}";
+                    var single = complete && count == 1 ? " " + timing.SingleDetails(start, sync) : "";
+                    GD.Print($"ARMY_FIRST_DETAIL count={count} pass={pass} phase={phase} complete={complete} linked={linked} " +
+                        $"wait_draw_us={pre - sync} render_us={draw - pre} {stages}{single}");
+                    Check(complete && linked, $"timed selection {count}/{pass} covers map, roster and enabled orders");
+                }
                 Check(valid, $"real CHN selection {count}/{pass} reaches orders with doctrines deferred");
                 samples++;
             }

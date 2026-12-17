@@ -186,6 +186,16 @@ public partial class DealOrForceGame
         return false;
     }
 
+    // Workspaces are lazy and can close through a back button, Escape, a screen
+    // switch or a hidden parent. Recheck the set on visibility changes only.
+    private readonly HashSet<Control> _tooltipWorkspaces = new();
+
+    private void RefreshWorkspaceMapCover()
+    {
+        if (IsInstanceValid(_globe))
+            _globe.SetWorkspaceCover(_tooltipWorkspaces.Any(layer => IsInstanceValid(layer) && layer.IsVisibleInTree()));
+    }
+
     /// <summary>Raises one workspace layer while closing the other full workspaces.</summary>
     private void RaiseWorkspaceLayer(Control layer)
     {
@@ -200,6 +210,13 @@ public partial class DealOrForceGame
         }
         if (layer != _supportLayer && _supportLayer is { Visible: true }) CloseSupportScreen();
         if (layer is null) return;
+        // Support is a dock with a live map. Recruitment already tracks its
+        // own visibility, including hiding the workbench to place an order.
+        if (layer != _supportLayer && layer != _recruitmentLayer && _tooltipWorkspaces.Add(layer))
+        {
+            layer.VisibilityChanged += RefreshWorkspaceMapCover;
+            if (layer.IsVisibleInTree()) RefreshWorkspaceMapCover();
+        }
         layer.Visible = true;
         if (IsNewShellActive) OnNewShellWorkspaceRaised(layer);
         else

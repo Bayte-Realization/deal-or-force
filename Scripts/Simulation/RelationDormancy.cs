@@ -53,6 +53,11 @@ public static class RelationDormancy
 
         internal bool IsGone(int id) => (uint)id >= (uint)NationCount || Gone[id];
         internal bool IsLandless(int id) => (uint)id < (uint)NationCount && Landless[id];
+
+        // CampaignDiplomacy.Get packs both ids in the key. Most pairs need only
+        // these flags, so leave the relation object untouched until a rule needs it.
+        internal bool EitherGone(long key) => IsGone((int)(key >> 32)) || IsGone(unchecked((int)key));
+        internal bool EitherLandless(long key) => IsLandless((int)(key >> 32)) || IsLandless(unchecked((int)key));
     }
 
     private const int RelationsPerBudgetCheck = 256;
@@ -306,12 +311,12 @@ public static class RelationDormancy
         foreach (var (key, relation) in entries)
         {
             if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
-            var eitherGone = scratch.IsGone(relation.A) || scratch.IsGone(relation.B);
+            var eitherGone = scratch.EitherGone(key);
             if (eitherGone && !Keep(relation))
             {
                 movingPairs.Add((key, IsInertNeutralRow(c, relation, eitherGone: true)));
             }
-            else if ((scratch.IsLandless(relation.A) || scratch.IsLandless(relation.B)) && IsInertForMovement(c, relation))
+            else if (scratch.EitherLandless(key) && IsInertForMovement(c, relation))
             {
                 movingPairs.Add((key, false));
             }
@@ -347,8 +352,8 @@ public static class RelationDormancy
         foreach (var (key, relation) in entries)
         {
             if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
-            if (!scratch.IsGone(relation.A) && !scratch.IsGone(relation.B) &&
-                (!(scratch.IsLandless(relation.A) || scratch.IsLandless(relation.B)) || !IsInertForMovement(c, relation)))
+            if (!scratch.EitherGone(key) &&
+                (!scratch.EitherLandless(key) || !IsInertForMovement(c, relation)))
                 moving.Add(key);
         }
         for (var i = 0; i < moving.Count; i++)
@@ -364,7 +369,7 @@ public static class RelationDormancy
             foreach (var (key, relation) in entries)
             {
                 if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
-                if ((scratch.IsGone(relation.A) || scratch.IsGone(relation.B)) && IsInertNeutralRow(c, relation, eitherGone: true))
+                if (scratch.EitherGone(key) && IsInertNeutralRow(c, relation, eitherGone: true))
                     moving.Add(key);
             }
             entries.Clear();

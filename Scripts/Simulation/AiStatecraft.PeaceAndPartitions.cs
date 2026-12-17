@@ -302,8 +302,21 @@ public static partial class AiStatecraft
     /// already fighting, and above all whether it is wary of the same country - and the
     /// request goes to the best of them, if that is good enough at all.
     /// </summary>
-    [ThreadStatic] private static List<int> _shelterProtectorIdsScratch;
     [ThreadStatic] private static HashSet<int> _shelterAtWarScratch;
+
+    // This is an AI turn, not a preview. Both requests can share the index
+    // rebuilt on the first read after a treaty change. Preserve the order of
+    // strength estimates and do not cache the answer across a deal.
+    private static bool HasCounterweight(Campaign c, Nation nation, float rivalStrength)
+    {
+        foreach (var edge in c.Caches.Protectors.ProtectorsOf(c, nation.Id))
+        {
+            var patron = c.NationById(edge.ProtectorId);
+            if (patron is not null && CampaignIntel.EstimatedStrength(c, nation.Id, patron) > rivalStrength)
+                return true;
+        }
+        return false;
+    }
 
     internal static bool AskForShelter(Campaign campaign, Nation nation, Nation rival)
     {
@@ -317,14 +330,7 @@ public static partial class AiStatecraft
         // guarantees stood in a world of 280 countries, and a world where everybody is
         // guaranteed is a world where nothing can be attacked - wars fell from 29 to 24 and
         // annexations from 61 to 38, which is not peace, it is a mechanic overreaching.
-        var shelterProtectors = _shelterProtectorIdsScratch ??= new List<int>(8);
-        campaign.Caches.Protectors.FillProtectorIdsReadOnly(campaign, nation.Id, shelterProtectors);
-        for (var pi = 0; pi < shelterProtectors.Count; pi++)
-        {
-            var patron = campaign.NationById(shelterProtectors[pi]);
-            if (patron is null) continue;
-            if (CampaignIntel.EstimatedStrength(campaign, nation.Id, patron) > rivalStrength) return false;
-        }
+        if (HasCounterweight(campaign, nation, rivalStrength)) return false;
 
         // Its own circle, built here rather than read out of the shared one: this used to
         // read whatever the weekly pass had left in the static list, which is right exactly

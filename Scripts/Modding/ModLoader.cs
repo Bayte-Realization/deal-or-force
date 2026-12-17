@@ -402,6 +402,9 @@ public sealed class ModLoader
         // History last, and after the reseed: `history/states` corrects particular regions,
         // and a correction applied before the deal is a correction dealt away.
         foreach (var package in _packages) ApplyHistory(package, campaign);
+        // A later history file can replace the opening regime. Resolve it once
+        // after every package's political rules and country records are present.
+        if (_packages.Count > 0) HistoricalPolitics.NormalizeOpening(campaign);
         // DemographyCatalog.ResetCatalog() clears runtime declarations made during scenario/save creation; restore them.
         ScenarioWorldBuilder.ReapplyDemography(campaign);
         // The scenario's patch stands above the mods' defines (layer 3 over layer 2).
