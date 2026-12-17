@@ -11,7 +11,7 @@ namespace DealOrForce.Tools;
 internal static class LongCampaignWatchReport
 {
     [SimBenchReport("--long-campaign-watch", SimBenchPhase.PreWarm,
-        Description = "DAYS SEED --scenario ID --watch-save-dir DIR [--watch-save-years N] [--watch-end-year YYYY]")]
+        Description = "DAYS SEED --scenario ID --watch-save-dir DIR [--watch-save-years N] [--watch-end-year YYYY] [--watch-fiscal]")]
     public static int Run(SimBenchContext ctx)
     {
         var c = ctx.Campaign;
@@ -49,6 +49,7 @@ internal static class LongCampaignWatchReport
             var worstDay = 0;
             // Observe scripted choices without spending political points or forcing an AI turn.
             var observe = ctx.Has("--watch-mandates");
+            var fiscal = ctx.Has("--watch-fiscal");
             var decisions = new System.Collections.Generic.HashSet<(int, string, int)>();
             var reviews = new System.Collections.Generic.HashSet<(int, int)>();
             for (;;)
@@ -76,6 +77,7 @@ internal static class LongCampaignWatchReport
                     var speed = span == 0 ? 0 : tick.Elapsed.TotalMilliseconds / span;
                     var people = c.States.Sum(s => (long)s.Population);
                     Console.WriteLine($"WATCH_SAMPLE scenario={c.ScenarioId} date={Calendar(c)} day={completed}/{days} era={c.HistoricalEra?.Id ?? "-"} interval_days={span} tick_ms_day={speed:F3} max_ms={worstMs:F2} max_day={worstDay} wall_s={elapsed.Elapsed.TotalSeconds:F1} countries={c.Nations.Count} active={c.ActiveNations.Count} states={c.States.Count} people={people} gdp={c.Nations.Sum(n => (double)n.Gdp):F3} treasury={c.Nations.Sum(n => (double)n.Treasury):F3} debt={c.Nations.Sum(n => (double)n.PublicDebt):F3} wars={c.Wars.Count(w => !w.Ended)} armies={c.Armies.Count} construction={c.Construction.Count} rng={c.Random.State} heap_mb={GC.GetTotalMemory(false) / 1048576.0:F1}");
+                    if (fiscal) PrintFiscal(c, completed, days);
                     Console.Out.Flush();
                     if (completed == 0 || final || (c.Date.Year - start.Year) % interval == 0)
                     {
@@ -112,6 +114,63 @@ internal static class LongCampaignWatchReport
     }
 
     private static HistoricalDate Calendar(Campaign c) => new(c.Date.Year, c.Date.Month, c.Date.Day);
+
+    // Same province ownership rule as Campaign.HasOwnedLand, with a private
+    // set so sampling cannot populate or invalidate the campaign's caches.
+    // Landed movements are a subset of landed. All fiscal sums use owners.
+    private static void PrintFiscal(Campaign c, int completed, int days)
+    {
+        var owners = new System.Collections.Generic.HashSet<int>();
+        var map = c.ProvinceMap;
+        for (int p = 1; p <= map.ProvinceCount; p++)
+            if (map.ProvinceToNation[p] > 0) owners.Add(map.ProvinceToNation[p]);
+
+        int landed = 0, movementLanded = 0, movementLandless = 0, otherLandless = 0;
+        int arrears = 0, interest = 0, spending = 0, low = 0;
+        long population = 0, arrearsPopulation = 0, lowPopulation = 0;
+        double gdp = 0, treasury = 0, debt = 0, stability = 0, weighted = 0;
+        foreach (var n in c.Nations)
+        {
+            if (!owners.Contains(n.MapIndex))
+            {
+                if (n.Movement is not null) movementLandless++;
+                else otherLandless++;
+                continue;
+            }
+            landed++;
+            if (n.Movement is not null) movementLanded++;
+            population += n.Population;
+            gdp += n.Gdp;
+            treasury += n.Treasury;
+            debt += n.PublicDebt;
+            stability += n.Stability;
+            weighted += (double)n.Stability * n.Population;
+            // Interest and spending arrears overlap. Count each owner once.
+            if (n.DebtArrears > 0) interest++;
+            if (n.PaymentArrears > 0) spending++;
+            if (n.DebtArrears > 0 || n.PaymentArrears > 0)
+            {
+                arrears++;
+                arrearsPopulation += n.Population;
+            }
+            if (n.Stability < .20f)
+            {
+                low++;
+                lowPopulation += n.Population;
+            }
+        }
+
+        // Stability is a fraction in [0,1]. An empty denominator has no mean.
+        static string Mean(double sum, long count) => count == 0 ? "-" :
+            (sum / count).ToString("F6", CultureInfo.InvariantCulture);
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"WATCH_FISCAL scenario={c.ScenarioId} seed={c.Seed} date={Calendar(c)} day={completed}/{days} " +
+            $"landed={landed} movement_landed={movementLanded} movement_landless={movementLandless} other_landless={otherLandless} " +
+            $"population={population} gdp={gdp:F6} treasury={treasury:F6} debt={debt:F6} " +
+            $"arrears={arrears} arrears_population={arrearsPopulation} interest_arrears={interest} spending_arrears={spending} " +
+            $"low_stability={low} low_stability_population={lowPopulation} " +
+            $"stability_unweighted={Mean(stability, landed)} stability_weighted={Mean(weighted, population)}"));
+    }
 
     internal static void CheckWorld(SimBenchContext ctx)
     {
